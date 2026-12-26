@@ -2,7 +2,7 @@
 
 *Last updated December 26, 2026.* neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
-Turn website monitoring on or off in your [privacy settings](https://neon1.tech/#privacy-settings). [How neon1 monitors its website](https://neon1.tech/knowledge/company/monitoring/) walks through it on one page.
+Turn website monitoring on or off in your [privacy settings](https://neon1.tech/#privacy-settings). [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/) explains it on one page.
 
 ## What I collect, and why
 
@@ -12,16 +12,15 @@ There are no accounts on neon1.tech. To protect users, keep its systems secure, 
 
 - **Your device and browser:** the browser and operating system, language, time zone, screen and window size, and similar details, with a random ID saved in your browser so a return visit is recognized.
 - **Your connection:** your IP address, network, connection details, and approximate location (country, region, and city) worked out from them.
-- **What you do:** the pages you view and how you reached them, clicks, scrolling, time on a page, loading speed and errors, where your pointer moves and rests, repeated or unanswered clicks, time away from the tab, that you copied or pasted (not the words), which form fields you use and for how long (not what you enter), that a form was sent, and how much text you copy. Searches you submit are counted apart from your visit, with anything that looks like an email address or a number removed.
-- **Session recordings:** a replay of the pages as you see and use them. What you type is masked, Neo's panel is left out, and forms in the Knowledge Center aren't recorded.
+- **What you do:** the pages you view and how you reached them, clicks, scrolling, time on a page, loading speed and errors, where your pointer moves and rests, repeated or unanswered clicks, time away from the tab, that you copied or pasted (not the words), which form fields you use, for how long, and whether you filled them in (not what you enter), how long you're idle, that a form was sent, and how much text you copy.- **Session recordings:** a replay of the pages as you see and use them. What you type is masked, Neo's panel is left out, and forms in the Knowledge Center aren't recorded.
 
 It never records passwords, sign-in codes, payment details, or what you type, and it doesn't run inside 1NEON, its demo, or its walkthrough.
 
-Monitoring is on unless you turn it off. Under **cookies: manage** at the foot of a page you can turn off all of it, or just session recordings, device and location details, or recognizing return visits. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it. neon1 doesn't change what it monitors when your browser sends a Global Privacy Control or Do Not Track signal; use **cookies: manage** instead.
+Monitoring is on unless you turn it off. Under **cookies: manage** at the foot of a page you can turn off all of it, or just session recordings, device and location details, or recognizing return visits. In the EU, the EEA, the UK, Switzerland, and countries that can't be told, it stays off unless you allow it. In California, or where the region can't be told, session recordings and finer detail (pointer rests, repeated or unanswered clicks, field use, copying, pasting, time away, and idle time) wait until you press **OK**. Closing the notice isn't agreement. neon1 doesn't change what it monitors when your browser sends a Global Privacy Control or Do Not Track signal; use **cookies: manage** instead.
 
-Whatever you choose, the servers that deliver neon1.tech and 1NEON (Amazon CloudFront) keep an access log of each request for security: your IP address, browser, country and network, the page or file asked for, the page you came from, and the response. Query strings and cookies are left out.
+Whatever you choose, the servers that deliver neon1.tech and 1NEON (Amazon CloudFront) keep an access log of each request for security: your IP address, browser, country and network, the page or file asked for, the page you came from, and the response. Cookies and the query string of the page or file asked for are left out. The page you came from can include a campaign or page tag, never what you typed in a search.
 
-Monitoring records are kept 90 days, session recordings 30 days, and access logs 90 days, in my AWS account in the United States. Only I see them. I don't sell them or use them for advertising. To protect the site, I may look up an IP address with public network and security services, such as IPinfo, ARIN, and AbuseIPDB, which then receive that address. To stop floods, a one-way code made from your IP address and the date is kept for about seven days, whatever you turn off. Your browser also saves the rain display settings you pick, on your device only.
+Monitoring records are kept 90 days, session recordings 30 days, and access logs 90 days, in my AWS account in the United States. Daily totals that name no address or visitor are kept longer. If requests look like an attack, I may keep that incident's times, addresses, and requests for up to a year, and report them to the network they came from. Only I see them. I don't sell them or use them for advertising. To protect the site, I may look up an IP address with public network and security services, such as IPinfo, ARIN, and AbuseIPDB, which then receive that address. I may also work out which organization a visit's network belongs to, checking the network's number and name, never your IP address, against public registries such as Wikidata and GLEIF. A home, mobile, VPN, or hosting network leads only to its provider, never to a person. To stop floods, a one-way code made from your IP address and the date is kept for about seven days, whatever you turn off. Your browser also saves the rain display settings you pick, on your device only.
 
 ### The contact form and email
 
@@ -57,6 +56,7 @@ The portal is available to people invited by me or by an administrator of their 
 - **Account details:** your email address, and optionally your name, job title, phone number, profile photo, and links to your LinkedIn profile, your business's LinkedIn page, or your website. People in the organizations you belong to can see those links.
 - **Organization details:** your organization's name, and, if you add them, where it's based, a link to its website or a public page (Google, Yelp), and its LinkedIn page. I use these to see who I'm working with.
 - **Sign-in data:** your sign-in methods (an emailed code or a passkey, with an authenticator app as an optional second step; there's no password) and security events, such as sign-in times, the IP address and browser used, and when a sign-in method was added or removed. Passkeys and email codes are handled by Amazon Cognito.
+- **Your browsers:** when you sign in, I keep a list of your browsers (name, rough location, first and last use) to warn you about a new one and let you sign it out. A random ID in your browser identifies it. This is for security only, never linked to website monitoring.
 - **Authenticator app key:** if you set up an authenticator app, the portal creates the app's secret key and keeps it, encrypted, so it can check your 6-digit codes. Only the portal's server reads it, you see it once during setup, and it's deleted when you remove the app. 
 - **Project content:** what you and your colleagues add, such as requirements, decisions, tasks, metrics, comments, and files. Every uploaded file is scanned for malware (Amazon GuardDuty) before anyone can download it, and a file that fails the scan is blocked.
 - **Signatures:** when you sign the service agreement (with your case-study and naming choices, and any later change to them), approve an option, or accept a handover (including any words you leave about the work and whether I may quote them), the portal records your name, email address, the time, your IP address and browser, and a fingerprint of exactly what you signed, so either of us can later show what was agreed.
@@ -181,6 +181,7 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Information | How long it's kept |
 |---|---|
 | Website monitoring records | 90 days |
+| Daily website totals that name no address or visitor | Kept |
 | Session recordings from the website | 30 days |
 | Website and portal access logs | 90 days |
 | Projects, items, comments, uploaded files, and projects moved to the trash | Until your organization asks me to delete them, including after our work ends. Trashed projects are hidden from everyone but kept |
@@ -188,6 +189,9 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Database backups | 35 days |
 | Signatures, issued invoices, and payments | Write-protected for seven years from the day they're made, as my business practice, subject to applicable obligations and legal holds. Only an administrator with a special permission can shorten that |
 | Audit records of sign-ins and changes | Up to 3 years, then deleted. Removed sooner when the account or organization is deleted |
+| The list of browsers you've signed in on | 180 days after last use |
+| Sign-in and sign-out activity | 90 days |
+| "This wasn't me" links | 7 days |
 | Records of who opened a project or an item | 90 days |
 | Records of who opened an invoice, a file, the service agreement, or a project marked as holding sensitive data, and of anything I open in your organization | Up to 3 years, with the audit records above |
 | The email behind a reply you send to a 1NEON notice | 7 days. The reply itself stays in the conversation |
