@@ -6,6 +6,7 @@ import { factorRemovedEmail } from "../emails.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
 import { currentDeviceId, listDevices, signOutDevice } from "../lib/devices.ts";
+import { heldUntil } from "../lib/hold.ts";
 import { fail, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
@@ -19,7 +20,7 @@ export function securityRoutes(app: App, k: Kit) {
   const { tokenOf, factorChanged, notice, refreshEnrolled } = assurance(k);
 
   app.get("/me/security", async (c) => {
-    const { user } = who(c);
+    const { user, jti } = who(c);
     const [devices, events, here, passkeys] = await Promise.all([
       listDevices(repo, user.id),
       repo.listSecurityEvents(user.id),
@@ -31,6 +32,7 @@ export function securityRoutes(app: App, k: Kit) {
       devices: devices.map((x) => ({ ...x, current: x.id === here })),
       activity: events.slice(-SHOWN).reverse(),
       passkeys: passkeys ?? null,
+      held: (await heldUntil(repo, user.id, jti)) ?? null,
     });
   });
 

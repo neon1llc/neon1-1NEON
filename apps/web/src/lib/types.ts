@@ -21,6 +21,8 @@ export interface OrgSummary {
 
 /** GET /me */
 export interface Me {
+  // An operator who hasn't used their passkey this session: nothing of anyone else's loads
+  locked?: boolean;
   user: User;
   operator: boolean;
   // This session signed in with a passkey, so admin actions are open

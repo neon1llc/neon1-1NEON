@@ -22,7 +22,7 @@ export function meRoutes(app: App, k: Kit) {
 
   // Me: the person, their organizations (all of them for the operator), and the join bookkeeping
   app.get("/me", async (c) => {
-    const { user, actor, jti } = who(c);
+    const { user, actor, jti, locked } = who(c);
     // Last use of this device, for "Your devices"; never worth failing the page over
     await seenDevice(repo, c, d.cfg, user.id, jti).catch(() => undefined);
     const memberships = await repo.membershipsOf(user.id);
@@ -44,12 +44,14 @@ export function meRoutes(app: App, k: Kit) {
     const active = memberships.filter((m) => m.status !== "deactivated");
     const accessByEarly = new Set(active.map((m) => m.tenantId));
     // The operator sees every active organization; everyone else sees their own
-    const tenants = actor.operator ? (await repo.listTenants()).filter((t) => !t.neon1Out || accessByEarly.has(t.id)) : (await Promise.all(active.map((m) => repo.getTenant(m.tenantId)))).filter(Boolean) as Tenant[];
+    // A locked operator sees their own profile and nothing about anyone else
+    const tenants = locked ? [] : actor.operator ? (await repo.listTenants()).filter((t) => !t.neon1Out || accessByEarly.has(t.id)) : (await Promise.all(active.map((m) => repo.getTenant(m.tenantId)))).filter(Boolean) as Tenant[];
     const accessBy = new Map(active.map((m) => [m.tenantId, m.access] as const));
     const totp = Boolean((await repo.getTotp(user.id))?.confirmed);
     return c.json({
       user,
       operator: actor.operator,
+      ...(locked ? { locked } : {}),
       // Whether this session is confirmed with a passkey, authenticator, or texted code, which admin actions need
       strongSession: actor.strongSession,
       // Which second steps the person has set up: the app's own authenticator is read live, text codes

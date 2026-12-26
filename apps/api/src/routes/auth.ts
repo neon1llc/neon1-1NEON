@@ -12,6 +12,8 @@ import { afterSignIn, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
+import { hold, tellAdmins } from "../lib/hold.ts";
+import { keys } from "../store/repo.ts";
 import { claimSignup } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
 
@@ -32,6 +34,7 @@ export function authRoutes(app: App, k: Kit) {
     if (!uid) return "not_invited";
     // Remember which Cognito identity (email code, passkey, or Google) maps to this person
     await repo.linkSubject(r.sub, uid);
+    await repo.table.write([{ put: { ...keys.cognito(uid, r.sub), sub: r.sub }, guard: { always: true } }]);
     // Admin actions trust this session only if it signed in with a passkey, and only for a while
     // A machine sign-in (dev only) proved a 256-bit key, at least as strong as a passkey
     if (r.jti) await repo.saveSession(r.jti, uid, r.method === "passkey" || r.method === "machine");
@@ -86,7 +89,11 @@ export function authRoutes(app: App, k: Kit) {
     const user = link ? await repo.getUser(link.userId) : undefined;
     if (!link || !user) fail(410, "link_used", "This link has been used or has expired.");
     await shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere");
+    await hold(repo, user.id);
+    // The next new browser is told at once, whatever was sent in the last hour
+    await repo.table.write([{ delete: keys.alert(user.id) }]);
     await link.use();
+    await tellAdmins(k, user).catch((e) => console.error(JSON.stringify({ level: "error", message: "admin notice failed", name: (e as Error).name })));
     return c.json({ ok: true });
   });
 

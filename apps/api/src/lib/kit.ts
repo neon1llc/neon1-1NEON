@@ -16,6 +16,7 @@ import type { Guard } from "@neon1llc/signup-guard";
 import type { Replies } from "./reply.ts";
 import type { Payments, Records } from "../payments.ts";
 import { actorId, check, fail, who, type Env } from "./http.ts";
+import { heldUntil, heldWords } from "./hold.ts";
 
 
 /** Everything the app needs from outside; tests and local dev pass in-memory versions */
@@ -176,6 +177,8 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     const { user, actor, jti } = who(c);
     const fresh = cfg.devAuth && !jti ? actor.strongSession : await repo.sessionFresh(jti, user.id);
     if (!fresh) fail(403, "fresh_auth_required", why);
+    const until = await heldUntil(repo, user.id, jti);
+    if (until) fail(403, "held", heldWords(until, user.timeZone));
   }
 
   return { d, repo, cfg, drainNow, project, deciderChange, limitChange, activeMembers, audit, allDocs, approving };

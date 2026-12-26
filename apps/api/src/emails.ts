@@ -9,7 +9,7 @@ import { sentAt, type SenderKind } from "./mail.ts";
 
 // Replies to mail sent from a no-reply address go to neon1's inbox
 const HELLO = "hello@neon1.tech";
-const when = (at: Date, zone?: string) => sentAt(at, zone).replace(/^Sent /, "");
+export const when = (at: Date, zone?: string) => sentAt(at, zone).replace(/^Sent /, "");
 
 
 /** The invite email: plain text plus the HTML version */
@@ -110,7 +110,7 @@ export function factorRemovedEmail(opts: { url: string; what: string; how: "remo
 
 
 /** A sign-in from a browser this account hasn't used, with one way to shut everything */
-export function newDeviceEmail(opts: { email: string; device: string; place: string; notMe: string; at?: Date; zone?: string }) {
+export function newDeviceEmail(opts: { email: string; device: string; place: string; notMe: string; at?: Date; zone?: string; others?: number }) {
   const at = opts.at ?? new Date();
   const mail = factMail({
     kicker: "security notice",
@@ -122,12 +122,29 @@ export function newDeviceEmail(opts: { email: string; device: string; place: str
       { k: "Device", v: opts.device },
       ...(opts.place ? [{ k: "Near", v: opts.place }] : []),
       { k: "When", v: when(at, opts.zone) },
+      ...(opts.others ? [{ k: "Also", v: `${opts.others} other new ${opts.others === 1 ? "sign-in" : "sign-ins"} since the last email` }] : []),
     ],
     ask: { lead: "Was this you?", text: "Then there's nothing to do." },
     action: { label: "This wasn't me", url: opts.notMe },
     why: "Sent when a new browser signs in to your account.",
   });
   return { subject: subjectOf("New sign-in", opts.device, 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
+}
+
+
+/** To a client's admins and neon1: someone reported a sign-in as not theirs */
+export function heldEmail(opts: { name: string; email: string; url: string }) {
+  const mail = factMail({
+    kicker: "security notice",
+    title: "Reported sign-in",
+    sub: "on a 1NEON account",
+    preheader: `${opts.name} reported a sign-in as not theirs.`,
+    facts: [{ k: "Account", v: opts.email }],
+    ask: { lead: "Every device was signed out.", text: "Their agreement, payment, and people changes are held for 24 hours, or until they use their passkey." },
+    action: { label: "Open 1NEON", url: opts.url },
+    why: "Sent to admins and neon1 when someone reports a sign-in.",
+  });
+  return { subject: subjectOf("Reported sign-in", opts.name, 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
 }
 
 

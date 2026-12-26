@@ -41,7 +41,8 @@ export function NotMe() {
           {state === "done" ? (
             <>
               <h1 className="page-title" style={{ margin: 0 }}>Signed out everywhere</h1>
-              <p>Sign in again, then check your passkeys under Security.</p>
+              <p>Change your mailbox password first. Then sign in and check your passkeys under Security.</p>
+              <p>Agreement, payment, and people changes are held for 24 hours, or until you use your passkey.</p>
               <a className="btn btn-primary" href="/1NEON/me#security">Sign in</a>
             </>
           ) : state === "used" ? (

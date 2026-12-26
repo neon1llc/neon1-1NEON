@@ -50,6 +50,12 @@ export const keys = {
   deviceSession: (uid: string, id: string, jti: string) => ({ PK: `USER#${uid}`, SK: `DSESSION#${id}#${jti}` }),
   // That this person has signed in before; no expiry, removed with the account
   signedIn: (uid: string) => ({ PK: `USER#${uid}`, SK: "SIGNEDIN" }),
+  // Cognito's own IDs for this person, to sign them out by one even if an email there has changed
+  cognito: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `COGNITO#${sub}` }),
+  // When the last new-device email went, and how many were left out since
+  alert: (uid: string) => ({ PK: `USER#${uid}`, SK: "ALERT" }),
+  // The hold after "This wasn't me" (lib/hold.ts)
+  hold: (uid: string) => ({ PK: `USER#${uid}`, SK: "HOLD" }),
   subjectRef: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `SUBJECTREF#${sub}` }),
   replyToken: (token: string) => ({ PK: `REPLY#${token}`, SK: "META" }),
   replyPointer: (tid: string, token: string) => ({ PK: `T#${tid}`, SK: `REPLY#${token}` }),
@@ -332,21 +338,30 @@ export class Repo {
     return row && { userId: String(row.userId), strong: row.strong === true, strongAt: row.strongAt as string | undefined, strongUntil: row.strongUntil as string | undefined };
   }
 
-  // Strong only when this very session proved a passkey or authenticator, for this person, recently,
-  // and after the person's last factor removal or replacement. Rows without an expiry (written
-  // before the time limit) read as not strong, so this fails closed
-  async sessionStrong(jti: string | undefined, userId: string): Promise<boolean | "ended"> {
-    if (!jti) return false;
+  /**
+   * What 1NEON knows of a session. `known`: it started here, for this person. `provedAt`: when it proved a
+   * passkey or authenticator, if that still counts (made after their last factor removal or sign-out
+   * everywhere). `strong`: that proof is recent enough for admin actions; rows without an expiry (written
+   * before the time limit) read as not strong, so this fails closed
+   */
+  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; known: boolean; strong: boolean; provedAt?: string }> {
+    const none = { ended: false, known: false, strong: false };
+    if (!jti) return none;
     const row = await this.table.get(keys.session(jti).PK, "META");
-    if (row?.ended === true) return "ended";
-    const until = typeof row?.strongUntil === "string" ? Date.parse(row.strongUntil) : NaN;
-    if (!(row?.userId === userId && row?.strong === true && until > Date.now())) return false;
-    // Only strong sessions pay for the second read
+    if (row?.ended === true) return { ...none, ended: true };
+    if (row?.userId !== userId) return none;
+    if (row.strong !== true || typeof row.strongAt !== "string") return { ...none, known: true };
+    // Only sessions with a proof pay for the second read
     const floor = await this.table.get(keys.assurance(userId).PK, keys.assurance(userId).SK);
-    if (typeof floor?.notBefore !== "string") return true;
-    const at = typeof row.strongAt === "string" ? Date.parse(row.strongAt) : NaN;
     // Strictly after: a proof in the same millisecond as the change doesn't survive it
-    return at > Date.parse(floor.notBefore);
+    if (typeof floor?.notBefore === "string" && !(Date.parse(row.strongAt) > Date.parse(floor.notBefore))) return { ...none, known: true };
+    const until = typeof row.strongUntil === "string" ? Date.parse(row.strongUntil) : NaN;
+    return { ended: false, known: true, strong: until > Date.now(), provedAt: row.strongAt };
+  }
+
+  async sessionStrong(jti: string | undefined, userId: string): Promise<boolean | "ended"> {
+    const s = await this.sessionState(jti, userId);
+    return s.ended ? "ended" : s.strong;
   }
 
   /** Mark this session freshly proved for approvals by an emailed code, keeping its strength as it was. One signed out

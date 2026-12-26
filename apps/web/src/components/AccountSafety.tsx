@@ -12,6 +12,7 @@ interface Safety {
   devices: { id: string; name: string; place: string; lastSeen: string; current: boolean }[];
   activity: { action: string; summary: string; at: string }[];
   passkeys: { id: string; name: string; added?: string }[] | null;
+  held: string | null;
 }
 
 export const useSafety = () => useQuery({ queryKey: ["safety"], queryFn: () => api<Safety>("/me/security") });
@@ -81,6 +82,9 @@ export function AccountSafety({ zone }: { zone?: string }) {
     <>
       <div className="card small security" id="devices">
         <header className="card-top"><h2 className="card-h">Your devices</h2></header>
+        {data.held && (
+          <p className="helper warn">Agreement, payment, and people changes are held until {when(data.held, zone)} after a reported sign-in. <button className="linkish small" type="button" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Use your passkey</button></p>
+        )}
         <ul className="factors">
           {data.devices.map((d) => (
             <li key={d.id}>

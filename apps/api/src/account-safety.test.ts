@@ -8,6 +8,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import type { PassService } from "./services.ts";
 import { deviceName } from "./lib/devices.ts";
+import { handler } from "./handlers/auth-triggers.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 
@@ -130,7 +131,7 @@ describe("This wasn't me", () => {
     expect(await r.json()).toEqual({ ok: true });
     expect((await thief.me("s2")).status).toBe(401);
     expect((await phone.me("s1")).status).toBe(401);
-    expect(directory.signedOut).toEqual([email]);
+    expect(directory.signedOut).toEqual([email, `sub-${email}`]);
     expect(forgot).toEqual([email]);
     expect((await stranger.send("POST", "/auth/not-me", undefined, { token: t })).status).toBe(410);
 
@@ -256,5 +257,83 @@ describe("alerts that must not be lost", () => {
     for (const prefix of ["DEVICE#", "SESSIONREF#"]) for (const r of await repo.table.query(`USER#${uid}`, prefix)) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
     await browser(PC).signIn("s2");
     expect(alerts()).toHaveLength(1);
+  });
+});
+
+// The operator, signed in with an emailed code unless the test says the session proved a passkey
+const asOperator = async () => {
+  email = OP;
+  uid = (await repo.userIdForEmail(OP))!;
+  for (const prefix of ["DEVICE#", "SEC#"]) for (const r of await repo.table.query(`USER#${uid}`, prefix)) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
+};
+const errorOf = async (r: Response) => ((await r.json()) as { error?: string }).error;
+
+describe("the operator needs a passkey", () => {
+  it("opens only sign-in and passkey pages until the session has proved one", async () => {
+    await asOperator();
+    const pc = browser(PC);
+    await pc.signIn("o1");
+    expect(await errorOf(await pc.send("GET", "/clients", "o1"))).toBe("passkey_required");
+    const me = (await (await pc.me("o1")).json()) as { locked?: boolean; orgs: unknown[] };
+    expect(me.locked).toBe(true);
+    expect(me.orgs).toEqual([]);
+    expect((await pc.send("GET", "/me/security", "o1")).status).toBe(200);
+    expect(await errorOf(await pc.send("POST", "/me/passkey/start", "o1", {}))).not.toBe("passkey_required");
+    // Proved once is enough to read, even after the step-up time has passed
+    await repo.saveSession("o1", uid, true, { strongAt: new Date().toISOString(), strongUntil: new Date(Date.now() - 1000).toISOString() });
+    expect(await errorOf(await pc.send("GET", "/clients", "o1"))).not.toBe("passkey_required");
+    expect(((await (await pc.me("o1")).json()) as { orgs: unknown[] }).orgs.length).toBeGreaterThan(0);
+  });
+});
+
+describe("sessions 1NEON didn't start", () => {
+  it("asks for a new sign-in", async () => {
+    await browser(PHONE).signIn("s1");
+    const r = await browser(PC).me("made-beside-the-app");
+    expect(r.status).toBe(401);
+    expect(await errorOf(r)).toBe("signed_out");
+  });
+
+  it("refuses a change of email made directly at Cognito", async () => {
+    await expect(handler({ triggerSource: "CustomMessage_UpdateUserAttribute", request: { userAttributes: {}, codeParameter: "{####}" }, response: {} } as never)).rejects.toThrow();
+  });
+
+  it("signs out by Cognito's own ID too", async () => {
+    await browser(PHONE).signIn("s1");
+    await browser(PC).signIn("s2");
+    await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts()[0]!.text) });
+    expect(directory.signedOut).toContain(`sub-${email}`);
+  });
+});
+
+describe("after a reported sign-in", () => {
+  it("sends one new-device email an hour, then says how many it held", async () => {
+    await browser(PHONE).signIn("s1");
+    await browser(PC).signIn("s2");
+    await browser(PC).signIn("s3");
+    await browser(PC).signIn("s4");
+    expect(alerts()).toHaveLength(1);
+    const row = (await repo.table.get(`USER#${uid}`, "ALERT"))!;
+    await repo.table.write([{ put: { ...row, sentAt: new Date(Date.now() - 3_700_000).toISOString() }, guard: { always: true } }]);
+    await browser(PC).signIn("s5");
+    expect(alerts()).toHaveLength(2);
+    expect(alerts()[1]!.text).toContain("2 other new sign-ins");
+  });
+
+  it("holds agreement, payment, and people changes until a passkey is used, and says who was told", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await browser(PC).signIn("s2");
+    await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts()[0]!.text) });
+    expect(mailer.sent.some((m) => m.to === OP && m.subject.startsWith("Reported sign-in"))).toBe(true);
+    await phone.signIn("s3");
+    const tid = (await repo.membershipsOf(uid))[0]!.tenantId;
+    for (const [method, path] of [["POST", `/t/${tid}/agreement/sign`], ["POST", `/t/${tid}/billing/method/setup`], ["POST", `/t/${tid}/members/invite`]] as const) {
+      expect(await errorOf(await phone.send(method, path, "s3", {}))).toBe("held");
+    }
+    expect((await phone.me("s3")).status).toBe(200);
+    expect((await phone.send("GET", `/t/${tid}/members`, "s3")).status).toBe(200);
+    await repo.saveSession("s3", uid, true);
+    expect(await errorOf(await phone.send("POST", `/t/${tid}/members/invite`, "s3", {}))).not.toBe("held");
   });
 });

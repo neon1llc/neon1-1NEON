@@ -191,6 +191,8 @@ function App() {
     return <Offline onRetry={me.refetch} server={me.error instanceof HttpError} />;
   }
   const data = me.data!;
+  // The operator before their passkey: only their own profile, where one is used or added
+  if (data.locked && !/^\/me(\/|$)/.test(loc.pathname)) return <PasskeyFirst me={data} />;
   // Landing on /1NEON/: the operator starts at All clients, everyone else in their first client organization
   if (loc.pathname === "/" || loc.pathname === "") {
     const first = data.orgs.find((o) => o.slug !== "neon1") ?? data.orgs[0];
@@ -206,6 +208,21 @@ function App() {
         </div>
       </ClientView.Provider>
     </MeCtx.Provider>
+  );
+}
+
+
+function PasskeyFirst({ me }: { me: Me }) {
+  return (
+    <div className="content">
+      <h1 className="page-title">Confirm it's you</h1>
+      <p className="lead">Your account can open every organization, so it needs your passkey.</p>
+      <div className="actions">
+        <button className="btn btn-primary" type="button" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Use passkey</button>
+        <Link className="btn btn-ghost" to="/me#security">Add a passkey</Link>
+      </div>
+      <ConfirmWhenAsked me={me} />
+    </div>
   );
 }
 

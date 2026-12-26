@@ -11,7 +11,7 @@ import { timeNow } from "./time.ts";
 
 
 /** The signed-in person and the actor that permission checks use */
-export interface Who {
+export interface Who { locked?: boolean;
   user: User;
   actor: Actor;
   // The sign-in session, for marking it strong after a passkey or authenticator check

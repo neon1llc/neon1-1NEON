@@ -27,6 +27,7 @@ import { ConflictError, StoreBusyError, type Row } from "./store/types.ts";
 import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
 import { fromEdge } from "./lib/edge.ts";
+import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { devMailRoutes } from "./devmail.ts";
@@ -176,10 +177,21 @@ export function createApp(d: Deps) {
     // window; a failed lookup throws and fails the request rather than granting anything. Locally the
     // seeded flag stands in, unless the caller names a dev session (the browser demo does, to show
     // "Confirm it's you" for real)
-    const strongSession = cfg.devAuth && !jti ? user.strongAuth || operator : await repo.sessionStrong(jti, user.id);
-    // Signed out: a copied access cookie stops here too, not when the token runs out
-    if (strongSession === "ended") fail(401, "signed_out", "Sign in to continue.");
-    c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub });
+    const local = cfg.devAuth && !jti;
+    const session = local ? undefined : await repo.sessionState(jti, user.id);
+    // Signed out: a copied access cookie stops here too, not when the token runs out. And only a session
+    // 1NEON started counts: a token got from Cognito any other way has no record here
+    if (session?.ended || (!cfg.devAuth && !session?.known)) fail(401, "signed_out", "Sign in to continue.");
+    const strongSession = local ? user.strongAuth || operator : session!.strong;
+    // The operator can open every organization, so their session must have proved a passkey or
+    // authenticator. Until then: their own account pages, where one is added
+    const locked = operator && !local && !session!.provedAt;
+    if (locked && !/^\/1NEON\/api\/me(\/|$)/.test(c.req.path)) fail(403, "passkey_required", "Confirm it's you with your passkey to go on.");
+    c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub, locked });
+    if (heldChange(c.req.method, c.req.path)) {
+      const until = await heldUntil(repo, user.id, jti);
+      if (until) fail(403, "held", heldWords(until, user.timeZone));
+    }
     // Everything a client reads is read as a client (store/seen.ts). Asking Neo is a read too
     if (!operator && (c.req.method === "GET" || c.req.method === "HEAD" || /\/trin$/.test(c.req.path))) return asClient(user.id, cfg.operatorEmails, next);
     await next();
