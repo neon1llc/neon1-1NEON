@@ -79,6 +79,7 @@ A restore is billed by the size restored, and the copy by request. The first run
 | Date | Restore point | Table | Documents | Whole drill | Result |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-22 | 2026-12-22T23:57:48Z | 393,147 rows, 1.7 GB, restored in 13 min 43 s | 2,513 objects, 3.3 GB, copied in 7 min 53 s | 31 min 11 s | Passed |
+| 2026-12-25 (production) | 2026-12-26T00:52:56Z | 484 rows, restored in 4 min 1 s | 4 objects, 5.2 MB, copied in 2 s | 4 min 11 s | Passed |
 
 The 2026-12-22 run, the first against AWS:
 
@@ -91,11 +92,12 @@ The 2026-12-22 run, the first against AWS:
 - Step 5: the restored table came back without TTL, point-in-time recovery, and deletion protection, as AWS documents.
 - Teardown deleted the table and the bucket, and `leftovers` listed nothing afterward.
 
-The table restore, 13 min 43 s for 1.7 GB, is the floor for a real restore's recovery time on dev. Production's table is a different size and has not been drilled.
+The table restore, 13 min 43 s for 1.7 GB, is the floor for a real restore's recovery time on dev. Production's table restored in 4 min 1 s (484 rows, December 25).
 
 ## Not covered
 
-- Production. A production drill would put client data in a new table and bucket; that needs its own decision.
+- A production drill puts client data in a temporary table and bucket, so it needs the owner's go-ahead each time, and the copies are always deleted.
+- The records bucket, and turning the restored settings and sign-ins back on.
 - The records bucket. Its copies are under Object Lock and can't be changed or deleted, so it needs no point-in-time restore.
 - Cognito users, and pointing the API at a restored table, which is a Terraform change (restore.md step 6).
 
