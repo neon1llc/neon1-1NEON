@@ -16,6 +16,10 @@ on:
         description: Deploy even when the month's dev deploy budget is spent
         type: boolean
         default: false
+      rollback:
+        description: Ship a commit that lacks what dev runs, on purpose
+        type: boolean
+        default: false
   # A call from dev-sync.yml, which has just merged main into dev; no paths filter applies
   workflow_call:
     inputs:
@@ -51,6 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -97,8 +102,26 @@ jobs:
           id=$(aws ssm get-parameter --name /neon1-site/dev/distribution_id --query Parameter.Value --output text 2>/dev/null || true)
           echo "DISTRIBUTION_ID=$id" >> "$GITHUB_ENV"
 
+      # One dev backend: a re-run of an old run, or a branch that lacks dev's newest work, would undo it. A push
+      # that a newer one overtook is skipped quietly, since that one ships it
+      - name: Don't undo newer work
+        env:
+          ROLLBACK: ${{ inputs.rollback }}
+          EVENT: ${{ github.event_name }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          rc=0
+          bash scripts/dev-current.sh apps packages package.json package-lock.json tsconfig.base.json || rc=$?
+          if [ "$rc" = 3 ] && [ "$EVENT" = push ] && [ "$ATTEMPT" = 1 ]; then
+            echo "SHIP=no" >> "$GITHUB_ENV"
+            echo "::notice::Not shipped: dev has newer code, which its own run ships"
+          elif [ "$rc" != 0 ]; then
+            exit 1
+          fi
+
       # API first, as in production
       - name: Ship Lambda functions
+        if: env.SHIP != 'no'
         working-directory: apps/api/dist
         run: |
           for fn in api auth-triggers; do
@@ -110,6 +133,7 @@ jobs:
           done
 
       - name: Upload the web app
+        if: env.SHIP != 'no'
         working-directory: apps/web/dist
         run: |
           # Asset names carry a hash of their content, so a size match means the same file; without
@@ -124,9 +148,10 @@ jobs:
             --cache-control 'no-cache' --content-type 'text/javascript; charset=utf-8'
 
       - name: Invalidate dev's app files
-        if: env.DISTRIBUTION_ID != ''
+        if: env.DISTRIBUTION_ID != '' && env.SHIP != 'no'
         run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/1NEON/*' >/dev/null
 
       - name: Where to look
+        if: env.SHIP != 'no'
         run: |
           echo "### On dev: https://dev.neon1.tech/1NEON/ ($(git rev-parse --short=7 HEAD))" >> "$GITHUB_STEP_SUMMARY"

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Dev deploys refuse a commit that would undo newer work.
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
 ### Added
