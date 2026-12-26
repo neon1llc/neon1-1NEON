@@ -1,4 +1,4 @@
-// apps/api/src/lib/payablesmail.ts - The copy of an invoice, or of its voiding, sent to the address an
+// apps/api/src/lib/payablesmail.ts - The copy of an invoice, its charge being set or failing, or its voiding, sent to the address an
 // organization gave for its accounts-payable team. That team usually has no 1NEON account, so the mail
 // carries what it needs to enter the bill, and asks for no sign-in.
 
@@ -7,18 +7,19 @@ import { invoiceTotal, longDay, money, type InvoiceFields } from "@1neon/domain"
 import { factMail, subjectOf } from "./factmail.ts";
 
 
-export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean; url: string }) {
+export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean; failed?: boolean; url: string }) {
   const what = f.type === "credit" ? "Credit" : "Invoice";
   // A charge to the organization's saved card or bank account: the team has nothing to send
-  const charge = !o.voided && f.autopay && f.type !== "credit" ? f.autopay : undefined;
-  const title = o.voided ? `${what} ${f.number} was voided` : `${what} ${f.number} for ${money(Math.abs(invoiceTotal(f)))}`;
-  return { subject: subjectOf(o.voided ? "Voided" : what, `${f.number} · ${o.org}`), ...factMail({
+  const charge = !o.voided && !o.failed && f.autopay && f.type !== "credit" ? f.autopay : undefined;
+  const title = o.voided ? `${what} ${f.number} was voided` : o.failed ? `Payment on ${f.number} didn't go through` : `${what} ${f.number} for ${money(Math.abs(invoiceTotal(f)))}`;
+  return { subject: subjectOf(o.voided ? "Voided" : o.failed ? "Payment failed" : what, `${f.number} · ${o.org}`), ...factMail({
     kicker: "invoice",
     title,
     sub: o.org,
-    preheader: o.voided ? "Nothing is due on it." : charge ? `${charge.method} is charged ${longDay(charge.on)}` : f.dueDate && f.type !== "credit" ? `Due ${longDay(f.dueDate)}` : title,
+    preheader: o.voided ? "Nothing is due on it." : o.failed ? "It is still to be paid." : charge ? `${charge.method} is charged ${longDay(charge.on)}` : f.dueDate && f.type !== "credit" ? `Due ${longDay(f.dueDate)}` : title,
     figure: o.voided || f.type === "credit" || !f.dueDate ? undefined : { kind: "date", value: longDay(f.dueDate), note: charge ? "charged" : "due" },
     facts: [
+      ...(o.failed ? [{ k: "Payment", v: "It didn't go through, so the invoice is still to be paid" }] : []),
       ...(charge ? [{ k: "Payment", v: `${charge.method} is charged ${longDay(charge.on)}, so there's nothing to send unless the charge fails or your organization pays another way` }] : []),
       ...(f.billTo?.po ? [{ k: "PO number", v: f.billTo.po, mono: true }] : []),
       { k: "Bill to", v: f.billTo?.org ?? o.org },

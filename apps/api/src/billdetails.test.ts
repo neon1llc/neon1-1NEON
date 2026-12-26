@@ -88,4 +88,12 @@ describe("billing details", () => {
     expect(payablesMail(f, { ...o, voided: true }).text).not.toContain("is charged");
     expect(payablesMail({ ...f, autopay: undefined }, o).text).not.toContain("is charged");
   });
+
+  it("tell the payables team when a charge fails, so it pays", () => {
+    const f = InvoiceFields.parse({ type: "deposit", number: "INV-0039-01", lines: [{ text: "Deposit", qty: 1, unitCents: 50_000 }], dueDate: "2027-01-08", autopay: { on: "2027-01-08", method: "Visa •••• 4242", pm: "pm_1", status: "scheduled" } });
+    const mail = payablesMail(f, { org: "Harborline", voided: false, failed: true, url: "https://example.invalid" });
+    expect(mail.subject).toContain("INV-0039-01");
+    expect(mail.text).toContain("still to be paid");
+    expect(mail.text).not.toContain("is charged");
+  });
 });

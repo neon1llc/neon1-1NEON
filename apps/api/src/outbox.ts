@@ -78,6 +78,8 @@ export function outboxOp(id: string, payload: OutboxPayload, holdMs = 0): WriteO
 
 
 // Project, item, and invoice views stay in history even when an operator's view uses the audit tier.
+// What an organization's accounts-payable address hears about
+const PAYABLES = new Set(["invoice.issued", "invoice.voided", "invoice.autopay_set", "payment.failed"]);
 const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details"]);
 
 
@@ -459,16 +461,17 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       });
     }
   }
-  // The payables team gets its copy of a bill and of its voiding, unless this same notice already goes to that address. Outside
+  // The payables team gets its copy of a bill, of its charge being set or failing, and of its voiding, unless this same notice already goes to that address. Outside
   // production it goes only to a test inbox's alias, so no real outside address hears from a test stack
-  if (key && invoiceUrl && tenant && (e.action === "invoice.issued" || e.action === "invoice.voided")) {
+  if (key && invoiceUrl && tenant && PAYABLES.has(e.action)) {
     const to = (await io(repo.getBillDetails(e.tenantId))).payablesEmail.toLowerCase();
     const reachable = cfg.env === "prod" || (to.includes("+") && TEST_INBOXES.includes(to.replace(/\+[^@]*@/, "@")));
     if (to && reachable && !members.some((m) => m.email.toLowerCase() === to && targets.some((x) => x.channel === "email" && x.key === m.userId))) {
       const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.key === key);
       const invoice = project ? await io(repo.getItem(e.tenantId, project.id, e.target)) : undefined;
-      if (invoice?.kind === "invoice") {
-        const mail = payablesMail(InvoiceFields.parse(invoice.fields), { org: tenant.name, voided: e.action === "invoice.voided", url: invoiceUrl });
+      // A card hold that fails on a draft is neon1's alone until the invoice is issued
+      if (invoice?.kind === "invoice" && invoice.status !== "draft") {
+        const mail = payablesMail(InvoiceFields.parse(invoice.fields), { org: tenant.name, voided: e.action === "invoice.voided", failed: e.action === "payment.failed", url: invoiceUrl });
         targets.push({ key: "payables", channel: "email", send: (signal) => d.mailer.send(to, mail.subject, mail.text, mail.html, undefined, signal, undefined, "portal") });
       }
     }
