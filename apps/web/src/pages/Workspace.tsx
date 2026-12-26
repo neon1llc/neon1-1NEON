@@ -15,7 +15,7 @@ import { Check, CircleCheck, CircleHelp, FilePlus2, FileUp, Folder, FolderPlus, 
 import { Link, useLocation, useSearchParams } from "react-router";
 import { LinksCard, wantsLinks } from "../components/LinksCard.tsx";
 import { ComingUp } from "../components/ComingUp.tsx";
-import { Problem, Stale } from "../components/Reads.tsx";
+import { Loading, Problem, Stale } from "../components/Reads.tsx";
 import { useHelp } from "../components/Help.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { ago, gist, Arr, Changes, dateLabel, daysLate, Due, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
@@ -23,7 +23,7 @@ import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
 import { api } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
-import { calendarRead, insightsRead, workspaceRead } from "../lib/homeReads.ts";
+import { calendarRead, insightsRead, needsInsights, workspaceRead } from "../lib/homeReads.ts";
 import { noun } from "../lib/plural.ts";
 import { failureOf, hidesData, read } from "../lib/reads.ts";
 import type { CalendarMonth, Me, Workspace } from "../lib/types.ts";
@@ -117,15 +117,19 @@ export function WorkspacePage() {
   const asked = useQuery({ queryKey: ["requests", org.id], queryFn: () => read<{ projects: { decided?: boolean; outline?: { missing: unknown[] } }[]; assessment?: { sentAt?: string } }>(`/t/${org.id}/requests`, { projects: "array" }), enabled: canWrite && !me.operator });
   // The calendar's month in view, shared with Coming up, for what's overdue and due this week
   const cal = useQuery({ ...calendarRead(org.id), refetchInterval: 60_000 });
-  // The charts' numbers, the same read Neo uses
-  const charts = useQuery(insightsRead<Charts>(org.id));
+  // A layout saved only in this browser can also turn on charts
+  const { hash } = useLocation();
+  const { layout, change } = useHomeLayout(me, org.id);
+  const showCharts = needsInsights(layout.shown, hash);
+  const charts = useQuery({ ...insightsRead<Charts>(org.id), enabled: showCharts });
+  // Adding a chart from View should leave the rest of the grid in place while its numbers load
+  const [chartAddedIn, setChartAddedIn] = useState<string>();
   const keep = useQuery({ queryKey: ["keep", org.id], queryFn: () => read<Keep>(`/t/${org.id}/keep`, {}), enabled: prospect && !me.operator });
   useTopBar(<Trail full={<>{org.name}</>} short={org.name} />, [org.name]);
   const c = ws.data?.counts;
   const first = (me.user.name || "").split(" ")[0];
   // Home's "Where to find your business" ask, until it's answered or put away
   const [faceSkipped, setFaceSkipped] = useState(() => faceAskDismissed(org.id));
-  const { layout, change } = useHomeLayout(me, org.id);
   const [arranging, setArranging] = useState(false);
   // The grid's width decides its columns: 12 with room, 4 on a phone or a narrow window
   const wrap = useRef<HTMLDivElement>(null);
@@ -164,6 +168,8 @@ export function WorkspacePage() {
   const shown = ws.data?.waiting.length ?? 0;
   const glance = ws.data?.glance ?? [];
   const late = glance.filter((g) => g.overdue > 0 || g.blocked > 0);
+  // Delivery uses the same overdue rule as each project's glance. Blocked work alone isn't overdue
+  const deliveryOverdue = showCharts && charts.data ? charts.data.work.overdue : late.reduce((n, g) => n + g.overdue, 0);
   const lateCount = late.reduce((t, g) => t + g.overdue + g.blocked, 0);
   // A failure with nothing to show (or one that hides what was shown) replaces the cards, so no card
   // claims "all caught up" or "no activity" for data that never arrived
@@ -247,7 +253,7 @@ export function WorkspacePage() {
       sizes: { wide: [sz("M", 6, 6), sz("W", 12, 6)], narrow: [sz("L", 4, 8)] }, body: () => pace() },
     { id: "health", title: "Project health", group: "visuals", when: true, off: true, mirror: true, words: ["off track", "at risk", ""], counts: cnt(health("off_track"), health("at_risk")),
       sizes: { wide: [sz("M", 6, 4), sz("S", 3, 5)], narrow: [sz("M", 4, 5)] }, body: () => healthBar() },
-    { id: "delivery", title: "Delivery", group: "visuals", when: true, off: true, mirror: true, words: ["overdue", "", ""], counts: cnt(charts.data?.work.overdue ?? 0),
+    { id: "delivery", title: "Delivery", group: "visuals", when: true, off: true, mirror: true, words: ["overdue", "", ""], counts: cnt(deliveryOverdue),
       sizes: { wide: [sz("M", 6, 4), sz("B", 12, 2)], narrow: [sz("M", 4, 6)] }, body: (v) => delivery(v) },
   ];
   const offered = cards.filter((x) => x.when);
@@ -285,7 +291,6 @@ export function WorkspacePage() {
     else change((l) => ({ ...l, hidden: show ? l.hidden.filter((h) => h !== id) : [...new Set([...l.hidden, id])] }));
   };
   // A link to a hidden card (#next-step from a notification) shows it again
-  const { hash } = useLocation();
   useEffect(() => {
     const id = ({ "#next-step": "next", "#coming-up": "coming", "#activity": "activity", "#insights": "pace", "#away": "away" } as Record<string, string>)[hash];
     const x = id ? offered.find((y) => y.id === id) : undefined;
@@ -294,7 +299,7 @@ export function WorkspacePage() {
 
   // Counts show once every read behind them has answered, so no badge flashes a wrong number first
   // (answered either way: a read that failed shows its card's own empty or problem line, never an endless wait)
-  const ready = !ws.isPending && !cal.isPending && !charts.isPending && (!(canWrite && !me.operator) || !asked.isPending) && (!(prospect && !me.operator) || !keep.isPending);
+  const ready = !ws.isPending && !cal.isPending && (!showCharts || chartAddedIn === org.id || !charts.isPending) && (!(canWrite && !me.operator) || !asked.isPending) && (!(prospect && !me.operator) || !keep.isPending);
   // Once Home settles, where each card sits is kept for this browser, so the next wait fills the same boxes
   const titleOf = (id: string) => cards.find((x) => x.id === id)?.title ?? "";
   useEffect(() => {
@@ -596,7 +601,7 @@ export function WorkspacePage() {
   }
 
   // A chart's read failed: say so in the card, the rest of Home carries on
-  const noCharts = <p className="muted small">Couldn't load these numbers. They'll appear on the next refresh.</p>;
+  const noCharts = charts.isPending ? <Loading /> : <p className="muted small">Couldn't load these numbers. They'll appear on the next refresh.</p>;
 
   // Items finished per week for eight weeks, as columns with their counts
   function pace() {
@@ -670,7 +675,12 @@ export function WorkspacePage() {
           {/* The day, and what is due when the list is whole; a phone's first card already says the numbers */}
           <p className="home-sub">{dayName(today)}{due.late > 0 && <> <i aria-hidden="true">\</i> <span className="due-late">{due.late} late</span></>}{due.week > 0 && <> <i aria-hidden="true">\</i> {due.week} due this week</>}</p>
         </div>
-        <HomeViews rows={rows} ready={ready} arranging={arranging} onToggle={(id) => { const r = rows.find((x) => x.id === id); if (r) setShown(id, !r.shown); }}
+        <HomeViews rows={rows} ready={ready} arranging={arranging} onToggle={(id) => {
+          const row = rows.find((x) => x.id === id);
+          if (!row) return;
+          if (!row.shown && needsInsights([id])) setChartAddedIn(org.id);
+          setShown(id, !row.shown);
+        }}
           onArrange={() => setArranging(!arranging)} onReset={() => change(() => ({ hidden: [], shown: [] }))}
           onTidy={() => change((l) => ({ ...l, [bp]: tidy(cells, rank, COLS[bp]) }))} />
       </div>

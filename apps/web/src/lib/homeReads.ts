@@ -30,12 +30,17 @@ export const requestsRead = (tid: string) => ({
   queryFn: () => read<unknown>(`/t/${tid}/requests`, { projects: "array" }),
 });
 
+/** The default grid has no charts. A direct link to the old Insights page reveals one */
+export const needsInsights = (shown?: string[], hash?: string) =>
+  hash === "#insights" || Boolean(shown?.some((id) => id === "pace" || id === "health" || id === "delivery"));
+
+
 /** Start Home's reads for an organization the person is in: the page's own, and the ones Home waits on */
-export function startHomeReads(qc: QueryClient, me: Pick<Me, "operator" | "user">, org: OrgSummary) {
+export function startHomeReads(qc: QueryClient, me: Pick<Me, "operator" | "user">, org: OrgSummary, route?: { search: string; hash: string }) {
   void qc.prefetchQuery(orgRead(org.id));
-  void qc.prefetchQuery(workspaceRead(org.id, false));
+  void qc.prefetchQuery(workspaceRead(org.id, new URLSearchParams(route?.search).get("needs") === "all"));
   void qc.prefetchQuery(calendarRead(org.id));
-  void qc.prefetchQuery(insightsRead(org.id));
+  if (needsInsights(me.user.home?.[org.id]?.shown, route?.hash)) void qc.prefetchQuery(insightsRead(org.id));
   // Only a person who can write sees Next step, which is what asks (the page's own rule, pages/Workspace.tsx)
   if (!me.operator && org.access && allowed({ userId: me.user.id, operator: false, access: org.access, held: false }, "write")) void qc.prefetchQuery(requestsRead(org.id));
 }

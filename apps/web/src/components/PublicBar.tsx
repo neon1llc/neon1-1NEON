@@ -5,6 +5,8 @@
 // as on neon1.tech. Not used inside the portal, the demo, or a walkthrough.
 
 
+import { useEffect } from "react";
+import { onScreen } from "../lib/settled.ts";
 import { Link } from "react-router";
 import type { SiteTheme } from "../lib/sitetheme.ts";
 import { SettingsButton } from "./SettingsButton.tsx";
@@ -29,6 +31,8 @@ export function ThemeSwitch({ theme, onChange }: { theme: SiteTheme; onChange: (
 
 /** The bar. With `back`, the pages beside sign-in get their way back; the sign-in itself has only the switch */
 export function PublicBar({ theme, onChange, back = false }: { theme: SiteTheme; onChange: (t: SiteTheme) => void; back?: boolean }) {
+  // A public screen is drawn: what waits for the first screen may start (lib/settled.ts)
+  useEffect(onScreen, []);
   return (
     <header className={`n1-bar pub-bar${back ? "" : " alone"}`}>
       <div className="n1-inner">

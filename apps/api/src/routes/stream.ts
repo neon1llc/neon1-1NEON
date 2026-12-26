@@ -7,7 +7,7 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, RequestId, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
+import { actionOn, can, RequestId, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -38,7 +38,7 @@ const quiet = (action: string) => QUIET.has(action) || action.startsWith("commen
  * what is said and done on them, reach only neon1 */
 export async function projectStream(repo: Repo, p: Project, operator: boolean, limit = 80): Promise<StreamEntry[]> {
   const [all, members, audit, thread] = await Promise.all([
-    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAuditMatching(p.tenantId, 600, (e) => inChangesFeed(e.action) && (operator || !neon1Only(e.action))), repo.listComments(p.tenantId, p.id, THREAD),
+    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listChanges(p.tenantId, 600, (e) => operator || !neon1Only(e.action)), repo.listComments(p.tenantId, p.id, THREAD),
   ]);
   const items = operator ? all : all.filter((i) => !unshared(i));
   const name = (id: string) => members.find((m) => m.userId === id)?.name || (id === "stripe" ? "Stripe" : "");

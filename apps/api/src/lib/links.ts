@@ -33,6 +33,9 @@ export async function eventLinks(repo: Pick<Repo, "listProjects" | "getItem" | "
   const projects = (await repo.listProjects(tid)).filter((p: Project) => !p.deletedAt);
   const byId = new Map(projects.map((p) => [p.id, p]));
   const byKey = new Map(projects.map((p) => [p.key, p]));
+  // A busy list names the same item or calendar entry many times; each is read once
+  const reads = new Map<string, Promise<unknown>>();
+  const once = <T>(key: string, read: () => Promise<T>) => (reads.get(key) ?? reads.set(key, read().catch(() => undefined)).get(key)!) as Promise<T | undefined>;
   return Promise.all(events.map(async (e): Promise<NoteLink | undefined> => {
     const [kind, verb] = e.action.split(".") as [string, string];
     if (kind === "member") return { page: "people", anchor: `member-${e.target}` };
@@ -45,7 +48,7 @@ export async function eventLinks(repo: Pick<Repo, "listProjects" | "getItem" | "
     if (kind === "doc") return { page: "documents", ...(verb === "deleted" ? {} : { anchor: `doc-${e.target}` }) };
     // Calendar events live on Home's calendar, opened on their day
     if (kind === "calendar") {
-      const ev = verb === "deleted" ? undefined : await repo.getCalEvent(tid, e.target).catch(() => undefined);
+      const ev = verb === "deleted" ? undefined : await once(`CAL#${e.target}`, () => repo.getCalEvent(tid, e.target));
       return { page: "workspace", anchor: "coming-up", ...(ev ? { day: ev.date } : {}) };
     }
     if (kind === "project") {
@@ -61,7 +64,7 @@ export async function eventLinks(repo: Pick<Repo, "listProjects" | "getItem" | "
     const rev = e.action === "proposal.issued" ? Number(/-r(\d+)\b/.exec(e.summary)?.[1]) : 0;
     if (rev) return { project: p.key, proposal: rev };
     if (kind === "comment") {
-      const item = await repo.getItem(tid, p.id, e.target).catch(() => undefined);
+      const item = await once(`${p.id}#${e.target}`, () => repo.getItem(tid, p.id, e.target));
       return item ? { project: p.key, layer: KIND_LAYER[item.kind as ItemKind], item: item.id } : { project: p.key };
     }
     const layer = KIND_LAYER[kind as ItemKind];
