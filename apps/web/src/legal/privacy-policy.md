@@ -1,15 +1,6 @@
 # Privacy and data policy
 
-*Last updated December 26, 2026.* ## In short
-
-- neon1 never sells your information or uses it for ads or to train AI.
-- **On neon1.tech:** neon1 monitors visits and records them with typing masked. Turn that off under **preferences** at the foot of a page. In some places it [waits for your yes](#your-choices-on-the-website).
-- **In 1NEON:** your organization's projects and files stay until you ask for deletion. [Free accounts](#free-accounts) expire.
-- **Neo:** doesn't store the text of questions or answers.
-- **Sharing:** only with the [providers listed](#who-else-handles-it), when the law requires it, or to protect people's rights and safety.
-- **Your rights:** ask for a copy, a correction, or deletion at [privacy@neon1.tech](mailto:privacy@neon1.tech). I answer within 30 days.
-
-This policy covers neon1 LLC ("neon1", "I", "me"): neon1.tech, Neo (the website's assistant), the 1NEON client portal at neon1.tech/1NEON, and technology work for clients. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. See also [how neon1 is built](https://neon1.tech/knowledge/company/architecture/).
+*Last updated December 26, 2026.* This policy covers neon1 LLC ("neon1", "I", "me"): neon1.tech, Neo (the website's assistant), the 1NEON client portal at neon1.tech/1NEON, and technology work for clients. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. See also [how neon1 is built](https://neon1.tech/knowledge/company/architecture/).
 
 ## Visiting neon1.tech
 
