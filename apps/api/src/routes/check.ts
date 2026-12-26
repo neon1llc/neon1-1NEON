@@ -5,7 +5,7 @@ import { z } from "zod";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { originCheck } from "../lib/formgate.ts";
-import { Check, keep, refuse, sender, type Verifier } from "../lib/verify.ts";
+import { Check, ask, keep, refuse, sender, type Verifier } from "../lib/verify.ts";
 import { siteCodeEmail } from "../emails.ts";
 
 const Address = z.string().trim().max(200);
@@ -16,9 +16,9 @@ export function checkRoutes(app: App, k: Kit) {
 
   app.get("/check/challenge/:action", async (c) => {
     const action = c.req.param("action");
-    if (action !== "contact" && action !== "code") fail(404, "not_found", "No such form.");
+    if (!["contact", "code", "bug", "feedback"].includes(action)) fail(404, "not_found", "No such form.");
     const { ip, device } = sender(c);
-    const r = await service().run("gate.issue", { action, ip, device });
+    const r = await ask(service(), "gate.issue", { action, ip, device });
     if (!r.ok) refuse(r);
     return c.json({ challenge: r.challenge });
   });
@@ -27,7 +27,7 @@ export function checkRoutes(app: App, k: Kit) {
   app.post("/check/address", async (c) => {
     originCheck(c, k);
     const m = await body(c, z.object({ email: Address }));
-    const r = await service().run("email.precheck", { email: m.email, ip: sender(c).ip });
+    const r = await ask(service(), "email.precheck", { email: m.email, ip: sender(c).ip });
     return c.json({ ok: r.ok, message: r.message, suggest: r.suggest });
   });
 
@@ -37,9 +37,9 @@ export function checkRoutes(app: App, k: Kit) {
     const verify = service();
     const m = await body(c, z.object({ email: Address, check: Check }));
     const who = sender(c);
-    const gate = await verify.run("gate.verify", { ...m.check, ...who, action: "code" });
+    const gate = await ask(verify, "gate.verify", { ...m.check, ...who, action: "code" });
     if (!gate.ok || !gate.pass) refuse(gate);
-    const r = await verify.run("code.start", { pass: gate.pass, email: m.email, ip: who.ip, device: who.device });
+    const r = await ask(verify, "code.start", { pass: gate.pass, email: m.email, ip: who.ip, device: who.device });
     if (r.known) return c.json({ ok: true, known: true });
     if (!r.ok || !r.send) return c.json({ ok: false, message: r.message, reason: r.reason });
     const mail = siteCodeEmail({ code: r.send.code });
@@ -51,7 +51,7 @@ export function checkRoutes(app: App, k: Kit) {
   app.post("/check/confirm", async (c) => {
     originCheck(c, k);
     const m = await body(c, z.object({ email: Address, code: z.string().trim().max(12), ticket: z.string().max(64) }));
-    const r = await service().run("code.confirm", { email: m.email, code: m.code, ticket: m.ticket, device: sender(c).device });
+    const r = await ask(service(), "code.confirm", { email: m.email, code: m.code, ticket: m.ticket, device: sender(c).device });
     if (!r.ok) return c.json({ ok: false, reason: r.reason, message: r.message });
     keep(c, r);
     return c.json({ ok: true });

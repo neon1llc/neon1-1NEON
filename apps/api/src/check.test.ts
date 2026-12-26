@@ -77,3 +77,27 @@ describe("contact form with the human check", () => {
     expect((await post(make(), "/check/address", { email: good.email }, { origin: "https://example.com" })).status).toBe(403);
   });
 });
+
+describe("when neon1-verify is down", () => {
+  const down = () => createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true }, repo: new Repo(new MemoryTable()), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), verify: { run: async () => { throw new Error("down"); } } });
+  it("still takes the contact message, marked unchecked", async () => {
+    expect((await post(down(), "/contact", good)).status).toBe(200);
+    expect(mailer.sent[0]!.subject).toContain("(unchecked)");
+    expect((await post(down(), "/contact", { ...good, website: "x" })).status).toBe(200);
+    expect(mailer.sent).toHaveLength(1);
+  });
+  it("still takes bug reports and feedback, marked", async () => {
+    expect((await post(down(), "/feedback", { kind: "comment", where: "site", what: "The menu closes when I scroll the page." })).status).toBe(200);
+    expect((await post(down(), "/bug", { where: "site", what: "The menu closes when I scroll the page." })).status).toBe(200);
+    expect(mailer.sent.map((m) => m.subject.endsWith("(unchecked)"))).toEqual([true, true]);
+  });
+  it("sends no code and clears nothing", async () => {
+    for (const [path, body] of [["/check/code", { email: good.email, check }], ["/check/confirm", { email: good.email, code: "1", ticket: "t" }], ["/check/address", { email: good.email }]] as const) {
+      const r = await post(down(), path, body);
+      expect(r.status).toBe(503);
+      expect(r.headers.getSetCookie()).toHaveLength(0);
+    }
+    expect((await down().request("/1NEON/api/check/challenge/contact")).status).toBe(503);
+    expect(mailer.sent).toHaveLength(0);
+  });
+});

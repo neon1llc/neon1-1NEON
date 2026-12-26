@@ -15,6 +15,7 @@ import { messageProblem } from "@1neon/domain";
 import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
 import { fail } from "../lib/http.ts";
+import { Check, checkForm, reportHidden } from "../lib/verify.ts";
 import { originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
@@ -80,6 +81,8 @@ const Report = z.object({
   website: z.string().max(200).optional().default(""),
   // The answer to the challenge the page asked for when it opened (lib/formgate.ts)
   gate: z.object({ id: z.string().max(40), nonce: z.string().max(20) }).optional(),
+  // The answer to neon1-verify's challenge, sent instead when it is on
+  check: Check.optional(),
 });
 
 
@@ -136,9 +139,16 @@ export function bugRoutes(app: App, k: Kit) {
     if (!parsed.success) fail(400, "invalid", parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
     const m = parsed.data;
     // A filled hidden field looks like success to the bot, and nothing is sent
-    if (m.website) return c.json({ ok: true, ref: "BUG-000000", token: "", images: 0 });
-    // A challenge this server issued, answered at person speed, once
-    await verifyGate(k, "bug", m.gate);
+    if (m.website) {
+      if (d.verify) await reportHidden(c, d.verify, "bug");
+      return c.json({ ok: true, ref: "BUG-000000", token: "", images: 0 });
+    }
+    // Where neon1-verify is on it takes the form gate's place, with no email step. A report sent while it is down
+    // still arrives, marked, within this route's own counters
+    let mark = "";
+    if (d.verify) mark = (await checkForm(c, d.verify, "bug", m.check)).unchecked ? " (unchecked)" : "";
+    // Otherwise, a challenge this server issued, answered at person speed, once
+    else await verifyGate(k, "bug", m.gate);
 
     // Field by field, as the contact form answers, so the page shows each beside its field
     const problems: FieldProblems = {};
@@ -162,7 +172,7 @@ export function bugRoutes(app: App, k: Kit) {
       await repo.table.write([{ put: { PK: "BUGSESSION", SK: ref, tokenHash: await sha(token), max: m.images, ttl: Math.floor(Date.now() / 1000) + SESSION_S }, guard: { create: true } }]);
     }
 
-    const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };
+    const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString(), ...(mark ? { unchecked: true } : {}) };
     if (m.images > 0) {
       // Held until the screenshots are in and scanned; the row lives two days at most, even if nothing ever arrives
       await repo.table.write([{ put: { PK: PENDING, SK: ref, report, expect: m.images, ttl: Math.floor(Date.now() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
@@ -212,7 +222,7 @@ async function deliver(d: Pick<Deps, "mailer" | "pusher" | "notifier" | "cfg">, 
   const attach: Attachment[] = files.map((f, i) => ({ ...f, cid: `shot${i + 1}@neon1` }));
   const shots: Shot[] = attach.map((a) => ({ name: a.name, type: a.type, size: a.bytes.length, cid: a.cid! }));
   const { text, html } = bugMail(r, shots, notes);
-  await alertNeon1(d, { testRun: testRun(d.cfg, undefined, r.email), severity: "info", title: "New bug report", text: `${r.email ? "A visitor who left an email" : "A visitor"} reported a bug. It is in your email.`, source: "bug-report", to: [d.cfg.bugTo ?? CONTACT_TO], mail: { subject: bugSubject(r), text, html, replyTo: r.email || undefined, as: "bugs", attachments: attach } });
+  await alertNeon1(d, { testRun: testRun(d.cfg, undefined, r.email), severity: "info", title: "New bug report", text: `${r.email ? "A visitor who left an email" : "A visitor"} reported a bug. It is in your email.`, source: "bug-report", to: [d.cfg.bugTo ?? CONTACT_TO], mail: { subject: `${bugSubject(r)}${r.unchecked ? " (unchecked)" : ""}`, text, html, replyTo: r.email || undefined, as: "bugs", attachments: attach } });
 }
 
 /**

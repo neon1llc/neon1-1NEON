@@ -7,6 +7,7 @@ import { messageProblem } from "@1neon/domain";
 import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
 import { fail } from "../lib/http.ts";
+import { Check, checkForm, reportHidden } from "../lib/verify.ts";
 import { originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
@@ -45,6 +46,8 @@ const Body = z.object({
   website: z.string().max(200).optional().default(""),
   // The answer to the challenge the page asked for when it opened (lib/formgate.ts)
   gate: z.object({ id: z.string().max(40), nonce: z.string().max(20) }).optional(),
+  // The answer to neon1-verify's challenge, sent instead when it is on
+  check: Check.optional(),
 });
 
 // Hex digest bytes, for the hashed sender IP the hourly cap counts by
@@ -75,9 +78,16 @@ export function feedbackRoutes(app: App, k: Kit) {
     if (!parsed.success) fail(400, "invalid", parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
     const m = parsed.data;
     // A filled hidden field looks like success to the bot, and nothing is sent
-    if (m.website) return c.json({ ok: true, ref: "FDB-000000" });
-    // A challenge this server issued, answered at person speed, once
-    await verifyGate(k, "feedback", m.gate);
+    if (m.website) {
+      if (d.verify) await reportHidden(c, d.verify, "feedback");
+      return c.json({ ok: true, ref: "FDB-000000" });
+    }
+    // Where neon1-verify is on it takes the form gate's place, with no email step. A report sent while it is down
+    // still arrives, marked, within this route's own counters
+    let mark = "";
+    if (d.verify) mark = (await checkForm(c, d.verify, "feedback", m.check)).unchecked ? " (unchecked)" : "";
+    // Otherwise, a challenge this server issued, answered at person speed, once
+    else await verifyGate(k, "feedback", m.gate);
 
     // Field by field, as the bug form answers, so the page shows each beside its field
     const problems: FieldProblems = {};
@@ -99,7 +109,7 @@ export function feedbackRoutes(app: App, k: Kit) {
     const ref = `FDB-${refCode()}`;
     const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };
     const { text, html } = feedbackMail(fb);
-    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, fb.email), severity: "info", title: `New feedback: ${fb.kind}`, text: `About ${fb.where}. It is in your email.`, source: "feedback", to: [d.cfg.feedbackTo ?? CONTACT_TO], mail: { subject: feedbackSubject(fb), text, html, replyTo: fb.email || undefined, as: "feedback" } });
+    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, fb.email), severity: "info", title: `New feedback: ${fb.kind}`, text: `About ${fb.where}. It is in your email.`, source: "feedback", to: [d.cfg.feedbackTo ?? CONTACT_TO], mail: { subject: `${feedbackSubject(fb)}${mark}`, text, html, replyTo: fb.email || undefined, as: "feedback" } });
     return c.json({ ok: true, ref });
   });
 }

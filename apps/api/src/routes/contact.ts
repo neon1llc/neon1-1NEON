@@ -11,7 +11,8 @@ import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { alertNeon1 } from "../lib/alert.ts";
-import { Check, refuse, sender } from "../lib/verify.ts";
+import { Check, checkForm, refuse, reportHidden, sender } from "../lib/verify.ts";
+import { HTTPException } from "hono/http-exception";
 
 
 // Where messages go, and how many are allowed per sender an hour and in all a day
@@ -78,7 +79,7 @@ export function contactRoutes(app: App, k: Kit) {
     // A filled hidden field looks like success to the bot, and nothing is sent. With the check on, it is
     // told first, since a second one is a strong sign
     if (m.website) {
-      if (d.verify) await d.verify.run("gate.verify", { action: "contact", ...sender(c), hidden: "filled" });
+      if (d.verify) await reportHidden(c, d.verify, "contact");
       return c.json({ ok: true });
     }
 
@@ -101,15 +102,20 @@ export function contactRoutes(app: App, k: Kit) {
     if (Object.keys(problems).length) failFields(problems);
 
     // The human check, after the field checks so a typo doesn't spend a challenge. A message from an address
-    // this browser hasn't proved still arrives, marked
-    let confirmed = true;
+    // this browser hasn't proved still arrives, marked, as does one sent while the service is down
+    // What to say about the sender when the service is on: nothing, "email not confirmed", or "unchecked"
+    let mark = "";
     if (d.verify) {
-      const gate = await d.verify.run("gate.verify", { action: "contact", ...(m.check ?? {}), ...sender(c) });
-      if (!gate.ok) refuse(gate);
-      if (!gate.degraded) {
-        const address = await d.verify.run("email.check", { email: m.email });
-        if (address.reason === "blocked") refuse(address);
-        confirmed = Boolean((await d.verify.run("device.check", { email: m.email, device: sender(c).device })).known);
+      mark = (await checkForm(c, d.verify, "contact", m.check)).unchecked ? " (unchecked)" : "";
+      if (!mark) {
+        try {
+          const address = await d.verify.run("email.check", { email: m.email });
+          if (address.reason === "blocked") refuse(address);
+          if (!(await d.verify.run("device.check", { email: m.email, device: sender(c).device })).known) mark = " (email not confirmed)";
+        } catch (e) {
+          if (e instanceof HTTPException) throw e;
+          mark = " (unchecked)";
+        }
       }
     }
 
@@ -136,7 +142,7 @@ export function contactRoutes(app: App, k: Kit) {
       zone: DEFAULT_TIME_ZONE, // goes to neon1, so the sent time reads in neon1's zone
     });
     // From "neon1 Reach" (the website's contact form); dev's mailer marks the sender name itself
-    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}${confirmed ? "" : " (email not confirmed)"}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: `${contactSubject({ name: m.name, company: m.company })}${confirmed ? "" : " (email not confirmed)"}`, text, html, replyTo: m.email, as: "requests" } });
+    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}${mark}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: `${contactSubject({ name: m.name, company: m.company })}${mark}`, text, html, replyTo: m.email, as: "requests" } });
     return c.json({ ok: true });
   });
 }

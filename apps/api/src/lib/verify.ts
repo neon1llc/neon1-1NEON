@@ -3,6 +3,7 @@
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { fail } from "./http.ts";
 import { viewerIp } from "./edge.ts";
@@ -73,4 +74,33 @@ export function refuse(r: VerifyAnswer): never {
   if (r.reason === "email") fail(403, "check_email", "Verify your email to send this.");
   if (r.reason === "too_many") fail(429, "too_many", r.message ?? "That's a lot of tries. Email hello@neon1.tech instead.");
   fail(403, "refused", r.message ?? "That didn't go through. Email hello@neon1.tech instead.");
+}
+
+/** The check for a form whose message must still arrive when the service can't be reached: `unchecked` then,
+ * and the form's own counters are what limit it. A refusal or a further step still ends the request */
+export async function checkForm(c: Context, verify: Verifier, action: "contact" | "bug" | "feedback", check: z.infer<typeof Check> | undefined) {
+  try {
+    const r = await verify.run("gate.verify", { action, ...(check ?? {}), ...sender(c) });
+    if (!r.ok) refuse(r);
+    return { unchecked: Boolean(r.degraded) };
+  } catch (e) {
+    if (e instanceof HTTPException) throw e;
+    console.error(JSON.stringify({ level: "error", message: "verify unreachable", action, error: (e as Error).name }));
+    return { unchecked: true };
+  }
+}
+
+/** Tell the service a hidden field was filled. It never holds up the quiet answer the bot gets */
+export async function reportHidden(c: Context, verify: Verifier, action: "contact" | "bug" | "feedback") {
+  await verify.run("gate.verify", { action, ...sender(c), hidden: "filled" }).catch(() => undefined);
+}
+
+/** A call for the email step, which stops safely when the service can't be reached: nothing is sent */
+export async function ask(verify: Verifier, op: string, input: Record<string, unknown>) {
+  try {
+    return await verify.run(op, input);
+  } catch (e) {
+    console.error(JSON.stringify({ level: "error", message: "verify unreachable", op, error: (e as Error).name }));
+    fail(503, "paused", "Email checks are paused. Email hello@neon1.tech instead.");
+  }
 }
