@@ -127,11 +127,10 @@ export function contactRoutes(app: App, k: Kit) {
     const hour = new Date().toISOString().slice(0, 13);
     const expiresAt = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `CONTACT#${who}#${hour}`, 1, expiresAt)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of messages in an hour. Email hello@neon1.tech instead.");
+    // Before the day's count, so refused spam doesn't use up the form for everyone
+    if (spam) await spamShare(repo.table, "contact", expiresAt);
     if ((await repo.table.increment("COUNTER", `CONTACT#${hour.slice(0, 10)}`, 1, expiresAt)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
-    if (spam) {
-      await spamShare(repo.table, "contact", expiresAt);
-      mark += " (possible spam)";
-    }
+    if (spam) mark += " (possible spam)";
 
     // Every picked topic by name, then their own words; "Not said" when they picked nothing
     const keys = [...new Set([...m.topics, ...(m.topic ? [m.topic] : [])])].filter((t) => t !== "other");

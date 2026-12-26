@@ -166,8 +166,9 @@ export function bugRoutes(app: App, k: Kit) {
     const who = await sender(c);
     const hour = new Date().toISOString().slice(0, 13);
     if ((await repo.table.increment("COUNTER", `BUG#${who}#${hour}`, 1, keep())) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of reports in an hour. Email hello@neon1.tech instead.");
-    if ((await repo.table.increment("COUNTER", `BUG#${hour.slice(0, 10)}`, 1, keep())) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
+    // Before the day's count, so refused spam doesn't use up the form for everyone
     if (spam) await spamShare(repo.table, "bug", keep());
+    if ((await repo.table.increment("COUNTER", `BUG#${hour.slice(0, 10)}`, 1, keep())) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
 
     // A reference to quote, and a token that lets this page (and no one else) add the screenshots it declared
     const ref = `BUG-${refCode()}`;

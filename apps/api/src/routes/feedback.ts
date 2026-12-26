@@ -107,11 +107,10 @@ export function feedbackRoutes(app: App, k: Kit) {
     const hour = new Date().toISOString().slice(0, 13);
     const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `FDB#${who}#${hour}`, 1, keep)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of feedback in an hour. Email hello@neon1.tech instead.");
+    // Before the day's count, so refused spam doesn't use up the form for everyone
+    if (spam) await spamShare(repo.table, "feedback", keep);
     if ((await repo.table.increment("COUNTER", `FDB#${hour.slice(0, 10)}`, 1, keep)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
-    if (spam) {
-      await spamShare(repo.table, "feedback", keep);
-      mark += " (possible spam)";
-    }
+    if (spam) mark += " (possible spam)";
 
     const ref = `FDB-${refCode()}`;
     const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };

@@ -66,7 +66,9 @@ describe("contact form with the human check", () => {
     // Past the share for possible spam the sender is told, never answered as if it went
     for (let i = 1; i < 10; i++) expect((await post(app, "/contact", filled, { "x-forwarded-for": `203.0.113.${i}` })).status).toBe(200);
     expect((await post(app, "/contact", filled, { "x-forwarded-for": "203.0.113.99" })).status).toBe(429);
-    expect((await post(app, "/contact", { ...good, check }, { "x-forwarded-for": "203.0.113.100" })).status).toBe(200);
+    // Refused spam leaves the form's day to people
+    for (let i = 100; i < 150; i++) await post(app, "/contact", filled, { "x-forwarded-for": `203.0.113.${i}` });
+    expect((await post(app, "/contact", { ...good, check }, { "x-forwarded-for": "203.0.113.200" })).status).toBe(200);
     const what = "The menu closes when I scroll the page.";
     expect((await post(app, "/bug", { where: "site", what, check, website: "x" })).status).toBe(200);
     expect((await post(app, "/feedback", { kind: "comment", where: "site", what, check, website: "x" })).status).toBe(200);

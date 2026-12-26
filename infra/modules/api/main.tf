@@ -627,7 +627,7 @@ resource "aws_apigatewayv2_route" "signup" {
 locals {
   public_form_routes = toset([
     "POST /1NEON/api/contact", "POST /1NEON/api/bug", "POST /1NEON/api/feedback",
-    "GET /1NEON/api/check/challenge/{action}", "POST /1NEON/api/check/address", "POST /1NEON/api/check/code", "POST /1NEON/api/check/confirm",
+    "ANY /1NEON/api/check/challenge/{action}", "POST /1NEON/api/check/address", "POST /1NEON/api/check/code", "POST /1NEON/api/check/confirm",
   ])
 }
 
