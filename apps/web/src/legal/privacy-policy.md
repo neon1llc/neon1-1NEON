@@ -22,6 +22,10 @@ Whatever you choose, the servers that deliver neon1.tech and 1NEON (Amazon Cloud
 
 Monitoring records are kept 90 days, session recordings 30 days, and access logs 90 days, in my AWS account in the United States. Daily totals that name no address or visitor are kept longer. If requests look like an attack, I may keep that incident's times, addresses, and requests for up to a year, and report them to the network they came from. Only I see them. I don't sell them or use them for advertising. To protect the site, I may look up an IP address with public network and security services, such as IPinfo, ARIN, and AbuseIPDB, which then receive that address. I may also work out which organization a visit's network belongs to, checking the network's number and name, never your IP address, against public registries such as Wikidata and GLEIF. A home, mobile, VPN, or hosting network leads only to its provider, never to a person. To stop floods, a one-way code made from your IP address and the date is kept for about seven days, whatever you turn off. Your browser also saves the rain display settings you pick, on your device only.
 
+### Stopping abuse
+
+To stop abuse of the forms and sign-up, I may ask you to complete a short puzzle or enter a code I email you. Your browser may report whether it's automated and whether you used a keyboard, mouse, or touch, unless you turned monitoring off. I keep short-lived security records, listed under **How long I keep it**. Addresses and networks are stored scrambled, except where I block one, log that, or receive your review request. These records are used only for security. If you were refused by mistake, email [security@neon1.tech](mailto:security@neon1.tech).
+
 ### The contact form and email
 
 When you send the contact form, your name, email address, organization, message, and, if you pick one, how you found neon1 (in your own words if you choose "Somewhere else") are emailed to my inbox (hello@neon1.tech) through Amazon's email service, with your address set as the one I reply to. The form doesn't save your message anywhere else. To stop floods, it counts messages per sender with a one-way code made from the IP address, not the address itself. Before sending, the form checks your email address the same way sign-up does (below).
@@ -201,6 +205,12 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Neo's search index (lists of numbers made from your organization's text) | Up to 120 days, and deleted with your organization's data |
 | AI credit records (the date, which tool, how many tokens went in and out, and what it cost, never your question or the answer) | 7 years, as payment records |
 | Contact, bug report, and feedback form counters | A day after their first count |
+| Emailed security codes and one-time checks | Minutes |
+| Abuse counters for an address or network | Two days |
+| Flags on a network | A day |
+| A confirmed browser, so you aren't asked again | 90 days |
+| Blocks on an address or browser | 30 to 180 days |
+| Block logs and review requests | One year |
 | Bug report screenshots | 90 days. A copy attached to the report's email is kept as correspondence |
 | My list of inquiries and booked calls | While useful for following up, or until you ask me to delete your entry |
 | Free accounts (everything in them, including files, trashed projects too) | Deleted 30 days after the last change anyone in the account made, unless we're working together or I've told you I'm keeping it. Home shows the date, and **Keep it** adds 30 days to it, once. A suspended account waits for my review instead. An account that is turned off, suspended, or on legal hold is kept while that lasts, and gets a new notice with time to act before anything is deleted. You can ask me to delete one sooner. Check-ins come after 7 and 14 days and a final notice after 21 |

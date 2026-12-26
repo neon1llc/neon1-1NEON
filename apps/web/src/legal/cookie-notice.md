@@ -31,6 +31,15 @@ Your browser keeps preferences on your device only. The shared appearance choice
 | `neon1.fill.view` (local storage) | That you chose one column for forms and templates on a phone | Until you switch back, or clear it |
 | `neon1.reload:` and a page's path (session storage) | That a page whose styles failed to load was already reloaded once, so it can't loop | Until the page loads cleanly or the tab closes |
 
+## Forms and sign-in
+
+These are strictly necessary, and are set on neon1.tech and 1NEON to stop abuse.
+
+| Cookie | What it's for | How long it lasts |
+|---|---|---|
+| `__Host-neon1_pass` | Skips the puzzle and emailed code after you've confirmed your email or signed in | 90 days |
+| `__Host-neon1_clear` | Lets you continue after a security email check | 24 hours |
+
 ## The 1NEON portal
 
 The portal uses only the cookies it needs to sign you in and keep you signed in:

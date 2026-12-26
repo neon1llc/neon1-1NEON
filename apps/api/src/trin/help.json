@@ -1,8 +1,8 @@
 {
  "ref": "content-clean",
- "commit": "78d2693eea20885506d62f8911ce2fb0c0e26ca0",
- "digest": "sha256:314a85696718fddf94a439e316cb4ca7024f956eba99f9939ea9f94675d24df7",
- "chars": 96782,
+ "commit": "191ba28afae77062f7a0fae8bfba57d1ed4c8a8d",
+ "digest": "sha256:d2b79d080e24882be30b3283edb7afe5058f43c023031e28892dec3aff64d89c",
+ "chars": 97064,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -277,7 +277,7 @@
   {
    "title": "1NEON help: Why does it ask me to confirm it's me?",
    "href": "/1NEON/faqs#why-does-it-ask-me-to-confirm-it-s-me",
-   "text": "Why does it ask me to confirm it's me?\nAdmin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. That way a stolen email account isn't enough. Add one under Two-step verification on your profile, and a second is a backup. You won't be asked again for 12 hours in that sign-in. [Watch it](https://neon1.tech/1NEON/live?play=passkey). Approvals and signatures need one from the last 10 minutes, and an emailed code works for those."
+   "text": "Why does it ask me to confirm it's me?\nAdmin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. That way a stolen email account isn't enough. Add one under Two-step verification on your profile, and a second is a backup. You won't be asked again for 12 hours in that sign-in. [Watch it](https://neon1.tech/1NEON/live?play=passkey). Approvals, signatures, and payment changes need one from the last 10 minutes: your passkey, or an emailed code if you have none. Lost your passkey? Confirm with your authenticator app or a text code and remove it, or email [security@neon1.tech](mailto:security@neon1.tech)."
   },
   {
    "title": "1NEON help: Can I use an authenticator app?",
@@ -297,7 +297,7 @@
   {
    "title": "1NEON help: I lost my phone or my authenticator app.",
    "href": "/1NEON/faqs#i-lost-my-phone-or-my-authenticator-app",
-   "text": "I lost my phone or my authenticator app.\nYou can still sign in with an emailed code; only admin actions wait. With another method, confirm with it, then replace the lost one. If you've lost every method, email [hello@neon1.tech](mailto:hello@neon1.tech) from your account's address. Since a stolen mailbox is what the second step guards against, neon1 also calls a number already on record (never one from the email), and gets another admin's written OK if you have one. Then neon1 removes the lost methods, records it, and emails you. There's no self-service reset."
+   "text": "I lost my phone or my authenticator app.\nYou can still sign in with an emailed code. Admin actions wait, and if you have a passkey, so do approvals, signatures, and payment changes. With another method, confirm with it, then replace the lost one. If you've lost every method, email [hello@neon1.tech](mailto:hello@neon1.tech) from your account's address. Since a stolen mailbox is what the second step guards against, neon1 also calls a number already on record (never one from the email), and gets another admin's written OK if you have one. Then neon1 removes the lost methods, records it, and emails you. There's no self-service reset."
   },
   {
    "title": "1NEON help: My email address changed.",
@@ -617,7 +617,7 @@
   {
    "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Confirming it's you",
    "href": "/1NEON/faqs",
-   "text": "Confirming it's you\nAdmin actions need a recent second-step confirmation, so a stolen email account isn't enough. They include:\n\n- Inviting people.\n- Changing access or deactivating someone.\n- Changing workflows and lanes.\n- Naming a decision maker.\n- Deleting someone else's comment or file.\n\n1NEON asks \"Confirm it's you\" and offers the person's second steps. Once confirmed, it doesn't ask again for 12 hours in that sign-in.\n\nApprovals and signing the agreement need a confirmation from the last 10 minutes, and an emailed code works for them. So does a free account's invite.\n\nneon1 keeps access while work is under way. Once every project is closed or archived, an admin can remove it from neon1's row in People, and give it back.\n\nThe second steps are added on the profile under **Two-step verification** (`/1NEON/me#security`):\n\n- **Passkey:** face, fingerprint, or device PIN. Phishing-resistant, and offered first at sign-in once added.\n- **Authenticator app:** **Set up**, scan the code with Google Authenticator, Microsoft Authenticator, 1Password, Authy, or similar, and type its 6-digit code.\n- **Text-message codes,** once a mobile number is verified for texts.\n\nA second one is a backup. If one is lost:\n\n1. Confirm with another.\n2. Remove the lost one.\n3. Add a new one.\n\nIf all are lost, email hello@neon1.tech from the account's address. There's no self-service reset, and email alone isn't enough, since a stolen mailbox is what the second step guards against. neon1 confirms who it is by calling a number already on record (never one from the email), plus another admin's written OK if the organization has one. Then the lost methods are removed and dated, and the person is emailed to add a new one. Email codes still sign you in meanwhile. Only admin actions wait."
+   "text": "Confirming it's you\nAdmin actions need a recent second-step confirmation, so a stolen email account isn't enough. They include:\n\n- Inviting people.\n- Changing access or deactivating someone.\n- Changing workflows and lanes.\n- Naming a decision maker.\n- Deleting someone else's comment or file.\n\n1NEON asks \"Confirm it's you\" and offers the person's second steps. Once confirmed, it doesn't ask again for 12 hours in that sign-in.\n\nApprovals, signing the agreement, and payment changes need a confirmation from the last 10 minutes: your passkey, or an emailed code if you have none. So does a free account's invite.\n\nneon1 keeps access while work is under way. Once every project is closed or archived, an admin can remove it from neon1's row in People, and give it back.\n\nThe second steps are added on the profile under **Two-step verification** (`/1NEON/me#security`):\n\n- **Passkey:** face, fingerprint, or device PIN. Phishing-resistant, and offered first at sign-in once added.\n- **Authenticator app:** **Set up**, scan the code with Google Authenticator, Microsoft Authenticator, 1Password, Authy, or similar, and type its 6-digit code.\n- **Text-message codes,** once a mobile number is verified for texts.\n\nA second one is a backup. If one is lost:\n\n1. Confirm with another.\n2. Remove the lost one.\n3. Add a new one.\n\nIf all are lost, email hello@neon1.tech from the account's address. There's no self-service reset, and email alone isn't enough, since a stolen mailbox is what the second step guards against. neon1 confirms who it is by calling a number already on record (never one from the email), plus another admin's written OK if the organization has one. Then the lost methods are removed and dated, and the person is emailed to add a new one. Email codes still sign you in meanwhile. Only admin actions wait."
   },
   {
    "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Notifications and texts",
