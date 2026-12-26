@@ -16,6 +16,7 @@
 - Email addresses can't be changed from outside 1NEON, and only sign-ins made through 1NEON count.
 
 ### Fixed
+- Money sent back on a credit now emails the client, like other invoice and payment news.
 - An invite link's email address no longer reaches access logs. 1NEON takes it out of the address once the sign-in form has it.
 - A status report no longer lists work as past due while its project is paused.
 - Files lists invoices and proposals before uploads, and work that is late but not yours sits under Project delays.
