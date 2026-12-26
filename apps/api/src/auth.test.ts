@@ -74,3 +74,14 @@ describe("a plain sign-in", () => {
     expect(out.next.step).toBe("failed");
   });
 });
+
+
+describe("the hosted sign-in", () => {
+  it("always asks again, so a signed-out browser can't ride Cognito's session back in", async () => {
+    const { auth } = build([]);
+    const app = new Hono();
+    app.get("/", (c) => auth.login(c));
+    const res = await app.request("/");
+    expect(new URL(res.headers.get("location")!).searchParams.get("prompt")).toBe("login");
+  });
+});
