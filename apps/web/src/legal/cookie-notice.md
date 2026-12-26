@@ -16,6 +16,8 @@ neon1.tech monitors its public pages for security and to see how they're used, a
 | `neon1.privacy.ok` (local storage) | That you pressed OK or Allow | Until you turn monitoring off or clear it |
 | `neon1.privacy.skip` (local storage) | The parts of monitoring you turned off | Until you change it or clear it |
 | `neon1_privacy` (cookie) | The same choices, so your browser doesn't drop them after a week away | 400 days after your last visit, or until you clear it |
+| `neon1_device` (cookie) | Marks a browser you verified | 400 days, or until you choose **Turn off** |
+| `neon1.device` (local storage) | That this browser is verified | Until you choose **Turn off** or clear it |
 
 Your browser keeps preferences on your device only. The shared appearance choice is the `n1_look` cookie and the storage items below.
 
