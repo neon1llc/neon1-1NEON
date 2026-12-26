@@ -630,7 +630,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && !awaitsAcceptance(project, items, f.type) && f.autopay?.off?.why !== "another_way" && !charging && (f.autopay?.held || !["scheduled", "started"].includes(f.autopay?.status ?? "")) && !(f.autopay?.status === "failed" && f.autopay.pm === org.payMethod.id) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, !f.autopay || f.autopay.status === "off" || f.autopay.held ? "Scheduled, and the client is told. The invoice shows the day." : "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}{(!f.autopay || f.autopay.status === "off" || f.autopay.held) && ` in ${AUTOPAY_NOTICE_DAYS} business days`}</button>}
                 {/* The demo has no bank, so the visitor plays it: the transfer clears, or is refused */}
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
-                {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
+                {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, f.type === "credit" ? (own ? "Issued." : "Issued. The client is told.") : own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
                 {me.operator && inv.status === "draft" && <button className="btn btn-ghost btn-sm" onClick={() => void drop(inv)}>Delete</button>}
                 {me.operator && owedBack > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
                 {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
@@ -645,7 +645,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
       <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { void act(`${path}/invoices/${paying!.id}/payments`, body, "Payment recorded.").then((ok) => { if (ok) setPaying(undefined); }); }} />
       {payPage}
       <Dialog open={Boolean(sending)} onClose={() => setSending(undefined)} label="Record money sent">
-        <SentForm onCancel={() => setSending(undefined)} onSave={(body) => { const credit = sending!; void act(`${path}/invoices/${credit.id}/sent`, { ...body, version: (items.find((i) => i.id === credit.id) ?? credit).version }, "Recorded.").then((ok) => { if (ok) setSending(undefined); }); }} />
+        <SentForm paidBy={sending ? paidBy(sending, items) : undefined} onCancel={() => setSending(undefined)} onSave={(body) => { const credit = sending!; void act(`${path}/invoices/${credit.id}/sent`, { ...body, version: (items.find((i) => i.id === credit.id) ?? credit).version }, "Recorded.").then((ok) => { if (ok) setSending(undefined); }); }} />
       </Dialog>
       <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice">
         <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void.").then((ok) => { if (ok) setVoiding(undefined); }); }} />
@@ -654,24 +654,32 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
   );
 }
 
+/** The method the client paid the credited invoice with, when every payment on it used the same one */
+function paidBy(credit: Item, items: Item[]): PaymentMethod | undefined {
+  const on = InvoiceFields.parse(credit.fields).appliesTo;
+  const used = new Set(items.filter((i) => i.kind === "payment" && i.fields.invoiceId === on && received(i)).map((i) => PaymentFields.parse(i.fields).method));
+  return used.size === 1 ? [...used][0] : undefined;
+}
+
 /** How and when neon1 sent a credit's money back */
-function SentForm({ onSave, onCancel }: { onSave: (body: { method: PaymentMethod; ref: string; sentOn: string }) => void; onCancel: () => void }) {
+function SentForm({ paidBy, onSave, onCancel }: { paidBy?: PaymentMethod; onSave: (body: { method: PaymentMethod; ref: string; sentOn: string }) => void; onCancel: () => void }) {
   const { org } = useOrg();
-  const [method, setMethod] = useState<PaymentMethod>("card");
+  const [method, setMethod] = useState<PaymentMethod | "">(paidBy ?? "");
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(todayIn(org.timeZone));
   return (
-    <form className="stack-form" onSubmit={(e) => { e.preventDefault(); onSave({ method, ref: ref.trim(), sentOn: on }); }}>
+    <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (method) onSave({ method, ref: ref.trim(), sentOn: on }); }}>
       <h2>Record money sent</h2>
       <label htmlFor="sent-method">How it was sent</label>
-      <select id="sent-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+      <select id="sent-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} required>
+        {!paidBy && <option value="" disabled>Choose one</option>}
         {(Object.keys(METHOD_WORDS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_WORDS[m].charAt(0).toUpperCase() + METHOD_WORDS[m].slice(1)}</option>)}
       </select>
       <label htmlFor="sent-ref">Reference (optional)</label>
       <input id="sent-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} />
       <label htmlFor="sent-on">Sent on</label>
       <input id="sent-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: 220 }} />
-      <div className="actions"><button className="btn btn-primary">Record</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
+      <div className="actions"><button className="btn btn-primary" disabled={!method}>Record</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }
