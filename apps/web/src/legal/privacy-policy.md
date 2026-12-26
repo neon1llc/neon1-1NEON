@@ -16,7 +16,7 @@ There are no accounts on neon1.tech. To protect users, keep its systems secure, 
 
 It never records passwords, sign-in codes, payment details, or what you type, and it doesn't run inside 1NEON, its demo, or its walkthrough.
 
-Monitoring is on unless you turn it off. Under **cookies: manage** at the foot of a page you can turn off all of it, or just session recordings, device and location details, or recognizing return visits. In the EU, the EEA, the UK, Switzerland, and countries that can't be told, it stays off unless you allow it. In California, or where the region can't be told, session recordings and finer detail (pointer rests, repeated or unanswered clicks, field use, copying, pasting, time away, and idle time) wait until you press **OK**. Closing the notice isn't agreement. neon1 doesn't change what it monitors when your browser sends a Global Privacy Control or Do Not Track signal; use **cookies: manage** instead.
+Monitoring is on unless you turn it off. Under **settings** at the foot of a page (**cookies: manage** on a few pages) you can turn off all of it, or just session recordings, device and location details, or recognizing return visits. In the EU, the EEA, the UK, Switzerland, and countries that can't be told, it stays off unless you allow it. In California, or where the region can't be told, session recordings and finer detail (pointer rests, repeated or unanswered clicks, field use, copying, pasting, time away, and idle time) wait until you press **OK**. Closing the notice isn't agreement. neon1 doesn't change what it monitors when your browser sends a Global Privacy Control or Do Not Track signal; use those settings instead.
 
 Whatever you choose, the servers that deliver neon1.tech and 1NEON (Amazon CloudFront) keep an access log of each request for security: your IP address, browser, country and network, the page or file asked for, the page you came from, and the response. Cookies and the query string of the page or file asked for are left out. The page you came from can include a campaign or page tag, never what you typed in a search.
 
@@ -28,7 +28,7 @@ To stop abuse of the forms and sign-up, I may ask you to complete a short puzzle
 
 ### Verify device
 
-**Verify device** in the privacy settings is for neon1's own devices for now: a code is sent only to neon1's owner. A browser verified that way has its visits marked with the device name given to it and left out of the website's totals. The name and date are kept for up to 400 days, until **Turn off**. Verifying also counts as confirming that email for the human check.
+**Verify device** is for neon1's own devices for now: a code is sent only to neon1's owner. A browser verified that way has its visits marked with the device name given to it and left out of the website's totals. The name and date are kept for up to 400 days, until **Turn off**. Verifying also counts as confirming that email for the human check.
 
 ### The contact form and email
 
