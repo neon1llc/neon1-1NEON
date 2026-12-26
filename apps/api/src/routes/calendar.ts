@@ -65,7 +65,7 @@ export function calendarRoutes(app: App, k: Kit) {
         const done = isFinished(i.status) || i.status === "approved" || i.status === "declined";
         // Work left open on a closed or ended project is asked of nobody; what was done stays on its day
         if (!done && !open) continue;
-        const e: CalEntry = { date: i.dueDate, title: i.title, kind: i.kind, source: "work", projectKey: p.key, itemId: i.id, done, overdue: !done && i.dueDate < now, mine: i.assigneeId === me, requestedTiming: i.requestedTiming };
+        const e: CalEntry = { date: i.dueDate, title: i.title, kind: i.kind, source: "work", projectKey: p.key, itemId: i.id, done, overdue: !done && i.dueDate < now, mine: i.assigneeId === me, personId: i.assigneeId, requestedTiming: i.requestedTiming };
         if (i.dueDate >= from && i.dueDate <= to) entries.push(e);
         else if (e.overdue && i.dueDate < from) overdue.push(e);
       }

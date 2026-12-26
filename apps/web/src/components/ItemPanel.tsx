@@ -429,7 +429,9 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const unreadable = fieldsProblem(draft.f, draftOf(base).f, base.kind);
   const StateIcon = STATE_ICONS[draft.status as keyof typeof STATE_ICONS] ?? Circle;
   const stateMark = <StateIcon className="pfact-mark" data-state={draft.status} size={16} aria-hidden="true" />;
-  const planning = draft.priority !== "none" || draft.startDate || draft.partId || draft.deliverableId;
+  // Folded by what's saved, so choosing a value doesn't move the field out from under the person
+  const kept = draftOf(base);
+  const planning = kept.priority !== "none" || kept.startDate || kept.partId || kept.deliverableId;
   const scheduling = planned && !askOnly && (
     <>
       {canWrite ? (
@@ -462,7 +464,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
       <div className="panel-head">
-        <p className="eyebrow">{label}{item.kind === "request" && <> <span className="pl-whose">{org.name}{project.data && ` · ${project.data.project.key} ${project.data.project.name}`}{thread.data?.history.length ? ` · from ${nameOf(thread.data.history.at(-1)!.actorId)}` : ""}</span></>}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
+        <p className="eyebrow">{label}{item.kind === "request" && <> <span className="pl-whose">{org.name}{project.data && ` · ${project.data.project.key} ${project.data.project.name}`}{thread.data?.history.at(-1)?.action === "request.created" ? ` · from ${nameOf(thread.data.history.at(-1)!.actorId)}` : ""}</span></>}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
         <div className="pl-head">
           {/* Put finished work away, or bring it back (neon1's), and delete. A refusal shows its reason in the menu */}
           {(() => {

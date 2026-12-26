@@ -15,7 +15,7 @@ import { Act } from "./Act.tsx";
 
 
 // Home's Next step answer (routes/requests.ts), for when this project was sent for assessment
-type Asked = { projects: { key: string; sentAt?: string }[] };
+type Asked = { projects: { key: string; sentAt?: string }[]; assessment?: { projects: string[] } };
 
 
 /** The readiness card. `onEditBasics` opens the Overview's own edit form for the parts written there */
@@ -43,7 +43,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
   const n = r.outline.have.length;
 
   // Before anything is sent, a free account sees only what helps a first conversation; the rest waits under a fold
-  const asking = prospect && !sentAt && !moved && !r.steps.options && !r.steps.assess;
+  const asking = prospect && !sentAt && !asked.data?.assessment?.projects.includes(p.key) && !moved && !r.steps.options && !r.steps.assess;
   const parts = (
     <ul className="ready-parts">
       {OUTLINE_PARTS.map((part) => {

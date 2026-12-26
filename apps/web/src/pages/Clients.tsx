@@ -46,7 +46,7 @@ const dayToIso = (day: string) => (day ? new Date(`${day}T12:00:00-05:00`).toISO
 
 /** What's open for a client, each count in words as well as color; with the client's address, a count opens what it counts */
 function Alerts({ a, slug }: { a: ClientRow["alerts"]; slug: string }) {
-  const parts = [["red", a.red, "late", "off track or past target", "projects"], ["amber", a.amber, "at risk", "at risk", "projects?health=at_risk"], ["neon1", a.neon1, "asking", "asking neon1", "workspace"]] as const;
+  const parts = [["red", a.red, "behind", "off track or past target", "projects"], ["amber", a.amber, "at risk", "at risk", "projects?health=at_risk"], ["neon1", a.neon1, "asking", "asking neon1", "workspace"]] as const;
   const shown = parts.filter(([, n]) => n > 0);
   if (!shown.length) return <span className="muted small off-phone">None</span>;
   return (

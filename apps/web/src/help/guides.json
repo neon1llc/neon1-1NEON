@@ -347,7 +347,7 @@
     "Filter by kind (Client or Free), access (Open, Suspended, or Off), or tag. Search looks inside every organization, its people, projects, work, pages, files, and activity, and shows where it matched.",
     "Tick organizations, or Select all shown after filtering, to add or remove a tag, suspend, turn off, or open them at once. A message and an end date are optional.",
     "Open a row for its dates and people. Each person's menu shows their activity and suspends or turns off that one account.",
-    "Each client's alerts count projects late, at risk, and asking neon1. A count opens what it counts.",
+    "Each client's alerts count projects behind (off track or past target), at risk, and asking neon1. A count opens that client's projects or home.",
     "New organization opens one with neon1 as its only person. Nobody is emailed until you invite them from its People page.",
     "Free accounts also have Promote and Keep. Clients have Make potential and Keep off the inactivity clock.",
     "Reset and Delete archive first for the days you pick: up to 30 for a real organization, 90 for a test one. Archived lists each with its purge date and Restore. Reset can keep people, settings and workflows, or shared files."

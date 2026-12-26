@@ -99,7 +99,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   // The chosen projects: as saved, or as picked while editing; with nothing saved and one project, that one
   const unsent = list.filter((p) => !p.sentAt);
   const start = saved?.projects ?? (unsent.length === 1 ? [unsent[0]!.key] : list.length === 1 ? [list[0]!.key] : []);
-  const chosen = (picked ?? start).filter((k) => list.some((p) => p.key === k));
+  const chosen = ((locked ? undefined : picked) ?? start).filter((k) => list.some((p) => p.key === k));
   const short = prospect ? list.filter((p) => chosen.includes(p.key) && p.outline.missing.length > 0) : [];
   const shownNote = locked ? saved?.note ?? "" : note;
   const noteProblem = note.trim() ? assessmentNoteProblem(note) : undefined;

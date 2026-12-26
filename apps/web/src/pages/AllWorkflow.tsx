@@ -74,8 +74,10 @@ export function AllWorkflow() {
   // What the client calls a project's lane, where that differs from neon1's: "Client's lane: Kickoff"
   const own = (p: { id: string }) => { const x = data?.projects.find((y) => y.id === p.id); const mine = data?.stages.find((s) => s.id === x?.stageId)?.name; return x?.lane && x.lane !== mine ? `Client's lane: ${x.lane}` : undefined; };
   // Whose move a card is, as the list below words it: neon1 or the client, never a client's own name here
-  const waits = (p: Project) => {
-    const o = slugOf.get((p as Project & { tenantId: string }).tenantId);
+  const waits = (card: Project) => {
+    // A card under a phase carries the phase as its stage, so the lane is read from the project itself
+    const p = data?.projects.find((x) => x.id === card.id) ?? (card as AllProjects["projects"][number]);
+    const o = slugOf.get(p.tenantId);
     const on = waitingOn(p, o?.stages.find((x) => x.id === p.stageId), false);
     return on === "paused" ? <span>Paused</span> : on && o ? <span>Waiting on {on === "client" && !isOwnOrg(o.slug) ? "client" : "neon1"}</span> : null;
   };
@@ -153,6 +155,7 @@ export function AllWorkflow() {
           : <Board key="lanes" waits={waits} place="all:lanes" stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} note={own} phaseFilter={phaseFilter} />
       )}
       {/* The list: one group per client, one row per project; empty clients are skipped */}
+      {urgent && view === "list" && byNeed && urgent.length === 0 && data!.projects.length > 0 && <Empty text="No open projects." />}
       {urgent && view === "list" && byNeed && urgent.length > 0 && (
         <div className="ptable all" role="table" aria-label="Projects that need attention first">
           {head}

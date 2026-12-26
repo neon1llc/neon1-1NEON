@@ -92,7 +92,7 @@ export function Projects() {
   // Whose move it is: neon1, or for the client its decision maker by name
   const holder = (p: Project, lane: ReturnType<typeof laneOf>, closed: boolean) => {
     const on = waitingOn(p, lane, closed);
-    if (on === "neon1" && lane?.at === 0 && drafts.has(p.key)) return "draft";
+    if (on && on !== "paused" && lane?.at === 0 && drafts.has(p.key)) return "draft";
     if (on !== "client") return on;
     return nameOf(p.people.find((x) => x.role === "decision_maker")?.userId) ?? (isOwnOrg(summary.slug) ? "neon1" : org.name);
   };

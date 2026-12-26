@@ -256,7 +256,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
       {/* Turnstile draws here only if Cloudflare needs the person to do something */}
       <div ref={box} className="check full su-end1" />
       <button className="btn btn-primary full su-end2" type="submit" disabled={busy || waiting}>{busy || waiting ? "One moment…" : "Create account"}</button>
-      {!(more || link || city || state || found) && <button className="linkish fine full su-more" type="button" aria-expanded="false" aria-controls="su-optional" onClick={() => setMore(true)}>Add optional details</button>}
+      {!(more || link || city || state || found) && <button className="linkish fine full su-more" type="button" aria-expanded="false" aria-controls="su-optional" onClick={() => { setMore(true); requestAnimationFrame(() => document.getElementById("su-link")?.focus()); }}>Add optional details</button>}
       {/* The link moves to the next line as a whole when the line runs out (styles: .whole) */}
       <p className="fine next-hint full su-end3">You'll get a code by email to finish. No password. <OutLink className="whole" href="/knowledge/guides/free-accounts/">How accounts work</OutLink></p>
       <p className="fine full su-end4"><button className="linkish" type="button" onClick={onBack}>Back to sign-in</button></p>
