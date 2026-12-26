@@ -29,7 +29,7 @@ function inline(text: string, key = 0, mark?: RegExp): ReactNode[] {
     // Only plain web, mail, and same-site links; anything else renders as text
     else if (m[2] && m[3]) {
       // Web, mail, and phone destinations leave 1NEON; same-origin site paths stay in the current tab
-      const allowed = /^(https:|mailto:|tel:|\/)/i.test(m[3]);
+      const allowed = /^(https:|mailto:|tel:|\/|#)/i.test(m[3]);
       if (!allowed) {
         out.push(<Fragment key={k}>{marked(m[2], mark)}</Fragment>);
         last = m.index + m[0].length;
@@ -57,11 +57,16 @@ export type Block =
   | { kind: "heading"; level: 1 | 2 | 3; text: string; at: number }
   | { kind: "list"; ordered: boolean; items: string[]; checks?: (boolean | undefined)[]; at: number }
   | { kind: "table"; head: string[]; rows: string[][]; at: number }
+  | { kind: "quote"; title?: string; body: string; at: number }
   | { kind: "para"; lines: string[]; at: number };
 
 
-// A line that starts a block of its own kind (heading, list item, or table row)
-const STARTS_BLOCK = /^(#{1,3}\s|\s*([-*]|\d+\.)\s|\s*\|)/;
+// A line that starts a block of its own kind (heading, list item, table row, or quote)
+const STARTS_BLOCK = /^(#{1,3}\s|\s*([-*]|\d+\.)\s|\s*\||>)/;
+
+
+// A heading's anchor, as the corpus renderer names it, so the corpus's #links land
+const slug = (text: string) => text.toLowerCase().replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 
 /**
@@ -84,6 +89,17 @@ export function parseBlocks(source: string): Block[] {
     if (h) {
       blocks.push({ kind: "heading", level: h[1]!.length as 1 | 2 | 3, text: h[2]!, at: i });
       i++;
+      continue;
+    }
+    // Quotes: consecutive "> " lines; "> [!note] Title" opens a callout
+    if (line.startsWith(">")) {
+      const at = i;
+      const inner: string[] = [];
+      while (i < lines.length && lines[i]!.startsWith(">")) inner.push(lines[i++]!.replace(/^> ?/, ""));
+      const call = /^\[!(note|tip|important|warning|caution|example)\]\s*(.*)$/i.exec(inner[0] ?? "");
+      if (call) inner.shift();
+      const title = call ? call[2] || call[1]![0]!.toUpperCase() + call[1]!.slice(1).toLowerCase() : undefined;
+      blocks.push({ kind: "quote", ...(title ? { title } : {}), body: inner.join("\n"), at });
       continue;
     }
     // Lists: consecutive "- " or "1. " lines
@@ -129,7 +145,7 @@ export function Markdown({ source, mark }: { source: string; mark?: RegExp }) {
         const i = b.at;
         if (b.kind === "heading") {
           const Tag = b.level === 1 ? "h1" : b.level === 2 ? "h2" : "h3";
-          return <Tag key={i} className={b.level === 1 ? "page-title" : "section-h"}>{inline(b.text, i, mark)}</Tag>;
+          return <Tag key={i} id={slug(b.text)} className={b.level === 1 ? "page-title" : "section-h"}>{inline(b.text, i, mark)}</Tag>;
         }
         if (b.kind === "list") {
           // A checklist keeps its boxes, read-only here (a page's own editor is where they change)
@@ -149,6 +165,14 @@ export function Markdown({ source, mark }: { source: string; mark?: RegExp }) {
                 <tbody>{b.rows.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j}>{inline(c, ri * 100 + j, mark)}</td>)}</tr>)}</tbody>
               </table>
             </ScrollX>
+          );
+        }
+        if (b.kind === "quote") {
+          return (
+            <blockquote key={`q${i}`} className="md-quote">
+              {b.title && <p><b>{inline(b.title, i, mark)}</b></p>}
+              <Markdown source={b.body} mark={mark} />
+            </blockquote>
           );
         }
         return <p key={`p${i}`}>{b.lines.map((p, j) => <Fragment key={j}>{j > 0 && <br />}{inline(p, i * 10 + j, mark)}</Fragment>)}</p>;

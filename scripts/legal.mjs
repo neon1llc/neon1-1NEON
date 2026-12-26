@@ -1,7 +1,8 @@
 // scripts/legal.mjs - Refresh the portal's legal pages from neon1-corpus, the one Markdown source for
 // neon1's policies. The privacy and data policy, the cookie and storage notice, and the terms are
-// copied at one pinned ref, front matter removed, into apps/web/src/legal. Run it after a policy
-// changes in the corpus, then commit the result:
+// exported by the corpus's own tools at one pinned ref into apps/web/src/legal, with blocks.json: the
+// words of every block the page must show (legal.test.ts). Run it after a policy changes in the corpus,
+// then commit the result:
 //
 //   node scripts/legal.mjs v0.42.0          # a tag, a branch, or a commit of neon1-corpus
 //
@@ -9,6 +10,7 @@
 
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -27,42 +29,58 @@ if (!ref) {
 const REPO = "https://github.com/neon1llc/neon1-corpus";
 const out = join(dirname(fileURLToPath(import.meta.url)), "../apps/web/src/legal");
 
-// Corpus file -> the portal's file for it
+// Corpus document -> the portal's file for it
 const DOCS = {
-  "corpus/policies/privacy.md": "privacy-policy.md",
-  "corpus/policies/cookies.md": "cookie-notice.md",
-  "corpus/policies/terms.md": "terms-of-use.md",
+  "policy-privacy": "privacy-policy.md",
+  "policy-cookies": "cookie-notice.md",
+  "policy-terms": "terms-of-use.md",
 };
 
 
-// --- Fetch: a shallow copy of the corpus at that ref ---
+// The words of each block in the export's HTML, in reading order
+const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&#x27;": "'", "&nbsp;": " " };
+const BLOCK_TAGS = /<\/?(?:h[1-6]|p|ul|ol|li|table|thead|tbody|tr|th|td|pre|blockquote|div|aside|figure|figcaption|br|hr)\b[^>]*>/;
+const blocksOf = (html) => html
+  .replace(/<img [^>]*?alt="([^"]*)"[^>]*>/g, "<p>$1</p>")
+  .split(BLOCK_TAGS)
+  .map((part) => part.replace(/<[^>]+>/g, "").replace(/&#?x?\w+;/g, (e) => ENTITIES[e] ?? e).replace(/\s+/g, " ").trim())
+  .filter(Boolean);
 
 
-// Check out the corpus at the ref in a temporary folder, then copy from it
+// --- Export: a shallow copy of the corpus at that ref, exported with its own tools (Node, no dependencies) ---
+
+
 const dir = mkdtempSync(join(tmpdir(), "corpus-"));
 try {
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
   git("init", "-q");
-  git("remote", "add", "origin", REPO);
-  git("fetch", "-q", "--depth", "1", "origin", ref);
+  git("fetch", "-q", "--depth", "1", REPO, ref);
   git("checkout", "-q", "FETCH_HEAD");
   const commit = git("rev-parse", "--short", "HEAD");
+  execFileSync("node", ["tools/export.mjs", "--target", "knowledge"], { cwd: dir, stdio: "ignore" });
+  const exported = (file) => readFileSync(join(dir, "dist/knowledge", file), "utf8");
+  const manifest = JSON.parse(exported("manifest.json"));
 
-  // --- Convert: drop the front matter, keep the text exactly ---
-  const pages = Object.entries(DOCS).map(([from, to]) => {
-    const text = readFileSync(join(dir, from), "utf8");
-    const body = text.replace(/^---\n[\s\S]*?\n---\n+/, "");
-    if (body === text || !body.startsWith("# ")) throw new Error(`${from} has no front matter or no title`);
-    // The page says when it last changed, from the corpus's own date, under its title
-    const updated = /^updated: (\d{4}-\d{2}-\d{2})$/m.exec(text)?.[1];
-    if (!updated) throw new Error(`${from} has no updated date`);
+  // --- Convert: the exported Markdown whole, with the corpus's own date under the summary ---
+  const blocks = {};
+  const pages = Object.entries(DOCS).map(([id, to]) => {
+    const entry = manifest.files.find((f) => f.id === id);
+    if (!entry) throw new Error(`${id} is not in the corpus export`);
+    const text = exported(entry.file);
+    if (createHash("sha256").update(text).digest("hex") !== entry.sha256) throw new Error(`${id}: digest mismatch`);
+    const doc = JSON.parse(exported(entry.json));
+    const { updated } = doc.data;
+    if (!updated) throw new Error(`${id} has no updated date`);
     const said = new Date(`${updated}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-    const [title, ...rest] = body.split("\n");
-    return [to, `${title}\n\n*Last updated ${said}.*${rest.join("\n").replace(/^\n+/, " ").replace(/^ /, " ")}`];
+    const head = `# ${doc.title}\n\n${doc.summary}\n\n`;
+    if (!text.startsWith(head)) throw new Error(`${id}: the export no longer starts with its title and summary`);
+    blocks[to] = [doc.title, doc.summary, ...(doc.shortHtml ?? []).flatMap(blocksOf), ...blocksOf(doc.html)];
+    return [to, `${head}*Last updated ${said}.*\n\n${text.slice(head.length)}`];
   });
 
   // --- Write, only once every page converted ---
   for (const [to, body] of pages) writeFileSync(join(out, to), body);
+  writeFileSync(join(out, "blocks.json"), `${JSON.stringify(blocks, null, 1)}\n`);
   console.log(`legal pages from neon1-corpus ${ref} (${commit}): ${pages.map(([to]) => to).join(", ")}`);
 } finally {
   rmSync(dir, { recursive: true, force: true });

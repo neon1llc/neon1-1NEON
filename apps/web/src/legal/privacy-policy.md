@@ -1,6 +1,10 @@
 # Privacy and data policy
 
-*Last updated December 26, 2026.* This policy covers neon1 LLC ("neon1", "I", "me"): neon1.tech, Neo (the website's assistant), the 1NEON client portal at neon1.tech/1NEON, and technology work for clients. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. See also [how neon1 is built](https://neon1.tech/knowledge/company/architecture/).
+neon1 monitors and records website visits with typing masked, which you can turn off, and keeps 1NEON work until you ask to delete it. It never sells your information or uses it for ads or AI training.
+
+*Last updated December 26, 2026.*
+
+This policy covers neon1 LLC ("neon1", "I", "me"): neon1.tech, Neo (the website's assistant), the 1NEON client portal at neon1.tech/1NEON, and technology work for clients. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. See also [how neon1 is built](https://neon1.tech/knowledge/company/architecture/).
 
 ## Visiting neon1.tech
 

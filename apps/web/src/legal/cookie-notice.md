@@ -1,6 +1,10 @@
-# Cookies and browser storage
+# Cookie and browser storage notice
 
-*Last updated December 26, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **preferences** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
+The only cookies and browser storage neon1.tech and 1NEON use, and why.
+
+*Last updated December 26, 2026.*
+
+Your theme, light or dark, size, and motion are one choice, kept in **preferences** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
 This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics. neon1.tech monitors its public pages unless you turn that off.
 

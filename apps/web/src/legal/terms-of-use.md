@@ -1,6 +1,10 @@
 # Terms of use
 
-*Last updated December 24, 2026.* This update adds bright: who can use it, a child's move to their own account at 13, teens, AI credit, and refunds (section 8). It also says when an organization or a person is suspended automatically, and what a suspension leaves open (section 5).
+The terms for using neon1.tech, the 1NEON portal, and bright.
+
+*Last updated December 24, 2026.*
+
+This update adds bright: who can use it, a child's move to their own account at 13, teens, AI credit, and refunds (section 8). It also says when an organization or a person is suspended automatically, and what a suspension leaves open (section 5).
 
 These terms cover your use of neon1.tech, the 1NEON client portal, and bright, which are run by neon1 LLC ("neon1", "I", "me"). Paid work is governed by a separate agreement or signed proposal. If that agreement conflicts with these terms, the agreement wins.
 

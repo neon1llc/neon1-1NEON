@@ -7,7 +7,7 @@
 // The generators (legal.mjs, help.mjs, trin-help.mjs) stay the one place that converts each document.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,11 +23,13 @@ const COPIES = [
   "apps/web/src/legal/privacy-policy.md",
   "apps/web/src/legal/cookie-notice.md",
   "apps/web/src/legal/terms-of-use.md",
+  "apps/web/src/legal/blocks.json",
   "apps/web/src/help/faqs.md",
   "apps/web/src/help/guides.json",
   "apps/api/src/trin/help.json",
 ];
-const read = () => new Map(COPIES.map((f) => [f, readFileSync(join(root, f), "utf8")]));
+// A copy not written yet reads as empty
+const read = () => new Map(COPIES.map((f) => [f, existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : ""]));
 // The same words read at another ref are not a difference
 const words = (text) => text.replace(/^\s*"(ref|commit)": ".*",?\n/gm, "");
 
