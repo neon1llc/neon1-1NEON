@@ -879,6 +879,8 @@ td > .act-slot { vertical-align: middle; }
 
 /* --- Sign-in security: the two second steps, and the authenticator setup --- */
 .card.security { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
+/* In a two-column row the shorter card keeps its rows at the top */
+.card.security { align-content: start; }
 .factors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 var(--sp-2); }
 /* A row with one action puts it on the card's edge, not in the first of two action columns */
 .factors li > :nth-child(2):last-child { grid-column: 2 / -1; justify-self: end; }
