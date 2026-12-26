@@ -271,10 +271,11 @@ describe("a payment Stripe already took", () => {
 
 
 /** The deposit, due to be charged to a saved card today */
-async function charge(save = false) {
+async function charge() {
   const t = (await repo.getTenant(s.acme.id))!;
   const saved = { ...t, payMethod: { customer: "cus_x", id: "pm_x", kind: "card" as const, brand: "visa", last4: "4242", by: s.raj.id, name: "Priya Raman", email: s.raj.email, at: new Date().toISOString(), edition: "1.0", hash: "0".repeat(64) } };
-  if (save) await repo.saveTenant({ ...saved, version: t.version + 1 }, t.version);
+  // The charge rereads the organization before taking money, so the method has to be saved
+  await repo.saveTenant({ ...saved, version: t.version + 1 }, t.version);
   const it = await now();
   await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, autopay: { on: "2026-12-01", method: "Visa •••• 4242", pm: "pm_x", status: "scheduled", tries: 0 } }, version: it.version + 1 }, { version: it.version })]);
   return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, "2026-12-01");
@@ -591,7 +592,7 @@ describe("while a saved card is being charged", () => {
   it("can take the rest once a dispute is answered without a credit", async () => {
     await repo.table.write([repo.itemOp({ ...(await now()), fields: { ...(await now()).fields, type: "progress" }, version: (await now()).version + 1 }, { version: (await now()).version })]);
     expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/dispute`, { version: (await now()).version, cents: 50_000, reason: "Not what we agreed" })).status).toBe(200);
-    expect(await charge(true)).toBe("charged");
+    expect(await charge()).toBe("charged");
     expect(await paidIn()).toBe(175_000);
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version: (await now()).version, note: "It was in the agreement" })).status).toBe(200);
     expect(await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).toMatchObject({ status: 200, json: { result: "charged" } });
@@ -603,7 +604,7 @@ describe("while a saved card is being charged", () => {
     const seen: string[] = [];
     payments.charge = async (r) => { seen.push(r.key); return { intent: `pi_${r.key}`, status: seen.length === 1 ? "failed" : "succeeded", code: seen.length === 1 ? "lost_card" : undefined }; };
     await repo.table.write([repo.itemOp({ ...(await now()), fields: { ...(await now()).fields, type: "progress" }, version: (await now()).version + 1 }, { version: (await now()).version })]);
-    expect(await charge(true)).toBe("failed");
+    expect(await charge()).toBe("failed");
     // Not again on the card that was refused; on the one that replaces it, under a new key
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).json.error).toBe("tried");
     const tenant = (await repo.getTenant(s.acme.id))!;

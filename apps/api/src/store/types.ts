@@ -53,6 +53,8 @@ export interface TableStore {
 
 /** One write inside an all-or-nothing batch */
 export type WriteOp =
+  // Check the version that authorized a transaction without rewriting the source record
+  | { check: { PK: string; SK: string }; version: number }
   | { put: Row; guard: Guard }
   | { delete: { PK: string; SK: string }; guard?: Guard };
 

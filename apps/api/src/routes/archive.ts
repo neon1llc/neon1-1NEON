@@ -334,7 +334,7 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
         continue;
       }
       const t = await k.repo.getTenant(a.tenantId);
-      if (t?.hold || t?.standing) {
+      if (t?.hold || t?.standing || await activePause(k)) {
         await k.repo.table.write([unclaim(a.SK)]);
         held++;
         continue;
@@ -460,7 +460,7 @@ export function archiveRoutes(app: App, k: Kit) {
     const job = input.on && t.prospect?.deletingAt ? await repo.table.get(PURGE_PK, t.id) : undefined;
     const calledOff = job?.reason === "quiet" && !job.inventory;
     if (calledOff && free) free.deletingAt = undefined;
-    const next: Tenant = { ...t, ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note!, ...(kept ? { kept } : {}) } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+    const next: Tenant = { ...t, ...(!input.on && t.hold ? { reopenedAt: ts } : {}), ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note!, ...(kept ? { kept } : {}) } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([...(calledOff ? [{ delete: { PK: PURGE_PK, SK: t.id }, guard: { version: Number(job!.version) } }] : []), repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
     return c.json({ ok: true, hold: next.hold ?? null });
   });

@@ -224,9 +224,9 @@ export function contractRoutes(app: App, k: Kit) {
       if (input.creditCents > room) fail(400, "too_much", `At most ${money(room)} can come off ${f.number} here. Anything already paid is credited and paid back separately.`);
       if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
       const t = c.get("tenant");
-      // What comes off includes its share of the sales tax
-      const disputeTax = Math.max(Math.round((input.creditCents * f.taxCents) / invoiceTotal(f)), input.creditCents - linesLeftOn(it, items));
-      const draft = draftInvoice(p, "credit", [{ text: `Dispute on ${f.number}: ${dispute.reason}`.slice(0, 300), qty: 1, unitCents: input.creditCents - disputeTax }], ts, u.id, { ...(disputeTax ? { taxCents: disputeTax } : {}), appliesTo: it.id, note: input.note })!;
+      // Only issued credits reduce the principal available to this dispute
+      const disputeTax = Math.max(Math.round((input.creditCents * f.taxCents) / invoiceTotal(f)), input.creditCents - linesLeftOn(it, items.filter((i) => i.status !== "draft")));
+      const draft = draftInvoice(p, "credit", [{ text: `Dispute on ${f.number}: ${dispute.reason}`.slice(0, 200), qty: 1, unitCents: input.creditCents - disputeTax }], ts, u.id, { ...(disputeTax ? { taxCents: disputeTax } : {}), appliesTo: it.id, note: input.note })!;
       // The credit and the answer are one write: a failure leaves neither, and the dispute can be answered again
       await issueInvoice(k, t, p, draft, u.id, todayIn(t.timeZone, nowFor(c)), { answers: { version: it.version, with: answered } });
       return c.json((await repo.getItem(p.tenantId, p.id, it.id))!);

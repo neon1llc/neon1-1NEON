@@ -96,6 +96,8 @@ export interface PaymentEvent {
   intent?: { id: string; status: string; amount: number; kind?: "card" | "ach"; code?: string; metadata: Record<string, string> };
   // A saved card or bank account finished saving (setup_intent.succeeded)
   setup?: { id: string };
+  // A chargeback, a bank return, or a card issuer's question about a payment (charge.dispute.*)
+  dispute?: { id: string; intent?: string; amount: number; status: string; reason: string };
 }
 
 /** The payment provider */
@@ -109,6 +111,8 @@ export interface Payments {
   checkout(r: CheckoutRequest): Promise<{ id: string; url: string }>;
   // The payment pages opened for an invoice in the last day (a page lives that long): open to pay, or used
   pages(invoiceId: string): Promise<PaymentPage[]>;
+  // What 1NEON wrote on a payment when it made it: which invoice it was for
+  metadataOf(intent: string): Promise<Record<string, string>>;
   // Every payment made since then, for any invoice, as the notice Stripe sends about how it stands now
   recent(since: Date): Promise<HeardPayment[]>;
   // Close an open payment page, so it can't be paid; false when it was paid on first
@@ -183,6 +187,7 @@ export function readEvent(body: string): PaymentEvent {
       code: err?.decline_code ?? err?.code, metadata: (o.metadata ?? {}) as Record<string, string>,
     } : undefined,
     setup: o?.object === "setup_intent" ? { id: String(o.id) } : undefined,
+    dispute: o?.object === "dispute" ? { id: String(o.id), intent: typeof o.payment_intent === "string" ? o.payment_intent : undefined, amount: Number(o.amount ?? 0), status: String(o.status ?? ""), reason: String(o.reason ?? "general").slice(0, 60) } : undefined,
     session: isSession ? {
       mode: typeof o!.mode === "string" ? o!.mode : undefined,
       setupIntent: typeof o!.setup_intent === "string" ? o!.setup_intent : undefined,
@@ -379,6 +384,10 @@ export class StripePayments implements Payments {
       if (!r.has_more || !r.data.length) return found;
       after = r.data.at(-1)!.id;
     }
+  }
+
+  async metadataOf(intent: string) {
+    return (await this.api<{ metadata?: Record<string, string> }>("GET", `payment_intents/${encodeURIComponent(intent)}`)).metadata ?? {};
   }
 
   async recent(since: Date) {
@@ -585,6 +594,10 @@ export class MemoryPayments implements Payments {
   // What Stripe's list says, as a test sets it up
   heard: HeardPayment[] = [];
 
+  // What a test says each payment was made for
+  intents = new Map<string, Record<string, string>>();
+  async metadataOf(intent: string) { return this.intents.get(intent) ?? {}; }
+
   async recent(since: Date) { return this.heard.filter((e) => e.created * 1000 >= since.getTime()); }
 
   async closePage(id: string) {
@@ -616,6 +629,8 @@ export class DemoPayments implements Payments {
   private n = 0;
   // The payment pages opened since the demo loaded, by invoice
   private opened: (PaymentPage & { invoiceId: string })[] = [];
+  // Who agreed to the authorization, by setup, as the card network keeps it
+  private agreed = new Map<string, SetupRequest["by"]>();
 
   async checkout(r: CheckoutRequest) {
     // Unique across reloads, since the demo's data outlives the page
@@ -625,14 +640,18 @@ export class DemoPayments implements Payments {
   }
 
   // The demo saves a test card at once, with no page: nothing leaves the browser
+  // Nothing in the demo reaches a bank, so nothing is ever disputed
+  async metadataOf() { return {}; }
+
   async setup(r: SetupRequest) {
     const id = `seti_demo_${r.tenantId}`;
+    this.agreed.set(id, r.by);
     return { id, url: `demo:setup?${new URLSearchParams({ setup: id, tenantId: r.tenantId })}`, customer: r.customer ?? `cus_demo_${r.tenantId}` };
   }
 
   async saved(setupIntent: string): Promise<SavedMethod | undefined> {
     const tenantId = /^seti_demo_(.+)$/.exec(setupIntent)?.[1];
-    return tenantId ? { customer: `cus_demo_${tenantId}`, id: `pm_demo_${tenantId}`, kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, tenantId } : undefined;
+    return tenantId ? { customer: `cus_demo_${tenantId}`, id: `pm_demo_${tenantId}`, kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, tenantId, by: this.agreed.get(setupIntent) } : undefined;
   }
 
   async charge(r: ChargeRequest): Promise<ChargeResult> {

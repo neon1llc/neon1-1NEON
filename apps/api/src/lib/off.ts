@@ -3,4 +3,4 @@
 
 /** Off until its end, if it has one. An end that has passed counts as on, ahead of the hourly pass that
  * clears it (routes/clients.ts liftDue) */
-export const offNow = (off?: { until?: string }) => Boolean(off && (!off.until || off.until > new Date().toISOString()));
+export const offNow = (off?: { until?: string }) => Boolean(off && (!off.until || !(Date.parse(off.until) <= Date.now())));

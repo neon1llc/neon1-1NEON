@@ -7,6 +7,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { asClient } from "../lib/viewer.ts";
 import { recordView } from "../lib/read-access.ts";
 
 
@@ -54,8 +55,10 @@ export function commentRoutes(app: App, k: Kit) {
 
   app.delete("/t/:tid/projects/:pid/items/:iid/comments/:cid", async (c) => {
     const p = await project(c);
-    await visibleItem(c, p);
-    const list = await repo.listComments(p.tenantId, p.id, c.req.param("iid")!);
+    const item = await visibleItem(c, p);
+    // DELETE runs outside the read filter. An admin may moderate only comments they can see
+    const comments = () => repo.listComments(p.tenantId, p.id, item.id);
+    const list = await (who(c).actor.operator ? comments() : asClient(actorId(c), k.cfg.operatorEmails, comments));
     const cm = list.find((x) => x.id === c.req.param("cid"));
     if (!cm) fail(404, "not_found", "That comment no longer exists.");
     need(c, actionOn(actorId(c), cm.authorId, "delete", "read"));

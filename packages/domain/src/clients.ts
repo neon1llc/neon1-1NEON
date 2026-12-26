@@ -82,6 +82,10 @@ export interface ServiceStatus {
 
 // --- Bulk actions -------------------------------------------------------------
 
+// Compare incoming deadlines with the UTC timestamps used by the access routes
+const accessEnd = isoDate.refine((s) => Number.isFinite(Date.parse(s))).transform((s) => new Date(s).toISOString());
+
+
 // One action on up to 200 organizations at once
 export const BulkAction = z.enum(["tag", "untag", "suspend", "off", "open"]);
 export type BulkAction = z.infer<typeof BulkAction>;
@@ -90,11 +94,11 @@ export const BulkInput = z.object({
   action: BulkAction,
   tags: z.array(z.string().max(40)).max(20).optional(),
   note: z.string().trim().max(400).optional(),
-  until: isoDate.optional(),
+  until: accessEnd.optional(),
 });
 export type BulkInput = z.infer<typeof BulkInput>;
 /** For one organization or account: off or suspended, with the banner's words and an end */
-export const AccessInput = z.object({ note: z.string().trim().max(400).optional(), until: isoDate.optional() });
+export const AccessInput = z.object({ note: z.string().trim().max(400).optional(), until: accessEnd.optional() });
 
 
 // --- Rows ----------------------------------------------------------------------
