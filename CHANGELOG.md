@@ -6,6 +6,9 @@
 
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
+### Fixed
+- Going from dark to light, Neo's button turns white as gently as the page does.
+
 ### Added
 - The restore drill runs on production with `--env prod`: copies are restored, checked, and deleted. First run: table back in 4 minutes.
 - Work, a new view of a project: list, board, timeline, and calendar, with priorities, labels, sub-items, relations, deliverables, and parts. Plan shows deliverables and their due dates.
