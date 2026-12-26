@@ -1,16 +1,16 @@
 # Cookies and browser storage
 
-*Last updated December 26, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
+*Last updated December 26, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **preferences** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
 This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics. neon1.tech monitors its public pages unless you turn that off.
 
 ## neon1.tech
 
-neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says. A notice on your first visit says so, and **settings** at the foot of a page (**cookies: manage** on a few pages) lets you turn off each **optional** part: **visits** (visit statistics), **activity** (session recordings), **sources** (the site you came from, device and browser, including language, time zone, and screen, IP address, and rough area), and **returns** (return visits). In the EU, the EEA, the UK, Switzerland, and countries that can't be told, it stays off unless you allow it. In California, or where the region can't be told, session recordings and finer detail wait until you press **OK**. A Global Privacy Control or Do Not Track signal from your browser doesn't change this. [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/) explains it.
+neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says. A notice on your first visit says so, and **preferences** at the foot of a page (**cookies: manage** on a few pages) lets you turn off each **optional** part: **visits** (visit statistics), **activity** (session recordings), **sources** (the site you came from, device and browser, including language, time zone, and screen, IP address, and rough area), and **returns** (return visits). In the EU, the EEA, the UK, Switzerland, and countries that can't be told, it stays off unless you allow it. In California, or where the region can't be told, session recordings and finer detail wait until you press **OK**. A Global Privacy Control or Do Not Track signal from your browser doesn't change this. [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/) explains it.
 
 | Saved item, on monitored pages | What it's for | How long it lasts |
 |---|---|---|
-| `neon1.visitor` (local storage) | A random ID so website monitoring recognizes a return visit | Until you turn **returns** off or clear it |
+| `neon1.visitor` and `neon1.visitor.at` (local storage) | A random ID so website monitoring recognizes a return visit, and when it was last used | 90 days after your last visit, or until you turn **returns** off or clear it |
 | `neon1.visit` and `neon1.visit.seq` (session storage) | A random ID for one visit, and the order of its recording | Until the tab closes |
 | `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and when you closed the notice. The notice shows again after 6 months | Until you clear it |
 | `neon1.privacy.ok` (local storage) | That you pressed OK or Allow | Until you turn monitoring off or clear it |
@@ -23,7 +23,7 @@ Your browser keeps preferences on your device only. The shared appearance choice
 
 | Saved item | What it's for | How long it lasts |
 |---|---|---|
-| `neon1.rain` (local storage) | The rain settings you pick: grid or free, the characters, and pause | Until you clear it |
+| `neon1.rain` (local storage) | The rain preferences you pick: grid or free, the characters, and pause | Until you clear it |
 | `n1.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes |
 | `n1_look` (cookie, on neon1.tech and its subdomains) | Your theme, light, dark or system, size, and motion, so the website and every portal follow one choice. It holds nothing else and is never sent anywhere but to neon1's own pages | Up to 400 days, or until you clear it |
 | `neon1.prefs` (local storage) | The same choice, for browsers that don't send the cookie | Until you clear it |
