@@ -85,12 +85,10 @@ export function itemRoutes(app: App, k: Kit) {
     const intake = input.kind === "request" || input.kind === "incident";
     need(c, intake ? "comment" : "write");
     // A report from someone who can't change work says what happened and how urgent; planning it is others'
-    if (input.kind === "incident" && !can(who(c).actor, "write", c.get("access")).ok) {
+    if (intake && !can(who(c).actor, "write", c.get("access")).ok) {
       delete input.assigneeId; delete input.parentId; delete input.deliverableId; delete input.partId; delete input.status; delete input.dueDate; delete input.startDate; delete input.estimateHours; delete input.loggedHours; delete input.labelIds;
     }
     if (input.kind === "decision") fail(400, "invalid", "Decisions are recorded by approving an option.");
-    // A prospect's projects hold a limited number of items (lib/guards.ts)
-    const quota = await itemQuota(k, c, p.id);
     if (input.kind === "proposal") fail(400, "invalid", "Proposal revisions are made by issuing the proposal.");
     if (input.kind === "invoice" || input.kind === "payment") fail(400, "invalid", "Invoices and payments are made through Billing.");
     // Agreements and acceptances are recorded by their own routes, by the people allowed to give them
@@ -125,6 +123,9 @@ export function itemRoutes(app: App, k: Kit) {
       const made = await repo.getItem(p.tenantId, p.id, replayId);
       if (made) return c.json(made, 200);
     }
+    // A prospect's projects hold a limited number of items (lib/guards.ts). After the replay, so a retry of
+    // a create that already landed isn't refused for being full
+    const quota = await itemQuota(k, c, p.id);
     const items = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.kind === input.kind).sort(byRank);
     const ts = now();
     const { requestId: _request, ...stored } = input;

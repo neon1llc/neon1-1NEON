@@ -172,7 +172,8 @@ export function nudges(projects: Project[], items: Map<string, Item[]>, today: s
     const bits = [late, blocked, unowned, days >= 14 && `in its stage ${days} days`].filter(Boolean);
     if (bits.length) out.push(`${p.key} ${p.name}: ${bits.join(", ")}`);
   }
-  return out.slice(0, 12);
+  // Said when some are left off, so the list isn't taken for all of them
+  return out.length > 12 ? [...out.slice(0, 12), `and ${out.length - 12} more projects with something stuck, not listed`] : out;
 }
 
 

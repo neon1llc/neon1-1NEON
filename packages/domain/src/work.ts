@@ -200,6 +200,7 @@ export function triageProblem(
     if (!of || of.kind !== "request") return "That request is not in this project.";
     // The original must stand on its own, or a chain of repeats could loop back
     if (of.triage?.state === "duplicate") return "That request is itself a duplicate. Point to the original.";
+    if (others.some((o) => o.triage?.state === "duplicate" && o.triage.duplicateOf === item.id)) return "Other requests point to this one as their original. Point them elsewhere first.";
   } else if (input.duplicateOf) return "Only a duplicate names the request it repeats.";
   return undefined;
 }

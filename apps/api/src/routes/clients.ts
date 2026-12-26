@@ -5,7 +5,7 @@
 // writes an audit event in the organization it touched.
 
 
-import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, endedSpans, isClosed, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type PauseSpan, type ServiceStatus, type Tenant } from "@1neon/domain";
+import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, endedSpans, isClosed, stagesFor, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type PauseSpan, type ServiceStatus, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -37,7 +37,7 @@ async function rowOf(k: Kit, t: Tenant, asks: Map<string, number>): Promise<Clie
   const { repo, cfg } = k;
   const [members, projects, audit, last] = await Promise.all([repo.listMembers(t.id), repo.listProjects(t.id), repo.listAudit(t.id, 300), lastActive(k, t)]);
   const live = projects.filter((p) => !p.deletedAt && !p.archived);
-  const open = live.filter((p) => !p.ended && !isClosed(t.stages, p.stageId));
+  const open = live.filter((p) => !p.ended && !isClosed(stagesFor(t, p), p.stageId));
   const late = (p: (typeof open)[number]) => Boolean(p.targetDate && p.targetDate < today());
   const people = members.filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
   const joined = people.map((m) => m.joinedAt).filter(Boolean).sort() as string[];

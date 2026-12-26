@@ -273,7 +273,12 @@ export function projectRoutes(app: App, k: Kit) {
       for (let at = 0; at < changed.length; at += 20) {
         // Someone editing one at the same moment keeps their change; the rest still go through
         const ops = changed.slice(at, at + 20).map(({ was, now: x }) => repo.itemOp({ ...x, version: was.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: was.version }));
-        await repo.table.write(ops).then(() => { n += ops.length; }, (e) => { if (!(e instanceof ConflictError)) throw e; });
+        const kept = (e: unknown) => { if (!(e instanceof ConflictError)) throw e; };
+        // A batch is all or nothing, so after a clash each goes on its own and only the edited one is left
+        await repo.table.write(ops).then(() => { n += ops.length; }, async (e) => {
+          kept(e);
+          for (const op of ops) await repo.table.write([op]).then(() => { n++; }, kept);
+        });
       }
       if (n) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.updated", target: p.id, summary: closing ? `${p.key}: ${n} template ${n === 1 ? "item nobody used was" : "items nobody used were"} cancelled as not needed` : `${p.key}: ${n} template ${n === 1 ? "item" : "items"} set aside at closing ${n === 1 ? "is" : "are"} open again` })]);
     }
