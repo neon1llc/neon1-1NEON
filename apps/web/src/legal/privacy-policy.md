@@ -4,11 +4,13 @@
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
+Turn website monitoring on or off in your [privacy settings](https://neon1.tech/#privacy-settings).
+
 ## What I collect, and why
 
 ### The website
 
-There are no accounts on neon1.tech. For security, at a time when anyone can point AI at a website, and to see who visits and what they do there, neon1 monitors its public pages. It records:
+There are no accounts on neon1.tech. To protect users, keep its systems secure, improve your experience, and see who visits and what they do there, neon1 monitors its public pages. It records:
 
 - **Your device and browser:** the browser and operating system, language, time zone, screen and window size, and similar details, with a random ID saved in your browser so a return visit is recognized.
 - **Your connection:** your IP address, network, connection details, and approximate location (country, region, and city) worked out from them.
