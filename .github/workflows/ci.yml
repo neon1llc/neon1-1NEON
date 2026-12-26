@@ -17,11 +17,11 @@ permissions:
   # The shared @neon1llc packages install from GitHub Packages
   packages: read
 
-# A newer push to a branch or pull request replaces its older checks, except on dev, where several people push
-# close together: a started run finishes, and the newest waiting commit runs next. Nothing here deploys
+# A newer push replaces the older checks on its branch, dev included. A run started by hand (release-control starts
+# one) has its own group, so a push never cancels it. Nothing here deploys
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
+  cancel-in-progress: true
 
 jobs:
   # Full history, so a secret in any commit fails the run. The image is pinned by digest
