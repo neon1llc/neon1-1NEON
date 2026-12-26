@@ -395,7 +395,7 @@ resource "aws_iam_role_policy" "trigger" {
 # --overwrite) and never pass through Terraform state, the repo, or chat. Until then online payment is off
 resource "aws_ssm_parameter" "stripe_key" {
   name        = "/1neon/${var.env}/stripe/secret-key"
-  description = "Stripe restricted key (rk_live_...) with Checkout Sessions write"
+  description = "Stripe restricted key (rk_live_...): write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods; read on Charges and Balance"
   type        = "SecureString"
   value       = "unset"
   lifecycle { ignore_changes = [value] }
