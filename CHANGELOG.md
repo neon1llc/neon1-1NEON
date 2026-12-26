@@ -9,7 +9,7 @@
 ### Added
 
 - The contact form on neon1.tech can use a human check and an emailed code, off unless a dev switch turns it on.
-- With that check on, a message whose hidden spam trap was filled arrives marked "possible spam" instead of being dropped, so a browser's autofill can't lose it.
+- A message to the contact, bug, or feedback form whose hidden spam trap was filled now arrives marked "possible spam" instead of being dropped, so a browser's autofill can't lose it.
 - neon1 can let a client's email domain through if a public blocklist ever catches it.
 - The public forms and the check each take at most five requests a second.
 

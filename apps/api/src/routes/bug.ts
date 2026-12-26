@@ -138,13 +138,12 @@ export function bugRoutes(app: App, k: Kit) {
     const parsed = Report.safeParse(raw);
     if (!parsed.success) fail(400, "invalid", parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
     const m = parsed.data;
-    // Without the human check, a filled hidden field looks like success and nothing is sent. With it, the
-    // report goes on, marked
-    if (m.website && !d.verify) return c.json({ ok: true, ref: "BUG-000000", token: "", images: 0 });
+    // A filled hidden field marks the message and never drops it, with or without the check, since a
+    // browser's autofill can fill that field for a real person
     // Where neon1-verify is on it takes the form gate's place, with no email step. A report sent while it is down
     // still arrives, marked, within this route's own counters
     let mark = "";
-    let spam = false;
+    let spam = Boolean(m.website);
     if (d.verify) {
       const checked = await checkForm(c, d.verify, "bug", m.check, m.website);
       mark = checked.unchecked ? " (unchecked)" : "";

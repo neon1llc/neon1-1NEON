@@ -82,10 +82,10 @@ describe("contact form", () => {
     await send({ ...good, today: "<script>x</script>" });
     expect(mailer.sent[0]!.html).not.toContain("<script>");
   });
-  it("sends nothing when the hidden field is filled", async () => {
+  it("delivers a message whose hidden field was filled, marked", async () => {
     const r = await send({ ...good, website: "spam.example" });
     expect(r.status).toBe(200);
-    expect(mailer.sent).toHaveLength(0);
+    expect(mailer.sent[0]!.subject).toContain("(possible spam)");
   });
   it("refuses a bad address or a missing message", async () => {
     expect((await send({ ...good, email: "nope" })).status).toBe(400);

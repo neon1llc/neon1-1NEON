@@ -77,13 +77,12 @@ export function feedbackRoutes(app: App, k: Kit) {
     const parsed = Body.safeParse(raw);
     if (!parsed.success) fail(400, "invalid", parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
     const m = parsed.data;
-    // Without the human check, a filled hidden field looks like success and nothing is sent. With it, the
-    // feedback goes on, marked
-    if (m.website && !d.verify) return c.json({ ok: true, ref: "FDB-000000" });
+    // A filled hidden field marks the message and never drops it, with or without the check, since a
+    // browser's autofill can fill that field for a real person
     // Where neon1-verify is on it takes the form gate's place, with no email step. A report sent while it is down
     // still arrives, marked, within this route's own counters
     let mark = "";
-    let spam = false;
+    let spam = Boolean(m.website);
     if (d.verify) {
       const checked = await checkForm(c, d.verify, "feedback", m.check, m.website);
       mark = checked.unchecked ? " (unchecked)" : "";

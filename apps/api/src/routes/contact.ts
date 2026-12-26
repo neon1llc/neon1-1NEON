@@ -76,9 +76,8 @@ export function contactRoutes(app: App, k: Kit) {
 
   app.post("/contact", async (c) => {
     const m = await body(c, Message);
-    // Without the human check, a filled hidden field looks like success to the bot and nothing is sent. With
-    // it, the message goes on, marked, since a browser's autofill can fill that field for a real person
-    if (m.website && !d.verify) return c.json({ ok: true });
+    // A filled hidden field marks the message and never drops it, with or without the check, since a
+    // browser's autofill can fill that field for a real person
 
     // Each field's check, the same as sign-up's but lighter on the name (one name is fine here), answered
     // field by field so the site can show each beside its field. Counters don't move for a typo
@@ -102,7 +101,7 @@ export function contactRoutes(app: App, k: Kit) {
     // this browser hasn't proved still arrives, marked, as does one sent while the service is down
     // What to say about the sender when the service is on: nothing, "email not confirmed", or "unchecked"
     let mark = "";
-    let spam = false;
+    let spam = Boolean(m.website);
     if (d.verify) {
       const checked = await checkForm(c, d.verify, "contact", m.check, m.website);
       mark = checked.unchecked ? " (unchecked)" : "";

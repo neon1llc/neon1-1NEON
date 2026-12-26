@@ -78,9 +78,12 @@ describe.each([["feedback", good], ["bug", { where: "site", what: good.what, pag
     const big = JSON.stringify({ ...base, what: "a".repeat(FORM_MAX_BYTES) });
     expect((await post(form, big)).status).toBe(413);
   });
-  it("answers a filled hidden field like a success and sends nothing", async () => {
-    expect((await post(form, { ...base, website: "x.com" })).status).toBe(200);
-    expect(mailer.sent).toHaveLength(0);
+  it("delivers a filled hidden field marked, and only past the same gate", async () => {
+    expect((await post(form, { ...base, website: "x.com" })).status).toBe(400);
+    const gate = await solve(form);
+    vi.advanceTimersByTime(GATE_MIN_MS + 500);
+    expect((await post(form, { ...base, website: "x.com", gate })).status).toBe(200);
+    expect(mailer.sent[0]!.subject).toContain("(possible spam)");
   });
   it("limits how many challenges one sender can ask for", async () => {
     let last = 200;
