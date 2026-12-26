@@ -20,6 +20,8 @@
 - The public forms and the check each take at most five requests a second.
 
 ### Fixed
+- The accounts-payable address also hears when a charge is scheduled or a payment fails.
+- Money sent back on a credit now emails the client, like other invoice and payment news.
 - An invite link's email address no longer reaches access logs. 1NEON takes it out of the address once the sign-in form has it.
 - A status report no longer lists work as past due while its project is paused.
 - Files lists invoices and proposals before uploads, and work that is late but not yours sits under Project delays.
