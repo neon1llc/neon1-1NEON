@@ -44,8 +44,6 @@ for (const screen of screens) {
       const page = await person(browser, screen, look, who);
       await page.addInitScript({ path: fileURLToPath(new URL("./measure.js", import.meta.url)) });
       for (const c of cases.filter((x) => x.as === who)) {
-        // On a sideways phone Neo's button steps aside for any button under it (shared/chat.js), so there may be nothing to press
-        if (screen.startsWith("side-") && c.click === ".n1chat-launch") continue;
         const where = `${c.name} ${screen} ${look}`;
         try {
           await open(page, site.base, c);

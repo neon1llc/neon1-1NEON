@@ -385,7 +385,7 @@ export function WorkspacePage() {
         )}
         {elsewhere.count > 0 && (small ? <p className="muted small">{elsewhere.count} late in your projects</p> : (
           <div className="todo-groups late-elsewhere">
-            <h3 className="todo-when w-late">Late in your projects</h3>
+            <h3 className="todo-when w-late">Project delays</h3>
             {elsewhere.rows.length === 0 ? <p className="muted small">{elsewhere.count} late or blocked in your projects.</p> : (
               <ul className="todo">
                 {elsewhere.rows.slice(0, view === "M" ? 3 : 8).map((r) => (

@@ -178,6 +178,11 @@ export async function open(page, base, c) {
   if (c.focus) { await page.locator(c.focus).first().focus(); await page.waitForTimeout(200); }
   // A state that needs a press (an open panel, the bell, the search box with letters in it)
   if (c.click) {
+    // On a sideways phone a field can sit under Neo's button as the page loads, and the button stays tucked until a little scroll
+    if (c.click === ".n1chat-launch" && await page.locator(".n1chat-launch.n1chat-tucked").count()) {
+      await page.evaluate(() => { for (const e of [document.scrollingElement, document.body]) e.scrollTop += 120; });
+      await page.waitForTimeout(500);
+    }
     // A press that never lands says what it found: the target's classes and what held focus (Neo's launcher tucks away while a field has it)
     await page.locator(c.click).first().click({ timeout: 8000 }).catch(async (e) => {
       const seen = await page.evaluate((sel) => { const t = document.querySelector(sel.replace(/:visible/g, "")), a = document.activeElement; return `target "${t ? t.className : "absent"}", focus on ${a ? `${a.tagName.toLowerCase()}.${String(a.className).split(" ")[0]}` : "nothing"}`; }, c.click).catch(() => "page gone");

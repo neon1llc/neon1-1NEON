@@ -16,6 +16,7 @@ import {
   isClosed,
   MetricFields,
   isFinished,
+  lateItems,
   metricReached,
   undisputedOn,
   priceOf,
@@ -137,12 +138,15 @@ export function statusReport(
   members: MemberRow[],
   stages: Stage[],
   today: string,
+  timeZone?: string,
 ): StatusReport {
   const names = namesOf(members);
   const stage = stages.find((row) => row.id === project.stageId);
   const latestUpdate = items.filter((item) => item.kind === "update").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   const since = latestUpdate?.createdAt ?? new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000).toISOString();
   const work = items.filter(isWork);
+  // Past due by the rule every count uses: a paused project's clock has stopped, and a closed or ended one has nothing late
+  const late = new Set(lateItems(project, work, today, isClosed(stages, project.stageId), timeZone));
   const ownerName = (item: Item) => item.assigneeId ? names.get(item.assigneeId) : undefined;
   const asWork = (item: Item): ReportWork => ({ title: item.title, dueDate: item.dueDate, owner: ownerName(item) });
   const decision = currentDecision(items);
@@ -205,8 +209,8 @@ export function statusReport(
       at: latestUpdate.createdAt,
     } : undefined,
     done: work.filter((item) => item.status === "done" && String(item.completedAt ?? item.updatedAt ?? item.createdAt) >= since).sort((a, b) => String(b.completedAt ?? b.updatedAt ?? b.createdAt).localeCompare(String(a.completedAt ?? a.updatedAt ?? a.createdAt))).map(asWork),
-    pastDue: work.filter((item) => (item.status === "open" || item.status === "doing") && item.dueDate !== undefined && item.dueDate < today).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))).map(asWork),
-    next: work.filter((item) => (item.status === "open" || item.status === "doing") && !(item.dueDate !== undefined && item.dueDate < today)).sort((a, b) => String(a.dueDate ?? "9999-12-31").localeCompare(String(b.dueDate ?? "9999-12-31"))).slice(0, 7).map(asWork),
+    pastDue: work.filter((item) => (item.status === "open" || item.status === "doing") && late.has(item)).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))).map(asWork),
+    next: work.filter((item) => (item.status === "open" || item.status === "doing") && !late.has(item)).sort((a, b) => String(a.dueDate ?? "9999-12-31").localeCompare(String(b.dueDate ?? "9999-12-31"))).slice(0, 7).map(asWork),
     needs: {
       options: decision.option ? [] : items.filter((item) => item.kind === "option" && item.status === "proposed").map((item) => item.title),
       files,

@@ -261,7 +261,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   const zd = await approve(zion, "Billing on AWS, lifted as it is", "Move the billing app and its database to AWS without changing how it works.", { pricing: "fixed", cost: "$6,200 fixed", depositPercent: 50, timeline: "6 weeks", hours: "about 46 hours", recommended: true, result: "Billing runs in AWS and restores in under an hour." }, cypher!, -400);
   const zDep = await invoice(zion, 1, "deposit", depositLines(zd.d), -399);
   await pay(zion, zDep, -392, "wire", "BBVA wire 4471");
-  const zFin = await invoice(zion, 2, "final", finalLines(zd.d, [zDep]), -344, { dispute: { by: cypher!.id, name: cypher!.name, at: day(-340), cents: 15_000, reason: "The cutover weekend call was billed twice.", resolved: { by: neon1.id, name: "neon1", at: day(-338), note: "Right, it was entered twice. A credit for one call is attached." } } });
+  const zFin = await invoice(zion, 2, "final", finalLines(zd.d, [zDep]), -344, { dispute: { by: cypher!.id, name: cypher!.name, at: day(-340), cents: 15_000, reason: "The cutover weekend call was billed twice.", resolved: { by: neon1.id, name: "neon1", at: day(-338), note: "Right, it was entered twice. A credit for one call is attached.", creditCents: 15_000, credit: invoiceNumber(zion.key, 3) } } });
   await invoice(zion, 3, "credit", [{ text: "Duplicate cutover call", qty: 1, unitCents: 15_000 }], -338, { appliesTo: zFin.id });
   await pay(zion, zFin, -330, "ach", "Stripe bank transfer", invoiceTotal(InvoiceFields.parse(zFin.fields)) - 15_000);
   // A void invoice: issued to the wrong contact, replaced the same day

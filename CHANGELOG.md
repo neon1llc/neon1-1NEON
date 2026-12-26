@@ -7,6 +7,8 @@
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
 ### Fixed
+- A status report no longer lists work as past due while its project is paused.
+- Files lists invoices and proposals before uploads, and work that is late but not yours sits under Project delays.
 - A payment the bank takes back reopens its invoice with the invoice's terms from that day, not already overdue.
 - A phone held sideways: long statuses and names stay in their rows, the Clients table's heads don't collide, and small links have full-size tap areas.
 - Going from dark to light, Neo's button turns white as gently as the page does.

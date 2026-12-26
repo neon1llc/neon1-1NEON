@@ -80,6 +80,13 @@ describe("status report", () => {
     expect(report.next.map((row) => row.title)).toEqual(["Ahead"]);
   });
 
+  it("lists nothing as past due that fell due while the project was paused", () => {
+    const rows = [item("task", "Late before", { status: "open", dueDate: "2026-12-02" }), item("task", "Due in the pause", { status: "open", dueDate: "2026-12-07" })];
+    const report = build(rows, project({ paused: { at: "2026-12-04T15:00:00.000Z", by: "u1", name: "neon1", reason: "waiting" } }));
+    expect(report.pastDue.map((r) => r.title)).toEqual(["Late before"]);
+    expect(report.next.map((r) => r.title)).toEqual(["Due in the pause"]);
+  });
+
   it("orders open and doing work by due date and keeps at most seven", () => {
     const work = Array.from({ length: 9 }, (_, n) => item("task", `Task ${n}`, { status: n === 0 ? "doing" : "open", dueDate: `2026-12-${String(10 + n).padStart(2, "0")}` }));
     expect(build(work).next.map((row) => row.title)).toEqual(["Task 0", "Task 1", "Task 2", "Task 3", "Task 4", "Task 5", "Task 6"]);

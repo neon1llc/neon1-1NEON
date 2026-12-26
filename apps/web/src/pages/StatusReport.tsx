@@ -41,7 +41,7 @@ export function StatusReportPage() {
   const waiting = gate([projects, detail, members], { out });
   if (waiting) return waiting;
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
-  const report = statusReport(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today);
+  const report = statusReport(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today, org.timeZone);
   const { needs, project } = report;
   const download = () => void downloadStatusReportDocx(report, org.name).catch(() => toast("The Word file couldn't be made. Try again."));
   const count = waitingCount(needs);
