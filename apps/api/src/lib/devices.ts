@@ -129,6 +129,8 @@ export async function noteDevice(repo: Repo, c: Context, cfg: Config, uid: strin
     // after this sign-in's session is saved, so any other session also means a returning account
     unfamiliar = devices.length > 0 || Boolean(await repo.table.get(marker.PK, marker.SK)) || (await repo.table.query(`USER#${uid}`, "SESSIONREF#")).some((r) => String(r.SK) !== `SESSIONREF#${jti}`);
     const extra = devices.sort((a, b) => String(a.lastSeen).localeCompare(String(b.lastSeen))).slice(0, Math.max(0, devices.length - MAX_DEVICES + 1));
+    // A device that drops off the list is signed out too. Its session rows stay, so "Sign out everywhere" still revokes them
+    for (const d of extra) for (const r of await repo.table.query(`USER#${uid}`, `DSESSION#${String(d.id)}#`)) await repo.endSession(String(r.SK).split("#")[2]!);
     await remove(repo, extra);
   }
   // `unsent` stays until the alert has gone, so a failed send is tried again
