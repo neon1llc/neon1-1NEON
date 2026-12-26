@@ -229,6 +229,8 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --init --ipc=host
     strategy:
+      # Six at a time, so one run leaves room on the org's 20 shared runners
+      max-parallel: 6
       fail-fast: false
       matrix:
         # The two looks differ in type, so in every measurement; light and dark differ only in color
