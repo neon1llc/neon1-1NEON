@@ -166,6 +166,9 @@ export class CognitoAuth {
       state,
       code_challenge: await sha256(verifier),
       code_challenge_method: "S256",
+      // Cognito's own session cookie outlives our sign-out, so always ask again. Google knows
+      // select_account, not login
+      prompt: provider ? "select_account" : "login",
     });
     if (hint) q.set("login_hint", hint);
     if (provider) q.set("identity_provider", provider);
