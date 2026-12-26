@@ -371,3 +371,41 @@ describe("passkeys 1NEON knows", () => {
     expect(await passkey("s5", "pk-mine")).toBe(true);
   });
 });
+
+describe("sensitive steps once a passkey exists", () => {
+  const sign = async (phone: ReturnType<typeof browser>, session: string) => {
+    const tid = (await repo.membershipsOf(uid))[0]!.tenantId;
+    return errorOf(await phone.send("POST", `/t/${tid}/agreement/sign`, session, {}));
+  };
+
+  it("takes the passkey, not an emailed code", async () => {
+    directory.passkeys = 1;
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await repo.table.write(await repo.freshOps("s1", uid));
+    expect(await sign(phone, "s1")).toBe("fresh_auth_required");
+    expect(await errorOf(await phone.send("POST", "/me/confirm/email", "s1", {}))).toBe("passkey_only");
+    expect(((await (await phone.me("s1")).json()) as { passkeyOnly?: boolean }).passkeyOnly).toBe(true);
+    passkeyId = "pk-0";
+    await phone.signIn("s2");
+    passkeyId = undefined;
+    expect(await sign(phone, "s2")).not.toBe("fresh_auth_required");
+  });
+
+  it("keeps the emailed code for people without one", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await repo.table.write(await repo.freshOps("s1", uid));
+    expect(await sign(phone, "s1")).not.toBe("fresh_auth_required");
+  });
+
+  it("stops asking once the passkey is removed here", async () => {
+    directory.passkeys = 1;
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await repo.saveSession("s1", uid, true);
+    await phone.send("DELETE", "/me/passkeys/pk-0", "s1");
+    await repo.table.write(await repo.freshOps("s1", uid));
+    expect(await sign(phone, "s1")).not.toBe("fresh_auth_required");
+  });
+});

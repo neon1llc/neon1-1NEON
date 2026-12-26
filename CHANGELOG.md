@@ -10,6 +10,7 @@
 - An email when a new browser signs in, with "This wasn't me" to sign every device out.
 - Your devices and Recent activity under Security, with Sign out and Sign out everywhere.
 - Remove a passkey from Settings.
+- With a passkey, sensitive steps take it; an emailed code no longer approves them.
 - After "This wasn't me", agreement, payment, and people changes wait 24 hours or for a passkey, and admins are told.
 - neon1's own sign-in needs a passkey to open client work.
 - Email addresses can't be changed from outside 1NEON, and only sign-ins made through 1NEON count.

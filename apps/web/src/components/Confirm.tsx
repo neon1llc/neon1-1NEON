@@ -128,7 +128,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     <Dialog open={open} onClose={() => setOpen(false)} label="Confirm it's you">
       <p className="eyebrow">One more step</p>
       <h2>Confirm it's you</h2>
-      <p className="muted">{approving ? "You signed in more than 10 minutes ago, so this step asks for a fresh code." : "Inviting people, changing access or settings, and downloading everything need a second check."}</p>
+      <p className="muted">{approving ? (me.passkeyOnly ? "This step asks for your passkey." : "You signed in more than 10 minutes ago, so this step asks for a fresh code.") : "Inviting people, changing access or settings, and downloading everything need a second check."}</p>
       {!approving && !f?.passkey && !f?.totp && !f?.sms && (
         <p>Add a passkey, an authenticator app, or text codes on <Link to="/me" onClick={() => setOpen(false)}>your profile</Link> first. It takes a minute.</p>
       )}
@@ -138,14 +138,14 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
         </p>
       )}
       <div className="form" style={{ gap: "var(--sp-3)" }}>
-        {f?.passkey && <button className="btn btn-primary" disabled={busy} onClick={() => void byPasskey()}>Use my passkey</button>}
-        {f?.totp && (
+        {(f?.passkey || (approving && me.passkeyOnly)) && <button className="btn btn-primary" disabled={busy} onClick={() => void byPasskey()}>Use my passkey</button>}
+        {f?.totp && !(approving && me.passkeyOnly) && (
           <form className="actions" onSubmit={(e) => { e.preventDefault(); void byCode(); }}>
             <input name="totp" aria-label="Code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: 160 }} />
             <button className="btn btn-ghost" disabled={busy || code.length < 6}>Confirm code</button>
           </form>
         )}
-        {f?.sms && (texted === undefined
+        {f?.sms && !(approving && me.passkeyOnly) && (texted === undefined
           ? <button className="btn btn-ghost" disabled={busy} onClick={() => void sendText()}>Text me a code</button>
           : (
             <form className="actions" onSubmit={(e) => { e.preventDefault(); void byText(); }}>
@@ -154,7 +154,8 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
               <button className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
             </form>
           ))}
-        {approving && (emailed === undefined
+        {approving && me.passkeyOnly && <p className="helper">Lost it? Email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>}
+        {approving && !me.passkeyOnly && (emailed === undefined
           ? <button className={`btn ${f?.passkey ? "btn-ghost" : "btn-primary"}`} disabled={busy} onClick={() => void sendEmail()}>Email me a code</button>
           : (
             <form className="actions" onSubmit={(e) => { e.preventDefault(); void byEmail(); }}>

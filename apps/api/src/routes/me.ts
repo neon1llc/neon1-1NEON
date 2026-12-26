@@ -2,6 +2,7 @@
 // profile edits, and proving the mobile number that text notices go to.
 
 
+import { hasPasskey } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
 import { cleanName, nameProblem, offText, UpdateMeInput, type Member, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
@@ -52,6 +53,8 @@ export function meRoutes(app: App, k: Kit) {
       user,
       operator: actor.operator,
       ...(locked ? { locked } : {}),
+      // Sensitive steps need their passkey, so no emailed code is offered for them
+      ...((await hasPasskey(repo, user)) ? { passkeyOnly: true } : {}),
       ...(!actor.strongSession && (await repo.sessionState(jti, user.id)).unknownKey ? { unknownPasskey: true } : {}),
       // Whether this session is confirmed with a passkey, authenticator, or texted code, which admin actions need
       strongSession: actor.strongSession,

@@ -17,6 +17,8 @@ import type { Replies } from "./reply.ts";
 import type { Payments, Records } from "../payments.ts";
 import { actorId, check, fail, who, type Env } from "./http.ts";
 import { heldUntil, heldWords } from "./hold.ts";
+import { PASSKEY_ASK, hasPasskey } from "./passkeys.ts";
+import { FRESH_MS } from "../store/repo.ts";
 
 
 /** Everything the app needs from outside; tests and local dev pass in-memory versions */
@@ -177,8 +179,16 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
    */
   async function approving(c: Context<Env>, why = "Confirm it's you to approve, with your passkey or a code by email.") {
     const { user, actor, jti } = who(c);
-    const fresh = cfg.devAuth && !jti ? actor.strongSession : await repo.sessionFresh(jti, user.id);
-    if (!fresh) fail(403, "fresh_auth_required", why);
+    let fresh: boolean;
+    let ask = why;
+    if (cfg.devAuth && !jti) fresh = actor.strongSession;
+    else if (await hasPasskey(repo, user)) {
+      // Someone with a passkey proves it with the passkey: a mailbox alone can't approve anything of theirs
+      const { keyAt, provedAt } = await repo.sessionState(jti, user.id);
+      fresh = Boolean(keyAt && provedAt) && Date.now() - Date.parse(provedAt!) < FRESH_MS;
+      ask = PASSKEY_ASK;
+    } else fresh = await repo.sessionFresh(jti, user.id);
+    if (!fresh) fail(403, "fresh_auth_required", ask);
     await unheld(c);
   }
 

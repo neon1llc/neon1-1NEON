@@ -23,6 +23,8 @@ export interface OrgSummary {
 export interface Me {
   // An operator who hasn't used their passkey this session: nothing of anyone else's loads
   locked?: boolean;
+  // Has a passkey, so sensitive steps take it and no emailed code
+  passkeyOnly?: boolean;
   // This session signed in with a passkey 1NEON doesn't recognize, so it proves nothing
   unknownPasskey?: boolean;
   user: User;
