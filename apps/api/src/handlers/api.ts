@@ -98,7 +98,7 @@ async function stripe() {
     console.error(JSON.stringify({ level: "error", message: "dev has a live Stripe key; online payment off. Use test-mode keys on dev" }));
     return undefined;
   }
-  // A placeholder value (set by Terraform before the real key is put in) leaves online payment off. A restricted key (rk_) needs write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods, and read on Charges
+  // A placeholder value (set by Terraform before the real key is put in) leaves online payment off. A restricted key (rk_) needs write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods, and read on Charges and Balance (the fee on AI credit)
   return key && /^(sk|rk)_/.test(key) && hook?.startsWith("whsec_") ? { payments: new StripePayments(key, hook), credits: new StripeCheckout(async () => key) } : undefined;
 }
 const stripes = await stripe();
