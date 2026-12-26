@@ -75,7 +75,7 @@ export function codeEmail(o: { kind: string; title: string; says: string; lead?:
 
 /** Notice that a sign-in method was added or removed or replaced, with where to check; it goes out even when the
  * person did it. The time stays: for a security notice it is the record */
-function securityEmail(opts: { url: string; what: string; how: "added" | "removed" | "replaced"; email?: string; at?: Date; zone?: string; effect: string }) {
+function securityEmail(opts: { url: string; what: string; how: "added" | "removed" | "replaced"; email?: string; at?: Date; zone?: string; effect: string; notMe?: string }) {
   const at = opts.at ?? new Date();
   const mail = factMail({
     kicker: "security notice",
@@ -87,8 +87,8 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
       ...(opts.email ? [{ k: "Account", v: opts.email }] : []),
       { k: "When", v: when(at, opts.zone) },
     ],
-    ask: { lead: "Wasn't you?", text: "Reply to this email now." },
-    action: { label: "Open your profile", url: opts.url },
+    ask: { lead: "Wasn't you?", text: opts.notMe ? "Sign every device out, then reply to this email." : "Reply to this email now." },
+    action: opts.notMe ? { label: "This wasn't me", url: opts.notMe } : { label: "Open your profile", url: opts.url },
     why: "Every sign-in change is emailed to you, even your own.",
   });
   return { subject: subjectOf(`${opts.what} was ${opts.how}`, "your 1NEON account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
@@ -96,16 +96,38 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
 
 
 /** Notice that a passkey (or other sign-in method) was added, with where to check */
-export function passkeyEmail(opts: { url: string; what?: string; email?: string; at?: Date; zone?: string }) {
+export function passkeyEmail(opts: { url: string; what?: string; email?: string; at?: Date; zone?: string; notMe?: string }) {
   const what = opts.what ?? "A passkey";
   return securityEmail({ ...opts, what, how: "added", effect: "You can now use it to confirm admin actions." });
 }
 
 
 /** Notice that a sign-in method was removed or replaced */
-export function factorRemovedEmail(opts: { url: string; what: string; how: "removed" | "replaced"; email?: string; at?: Date; zone?: string }) {
+export function factorRemovedEmail(opts: { url: string; what: string; how: "removed" | "replaced"; email?: string; at?: Date; zone?: string; notMe?: string }) {
   const after = opts.how === "replaced" ? "Codes from the old one no longer work" : "It can no longer confirm admin actions";
   return securityEmail({ ...opts, effect: `${after}, and other sessions must confirm again before their next one.` });
+}
+
+
+/** A sign-in from a browser this account hasn't used, with one way to shut everything */
+export function newDeviceEmail(opts: { email: string; device: string; place: string; notMe: string; at?: Date; zone?: string }) {
+  const at = opts.at ?? new Date();
+  const mail = factMail({
+    kicker: "security notice",
+    title: "New sign-in",
+    sub: "to your 1NEON account",
+    preheader: `${opts.device}${opts.place ? `, ${opts.place}` : ""}. Wasn't you? Sign every device out.`,
+    facts: [
+      { k: "Account", v: opts.email },
+      { k: "Device", v: opts.device },
+      ...(opts.place ? [{ k: "Near", v: opts.place }] : []),
+      { k: "When", v: when(at, opts.zone) },
+    ],
+    ask: { lead: "Was this you?", text: "Then there's nothing to do." },
+    action: { label: "This wasn't me", url: opts.notMe },
+    why: "Sent when a new browser signs in to your account.",
+  });
+  return { subject: subjectOf("New sign-in", opts.device, 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
 }
 
 

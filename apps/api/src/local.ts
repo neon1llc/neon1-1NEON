@@ -72,6 +72,17 @@ export class MemoryDirectory implements Directory {
   async finishPasskey() {
     this.passkeys++;
   }
+  // Emails signed out everywhere, for assertions
+  readonly signedOut: string[] = [];
+  async listPasskeys() {
+    return Array.from({ length: this.passkeys }, (_, i) => ({ id: `pk-${i}`, name: "Passkey" }));
+  }
+  async removePasskey() {
+    this.passkeys = Math.max(0, this.passkeys - 1);
+  }
+  async signOut(email: string) {
+    this.signedOut.push(email);
+  }
 }
 
 

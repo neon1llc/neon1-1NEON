@@ -1,0 +1,208 @@
+// apps/api/src/account-safety.test.ts - New-device alerts, "This wasn't me", "Your devices", and
+// signing out, run with production authentication against synthetic sessions and the memory table.
+
+
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import type { PassService } from "./services.ts";
+import { deviceName } from "./lib/devices.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const OP = "pradeep@neon1.tech";
+const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+const PC = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+
+let repo: Repo;
+let directory: MemoryDirectory;
+let mailer: MemoryMailer;
+let app: ReturnType<typeof createApp>;
+let email: string;
+let uid: string;
+let forgot: string[];
+
+
+beforeEach(async () => {
+  repo = new Repo(new MemoryTable());
+  const s = await seed(repo, OP);
+  email = s.raj.email;
+  uid = s.raj.id;
+  // The demo's sample devices and activity would make this person a returning one
+  for (const prefix of ["DEVICE#", "SEC#"]) for (const r of await repo.table.query(`USER#${uid}`, prefix)) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
+  directory = new MemoryDirectory();
+  mailer = new MemoryMailer();
+  forgot = [];
+  const pass: PassService = { remember: async () => "pass-value", forget: async (e) => void forgot.push(e) };
+  const auth = {
+    identify: async (c: { req: { header(n: string): string | undefined } }) => {
+      const session = c.req.header("x-test-session");
+      return session ? { sub: `sub-${email}`, jti: session } : undefined;
+    },
+    start: async (c: { req: { header(n: string): string | undefined } }, to: string) => ({
+      next: { step: "done" },
+      verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: "code", accessToken: "t" },
+    }),
+    logout: async () => "/1NEON/",
+    accessToken: () => "t",
+  };
+  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false }, repo, directory, mailer, storage: new MemoryStorage(), auth: auth as never, pass });
+});
+
+
+// A browser: its own cookie jar and user agent
+function browser(ua: string) {
+  const jar = new Map<string, string>();
+  const send = async (method: string, path: string, session?: string, body?: unknown) => {
+    const r = await app.request(`/1NEON/api${path}`, {
+      method,
+      headers: {
+        "content-type": "application/json", "x-1neon": "1", "user-agent": ua,
+        "cloudfront-viewer-city": "Queens", "cloudfront-viewer-country": "US",
+        ...(session ? { "x-test-session": session } : {}),
+        ...(jar.size ? { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    for (const line of r.headers.getSetCookie()) {
+      const [k, v] = line.split(";")[0]!.split("=");
+      if (v) jar.set(k!, v); else jar.delete(k!);
+    }
+    return r;
+  };
+  return {
+    jar,
+    send,
+    signIn: (session: string) => send("POST", "/auth/step", session, { op: "start", email }),
+    me: (session: string) => send("GET", "/me", session),
+    safety: async (session: string) => (await (await send("GET", "/me/security", session)).json()) as { devices: { id: string; name: string; place: string; current: boolean }[]; activity: { action: string; summary: string }[] },
+  };
+}
+
+const alerts = () => mailer.sent.filter((m) => m.subject.startsWith("New sign-in"));
+const token = (text: string) => text.match(/\/1NEON\/not-me#([A-Za-z0-9_-]{43})/)![1]!;
+
+
+describe("new-device alerts", () => {
+  it("says nothing for the first sign-in or a known browser, and warns about a new one", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await phone.signIn("s2");
+    expect(alerts()).toHaveLength(0);
+    await browser(PC).signIn("s3");
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]!.to).toBe(email);
+    expect(alerts()[0]!.subject).toContain("Chrome on Windows");
+    expect(alerts()[0]!.text).toContain("Queens, US");
+  });
+
+  it("keeps the device cookie out of the table and gives the human check its pass", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    const raw = phone.jar.get("__Secure-1neon_dv")!;
+    expect(JSON.stringify(await repo.table.query(`USER#${uid}`))).not.toContain(raw);
+    expect(phone.jar.get("__Host-neon1_pass")).toBe("pass-value");
+  });
+});
+
+
+describe("This wasn't me", () => {
+  it("signs every device out once, and a link alone opens nothing", async () => {
+    const phone = browser(PHONE);
+    const thief = browser(PC);
+    await phone.signIn("s1");
+    await thief.signIn("s2");
+    const t = token(alerts()[0]!.text);
+    // A mail scanner's GET changes nothing
+    expect((await app.request(`/1NEON/api/auth/not-me?token=${t}`)).status).not.toBe(200);
+    expect((await thief.me("s2")).status).toBe(200);
+
+    const stranger = browser(PC);
+    const r = await stranger.send("POST", "/auth/not-me", undefined, { token: t });
+    expect(r.status).toBe(200);
+    // The link gives no session, cookie, or account detail
+    expect(r.headers.getSetCookie()).toEqual([]);
+    expect(await r.json()).toEqual({ ok: true });
+    expect((await thief.me("s2")).status).toBe(401);
+    expect((await phone.me("s1")).status).toBe(401);
+    expect(directory.signedOut).toEqual([email]);
+    expect(forgot).toEqual([email]);
+    expect((await stranger.send("POST", "/auth/not-me", undefined, { token: t })).status).toBe(410);
+
+    // A fresh sign-in works, and the same browser is new again
+    await phone.signIn("s4");
+    expect((await phone.me("s4")).status).toBe(200);
+  });
+
+  it("refuses an expired or made-up token", async () => {
+    expect((await browser(PC).send("POST", "/auth/not-me", undefined, { token: "a".repeat(43) })).status).toBe(410);
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await browser(PC).signIn("s2");
+    const t = token(alerts()[0]!.text);
+    const rows = await repo.table.query(`NOTME#${await (await import("./lib/devices.ts")).digest(t)}`);
+    await repo.table.write([{ put: { ...rows[0]!, expires: new Date(Date.now() - 1000).toISOString() }, guard: { always: true } }]);
+    expect((await phone.send("POST", "/auth/not-me", undefined, { token: t })).status).toBe(410);
+    expect((await phone.me("s1")).status).toBe(200);
+  });
+});
+
+
+describe("your devices", () => {
+  it("lists them, signs one out, and refuses its old session", async () => {
+    const phone = browser(PHONE);
+    const pc = browser(PC);
+    await phone.signIn("s1");
+    await pc.signIn("s2");
+    const { devices, activity } = await phone.safety("s1");
+    expect(devices.map((d) => [d.name, d.current]).sort()).toEqual([["Chrome on Windows", false], ["Safari on iPhone", true]]);
+    expect(devices[0]!.place).toBe("Queens, US");
+    expect(activity.filter((a) => a.action === "signin")).toHaveLength(2);
+    const other = devices.find((d) => !d.current)!;
+    expect((await phone.send("DELETE", `/me/security/devices/${other.id}`, "s1")).status).toBe(200);
+    expect((await pc.me("s2")).status).toBe(401);
+    expect((await phone.me("s1")).status).toBe(200);
+    expect((await phone.safety("s1")).devices).toHaveLength(1);
+  });
+
+  it("can't touch another person's device", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    const id = (await phone.safety("s1")).devices[0]!.id;
+    await repo.table.write([{ put: { PK: "USER#someone-else", SK: `DEVICE#${"f".repeat(32)}`, id: "f".repeat(32) }, guard: { always: true } }]);
+    expect((await phone.send("DELETE", `/me/security/devices/${"f".repeat(32)}`, "s1")).status).toBe(404);
+    expect(id).not.toBe("f".repeat(32));
+  });
+
+  it("signs out everywhere, this browser included", async () => {
+    const phone = browser(PHONE);
+    const pc = browser(PC);
+    await phone.signIn("s1");
+    await pc.signIn("s2");
+    expect((await phone.send("POST", "/me/security/signout-all", "s1")).status).toBe(200);
+    expect((await phone.me("s1")).status).toBe(401);
+    expect((await pc.me("s2")).status).toBe(401);
+  });
+
+  it("removes a passkey only from a confirmed session", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    directory.passkeys = 1;
+    expect((await phone.send("DELETE", "/me/passkeys/pk-0", "s1")).status).toBe(403);
+    await repo.saveSession("s1", uid, true);
+    expect((await phone.send("DELETE", "/me/passkeys/pk-0", "s1")).status).toBe(200);
+    expect(directory.passkeys).toBe(0);
+    expect(mailer.sent.at(-1)!.text).toContain("/1NEON/not-me#");
+  });
+});
+
+
+describe("device names", () => {
+  it("reads common browsers", () => {
+    expect(deviceName(PHONE)).toBe("Safari on iPhone");
+    expect(deviceName(PC)).toBe("Chrome on Windows");
+    expect(deviceName(undefined)).toBe("Unknown device");
+  });
+});

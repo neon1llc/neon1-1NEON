@@ -7,6 +7,7 @@ import { cleanName, nameProblem, offText, UpdateMeInput, type Member, type Tenan
 import { z } from "zod";
 import { failFields } from "../lib/vet.ts";
 import { assurance } from "../lib/assurance.ts";
+import { seenDevice } from "../lib/devices.ts";
 import { body, defined, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { outboxOp } from "../outbox.ts";
@@ -21,7 +22,9 @@ export function meRoutes(app: App, k: Kit) {
 
   // Me: the person, their organizations (all of them for the operator), and the join bookkeeping
   app.get("/me", async (c) => {
-    const { user, actor } = who(c);
+    const { user, actor, jti } = who(c);
+    // Last use of this device, for "Your devices"; never worth failing the page over
+    await seenDevice(repo, c, d.cfg, user.id, jti).catch(() => undefined);
     const memberships = await repo.membershipsOf(user.id);
     // First visit after an invite: mark joined. Every visit: last seen
     const t = now();

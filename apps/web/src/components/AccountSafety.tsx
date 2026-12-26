@@ -1,0 +1,107 @@
+// apps/web/src/components/AccountSafety.tsx - Your devices and recent account activity, on the profile.
+
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { api } from "../lib/api.ts";
+import { problem } from "../lib/hooks.ts";
+import { useAsk, useToast } from "./ui.tsx";
+
+
+interface Safety {
+  devices: { id: string; name: string; place: string; lastSeen: string; current: boolean }[];
+  activity: { action: string; summary: string; at: string }[];
+  passkeys: { id: string; name: string; added?: string }[] | null;
+}
+
+export const useSafety = () => useQuery({ queryKey: ["safety"], queryFn: () => api<Safety>("/me/security") });
+
+const when = (at: string, zone?: string) => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: zone });
+
+
+/** The passkeys on the account, each removable; shown under Passkey in Two-step verification */
+export function Passkeys({ zone, onRemoved }: { zone?: string; onRemoved: () => void }) {
+  const { data } = useSafety();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const ask = useAsk();
+  const remove = async (id: string) => {
+    if (!(await ask({ title: "Remove this passkey?", body: "It can no longer sign in or confirm it's you.", yes: "Remove", danger: true }))) return;
+    try {
+      await api(`/me/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" });
+      toast("Passkey removed.");
+      void qc.invalidateQueries({ queryKey: ["safety"] });
+      onRemoved();
+    } catch (e) {
+      toast(problem(e));
+    }
+  };
+  return (
+    <>
+      {data?.passkeys?.map((p) => (
+        <li key={p.id}>
+          <span className="muted">{p.name}{p.added ? `, added ${when(p.added, zone)}` : ""}</span>
+          <button className="btn btn-ghost btn-sm" type="button" onClick={() => void remove(p.id)}>Remove</button>
+        </li>
+      ))}
+    </>
+  );
+}
+
+
+export function AccountSafety({ zone }: { zone?: string }) {
+  const { data, isError } = useSafety();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const ask = useAsk();
+  const [all, setAll] = useState(false);
+  const signOut = async (id: string, name: string) => {
+    if (!(await ask({ title: `Sign out ${name}?`, body: "It will need to sign in again.", yes: "Sign out", danger: true }))) return;
+    try {
+      await api(`/me/security/devices/${encodeURIComponent(id)}`, { method: "DELETE" });
+      toast("Signed out.");
+    } catch (e) {
+      toast(problem(e));
+    }
+    void qc.invalidateQueries({ queryKey: ["safety"] });
+  };
+  const everywhere = async () => {
+    if (!(await ask({ title: "Sign out everywhere?", body: "Every device, this one included, will need to sign in again.", yes: "Sign out everywhere", danger: true }))) return;
+    try {
+      const { redirect } = await api<{ redirect: string }>("/me/security/signout-all", { method: "POST", body: {} });
+      location.assign(redirect);
+    } catch (e) {
+      toast(problem(e));
+    }
+  };
+  if (isError) return <div className="card small" id="devices"><h2 className="card-h">Your devices</h2><p className="muted">Couldn't load. Reload to try again.</p></div>;
+  if (!data) return null;
+  const activity = all ? data.activity : data.activity.slice(0, 5);
+  return (
+    <>
+      <div className="card small security" id="devices">
+        <header className="card-top"><h2 className="card-h">Your devices</h2></header>
+        <ul className="factors">
+          {data.devices.map((d) => (
+            <li key={d.id}>
+              <span><b>{d.name}</b><br /><span className="muted">{d.place ? `${d.place} · ` : ""}{when(d.lastSeen, zone)}</span></span>
+              {d.current ? <span className="tag client">this device</span> : <button className="btn btn-ghost btn-sm" type="button" onClick={() => void signOut(d.id, d.name)}>Sign out</button>}
+            </li>
+          ))}
+        </ul>
+        <div className="actions"><button className="btn btn-ghost btn-sm" type="button" onClick={() => void everywhere()}>Sign out everywhere</button></div>
+      </div>
+      {data.activity.length > 0 && (
+        <div className="card small security" id="activity">
+          <header className="card-top"><h2 className="card-h">Recent activity</h2></header>
+          <ul className="factors">
+            {activity.map((a) => (
+              <li key={`${a.at}${a.action}`}><span>{a.summary}</span><span className="muted">{when(a.at, zone)}</span></li>
+            ))}
+          </ul>
+          {!all && data.activity.length > activity.length && <div className="actions"><button className="linkish small" type="button" onClick={() => setAll(true)}>Show all</button></div>}
+        </div>
+      )}
+    </>
+  );
+}

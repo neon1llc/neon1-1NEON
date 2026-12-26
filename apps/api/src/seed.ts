@@ -2,6 +2,7 @@
 // clients, and one prospect that signed itself up.
 
 
+import { keys } from "./store/repo.ts";
 import * as Y from "yjs";
 import { getSchema, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -256,6 +257,14 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   // A free account's first outline: three parts written, so Next step says what would help and the rest stays open
   await item(form, "discovery", "One real example of how it works today", { status: "done", body: "The form asks if our backups are tested. Noor didn't know, so she checked: there's a USB drive in a drawer, last copied in the spring." });
   await item(form, "request", "Honest answers to the insurer's form, with the gaps listed");
+
+  // Each demo person's devices and recent sign-ins, for the profile's Security section
+  for (const u of [pradeep, dana, raj, lee, noor]) {
+    for (const [id, name, place, at] of [["local", "Chrome on Mac", "Queens, New York, US", day(0)], ["0".repeat(31) + "1", "Safari on iPhone", "Hudson, New York, US", day(-2)]] as const) {
+      await repo.table.write([{ put: { ...keys.device(u.id, id), type: "device", id, name, place, firstSeen: t0, lastSeen: at }, guard: { always: true } }]);
+      await repo.table.write([{ put: { ...keys.security(u.id, at, `seed-${id}`), type: "security", action: "signin", summary: `Signed in with an emailed code on ${name}, near ${place}`, at }, guard: { always: true } }]);
+    }
+  }
 
   return { pradeep, dana, raj, lee, neon1, acme, harbor, calder, noor };
 }

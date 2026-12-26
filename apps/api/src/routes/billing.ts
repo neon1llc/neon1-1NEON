@@ -105,6 +105,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       repo.tenantOp(next, { version: t.version }),
       repo.auditOp({ tenantId: t.id, actorId: u.id, action: "agreement.signed", target: t.id, summary: `${input.typedName} signed neon1's service agreement, edition ${AGREEMENT_EDITION}, for ${input.legalName}, confirming their authority to sign. ${chosen(choice)}` }),
     ]);
+    await repo.securityEvent(u.id, "agreement.signed", `You signed the service agreement for ${t.name}`);
     await keep(k, `t/${t.id}/agreement/${AGREEMENT_EDITION}-${ts}.json`, { ...signed, choices: choice, text: AGREEMENT_TEXT });
     return c.json(signed, 201);
   });
@@ -481,6 +482,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       repo.tenantOp({ ...t, payMethod: undefined, version: t.version + 1, updatedAt: ts, updatedBy: u.id }, { version: t.version }),
       repo.auditOp({ tenantId: t.id, actorId: u.id, action: "billing.method_removed", target: t.id, summary: `${u.name || u.email} removed ${methodLabel(m)}. Invoices are paid from 1NEON from now on` }),
     ]);
+    await repo.securityEvent(u.id, "payment.removed", `You removed ${methodLabel(m)} from ${t.name}`);
     await k.d.payments?.detach(m.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
     await unschedule();
     return c.json({ method: null });

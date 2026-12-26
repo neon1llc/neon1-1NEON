@@ -2,10 +2,13 @@
 // steps, and logout. Public routes; createApp registers them before the identity middleware.
 
 
+import type { Context } from "hono";
 import { z } from "zod";
 import type { Verified } from "../auth.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
+import { takeNotMe } from "../lib/devices.ts";
+import { afterSignIn, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
@@ -19,7 +22,7 @@ export function authRoutes(app: App, k: Kit) {
   const { refreshEnrolled } = assurance(k);
 
   /** After any sign-in: invite check, link the Cognito identity, refresh strong sign-in */
-  async function admit(r: Verified | undefined): Promise<"ok" | "failed" | "not_invited"> {
+  async function admit(c: Context, r: Verified | undefined): Promise<"ok" | "failed" | "not_invited"> {
     if (!r || !r.emailVerified) return "failed";
     // Dev is a private test site on sample data: only neon1's own people may sign in there
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
@@ -36,6 +39,7 @@ export function authRoutes(app: App, k: Kit) {
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment
     if (user) await refreshEnrolled(user, await factorInventory(repo, d.directory, user, r.accessToken, d.cfg.smsAllowedDestinations)).catch(() => undefined);
+    if (user) await afterSignIn(k, c, user, r.jti, r.method);
     return "ok";
   }
 
@@ -49,7 +53,7 @@ export function authRoutes(app: App, k: Kit) {
 
   app.get("/auth/callback", async (c) => {
     if (!d.auth) return c.redirect("/1NEON/");
-    const result = await admit(await d.auth.callback(c));
+    const result = await admit(c, await d.auth.callback(c));
     return c.redirect(result === "ok" ? "/1NEON/" : `/1NEON/?signin=${result}`);
   });
 
@@ -64,7 +68,7 @@ export function authRoutes(app: App, k: Kit) {
     const b = await body(c, SignInBody);
     const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
-    const result = await admit("verified" in r ? r.verified : undefined);
+    const result = await admit(c, "verified" in r ? r.verified : undefined);
     // Not invited: drop the cookies Cognito's tokens just set
     if (result !== "ok") await d.auth.logout(c);
     return c.json(result === "ok" ? { step: "done" } : { step: result });
@@ -73,6 +77,17 @@ export function authRoutes(app: App, k: Kit) {
   // Dev automation's sign-in. The build writes MACHINE_SIGNIN in as a literal (build.mjs, vite.config.ts), so
   // every build but dev's folds this to false and drops machine.ts (scripts/check-prod-build.mjs checks)
   if (process.env.MACHINE_SIGNIN === "1" && isDev(cfg) && d.auth) machineRoutes(app, k, d.auth, admit);
+
+  // "This wasn't me" from a security email. Public, and it can only take access away: the token signs
+  // the account out everywhere, once. A POST from the confirm page, so a mail scanner opening the link does nothing
+  app.post("/auth/not-me", async (c) => {
+    const { token } = await body(c, z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }));
+    const uid = await takeNotMe(repo, token);
+    const user = uid ? await repo.getUser(uid) : undefined;
+    if (!user) fail(410, "link_used", "This link has been used or has expired.");
+    await shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere");
+    return c.json({ ok: true });
+  });
 
   // Revoke the refresh token, clear cookies, and send the browser to Cognito's logout
   app.post("/auth/logout", async (c) => {

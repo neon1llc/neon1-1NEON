@@ -99,6 +99,7 @@ const routes = [
     { path: "terms", lazy: legal("terms"), errorElement: <RouteError /> },
     { path: "cookies", lazy: legal("cookies"), errorElement: <RouteError /> },
     { path: "agreement", lazy: legal("agreement"), errorElement: <RouteError /> },
+    { path: "not-me", lazy: page(() => import("./pages/NotMe.tsx"), "NotMe"), errorElement: <RouteError /> },
     { path: "faqs", lazy: page(() => import("./pages/Faqs.tsx"), "Faqs"), errorElement: <RouteError /> },
     { path: "example", lazy: page(() => import("./pages/Example.tsx"), "Example"), errorElement: <RouteError /> },
     // Clickable design prototypes: local and dev builds only, left out of a production build
