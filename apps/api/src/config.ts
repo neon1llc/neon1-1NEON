@@ -75,6 +75,8 @@ export interface Config {
   notifyFunction?: string;
   /** The neon1-verify function, for the site forms' human check and remembered browsers; unset means neither (VERIFY_FUNCTION) */
   verifyFunction?: string;
+  /** Whether the site's public forms ask neon1-verify (HUMAN_CHECK=1); off by default */
+  humanCheck?: boolean;
   /** The secret CloudFront adds to every request (x-origin-verify), and whether requests without it are refused */
   originSecret?: string;
   originLock?: boolean;
@@ -133,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     phoneHoldKey: env.PHONE_HOLD_KEY || ((env.APP_ENV ?? "local") === "local" ? "local-phone-hold" : undefined),
     notifyFunction: env.NOTIFY_FUNCTION || undefined,
     verifyFunction: env.VERIFY_FUNCTION || undefined,
+    humanCheck: env.HUMAN_CHECK === "1",
     originSecret: env.ORIGIN_SECRET || undefined,
     originLock: env.ORIGIN_LOCK?.trim().toLowerCase() === "on",
     trinModel: env.TRIN_MODEL || undefined,

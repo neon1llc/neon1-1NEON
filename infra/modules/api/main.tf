@@ -2,7 +2,6 @@
 # /1NEON/api/*. Terraform creates the functions with a placeholder; the deploy workflow ships the
 # real code.
 
-
 # Inputs: names, the table, the documents bucket, mail, and the user pool
 variable "name" { type = string }
 variable "env" { type = string }
@@ -102,10 +101,16 @@ variable "notify_function_arn" {
   default = ""
 }
 
-# neon1's human check (neon1-verify). When set, a sign-in passes the browser and this role may invoke it
+# neon1-verify. Set, a sign-in passes the browser and this role may invoke that one function
 variable "verify_function_arn" {
   type    = string
   default = ""
+}
+
+# Whether the site's public forms use neon1-verify's human check and email code
+variable "human_check" {
+  type    = bool
+  default = false
 }
 
 # Reply-by-email for project messages: neon1-notify's reply domain and the SSM SecureString holding its signing
@@ -115,12 +120,6 @@ variable "reply_domain" {
   default = ""
 }
 variable "reply_secret_parameter" {
-  type    = string
-  default = ""
-}
-# neon1-verify, the human check and email code on neon1.tech's forms. Set, the forms use it and this role may
-# invoke that one function; empty leaves them as they were
-variable "verify_function_arn" {
   type    = string
   default = ""
 }
@@ -164,12 +163,10 @@ variable "log_retention_days" {
   default = 90
 }
 
-
 # Account and region, for ARNs that can't come from another resource
 data "aws_region" "current" {}
 # The account ID, for ARNs built from names
 data "aws_caller_identity" "current" {}
-
 
 # Placeholders until the first deploy. The trigger lets only our own invites through
 data "archive_file" "api_placeholder" {
@@ -179,7 +176,6 @@ data "archive_file" "api_placeholder" {
   source_content          = "export const handler = async () => ({ statusCode: 503, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ error: 'starting', message: '1NEON is starting. Try again in a minute.' }) });\n"
 }
 
-
 # Admits only AdminCreateUser, so nobody self-registers before real code ships
 data "archive_file" "trigger_placeholder" {
   type                    = "zip"
@@ -188,9 +184,7 @@ data "archive_file" "trigger_placeholder" {
   source_content          = "export const handler = async (e) => { if (e.triggerSource === 'PreSignUp_AdminCreateUser') return e; throw new Error('Not invited'); };\n"
 }
 
-
 # --- Roles ---
-
 
 # Only Lambda may assume the API's role
 data "aws_iam_policy_document" "lambda_trust" {
@@ -203,7 +197,6 @@ data "aws_iam_policy_document" "lambda_trust" {
   }
 }
 
-
 # One role per function, each with only what that function does
 resource "aws_iam_role" "api" {
   name               = "${var.name}-api"
@@ -212,7 +205,6 @@ resource "aws_iam_role" "api" {
   permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.boundary}"
 }
 
-
 # The pre sign-up trigger's role
 resource "aws_iam_role" "trigger" {
   name               = "${var.name}-auth-trigger"
@@ -220,7 +212,6 @@ resource "aws_iam_role" "trigger" {
   # The ceiling set in neon1-aws-core; this stack can't create or change the role without it
   permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.boundary}"
 }
-
 
 # The API: its table, client files under t/, invites in Cognito, and mail from our identity
 data "aws_iam_policy_document" "api" {
@@ -284,15 +275,6 @@ data "aws_iam_policy_document" "api" {
       sid       = "ReplySecret"
       actions   = ["ssm:GetParameters"]
       resources = ["arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${statement.value}"]
-    }
-  }
-  # The site forms' human check: this one function, nothing else
-  dynamic "statement" {
-    for_each = var.verify_function_arn == "" ? [] : [var.verify_function_arn]
-    content {
-      sid       = "VerifyInvoke"
-      actions   = ["lambda:InvokeFunction"]
-      resources = [statement.value]
     }
   }
   # The Pushover keys for chat alerts, when this environment has them
@@ -376,13 +358,11 @@ data "aws_iam_policy_document" "api" {
   }
 }
 
-
 # Attach the API policy to the API role
 resource "aws_iam_role_policy" "api" {
   role   = aws_iam_role.api.id
   policy = data.aws_iam_policy_document.api.json
 }
-
 
 # The trigger only looks up whether an email was invited
 data "aws_iam_policy_document" "trigger" {
@@ -396,16 +376,13 @@ data "aws_iam_policy_document" "trigger" {
   }
 }
 
-
 # Attach the trigger policy to the trigger role
 resource "aws_iam_role_policy" "trigger" {
   role   = aws_iam_role.trigger.id
   policy = data.aws_iam_policy_document.trigger.json
 }
 
-
 # --- Stripe keys ---
-
 
 # Placeholders Terraform creates once; the real values are put in by hand (aws ssm put-parameter
 # --overwrite) and never pass through Terraform state, the repo, or chat. Until then online payment is off
@@ -426,7 +403,6 @@ resource "aws_ssm_parameter" "stripe_webhook" {
   lifecycle { ignore_changes = [value] }
 }
 
-
 # Cloudflare Turnstile's secret for the sign-up form. Same pattern: a placeholder here, the real value put in
 # by hand. Dev starts with Cloudflare's published test secret (it passes every check and protects nothing)
 resource "aws_ssm_parameter" "turnstile_secret" {
@@ -437,9 +413,7 @@ resource "aws_ssm_parameter" "turnstile_secret" {
   lifecycle { ignore_changes = [value] }
 }
 
-
 # --- Origin lock ---
-
 
 # CloudFront adds this to every request it sends the API (x-origin-verify), so the API's own AWS
 # address can refuse anything that skipped CloudFront. The edge stack reads it from SSM
@@ -456,9 +430,7 @@ resource "aws_ssm_parameter" "origin_secret" {
   value       = random_password.origin_secret.result
 }
 
-
 # --- Held numbers ---
-
 
 # Keys the identifier a deleted account's number is held as for 30 days. Replacing it frees current holds
 resource "random_password" "phone_hold" {
@@ -466,9 +438,7 @@ resource "random_password" "phone_hold" {
   special = false
 }
 
-
 # --- Functions ---
-
 
 # Log groups are declared so retention is set; the default keeps logs forever
 resource "aws_cloudwatch_log_group" "api" {
@@ -476,13 +446,11 @@ resource "aws_cloudwatch_log_group" "api" {
   retention_in_days = var.log_retention_days
 }
 
-
 # The trigger's logs, kept as long as the API's
 resource "aws_cloudwatch_log_group" "trigger" {
   name              = "/aws/lambda/${var.name}-auth-trigger"
   retention_in_days = var.log_retention_days
 }
-
 
 # 1 GB arm64: faster cold starts for pennies at this traffic
 resource "aws_lambda_function" "api" {
@@ -530,6 +498,7 @@ resource "aws_lambda_function" "api" {
       TURNSTILE_SECRET_PARAM              = aws_ssm_parameter.turnstile_secret.name
       NOTIFY_FUNCTION                     = var.notify_function_arn
       VERIFY_FUNCTION                     = var.verify_function_arn
+      HUMAN_CHECK                         = var.human_check ? "1" : ""
       PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
       PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
       REPLY_DOMAIN                        = var.reply_domain
@@ -555,7 +524,6 @@ resource "aws_lambda_function" "api" {
   lifecycle { ignore_changes = [filename, source_code_hash] }
 }
 
-
 # Inbound SMS replies invoke the API through a private SNS subscription
 resource "aws_lambda_permission" "sms_inbound" {
   count         = var.texts_live ? 1 : 0
@@ -566,7 +534,6 @@ resource "aws_lambda_permission" "sms_inbound" {
   source_arn    = var.sms_inbound_topic_arn
 }
 
-
 # Replies to texts reach the API only while texts are live
 resource "aws_sns_topic_subscription" "sms_inbound" {
   count      = var.texts_live ? 1 : 0
@@ -575,7 +542,6 @@ resource "aws_sns_topic_subscription" "sms_inbound" {
   endpoint   = aws_lambda_function.api.arn
   depends_on = [aws_lambda_permission.sms_inbound]
 }
-
 
 # Cognito waits on this during sign-up, so keep it small and quick
 resource "aws_lambda_function" "trigger" {
@@ -600,9 +566,7 @@ resource "aws_lambda_function" "trigger" {
   lifecycle { ignore_changes = [filename, source_code_hash] }
 }
 
-
 # --- HTTP API ---
-
 
 # HTTP API: the cheapest API Gateway, enough for a Lambda proxy
 resource "aws_apigatewayv2_api" "main" {
@@ -610,7 +574,6 @@ resource "aws_apigatewayv2_api" "main" {
   protocol_type = "HTTP"
   # Only CloudFront should call this; the execute-api URL serves no cookies and no CORS
 }
-
 
 # Lambda proxy with the 2.0 payload Hono's adapter expects; timeout matches the function
 resource "aws_apigatewayv2_integration" "api" {
@@ -620,7 +583,6 @@ resource "aws_apigatewayv2_integration" "api" {
   payload_format_version = "2.0"
   timeout_milliseconds   = 28000
 }
-
 
 # The path keeps its /1NEON/api prefix all the way to Hono
 resource "aws_apigatewayv2_route" "api" {
@@ -652,13 +614,11 @@ resource "aws_apigatewayv2_route" "public_form" {
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
-
 # One JSON line per request, for incident review
 resource "aws_cloudwatch_log_group" "access" {
   name              = "/aws/apigateway/${var.name}"
   retention_in_days = var.log_retention_days
 }
-
 
 # The default stage deploys every change on its own
 resource "aws_apigatewayv2_stage" "default" {
@@ -701,7 +661,6 @@ resource "aws_apigatewayv2_stage" "default" {
   }
 }
 
-
 # Let this API, and only this API, invoke the function
 resource "aws_lambda_permission" "apigw" {
   statement_id  = "AllowHttpApi"
@@ -711,9 +670,7 @@ resource "aws_lambda_permission" "apigw" {
   source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
 }
 
-
 # --- Outbox worker ---
-
 
 # Once a minute the same function sends what the outbox holds (emails, texts, invitations). Requests
 # only queue messages, so a slow provider never holds one up. Scheduled rules cost nothing
@@ -722,7 +679,6 @@ resource "aws_cloudwatch_event_rule" "outbox" {
   description         = "Send queued 1NEON notifications and invitations"
   schedule_expression = "rate(1 minute)"
 }
-
 
 # The schedule's target is the API function; the handler tells the two callers apart by source
 resource "aws_cloudwatch_event_target" "outbox" {
@@ -735,7 +691,6 @@ resource "aws_cloudwatch_event_target" "outbox" {
   }
 }
 
-
 # Only this rule may invoke the function from EventBridge
 resource "aws_lambda_permission" "outbox" {
   statement_id  = "AllowOutboxSchedule"
@@ -744,7 +699,6 @@ resource "aws_lambda_permission" "outbox" {
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.outbox.arn
 }
-
 
 # The edge stack reads the API domain from SSM; deploys need the function names
 output "api_domain" { value = replace(aws_apigatewayv2_api.main.api_endpoint, "https://", "") }

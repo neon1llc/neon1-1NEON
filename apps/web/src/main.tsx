@@ -19,6 +19,7 @@ import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry } from "./lib/scrollmemory.ts";
+import { takeInviteEmail } from "./lib/invite.ts";
 import { offline } from "./lib/reads.ts";
 import { settled } from "./lib/settled.ts";
 import "./styles/app.css";
@@ -58,6 +59,10 @@ let loadSettings: () => unknown;
 }
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
+
+
+// An invite link's email leaves the address before anything else reads or sends it (lib/invite.ts)
+takeInviteEmail();
 
 
 // The entry the app opened on gets a key of its own before the router reads it, so its scroll is never shared (lib/scrollmemory.ts)

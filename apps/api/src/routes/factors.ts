@@ -2,7 +2,7 @@
 // authenticator app, text-message codes, and confirming it's you for admin actions.
 
 
-import { knowPasskey, listKnown } from "../lib/passkeys.ts";
+import { PASSKEY_ASK, hasPasskey, knowPasskey, listKnown } from "../lib/passkeys.ts";
 import { z } from "zod";
 import { factorRemovedEmail, passkeyEmail } from "../emails.ts";
 import { factorInventory } from "../factors.ts";
@@ -140,6 +140,7 @@ export function factorRoutes(app: App, k: Kit) {
   // Email a code that confirms it's you for an approval (everyone has email; a passkey or app still works)
   app.post("/me/confirm/email", async (c) => {
     const { user, jti } = who(c);
+    if (await hasPasskey(repo, user)) fail(409, "passkey_only", PASSKEY_ASK);
     await emailCode(user, jti);
     return c.json({ ok: true });
   });
@@ -154,6 +155,7 @@ export function factorRoutes(app: App, k: Kit) {
     const { code, via } = await body(c, z.object({ code: z.string().min(6).max(12), via: z.enum(["app", "text", "email"]).default("app") }));
     // An emailed code proves the session fresh for approvals only, never strong for admin actions
     if (via === "email") {
+      if (await hasPasskey(repo, user)) fail(409, "passkey_only", PASSKEY_ASK);
       const live = await countPhoneTry(user.id, "approve", jti);
       if (live.hash !== (await hashCode(user.id, code)) || live.phone !== user.email) fail(400, "wrong_code", "That code didn't match. Check the newest email.");
       await consumeCode(live, jti ? await repo.freshOps(jti, user.id) : []);

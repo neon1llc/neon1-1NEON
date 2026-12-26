@@ -8,6 +8,7 @@ import { assurance } from "../lib/assurance.ts";
 import { currentDeviceId, listDevices, signOutDevice } from "../lib/devices.ts";
 import { heldUntil } from "../lib/hold.ts";
 import { fail, who } from "../lib/http.ts";
+import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
 
@@ -58,6 +59,7 @@ export function securityRoutes(app: App, k: Kit) {
     if (!actor.strongSession) fail(403, "strong_auth_required", "Confirm it's you first.");
     if (!d.directory.removePasskey) fail(404, "not_found", "Passkeys can't be removed here.");
     await d.directory.removePasskey(tokenOf(c), c.req.param("id"));
+    await forgetPasskey(repo, user.id, c.req.param("id"));
     await factorChanged(c, "passkey.removed", "A passkey was removed");
     await refreshEnrolled(user, await factorInventory(repo, d.directory, { ...user, passkey: false }, tokenOf(c), cfg.smsAllowedDestinations)).catch(() => undefined);
     await notice(user, factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, what: "A passkey", how: "removed", notMe: await notMeLink(k, user.id) }));

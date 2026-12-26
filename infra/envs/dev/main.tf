@@ -141,8 +141,9 @@ module "api" {
   # neon1's own alerts (chat, contact, bugs, feedback, requests) and their phone push go through the neon1-notify
   # service, which holds the Pushover keys; the API reads none
   notify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-notify-dev"
-  # The human check on the site forms (dev only). Turn on only after neon1-verify's dev stack is applied
-  verify_function_arn = var.human_check ? "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-dev" : ""
+  # neon1-verify: told to pass a browser that just signed in, and, once switched on, the site forms' human check
+  verify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-dev"
+  human_check         = var.human_check
   # Project messages carry a Reply-To on neon1-notify's reply domain, signed with its secret
   reply_domain           = "reply.neon1.tech"
   reply_secret_parameter = "/neon1-notify/dev/reply_secret"

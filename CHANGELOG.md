@@ -10,6 +10,7 @@
 - An email when a new browser signs in, with "This wasn't me" to sign every device out.
 - Your devices and Recent activity under Security, with Sign out and Sign out everywhere.
 - Remove a passkey from Settings.
+- With a passkey, sensitive steps take it; an emailed code no longer approves them.
 - After "This wasn't me", agreement, payment, and people changes wait 24 hours or for a passkey, and admins are told.
 - neon1's own sign-in needs a passkey to open client work.
 - Email addresses can't be changed from outside 1NEON, and only sign-ins made through 1NEON count.
@@ -19,6 +20,7 @@
 - The public forms and the check each take at most five requests a second.
 
 ### Fixed
+- An invite link's email address no longer reaches access logs. 1NEON takes it out of the address once the sign-in form has it.
 - A status report no longer lists work as past due while its project is paused.
 - Files lists invoices and proposals before uploads, and work that is late but not yours sits under Project delays.
 - A payment the bank takes back reopens its invoice with the invoice's terms from that day, not already overdue.

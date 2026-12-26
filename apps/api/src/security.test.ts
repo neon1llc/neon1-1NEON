@@ -468,8 +468,9 @@ describe("confirming it's you to approve", () => {
   it("counts a passkey sign-in as fresh, binds an emailed code to its session, and lets the proof lapse", async () => {
     const strong = await signIn(s.raj.email, "j-key", "passkey");
     expect(await repo.sessionFresh("j-key", s.raj.id)).toBe(true);
-    const a = await signIn(s.raj.email, "j-a");
-    const b = await signIn(s.raj.email, "j-b");
+    // Someone with no passkey: emailed codes are for them only
+    const a = await signIn(s.dana.email, "j-a");
+    const b = await signIn(s.dana.email, "j-b");
     await call(a, "POST", "/me/confirm/email", {});
     expect((await call(b, "POST", "/me/confirm", { code: codeIn(), via: "email" })).json.error).toBe("no_code");
     expect(strong.jti).toBe("j-key");

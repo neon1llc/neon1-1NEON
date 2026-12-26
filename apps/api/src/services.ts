@@ -57,6 +57,8 @@ export interface Passkey { id: string; name: string; added?: string }
 export interface PassService {
   /** `proof` names this one sign-in; returns the value of the pass cookie */
   remember(email: string, proof: string, device?: string): Promise<string | undefined>;
+  /** Start the function ahead of need, without waiting for it */
+  warm?(): Promise<void>;
   /** Without `device`, every pass for the address */
   forget(email: string, device?: string): Promise<void>;
 }
@@ -66,8 +68,12 @@ export interface PassService {
 export class LambdaPass implements PassService {
   private client = new LambdaClient({});
   constructor(private fn: string) {}
+  async warm() {
+    // Queued, not run here: AWS answers at once, and the function is up by the time the code is typed
+    await this.client.send(new InvokeCommand({ FunctionName: this.fn, InvocationType: "Event", Payload: new TextEncoder().encode('{"op":"warm"}') }), { abortSignal: AbortSignal.timeout(500) });
+  }
   private async run(input: Record<string, unknown>) {
-    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(input)) }), { abortSignal: AbortSignal.timeout(2000) });
+    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(input)) }), { abortSignal: AbortSignal.timeout(6000) });
     if (r.FunctionError) throw Object.assign(new Error("verify failed"), { name: "VerifyError" });
     return JSON.parse(new TextDecoder().decode(r.Payload)) as { ok?: boolean; device?: string };
   }
