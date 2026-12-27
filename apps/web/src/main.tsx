@@ -23,6 +23,7 @@ import { takeInviteEmail } from "./lib/invite.ts";
 import { offline } from "./lib/reads.ts";
 import { settled } from "./lib/settled.ts";
 import "./styles/app.css";
+import "./styles/dialog.css";
 import "./styles/sentinel.css";
 import "./styles/pairs.css";
 import "./styles/menu-touch.css";

@@ -118,11 +118,12 @@ export function ProposalBuilder({ projects, save, as, open, selected }: LabProps
             }}>Issue r{dirty ? rev + 1 : rev}</button>
           : <button type="button" className="btn btn-primary" disabled={!signable} onClick={() => { setTyped(""); setSigning(true); }}>Sign option {chosen}</button>}
       </div>
-      <Dialog open={signing} onClose={() => setSigning(false)} label="Sign">
-        <h2>Sign {ref}-{chosen}</h2>
+      <Dialog open={signing} onClose={() => setSigning(false)} label="Sign" title={`Sign ${ref}-${chosen}`} settingsHeader protectDraft>
         <form onSubmit={(e) => { e.preventDefault(); if (typed.trim()) sign(); }}>
-          <label htmlFor="prop-name">Your full name</label>
-          <input id="prop-name" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="name" />
+          <fieldset><legend>Signer</legend>
+            <label htmlFor="prop-name">Your full name</label>
+            <input id="prop-name" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="name" />
+          </fieldset>
           <fieldset className="prop-run">
             <legend>How should we run it?</legend>
             {RUNS.map((r, i) => (

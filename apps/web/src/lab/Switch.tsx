@@ -18,17 +18,16 @@ export function SwitchDialog({ open, project, onClose, onSwitch }: { open: boole
   const target = ALL.find((w) => w.id === to);
   const land = target ? (stepsOf(target).find((s) => s.id === step) ?? landing(project, target)) : undefined;
   return (
-    <Dialog open={open} onClose={onClose} label="Change workflow">
-      <h2>Change workflow</h2>
-      <div className="pick-list" role="radiogroup" aria-label="Workflow">
+    <Dialog open={open} onClose={onClose} label="Change workflow" title="Change workflow" settingsHeader protectDraft>
+      <fieldset><legend>Workflow</legend><div className="pick-list" role="radiogroup" aria-label="Workflow">
         {ALL.filter((w) => w.id !== project.workflow.id).map((w) => (
           <button key={w.id} type="button" role="radio" aria-checked={to === w.id} className="pick-row" onClick={() => { setTo(w.id); setStep(""); }}>
             <b>{w.name}</b><span className="small muted">{w.hint}</span>
           </button>
         ))}
-      </div>
+      </div></fieldset>
       {target && land && (
-        <div className="map">
+        <fieldset><legend>Starting step</legend><div className="map">
           <span className="tag">{project.workflow.name} · {stepOf(project).name}</span>
           <span aria-hidden="true">→</span>
           <label><span className="sr">Lands on</span>
@@ -37,7 +36,7 @@ export function SwitchDialog({ open, project, onClose, onSwitch }: { open: boole
             </select>
           </label>
           <p className="small muted">Records, files, and signatures stay.</p>
-        </div>
+        </div></fieldset>
       )}
       <div className="actions">
         <button type="button" className="btn btn-primary" disabled={!target} onClick={() => target && land && onSwitch({ ...project, workflow: target, stepId: land.id })}>Change</button>

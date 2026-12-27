@@ -1,0 +1,45 @@
+/* apps/web/src/styles/dialog.css - Dialog headers and groups that inherit neon1's shared settings pattern. */
+
+/* The title and close control stay above the dialog's own scroll area on a phone */
+dialog.settings-dialog { max-height: min(92dvh, 44rem); overflow: hidden; }
+dialog.settings-dialog .settings-dialog-body { display: flex; flex-direction: column; min-height: 0; max-height: min(92dvh, 44rem); padding: 0; }
+dialog.settings-dialog .n1-settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex: 0 0 auto; padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--pad-card); border-bottom: 1px solid var(--line); }
+dialog.settings-dialog .n1-settings-head h2 { margin: 0; padding-top: var(--sp-0); color: var(--text); font-size: var(--fs-md); line-height: 1.25; font-weight: 650; }
+dialog.settings-dialog .n1-settings-x { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); cursor: pointer; }
+dialog.settings-dialog .n1-settings-x:is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent); }
+dialog.settings-dialog .n1-settings-body { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-4) var(--pad-card); }
+dialog.settings-dialog fieldset { display: grid; gap: var(--sp-1); min-width: 0; margin: 0; padding: var(--sp-3) 0 0; border: 0; border-top: 1px solid var(--line); }
+dialog.settings-dialog fieldset legend { float: left; width: 100%; margin: 0 0 var(--sp-2); padding: 0; color: var(--muted); font: var(--fs-xs) var(--mono); }
+dialog.settings-dialog fieldset legend + * { clear: both; }
+dialog.settings-dialog .dlg-discard { position: sticky; bottom: calc(-1 * var(--pad-card)); z-index: 2; margin: 0 calc(-1 * var(--pad-card)) calc(-1 * var(--pad-card)); padding: var(--sp-3) var(--pad-card) var(--pad-card); border-top: 1px solid var(--line); background: var(--panel); }
+dialog.settings-dialog .dlg-discard h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); }
+dialog.settings-dialog .dlg-discard .actions { margin: 0; }
+dialog.settings-dialog.sheet { max-height: 100%; }
+dialog.settings-dialog.sheet .settings-dialog-body { max-height: 100%; }
+
+.say-panel { overflow: hidden; margin: 0 0 var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.say-panel .n1-settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5); border-bottom: 1px solid var(--line); }
+.say-panel .n1-settings-head h2 { margin: 0; color: var(--text); font-size: var(--fs-md); line-height: 1.25; font-weight: 650; }
+.say-panel .n1-settings-x { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); cursor: pointer; }
+.say-panel .n1-settings-x:is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent); }
+.n1-close-cross { position: relative; display: block; width: 18px; height: 18px; }
+.n1-close-cross::before, .n1-close-cross::after { position: absolute; inset: 0 8px; border-radius: var(--r-pill); background: currentColor; content: ""; }
+.n1-close-cross::before { transform: rotate(45deg); }
+.n1-close-cross::after { transform: rotate(-45deg); }
+.say-panel .n1-settings-body { display: block; padding: var(--sp-4) var(--sp-5); }
+.say-panel .say { display: grid; gap: var(--sp-3); margin: 0; }
+.say-panel .say-note { min-width: 0; padding: var(--sp-3) 0 0; border-top: 1px solid var(--line); }
+.say-panel textarea { display: block; width: 100%; }
+.say-panel .say-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
+
+@media (pointer: coarse) {
+  dialog.settings-dialog[open] { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 16px); }
+  html.kb-open dialog.settings-dialog[open] { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 16px); }
+  dialog.settings-dialog .settings-dialog-body { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 16px); }
+  dialog.settings-dialog.sheet[open] { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 12px); }
+  dialog.settings-dialog.sheet .settings-dialog-body { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 12px); }
+}
+
+@media (max-width: 640px) {
+  dialog.settings-dialog.sheet { max-height: 85dvh; }
+}
