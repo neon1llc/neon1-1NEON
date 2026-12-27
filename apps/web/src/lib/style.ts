@@ -2,7 +2,7 @@
 // The choice lives in one record shared across neon1's products (lib/ui/prefs.js: theme, mode, size, motion; this product's own
 // copy when "use here only" is on). Until a record exists, the older keys below are read as they always were.
 
-import { createPrefs, EVENT, watch, type Resolved } from "./ui/prefs.js";
+import { createPrefs, displayStore, EVENT, watch, type Resolved } from "./ui/prefs.js";
 
 
 // The four looks: two styles, each light and dark
@@ -16,8 +16,8 @@ const memory = new Map<string, string>();
 export const prefs = createPrefs({ product: "1neon" });
 
 // Storage may be blocked; a choice still applies for this page's lifetime
-const read = (key: string): string | null => { if (memory.has(key)) return memory.get(key)!; try { return localStorage.getItem(key); } catch { return null; } };
-const write = (key: string, value: string) => { try { localStorage.setItem(key, value); memory.delete(key); } catch { memory.set(key, value); } };
+const read = (key: string): string | null => { if (memory.has(key)) return memory.get(key)!; try { return displayStore().getItem(key); } catch { return null; } };
+const write = (key: string, value: string) => { try { displayStore().setItem(key, value); memory.delete(key); } catch { memory.set(key, value); } };
 
 /** Old names remain readable while saved profiles and browser preferences migrate */
 export function normalizeLook(theme: string): Look {

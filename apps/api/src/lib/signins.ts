@@ -2,6 +2,7 @@
 // about a new one, pass it to the human check, and shut everything when asked.
 
 
+import { keepsSessions } from "./keep.ts";
 import type { User } from "@1neon/domain";
 import { newId } from "@1neon/domain";
 import type { Context } from "hono";
@@ -50,7 +51,7 @@ export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | 
     }
     if (unfamiliar) await alerted(k.repo, user.id, device.id);
   });
-  if (k.d.pass) await quietly("pass", async () => {
+  if (k.d.pass && keepsSessions(c)) await quietly("pass", async () => {
     const value = await k.d.pass!.remember(user.email, jti && /^[A-Za-z0-9_-]{16,128}$/.test(jti) ? jti : newId("si").padEnd(16, "0"), getCookie(c, PASS_COOKIE));
     if (value) setCookie(c, PASS_COOKIE, value, { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: 90 * 24 * 3600 });
   });

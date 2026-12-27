@@ -4,6 +4,7 @@
 // SPA never sees them.
 
 
+import { keepsSessions } from "./lib/keep.ts";
 import {
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
@@ -136,6 +137,12 @@ export class CognitoAuth {
     return { sub: p.sub, jti: p.origin_jti as string | undefined };
   }
 
+  /** "sessions" was just switched off: the sign-in in this browser now ends when the browser closes */
+  endWithBrowser(c: Context) {
+    const refresh = getCookie(c, COOKIE.refresh);
+    if (refresh) setCookie(c, COOKIE.refresh, refresh, this.sessionOnly());
+  }
+
   /** The pool's API client and app client, for sign-in steps kept outside this class (machine.ts) */
   get cognito() {
     return { idp: this.idp, clientId: this.cfg.clientId };
@@ -193,7 +200,7 @@ export class CognitoAuth {
     const at = await this.access.verify(access);
     // Remember me (the default) keeps the refresh cookie 30 days; without it the refresh cookie ends
     // with the browser. The access cookie always does, so a refresh can't make it outlive the choice
-    const forget = remember === undefined ? getCookie(c, COOKIE.remember) === "0" : !remember;
+    const forget = !keepsSessions(c) || (remember === undefined ? getCookie(c, COOKIE.remember) === "0" : !remember);
     deleteCookie(c, COOKIE.remember, { path: "/1NEON/api", secure: true });
     setCookie(c, COOKIE.access, access, this.sessionOnly());
     if (refresh) setCookie(c, COOKIE.refresh, refresh, forget ? this.sessionOnly() : this.cookieOpts(30 * 24 * 3600));

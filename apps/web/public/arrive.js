@@ -15,12 +15,18 @@ addEventListener("error", (e) => {
 }, true);
 
 
+// With preferences switched off in neon1.tech's privacy panel, display settings last only as long as the tab (lib/ui/prefs.js)
+const saved = () => {
+  const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie);
+  return (m ? m[1] : localStorage.getItem("neon1.privacy.keep") || "on").includes("p") ? sessionStorage : localStorage;
+};
+
 // Set the public look before paint, using the same mode migration as the site and lib/style.ts
 try {
-  const style = localStorage.getItem("neon1.style");
+  const style = saved().getItem("neon1.style");
   const sentinel = style === "sentinel" || style === "business";
-  const old = localStorage.getItem(sentinel ? "neon1.theme.business" : "neon1.theme");
-  const mode = localStorage.getItem("neon1.mode");
+  const old = saved().getItem(sentinel ? "neon1.theme.business" : "neon1.theme");
+  const mode = saved().getItem("neon1.mode");
   const dark = mode === "dark" || (mode !== "light" && ["matrix", "lamp", "plugged", "desert-of-the-real"].includes(old));
   const root = document.documentElement;
   root.setAttribute("data-pair", sentinel ? "sentinel" : "matrix"); root.setAttribute("data-pair-mode", dark ? "dark" : "light");
@@ -33,7 +39,7 @@ try {
 try {
   const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
   const parse = (t) => { const m = /^([a-z]+)\.(light|dark|system)(?:\.(\d{3,4}))?(?:\.([fr]))?(?:\.c(\d{3}))?$/.exec(t || ""); return m && THEMES.includes(m[1]) ? { theme: m[1], mode: m[2], scale: m[3] ? (m[3].length === 4 ? Number(m[3]) / 10 : Number(m[3])) : 100, content: m[5] ? Number(m[5]) : 100 } : null; };
-  const json = (k) => { try { const j = JSON.parse(localStorage.getItem(k) || "null"); return j && THEMES.includes(j.theme) ? j : null; } catch { return null; } };
+  const json = (k) => { try { const j = JSON.parse(saved().getItem(k) || "null"); return j && THEMES.includes(j.theme) ? j : null; } catch { return null; } };
   const cookie = /(?:^|;\s*)n1_look=([^;]*)/.exec(document.cookie);
   const rec = json("neon1.prefs.1neon") || (cookie && parse(cookie[1])) || json("neon1.prefs");
   if (rec) {

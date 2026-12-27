@@ -3,6 +3,7 @@
 // no support, or with reduced motion asked for, the change is instant.
 
 
+import { displayStore } from "./ui/prefs.js";
 import { flushSync } from "react-dom";
 
 
@@ -27,7 +28,7 @@ export const deviceLessMotion = device;
 export function chosenLessMotion(): boolean {
   // The shared record's motion (Settings), else the choice this profile switch kept before the record existed
   if (prefs.hasRecord()) return prefs.get().motion === "reduced";
-  try { return localStorage.getItem(MOTION_KEY) === "reduce"; } catch { return false; }
+  try { return displayStore().getItem(MOTION_KEY) === "reduce"; } catch { return false; }
 }
 /** Should anything move right now? */
 export const lessMotion = () => device() || chosenLessMotion();
@@ -40,7 +41,7 @@ export function applyMotion() {
 if (typeof addEventListener === "function") addEventListener("n1:prefs", () => applyMotion());
 /** Change the choice, kept in this browser */
 export function setLessMotion(on: boolean) {
-  try { if (on) localStorage.setItem(MOTION_KEY, "reduce"); else localStorage.removeItem(MOTION_KEY); } catch { /* storage blocked: this page only */ }
+  try { if (on) displayStore().setItem(MOTION_KEY, "reduce"); else displayStore().removeItem(MOTION_KEY); } catch { /* storage blocked: this page only */ }
   // Keep the shared record in step when one exists, so Settings and the profile never disagree
   if (prefs.hasRecord() && (prefs.get().motion === "reduced") !== on) prefs.set({ motion: on ? "reduced" : "full" });
   if (on) document.documentElement.dataset.motion = "off";

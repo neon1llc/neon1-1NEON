@@ -2,6 +2,7 @@
 // chooser, top bar, and the org context.
 
 
+import { keeps } from "../lib/ui/prefs.js";
 import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
@@ -106,7 +107,7 @@ const SIGNUP_SEEN = () => { const v = prefs.get(SIGNUP_KEY); return v === "open"
 // Remember me also keeps the email on this device, filled in next time; unticked, it's forgotten.
 // Not in the demo or a walkthrough: there each sign-in types its own fictional email into an empty box
 const EMAIL_KEY = "1neon.email";
-const keepEmail = (email: string, remember: boolean) => { if (!IN_DEMO) prefs.set(EMAIL_KEY, remember ? email : ""); };
+const keepEmail = (email: string, remember: boolean) => { if (!IN_DEMO) prefs.set(EMAIL_KEY, remember && keeps("sessions") ? email : ""); };
 const keptEmail = () => (IN_DEMO ? "" : prefs.get(EMAIL_KEY) ?? "");
 const lastSeen = () => {
   return prefs.get(LAST_KEY);

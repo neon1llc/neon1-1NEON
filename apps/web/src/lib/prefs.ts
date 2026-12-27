@@ -4,6 +4,10 @@
 
 
 import { LIVE } from "./api.ts";
+import { DISPLAY, displayStore } from "./ui/prefs.js";
+
+// How things look is kept only for the tab when the person has switched preferences off (neon1.tech's privacy panel)
+const box = (key: string) => (DISPLAY.test(key) ? displayStore() : localStorage);
 
 
 // The playback's preferences, for this page load only
@@ -15,13 +19,13 @@ function get(key: string, fallback: string): string;
 function get(key: string): string | null;
 function get(key: string, fallback?: string): string | null {
   if (LIVE) return live.get(key) ?? fallback ?? null;
-  try { return localStorage.getItem(key) ?? fallback ?? null; } catch { return fallback ?? null; }
+  try { return box(key).getItem(key) ?? fallback ?? null; } catch { return fallback ?? null; }
 }
 
 /** Write one preference; a refusal keeps it for this view only */
 function set(key: string, value: string) {
   if (LIVE) return void live.set(key, value);
-  try { localStorage.setItem(key, value); } catch { /* private mode or full */ }
+  try { box(key).setItem(key, value); } catch { /* private mode or full */ }
 }
 
 // Device preferences: read and write

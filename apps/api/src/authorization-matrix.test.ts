@@ -15,7 +15,7 @@ const PUBLIC = new Set([
   "GET /health",
   // Whether 1NEON is paused and sign-up is open, for the site and the admin console (routes/clients.ts)
   "GET /status",
-  "GET /auth/login", "GET /auth/callback", "POST /auth/step", "POST /auth/logout",
+  "GET /auth/login", "GET /auth/callback", "POST /auth/step", "POST /auth/logout", "POST /auth/keep",
   "GET /auth/signup", "POST /auth/signup", "POST /auth/appeal",
   // "This wasn't me": only a single-use emailed token, and it can only sign the account out (routes/auth.ts)
   "POST /auth/not-me",

@@ -10,7 +10,9 @@ import { bounded } from "../outbox.ts";
 import type { Verified } from "../auth.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
-import { peekNotMe } from "../lib/devices.ts";
+import { deviceEndsWithBrowser, peekNotMe } from "../lib/devices.ts";
+import { keepsSessions } from "../lib/keep.ts";
+import { forgetChecks } from "../lib/verify.ts";
 import { afterSignIn, notMeLink, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -118,6 +120,13 @@ export function authRoutes(app: App, k: Kit) {
   });
 
   // Revoke the refresh token, clear cookies, and send the browser to Cognito's logout
+  // neon1.tech's privacy panel, just after "sessions" is switched off: what this browser already keeps about signing in
+  // now ends with it. It reads the choice from the n1_keep cookie, so it can only ever shorten what's kept
+  app.post("/auth/keep", (c) => {
+    if (!keepsSessions(c)) { d.auth?.endWithBrowser(c); deviceEndsWithBrowser(c); forgetChecks(c); }
+    return c.json({ ok: true });
+  });
+
   app.post("/auth/logout", async (c) => {
     // End the session first; its last access token would otherwise stay valid for minutes
     const ident = d.auth ? await d.auth.identify(c).catch(() => undefined) : undefined;

@@ -1,8 +1,9 @@
 // apps/api/src/lib/verify.ts - The private human check and email checks (neon1-verify), called as a function by
 // the site's public forms. Without the service (VERIFY_FUNCTION unset) every form works as it did before it.
+import { keepsSessions } from "./keep.ts";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import type { Context } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { fail } from "./http.ts";
@@ -58,9 +59,20 @@ export const PASS_COOKIE = "__Host-neon1_pass";
 export const CLEAR_COOKIE = "__Host-neon1_clear";
 const COOKIE = { path: "/", secure: true, httpOnly: true, sameSite: "Lax" } as const;
 
+// With "sessions" off, a passed check lasts just long enough to send the form it was for
+const BRIEF = 10 * 60;
+
+
 export function keep(c: Context, r: VerifyAnswer) {
-  if (r.device) setCookie(c, PASS_COOKIE, r.device, { ...COOKIE, maxAge: 90 * 86_400 });
-  if (r.clearance) setCookie(c, CLEAR_COOKIE, r.clearance, { ...COOKIE, maxAge: 86_400 });
+  const kept = keepsSessions(c);
+  if (r.device) setCookie(c, PASS_COOKIE, r.device, { ...COOKIE, maxAge: kept ? 90 * 86_400 : BRIEF });
+  if (r.clearance) setCookie(c, CLEAR_COOKIE, r.clearance, { ...COOKIE, maxAge: kept ? 86_400 : BRIEF });
+}
+
+
+/** "sessions" was just switched off: forget the checks this browser has already passed */
+export function forgetChecks(c: Context) {
+  for (const name of [PASS_COOKIE, CLEAR_COOKIE]) if (getCookie(c, name)) deleteCookie(c, name, { path: "/", secure: true });
 }
 
 /** The page's answer to a challenge, sent along with a form */

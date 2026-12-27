@@ -16,3 +16,9 @@ export interface Prefs {
 }
 export function createPrefs(opts?: { product?: string; env?: unknown }): Prefs;
 export function watch(prefs: Prefs, g?: unknown): () => void;
+/** The two essential choices made in neon1.tech's privacy panel */
+export function keeps(part: "sessions" | "preferences", g?: unknown): boolean;
+export function setKeeps(part: "sessions" | "preferences", on: boolean, g?: unknown): void;
+export function displayStore(g?: unknown): Storage;
+export const DISPLAY: RegExp;
+export const KEEP_KEY: string;

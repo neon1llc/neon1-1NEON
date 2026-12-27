@@ -3,6 +3,7 @@
 // security record: it is separate from website monitoring and never names visits.
 
 
+import { keepsSessions } from "./keep.ts";
 import { newId } from "@1neon/domain";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
@@ -63,15 +64,28 @@ export async function currentDeviceId(c: Context, cfg: Config): Promise<string |
 }
 
 
+// With "sessions" off the id ends with the browser, so a later sign-in alerts again
+function setDevice(c: Context, raw: string) {
+  setCookie(c, DEVICE_COOKIE, raw, keepsSessions(c) ? cookieOpts : { ...cookieOpts, maxAge: undefined });
+}
+
+
+/** "sessions" was just switched off: the id already here now ends with the browser */
+export function deviceEndsWithBrowser(c: Context) {
+  const raw = getCookie(c, DEVICE_COOKIE);
+  if (raw) setDevice(c, raw);
+}
+
+
 // This browser's id, giving it a cookie first if it has none
 async function ensureDeviceId(c: Context, cfg: Config) {
   const have = await currentDeviceId(c, cfg);
   // Sent again each sign-in, so a browser in use never ages out
   const raw = getCookie(c, DEVICE_COOKIE);
-  if (have && raw) setCookie(c, DEVICE_COOKIE, raw, cookieOpts);
+  if (have && raw) setDevice(c, raw);
   if (have) return have;
   const fresh = randomToken();
-  setCookie(c, DEVICE_COOKIE, fresh, cookieOpts);
+  setDevice(c, fresh);
   return (await digest(fresh)).slice(0, 32);
 }
 
