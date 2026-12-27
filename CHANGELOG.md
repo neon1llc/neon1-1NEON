@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v0.29.5 - 2026-12-27
+
+- Changing sign-in methods asks you to confirm it's you again.
+- Form and chat limits count one home connection as one sender.
+
 ## v0.29.4 - 2026-12-26
 
 ### Fixed

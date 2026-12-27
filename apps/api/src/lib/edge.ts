@@ -15,6 +15,22 @@ export function viewerIp(c: Context): string {
 }
 
 
+/** Who to count a sender as: an IPv4 address, or an IPv6 /64, since one home connection holds a whole /64.
+ * Only for limits; records keep the address itself. The same rule as neon1-verify's src/keys.mjs */
+export function network(ip: string): string {
+  const s = ip.trim().toLowerCase().split("%")[0]!;
+  if (!s.includes(":")) return s || "unknown";
+  const hex = s.replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_, a, b, c, d) => `${((+a << 8) | +b).toString(16)}:${((+c << 8) | +d).toString(16)}`);
+  const [head, tail] = hex.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const all = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  const g = all.map((x) => parseInt(x, 16) || 0);
+  if (g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff) return [g[6]! >> 8, g[6]! & 255, g[7]! >> 8, g[7]! & 255].join(".");
+  return g.slice(0, 4).map((n) => n.toString(16)).join(":");
+}
+
+
 /** Constant-time comparison of the edge secret CloudFront adds with the one this function holds */
 export function fromEdge(got: string | undefined, want: string | undefined): boolean {
   if (!want || !got) return false;

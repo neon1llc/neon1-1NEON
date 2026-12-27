@@ -25,6 +25,8 @@ export const keys = {
   // A person's authenticator app secret, kept apart from the profile so it never leaves the API
   totp: (uid: string) => ({ PK: `USER#${uid}`, SK: "TOTP" }),
   // An authenticator being set up: its own row, so starting (or abandoning) setup never touches the active one
+  passkey: (uid: string, id: string) => ({ PK: `USER#${uid}`, SK: `PASSKEY#${id}` }),
+  passkeysListed: (uid: string) => ({ PK: `USER#${uid}`, SK: "PASSKEYS" }),
   totpPending: (uid: string) => ({ PK: `USER#${uid}`, SK: "TOTP#PENDING" }),
   // The earliest proof that still counts for this person; raised when a factor is removed or replaced
   assurance: (uid: string) => ({ PK: `USER#${uid}`, SK: "ASSURANCE" }),
@@ -74,6 +76,10 @@ export const CHAT_INBOX = "CHATBOX";
 
 // How long a passkey or authenticator check keeps a session trusted for admin actions
 export const STEP_UP_MS = 12 * 60 * 60 * 1000;
+
+
+/** How recent a proof must be to change how someone signs in */
+export const FRESH_MS = 10 * 60 * 1000;
 
 
 /** Strip storage-only attributes before returning a row as an entity */

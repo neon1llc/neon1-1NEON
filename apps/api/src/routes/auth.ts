@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Verified } from "../auth.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
+import { knownPasskey, listKnown } from "../lib/passkeys.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
@@ -28,7 +29,8 @@ export function authRoutes(app: App, k: Kit) {
     // Remember which Cognito identity (email code, passkey, or Google) maps to this person
     await repo.linkSubject(r.sub, uid);
     // Admin actions trust this session only if it signed in with a passkey, and only for a while
-    if (r.jti) await repo.saveSession(r.jti, uid, r.method === "passkey");
+    await listKnown(repo, d.directory, uid, r.accessToken).catch(() => undefined);
+    if (r.jti) await repo.saveSession(r.jti, uid, r.method === "passkey" && (await knownPasskey(repo, uid, r.credentialId)));
     const user = await repo.getUser(uid);
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment

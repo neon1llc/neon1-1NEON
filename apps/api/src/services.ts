@@ -37,6 +37,8 @@ export interface Directory {
   startPasskey(accessToken: string): Promise<unknown>;
   /** Finish adding a passkey with the browser's signed credential */
   finishPasskey(accessToken: string, credential: unknown): Promise<void>;
+  /** The passkeys Cognito holds for this person */
+  listPasskeys?(accessToken: string): Promise<{ id: string; added?: string }[]>;
 }
 
 
@@ -316,6 +318,11 @@ export class CognitoDirectory implements Directory {
       this.idp.send(new ListWebAuthnCredentialsCommand({ AccessToken: accessToken, MaxResults: 20 })),
     ]);
     return { totp: (user.UserMFASettingList ?? []).includes("SOFTWARE_TOKEN_MFA"), passkeys: keys.Credentials?.length ?? 0 };
+  }
+
+  async listPasskeys(accessToken: string) {
+    const r = await this.idp.send(new ListWebAuthnCredentialsCommand({ AccessToken: accessToken, MaxResults: 20 }));
+    return (r.Credentials ?? []).map((c) => ({ id: c.CredentialId!, added: c.CreatedAt?.toISOString() }));
   }
 
   // Passkey registration runs on the person's own access token; no admin rights involved

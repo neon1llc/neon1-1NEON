@@ -4,6 +4,7 @@
 
 
 import type { User } from "@1neon/domain";
+import { hasPasskey } from "./lib/passkeys.ts";
 import { smsFactorOn } from "./sms.ts";
 import type { Directory } from "./services.ts";
 import type { Repo } from "./store/repo.ts";
@@ -36,7 +37,8 @@ export async function factorInventory(repo: Repo, directory: Directory, user: Us
   const totp = Boolean((await repo.getTotp(user.id))?.confirmed);
   const sms = smsFactorOn(user, smsAllowlist);
   const cognito = await directory.factors(accessToken).catch(() => undefined);
-  const passkey: Known = cognito ? cognito.passkeys > 0 : user.passkey ? true : "unknown";
+  // What 1NEON knows counts too: a passkey deleted straight at Cognito must not make the account look new
+  const passkey: Known = (await hasPasskey(repo, user)) || (cognito?.passkeys ?? 0) > 0 ? true : cognito ? false : user.passkey ? true : "unknown";
   const cognitoTotp: Known = cognito ? cognito.totp : "unknown";
   const any: Known = totp || sms || passkey === true || cognitoTotp === true ? true : passkey === "unknown" || cognitoTotp === "unknown" ? "unknown" : false;
   return { totp, sms, passkey, cognitoTotp, any };

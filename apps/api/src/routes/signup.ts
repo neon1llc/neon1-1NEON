@@ -12,7 +12,7 @@ import type { Vetting } from "../vetting/types.ts";
 import type { Context } from "hono";
 import { z } from "zod";
 import { isDev, neon1Only } from "../dev-guard.ts";
-import { viewerIp } from "../lib/edge.ts";
+import { network, viewerIp } from "../lib/edge.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -145,7 +145,7 @@ export function signupRoutes(app: App, k: Kit) {
     const org = b.kind === "individual" || !b.org ? b.name : b.org;
 
     // Counters: per address each hour and day, per email each day, and everyone each day
-    const who = await shortHash(ip);
+    const who = await shortHash(network(ip));
     const mail = await shortHash(b.email);
     const hour = new Date().toISOString().slice(0, 13);
     const day = hour.slice(0, 10);

@@ -14,6 +14,7 @@ import { DynamoTable } from "./store/dynamo.ts";
 import { Repo } from "./store/repo.ts";
 import { ConflictError, StoreBusyError } from "./store/types.ts";
 import { checkTotp } from "./totp.ts";
+import { knowPasskey } from "./lib/passkeys.ts";
 
 
 // A synthetic base32 seed; never a real person's
@@ -51,7 +52,7 @@ beforeEach(async () => {
     },
     start: async (c: { req: { header(n: string): string | undefined } }, email: string) => ({
       next: { step: "done" },
-      verified: { sub: `sub-${email}`, jti: c.req.header("x-test-session"), email, emailVerified: true, method: c.req.header("x-test-method") ?? "code", accessToken: "synthetic-access-token" },
+      verified: { sub: `sub-${email}`, jti: c.req.header("x-test-session"), email, emailVerified: true, method: c.req.header("x-test-method") ?? "code", credentialId: c.req.header("x-test-method") === "passkey" ? "synthetic-key" : undefined, accessToken: "synthetic-access-token" },
     }),
     logout: async () => "/1NEON/",
     accessToken: () => "synthetic-access-token",
@@ -80,6 +81,8 @@ async function call(session: { email: string; jti: string; method?: string }, me
 /** Sign in by email code (weak) or passkey (strong) in a new session */
 async function signIn(email: string, jti: string, method: "code" | "passkey" = "code") {
   const sess = { email, jti, method };
+  // A passkey 1NEON already knows: only those count as proof
+  if (method === "passkey") await knowPasskey(repo, (await repo.userIdForEmail(email))!, "synthetic-key", new Date(0).toISOString());
   const r = await call(sess, "POST", "/auth/step", { op: "start", email });
   expect(r.json.step).toBe("done");
   return { email, jti };

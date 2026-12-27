@@ -8,7 +8,7 @@
 //     from a challenge this server issued. A script that posts straight at the route has none of that
 import type { Context } from "hono";
 import { fail } from "./http.ts";
-import { viewerIp } from "./edge.ts";
+import { network, viewerIp } from "./edge.ts";
 import type { App, Kit } from "./kit.ts";
 import { COUNTER_KEEP_S } from "../routes/contact.ts";
 
@@ -76,7 +76,7 @@ export async function readForm(c: Context): Promise<unknown> {
 /** Issue a challenge for one form. Counted per sender, so asking for many is capped too */
 export async function issueGate(c: Context, k: Kit, form: string) {
   const { repo } = k;
-  const who = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(viewerIp(c)))).slice(0, 12));
+  const who = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(viewerIp(c))))).slice(0, 12));
   const hour = new Date().toISOString().slice(0, 13);
   const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
   if ((await repo.table.increment("COUNTER", `GATE#${who}#${hour}`, 1, keep)) > GATE_PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of tries in an hour. Email hello@neon1.tech instead.");

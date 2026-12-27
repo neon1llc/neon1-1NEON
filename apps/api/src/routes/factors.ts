@@ -6,6 +6,7 @@ import { z } from "zod";
 import { factorRemovedEmail, passkeyEmail } from "../emails.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
+import { knowPasskey, listKnown } from "../lib/passkeys.ts";
 import { body, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { PENDING_TOTP_MS, PENDING_TOTP_TRIES } from "../store/repo.ts";
@@ -17,7 +18,7 @@ import { checkTotp, newTotp } from "../totp.ts";
 // Every add, replace, or remove here follows the factor-change rule in lib/assurance.ts
 export function factorRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
-  const { tokenOf, mayChangeFactors, refreshEnrolled, factorChanged, notice, textCode, countPhoneTry, consumeCode, useTotpCode } = assurance(k);
+  const { tokenOf, mayChangeFactors, mayRemoveFactors, refreshEnrolled, factorChanged, notice, textCode, countPhoneTry, consumeCode, useTotpCode } = assurance(k);
 
   // Add a passkey, under the rule above, so someone who only got into the email can't plant their own
   app.post("/me/passkey/start", async (c) => {
@@ -29,7 +30,9 @@ export function factorRoutes(app: App, k: Kit) {
     const { user } = who(c);
     await mayChangeFactors(c);
     const { credential } = await body(c, z.object({ credential: z.record(z.string(), z.unknown()) }));
+    await listKnown(repo, d.directory, user.id, tokenOf(c)).catch(() => undefined);
     await d.directory.finishPasskey(tokenOf(c), credential);
+    if (typeof credential.id === "string") await knowPasskey(repo, user.id, credential.id);
     // The hint may lose a race with another profile save; the passkey itself is already in Cognito
     await repo.saveUser({ ...user, strongAuth: true, passkey: true, version: user.version + 1, updatedAt: now(), updatedBy: user.id }, user.version).catch((e) => {
       if (!(e instanceof ConflictError)) throw e;
@@ -114,8 +117,8 @@ export function factorRoutes(app: App, k: Kit) {
 
   // Turn text codes off; needs a confirmed session, and other sessions lose their confirmation
   app.delete("/me/text-factor", async (c) => {
-    const { user, actor } = who(c);
-    if (!actor.strongSession) fail(403, "strong_auth_required", "Confirm it's you first.");
+    const { user } = who(c);
+    await mayRemoveFactors(c);
     const fresh = (await repo.getUser(user.id))!;
     await repo.saveUser({ ...fresh, smsFactorAt: undefined, version: fresh.version + 1, updatedAt: now(), updatedBy: user.id }, fresh.version);
     await factorChanged(c, "sms.removed", "Text-message codes were turned off");
@@ -162,8 +165,8 @@ export function factorRoutes(app: App, k: Kit) {
 
   // Remove the authenticator app; needs a confirmed session. Other sessions lose their confirmation
   app.delete("/me/totp", async (c) => {
-    const { user, actor } = who(c);
-    if (!actor.strongSession) fail(403, "strong_auth_required", "Confirm it's you first.");
+    const { user } = who(c);
+    await mayRemoveFactors(c);
     await repo.deleteTotp(user.id);
     await factorChanged(c, "totp.removed", "The authenticator app was removed");
     await refreshEnrolled(user, await factorInventory(repo, d.directory, user, tokenOf(c), cfg.smsAllowedDestinations)).catch(() => undefined);
