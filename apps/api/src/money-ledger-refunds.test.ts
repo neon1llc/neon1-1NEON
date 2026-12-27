@@ -2,7 +2,7 @@
 // voids, sales tax, and money received outside Stripe. Balances are read as the client reads them.
 
 
-import { InvoiceFields, Item, balanceOf, creditRoomOn, currentDecision, figuresOn, invoiceState, invoiceTotal, linesLeftOn, payableOn, refundCredit } from "@1neon/domain";
+import { InvoiceFields, Item, balanceOf, creditRoomOn, currentDecision, figuresOn, invoiceState, invoiceTotal, linesLeftOn, payableOn, refundCredit, workAccount } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { MemoryPayments, MemoryRecords } from "./payments.ts";
@@ -96,6 +96,29 @@ describe("a refund drafted before the scope changes again", () => {
     const items = await read(operator);
     const back = refundCredit(currentDecision(items).decision!, items)!;
     expect(invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents })).toBe(-80_000);
+  });
+
+  it("counts only the work-linked part of a discount with multiple lines", async () => {
+    await agree(1000);
+    const draftInvoice = await draft({ type: "final" });
+    const invoice = ok(await issue(ok(await edit(draftInvoice, {
+      lines: [...fields(draftInvoice).lines, { text: "Unrelated extra", qty: 1, unitCents: 20_000 }],
+    }))));
+    const decision = currentDecision(await read(operator)).decision!;
+    ok(await issue(await draft({
+      type: "credit",
+      appliesTo: invoice.id,
+      lines: [
+        { text: "Unrelated discount", qty: 1, unitCents: 20_000 },
+        { text: "Work discount", qty: 1, unitCents: 10_000, ref: decision.id },
+      ],
+    })));
+    await agree(100);
+
+    const items = await read(operator);
+    expect(workAccount(currentDecision(items).decision!, items).discounts).toBe(10_000);
+    const back = refundCredit(currentDecision(items).decision!, items)!;
+    expect(invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents })).toBe(-90_000);
   });
 
   it("can't be issued once the price is back up", async () => {

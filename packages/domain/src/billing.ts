@@ -532,9 +532,8 @@ export function workAccount(d: Decision, items: Rec[], drafts = false) {
   // An invoice can include hand-typed lines outside the approved option, so its link alone doesn't make a credit part of this work
   const credits = items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && (isIssued(c) || (drafts && c.status === "draft")) && forWork(c));
   const face = (c: Rec) => -beforeTax(c.fields);
-  // Lines naming an earlier credit pass that credit on; they aren't money given a second time
-  const named = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
-  const own = (c: Rec) => face(c) - InvoiceFields.parse(c.fields).lines.filter((l) => named.has(l.ref ?? "")).reduce((s, l) => s + Math.abs(lineCents(l)), 0);
+  // Only lines naming this decision belong in its account; an invoice-level target also covers unrelated typed lines
+  const own = (c: Rec) => InvoiceFields.parse(c.fields).lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
   const refunded = credits.filter((c) => c.fields.refund && !onVoid(c, items)).reduce((n, c) => n + own(c), 0);
   const given = credits.filter((c) => !c.fields.refund);
   const discounts = given.reduce((n, c) => n + own(c), 0);
