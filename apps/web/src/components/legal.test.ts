@@ -16,7 +16,11 @@ const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">
 const words = (text: string) => text.replace(/&#?x?\w+;/g, (e) => ENTITIES[e] ?? e).replace(/\s+/g, "");
 
 
-describe.each(Object.entries(blocks))("%s", (file, { box, text }) => {
+// A box is null until the corpus gives a page one
+type Page = { box: { label: string; items: string[] } | null; text: string[] };
+
+
+describe.each(Object.entries(blocks as Record<string, Page>))("%s", (file, { box, text }) => {
   const source = readFileSync(new URL(`../legal/${file}`, import.meta.url), "utf8");
   const html = renderToStaticMarkup(createElement(Markdown, { source }));
   const page = words(html.replace(/<[^>]+>/g, ""));
