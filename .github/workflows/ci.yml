@@ -74,6 +74,10 @@ jobs:
       - name: Copies match the corpus commit they came from
         run: node scripts/corpus-copies.mjs check "$(node -p 'require("./apps/api/src/trin/help.json").commit')"
 
+      # Portal FAQ and page help are served copies of the corpus; any drift fails this check
+      - name: Portal help matches the corpus
+        run: node scripts/corpus-copies.mjs check-help content-clean
+
       # The legal pages, FAQs, page help, and Neo's project help are copies of neon1-corpus. Dev says when they fall behind the
       # corpus branch the dev site reads; it never fails the run, since the corpus moves on its own
       - name: Compare the corpus copies
