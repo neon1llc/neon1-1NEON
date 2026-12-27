@@ -8,7 +8,7 @@
 //   node scripts/walkthroughs.mjs --sizes tablet --browser webkit
 //
 // It serves the build itself. The site's shared styles come from NEON1_SITE_DIR (a local checkout of
-// neon1-site's public folder) or, without it, from neon1.tech.
+// neon1-site's public folder) or, without it, from the copies pinned in layout/site, then neon1.tech.
 
 
 import { createServer } from "node:http";
@@ -66,6 +66,8 @@ const RETRIES = Number(arg("retries", process.env.CI ? "1" : "0"));
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const APP = join(ROOT, "apps/web/dist/1NEON");
 const SITE_DIR = process.env.NEON1_SITE_DIR;
+// The copies pinned in this repo come before the live site, which may not have a shared file this version needs until its own release
+const PINNED = join(ROOT, "layout/site");
 const SITE = process.env.NEON1_SITE ?? "https://neon1.tech";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2", ".ico": "image/x-icon", ".txt": "text/plain", ".webp": "image/webp" };
 // The content policy neon1.tech sends with every page, so anything it would refuse there (an inline
@@ -92,6 +94,8 @@ const server = createServer(async (req, res) => {
       if (rel.includes("..") || !(await isFile(file))) return send("not found", "text/plain", 404);
       return send(await readFile(file), TYPES[extname(file)] ?? "application/octet-stream");
     }
+    const pinned = join(PINNED, normalize(path));
+    if (!process.env.NEON1_SITE && !path.includes("..") && (await isFile(pinned))) return send(await readFile(pinned), TYPES[extname(pinned)] ?? "application/octet-stream");
     if (!fetched.has(path)) {
       const r = await fetch(SITE + path);
       fetched.set(path, { code: r.status, type: r.headers.get("content-type") ?? "application/octet-stream", body: Buffer.from(await r.arrayBuffer()) });
