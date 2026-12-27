@@ -9,7 +9,6 @@
 import { isClosed, KIND_LAYER, stagesFor, type ItemKind, type Project } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { Link } from "react-router";
 import { arrange, leads, type Change, type Entry } from "./updatesFeed.ts";
 import { RowMenu } from "./RowMenu.tsx";
@@ -95,12 +94,12 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
     <section className="lens-updates" aria-label="Updates">
       {/* Anyone who may comment may write here, viewers included, as on an item */}
       {!p.archived && (
-        <section className="say-panel" aria-label="Post an update">
-          <div className="n1-settings-head"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x" aria-label="Close draft" onClick={() => setComposerOpen(false)}><X size={20} aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
+        <section className="say-panel">
+          <div className="n1-settings-head"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x" aria-label="Close draft" onClick={() => setComposerOpen(false)}><span className="n1-close-cross" aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
           {composerOpen ? (
             <div className="n1-settings-body">
               <form className="say" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void send(); }}>
-                <fieldset className="say-note"><legend>Update</legend><textarea ref={box} aria-label="Write to everyone on this project" placeholder={health ? "How is it going? The first line is the headline." : "Write to everyone on this project. They can reply by email."} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} /></fieldset>
+                <div className="say-note"><textarea ref={box} aria-label="Write to everyone on this project" placeholder={health ? "How is it going? The first line is the headline." : "Write to everyone on this project. They can reply by email."} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} /></div>
                 <div className="say-acts">
                   {canWrite && !isClosed(stagesFor(org, p), p.stageId) && (
                     <select aria-label="Send as" value={health} onChange={(e) => setHealth(e.target.value)}>
