@@ -678,7 +678,7 @@ function SentForm({ paidBy, onSave, onCancel }: { paidBy?: PaymentMethod; onSave
       <label htmlFor="sent-ref">Reference (optional)</label>
       <input id="sent-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} />
       <label htmlFor="sent-on">Sent on</label>
-      <input id="sent-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: 220 }} />
+      <input id="sent-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: "13.75rem" }} />
       <div className="actions"><button className="btn btn-primary" disabled={!method}>Record</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
     </form>
   );
@@ -718,7 +718,7 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
         <p className="small muted">{money(left)} is owed.</p>
         <fieldset><legend>Payment</legend>
           <label htmlFor="pay-amount">Amount</label>
-          <Money id="pay-amount" value={amount} onChange={setAmount} required style={{ maxWidth: 220 }} />
+          <Money id="pay-amount" value={amount} onChange={setAmount} required style={{ maxWidth: "13.75rem" }} />
           <label htmlFor="pay-method">How it arrived</label>
           <select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
             {(Object.keys(METHOD_WORDS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_WORDS[m].charAt(0).toUpperCase() + METHOD_WORDS[m].slice(1)}</option>)}
@@ -726,7 +726,7 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
           <label htmlFor="pay-ref">Reference (optional)</label>
           <input id="pay-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} />
           <label htmlFor="pay-on">Received on</label>
-          <input id="pay-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: 220 }} />
+          <input id="pay-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: "13.75rem" }} />
         </fieldset>
         <div className="actions"><button className="btn btn-primary" disabled={!cents || cents > left}>Record {cents ? money(cents) : ""}</button>{cents !== undefined && cents > left && <span className="small warn-text">That's more than the {money(left)} owed.</span>}<button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button></div>
       </form>
@@ -827,7 +827,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
         </fieldset>
         <fieldset><legend>Payment terms</legend>
           <label htmlFor="inv-terms">Due in (days)</label>
-          <input id="inv-terms" type="number" inputMode="numeric" min={0} max={90} value={terms} onChange={(e) => setTerms(e.target.value)} style={{ maxWidth: 120 }} />
+          <input id="inv-terms" type="number" inputMode="numeric" min={0} max={90} value={terms} onChange={(e) => setTerms(e.target.value)} style={{ maxWidth: "7.5rem" }} />
           <label htmlFor="inv-note">Note on the invoice (optional)</label>
           <textarea id="inv-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="e.g. Deposit of 20% of the low end, as agreed" />
         </fieldset>

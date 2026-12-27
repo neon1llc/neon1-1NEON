@@ -105,7 +105,7 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
       {!agreed && !dropped && decider && (
         <form className="line to-approve" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>
-          <input id={`chg-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: 80 }} autoComplete="off" />
+          <input id={`chg-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: "5rem" }} autoComplete="off" />
           <button className="btn btn-ghost" disabled={!initials.trim()}>Approve with initials</button>
         </form>
       )}

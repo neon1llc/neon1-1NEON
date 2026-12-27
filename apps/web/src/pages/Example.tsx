@@ -296,7 +296,7 @@ export function Example() {
     const found: Record<string, { id: string; text: string }[]> = {};
     for (const x of ["ready", ...LAYERS]) {
       const heads = [...document.querySelectorAll<HTMLElement>(`#${x} article.card > h3`)];
-      found[x] = heads.map((h, i) => { if (!h.id) h.id = `${x}-card-${i}`; h.style.scrollMarginTop = "calc(var(--top-h) + var(--demo-h, 0px) + 60px)"; return { id: h.id, text: h.textContent ?? "" }; });
+      found[x] = heads.map((h, i) => { if (!h.id) h.id = `${x}-card-${i}`; h.style.scrollMarginTop = "calc(var(--top-h) + var(--demo-h, 0px) + 3.75rem)"; return { id: h.id, text: h.textContent ?? "" }; });
     }
     setSubs(found);
   }, [id]);
