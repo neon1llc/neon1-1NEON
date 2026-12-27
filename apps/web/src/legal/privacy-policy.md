@@ -17,7 +17,7 @@ There are no accounts on neon1.tech. To protect users, keep its systems secure, 
 | **visits** | Pages viewed, clicks, scrolling, time on a page, load speed, errors, and form activity, without form contents. This can include where your pointer rests, repeated or unanswered clicks, idle and away time, control names and click positions, page titles and error messages, that you pasted something (never the text), how much text you copy, and which form fields you use, for how long, and whether you filled them in | 90 days |
 | **activity** | Session recordings of pages as you use them | 30 days |
 | **sources** | The site or campaign that brought you; your IP address, network, and connection fingerprint; approximate location (country, region, and city); and browser and device details such as language, time zone, screen, processor, and memory | 90 days |
-| **returns** | A random ID in your browser to recognize a return visit | Until 90 days after your last visit |
+| **returns** | A random ID in your browser to recognize a return visit | Until 90 days after your last visit, or until you turn returns off |
 
 Each choice works on its own. With visits off and activity on, a recording can still show pages and clicks. With visits and activity both off, the page sends no optional monitoring details. You can manage the four choices under **cookies: manage** at the foot of a page or in [privacy settings](https://neon1.tech/#privacy-settings).
 
