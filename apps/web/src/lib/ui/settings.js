@@ -159,7 +159,7 @@ export class N1Settings extends HTMLElement {
         ${slider("content", "content", CONTENTS, CONTENT_MIN, CONTENT_MAX, CONTENT_STEP)}
         <fieldset><legend>${t("motion")}</legend>${seg("motion", [["full", t("full")], ["reduced", t("reduced")]])}</fieldset>
         ${this.hasAttribute("cookies") ? `<div class="n1-row"><span>${t("cookies")}</span><button type="button" class="n1-btn" data-n1-cookies>${t("manage")}</button></div>` : ""}
-        ${this.product === "1neon" ? `<fieldset class="n1-site-monitoring" data-amplify-ui hidden><legend>Site visits</legend><p>You're signed in to 1NEON, so neon1 knows these visits are yours.</p><p>Ends when you sign out, or when you turn it off.</p><p>Public-site visits can be connected to your 1NEON account.</p><div class="n1-row"><span data-n1-monitoring-status role="status">Checking connection…</span><button type="button" class="n1-btn" data-n1-monitoring-action hidden></button></div></fieldset>` : ""}
+        ${this.product === "1neon" ? `<fieldset class="n1-site-monitoring" data-amplify-ui hidden><legend>Site visits</legend><p>You're signed in to 1NEON, so neon1 knows these visits are yours.</p><p>Ends when you sign out, or when you turn it off.</p><div class="n1-row"><span data-n1-monitoring-status role="status">Checking connection…</span><button type="button" class="n1-btn" data-n1-monitoring-action hidden></button></div></fieldset>` : ""}
         <div class="n1-extras"></div>
         <label class="n1-use"><span>${t("only")} ${this.label}</span><input type="checkbox" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label>
       </div>`;
