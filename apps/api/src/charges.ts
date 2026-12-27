@@ -83,6 +83,12 @@ export function notWhileCharging(invoice: Item) {
 }
 
 
+/** A possible duplicate stays out of collection until a person reconciles the invoice */
+export function notWhilePaymentReview(invoice: Item) {
+  if (InvoiceFields.parse(invoice.fields).paymentReview) fail(409, "payment_review", `${String(invoice.fields.number)} has a payment waiting for neon1 to reconcile. Nothing more can be collected until it's checked.`);
+}
+
+
 /**
  * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
  * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
@@ -291,6 +297,7 @@ async function findLost(k: K, invoice: Item) {
  */
 export async function nothingLost(k: K, invoice: Item, today: string, paying = false) {
   notWhileCharging(invoice);
+  notWhilePaymentReview(invoice);
   let asked = true;
   const was = await findLost(k, invoice).catch((e) => {
     console.error(JSON.stringify({ level: "error", message: "autopay lookup failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
@@ -409,6 +416,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   if (!pay || !invoice || invoice.kind !== "invoice" || invoice.status !== "issued") return "skipped";
   const f = InvoiceFields.parse(invoice.fields);
   const ap = f.autopay;
+  if (f.paymentReview) return "waiting";
   const stuck = ap?.status === "charging" && opts.stale && (ap.since ?? invoice.updatedAt) < opts.stale;
   if (!ap || (ap.status !== "scheduled" && !stuck) || ap.on > today) return "skipped";
   const ts = now();

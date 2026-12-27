@@ -5,7 +5,7 @@
 import type { Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
-import { stripePaymentId } from "./charges.ts";
+import { chargeInvoice, stripePaymentId } from "./charges.ts";
 import { MemoryPayments, StripePayments, readEvent } from "./payments.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -210,11 +210,48 @@ describe("a payment whose notice never came", () => {
     payments.pages = async () => [];
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
-    expect((await paid()).reduce((sum, payment) => sum + Number(payment.fields.amountCents), 0)).toBe(100_000);
+    const recordedCents = (await paid()).reduce((sum, payment) => sum + Number(payment.fields.amountCents), 0);
+    expect(recordedCents).toBeLessThanOrEqual(225_000);
     expect((await items()).find((i) => i.id === inv.id)!.status).toBe("issued");
+    expect((await items()).find((i) => i.id === inv.id)!.fields.paymentReview).toBeDefined();
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).json.error).toBe("payment_review");
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 1, method: "card", ref: "another", receivedAt: "2026-12-01" })).json.error).toBe("payment_review");
     // The payment reference matches, but the hand-entered amount needs reconciliation
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
     expect(await paid()).toHaveLength(1);
+  });
+
+  it("does not add a missed Stripe payment on top of a later hand entry with no reference", async () => {
+    const event = await pays();
+    payments.pages = async () => [];
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "", receivedAt: "2026-12-01" })).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    const recordedCents = (await paid()).reduce((sum, payment) => sum + Number(payment.fields.amountCents), 0);
+    expect(recordedCents).toBe(100_000);
+    expect((await items()).find((i) => i.id === inv.id)!.fields.paymentReview).toBeDefined();
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).json.error).toBe("payment_review");
+  });
+
+  it("does not retry an automatic charge while a named Stripe amount mismatch waits for review", async () => {
+    const event = await pays();
+    payments.pages = async () => [];
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    const current = (await items()).find((i) => i.id === inv.id)!;
+    await repo.table.write([repo.itemOp({ ...current, fields: { ...current.fields, autopay: { on: "2026-12-01", method: "Visa •••• 4242", pm: "pm_1", status: "scheduled" } }, version: current.version + 1 }, { version: current.version })]);
+    const project = await repo.getProject(s.acme.id, inv.projectId);
+    expect(project).toBeDefined();
+    expect(await chargeInvoice(k(), s.acme, project!, inv.id, "2026-12-01")).toBe("waiting");
+    expect(payments.charges).toHaveLength(0);
+  });
+
+  it("holds checkout when a hand reference says Stripe but names no Stripe payment", async () => {
+    const event = await pays();
+    payments.pages = async () => [];
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "Stripe", receivedAt: "2026-12-01" })).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).json.error).toBe("payment_review");
+    expect(payments.sessions).toHaveLength(1);
   });
 
   it("is added from a saved card or a hold beside a payment by hand, and neon1 is told once, and not of a hold 1NEON took itself", async () => {

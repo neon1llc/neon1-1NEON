@@ -3,7 +3,7 @@
 // comes from Stripe's, so the same payment heard of twice is recorded once.
 
 
-import { money, type Item, type PaymentFields, type Project, type Tenant } from "@1neon/domain";
+import { money, type Item, type InvoiceFields, type PaymentFields, type Project, type Tenant } from "@1neon/domain";
 import { UNREAD, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { isDev, testActor, testRun } from "./dev-guard.ts";
 import { settleDispute } from "./disputes.ts";
@@ -180,9 +180,9 @@ function stateOf(e: PaymentEvent): "paid" | "refused" | "on its way" {
 
 /**
  * Whether neon1 recorded this payment by hand while its notice was missing. "same": its reference is Stripe's number, for
- * the same amount. "maybe": one that names it, or was recorded after this one's page or charge was made, settled the
- * invoice or is for the same amount. "beside": there is such a payment, but the invoice is still open. Then this one is
- * added all the same, since what is left could otherwise be charged to the client again, and neon1 is told
+ * the same amount. "maybe": one that names it but differs, or was recorded after this Checkout payment. Leave Stripe's
+ * amount out and hold collection until a person reviews it. A saved-method charge without its number is "beside" and
+ * still gets recorded, since it can be another payment; neon1 is told
  */
 async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   const names = [e.session?.id, e.session?.paymentIntent, e.intent?.id].filter((x): x is string => Boolean(x));
@@ -191,11 +191,30 @@ async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe && (named(i) || (since !== undefined && i.createdAt >= since)));
   if (!hand.length) return undefined;
   const namedHand = hand.filter(named);
-  if (namedHand.length) return namedHand.reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount ? "same" as const : "maybe" as const;
+  if (namedHand.length) {
+    if (namedHand.reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
+    await holdForPaymentReview(k, invoice, names.at(-1) ?? names[0] ?? "unknown");
+    return "maybe" as const;
+  }
   if (invoice.status !== "issued") return "maybe" as const;
   // A card hold is taken by 1NEON itself, days after it was made, so on an open invoice only Stripe's number says something
   if (e.intent?.metadata.hold === "1") return hand.some(named) ? "beside" as const : undefined;
-  return hand.some((i) => i.fields.amountCents === amount) ? "maybe" as const : "beside" as const;
+  if (e.intent?.metadata.autopay === "1") return "beside" as const;
+  await holdForPaymentReview(k, invoice, names.at(-1) ?? names[0] ?? "unknown");
+  return "maybe" as const;
+}
+
+
+/** A likely duplicate blocks collection until a person can compare the hand record with Stripe */
+async function holdForPaymentReview(k: K, invoice: Item, stripePaymentId: string) {
+  await settling(async () => {
+    const current = await k.repo.getItem(invoice.tenantId, invoice.projectId, invoice.id);
+    if (!current || current.kind !== "invoice") return;
+    const fields = current.fields as InvoiceFields;
+    if (fields.paymentReview) return;
+    const ts = now();
+    await k.repo.table.write([k.repo.itemOp({ ...current, fields: { ...fields, paymentReview: { stripePaymentId, at: ts } }, version: current.version + 1, updatedAt: ts, updatedBy: "system" }, { version: current.version })]);
+  });
 }
 
 /** Whether settle() leaves this one out, which is logged. The list check tells neon1 about a "maybe" */

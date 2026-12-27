@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, notWhilePaymentReview, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
@@ -517,6 +517,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (!m) fail(409, "no_method", "This organization has no saved card or bank account.");
     if (it.status !== "issued" || it.fields.type === "credit" || it.fields.type === "deposit") fail(409, "not_open", "Only an open invoice other than a deposit is charged to the saved method.");
     const f = InvoiceFields.parse(it.fields);
+    notWhilePaymentReview(it);
     notWhileCharging(it);
     // "done" with money still owed: the charge took the undisputed part, or a transfer it counted on failed
     if (f.autopay?.status === "started") fail(409, "charging", "A charge for this invoice is already on its way.");

@@ -129,6 +129,8 @@ export const InvoiceFields = z.object({
   // Charged to the organization's saved card or bank account on its day (autopay.ts), set when issued
   autopay: Autopay.optional(),
   hold: PayHold.optional(),
+  // Stripe and a hand-entered payment may describe the same money; a person resolves it before collection resumes
+  paymentReview: z.object({ stripePaymentId: z.string().max(200), at: isoDate }).optional(),
 });
 export type InvoiceFields = z.infer<typeof InvoiceFields>;
 
