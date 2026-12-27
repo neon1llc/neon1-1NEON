@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-This edition describes four optional monitoring choices for website visits, updated regional defaults, protections for recorded text, and named events in Neo and 1NEON.
+*Last updated December 27, 2026.* This edition describes four optional monitoring choices for website visits, updated regional defaults, protections for recorded text, and named events in Neo and 1NEON.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -14,9 +14,9 @@ There are no accounts on neon1.tech. To protect users, keep its systems secure, 
 
 | Choice | What it covers | Kept |
 |---|---|---|
-| **visits** | Pages viewed, clicks, scrolling, time on a page, load speed, errors, and form activity, without form contents. This can include where your pointer rests, repeated or unanswered clicks, idle and away time, control names and click positions, page titles and error messages, text that you pasted, how much text you copy, and which form fields you use, for how long, and whether you filled them in | 90 days |
+| **visits** | Pages viewed, clicks, scrolling, time on a page, load speed, errors, and form activity, without form contents. This can include where your pointer rests, repeated or unanswered clicks, idle and away time, control names and click positions, page titles and error messages, that you pasted something (never the text), how much text you copy, and which form fields you use, for how long, and whether you filled them in | 90 days |
 | **activity** | Session recordings of pages as you use them | 30 days |
-| **sources** | The site or campaign that brought you; your IP address, network, and connection fingerprints; approximate location (country, region, city, postal code, coordinates); and browser and device details such as language, time zone, screen, processor, and memory | 90 days |
+| **sources** | The site or campaign that brought you; your IP address, network, and connection fingerprint; approximate location (country, region, and city); and browser and device details such as language, time zone, screen, processor, and memory | 90 days |
 | **returns** | A random ID in your browser to recognize a return visit | Until 90 days after your last visit |
 
 Each choice works on its own. With visits off and activity on, a recording can still show pages and clicks. With visits and activity both off, the page sends no optional monitoring details. You can manage the four choices under **cookies: manage** at the foot of a page or in [privacy settings](https://neon1.tech/#privacy-settings).
