@@ -19,6 +19,8 @@ dialog.settings-dialog.sheet .settings-dialog-body { max-height: 100%; }
 
 .say-panel { overflow: hidden; margin: 0 0 var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .say-panel .n1-settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5); border-bottom: 1px solid var(--line); }
+/* Closed, the panel's own edge is the line under its head */
+.say-panel .n1-settings-head:last-child { border-bottom: 0; }
 .say-panel .n1-settings-head h2 { margin: 0; color: var(--text); font-size: var(--fs-md); line-height: 1.25; font-weight: 650; }
 .say-panel .n1-settings-x { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); cursor: pointer; }
 .say-panel .n1-settings-x:is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent); }
@@ -28,7 +30,7 @@ dialog.settings-dialog.sheet .settings-dialog-body { max-height: 100%; }
 .n1-close-cross::after { transform: rotate(-45deg); }
 .say-panel .n1-settings-body { display: block; padding: var(--sp-4) var(--sp-5); }
 .say-panel .say { display: grid; gap: var(--sp-3); margin: 0; }
-.say-panel .say-note { min-width: 0; padding: var(--sp-3) 0 0; border-top: 1px solid var(--line); }
+.say-panel .say-note { min-width: 0; }
 .say-panel textarea { display: block; width: 100%; }
 .say-panel .say-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
 
