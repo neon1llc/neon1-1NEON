@@ -649,7 +649,7 @@ export const STORY: Section[] = [
       await s.click({ sel: ".item-open", text: S.tasks[S.comment.task]! }, 900);
       await s.type('textarea[aria-label="Write a comment"]', S.comment.text);
       await s.click({ sel: ".comment-box button", text: "Send" }, 900);
-      await s.click('dialog[open] button[aria-label="Close"]', 600);
+      await s.click('dialog[open] button[aria-label="Close dialog"]', 600);
       await openTab(s, "Execute", 1000);
       if (S.purchase) {
         const buy = S.purchase;
