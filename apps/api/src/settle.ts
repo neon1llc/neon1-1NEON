@@ -193,27 +193,31 @@ async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   const namedHand = hand.filter(named);
   if (namedHand.length) {
     if (namedHand.reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
-    await holdForPaymentReview(k, invoice, names.at(-1) ?? names[0] ?? "unknown");
+    await holdForPaymentReview(k, invoice, names.at(-1) ?? names[0] ?? "unknown", amount ?? 0, namedHand.map((i) => i.id));
     return "maybe" as const;
   }
   if (invoice.status !== "issued") return "maybe" as const;
   // A card hold is taken by 1NEON itself, days after it was made, so on an open invoice only Stripe's number says something
   if (e.intent?.metadata.hold === "1") return hand.some(named) ? "beside" as const : undefined;
   if (e.intent?.metadata.autopay === "1") return "beside" as const;
-  await holdForPaymentReview(k, invoice, names.at(-1) ?? names[0] ?? "unknown");
+  await holdForPaymentReview(k, invoice, names.at(-1) ?? names[0] ?? "unknown", amount ?? 0, hand.map((i) => i.id));
   return "maybe" as const;
 }
 
 
 /** A likely duplicate blocks collection until a person can compare the hand record with Stripe */
-async function holdForPaymentReview(k: K, invoice: Item, stripePaymentId: string) {
+async function holdForPaymentReview(k: K, invoice: Item, stripePaymentId: string, stripeAmountCents: number, handPaymentIds: string[]) {
   await settling(async () => {
     const current = await k.repo.getItem(invoice.tenantId, invoice.projectId, invoice.id);
     if (!current || current.kind !== "invoice") return;
     const fields = current.fields as InvoiceFields;
-    if (fields.paymentReview) return;
+    const review = fields.paymentReview ?? { stripePayments: [], handPaymentIds: [], at: now() };
+    const stripePayments = review.stripePayments.some((payment) => payment.stripePaymentId === stripePaymentId)
+      ? review.stripePayments
+      : [...review.stripePayments, { stripePaymentId, amountCents: stripeAmountCents }];
+    const handIds = [...new Set([...review.handPaymentIds, ...handPaymentIds])];
     const ts = now();
-    await k.repo.table.write([k.repo.itemOp({ ...current, fields: { ...fields, paymentReview: { stripePaymentId, at: ts } }, version: current.version + 1, updatedAt: ts, updatedBy: "system" }, { version: current.version })]);
+    await k.repo.table.write([k.repo.itemOp({ ...current, fields: { ...fields, paymentReview: { stripePayments, handPaymentIds: handIds, at: review.at } }, version: current.version + 1, updatedAt: ts, updatedBy: "system" }, { version: current.version })]);
   });
 }
 

@@ -130,7 +130,10 @@ export const InvoiceFields = z.object({
   autopay: Autopay.optional(),
   hold: PayHold.optional(),
   // Stripe and a hand-entered payment may describe the same money; a person resolves it before collection resumes
-  paymentReview: z.object({ stripePaymentId: z.string().max(200), at: isoDate }).optional(),
+  paymentReview: z.object({
+    stripePayments: z.array(z.object({ stripePaymentId: z.string().max(200), amountCents: Cents })).max(20),
+    handPaymentIds: z.array(id).max(50), at: isoDate,
+  }).optional(),
 });
 export type InvoiceFields = z.infer<typeof InvoiceFields>;
 
@@ -212,7 +215,12 @@ export function bankHeldOn(invoice: Rec, items: Rec[]): number {
 export function balanceOf(invoice: Rec, items: Rec[]): number {
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "void" || invoice.status === "draft") return 0;
-  const paid = paymentsOn(invoice, items).filter(received).reduce((s, i) => s + netCents({ fields: PaymentFields.parse(i.fields) }), 0);
+  const payments = paymentsOn(invoice, items).filter(received);
+  const reviewed = new Set(f.paymentReview?.handPaymentIds ?? []);
+  const uncertain = payments.filter((i) => reviewed.has(i.id)).reduce((s, i) => s + netCents({ fields: PaymentFields.parse(i.fields) }), 0);
+  const recorded = payments.filter((i) => !reviewed.has(i.id)).reduce((s, i) => s + netCents({ fields: PaymentFields.parse(i.fields) }), 0);
+  const reviewCap = f.paymentReview?.stripePayments.reduce((s, payment) => s + payment.amountCents, 0);
+  const paid = recorded + Math.min(uncertain, reviewCap ?? uncertain);
   const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id).reduce((s, i) => s + invoiceTotal(InvoiceFields.parse(i.fields)), 0);
   return Math.max(0, invoiceTotal(f) + credits - paid);
 }

@@ -3,6 +3,7 @@
 
 
 import type { Item } from "@1neon/domain";
+import { balanceOf } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { chargeInvoice, stripePaymentId } from "./charges.ts";
@@ -230,6 +231,20 @@ describe("a payment whose notice never came", () => {
     expect(recordedCents).toBe(100_000);
     expect((await items()).find((i) => i.id === inv.id)!.fields.paymentReview).toBeDefined();
     expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).json.error).toBe("payment_review");
+  });
+
+  it("caps a mismatched hand amount at the money Stripe actually took", async () => {
+    const event = await pays();
+    payments.pages = async () => [];
+    const current = (await items()).find((i) => i.id === inv.id)!;
+    await repo.table.write([repo.itemOp({ ...current, fields: { ...current.fields, lines: [{ text: "Work", unitCents: 500_000 }] }, version: current.version + 1 }, { version: current.version })]);
+    inv = (await repo.getItem(inv.tenantId, inv.projectId, inv.id))!;
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 300_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    const updated = (await items()).find((i) => i.id === inv.id)!;
+    expect(balanceOf(updated, await items())).toBe(275_000);
+    expect(updated.status).toBe("issued");
+    expect(updated.fields.paymentReview).toMatchObject({ stripePayments: [{ stripePaymentId: "pi_1", amountCents: 225_000 }] });
   });
 
   it("does not retry an automatic charge while a named Stripe amount mismatch waits for review", async () => {
