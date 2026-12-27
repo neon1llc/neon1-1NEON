@@ -40,6 +40,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      # npm ci needs the private org packages
+      packages: read
     steps:
       # A call names the branch to build; a push or manual run builds the one it ran on
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,6 +55,8 @@ jobs:
           cache: npm
 
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run typecheck
       # Dev also builds the design prototypes under /1NEON/lab
       - run: npm run build

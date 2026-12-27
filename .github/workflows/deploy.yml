@@ -205,6 +205,8 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      # The called dev build installs private org packages
+      packages: read
 
   # ---- Release: one job, so one lock covers Terraform and the app together ----
 
