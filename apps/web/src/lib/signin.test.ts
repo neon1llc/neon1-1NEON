@@ -72,8 +72,12 @@ describe("cleanCode", () => {
 
 
 describe("passkey sign-in failures", () => {
-  it("uses the same message for an unknown passkey and a failed sign-in", () => {
-    expect(signInFailureMessage("no_passkey")).toBe(signInFailureMessage("failed"));
+  it("keeps the generic failed sign-in message unchanged", () => {
+    expect(signInFailureMessage("failed")).toBe("Sign-in didn't finish. Try again.");
+  });
+
+  it("uses passkey wording only for an unknown passkey", () => {
+    expect(signInFailureMessage("no_passkey")).not.toBe(signInFailureMessage("failed"));
     expect(signInFailureMessage("no_passkey")).toBe("Sign-in didn't work. Try an email code or start again.");
   });
 });

@@ -10,7 +10,10 @@ export const SIGNIN_TTL = 5 * 60 * 1000;
 
 /** The same message for missing and rejected passkeys avoids confirming whether an email has an account */
 export function signInFailureMessage(step: "failed" | "no_passkey", fromLink = false) {
-  if (step === "failed" && fromLink) return "That link works only in the browser where you asked for the code. Type the code there, or start again here.";
+  if (step === "failed") {
+    if (fromLink) return "That link works only in the browser where you asked for the code. Type the code there, or start again here.";
+    return "Sign-in didn't finish. Try again.";
+  }
   return "Sign-in didn't work. Try an email code or start again.";
 }
 

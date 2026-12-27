@@ -41,6 +41,14 @@ describe("passkey sign-in", () => {
     expect(shell).toContain('at.step === "not_invited" || at.step === "no_passkey"');
     expect(shell).toContain("signInFailureMessage(problem, fromLink)");
   });
+
+  it("renders sign-up and its entry link while the passkey step is active", () => {
+    const shell = source("./Shell.tsx");
+    const signupRender = shell.split("\n").find((line) => line.includes("!PICKER && signingUp && (at.step"));
+    const signupLink = shell.split("\n").find((line) => line.includes("SIGNUP_HERE && signupOpen && !signingUp"));
+    expect(signupRender).toMatch(/\|\| at\.step === "no_passkey"/);
+    expect(signupLink).toMatch(/\|\| at\.step === "no_passkey"/);
+  });
 });
 
 describe("AI credit", () => {

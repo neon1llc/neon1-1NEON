@@ -488,7 +488,7 @@ function SignIn() {
         )}
         {PICKER && <p className="fine"><a className="linkish" href="/1NEON/">Back to sign-in</a></p>}
         {/* Step 1: the email */}
-        {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
+        {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited" || at.step === "no_passkey") && (
           <Suspense fallback={null}><SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} /></Suspense>
         )}
         {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited" || at.step === "no_passkey") && (
@@ -542,7 +542,7 @@ function SignIn() {
             under the same names on every screen here */}
         {!PICKER && (
           <nav className="signin-more" aria-label="Without an account">
-            {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
+            {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited" || at.step === "no_passkey") && (
               <button className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
             )}
             <a href="/1NEON/demo/">Try it yourself</a>
