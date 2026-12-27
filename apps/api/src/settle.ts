@@ -151,8 +151,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       const hand = before === "no" && state !== "refused" ? await byHand(k, e, invoice) : undefined;
       if (hand === "same") continue;
       const later = state === "on its way" ? " once it clears" : "";
-      let why = hand === "misfiled" ? "A payment recorded by hand names this one, and the two can't be squared (a different amount, a second Stripe number, or a refund since), so 1NEON hasn't added it. Check the hand record against Stripe."
-        : hand === "maybe" ? `Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, ${invoice.status === "issued" ? `record this one by hand too${later}, with its Stripe number as the reference.` : `the client paid twice, so give this one back in Stripe${later}.`}`
+      let why = hand === "maybe" ? `Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, ${invoice.status === "issued" ? `record this one by hand too${later}, with its Stripe number as the reference.` : `the client paid twice, so give this one back in Stripe${later}.`}`
         : e.refunded ? "Stripe has since refunded some or all of it, so 1NEON hasn't recorded it." : undefined;
       if (!why) {
         await settle(k, e).catch((x) => { why = `The error: ${String(x).slice(0, 200)}`; });
@@ -183,38 +182,35 @@ function stateOf(e: PaymentEvent): "paid" | "refused" | "on its way" {
 const STRIPE_IDS = /(?:cs|pi)_(?:(?:test|live)_)?[A-Za-z0-9]+/g;
 
 /**
- * Whether neon1 recorded this payment by hand while its notice was missing. "same": its reference names Stripe's number,
- * for the same amount, or the record was set to this payment. "misfiled": the money has arrived and a record names it,
- * but they can't be squared here (the record says more than Stripe took, names another Stripe payment too, or Stripe has
- * refunded some since). "maybe": one recorded after this one's page or charge was made settled the invoice or is for the
- * same amount. "beside": there is such a payment, but the invoice is still open. Then this one is added all the same,
- * since what is left could otherwise be charged to the client again, and neon1 is told. Money still on its way goes the
- * same two ways, so it holds off a second payment
+ * Whether neon1 recorded this payment by hand while its notice was missing. "same": its reference is Stripe's number, for
+ * the same amount, or the record is tied to this payment, or has just been raised to it. "maybe": one that names it, or
+ * was recorded after this one's page or charge was made, settled the invoice or is for the same amount. "beside": there
+ * is such a payment, but the invoice is still open. Then this one is added all the same, since what is left could
+ * otherwise be charged to the client again, and neon1 is told
  */
 async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   const names = [e.session?.id, e.session?.paymentIntent, e.intent?.id].filter((x): x is string => Boolean(x));
   const amount = e.session?.amountTotal ?? e.intent?.amount, since = e.created === undefined ? undefined : new Date(e.created * 1000).toISOString();
   const payments = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id);
-  const linked = (i: Item) => Object.values((i.fields.stripe ?? {}) as Record<string, string>).some((x) => names.includes(x));
-  if (payments.some(linked)) return "same" as const;
-  const ids = (i: Item) => String(i.fields.ref ?? "").match(STRIPE_IDS) ?? [];
-  const named = (i: Item) => ids(i).some((x) => names.includes(x));
+  if (payments.some((i) => Object.values((i.fields.stripe ?? {}) as Record<string, string>).some((x) => names.includes(x)))) return "same" as const;
+  const named = (i: Item) => names.some((n) => String(i.fields.ref ?? "").includes(n));
   const hand = payments.filter((i) => !i.fields.stripe && (named(i) || (since !== undefined && i.createdAt >= since)));
   if (!hand.length) return undefined;
-  const theirs = hand.filter(named).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const more = (amount ?? 0) - theirs.reduce((sum, i) => sum + Number(i.fields.amountCents), 0);
-  if (theirs.length && more === 0) return "same" as const;
-  const arrived = e.session ? stateOf(e) === "paid" : e.type === "payment_intent.succeeded";
-  if (theirs.length && arrived) {
-    // Only ever upward: that money certainly moved. Taking any off could ask the client again for money paid another way
-    if (more < 0 || ("refunded" in e && e.refunded) || theirs.some((i) => ids(i).some((x) => !names.includes(x)))) return "misfiled" as const;
-    await correct(k, e, invoice, theirs.at(-1)!, more);
+  if (hand.filter(named).reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
+  // Typed too low: raised only when there is nothing else it could be. A Checkout payment that has arrived, one record by
+  // hand naming it and no other Stripe number, and the difference still owed. Anything less certain is left as it is below
+  const [only] = hand;
+  const refs = String(only!.fields.ref ?? "").match(STRIPE_IDS) ?? [];
+  const more = (amount ?? 0) - Number(only!.fields.amountCents);
+  if (e.session && stateOf(e) === "paid" && !("refunded" in e && e.refunded) && invoice.status === "issued" && hand.length === 1
+    && refs.length > 0 && refs.every((x) => names.includes(x)) && more > 0 && more <= balanceOf(invoice, payments)) {
+    await correct(k, e.session, invoice, only!, more);
     return "same" as const;
   }
   if (invoice.status !== "issued") return "maybe" as const;
   // A card hold is taken by 1NEON itself, days after it was made, so on an open invoice only Stripe's number says something
-  if (e.intent?.metadata.hold === "1") return theirs.length ? "beside" as const : undefined;
-  return !theirs.length && hand.some((i) => i.fields.amountCents === amount) ? "maybe" as const : "beside" as const;
+  if (e.intent?.metadata.hold === "1") return hand.some(named) ? "beside" as const : undefined;
+  return hand.some((i) => i.fields.amountCents === amount) ? "maybe" as const : "beside" as const;
 }
 
 
@@ -223,13 +219,13 @@ async function byHand(k: K, e: PaymentEvent, invoice: Item) {
  * to that payment, and mark the invoice paid when nothing is left, in one write. The activity line and neon1's alert keep
  * what was typed
  */
-async function correct(k: K, e: PaymentEvent, invoice: Item, was: Item, more: number) {
+async function correct(k: K, session: NonNullable<PaymentEvent["session"]>, invoice: Item, was: Item, more: number) {
   const { repo } = k;
-  const id = e.session?.id ?? e.intent!.id, ts = now();
+  const id = session.id, ts = now();
   const [t, p, items] = await Promise.all([repo.getTenant(invoice.tenantId), repo.getProject(invoice.tenantId, invoice.projectId), repo.listItems(invoice.tenantId, invoice.projectId)]);
   if (!t || !p) return;
   const typed = Number(was.fields.amountCents), cents = typed + more;
-  const stripe = e.session ? { session: e.session.id, intent: e.session.paymentIntent } : { intent: e.intent!.id };
+  const stripe = { session: id, intent: session.paymentIntent };
   const changed: Item = { ...was, fields: { ...was.fields, amountCents: cents, stripe }, version: was.version + 1, updatedAt: ts, updatedBy: "stripe" };
   const left = balanceOf(invoice, items.map((i) => (i.id === was.id ? changed : i)));
   const paid = invoice.status === "issued" && left === 0;
@@ -252,7 +248,7 @@ async function correct(k: K, e: PaymentEvent, invoice: Item, was: Item, more: nu
 
 /** Whether settle() leaves this one out, which is logged. The list check tells neon1 about a "maybe" */
 function leftOut(e: PaymentEvent, invoice: Item, hand: Awaited<ReturnType<typeof byHand>>) {
-  if (hand === undefined || hand === "beside") return false;
+  if (hand !== "same" && hand !== "maybe") return false;
   console.log(JSON.stringify({ level: "warn", message: "payment not added: recorded by hand", sure: hand === "same", tenant: invoice.tenantId, invoice: invoice.id, payment: e.session?.id ?? e.intent?.id }));
   return true;
 }

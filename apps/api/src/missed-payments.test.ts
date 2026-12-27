@@ -238,13 +238,13 @@ describe("a payment whose notice never came", () => {
     expect((await invoiceNow()).status).toBe("paid");
   });
 
-  it("leaves a record that names a second Stripe payment as it is, sweep after sweep", async () => {
+  it("raises nothing when the record names a second Stripe payment too", async () => {
     await pays();
     payments.pages = async () => [];
     expect((await byHandFor(100_000, "pi_1 and pi_2")).status).toBe(201);
-    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    expect(await sweep(8)).toMatchObject({ recorded: 1 });
     await sweep(14);
-    expect(await counted()).toBe(100_000);
+    expect(await paid()).toHaveLength(2);
     expect(corrected()).toHaveLength(0);
   });
 
@@ -256,15 +256,14 @@ describe("a payment whose notice never came", () => {
     expect(await paid()).toHaveLength(1);
   });
 
-  it("tops up the last of several hand records that name it and come to less", async () => {
-    const event = await pays();
+  it("raises nothing when another payment by hand covers the rest", async () => {
+    await pays();
     payments.pages = async () => [];
     expect((await byHandFor(100_000)).status).toBe(201);
-    expect((await byHandFor(25_000, "Stripe pi_1")).status).toBe(201);
-    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
-    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
-    expect(await paid()).toHaveLength(2);
+    expect((await byHandFor(125_000, "check 44")).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
     expect(await counted()).toBe(225_000);
+    expect(corrected()).toHaveLength(0);
   });
 
   it("still records money on its way beside a hand record that names it, so it isn't paid twice", async () => {
