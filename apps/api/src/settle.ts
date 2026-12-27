@@ -190,7 +190,8 @@ async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   const named = (i: Item) => names.some((n) => String(i.fields.ref ?? "").includes(n));
   const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe && (named(i) || (since !== undefined && i.createdAt >= since)));
   if (!hand.length) return undefined;
-  if (hand.filter(named).reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
+  const namedHand = hand.filter(named);
+  if (namedHand.length) return namedHand.reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount ? "same" as const : "maybe" as const;
   if (invoice.status !== "issued") return "maybe" as const;
   // A card hold is taken by 1NEON itself, days after it was made, so on an open invoice only Stripe's number says something
   if (e.intent?.metadata.hold === "1") return hand.some(named) ? "beside" as const : undefined;

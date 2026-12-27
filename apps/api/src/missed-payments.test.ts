@@ -179,18 +179,42 @@ describe("a payment whose notice never came", () => {
     expect(await paid()).toHaveLength(2);
   });
 
-  it("is added beside another payment by hand while the invoice is open, so it can't be charged again", async () => {
+  it("doesn't count a hand-recorded Stripe payment twice after Stripe's list outage", async () => {
+    await pays();
+    const recent = payments.recent.bind(payments);
+    const pages = payments.pages.bind(payments);
+    payments.pages = async () => { throw new Error("Stripe is unreachable"); };
+    payments.recent = async () => { throw new Error("Stripe is unreachable"); };
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
+    expect((await sweep(8)).error).toContain("Stripe is unreachable");
+    payments.recent = recent;
+    payments.pages = pages;
+    expect(await sweep(14)).toMatchObject({ recorded: 0, waiting: 1 });
+    const recordedCents = (await paid()).reduce((sum, payment) => sum + Number(payment.fields.amountCents), 0);
+    expect(recordedCents).toBeLessThanOrEqual(225_000);
+    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 1, alerted: 1 });
+  });
+
+  it("doesn't count a hand-recorded Stripe payment twice when its notice was missed", async () => {
+    await pays();
+    payments.pages = async () => [];
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    const recordedCents = (await paid()).reduce((sum, payment) => sum + Number(payment.fields.amountCents), 0);
+    expect(recordedCents).toBeLessThanOrEqual(225_000);
+    expect(await sweep(70)).toMatchObject({ recorded: 0, waiting: 1, alerted: 1 });
+  });
+
+  it("leaves a Stripe reference mismatch out for reconciliation rather than counting it twice", async () => {
     const event = await pays();
     payments.pages = async () => [];
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
-    expect(await paid()).toHaveLength(2);
-    expect((await items()).find((i) => i.id === inv.id)!.status).toBe("paid");
-    // neon1 is told once, as the two may be the same money
+    expect((await paid()).reduce((sum, payment) => sum + Number(payment.fields.amountCents), 0)).toBe(100_000);
+    expect((await items()).find((i) => i.id === inv.id)!.status).toBe("issued");
+    // The payment reference matches, but the hand-entered amount needs reconciliation
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
-    const told = mailer.sent.filter((m) => /may be recorded twice/.test(m.subject));
-    expect(told).toHaveLength(1);
-    expect(told[0]!.text).toContain("$2,250");
+    expect(await paid()).toHaveLength(1);
   });
 
   it("is added from a saved card or a hold beside a payment by hand, and neon1 is told once, and not of a hold 1NEON took itself", async () => {
