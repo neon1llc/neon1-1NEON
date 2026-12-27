@@ -4,7 +4,7 @@
 // on this device as a draft. You can edit your own messages. super gets an inbox of every organization, and can write first.
 
 
-import { blockMessage, CHAT_MAX, chatVisibleTo, type ChatBlock, type ChatMessage, type ChatThread, type ChatView } from "@1neon/domain";
+import { blockMessage, CHAT_MAX, chatVisibleTo, type ChatBlock, type ChatMessage, type ChatPrivateState, type ChatThread, type ChatView } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, apiOnce } from "../lib/api.ts";
@@ -179,13 +179,19 @@ const AIM_WINDOW = 10;
 /** Who the recent messages say the box is for. No private one: nothing to say. One private conversation, with the
  * latest message in it: the same people. Otherwise (something public since, or two people writing privately) the
  * sender chooses, so an answer never reaches more people, and an announcement never fewer, than they meant */
-export function aimFor(recent: Pick<ChatMessage, "privateWith" | "from">[], operator: boolean): How | undefined {
+export function aimFor(recent: Pick<ChatMessage, "privateWith" | "from">[], operator: boolean, privateState: ChatPrivateState[] = []): How | undefined {
   const window = recent.slice(-AIM_WINDOW);
   const people = new Set(window.flatMap((m) => m.privateWith ?? []));
   // A private message still unanswered is asked about however much was said in public since
-  const latest = new Map(recent.flatMap((m) => (m.privateWith ? [[m.privateWith, m.from] as const] : [])));
+  const latest = new Map<string, ChatMessage["from"]>(privateState.map((m) => [m.privateWith, m.from]));
+  for (const m of recent) if (m.privateWith) latest.set(m.privateWith, m.from);
   const unanswered = [...latest.values()].includes(operator ? "member" : "neon1");
-  if (!people.size) return unanswered ? { choose: true } : undefined;
+  if (!people.size) {
+    if (operator) return unanswered ? { choose: true } : undefined;
+    const lastPrivate = latest.values().next().value as ChatMessage["from"] | undefined;
+    return lastPrivate === "member" ? { priv: true } : lastPrivate === "neon1" ? { choose: true } : undefined;
+  }
+  if (operator && [...latest.values()].filter((from) => from === "member").length > 1) return { choose: true };
   const last = window[window.length - 1]!.privateWith;
   if (!last || people.size > 1) return { choose: true };
   return operator ? { to: last } : { priv: true };
@@ -202,7 +208,7 @@ export function retarget(how: How, typed: boolean, next: How | undefined): How {
 
 
 /** The box under the conversation. A private toggle for members; for neon1 a recipient, when the organization has more than one person */
-function Composer({ org, operator, people, block, send, messages }: { messages: ChatMessage[]; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
+function Composer({ org, operator, people, block, send, messages, privateState = [] }: { messages: ChatMessage[]; privateState?: ChatPrivateState[]; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
   const [text, setText] = useState(() => savedDraft(org.id));
   const [how, setHow] = useState(() => savedHow(org.id));
   const to = how.to ?? "", priv = Boolean(how.priv), choose = Boolean(how.choose);
@@ -211,15 +217,16 @@ function Composer({ org, operator, people, block, send, messages }: { messages: 
   const field = useRef<HTMLTextAreaElement>(null);
   // Another organization (neon1 picking from the inbox) has its own draft. Each new message can move the target
   const last = messages[messages.length - 1]?.id;
+  const privateStamp = privateState.map((m) => `${m.privateWith}:${m.from}`).join("|");
   useEffect(() => { setText(savedDraft(org.id)); setHow(savedHow(org.id)); }, [org.id]);
   useEffect(() => {
     // Unsent text goes by what was kept with it
     setHow((now) => {
-      const draft = savedDraft(org.id), next = retarget(draft ? savedHow(org.id) : now, Boolean(draft), aimFor(messages, operator));
+      const draft = savedDraft(org.id), next = retarget(draft ? savedHow(org.id) : now, Boolean(draft), aimFor(messages, operator, privateState));
       keepDraft(org.id, draft, next);
       return next;
     });
-  }, [org.id, operator, last]);
+  }, [org.id, operator, last, privateStamp]);
   // The box grows with its text, then scrolls, as Neo's does
   useLayoutEffect(() => {
     const f = field.current;
@@ -319,7 +326,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
         {q.isError && <Unread again={() => void q.refetch()} />}
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
-      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} />
+      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} privateState={q.data?.privateState} />
     </>
   );
 }

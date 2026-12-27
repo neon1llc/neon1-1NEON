@@ -94,6 +94,18 @@ export const ChatMessage = z.object({
 export type ChatMessage = z.infer<typeof ChatMessage>;
 
 
+/** The latest private-message side for one member, kept apart from the visible message page */
+export interface ChatPrivateState { privateWith: string; from: ChatMessage["from"] }
+
+
+/** Latest private-message side per member, in message order */
+export function chatPrivateState(messages: readonly Pick<ChatMessage, "privateWith" | "from">[]): ChatPrivateState[] {
+  const latest = new Map<string, ChatPrivateState>();
+  for (const message of messages) if (message.privateWith) latest.set(message.privateWith, { privateWith: message.privateWith, from: message.from });
+  return [...latest.values()];
+}
+
+
 /** May this reader see this message? Private ones are for neon1 and the member they are with only */
 export const chatVisibleTo = (m: Pick<ChatMessage, "privateWith">, userId: string, operator: boolean): boolean => !m.privateWith || operator || m.privateWith === userId;
 
@@ -132,6 +144,8 @@ export interface ChatThread {
   ownerAlertedAt?: string;
   // Flagged or reported messages since neon1 last opened the chat
   ownerFlagged?: number;
+  // Latest private-message side per member, so old unanswered notes survive the visible page limit
+  privateState?: ChatPrivateState[];
   version: number;
 }
 
@@ -213,6 +227,8 @@ export interface ChatView {
   block?: ChatBlock | null;
   // For neon1: everyone in this organization whose chat is paused
   blocks?: ChatBlock[];
+  // Private-message context for this reader's conversations, with no message text
+  privateState?: ChatPrivateState[];
   unread: number;
   hours: { open: boolean; nextAt: string; text: string };
 }

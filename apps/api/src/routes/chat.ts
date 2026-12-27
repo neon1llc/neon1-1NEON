@@ -4,7 +4,7 @@
 // earlier text stays on it for the record. neon1 is alerted (email, and a push to its phone when configured) when a
 // member writes, and members are emailed when neon1 replies, unless they are reading. Replies come in the reply
 // hours (packages/domain/src/chat.ts).
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, RequestId, blockActive, chatJunk, chatPrivateState, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatPrivateState, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { once } from "../lib/once.ts";
 import { offNow } from "../lib/off.ts";
@@ -29,15 +29,15 @@ interface Change { thread: ChatThread; message?: ChatMessage; extra?: WriteOp[] 
 
 
 // A change whose transaction also claims the request that asked for it
-const claimed = (ops: WriteOp[], change: (t: ChatThread | undefined) => Change) => (t: ChatThread | undefined): Change => { const out = change(t); return { ...out, extra: [...(out.extra ?? []), ...ops] }; };
+const claimed = (ops: WriteOp[], change: (t: ChatThread | undefined) => Change | Promise<Change>) => async (t: ChatThread | undefined): Promise<Change> => { const out = await change(t); return { ...out, extra: [...(out.extra ?? []), ...ops] }; };
 
 /** Save a chat change, trying again when someone saved at the same moment. `change` sees the summary as just read; returning nothing leaves it alone */
-async function saveChat(k: Pick<Kit, "repo" | "d" | "drainNow">, tid: string, change: (t: ChatThread | undefined) => Change | undefined) {
+async function saveChat(k: Pick<Kit, "repo" | "d" | "drainNow">, tid: string, change: (t: ChatThread | undefined) => Change | undefined | Promise<Change | undefined>) {
   const { repo } = k;
   const inline = (k.d.outbox ?? "inline") === "inline";
   for (let tries = 0; ; tries++) {
     const cur = await repo.getChat(tid);
-    const out = change(cur);
+    const out = await change(cur);
     if (!out) return undefined;
     const thread = { ...out.thread, version: (cur?.version ?? 0) + 1 };
     try {
@@ -91,13 +91,15 @@ export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { te
     }
   }
 
-  const saved = await saveChat(k, tenant.id, claimed(claim?.(message.id) ?? [], (t) => {
+  const saved = await saveChat(k, tenant.id, claimed(claim?.(message.id) ?? [], async (t) => {
+    const privateState = new Map<string, ChatPrivateState>((t?.privateState ?? (t ? chatPrivateState(await repo.listAllChat(tenant.id)) : [])).map((item) => [item.privateWith, item]));
+    if (message.privateWith) privateState.set(message.privateWith, { privateWith: message.privateWith, from });
     const base = { tenantId: tenant.id, orgName: tenant.name, orgSlug: tenant.slug, free, startedAt: t?.startedAt ?? at, lastAt: at, lastId: message.id, lastBy: message.authorName, lastFrom: from, preview: gist(text), version: 0 } as const;
     if (from === "member") {
       // One alert per burst: the next waits until neon1 opens the chat
       const alert = !t || t.ownerUnread === 0;
       return {
-        thread: { ...base, ownerUnread: (t?.ownerUnread ?? 0) + 1, ownerSeenAt: t?.ownerSeenAt, ownerAlertedAt: alert ? at : t?.ownerAlertedAt, ownerFlagged: (t?.ownerFlagged ?? 0) + (flags?.length ? 1 : 0) },
+        thread: { ...base, privateState: [...privateState.values()], ownerUnread: (t?.ownerUnread ?? 0) + 1, ownerSeenAt: t?.ownerSeenAt, ownerAlertedAt: alert ? at : t?.ownerAlertedAt, ownerFlagged: (t?.ownerFlagged ?? 0) + (flags?.length ? 1 : 0) },
         message,
         extra: [
           ...(alert ? [outboxOp(`C#${tenant.id}#O#${at}`, { kind: "chat-owner", tenantId: tenant.id, at })] : []),
@@ -107,7 +109,7 @@ export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { te
       };
     }
     return {
-      thread: { ...base, ownerUnread: 0, ownerSeenAt: at, ownerAlertedAt: undefined, ownerFlagged: 0 },
+      thread: { ...base, privateState: [...privateState.values()], ownerUnread: 0, ownerSeenAt: at, ownerAlertedAt: undefined, ownerFlagged: 0 },
       message,
       extra: recipients.length ? [...seenOps, outboxOp(`C#${tenant.id}#M#${at}`, { kind: "chat-members", tenantId: tenant.id, at, userIds: recipients })] : [],
     };
@@ -172,6 +174,15 @@ export function chatRoutes(app: App, k: Kit) {
     const tid = c.get("tenant").id;
     const { user, actor } = who(c);
     const thread = await repo.getChat(tid);
+    let privateState = thread?.privateState;
+    if (thread && privateState === undefined) {
+      await saveChat(k, tid, async (current) => {
+        if (!current || current.privateState !== undefined) return undefined;
+        return { thread: { ...current, privateState: chatPrivateState(await repo.listAllChat(tid)) } };
+      });
+      privateState = (await repo.getChat(tid))?.privateState ?? [];
+    }
+    if (!actor.operator) privateState = (privateState ?? []).filter((item) => item.privateWith === user.id);
     const messages = (thread ? await repo.chatMessages(tid, CHAT_PAGE) : []).filter((m) => chatVisibleTo(m, user.id, actor.operator));
     let unread = 0;
     if (actor.operator) {
@@ -186,7 +197,7 @@ export function chatRoutes(app: App, k: Kit) {
     // Your own pause (so the box can say so), and for neon1 everyone's in this organization
     const block = actor.operator ? null : (await activeBlock(k, tid, user.id)) ?? null;
     const blocks = actor.operator ? (await repo.listChatBlocks(tid)).filter((b) => blockActive(b)) : undefined;
-    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => chatShown(m, actor.operator)), block, ...(blocks ? { blocks } : {}), unread, hours: hours() };
+    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => chatShown(m, actor.operator)), block, ...(thread ? { privateState: privateState ?? [] } : {}), ...(blocks ? { blocks } : {}), unread, hours: hours() };
     return c.json(view);
   });
 

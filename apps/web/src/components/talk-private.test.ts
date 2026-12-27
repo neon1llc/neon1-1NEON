@@ -32,6 +32,14 @@ describe("private chat", () => {
     expect(aimFor([answered, ...later], false)).toEqual({ choose: true });
   });
 
+  it("uses private recipient state when the message is older than the visible page", () => {
+    const visible = Array.from({ length: 100 }, () => all);
+    expect(aimFor(visible, true, [dana])).toEqual({ choose: true });
+    expect(aimFor(visible, true, [answered])).toBeUndefined();
+    expect(aimFor(visible, false, [dana])).toEqual({ priv: true });
+    expect(aimFor(visible, false, [answered])).toEqual({ choose: true });
+  });
+
   it("never moves unsent text to other people by itself", () => {
     expect(retarget({ to: "dana" }, true, { choose: true })).toEqual({ choose: true });
     expect(retarget({}, true, { to: "dana" })).toEqual({ choose: true });

@@ -36,6 +36,8 @@ One partition per organization (`CHAT#<tenant>`): a summary row (`META`, listed 
 
 The same rows, with a flag. A member's private message has `privateWith` set to themselves, and neon1's private reply has it set to the member it answers. Only that member and neon1 can read it; it is left out of everyone else's list, unread count and summary (a member's summary carries no preview, author or neon1 counts). A private reply emails only that member.
 
+The composer keeps private-recipient context separately from the 100-message page, so an unanswered private exchange remains available after older messages leave the page. Members receive only their own context.
+
 ## How it looks, and what it follows
 
 There is no chat page and no menu entry. Chat is a second conversation inside Neo's floating panel (the public Neo window by default, with the signed-in Neo's panel where that is on), opened from anywhere without leaving the page. The patterns, and what each one is used for:

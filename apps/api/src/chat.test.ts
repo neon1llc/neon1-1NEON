@@ -2,7 +2,7 @@
 // names, neon1 is alerted once per burst, replies reach members who aren't reading, edits keep the earlier text,
 // organizations never see each other's chat, and a free account is limited.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_IP_LIMITS, CHAT_LIMITS, type ChatMessage, type ChatThread, type ChatView } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_IP_LIMITS, CHAT_LIMITS, CHAT_PAGE, type ChatMessage, type ChatThread, type ChatView } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryPusher, MemoryStorage } from "./services.ts";
@@ -18,13 +18,15 @@ let app: ReturnType<typeof createApp>;
 let repo: Repo;
 let mailer: MemoryMailer;
 let pusher: MemoryPusher;
+let table: MemoryTable;
 let s: Awaited<ReturnType<typeof seed>>;
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   // Noon today, so a run near the top of an hour or midnight can't straddle a limit's window
   vi.setSystemTime(new Date(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`));
-  repo = new Repo(new MemoryTable());
+  table = new MemoryTable();
+  repo = new Repo(table);
   mailer = new MemoryMailer();
   pusher = new MemoryPusher();
   s = await seed(repo, OP);
@@ -186,6 +188,27 @@ describe("private messages", () => {
     expect(op.messages[0]).toMatchObject({ privateWith: expect.any(String), body: expect.stringContaining("Billing") });
     // neon1's alert says it is private to him
     expect(alerts()[0]!.text).toContain("Billing question");
+  });
+
+  it("keeps an unanswered private conversation in the operator composer after the visible page rolls over", async () => {
+    const tid = s.acme.id;
+    await priv(TOMAS, tid, "A private question", { private: true });
+    const rows = table.snapshot();
+    const summary = rows.find((row) => row.PK === `CHAT#${tid}` && row.SK === "META");
+    expect(summary).toBeDefined();
+    delete summary!.privateState;
+    table.restore(rows);
+    for (let i = 0; i < CHAT_PAGE; i++) await say(OP, tid, `Public follow-up ${i}`);
+
+    const view = await open(OP, tid);
+    expect(view.messages).toHaveLength(CHAT_PAGE);
+    expect(view.privateState).toEqual([
+      { privateWith: await repo.userIdForEmail(TOMAS), from: "member" },
+    ]);
+    expect((await open(TOMAS, tid)).privateState).toEqual([
+      { privateWith: await repo.userIdForEmail(TOMAS), from: "member" },
+    ]);
+    expect((await open(PRIYA, tid)).privateState).toEqual([]);
   });
 
   it("lets neon1 answer one member privately: only they see it, and only they are emailed", async () => {
