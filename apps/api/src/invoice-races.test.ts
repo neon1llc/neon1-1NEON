@@ -200,6 +200,8 @@ describe("two invoices issued in one project at the same moment", () => {
     const suggested = async () => { const r = await call(OP, "POST", `${path}/invoices`, { type: "progress" }); expect(r.status).toBe(201); return r.json as Item; };
     const total = (it: Item) => invoiceTotal(InvoiceFields.parse(it.fields));
     const early = await suggested();
+    // The void is told apart by time, and both can otherwise land in one millisecond
+    await new Promise((r) => setTimeout(r, 5));
     expect((await voids(await now())).status).toBe(200);
     expect(await issue(early)).toMatchObject({ status: 409, json: { error: "under_billed" } });
     const fresh = await suggested();
