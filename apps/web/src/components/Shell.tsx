@@ -26,7 +26,7 @@ import { useEntryScroll } from "../lib/scrollmemory.ts";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
-import { cleanCode, clearStep, loadStep, saveStep, session } from "../lib/signin.ts";
+import { cleanCode, clearStep, loadStep, saveStep, session, signInFailureMessage } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
 import type { Me, OrgResponse, OrgSummary } from "../lib/types.ts";
 import { limitedProspect, prospectEverywhere } from "../lib/prospect.ts";
@@ -249,7 +249,7 @@ const SIGNUP_HERE = !PICKER;
 
 
 // What the API answers at each sign-in step
-export type Step = { step: "email" | "choose" | "code" | "totp" | "passkey" | "done" | "failed" | "not_invited"; methods?: ("code" | "passkey")[]; options?: unknown; wrong?: boolean };
+export type Step = { step: "email" | "choose" | "code" | "totp" | "passkey" | "done" | "failed" | "not_invited" | "no_passkey"; methods?: ("code" | "passkey")[]; options?: unknown; wrong?: boolean };
 
 
 // The wordmark's letters, each with the rest of the word it stands for
@@ -377,7 +377,7 @@ function SignIn() {
   const [unsure, setUnsure] = useState(false);
   const qc = useQueryClient();
   // The Managed Login callback sends people back here with a reason when sign-in can't finish
-  const problem = at.step === "failed" || at.step === "not_invited" ? at.step : new URLSearchParams(location.search).get("signin");
+  const problem = at.step === "failed" || at.step === "not_invited" || at.step === "no_passkey" ? at.step : new URLSearchParams(location.search).get("signin");
   // Dev sign-in: remember the demo email and refetch everything as that person
   const pick = (e: string) => {
     devUser.set(e);
@@ -475,7 +475,7 @@ function SignIn() {
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
         {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
         {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
-        {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : "Sign-in didn't finish. Try again."}</p>}
+        {(problem === "failed" || problem === "no_passkey") && <p className="notice" role="alert">{signInFailureMessage(problem, fromLink)}</p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
           <div className="dev demo-pick" aria-label="Demo people">
@@ -491,7 +491,7 @@ function SignIn() {
         {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
           <Suspense fallback={null}><SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} /></Suspense>
         )}
-        {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
+        {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited" || at.step === "no_passkey") && (
           <form className="stack" name="signin" onSubmit={(e) => { e.preventDefault(); keepEmail(email.trim(), remember); void send({ op: "start", email: email.trim(), remember }); }}>
             {/* A label that stays on screen, so it survives autofill and typed text (the placeholder doesn't) */}
             <label className="field-label" htmlFor="email">Email address</label>

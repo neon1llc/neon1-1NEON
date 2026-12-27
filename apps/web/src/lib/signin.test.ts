@@ -3,7 +3,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { cleanCode, clearStep, loadStep, saveStep, SIGNIN_KEY, SIGNIN_TTL } from "./signin.ts";
+import { cleanCode, clearStep, loadStep, saveStep, signInFailureMessage, SIGNIN_KEY, SIGNIN_TTL } from "./signin.ts";
 
 
 /** A Map-backed stand-in for sessionStorage */
@@ -67,5 +67,13 @@ describe("cleanCode", () => {
     expect(cleanCode("1234-5678")).toBe("12345678");
     expect(cleanCode(" 123 456 ")).toBe("123456");
     expect(cleanCode("123456789")).toBe("12345678");
+  });
+});
+
+
+describe("passkey sign-in failures", () => {
+  it("uses the same message for an unknown passkey and a failed sign-in", () => {
+    expect(signInFailureMessage("no_passkey")).toBe(signInFailureMessage("failed"));
+    expect(signInFailureMessage("no_passkey")).toBe("Sign-in didn't work. Try an email code or start again.");
   });
 });

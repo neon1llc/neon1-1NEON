@@ -34,6 +34,15 @@ describe("sign-up", () => {
   });
 });
 
+describe("passkey sign-in", () => {
+  it("shows a generic alert and keeps the email form available when this site has no matching passkey", () => {
+    const shell = source("./Shell.tsx");
+    expect(shell).toContain('problem === "failed" || problem === "no_passkey"');
+    expect(shell).toContain('at.step === "not_invited" || at.step === "no_passkey"');
+    expect(shell).toContain("signInFailureMessage(problem, fromLink)");
+  });
+});
+
 describe("AI credit", () => {
   it("says a failed read and offers another try", () => {
     const html = renderToStaticMarkup(<AiCreditFailed error="Couldn't reach 1NEON." retry={() => {}} />);
