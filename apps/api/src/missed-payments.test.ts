@@ -221,18 +221,39 @@ describe("a payment whose notice never came", () => {
     expect((await invoiceNow()).status).toBe("paid");
   });
 
-  it("reopens a paid invoice, with a new due date, when the hand amount was more than Stripe took", async () => {
+  /** A bigger invoice, so records that add up to more than Stripe took still fit */
+  const worth = async (unitCents: number) => {
+    const current = await invoiceNow();
+    await repo.table.write([repo.itemOp({ ...current, fields: { ...current.fields, lines: [{ text: "Work", qty: 1, unitCents }] }, version: current.version + 1 }, { version: current.version })]);
+  };
+
+  it("leaves a record that says more than Stripe took as it is, and tells neon1", async () => {
+    await pays();
+    payments.pages = async () => [];
+    await worth(300_000);
+    expect((await byHandFor(300_000)).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 1, alerted: 1 });
+    expect(await counted()).toBe(300_000);
+    expect((await invoiceNow()).status).toBe("paid");
+  });
+
+  it("leaves a record that names a second Stripe payment as it is, sweep after sweep", async () => {
+    await pays();
+    payments.pages = async () => [];
+    expect((await byHandFor(100_000, "pi_1 and pi_2")).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    await sweep(14);
+    expect(await counted()).toBe(100_000);
+    expect(corrected()).toHaveLength(0);
+  });
+
+  it("reads Stripe's number out of a reference typed around it", async () => {
     const event = await pays();
     payments.pages = async () => [];
-    const current = await invoiceNow();
-    await repo.table.write([repo.itemOp({ ...current, fields: { ...current.fields, lines: [{ text: "Work", qty: 1, unitCents: 300_000 }], dueDate: "2020-01-01" }, version: current.version + 1 }, { version: current.version })]);
-    expect((await byHandFor(300_000)).status).toBe(201);
-    expect((await invoiceNow()).status).toBe("paid");
+    expect((await byHandFor(225_000, "Stripe_pi_1")).status).toBe(201);
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
-    const after = await invoiceNow();
-    expect(after.status).toBe("issued");
-    expect(balanceOf(after, await items())).toBe(75_000);
-    expect(String(after.fields.dueDate) > "2020-01-01").toBe(true);
+    expect(await paid()).toHaveLength(1);
   });
 
   it("tops up the last of several hand records that name it and come to less", async () => {
@@ -241,20 +262,18 @@ describe("a payment whose notice never came", () => {
     expect((await byHandFor(100_000)).status).toBe(201);
     expect((await byHandFor(25_000, "Stripe pi_1")).status).toBe(201);
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
     expect(await paid()).toHaveLength(2);
     expect(await counted()).toBe(225_000);
   });
 
-  it("leaves it out and tells neon1 when several hand records that name it come to more", async () => {
-    await pays();
+  it("still records money on its way beside a hand record that names it, so it isn't paid twice", async () => {
+    const event = await pays("unpaid");
     payments.pages = async () => [];
-    const current = await invoiceNow();
-    await repo.table.write([repo.itemOp({ ...current, fields: { ...current.fields, lines: [{ text: "Work", qty: 1, unitCents: 500_000 }] }, version: current.version + 1 }, { version: current.version })]);
-    expect((await byHandFor(200_000)).status).toBe(201);
-    expect((await byHandFor(100_000, "Stripe pi_1")).status).toBe(201);
-    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
-    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 1, alerted: 1 });
-    expect(await counted()).toBe(300_000);
+    expect((await byHandFor(100_000)).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    expect(await paid()).toHaveLength(2);
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).status).toBe(409);
   });
 
   it("is added from a saved card or a hold beside a payment by hand, and neon1 is told once, and not of a hold 1NEON took itself", async () => {

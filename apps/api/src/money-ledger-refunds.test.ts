@@ -83,14 +83,14 @@ describe("the refund offered after the price drops", () => {
 
   it("takes it off a part-paid invoice too", async () => {
     const invoice = await billed(1000, 0);
-    ok(await pay(invoice, 60_000));
+    expect((await pay(invoice, 60_000)).status).toBe(201);
     await agree(700);
     expect(await offered()).toEqual([30_000, 0]);
   });
 
   it("carries the sales tax on a paid invoice", async () => {
     const invoice = await billed(1000);
-    ok(await pay(invoice, 108_000));
+    expect((await pay(invoice, 108_000)).status).toBe(201);
     await agree(700);
     expect(await offered()).toEqual([30_000, 2_400]);
   });
@@ -99,7 +99,7 @@ describe("the refund offered after the price drops", () => {
     const invoice = await billed(1000, 0);
     await agree(700);
     ok(await issue(ok(await refund(invoice))));
-    ok(await pay(await now(invoice), 70_000));
+    expect((await pay(await now(invoice), 70_000)).status).toBe(201);
     await agree(500);
     expect(await offered()).toEqual([20_000, 0]);
   });
