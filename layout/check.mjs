@@ -56,6 +56,8 @@ for (const screen of screens) {
         } catch (e) { add({ rule: "did-not-open", at: c.path, label: "", detail: e.message.split("\n")[0] }, where); }
         opened++;
       }
+      // Finish CSS rewrites before the browser context goes away, so an in-flight stylesheet fetch can't reject on teardown
+      await page.context().unrouteAll({ behavior: "ignoreErrors" });
       await page.context().close();
     }));
   }
