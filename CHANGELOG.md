@@ -68,6 +68,12 @@
 - Drafts, what neon1 wrote on them, chat reports, and private messages stay with neon1.
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, and offer a review request.
 - Free accounts with work, a hold, or a turn-off aren't deleted early. Deleting an organization removes its sign-in accounts.
+
+### Changed
+
+- Opening 1NEON shows its background alone until the session answers, then the whole screen; the word "Loading…" no longer comes and goes first.
+
+
 ## v0.29.6 - 2026-12-27
 
 ### Changed

@@ -182,9 +182,9 @@ function App() {
     // Mid sign-in (iOS often reloads the tab after a trip to the mail app): go straight back to the
     // code step while the session check runs; it hands over if the person turns out signed in
     if (loadStep(session())) return <SignIn />;
-    // Arriving from the site, or last seen signed out: wait on the dark sign-in background, not a white page
-    if (lastSeen() === "out") return <div className="signin" aria-busy="true" />;
-    return <div className="content muted" aria-busy="true">Loading…</div>;
+    // Nothing but the ground until the session answers, so the screen then arrives whole: the sign-in's ground unless
+    // this browser was last signed in. A word such as "Loading" would be one more thing that comes and goes
+    return <div className={lastSeen() === "in" ? "content" : "signin"} aria-busy="true" />;
   }
   // An ended sign-in always shows sign-in. Any other failure keeps an app already on screen (the frame
   // marks it as not refreshed); with nothing loaded yet it's the lost-signal screen, worded for a
