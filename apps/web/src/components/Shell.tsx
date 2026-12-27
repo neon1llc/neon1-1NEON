@@ -302,6 +302,15 @@ function Wordmark() {
 }
 
 
+// "Email me a code instead" reloads the page first, which drops the passkey answer still in flight so it
+// can't land on the code step or clear its cookie. The address rides this history entry, read once and only right away
+const takeCodeNext = () => {
+  const { codeNext, ...rest } = (history.state ?? {}) as { codeNext?: { email: string; remember: boolean; at: number } };
+  if (codeNext) history.replaceState(rest, "");
+  return codeNext && Date.now() - codeNext.at < 30_000 ? codeNext : undefined;
+};
+
+
 /** Sign-in on this page: email, then a code by email or a passkey, through the API */
 function SignIn() {
   // A step saved before a reload comes back if it's still answerable
@@ -390,29 +399,35 @@ function SignIn() {
   }, [answering]);
   // Why the last try stopped, when that's known
   const [why, setWhy] = useState<"cancelled" | "offline">();
+  // Whether the answer being waited on is a passkey's, when an emailed code is the other way in
+  const [byPasskey, setByPasskey] = useState(false);
   // Dev sign-in: remember the demo email and refetch everything as that person
   const pick = (e: string) => {
     devUser.set(e);
     qc.invalidateQueries();
   };
   // One round trip to the API; a passkey step prompts the browser and answers right away
-  const send = async (body: object) => {
+  const send = async (body: object, codeNext = false) => {
     setBusy(true);
     setUnsure(false);
     setWhy(undefined);
     setAnswering((body as { op?: string }).op === "answer");
+    setByPasskey(false);
     // The last answer's complaint goes while the next one is checked
     setAt((a) => (a.step === "failed" || a.step === "not_invited" ? { step: "email" } : a.wrong ? { ...a, wrong: false } : a));
     try {
       let r = await api<Step>("/auth/step", { method: "POST", body });
+      // Straight on to the code, without asking which way again
+      if (codeNext && r.step === "choose" && r.methods?.includes("code")) r = await api<Step>("/auth/step", { method: "POST", body: { op: "choose", method: "code" } });
       if (r.step === "passkey") {
         const value = await passkeyAssertion(r.options as never);
         setAnswering(true);
+        setByPasskey(true);
         r = await api<Step>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value } });
       }
       setCode("");
       // Keep a step that waits on the person; finishing or failing forgets it
-      if (r.step === "choose" || r.step === "code" || r.step === "totp") saveStep(session(), { email: email.trim(), step: r.step, methods: r.methods });
+      if (r.step === "choose" || r.step === "code" || r.step === "totp") saveStep(session(), { email: ((body as { email?: string }).email ?? email).trim(), step: r.step, methods: r.methods });
       else clearStep(session());
       if (r.step === "done") await qc.invalidateQueries();
       // Each step cross-fades into the next (lib/motion.ts), or switches at once with less motion
@@ -432,6 +447,15 @@ function SignIn() {
     setBusy(false);
     setAnswering(false);
   };
+  useEffect(() => {
+    const next = takeCodeNext();
+    if (!next) return;
+    setEmail(next.email);
+    setRemember(next.remember);
+    void send({ op: "start", email: next.email, remember: next.remember }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const codeInstead = () => { history.replaceState({ ...history.state, codeNext: { email: email.trim(), remember, at: Date.now() } }, ""); location.reload(); };
   // Written into a line that's always there, so screen readers announce it
   const waitNote = <p className="signing-note" role="status">{wait && "Signing you in…"}</p>;
   // A code link from the email: take the code from the fragment, clear it from the address, and
@@ -498,7 +522,7 @@ function SignIn() {
         {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
         {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
-        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>, or use an emailed code.</span></p>}
+        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
           <div className="dev demo-pick" aria-label="Demo people">
