@@ -88,11 +88,12 @@ export async function removeRecentFactors(k: Kit, { id: uid, email }: User) {
   const { repo } = k;
   const recent = (at: string | undefined) => Boolean(at) && Date.parse(at!) > Date.now() - RECENT_MS;
   await revokeRecentPasskeys(repo, uid);
-  await quietly("cognito authenticator off", async () => k.d.directory.dropTotp?.(email));
   const totp = await repo.getTotp(uid);
   // One proved before its date was kept is dated by the account's activity record
   const added = totp && (totp.addedAt ?? (await repo.listSecurityEvents(uid)).filter((e) => e.action === "totp.added" || e.action === "totp.replaced").map((e) => e.at).sort().at(-1));
   if (recent(added)) await repo.deleteTotp(uid);
   const user = await repo.getUser(uid);
   if (user && recent(user.smsFactorAt)) await repo.saveUser({ ...user, smsFactorAt: undefined, version: user.version + 1, updatedAt: new Date().toISOString(), updatedBy: uid }, user.version);
+  // Last, so a failure here can't keep the others from being removed; the link then stays usable
+  await k.d.directory.dropTotp?.(email);
 }

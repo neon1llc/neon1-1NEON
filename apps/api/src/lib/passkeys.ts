@@ -84,7 +84,10 @@ export async function listKnown(repo: Repo, directory: Directory, uid: string, a
   const report = await reportedAt(repo, uid);
   for (const p of found) {
     const added = p.added ?? new Date(0).toISOString();
-    if (report !== undefined && !(Date.parse(p.added ?? "") <= report - RECENT_MS)) await repo.table.write([{ put: { ...keys.passkey(uid, p.id), added, revoked: true }, guard: { always: true } }]);
+    if (report !== undefined && !(Date.parse(p.added ?? "") <= report - RECENT_MS)) await repo.table.write([{ put: { ...keys.passkey(uid, p.id), added, revoked: true }, guard: { create: true } }]).catch((e) => {
+      // One added here since is already trusted
+      if (!(e instanceof ConflictError)) throw e;
+    });
     else await knowPasskey(repo, uid, p.id, added);
   }
   await repo.table.write([{ put: { ...marker, at: new Date().toISOString() }, guard: { always: true } }]);

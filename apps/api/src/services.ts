@@ -392,7 +392,10 @@ export class CognitoDirectory implements Directory {
 
   async dropTotp(email: string) {
     await this.idp.send(new AdminSetUserMFAPreferenceCommand({ UserPoolId: this.userPoolId, Username: email, SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false } })).catch((e) => {
-      if ((e as Error).name !== "UserNotFoundException") throw e;
+      const name = (e as Error).name;
+      // An environment whose role doesn't allow it yet: say so loudly, and let the rest of the report go through
+      if (name === "AccessDeniedException") console.error(JSON.stringify({ level: "error", message: "authenticator switch-off not allowed" }));
+      else if (name !== "UserNotFoundException") throw e;
     });
   }
 
