@@ -22,7 +22,7 @@ import { knownPasskey, listKnown } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
 import { claimSignup } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
-import { endMonitoringSession } from "./monitoring.ts";
+import { endMonitoringSession } from "../lib/monitoring-session.ts";
 
 
 // Sign-in routes: the Managed Login redirect and callback, on-page sign-in steps, and logout

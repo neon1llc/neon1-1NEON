@@ -40,6 +40,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/me/credits` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/me/credits/checkout` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/me/credits/quote` | Signed-in tenant member (route permission applies) | - | none detected |
+| GET | `/me/monitoring` | Signed-in tenant member (route permission applies) | - | status |
+| POST | `/me/monitoring` | Signed-in tenant member (route permission applies) | action, explicit | none detected |
 | POST | `/me/passkey/finish` | Signed-in tenant member (route permission applies) | credential, z.unknown()) | none detected |
 | POST | `/me/passkey/start` | Signed-in tenant member (route permission applies) | credential, z.unknown()) | none detected |
 | DELETE | `/me/passkeys/:id` | Signed-in tenant member (route permission applies) | none detected | none detected |

@@ -167,8 +167,6 @@ export class N1Settings extends HTMLElement {
     for (const i of this.dialog.querySelectorAll(".n1-ticks i")) i.style.setProperty("--p", `${i.dataset.pos}%`);
     const host = this.dialog.querySelector(".n1-extras");
     if (this.extras.length) for (const e of this.extras) host.append(e); else host.remove();
-    const action = this.dialog.querySelector("[data-n1-monitoring-action]");
-    action?.addEventListener("click", () => void this.#monitoringAction(action.dataset.action));
   }
   #sync() {
     const r = this.prefs.get(), id = this.id0, q = (n, v) => this.dialog.querySelector(`input[name="${id}-${n}"][value="${v}"]`);
@@ -219,80 +217,11 @@ export class N1Settings extends HTMLElement {
     try { history.pushState({ ...(history.state || {}), n1s: 1 }, ""); this.#pushed = true; } catch { this.#pushed = false; }
     // The dialog itself takes focus, so a screen reader reads its title and no control shows a ring before a key is pressed
     this.dialog.focus({ preventScroll: true });
-    if (this.product === "1neon") void this.#loadMonitoring();
+    if (this.product === "1neon") {
+      const row = this.dialog.querySelector(".n1-site-monitoring");
+      void import("./settingsMonitoring.js").then(({ mountSiteMonitoring }) => mountSiteMonitoring(row));
+    }
     this.dispatchEvent(new CustomEvent("n1:settings-open", { bubbles: true }));
-  }
-  async #loadMonitoring() {
-    const row = this.dialog.querySelector(".n1-site-monitoring");
-    if (!row || row.dataset.loading === "true") return;
-    row.dataset.loading = "true";
-    const status = row.querySelector("[data-n1-monitoring-status]"), action = row.querySelector("[data-n1-monitoring-action]");
-    try {
-      const answer = await fetch("/1NEON/api/me/monitoring", { credentials: "same-origin", headers: { "x-1neon": "1" }, cache: "no-store" });
-      if (!answer.ok) throw new Error("monitoring_status_failed");
-      const state = await answer.json();
-      if (!state.available || !state.token) { row.hidden = true; return; }
-      row.hidden = false;
-      const linked = await this.#sendMonitoring(state.token);
-      if (state.optedOut && linked.verifiedByCode) {
-        const restored = await this.#requestMonitoring({ action: "connect", explicit: true });
-        await this.#sendMonitoring(restored.token);
-        state.optedOut = false;
-        this.#showMonitoring(status, action, state, true);
-        return;
-      }
-      if (state.optedOut) {
-        await this.#requestMonitoring({ action: "turn-off" });
-        this.#showMonitoring(status, action, state, false);
-        return;
-      }
-      if (linked.connected) { this.#showMonitoring(status, action, state, true); return; }
-      if (state.allowedByDefault) {
-        this.#showMonitoring(status, action, state, false, "Connecting…");
-        await this.#monitoringAction("default");
-      } else this.#showMonitoring(status, action, state, false);
-    } catch {
-      row.hidden = false;
-      status.textContent = "Couldn't check site visits. Try again.";
-      action.hidden = false; action.textContent = "Retry"; action.dataset.action = "retry";
-    } finally { row.dataset.loading = "false"; }
-  }
-  async #sendMonitoring(token) {
-    const response = await fetch("/amplify/v1/device", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ statement: token }), cache: "no-store" });
-    if (!response.ok) throw new Error("monitoring_update_failed");
-    return response.json();
-  }
-  async #requestMonitoring(body) {
-    const response = await fetch("/1NEON/api/me/monitoring", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify(body), cache: "no-store" });
-    if (!response.ok) throw new Error("monitoring_update_failed");
-    return response.json();
-  }
-  #showMonitoring(status, action, state, connected, text) {
-    status.textContent = connected ? `connected as ${state.email}` : text || "Off";
-    action.hidden = false; action.textContent = connected ? "Turn off" : "connect"; action.dataset.action = connected ? "turn-off" : "connect";
-  }
-  async #monitoringAction(actionName) {
-    const row = this.dialog.querySelector(".n1-site-monitoring"), status = row?.querySelector("[data-n1-monitoring-status]"), action = row?.querySelector("[data-n1-monitoring-action]");
-    if (!row || !status || !action || action.disabled) return;
-    action.disabled = true;
-    try {
-      const off = actionName === "turn-off";
-      if (actionName === "retry") { row.dataset.loading = "false"; await this.#loadMonitoring(); return; }
-      const state = await this.#requestMonitoring({ action: off ? "turn-off" : "connect", ...(actionName === "connect" ? { explicit: true } : { explicit: false }) });
-      if (off) { this.#rotateSiteVisit(); status.textContent = "Off"; action.textContent = "connect"; action.dataset.action = "connect"; }
-      else {
-        if (!state.token || !(await this.#sendMonitoring(state.token)).kind) throw new Error("monitoring_update_failed");
-        this.#rotateSiteVisit();
-        this.#showMonitoring(status, action, state, true);
-      }
-    } catch {
-      status.textContent = "Couldn't update site visits. Try again.";
-      action.textContent = actionName === "turn-off" ? "Turn off" : "connect";
-      action.dataset.action = actionName === "turn-off" ? "turn-off" : "connect";
-    } finally { action.disabled = false; }
-  }
-  #rotateSiteVisit() {
-    try { localStorage.setItem("neon1.device", crypto.randomUUID()); } catch { /* blocked storage leaves the server-side link boundary intact */ }
   }
   // Closing runs the ease out first (nothing when motion is reduced, the durations are zero), then closes the dialog
   close() {

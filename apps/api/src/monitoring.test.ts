@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { allowedByDefault, decodeStatement, signStatement } from "./monitoring.ts";
-import { endMonitoringSession } from "./routes/monitoring.ts";
+import { endMonitoringSession } from "./lib/monitoring-session.ts";
 import type { Kit } from "./lib/kit.ts";
 import { signOutDevice } from "./lib/devices.ts";
 

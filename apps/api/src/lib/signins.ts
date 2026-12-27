@@ -13,7 +13,7 @@ import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
 import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
-import { endMonitoringSession } from "../routes/monitoring.ts";
+import { endMonitoringSession } from "./monitoring-session.ts";
 
 
 // Sign-ins are kept briefly; changes to the account keep the audit period

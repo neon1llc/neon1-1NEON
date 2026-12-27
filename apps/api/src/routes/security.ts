@@ -11,7 +11,7 @@ import { fail, who } from "../lib/http.ts";
 import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
-import { endMonitoringSession } from "./monitoring.ts";
+import { endMonitoringSession } from "../lib/monitoring-session.ts";
 
 
 const SHOWN = 20;
