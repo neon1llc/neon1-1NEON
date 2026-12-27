@@ -3,8 +3,7 @@
 
 
 import { useState } from "react";
-import { PublicBar } from "../components/PublicBar.tsx";
-import { PublicFooter } from "../components/PublicFooter.tsx";
+import { SiteFrame } from "../components/SiteFrame.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { useDocumentScroll } from "../lib/edge.ts";
@@ -16,7 +15,7 @@ import "../styles/split/home-public-work.css";
 
 export function NotMe() {
   useDocumentScroll();
-  const [look, setLook] = useSiteTheme();
+  useSiteTheme();
   // Kept in the fragment, which is never sent to a server or written to a log
   const [token] = useState(() => location.hash.slice(1));
   const [state, setState] = useState<"ask" | "busy" | "done" | "used">(token ? "ask" : "used");
@@ -34,9 +33,8 @@ export function NotMe() {
     }
   };
   return (
-    <>
-      <PublicBar theme={look} onChange={setLook} back />
-      <main className="content legal-doc pub-page" style={{ maxWidth: "30rem", margin: "0 auto" }}>
+    <SiteFrame>
+      <main id="main" className="content legal-doc pub-page" style={{ maxWidth: "30rem", margin: "0 auto" }}>
         <div className="card form">
           {state === "done" ? (
             <>
@@ -61,7 +59,6 @@ export function NotMe() {
           )}
         </div>
       </main>
-      <PublicFooter />
-    </>
+    </SiteFrame>
   );
 }

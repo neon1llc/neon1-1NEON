@@ -9,8 +9,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "r
 import { useSearchParams } from "react-router";
 import { EXAMPLE_TITLE, OUTLINE_CARRIES, OUTLINE_PARTS, readinessOf, type Layer, type OutlinePart } from "@1neon/domain";
 import { OutLink } from "../components/OutLink.tsx";
-import { PublicFooter } from "../components/PublicFooter.tsx";
-import { ThemeSwitch } from "../components/PublicBar.tsx";
+import { PublicLinks, SiteFrame } from "../components/SiteFrame.tsx";
+import { ThemeSwitch } from "../components/ThemeSwitch.tsx";
 import { Arr, LAYERS, layerHint, layerName, Rings } from "../components/ui.tsx";
 import { VLANS, type Table } from "../lib/artifacts.ts";
 import { useDocumentScroll } from "../lib/edge.ts";
@@ -359,6 +359,7 @@ export function Example() {
     </ul>
   );
   return (
+    <SiteFrame>
     <div className="shell example">
       {/* The signed-in portal's top bar, with the way into the demo where search would be */}
       <header className="top">
@@ -437,8 +438,9 @@ export function Example() {
           </div>
           <p className="small muted">Prefer to click around? <a href="/1NEON/demo/">Try the interactive demo</a>.</p>
         </section>
+        <PublicLinks />
       </main>
-      <PublicFooter />
     </div>
+    </SiteFrame>
   );
 }

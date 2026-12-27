@@ -121,7 +121,7 @@
   .signin .signup-form .su-end4 { grid-row: 8; }
 }
 /* The FAQs and legal pages sit under the fixed bar */
-.pub-page { padding-top: calc(64px + env(safe-area-inset-top) + 28px); }
+.pub-page { padding-top: 28px; }
 /* Awake sign-up: the divider lines and the terms line take the light palette (the dark ones were pale green on white) */
 .signin.awake .signup-form .su-opt, .signin.awake .signup-form .face-hint { border-color: var(--line); }
 .signin.awake .signup-form select.unpicked { color: var(--muted); }

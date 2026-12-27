@@ -3,7 +3,7 @@
 
 
 import { useEffect } from "react";
-import { Rain } from "./Rain.tsx";
+import { SiteFrame } from "./SiteFrame.tsx";
 
 
 /** Text that tears and splits in short bursts; still under reduced motion */
@@ -16,7 +16,7 @@ export function GlitchWord({ text, className = "" }: { text: string; className?:
 }
 
 
-/** The lost-signal screen: the rain, a glitching 1NEON, and a retry that also runs on its own */
+/** The lost-signal screen: a glitching 1NEON and a retry that also runs on its own */
 export function Offline({ onRetry, server }: { onRetry: () => void; server?: boolean }) {
   // Try again when the connection returns, and every 10 seconds while the page is in view
   useEffect(() => {
@@ -29,10 +29,9 @@ export function Offline({ onRetry, server }: { onRetry: () => void; server?: boo
     };
   }, [onRetry]);
   return (
-    <main className="signin">
-      <Rain panes=".signin .panel, .rainctl button" />
-      <div className="veil" />
-      <div className="panel glass lost" role="alert">
+    <SiteFrame landing>
+    <main id="main" className="signin">
+      <div className="panel glass lost" role="alert" data-landing-center="">
         <h1 className="word"><GlitchWord text="1NEON" /></h1>
         <p className="lost-title">{server ? "Something broke on our end." : "Lost the signal."}</p>
         <p className="fine">{server ? "Give it a moment. 1NEON will try again on its own." : "Check your connection. 1NEON will try again on its own."}</p>
@@ -40,5 +39,6 @@ export function Offline({ onRetry, server }: { onRetry: () => void; server?: boo
         <p className="fine"><a href="/">Back to neon1.tech</a></p>
       </div>
     </main>
+    </SiteFrame>
   );
 }

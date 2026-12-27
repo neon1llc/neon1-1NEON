@@ -32,8 +32,8 @@ function FeedbackGlyph() {
 
 
 /** The entry. `row` is the menu's own look (icon box, label), `link` a plain word for a line of links, `button` a bordered
- * button for the profile and Settings, `corner` the lowercase pair at the bottom right of the public footer */
-export function ReportBug({ kind = "link" }: { kind?: "row" | "feedbackRow" | "link" | "button" | "buttons" | "corner" }) {
+ * button for the profile and Settings */
+export function ReportBug({ kind = "link" }: { kind?: "row" | "feedbackRow" | "link" | "button" | "buttons" }) {
   if (LIVE) return null;
   const arrow = <span className="out-arrow" aria-hidden="true" />;
   // The title is the only name a mini rail icon shows on hover, so it names the place as well as the new tab
@@ -43,14 +43,6 @@ export function ReportBug({ kind = "link" }: { kind?: "row" | "feedbackRow" | "l
     <a className="out cap bug-link bug-row" {...props}><span className="ico" aria-hidden="true"><BugGlyph /></span><span className="lbl">Report a bug{arrow}</span></a>
   ) : kind === "feedbackRow" ? (
     <a className="out cap bug-link bug-row" {...fprops}><span className="ico" aria-hidden="true"><FeedbackGlyph /></span><span className="lbl">Feedback{arrow}</span></a>
-  ) : kind === "corner" ? (
-    // The site footer's own pair (shared/neon1.css, .report-links): "report bug \ feedback"
-    <span className="report-links">
-      <span className="report-lead">report</span>
-      <a className="out bug-link report-bug" {...props} aria-label="report a bug"><BugGlyph />bug{arrow}</a>
-      <span className="sep" aria-hidden="true">\</span>
-      <a className="out bug-link report-feedback" {...fprops} aria-label="report feedback"><FeedbackGlyph />feedback{arrow}</a>
-    </span>
   ) : kind === "buttons" ? (
     <span className="bug-buttons">
       <a className="out cap btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>

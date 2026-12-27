@@ -5,6 +5,7 @@
 ## Unreleased
 
 - On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
+- Sign-in, the FAQs, the legal pages, and the sample project take neon1.tech's own footer and, but for the sample project, its bar, from the site's shared file. Sign-in stands over the landing's background in the theme in use. 1NEON's own pages (FAQs, sample project, service agreement) are linked under the sign-in card.
 
 - Adding or removing a sign-in method takes a confirmation from the last ten minutes, and waits while a reported sign-in is held.
 - "This wasn't me" also removes sign-in methods added in the last seven days, and holds moving a project to Trash.
@@ -70,6 +71,12 @@
 - Drafts, what neon1 wrote on them, chat reports, and private messages stay with neon1.
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, and offer a review request.
 - Free accounts with work, a hold, or a turn-off aren't deleted early. Deleting an organization removes its sign-in accounts.
+
+### Changed
+
+- Opening 1NEON shows its background alone until the session answers, then the whole screen; the word "Loading…" no longer comes and goes first.
+
+
 ## v0.29.6 - 2026-12-27
 
 ### Changed

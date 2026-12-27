@@ -32,9 +32,7 @@ import type { Me, OrgResponse, OrgSummary } from "../lib/types.ts";
 import { limitedProspect, prospectEverywhere } from "../lib/prospect.ts";
 import { Bell } from "./Bell.tsx";
 import { Offline } from "./Glitch.tsx";
-import { Rain } from "./Rain.tsx";
-import { PublicBar } from "./PublicBar.tsx";
-import { PublicFooter } from "./PublicFooter.tsx";
+import { PublicLinks, SiteFrame } from "./SiteFrame.tsx";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
@@ -182,9 +180,9 @@ function App() {
     // Mid sign-in (iOS often reloads the tab after a trip to the mail app): go straight back to the
     // code step while the session check runs; it hands over if the person turns out signed in
     if (loadStep(session())) return <SignIn />;
-    // Arriving from the site, or last seen signed out: wait on the dark sign-in background, not a white page
-    if (lastSeen() === "out") return <div className="signin" aria-busy="true" />;
-    return <div className="content muted" aria-busy="true">Loading…</div>;
+    // Nothing but the ground until the session answers, so the screen then arrives whole: the sign-in's ground unless
+    // this browser was last signed in. A word such as "Loading" would be one more thing that comes and goes
+    return <div className={lastSeen() === "in" ? "content" : "signin"} aria-busy="true" />;
   }
   // An ended sign-in always shows sign-in. Any other failure keeps an app already on screen (the frame
   // marks it as not refreshed); with nothing loaded yet it's the lost-signal screen, worded for a
@@ -482,20 +480,14 @@ function SignIn() {
     if (r.step === "choose" || r.step === "code" || r.step === "totp") saveStep(session(), { email: mail, step: r.step, methods: r.methods });
     fade(() => { setAt(r); pushedSignup.current = false; if (ownsAddress && signupHere()) history.replaceState(history.state, "", signupAddress(false)); setSigningUp(false); });
   };
-  // Sign-in, the demo's person picker, and a walkthrough's sign-in all share neon1.tech's family and mode choices
-  // (awake until picked) and the same bar: the logo on the left, the theme switch on the right
-  const [look, setLook] = useSiteTheme();
-  // Awake and providence are light; plugged has rain; desert of the real is dark without it (the sentinel
-  // style has no rain, and the landing's choice decides which style this is)
-  const awake = !isDarkLook(look);
-  const rainy = look === "plugged";
+  // Sign-in, the demo's person picker, and a walkthrough's sign-in all share neon1.tech's look, and stand in its frame over what is behind its
+  // landing. That is dark in Matrix whatever the mode, so only a light Sentinel theme takes the light panel
+  const [look] = useSiteTheme();
   return (
-    <main className={`signin${awake ? " awake" : ""}`}>
-      {rainy && <Rain panes=".signin .panel, .signin .n1-logo" controls={false} />}
-      {rainy && <div className="veil" />}
-      <PublicBar theme={look} onChange={setLook} />
+    <SiteFrame landing>
+    <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>
       {/* Signing up widens the panel on a wide screen, so the form fits without scrolling */}
-      <div className={`panel glass${signingUp ? " signing-up" : ""}${wait ? " signing" : ""}`}>
+      <div className={`panel glass${signingUp ? " signing-up" : ""}${wait ? " signing" : ""}`} data-landing-center="">
         <Wordmark />
         {/* Who this is for, worded and sized the same on the real sign-in and the demo's picker */}
         {PICKER ? (
@@ -609,9 +601,9 @@ function SignIn() {
           </div>
         )}
       </div>
-      {/* The public pages and policies, and the way back to neon1.tech, below the card as on every public page */}
-      <PublicFooter />
+      <PublicLinks />
     </main>
+    </SiteFrame>
   );
 }
 

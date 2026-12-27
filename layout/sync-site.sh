@@ -13,7 +13,8 @@ out="$(cd "$(dirname "$0")" && pwd)/site"
 public=src/app/public
 files=(
   shared/not-found.css shared/not-found.js shared/chat.css shared/chat.js
-  shared/rain.js shared/motion.js shared/page-index.js
+  shared/rain.js shared/motion.js shared/page-index.js shared/sea.js shared/site-frame.js
+  shared/ui/gear.js shared/ui/look.js shared/ui/pairs.js shared/ui/prefs.js shared/ui/settings.js
   shared/mail/neon1-mark.png shared/mail/neon1-mark-mid.png shared/mail/neon1-mark-v6-mid.png
   fonts/figtree-latin-wght-normal.woff2 fonts/figtree-latin-wght-italic.woff2 fonts/OFL-Figtree.txt
   fonts/jetbrains-mono-latin-wght-normal.woff2 fonts/OFL-JetBrainsMono.txt
