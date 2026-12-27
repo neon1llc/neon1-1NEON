@@ -36,8 +36,12 @@ describe("private chat", () => {
     const visible = Array.from({ length: 100 }, () => all);
     expect(aimFor(visible, true, [dana])).toEqual({ choose: true });
     expect(aimFor(visible, true, [answered])).toBeUndefined();
-    expect(aimFor(visible, false, [dana])).toEqual({ priv: true });
     expect(aimFor(visible, false, [answered])).toEqual({ choose: true });
+  });
+
+  it("does not retarget a member to an old private message after public messages", () => {
+    const visible = Array.from({ length: 100 }, () => all);
+    expect(aimFor(visible, false, [dana])).toBeUndefined();
   });
 
   it("never moves unsent text to other people by itself", () => {

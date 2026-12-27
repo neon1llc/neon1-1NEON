@@ -189,6 +189,7 @@ export function aimFor(recent: Pick<ChatMessage, "privateWith" | "from">[], oper
   if (!people.size) {
     if (operator) return unanswered ? { choose: true } : undefined;
     const lastPrivate = latest.values().next().value as ChatMessage["from"] | undefined;
+    if (lastPrivate === "member" && recent.some((m) => !m.privateWith)) return undefined;
     return lastPrivate === "member" ? { priv: true } : lastPrivate === "neon1" ? { choose: true } : undefined;
   }
   if (operator && [...latest.values()].filter((from) => from === "member").length > 1) return { choose: true };

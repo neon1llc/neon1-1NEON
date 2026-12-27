@@ -211,6 +211,36 @@ describe("private messages", () => {
     expect((await open(PRIYA, tid)).privateState).toEqual([]);
   });
 
+  it("returns the chat when its private-state backfill write fails", async () => {
+    const tid = s.acme.id;
+    await priv(TOMAS, tid, "A private question", { private: true });
+    const rows = table.snapshot();
+    const summary = rows.find((row) => row.PK === `CHAT#${tid}` && row.SK === "META");
+    expect(summary).toBeDefined();
+    delete summary!.privateState;
+    table.restore(rows);
+
+    const write = table.write.bind(table);
+    let failed = false;
+    table.write = async (ops) => {
+      if (!failed && ops.some((op) => "put" in op && op.put.PK === `CHAT#${tid}` && op.put.SK === "META")) {
+        failed = true;
+        throw new Error("write unavailable");
+      }
+      return write(ops);
+    };
+    let response: Response;
+    try {
+      response = await as(TOMAS, chat(tid));
+    } finally {
+      table.write = write;
+    }
+
+    expect(failed).toBe(true);
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as ChatView).messages).toHaveLength(1);
+  });
+
   it("lets neon1 answer one member privately: only they see it, and only they are emailed", async () => {
     const tid = s.acme.id;
     await open(PRIYA, tid);

@@ -176,11 +176,12 @@ export function chatRoutes(app: App, k: Kit) {
     const thread = await repo.getChat(tid);
     let privateState = thread?.privateState;
     if (thread && privateState === undefined) {
+      const backfill = chatPrivateState(await repo.listAllChat(tid));
       await saveChat(k, tid, async (current) => {
         if (!current || current.privateState !== undefined) return undefined;
-        return { thread: { ...current, privateState: chatPrivateState(await repo.listAllChat(tid)) } };
-      });
-      privateState = (await repo.getChat(tid))?.privateState ?? [];
+        return { thread: { ...current, privateState: backfill } };
+      }).catch(() => undefined);
+      privateState = (await repo.getChat(tid))?.privateState ?? backfill;
     }
     if (!actor.operator) privateState = (privateState ?? []).filter((item) => item.privateWith === user.id);
     const messages = (thread ? await repo.chatMessages(tid, CHAT_PAGE) : []).filter((m) => chatVisibleTo(m, user.id, actor.operator));
