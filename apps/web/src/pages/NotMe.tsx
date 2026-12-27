@@ -34,7 +34,7 @@ export function NotMe() {
   };
   return (
     <SiteFrame>
-      <main className="content legal-doc pub-page" style={{ maxWidth: 480, margin: "0 auto" }}>
+      <main id="main" className="content legal-doc pub-page" style={{ maxWidth: 480, margin: "0 auto" }}>
         <div className="card form">
           {state === "done" ? (
             <>

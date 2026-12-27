@@ -30,7 +30,7 @@ export function Offline({ onRetry, server }: { onRetry: () => void; server?: boo
   }, [onRetry]);
   return (
     <SiteFrame landing>
-    <main className="signin">
+    <main id="main" className="signin">
       <div className="panel glass lost" role="alert" data-landing-center="">
         <h1 className="word"><GlitchWord text="1NEON" /></h1>
         <p className="lost-title">{server ? "Something broke on our end." : "Lost the signal."}</p>

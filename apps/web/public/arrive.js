@@ -25,7 +25,8 @@ window.neon1Display = saved;   // neon1.tech's rain module keeps its settings th
 // Set the public look before paint, using the same mode migration as the site and lib/style.ts
 try {
   const style = saved().getItem("neon1.style");
-  const sentinel = style === "sentinel" || style === "business";
+  // Sentinel until Matrix is picked, as lib/style.ts reads it
+  const sentinel = style !== "matrix" && style !== "stylized";
   const old = saved().getItem(sentinel ? "neon1.theme.business" : "neon1.theme");
   const mode = saved().getItem("neon1.mode");
   const dark = mode === "dark" || (mode !== "light" && ["matrix", "lamp", "plugged", "desert-of-the-real"].includes(old));

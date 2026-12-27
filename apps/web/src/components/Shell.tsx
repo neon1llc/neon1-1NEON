@@ -485,7 +485,7 @@ function SignIn() {
   const [look] = useSiteTheme();
   return (
     <SiteFrame landing>
-    <main className={`signin${look === "providence" ? " awake" : ""}`}>
+    <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>
       {/* Signing up widens the panel on a wide screen, so the form fits without scrolling */}
       <div className={`panel glass${signingUp ? " signing-up" : ""}${wait ? " signing" : ""}`} data-landing-center="">
         <Wordmark />
