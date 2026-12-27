@@ -118,6 +118,20 @@ describe("free-account expiry", () => {
     expect(prospectKeepUntil(iso(0), new Date(t0 + 5 * day))).toBe(iso(35));
   });
 
+  it("adds an early pause back to the 30-day keep extension", async () => {
+    const { quietClock, quietDeletionDue, quietStep } = await import("./prospect.ts");
+    const p = { since: iso(0), terms: "x", keptAt: iso(1), keptUntil: iso(60) } as never as Parameters<typeof quietDeletionDue>[0];
+    const pauses = [{ from: iso(2), to: iso(5) }];
+    const clock = quietClock(p, iso(0), pauses, iso(60));
+
+    expect(clock).toBe(iso(33));
+    expect(quietStep((Date.parse(iso(51.1)) - Date.parse(clock)) / day, 2)).toBeUndefined();
+    expect(quietStep((Date.parse(iso(54.1)) - Date.parse(clock)) / day, 2)).toBe("final");
+    const warned = { ...p, notices: 2, warnedAt: iso(54.1) };
+    expect(quietDeletionDue(warned, iso(0), new Date(t0 + 62.9 * day), pauses)).toBe(false);
+    expect(quietDeletionDue(warned, iso(0), new Date(t0 + 63.2 * day), pauses)).toBe(true);
+  });
+
   it("is due for quiet deletion only when nothing stops it", async () => {
     const { quietDeletionDue } = await import("./prospect.ts");
     const p = { since: iso(0), terms: "x", notices: 2, noticeAt: iso(21), warnedAt: iso(21) } as never as Parameters<typeof quietDeletionDue>[0];
