@@ -3,6 +3,7 @@
 
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { desktopScale } from "./desktop-scale.mjs";
 
 
 // The neon1.tech site serves the shared design files; set NEON1_SITE to a local site server instead
@@ -53,7 +54,7 @@ const homeChunks = (): Plugin => ({
 export default defineConfig({
   // Asset URLs and the router both live under /1NEON/ on neon1.tech
   base: "/1NEON/",
-  plugins: [react(), homeChunks()],
+  plugins: [react(), homeChunks(), desktopScale()],
   // The demo engine bundles the API's routes; dev machine sign-in (apps/api/src/machine.ts) never belongs in a browser
   define: { "process.env.MACHINE_SIGNIN": JSON.stringify("") },
   // Same-origin in dev too: the API proxy keeps cookies and paths identical to production

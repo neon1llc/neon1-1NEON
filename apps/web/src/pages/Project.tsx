@@ -679,7 +679,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div><label htmlFor="pn">Name<sup className="req" aria-hidden="true">*</sup></label><input id="pn" autoComplete="off" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={120} required /></div>
             <div><label htmlFor="ps">In one or two sentences, what is this?</label><textarea id="ps" value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} maxLength={500} rows={2} /></div>
             <div><label htmlFor="po">What will be true when it's done?</label><textarea id="po" value={draft.outcome} onChange={(e) => setDraft({ ...draft, outcome: e.target.value })} maxLength={500} rows={2} /></div>
-            <div><label htmlFor="pd">Target date</label><input id="pd" type="date" value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} style={{ maxWidth: 220 }} /></div>
+            <div><label htmlFor="pd">Target date</label><input id="pd" type="date" value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} style={{ maxWidth: "13.75rem" }} /></div>
             <fieldset className="check-row">
               <legend className="small" style={{ marginBottom: "var(--sp-1)" }}>Holds sensitive data</legend>
               {(Object.keys(FLAG_WORDS) as (keyof typeof FLAG_WORDS)[]).map((f) => (
@@ -1202,7 +1202,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra, settling = false
     <div className={`item${settling && isFinished(item.status) ? " settling" : ""}`} id={`item-${item.id}`} onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === "opacity") onSettled?.(); }}>
       {/* A checkbox for checkable kinds, an empty cell otherwise */}
       {/* A step accepted with a signature stays ticked: the box shows it and no longer changes */}
-      {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span style={{ width: 18 }} />}
+      {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span style={{ width: "1.125rem" }} />}
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}
@@ -2068,15 +2068,15 @@ function QuoteForm({ path, cur, option }: { path: string; cur?: ReturnType<typeo
         <label style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center" }}><input type="radio" name="q-pricing" checked={pricing === "fixed"} onChange={() => setPricing("fixed")} /> Fixed price, for a small, well-defined job</label>
       </fieldset>
       {pricing === "estimate" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "var(--sp-3)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(6.875rem, 1fr))", gap: "var(--sp-3)" }}>
           <div><label htmlFor="q-rate">Rate an hour ($)</label><input id="q-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="e.g. 150" /></div>
           <div><label htmlFor="q-low">Fewest hours</label><input id="q-low" inputMode="decimal" value={low} onChange={(e) => setLow(e.target.value)} /></div>
           <div><label htmlFor="q-high">Most hours</label><input id="q-high" inputMode="decimal" value={high} onChange={(e) => setHigh(e.target.value)} /></div>
         </div>
       ) : (
-        <div style={{ maxWidth: 220 }}><label htmlFor="q-price">Fixed price ($)</label><input id="q-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 450" /></div>
+        <div style={{ maxWidth: "13.75rem" }}><label htmlFor="q-price">Fixed price ($)</label><input id="q-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="e.g. 450" /></div>
       )}
-      <div style={{ maxWidth: 320 }}><label htmlFor="q-when">When (optional)</label><input id="q-when" value={timeline} onChange={(e) => setTimeline(e.target.value)} maxLength={80} placeholder="e.g. this week" /></div>
+      <div style={{ maxWidth: "20rem" }}><label htmlFor="q-when">When (optional)</label><input id="q-when" value={timeline} onChange={(e) => setTimeline(e.target.value)} maxLength={80} placeholder="e.g. this week" /></div>
       {/* The price as the client will see it, and that nothing is asked up front */}
       <p className="small" role="status" style={{ margin: 0 }}>
         {preview ? <><b>{priceLine(preview)}</b>. {preview.kind === "estimate" ? `Billed for the hours worked, never past ${wholeDollars(preview.highCents)}, ` : "Billed "}once the client accepts the fix. Nothing up front.</> : <span className="muted">{problemText}</span>}
@@ -2132,7 +2132,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
         {waitsOnAgreement && decider && (
           <form className="line" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void agree(); }}>
             <label className="small" htmlFor={`ini-${item.id}`}>Your initials to agree neon1 buys it, paid back at cost:</label>
-            <input id={`ini-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: 80 }} autoComplete="off" />
+            <input id={`ini-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: "5rem" }} autoComplete="off" />
             <button className="btn btn-ghost" disabled={!initials.trim()}>Sign with initials</button>
           </form>
         )}

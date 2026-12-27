@@ -618,7 +618,7 @@ body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--de
   .two { grid-template-columns: 1fr; }
   .hide-sm { display: none; }
   /* Only the magnifier is left, so it centers by its box */
-  .top .search-btn { padding: 0; justify-content: center; }
+  .top .search-btn { padding: 0; min-width: var(--ctl-h); justify-content: center; }
   :root .top .search-btn > svg:first-child { margin-inline-start: 0; }
 }
 /* Respect reduced motion everywhere */
