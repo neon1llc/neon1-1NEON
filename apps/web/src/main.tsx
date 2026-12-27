@@ -21,6 +21,7 @@ import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry } from "./lib/scrollmemory.ts";
 import { takeInviteEmail } from "./lib/invite.ts";
 import { offline } from "./lib/reads.ts";
+import { createMonitoring } from "./lib/monitoring.ts";
 import "./styles/app.css";
 import "./styles/sentinel.css";
 
@@ -160,7 +161,26 @@ else addEventListener("click", (e) => {
 // as the address changes
 const head = () => applyHead(headFor(location.pathname));
 head();
-router.subscribe(head);
+const monitorMeta = document.querySelector<HTMLMetaElement>('meta[name="neon1-amplify"]');
+const monitoring = createMonitoring(monitorMeta?.content === "/amplify/v1");
+const surface = LIVE ? "walkthrough" : DEMO ? "demo" : "portal";
+const appPath = (path: string) => path.startsWith(BASE_PATH) ? path.slice(BASE_PATH.length) || "/" : path;
+const trackScreen = () => { void monitoring.screen(surface, appPath(router.state.location.pathname)); };
+router.subscribe(() => { head(); trackScreen(); });
+trackScreen();
+
+// Link events carry a fixed screen name, never the address or text of the link.
+addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const href = event.target.closest<HTMLAnchorElement>("a[href]")?.href;
+  if (!href) return;
+  const destination = new URL(href, location.href);
+  if (destination.origin !== location.origin || !destination.pathname.startsWith(BASE_PATH)) return;
+  void monitoring.navigation(surface, appPath(destination.pathname));
+});
+document.addEventListener("neon1:monitor", (event) => {
+  void monitoring.neo((event as CustomEvent<{ action?: unknown }>).detail?.action);
+});
 
 // Code outside React (the live playback) navigates through the same router
 setNavigate((to) => void router.navigate(to));
