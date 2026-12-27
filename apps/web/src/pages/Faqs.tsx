@@ -7,8 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router";
 import { Markdown, marked } from "../components/Markdown.tsx";
 import { OutLink } from "../components/OutLink.tsx";
-import { PublicBar } from "../components/PublicBar.tsx";
-import { PublicFooter } from "../components/PublicFooter.tsx";
+import { PublicLinks, SiteFrame } from "../components/SiteFrame.tsx";
 import { useDocumentScroll } from "../lib/edge.ts";
 import { decodeHash } from "../lib/hash.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
@@ -50,7 +49,7 @@ function CopyLink({ item }: { item: Question }) {
 export function Faqs() {
   // The page scrolls as the document here, so the status-bar tap returns to the top
   useDocumentScroll();
-  const [look, setLook] = useSiteTheme();
+  useSiteTheme();
   const [q, setQ] = useState("");
   // The question a link points at (#id) opens on arrival and scrolls into view
   const { hash } = useLocation();
@@ -73,8 +72,7 @@ export function Faqs() {
     return () => window.clearTimeout(t);
   }, [q, topics]);
   return (
-    <>
-    <PublicBar theme={look} onChange={setLook} back />
+    <SiteFrame>
     <main className="content legal-doc pub-page faqs" style={{ maxWidth: 760, margin: "0 auto" }}>
       <h1 className="page-title">FAQs</h1>
       <Markdown source={FAQ.intro} />
@@ -94,8 +92,8 @@ export function Faqs() {
           ))}
         </section>
       ))}
+      <PublicLinks />
     </main>
-    <PublicFooter />
-    </>
+    </SiteFrame>
   );
 }

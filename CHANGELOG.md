@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Sign-in, the FAQs, the legal pages, and the sample project take neon1.tech's own footer and, but for the sample project, its bar, from the site's shared file. Sign-in stands over the landing's background in the theme in use. 1NEON's own pages (FAQs, sample project, service agreement) are linked under the sign-in card.
+- On a desktop (mouse, 1024px and wider) everything is 50% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
+
 - Adding or removing a sign-in method takes a confirmation from the last ten minutes, and waits while a reported sign-in is held.
 - "This wasn't me" also removes sign-in methods added in the last seven days, and holds moving a project to Trash.
 - Form and chat limits count one home connection as one sender.

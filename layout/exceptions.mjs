@@ -8,8 +8,6 @@ export const OFF_TOKEN = [
   { selector: ".signin .panel", props: ["border-radius"] },
   { selector: ".legal, .legal *", props: ["padding-top", "padding-bottom", "margin-top", "margin-bottom", "row-gap", "column-gap"] },
   { selector: ".pi-name", props: ["border-radius"] },
-  // The page starts under the fixed site bar, whose height is not a step
-  { selector: ".pub-page, main.signin", props: ["padding-top"] },
   // The page starts beside the mini rail, at the rail's own width
   { selector: ".shell.mini > .main", props: ["padding-left"] },
   // An event starts where the words of the updates around it start: their avatar, then a gap

@@ -6,8 +6,7 @@
 import { AGREEMENT_TEXT } from "@1neon/domain";
 import { Markdown } from "../components/Markdown.tsx";
 import { PageIndex } from "../components/PageIndex.tsx";
-import { PublicBar } from "../components/PublicBar.tsx";
-import { PublicFooter } from "../components/PublicFooter.tsx";
+import { PublicLinks, SiteFrame } from "../components/SiteFrame.tsx";
 import { useDocumentScroll } from "../lib/edge.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import cookies from "../legal/cookie-notice.md?raw";
@@ -28,16 +27,15 @@ const DOCS = { privacy, terms, cookies, agreement: AGREEMENT_TEXT } as const;
 export function Legal({ doc }: { doc: keyof typeof DOCS }) {
   // The page scrolls as the document here, so the status-bar tap returns to the top
   useDocumentScroll();
-  const [look, setLook] = useSiteTheme();
+  useSiteTheme();
   return (
-    <>
-    <PublicBar theme={look} onChange={setLook} back />
+    <SiteFrame>
     <main className="content legal-doc pub-page" style={{ maxWidth: 760, margin: "0 auto" }}>
       {/* Rendered from Markdown, then links to the other two documents */}
       <Markdown source={DOCS[doc]} />
       <PageIndex key={doc} within="main.legal-doc" />
+      <PublicLinks />
     </main>
-    <PublicFooter />
-    </>
+    </SiteFrame>
   );
 }

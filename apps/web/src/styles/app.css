@@ -476,27 +476,15 @@ dialog h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-2); }
 
 /* Sign-in: the neon1.tech hero */
 /* Focus rings on the dark sign-in surface use the neon, so they stand out from the near-black */
-.signin { position: relative; min-height: 100%; display: grid; place-items: center; background: var(--void); color: var(--m-ink, #EDF1ED); overflow: hidden; --focus: var(--neon); }
-.signin .veil { position: fixed; inset: 0; z-index: 1; background: radial-gradient(60% 50% at 50% 50%, rgba(13, 2, 8, .7), rgba(13, 2, 8, .15) 80%); pointer-events: none; }
+.signin { position: relative; flex: 1; display: grid; place-items: center; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
 /* The panel is glass like the site's hero: the shared lens shows the rain through it, lightly
    tinted so the form stays readable */
 .signin .panel { position: relative; z-index: 2; width: min(420px, calc(100% - 32px)); text-align: center; padding: var(--sp-6) var(--sp-5); background: rgba(13, 2, 8, .6); border: 1px solid rgba(0, 255, 65, .16); }
-/* Phones: the panel sits between the top bar and the bottom row (Neo at the left, the rain controls at
-   the right, 48px tall at 16px or the home indicator's inset), so neither covers the form or its border */
-/* The same gap (20px) sits between the bar and the panel and between the panel and the top of Neo's launcher, on every screen and step */
-/* The panel centers in the room above the footer; the footer ends the page, and its own foot leaves Neo's row, as on the site */
-.signin { padding: calc(64px + env(safe-area-inset-top) + 20px) 0 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
-/* Under a walkthrough's bar: the sign-in fills only the screen below it, so the panel centers in what
-   shows instead of running off the bottom, and the site's top bar (hidden behind it) takes no room */
-body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--demo-h))); }
-body:has(.live-bar) .signin .n1-bar { display: none; }
-@media (max-width: 640px) {
-  body:has(.live-bar) .signin { padding-top: var(--sp-4); }
-}
-/* Short or zoomed screens: the rain controls drop below the panel instead of floating over the form */
-@media (max-height: 560px), (max-width: 360px) {
-  .signin .rainctl { position: absolute; }
-}
+/* The panel centers in the room between the site's bar and footer (components/SiteFrame.tsx), with 1NEON's own pages under it */
+.signin { padding: var(--sp-5) 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+/* Under a walkthrough's or the demo's bar, and over the sample project's own, the site's bar stays away */
+body:has(.live-bar) n1-frame::part(bar), n1-frame:has(> .example)::part(bar) { display: none; }
+body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--demo-h))); box-sizing: border-box; }
 /* Wordmark: 1NEON folds out to "1portal Needs Execute Observe Normalize". The box keeps the short
    form's height so nothing below moves, and reaches 12px into the panel's padding on each side.
    Open, the type shrinks until the rings, all 35 mono characters (.62em each with the spacing), and
@@ -576,9 +564,6 @@ body:has(.live-bar) .signin .n1-bar { display: none; }
 .signin .dev { margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
 .signin .dev button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--r-md); padding: var(--sp-2); cursor: pointer; font: var(--fs-sm) var(--sans); }
 .signin .dev button:hover { border-color: var(--neon); }
-/* While the sign-in shows, the whole page is the void and dark, so browsers that tint their toolbars
-   from the page (Safari and DuckDuckGo on iOS) draw the bottom bar dark like the top, not white */
-html:has(.signin), html:has(.signin) body { background: var(--void); color-scheme: dark; }
 /* Page entrance: a short fade from blur, off for reduced motion. No fill afterwards: a leftover
    filter would pin the fixed menu to the page instead of the screen */
 .wake { animation: wake .35s ease-out backwards; }
@@ -1243,26 +1228,11 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .example-picker a[aria-current="page"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
 @media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
-/* The foot of the public pages is neon1.tech's legal strip (shared/neon1.css, .legal); here only its colors in each look, and its lines in
-   lowercase as on the site. The page-link rows are two so each fits a phone and no backslash is left hanging at the end of a line */
-.pub-foot { position: relative; z-index: 2; align-self: end; justify-self: stretch; margin-top: var(--sp-7); text-align: left; --glow: var(--accent); }
-.signin:not(.awake) .pub-foot { --glow: var(--neon); --muted: var(--m-muted, #CBD1CC); --text: var(--m-ink, #EDF1ED); --line: rgb(0 255 65 / .16); }
-.pub-foot .legal { text-transform: none; } /* FAQs, LLC, and New York keep their capitals */
-.pub-foot .legal { align-items: baseline; } /* page links and the © line share a baseline where they share a line */
-.pub-foot .legal .pub-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2) var(--sp-2); }
-.pub-foot .legal .policies { flex-wrap: nowrap; }
-.pub-foot .legal :is(.owner, .policies) .sep { display: inline; }
-.pub-foot .legal :is(.owner, .policies) { column-gap: var(--sp-2); }
-.pub-foot .legal .owner a { margin: 0; }
-.pub-foot .legal a, .pub-foot .legal a:hover { color: inherit; }
-.pub-foot .legal a.out, .pub-foot .legal a.out:hover { color: var(--glow); font-weight: 600; text-decoration: none; }
-.pub-foot .report-links .bug-glyph { margin: 0; vertical-align: 0; width: 14px; height: 14px; }
-@media (max-width: 599px) { .pub-foot .legal .pub-links { flex: 0 0 100%; justify-content: flex-start; flex-direction: column; } .pub-foot .pub-join { display: none; } }
-/* The copyright line takes its own row on a phone, keeping its backslash */
-@media (max-width: 599px) { .pub-foot .legal .owner { flex: 0 0 100%; } .pub-foot .legal :is(.owner, .policies) { column-gap: var(--sp-1); } }
-@media (max-width: 359px) { .pub-foot .legal .policies { flex-wrap: wrap; } }
-/* On touch the two link rows sit far enough apart, with tap areas short enough, that no row takes the other's taps */
-@media (pointer: coarse) { .pub-foot .legal .pub-links { row-gap: var(--sp-5); } .pub-foot .legal :is(.owner, .policies) a::after { inset: -7px -4px; } }
+/* 1NEON's own public pages, under the sign-in and at the end of each of them */
+.pub-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-5); font-size: var(--fs-sm); }
+.pub-links a { position: relative; color: var(--muted); }
+.signin:not(.awake) .pub-links a { color: var(--m-muted, #CBD1CC); }
+.pub-links a::after { content: ""; position: absolute; inset: -8px; }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
 .toc-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--fs-ui) var(--sans); color: var(--accent); text-align: left; }
@@ -1599,7 +1569,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: var(--sp-5); line-height: inherit; }
 .lane h3 a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
 /* At 320px with enlarged text spacing the bar's three controls still fit */
-@media (max-width: 360px) { .pub-bar .n1-inner { gap: var(--sp-2); } }
 .cal-day-head .btn { white-space: nowrap; }
 
 /* --- The sheet's tools and notes (pages/Proposal.tsx, pages/Invoice.tsx): the sheet itself is styles/sheet.css --- */
@@ -1634,7 +1603,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   html, body { background: #fff; color: #000; }
   html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
   html, body { background: #fff; }
-  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .rainctl, .readonly-bar, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
+  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
   .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
   /* An open dialog sits above every rule but this one */
@@ -2025,21 +1994,16 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 }
 
 
-/* ==== Public screens: sign-in, FAQs, legal pages (components/PublicBar.tsx, lib/sitetheme.ts) ====
-   They share neon1.tech's awake or matrix choice, awake until picked. Awake shows paper with a green wash and quiet rings
-   (the 1NEON mark's shape) instead of the rain; matrix keeps the rain. The portal, the demo, and the walkthroughs are untouched. */
+/* ==== Public screens: sign-in, FAQs, legal pages (components/SiteFrame.tsx, lib/sitetheme.ts) ====
+   They stand in neon1.tech's own frame and share its look. The portal is untouched. */
 
-/* The bar: the site's light bar over awake, its dark glass over matrix. The logo, the switch, and the back button follow the site's layout */
-.pub-bar { background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px); border-bottom: 1px solid var(--line); }
-.pub-bar .n1-logo { color: var(--accent); text-shadow: none; }
-/* Matrix's neon glow, on its dark side only: a shadow whose color is transparent in light draws nothing */
-:root[data-effects="matrix"] .pub-bar .n1-logo { color: light-dark(var(--accent), #6CFFA8); text-shadow: 0 0 2px light-dark(transparent, #8CFFBE), 0 0 7px light-dark(transparent, rgba(108, 255, 168, .95)), 0 0 16px light-dark(transparent, rgba(108, 255, 168, .8)), 0 0 34px light-dark(transparent, rgba(108, 255, 168, .6)); }
-:root[data-effects="matrix"] .pub-bar .n1-logo svg { filter: drop-shadow(0 0 2px light-dark(transparent, #8CFFBE)) drop-shadow(0 0 7px light-dark(transparent, rgba(108, 255, 168, .95))) drop-shadow(0 0 16px light-dark(transparent, rgba(108, 255, 168, .7))); }
 /* Neo's launcher glows the same way over matrix on these screens (the portal itself is untouched) */
-:root[data-effects="matrix"] body:has(.pub-bar) .n1chat-launch:not(.n1chat-light) { border-color: light-dark(var(--accent), #6CFFA8); color: light-dark(var(--accent), #6CFFA8); background: var(--neo-fill);
+:root[data-effects="matrix"]:not([data-rain-screen="light"]) body:has(n1-frame) .n1chat-launch:not(.n1chat-light) { border-color: light-dark(var(--accent), #6CFFA8); color: light-dark(var(--accent), #6CFFA8); background: var(--neo-fill);
   box-shadow: 0 0 3px light-dark(transparent, rgba(140, 255, 190, .9)), 0 0 11px light-dark(transparent, rgba(108, 255, 168, .85)), 0 0 26px light-dark(transparent, rgba(108, 255, 168, .55)), inset 0 0 9px light-dark(transparent, rgba(108, 255, 168, .4)); }
-:root[data-effects="matrix"] body:has(.pub-bar) .n1chat-launch:not(.n1chat-light) svg { filter: drop-shadow(0 0 2px light-dark(transparent, #8CFFBE)) drop-shadow(0 0 7px light-dark(transparent, rgba(108, 255, 168, .95))) drop-shadow(0 0 14px light-dark(transparent, rgba(108, 255, 168, .6))); }
-.pub-bar a, .pub-bar button { -webkit-tap-highlight-color: transparent; }
+:root[data-effects="matrix"]:not([data-rain-screen="light"]) body:has(n1-frame) .n1chat-launch:not(.n1chat-light) svg { filter: drop-shadow(0 0 2px light-dark(transparent, #8CFFBE)) drop-shadow(0 0 7px light-dark(transparent, rgba(108, 255, 168, .95))) drop-shadow(0 0 14px light-dark(transparent, rgba(108, 255, 168, .6))); }
+/* The landing is dark in either mode; Neo's launcher follows the mode picked, lit only in dark, like the logo */
+:root[data-rain-screen="light"] body .n1chat-launch:not(.n1chat-light) { color: #6CFFA8; border-color: #6CFFA8; background: var(--void); box-shadow: none; }
+:root[data-rain-screen="light"] body .n1chat-launch:not(.n1chat-light) svg { filter: none; }
 .theme-sw { position: relative; flex: none; width: 52px; height: 28px; margin-left: auto; padding: 0; border-radius: var(--r-pill); cursor: pointer;
   background: var(--panel); border: 1px solid var(--line-strong); color: var(--muted); }
 .theme-sw svg { position: absolute; top: 50%; width: 14px; height: 14px; translate: 0 -50%; z-index: 1; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: color .25s, opacity .25s; }
@@ -2052,22 +2016,6 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 .theme-sw:active { background: var(--accent-soft); }
 @media (hover: hover) { .theme-sw:hover { border-color: var(--accent); } }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }
-/* The way back beside the sign-in: the site's right-arrow button at the right edge, the arrow turned to point left */
-.pub-back { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-2); position: relative; box-sizing: border-box; height: 28px; padding: 0 var(--sp-3); border-radius: var(--r-pill); font: 500 var(--fs-ui) var(--mono); letter-spacing: .02em; text-decoration: none;
-  color: var(--accent); background: var(--panel); border: 1px solid var(--line-strong); }
-.pub-back .arr { width: .95em; height: .8em; background: currentColor; flex: none; clip-path: var(--arr-shape); transition: transform .2s; }
-@media (hover: hover) { .pub-back:hover { border-color: var(--accent); } .pub-back:hover .arr { transform: translateX(-2px); } }
-.pub-back:active { background: var(--accent-soft); }
-/* Desktop (over the width the site folds its links): the button is at the right edge, the switch right after it, then, from 1320px,
-   alone in the page margin beyond the row, as on neon1.tech. The sign-in has no button, so its switch stays at the row's right edge */
-@media (min-width: 1041px) {
-  .pub-bar:not(.alone) .theme-sw { order: 3; margin-left: var(--sp-3); }
-  .pub-bar:not(.alone) .pub-back { margin-left: var(--sp-2); /* the gear holds the free space, so the two sit together at the right */ }
-}
-@media (min-width: 1320px) {
-  .pub-bar:not(.alone) .theme-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) / 2); right: calc((100% - 1200px) / 4 + 12px); transform: translate(50%, -50%); }
-}
-
 /* ---- Dark to awake: eyes coming up into the light (Pradeep, 2026-11-17; same as neon1.tech's css/frame.css) ----
    Going dark stays quick. Going light is slow: the dark screen stays and the light one comes up over it in a long ease-out, a little too
    bright at first and settling, so glow, text and lines ease together. lib/dawn.ts sets html.dawn-vt around a view transition (html.theme-dawn
@@ -2086,17 +2034,16 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 /* The lit fixtures (the logo, wordmark, and sign-in mark) are their own layers in a dawn: the dark green fixture they rest as is already there
    underneath, and the glow of the lit one dims slowly away over it, so they never vanish before the light comes up (Pradeep, 2026-11-17). Neo's
    launcher stays in the page's own layer: its ground turns from dark to white, which comes up as slowly as the page's */
-:root.dawn-vt .pub-bar .n1-logo { view-transition-name: n1-logo; }
 :root.dawn-vt .signin .word { view-transition-name: n1-word; }
-:root.dawn-vt::view-transition-new(n1-logo), :root.dawn-vt::view-transition-new(n1-word) { animation: none !important; opacity: 1 !important; }
-:root.dawn-vt::view-transition-old(n1-logo), :root.dawn-vt::view-transition-old(n1-word) { animation: dawn-glow-out var(--dawn) var(--dawn-ease) both !important; }
+:root.dawn-vt::view-transition-new(n1-word) { animation: none !important; opacity: 1 !important; }
+:root.dawn-vt::view-transition-old(n1-word) { animation: dawn-glow-out var(--dawn) var(--dawn-ease) both !important; }
 @keyframes dawn-glow-out { from { opacity: 1; } 40% { opacity: .65; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { :root.dawn-vt::view-transition-new(*) { animation: none !important; } }
 
 /* The neon flicker as the choice changes: the logo goes dark in one flick, and lights up with two quick flickers, a longer one, then a slow on */
 /* The bar's logo and Neo's launcher don't blink: only their glow fades, up and down, as on neon1.tech (Pradeep, 2026-12-24). A transition, not an animation:
    so it starts from wherever the glow stands. The repeated :root outranks the plain color rules */
-:root:root:root:is(.flick-on, .flick-off, .theme-dawn) :is(.pub-bar .n1-logo, .pub-bar .n1-logo svg, body:has(.pub-bar) .n1chat-launch, body:has(.pub-bar) .n1chat-launch svg) {
+:root:root:root:is(.flick-on, .flick-off, .theme-dawn) :is(body:has(n1-frame) .n1chat-launch, body:has(n1-frame) .n1chat-launch svg) {
   transition: color 2.23s ease-in-out, background-color 2.23s ease-in-out, border-color 2.23s ease-in-out, box-shadow 2.23s ease-in-out, text-shadow 2.23s ease-in-out, filter 2.23s ease-in-out !important; }
 @keyframes neon-on {
   0% { opacity: var(--lo); } 4% { opacity: 1; } 8% { opacity: var(--lo); } 13% { opacity: var(--lo); }
@@ -2106,11 +2053,8 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 }
 @keyframes neon-off { 0% { opacity: var(--lo); } 35% { opacity: var(--lo); } 100% { opacity: 1; } }
 
-/* The awake sign-in: paper under a green wash, with rings like the mark's, and a white panel */
-html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); color-scheme: light; }
-.signin.awake { color: var(--text); --focus: var(--accent);
-  background: radial-gradient(75% 46% at 50% -6%, rgba(3, 87, 4, .2), transparent 70%), radial-gradient(55% 40% at 100% 100%, rgba(3, 87, 4, .1), transparent 72%),
-    repeating-radial-gradient(circle at 50% 42%, rgba(3, 87, 4, .07) 0 1px, transparent 1px 52px), var(--bg); }
+/* The sign-in over a light landing: a white panel */
+.signin.awake { color: var(--text); --focus: var(--accent); }
 .signin.awake .panel { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--glass-r); box-shadow: 0 22px 60px -28px rgba(3, 87, 4, .45), var(--shadow); }
 .signin.awake .signin-h, .signin.awake .lost-title { color: var(--text); }
 .signin.awake .signin-lead, .signin.awake .field-label { color: var(--muted); }
@@ -2141,9 +2085,6 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 .signin .panel:has(> .signin-more:last-child) { padding-bottom: var(--sp-4); }
 
 /* ---- Public screens, second pass ---- */
-/* The register and sign-in panel sits over the rain controls where they meet (a short screen, a long form) */
-.signin .panel { z-index: 7; }
-
 /* Awake dropdowns on sign-up: the same fill, border, and text as the other fields, a dark green arrow, and a light list */
 .signin.awake .signup-form select { background-color: var(--bg); color: var(--text); border-color: var(--line-strong); }
 .signin.awake .signup-form select option { background-color: var(--panel); color: var(--text); }
@@ -2158,8 +2099,7 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 
 /* Pages in this area change like the site's: one short cross-fade, with the bar holding still */
 @media (prefers-reduced-motion: no-preference) {
-  .pub-bar { view-transition-name: n1-bar; }
-  ::view-transition-group(root), ::view-transition-group(n1-bar) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
+  ::view-transition-group(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 }
 
 /* The neon flicker also takes the 1NEON mark and word, and, a little softer, the green parts: headings, asterisks, dropdown arrows */
@@ -2377,11 +2317,6 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side-head .head-settings:hover { border-color: var(--accent); color: var(--accent); }
 .head-settings:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* On the public bar the gear sits at the row's end, the switch right after it */
-.pub-gear { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: transparent; color: var(--muted); cursor: pointer; }
-.pub-gear svg { width: 16px; height: 16px; }
-.pub-gear::after { content: ""; position: absolute; inset: -9px; }
-.pub-gear:hover { border-color: var(--accent); color: var(--accent); }
-.pub-gear + .theme-sw { margin-left: var(--sp-2); }
 
 /* Report a bug, Feedback, and neon1.tech leave 1NEON, so they are outbound links: the theme's green and never an underline */
 .side :is(.bug-row, .site-end), .side :is(.bug-row, .site-end) .lbl { color: var(--accent); }
@@ -2545,7 +2480,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .props label.check, .check-row label.check { min-height: var(--hit); }
   .theme-sw { position: relative; }
   .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
-  .pub-back::after { content: ""; position: absolute; inset: -9px 0; } /* the same 28px as the switch beside it, with a 44px touch area */
   .signin .signin-more :is(a, button), .signin .fine a { display: inline-flex; align-items: center; min-height: var(--hit); }
   .signin .signin-more { gap: 0 var(--sp-4); }
 }

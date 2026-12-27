@@ -179,9 +179,10 @@ const SCENARIOS = {
     const { width } = page.viewportSize();
     const mode = await page.evaluate(() => { try { return localStorage.getItem("neon1.mode"); } catch { return null; } });
     await page.waitForSelector(".signin .demo-pick", { timeout: 20_000 });
-    if (!(await page.locator(".n1-bar.pub-bar .n1-logo").count()) || !(await page.locator(".n1-bar.pub-bar [role=switch]").count())) throw new Error("the demo landing lacks the sign-in's bar (logo left, theme switch right)");
-    const awake = (await page.locator(".signin.awake").count()) > 0;
-    if (awake !== (mode !== "dark")) throw new Error(`the demo landing shows ${awake ? "awake" : "dark"} while the saved mode is ${mode ?? "unset"}`);
+    if (!(await page.locator("n1-frame .n1-bar .n1-logo").count()) || !(await page.locator("n1-frame .n1-bar [role=switch]").count())) throw new Error("the demo landing lacks the site's bar (logo left, theme switch right)");
+    // The panel is light only over a light landing, and Matrix's is dark in either mode
+    const light = (await page.locator(".signin.awake").count()) > 0, matrix = await page.evaluate(() => document.documentElement.dataset.effects === "matrix");
+    if (light !== (mode !== "dark" && !matrix)) throw new Error(`the demo landing shows ${light ? "light" : "dark"} while the saved mode is ${mode ?? "unset"}`);
     const side = async () => { const b = await page.locator(".n1chat-launch").first().boundingBox({ timeout: 15_000 }); return b.x + b.width / 2 < width / 2 ? "left" : "right"; };
     if ((await side()) !== "left") throw new Error("Neo isn't bottom left on the demo landing");
     await page.getByRole("button", { name: /Priya Raman/ }).click();
