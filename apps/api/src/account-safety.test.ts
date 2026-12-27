@@ -2,7 +2,7 @@
 // signing out, run with production authentication against synthetic sessions and the memory table.
 
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
@@ -10,7 +10,7 @@ import type { PassService } from "./services.ts";
 import { deviceName } from "./lib/devices.ts";
 import { handler } from "./handlers/auth-triggers.ts";
 import { MemoryTable } from "./store/memory.ts";
-import { Repo } from "./store/repo.ts";
+import { keys, Repo } from "./store/repo.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -403,12 +403,26 @@ describe("sensitive steps once a passkey exists", () => {
   });
 
   it("stops asking once the passkey is removed here", async () => {
-    directory.passkeys = 1;
-    const phone = browser(PHONE);
-    await phone.signIn("s1");
-    await repo.saveSession("s1", uid, true);
-    await phone.send("DELETE", "/me/passkeys/pk-0", "s1");
-    await repo.table.write(await repo.freshOps("s1", uid));
-    expect(await sign(phone, "s1")).not.toBe("fresh_auth_required");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const floorAt = new Date("2026-12-26T20:00:00.000Z");
+    vi.setSystemTime(floorAt);
+    try {
+      directory.passkeys = 1;
+      const phone = browser(PHONE);
+      await phone.signIn("s1");
+      await repo.saveSession("s1", uid, true);
+      expect((await phone.send("DELETE", "/me/passkeys/pk-0", "s1")).status).toBe(200);
+      const floor = await repo.table.get(keys.assurance(uid).PK, keys.assurance(uid).SK);
+      expect(floor?.notBefore).toBe(floorAt.toISOString());
+
+      // A fresh proof must be later than the factor-change floor, even when the request finishes in one clock tick
+      vi.setSystemTime(new Date(floorAt.getTime() + 1));
+      await repo.table.write(await repo.freshOps("s1", uid));
+      const session = await repo.table.get(keys.session("s1").PK, "META");
+      expect(session?.freshAt).toBe(new Date(floorAt.getTime() + 1).toISOString());
+      expect(await sign(phone, "s1")).not.toBe("fresh_auth_required");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
