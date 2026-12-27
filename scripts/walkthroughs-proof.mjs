@@ -32,9 +32,12 @@ const INPUTS = SUITE === "layout"
   : ["apps/web", "packages", "scripts", "package-lock.json", "tsconfig.base.json", ".nvmrc", ".github"];
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...opts });
 
-// A hash of the inputs at a revision, ignoring the package version
+// Unit tests: the app job runs them and no browser check loads them
+const UNIT_TEST = /\.test\.(ts|tsx|mjs)$/;
+
+// A hash of the inputs at a revision, ignoring the package version and the unit tests
 export function fingerprint(rev) {
-  const files = run("git", ["ls-tree", "-r", rev, "--", ...INPUTS]);
+  const files = run("git", ["ls-tree", "-r", rev, "--", ...INPUTS]).split("\n").filter((line) => !UNIT_TEST.test(line)).join("\n");
   const pkg = JSON.parse(run("git", ["show", `${rev}:package.json`]));
   delete pkg.version;
   return createHash("sha256").update(files).update(JSON.stringify(pkg)).digest("hex");
