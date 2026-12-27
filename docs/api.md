@@ -9,6 +9,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/archives/:tid/:stamp/restore` | Signed-in tenant member (route permission applies) | on, note | none detected |
 | POST | `/auth/appeal` | Public or signed-in flow | none detected | none detected |
 | GET | `/auth/callback` | Public or signed-in flow | - | none detected |
+| POST | `/auth/keep` | Public or signed-in flow | none detected | none detected |
 | GET | `/auth/login` | Public or signed-in flow | - | none detected |
 | POST | `/auth/logout` | Public or signed-in flow | none detected | none detected |
 | POST | `/auth/not-me` | Public or signed-in flow | none detected | none detected |
