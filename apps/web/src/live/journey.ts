@@ -204,7 +204,7 @@ export const JOURNEY: Show = {
         await s.say("He asks his question in a comment, which she sees in 1NEON and by email");
         await s.type('textarea[aria-label="Write a comment"]', "Thanks, Noor. How many people use the office PC, and is the register on the same network?");
         await s.click({ sel: ".comment-box button", text: "Send" }, 1000);
-        await s.click('dialog[open] button[aria-label="Close"]', 600);
+        await s.click('dialog[open] button[aria-label="Close dialog"]', 600);
       },
     },
     {
@@ -219,7 +219,7 @@ export const JOURNEY: Show = {
         await s.click({ sel: ".item-open", text: "One real example" }, 900);
         await s.type('textarea[aria-label="Write a comment"]', "Five people use it, and yes, the register is on the same network. The insurer wants the form back by the end of next month.");
         await s.click({ sel: ".comment-box button", text: "Send" }, 1000);
-        await s.click('dialog[open] button[aria-label="Close"]', 600);
+        await s.click('dialog[open] button[aria-label="Close dialog"]', 600);
         await s.say("They talk for thirty minutes, and she'd like to go ahead");
         await s.wait(1200);
       },

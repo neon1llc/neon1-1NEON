@@ -277,7 +277,7 @@ const authenticator: Show = {
           const code = ph.code();
           await s.think(`It shows ${code}. A new one every 30 seconds.`);
           await putDown(ph);
-          await s.type('dialog[open] input[aria-label="6-digit code"]', code, 400);
+          await s.type('dialog[open] input#totp-code', code, 400);
           await s.click({ sel: "dialog[open] button", text: "Turn on" }, 1400);
           await s.think("On. Now any admin step can ask for that code.");
           await s.hover({ sel: "#security li", text: "Authenticator app" }, 900);
