@@ -57,7 +57,7 @@ export type Block =
   | { kind: "heading"; level: 1 | 2 | 3; text: string; at: number }
   | { kind: "list"; ordered: boolean; items: string[]; checks?: (boolean | undefined)[]; at: number }
   | { kind: "table"; head: string[]; rows: string[][]; at: number }
-  | { kind: "quote"; title?: string; body: string; at: number }
+  | { kind: "quote"; summary?: boolean; title?: string; body: string; at: number }
   | { kind: "para"; lines: string[]; at: number };
 
 
@@ -91,15 +91,15 @@ export function parseBlocks(source: string): Block[] {
       i++;
       continue;
     }
-    // Quotes: consecutive "> " lines; "> [!note] Title" opens a callout
+    // Quotes: consecutive "> " lines; "> [!note] Title" opens a callout, "> [!summary] Label" the summary box
     if (line.startsWith(">")) {
       const at = i;
       const inner: string[] = [];
       while (i < lines.length && lines[i]!.startsWith(">")) inner.push(lines[i++]!.replace(/^> ?/, ""));
-      const call = /^\[!(note|tip|important|warning|caution|example)\]\s*(.*)$/i.exec(inner[0] ?? "");
+      const call = /^\[!(summary|note|tip|important|warning|caution|example)\]\s*(.*)$/i.exec(inner[0] ?? "");
       if (call) inner.shift();
       const title = call ? call[2] || call[1]![0]!.toUpperCase() + call[1]!.slice(1).toLowerCase() : undefined;
-      blocks.push({ kind: "quote", ...(title ? { title } : {}), body: inner.join("\n"), at });
+      blocks.push({ kind: "quote", ...(call?.[1] === "summary" ? { summary: true } : {}), ...(title ? { title } : {}), body: inner.join("\n"), at });
       continue;
     }
     // Lists: consecutive "- " or "1. " lines
@@ -169,7 +169,7 @@ export function Markdown({ source, mark }: { source: string; mark?: RegExp }) {
         }
         if (b.kind === "quote") {
           return (
-            <blockquote key={`q${i}`} className="md-quote">
+            <blockquote key={`q${i}`} className={b.summary ? "md-summary" : "md-quote"}>
               {b.title && <p><b>{inline(b.title, i, mark)}</b></p>}
               <Markdown source={b.body} mark={mark} />
             </blockquote>

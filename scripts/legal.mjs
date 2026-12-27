@@ -37,6 +37,10 @@ const DOCS = {
 };
 
 
+// The export writes the summary box as a bold label and a list; the page draws it as a box under that label
+const BOX = /^\*\*(.+)\*\*\n\n((?:- .*\n)+)/;
+
+
 // The words of each block in the export's HTML, in reading order
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&#x27;": "'", "&nbsp;": " " };
 const BLOCK_TAGS = /<\/?(?:h[1-6]|p|ul|ol|li|table|thead|tbody|tr|th|td|pre|blockquote|div|aside|figure|figcaption|br|hr)\b[^>]*>/;
@@ -74,8 +78,16 @@ try {
     const said = new Date(`${updated}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
     const head = `# ${doc.title}\n\n${doc.summary}\n\n`;
     if (!text.startsWith(head)) throw new Error(`${id}: the export no longer starts with its title and summary`);
-    blocks[to] = [doc.title, doc.summary, ...(doc.shortHtml ?? []).flatMap(blocksOf), ...blocksOf(doc.html)];
-    return [to, `${head}*Last updated ${said}.*\n\n${text.slice(head.length)}`];
+    let rest = text.slice(head.length);
+    let box = null;
+    if (doc.shortHtml?.length) {
+      const found = BOX.exec(rest);
+      if (!found) throw new Error(`${id}: the export no longer writes its summary box as a label and a list`);
+      box = { label: found[1], items: doc.shortHtml.flatMap(blocksOf) };
+      rest = `> [!summary] ${found[1]}\n${found[2].replace(/^/gm, "> ").replace(/> $/, "")}${rest.slice(found[0].length)}`;
+    }
+    blocks[to] = { box, text: [doc.title, doc.summary, ...(box ? [box.label, ...box.items] : []), ...blocksOf(doc.html)] };
+    return [to, `${head}*Last updated ${said}.*\n\n${rest}`];
   });
 
   // --- Write, only once every page converted ---

@@ -16,18 +16,25 @@ const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">
 const words = (text: string) => text.replace(/&#?x?\w+;/g, (e) => ENTITIES[e] ?? e).replace(/\s+/g, "");
 
 
-describe.each(Object.entries(blocks))("%s", (file, expected) => {
+describe.each(Object.entries(blocks))("%s", (file, { box, text }) => {
   const source = readFileSync(new URL(`../legal/${file}`, import.meta.url), "utf8");
-  const page = words(renderToStaticMarkup(createElement(Markdown, { source })).replace(/<[^>]+>/g, ""));
+  const html = renderToStaticMarkup(createElement(Markdown, { source }));
+  const page = words(html.replace(/<[^>]+>/g, ""));
 
   it("draws every block of the export, in order", () => {
     let from = 0;
-    const missing = expected.filter((block) => {
+    const missing = text.filter((block) => {
       const at = page.indexOf(words(block), from);
       if (at >= 0) from = at + words(block).length;
       return at < 0;
     });
     expect(missing).toEqual([]);
+  });
+
+  it("draws the summary box, under its label, when the export has one", () => {
+    if (!box) return;
+    const drawn = words((/<blockquote class="md-summary">([\s\S]*?)<\/blockquote>/.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, ""));
+    for (const part of [box.label, ...box.items]) expect(drawn).toContain(words(part));
   });
 
   it("leaves no Markdown undrawn", () => {
