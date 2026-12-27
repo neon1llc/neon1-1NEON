@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- On a desktop (mouse, 1024px and wider) everything is 50% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
+
 - Adding or removing a sign-in method takes a confirmation from the last ten minutes, and waits while a reported sign-in is held.
 - "This wasn't me" also removes sign-in methods added in the last seven days, and holds moving a project to Trash.
 - Form and chat limits count one home connection as one sender.

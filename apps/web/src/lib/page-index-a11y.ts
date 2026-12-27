@@ -3,8 +3,9 @@
 
 
 // Only in a browser: tests and other non-DOM imports of ui.tsx load this module too
+import { scaleQuery } from "../../desktop-scale.mjs";
 if (typeof matchMedia === "function" && typeof document !== "undefined") {
-  const compact = matchMedia("(max-width: 1199px), (pointer: coarse)");
+  const compact = matchMedia(scaleQuery("(max-width: 1199px), (pointer: coarse)"));
   const sync = () => {
     document.querySelectorAll<HTMLElement>(".pi-rail").forEach((rail) => {
       rail.toggleAttribute("inert", compact.matches);
