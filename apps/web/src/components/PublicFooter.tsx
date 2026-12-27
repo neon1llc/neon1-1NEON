@@ -1,6 +1,7 @@
 // apps/web/src/components/PublicFooter.tsx - The foot of 1NEON's public screens (sign-in, sign-up, the sample project, FAQs, and the legal documents): neon1.tech's own legal strip (shared/neon1.css, .legal), with the settings button, the pages and policies, and "report bug \ feedback". The signed-in portal has none.
 
 
+import { PRIVACY_POLICY } from "../lib/site.ts";
 import { Link } from "react-router";
 import { gearSvg } from "../lib/ui/gear.js";
 import { ReportBug } from "./BugReport.tsx";
@@ -35,7 +36,7 @@ export function PublicFooter() {
           </span>
           <span className="sep pub-join" aria-hidden="true">\</span>
           <span className="policies">
-            <Link to="/privacy" viewTransition>Privacy</Link><Sep /><Link to="/cookies" viewTransition>Cookies</Link><Sep /><Link to="/terms" viewTransition>Terms</Link>
+            <a href={PRIVACY_POLICY}>Privacy</a><Sep /><Link to="/cookies" viewTransition>Cookies</Link><Sep /><Link to="/terms" viewTransition>Terms</Link>
           </span>
         </nav>
         <ReportBug kind="corner" />

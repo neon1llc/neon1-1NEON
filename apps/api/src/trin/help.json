@@ -1,33 +1,28 @@
 {
- "ref": "d302ffc359d601abb1f4f14900f432bdb23b35e5",
- "commit": "d302ffc359d601abb1f4f14900f432bdb23b35e5",
- "digest": "sha256:c5517693427af82b7bc205b4c644e7959552e0ca4ccf2d9bd9d1d9b333253ccf",
- "chars": 97053,
+ "ref": "68c41ebabfc7758a866d9470bf887c13bbbf6670",
+ "commit": "68c41ebabfc7758a866d9470bf887c13bbbf6670",
+ "digest": "sha256:754d5ecdfe0f32e358119ac2efcadb8b8f5aca700473f2e584dbbec16fb9899a",
+ "chars": 96328,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-it-goes",
-   "text": "How it goes\n1. **Sign up** with your email, your name, and which describes you best, plus your organization's name unless you're an individual (optional for \"Something else\"). A website or location is optional. Agree to the [terms](https://neon1.tech/1NEON/terms); you must be at least 18. A code emailed to you finishes it.\n2. **Outline a project.** **Next step** on Home and the project's **Overview** show six optional parts to write, with a tip for each missing one. [What to write](#what-to-write) shows what a good answer looks like.\n3. **Ask for an assessment** from **Next step**: choose one to three projects and add a required note of a sentence or two. neon1 replies by email with a likely approach and the first questions to settle. It isn't a design, a proposal, or the paid [assessment](../engagement/index.md) with costed next steps. neon1 gets it 30 minutes after your last change, so you can edit or withdraw it until then.\n4. **Talk,** if you like. Message neon1 in the chat (the round Neo button, then **neon1**), or book a call from **Next step**. [Contact](../engagement/contact.md) has other ways and the hours. Options come afterward, in writing.\n5. **If it fits,** we agree on the work and your account becomes a client account. Everything you wrote stays, and the outline becomes the plan.\n\nneon1 works remotely across the US, and on site by arrangement. Outside the US, ask."
-  },
-  {
-   "title": "How 1NEON accounts work — What to write",
-   "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-to-write",
-   "text": "What to write\nAn outline is what you write down about a project before neon1 assesses it. Every part is optional, and a short answer is enough. A part counts when it holds real words, about a dozen characters or more, and an unanswered starter question doesn't count. A project is outlined with the first three parts and fully outlined with all six.\n\n| Part | Write | Where it goes once the work starts |\n| --- | --- | --- |\n| **What it is** | The project in a sentence or two: the summary on the Overview. | The scope in the proposal. |\n| **How it works today** | One real example of how it works today, answered in Needs. | The starting point Observe measures against. |\n| **What done looks like** | What will be true when it's done: the outcome on the Overview. | The checks in Verify that say it's finished. |\n| **Who and what it touches** | Who does this work and the tools it touches: an answered question or a system added in Needs. | The handover in Normalize: accounts, access, and training. |\n| **How we'll know it worked** | A measure with where it is now, added in Observe. | Tracked in Observe, before and after. |\n| **Timing and limits** | A target date, or limits such as budget or must-nots. | The proposal's schedule and constraints. |"
-  },
-  {
-   "title": "How 1NEON accounts work — What a good answer looks like",
-   "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-a-good-answer-looks-like",
-   "text": "What a good answer looks like\nThese are made up, for a building-supply yard.\n\n- **What it is:** \"Turn phone and email quote requests into one queue, so none are missed.\"\n- **How it works today:** \"On Tuesday a contractor's email for 40 sheets of drywall sat unseen for three days.\"\n- **What done looks like:** \"Every request gets a quote within one business day.\"\n- **Who and what it touches:** \"Two counter staff and the owner. Email, the phone line, and the inventory spreadsheet.\"\n- **How we'll know it worked:** \"Quote time, now about 2 days.\"\n- **Timing and limits:** \"Before the spring rush, with nothing that changes the till.\""
+   "text": "How it goes\n1. **Sign up** with your email, your name, and which describes you best. A code emailed to you finishes it.\n   - Organization name unless you're an individual (optional for \"Something else\"), and, if you like, a website or location.\n   - You agree to the [terms](https://neon1.tech/1NEON/terms) and must be at least 18.\n2. **Outline a project.** **Next step** on Home and the project's **Overview** show [six optional parts](#what-to-write), with a tip for each one missing.\n3. **Ask for an assessment** from **Next step**: choose one to three projects and add a note of a sentence or two.\n   - The reply comes by email. It isn't a design, a proposal, or the paid [assessment](../engagement/index.md) with costed next steps.\n   - neon1 gets your request 30 minutes after your last change, so you can edit or withdraw it until then.\n4. **Talk,** if you like: message neon1 in the chat (the round Neo button, then **neon1**), or book a call from **Next step** ([other ways and hours](../engagement/contact.md)). Options come afterward, in writing.\n5. **If it fits,** we agree on the work and your account becomes a client account. Everything you wrote stays, and the outline becomes the plan.\n\nneon1 works remotely across the US, and on site by arrangement. Outside the US, ask."
   },
   {
    "title": "How 1NEON accounts work — What it holds",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-it-holds",
-   "text": "What it holds\n| | Free account | Client account |\n| --- | --- | --- |\n| Projects | 3 | No set limit |\n| Open items in a project | 50 | No set limit |\n| Files | 10 files, 25 MB each, 50 MB total: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint | Up to 100 MB each |\n| People | You and two more editors, plus five viewers | Your whole team |\n| Signing the service agreement, approving an option, initials on a change, accepting a handover | Yes, after confirming it's you | Yes |\n| Proposals and invoices | Once we work together | Yes |\n| Message neon1 in the chat | Yes | Yes |\n| Neo's Project tab in 1NEON | Yes, from your free AI credit | Yes |\n| Who sees it | You, the people you invite, and neon1 | Your team and neon1 |"
+   "text": "What it holds\n| | Free | Client |\n| --- | --- | --- |\n| Projects | 3 | No limit |\n| Open items per project | 50 | No limit |\n| Largest file | 25 MB | 100 MB |\n| People | You, 2 editors, 5 viewers | Your whole team |\n| Proposals and invoices | Once we work together | Yes |\n| Who sees it | You, invitees, and neon1 | Your team and neon1 |\n\n- **Free file limit:** 10 files, 50 MB in all: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint.\n- **Both can** sign the service agreement, approve an option, initial a change, and accept a handover (free accounts confirm it's you first), message neon1 in the chat, and use Neo's Project tab (free accounts from their free AI credit)."
   },
   {
    "title": "How 1NEON accounts work — How long it lasts",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-long-it-lasts",
-   "text": "How long it lasts\n```mermaid\n%% alt: Timeline of a free account that nobody changes. A reminder at 7 days, another at 14, a final notice at 21, and deletion at 30 days, unless you keep it 30 more days from Home.\nflowchart LR\n  r[\"7 and 14 days<br/>reminders\"]:::step --> f[\"21 days<br/>final notice\"]:::warn --> d[\"30 days<br/>deleted\"]:::gone\n  f -.->|\"Keep it 30 more days\"| k[\"Kept 30<br/>more days\"]:::keep\n\n  classDef step fill:#e8f5ea,stroke:#246f38,color:#123d1b\n  classDef warn fill:#fff1e3,stroke:#e07b14,color:#4a2700\n  classDef gone fill:#ffffff,stroke:#16201a,stroke-width:1.5px,color:#16201a\n  classDef keep fill:#ffffff,stroke:#246f38,stroke-dasharray:4 3,color:#123d1b\n```\n\nHome shows the date your account is kept until. If nothing changes, you get reminders at 7 and 14 days, a final notice at 21, and at 30 days the account and what's in it are deleted. **Keep it 30 more days** on Home (once) if you need more time, and **Download a copy** any time. While an outline is unfinished and nothing is waiting on neon1, you also get outline tips by email about 3 and 7 days after your last change. Turn them off under Outline tips in your profile's Notifications.\n\nSection 3 of the [terms of use](https://neon1.tech/1NEON/terms) covers these accounts, and the [privacy and data policy](https://neon1.tech/1NEON/privacy) covers what sign-up collects, including Cloudflare's invisible check that you're a person. Signing up doesn't add you to a mailing list."
+   "text": "How long it lasts\n```mermaid\n%% alt: Timeline of a free account. The clock starts at your last change. Reminders come on days 7 and 14, a final notice on day 21, and the account is deleted on day 30. Keep it 30 more days, pressed once, adds 30 days to the deletion date shown.\nflowchart TD\n  s[\"Your last<br/>change\"]:::keep --> r[\"Days 7 and 14<br/>reminders\"]:::step --> f[\"Day 21<br/>final notice\"]:::warn --> d[\"Day 30<br/>deleted\"]:::gone\n  f -.->|\"Keep it 30 more days\"| k[\"Deletion date<br/>moves 30 days\"]:::keep\n\n  classDef step fill:#e8f5ea,stroke:#246f38,color:#123d1b\n  classDef warn fill:#fff1e3,stroke:#e07b14,color:#4a2700\n  classDef gone fill:#ffffff,stroke:#16201a,stroke-width:1.5px,color:#16201a\n  classDef keep fill:#ffffff,stroke:#246f38,stroke-dasharray:4 3,color:#123d1b\n```\n\n- **Any change** starts the clock again. Home shows the date your account is kept until, with **Keep it 30 more days** (once), which adds 30 days to that date. **Download a copy** any time.\n- **Outline tips** come by email about 3 and 7 days after your last change, while an outline is unfinished and nothing is waiting on neon1. Turn them off under Outline tips in your profile's Notifications."
+  },
+  {
+   "title": "How 1NEON accounts work — What to write",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-to-write",
+   "text": "What to write\nEvery part is optional, and a short answer is enough: about a dozen real characters counts, an unanswered starter question doesn't. The first three parts make a project outlined, all six fully outlined. The examples are made up, for a building-supply yard.\n\n| Part | Write | Example | Later becomes |\n| --- | --- | --- | --- |\n| **What it is** | The project in a sentence or two: the summary on the Overview. | \"Turn phone and email quote requests into one queue, so none are missed.\" | The proposal's scope. |\n| **How it works today** | One real example, answered in Needs. | \"On Tuesday a contractor's email for 40 sheets of drywall sat unseen for three days.\" | The starting point Observe measures against. |\n| **What done looks like** | What will be true: the outcome on the Overview. | \"Every request gets a quote within one business day.\" | The checks in Verify. |\n| **Who and what it touches** | The people and tools: an answered question or a system added in Needs. | \"Two counter staff and the owner. Email, the phone line, and the inventory spreadsheet.\" | The handover in Normalize: accounts, access, and training. |\n| **How we'll know it worked** | A measure and where it is now, added in Observe. | \"Quote time, now about 2 days.\" | Tracked in Observe, before and after. |\n| **Timing and limits** | A target date, budget, or must-nots. | \"Before the spring rush, with nothing that changes the till.\" | The proposal's schedule and constraints. |\n\nSection 3 of the [terms of use](https://neon1.tech/1NEON/terms) covers these accounts, and the [privacy and data policy](https://neon1.tech/knowledge/policies/privacy-1neon/#free-accounts) covers what sign-up collects, including Cloudflare's invisible check that you're a person. Signing up doesn't add you to a mailing list."
   },
   {
    "title": "1NEON help: What is 1NEON?",
@@ -387,7 +382,7 @@
   {
    "title": "1NEON help: What happens to our data when the work ends?",
    "href": "/1NEON/faqs#what-happens-to-our-data-when-the-work-ends",
-   "text": "What happens to our data when the work ends?\nIt's kept as the record of the work unless your organization asks neon1 to delete it. Your organization can stop using 1NEON any time and download everything from Settings first. The [privacy policy](https://neon1.tech/1NEON/privacy) has the details, including how long backups and audit records last."
+   "text": "What happens to our data when the work ends?\nIt's kept as the record of the work unless your organization asks neon1 to delete it. Your organization can stop using 1NEON any time and download everything from Settings first. [Privacy in 1NEON](https://neon1.tech/knowledge/policies/privacy-1neon/) lists how long backups and audit records last."
   },
   {
    "title": "1NEON help: How does Neo help inside 1NEON?",
@@ -415,39 +410,24 @@
    "text": "Who can I contact?\nMessage neon1 in the chat, email [hello@neon1.tech](mailto:hello@neon1.tech), or see [Contact](https://neon1.tech/1NEON/contact)."
   },
   {
-   "title": "1NEON help: Do you come on site?",
+   "title": "1NEON help: Can I start without a call?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you come on site?\nYes, by arrangement. Otherwise neon1 works remotely across the US, or on your network through a connection removed when the job's done. Outside the US, ask."
+   "text": "Can I start without a call?\nYes. [Start a 1NEON account](https://neon1.tech/1NEON/?signup=1), outline up to three projects on your own time, then ask for an assessment of any or all of them. neon1 reads them and replies by email, and you can message neon1 in the chat from your account.\n\nRather talk? [Book a call](https://calendly.com/book-neon1/initial). Neither needs the other first. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/)."
+  },
+  {
+   "title": "1NEON help: How is the cost worked out?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "How is the cost worked out?\nAfter the first call, you get a short proposal: one recommendation, or options when there's a real choice, each with what it covers, its upkeep, and an estimate. A fix of a few hours gets one quote instead: a capped estimate or a fixed price.\n\nDiscovery sets the estimate, and unforeseen work or purchases are agreed with you first. Every option has the same security baseline: a smaller one does less, not worse. You also get the schedule, and larger projects split into parts, each priced and approved before it starts.\n\n[Pricing](../engagement/pricing.md) covers how a price is set, invoices, and payment methods."
   },
   {
    "title": "1NEON help: When do you work?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "When do you work?\nMonday to Thursday 6pm to 9pm, Friday 6pm to 8pm, and weekends 8am to 8pm, Eastern, for about 10 to 20 project hours a week. Meetings with your team fit those windows. Any change to a live system, like a cutover, is planned with your team ahead of time, with a rollback ready. When a step waits on a vendor or your staff during the day, the work follows the written plan and picks up as soon as it clears. The booking calendar shows what's open."
+   "text": "When do you work?\nAbout 10 to 20 project hours a week, Eastern:\n\n| Days | Hours |\n| --- | --- |\n| Monday to Thursday | 6pm to 9pm |\n| Friday | 6pm to 8pm |\n| Saturday and Sunday | 8am to 8pm |\n\nMeetings with your team fit those windows, and the booking calendar shows what's open. A change to a live system, like a cutover, is planned with your team ahead of time, with a rollback ready. A step waiting on a vendor or your staff by day follows the written plan and picks up once it clears."
   },
   {
-   "title": "1NEON help: Can I start without a call?",
+   "title": "1NEON help: Do you come on site?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Can I start without a call?\nYes. [Start a 1NEON account](https://neon1.tech/1NEON/?signup=1), outline up to three projects on your own time, then ask for an assessment of any or all of them. neon1 reads them and replies by email, and you can message neon1 in the chat from your account.\n\nNeither the call nor the assessment needs the other first. [Book a call](https://calendly.com/book-neon1/initial) whenever you'd rather talk. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/) has the details."
-  },
-  {
-   "title": "1NEON help: How do you treat our data and accounts?",
-   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "How do you treat our data and accounts?\nneon1 uses only the access the job needs, keeps your information confidential, and removes its access when the work is done. You sign a short [service agreement](../engagement/service-agreement.md) once, before any paid work.\n\nWhat you approve in a [proposal](../examples/proposal.md) is what we both agree to. Personal or health data needs the right agreement first, such as a Business Associate Agreement."
-  },
-  {
-   "title": "1NEON help: Isn't publishing how you work a security risk?",
-   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Isn't publishing how you work a security risk?\nNo. Security here rests on what stays secret: keys, passwords, sign-in codes, and your data. The design is public on purpose, so anyone can check it, and a flaw gets fixed rather than hidden. [Secure in the open](../policies/security.md#secure-in-the-open) has the principle behind it."
-  },
-  {
-   "title": "1NEON help: Do you use AI?",
-   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you use AI?\nYes. It helps with research, polish, review, and building, under Pradeep's direction. He makes the decisions and approves every release. Once bright opens, where its AI tools write something for you, you will get a small free amount each month, and past it you pay what it costs neon1, nothing more. [How neon1 uses AI](../policies/ai-use.md) has the detail."
-  },
-  {
-   "title": "1NEON help: Do you tutor?",
-   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you tutor?\nYes, with [bright](../products/bright.md) for the sessions and lessons. Pradeep tutors math, physics, electricity and magnetism, coding, and computer logic, one-on-one or in a small group, for any age. Children under 13 join through a parent's account. To ask about tutoring, [book a first call](../engagement/contact.md)."
+   "text": "Do you come on site?\nYes, by arrangement. Otherwise neon1 works remotely across the US, or on your network through a connection removed when the job's done. Outside the US, ask."
   },
   {
    "title": "1NEON help: What if something urgent comes up?",
@@ -455,19 +435,34 @@
    "text": "What if something urgent comes up?\nneon1 works in planned appointments, and a care plan sets response times in writing. An outage or incident in progress needs a provider with emergency coverage first. neon1 takes it from there, with the cause, the fix, and what to change.\n\nFor anything your business can't go a day without, someone on your side runs it day to day."
   },
   {
-   "title": "1NEON help: How is the cost worked out?",
+   "title": "1NEON help: How do you treat our data and accounts?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "How is the cost worked out?\nAfter the first call, you get a short proposal: one recommendation, or options when there's a real choice, each with what it covers, its upkeep, and an estimate. A fix of a few hours gets one quote instead: a capped estimate or a fixed price.\n\nDiscovery sets the estimate. Unforeseen work or purchases are agreed with you before they're added. Every option has the same security baseline, and a smaller option does less, not worse. The proposal also gives the schedule, and larger projects split into parts, each with its own scope and price, approved before it starts. How a price is set, invoices, and payment methods are in [pricing](../engagement/pricing.md)."
+   "text": "How do you treat our data and accounts?\nneon1 uses only the access the job needs, keeps your information confidential, and removes its access when the work is done. You sign a short [service agreement](../engagement/service-agreement.md) once, before any paid work.\n\nWhat you approve in a [proposal](../examples/proposal.md) is what we both agree to. Personal or health data needs the right agreement first, such as a Business Associate Agreement."
+  },
+  {
+   "title": "1NEON help: Do you use AI?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Do you use AI?\nYes. It helps with research, polish, review, and building, under Pradeep's direction. He makes the decisions and approves every release. Once bright opens, where its AI tools write something for you, you will get a small free amount each month, and past it you pay what it costs neon1, nothing more. [How neon1 uses AI](../policies/ai-use.md) has the detail."
+  },
+  {
+   "title": "1NEON help: Isn't publishing how you work a security risk?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Isn't publishing how you work a security risk?\nNo. Security here rests on what stays secret: keys, passwords, sign-in codes, and your data. The design is public on purpose, so anyone can check it, and a flaw gets fixed rather than hidden. [Secure in the open](../policies/security.md#secure-in-the-open) has the principle behind it."
+  },
+  {
+   "title": "1NEON help: What if a project needs a specialist?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "What if a project needs a specialist?\nWhen work calls for a better-suited third party, such as a licensed installer, an independent auditor, or a penetration tester, neon1 says so and helps source and vet the best options. Their role goes into the proposal.\n\n[What neon1 covers](../engagement/capabilities.md) has the full list. neon1 gets you ready for a review, and the reviewer makes the call. neon1 works with your lawyer, accountant, or auditor on the technical side, and takes on personal or health data once the right agreements and insurance are in place. What neon1 publishes is general information, and a professional decides what applies to you."
+  },
+  {
+   "title": "1NEON help: Do you tutor?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Do you tutor?\nYes, with [bright](../products/bright.md) for the sessions and lessons. Pradeep tutors math, physics, electricity and magnetism, coding, and computer logic, one-on-one or in a small group, for any age. Children under 13 join through a parent's account. To ask about tutoring, [book a first call](../engagement/contact.md)."
   },
   {
    "title": "1NEON help: Do you run security training?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
    "text": "Do you run security training?\nYes, informational awareness sessions for groups, from parents and teachers to engineers and executives. They're not certified training. For controls, evidence, and audit preparation, see [security readiness](../guides/use-case-security-readiness.md)."
-  },
-  {
-   "title": "1NEON help: What if a project needs a specialist?",
-   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "What if a project needs a specialist?\nWhen work calls for a better-suited third party, such as a licensed installer, an independent auditor, or a penetration tester, neon1 says so and helps source and vet the best options. Their role goes into the proposal.\n\nneon1 covers custom software, workflow automation, cloud, DevOps, and AI, modernization, networks, connected devices, and IoT, security readiness and awareness, and general tech support. neon1 gets you ready for a review, and the reviewer makes the call. neon1 works with your lawyer, accountant, or auditor on the technical side, and takes on personal or health data once the right agreements and insurance are in place. What neon1 publishes is general information, and a professional decides what applies to you."
   },
   {
    "title": "1NEON help: Publishing client work",

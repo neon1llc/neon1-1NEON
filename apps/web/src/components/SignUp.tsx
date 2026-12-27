@@ -4,6 +4,7 @@
 // same emailed code as everyone. On a wide screen the needed fields sit left and the optional ones right.
 
 
+import { PRIVACY_POLICY } from "../lib/site.ts";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { DESCRIBES, FOUND_VIA, OUTSIDE_US, US_STATES } from "@1neon/domain";
 import { Link } from "react-router";
@@ -250,7 +251,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
       {/* The portal's terms and privacy policy, opened in a new tab so what's typed here stays; the terms ask for 18 or older */}
       <label className="remember agree su-terms">
         <input id="su-terms" type="checkbox" required checked={terms} onChange={(e) => edit("terms", setTerms)(e.target.checked)} {...invalid("terms", problem("terms"))} />
-        <span>I'm 18 or older and agree to the <Link to="/terms" target="_blank" rel="noopener">terms of use</Link> and <Link to="/privacy" target="_blank" rel="noopener">privacy policy</Link></span>
+        <span>I'm 18 or older and agree to the <Link to="/terms" target="_blank" rel="noopener">terms of use</Link> and <a href={PRIVACY_POLICY} target="_blank" rel="noopener">privacy policy</a></span>
       </label>
       {problem("terms") && <p className="fine field-error full" id="su-terms-error" role="status">{problem("terms")}</p>}
       {/* Turnstile draws here only if Cloudflare needs the person to do something */}

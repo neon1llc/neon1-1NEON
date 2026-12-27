@@ -5,6 +5,7 @@
 ## Unreleased
 
 - Privacy, terms, and cookie pages are built from the corpus export, so each shows its summary, and a check fails if a page drops a block.
+- The Privacy page is now Privacy in 1NEON, one part of the privacy policy. Sign-up, the footer, and the agreement link to the whole policy.
 - Dev deploys refuse a commit that would undo newer work.
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 

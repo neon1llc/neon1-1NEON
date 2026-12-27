@@ -27,6 +27,11 @@ describe("links to the site", () => {
     expect(ownSite("/report-bug/")).toBe("/report-bug/");
   });
 
+  it("sends a link to the privacy policy to the whole one, not its 1NEON part", () => {
+    expect(ownSite("https://neon1.tech/1NEON/privacy")).toBe("/knowledge/policies/privacy/");
+    expect(ownSite("/1NEON/privacy")).toBe("/knowledge/policies/privacy/");
+  });
+
   it("has no hardcoded production site address in the app's code", () => {
     const bad: string[] = [];
     for (const f of files(SRC)) {

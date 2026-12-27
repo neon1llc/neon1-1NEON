@@ -31,7 +31,7 @@ const out = join(dirname(fileURLToPath(import.meta.url)), "../apps/web/src/legal
 
 // Corpus document -> the portal's file for it
 const DOCS = {
-  "policy-privacy": "privacy-policy.md",
+  "policy-privacy-1neon": "privacy-policy.md",
   "policy-cookies": "cookie-notice.md",
   "policy-terms": "terms-of-use.md",
 };

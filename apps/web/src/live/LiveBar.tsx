@@ -5,6 +5,7 @@
 // card at the end. Space plays or pauses; the arrow keys step between chapters.
 
 
+import { PRIVACY_POLICY } from "../lib/site.ts";
 import { Gauge, Pause, Play, RotateCcw } from "lucide-react";
 import { OutLink } from "../components/OutLink.tsx";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -247,7 +248,7 @@ export function LiveBar({ player }: { player: Player }) {
           </p>
           {/* The public pages' policies, as the sign-in and every public page carry them */}
           <p className="live-card-foot">
-            <a href="/1NEON/cookies">Cookies</a> · <a href="/1NEON/privacy">Privacy</a> · <a href="/1NEON/terms">Terms</a>
+            <a href="/1NEON/cookies">Cookies</a> · <a href={PRIVACY_POLICY}>Privacy</a> · <a href="/1NEON/terms">Terms</a>
           </p>
         </Card>
       )}

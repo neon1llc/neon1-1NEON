@@ -3,6 +3,7 @@
 // once, against the exact text on screen (its hash goes with the signature).
 
 
+import { PRIVACY_POLICY } from "../lib/site.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CHOICES_AUTHORITY, UNCHOSEN, choiceLabel, type ChoicePicks, type ChoiceValues, type Signature } from "@1neon/domain";
 import { useState } from "react";
@@ -138,7 +139,7 @@ export function AgreementPage() {
       )}
       {/* Signed with somewhere to return to: the way back is at the bottom too, where the signing happened */}
       {a.signed && back && <p><Link className="btn btn-primary agreement-back" to={back}>{backLabel}</Link></p>}
-      <p className="small muted"><Link to="/terms">Portal terms</Link> · <Link to="/privacy">Privacy</Link></p>
+      <p className="small muted"><Link to="/terms">Portal terms</Link> · <a href={PRIVACY_POLICY}>Privacy</a></p>
     </div>
   );
 }

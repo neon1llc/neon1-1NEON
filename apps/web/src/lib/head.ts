@@ -47,7 +47,7 @@ export function headFor(pathname: string): Head {
     return { title: "1NEON FAQs · neon1", description: "Short answers about using the 1NEON client portal: signing in, projects, approvals, files, access, support, and your data.", canonical: `${SITE}/knowledge/faq/1neon-help/` };
   }
   // The policies are published in the knowledge center too, which is the copy to credit, like the FAQs
-  if (path === "/1NEON/privacy") return { title: "Privacy policy · 1NEON", description: `What information the portal collects, why, and what you can do about it. ${PORTAL}`, canonical: `${SITE}/knowledge/policies/privacy/` };
+  if (path === "/1NEON/privacy") return { title: "Privacy in 1NEON", description: `What the portal and free accounts hold, who gets it, and how long it stays. ${PORTAL}`, canonical: `${SITE}/knowledge/policies/privacy/` };
   if (path === "/1NEON/terms") return { title: "Terms of use · 1NEON", description: `The terms for using neon1.tech and the 1NEON portal. ${PORTAL}`, canonical: `${SITE}/knowledge/policies/terms/` };
   if (path === "/1NEON/cookies") return { title: "Cookies and browser storage · 1NEON", description: `The cookies the portal needs and what it saves in your browser. ${PORTAL}`, canonical: `${SITE}/knowledge/policies/cookies/` };
   // Sign-in and everything behind it: for clients, not for search
