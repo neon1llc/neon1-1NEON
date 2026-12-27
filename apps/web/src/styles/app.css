@@ -535,6 +535,21 @@ body:has(.live-bar) .signin .n1-bar { display: none; }
 .signin .remember input:checked { background: var(--neon); border-color: var(--neon); }
 .signin .remember input:checked::after { content: ""; width: 4px; height: 8px; border: solid var(--void); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .signin .remember input:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+/* Waiting on an answered sign-in. The note shares the remember me row, from its left edge */
+.signin .signing-note { margin: 0; min-height: 20px; justify-self: start; text-align: left; font: var(--fs-xs) var(--mono); color: var(--m-muted, #CBD1CC); }
+.signin.awake .signing-note, :root:not([data-effects="matrix"]) .signin .signing-note { color: var(--muted); }
+.signin .email-row > input { grid-column: 1; grid-row: 1; }
+.signin .email-row > .remember { grid-column: 1; grid-row: 2; }
+.signin .email-row > .signing-note { grid-column: 1; grid-row: 2; min-height: 0; margin-top: var(--sp-2); align-self: center; }
+/* The mark drops to its unfinished look, then each layer takes its color from the core out, again and again */
+.signin .panel.signing .word .rings circle { animation: ring-wait .3s ease forwards, ring-fill 2s ease-in-out .3s infinite; }
+.signin .panel.signing .word .rings circle:nth-child(1) { --on: var(--l1); }
+.signin .panel.signing .word .rings circle:nth-child(2) { --on: var(--l2); animation-delay: 0s, .55s; }
+.signin .panel.signing .word .rings circle:nth-child(3) { --on: var(--l3); animation-delay: 0s, .8s; }
+.signin .panel.signing .word .rings circle:nth-child(4) { --on: var(--l4); animation-delay: 0s, 1.05s; }
+@keyframes ring-wait { to { stroke: var(--line); } }
+@keyframes ring-fill { 0%, 100% { stroke: var(--line); } 25%, 65% { stroke: var(--on); } }
+@media (prefers-reduced-motion: reduce) { .signin .panel.signing .word .rings circle { animation: none; } }
 .signin .fine a { color: var(--m-muted, #CBD1CC); }
 .signin:not(.awake) .fine a.out, .signin:not(.awake) .fine a.out:hover { color: var(--neon); font-weight: 600; text-decoration: none; }
 .signin.awake .fine a.out, .signin.awake .fine a.out:hover { color: var(--accent); font-weight: 600; text-decoration: none; }

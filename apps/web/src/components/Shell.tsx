@@ -378,6 +378,18 @@ function SignIn() {
   const qc = useQueryClient();
   // The Managed Login callback sends people back here with a reason when sign-in can't finish
   const problem = at.step === "failed" || at.step === "not_invited" ? at.step : new URLSearchParams(location.search).get("signin");
+  // An answered passkey or code can take seconds to open the app, so the wait shows: after a moment
+  // the mark lights ring by ring, and after a long one there's a way out
+  const [answering, setAnswering] = useState(false);
+  const [wait, setWait] = useState<"" | "on" | "slow">("");
+  useEffect(() => {
+    if (!answering) return;
+    const on = window.setTimeout(() => setWait("on"), 400);
+    const slow = window.setTimeout(() => setWait("slow"), 15_000);
+    return () => { clearTimeout(on); clearTimeout(slow); setWait(""); };
+  }, [answering]);
+  // Why the last try stopped, when that's known
+  const [why, setWhy] = useState<"cancelled" | "offline">();
   // Dev sign-in: remember the demo email and refetch everything as that person
   const pick = (e: string) => {
     devUser.set(e);
@@ -387,11 +399,17 @@ function SignIn() {
   const send = async (body: object) => {
     setBusy(true);
     setUnsure(false);
+    setWhy(undefined);
+    setAnswering((body as { op?: string }).op === "answer");
     // The last answer's complaint goes while the next one is checked
     setAt((a) => (a.step === "failed" || a.step === "not_invited" ? { step: "email" } : a.wrong ? { ...a, wrong: false } : a));
     try {
       let r = await api<Step>("/auth/step", { method: "POST", body });
-      if (r.step === "passkey") r = await api<Step>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value: await passkeyAssertion(r.options as never) } });
+      if (r.step === "passkey") {
+        const value = await passkeyAssertion(r.options as never);
+        setAnswering(true);
+        r = await api<Step>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value } });
+      }
       setCode("");
       // Keep a step that waits on the person; finishing or failing forgets it
       if (r.step === "choose" || r.step === "code" || r.step === "totp") saveStep(session(), { email: email.trim(), step: r.step, methods: r.methods });
@@ -407,11 +425,15 @@ function SignIn() {
         void api("/me").then(() => qc.invalidateQueries(), () => undefined);
       } else {
         clearStep(session());
+        setWhy(!navigator.onLine ? "offline" : (e as Error).name === "NotAllowedError" ? "cancelled" : undefined);
         setAt({ step: "failed" });
       }
     }
     setBusy(false);
+    setAnswering(false);
   };
+  // Written into a line that's always there, so screen readers announce it
+  const waitNote = <p className="signing-note" role="status">{wait && "Signing you in…"}</p>;
   // A code link from the email: take the code from the fragment, clear it from the address, and
   // answer at once. The link only works in the browser holding the sign-in that sent the code
   const [fromLink, setFromLink] = useState(false);
@@ -449,7 +471,7 @@ function SignIn() {
       {rainy && <div className="veil" />}
       <PublicBar theme={look} onChange={setLook} />
       {/* Signing up widens the panel on a wide screen, so the form fits without scrolling */}
-      <div className={`panel glass${signingUp ? " signing-up" : ""}`}>
+      <div className={`panel glass${signingUp ? " signing-up" : ""}${wait ? " signing" : ""}`}>
         <Wordmark />
         {/* Who this is for, worded and sized the same on the real sign-in and the demo's picker */}
         {PICKER ? (
@@ -475,7 +497,8 @@ function SignIn() {
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
         {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
         {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
-        {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : "Sign-in didn't finish. Try again."}</p>}
+        {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
+        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>, or use an emailed code.</span></p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
           <div className="dev demo-pick" aria-label="Demo people">
@@ -503,6 +526,7 @@ function SignIn() {
                 <input type="checkbox" aria-label="Remember me" disabled={!emailOk} checked={remember} onChange={(e) => setRemember(e.target.checked)} tabIndex={emailOk ? 0 : -1} />
                 remember me
               </label>
+              {waitNote}
             </div>
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "One moment…" : "Continue"}</button>
             {/* What Continue leads to, worded the same whether or not the address has an account */}
@@ -513,6 +537,7 @@ function SignIn() {
         {at.step === "choose" && (
           <div className="steps-col">
             <p className="fine">Signing in as <b>{email}</b></p>
+            {waitNote}
             {at.methods?.includes("passkey") && <button className="btn btn-primary" autoFocus disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
             {at.methods?.includes("code") && <button className="btn btn-ghost" disabled={busy} onClick={() => void send({ op: "choose", method: "code" })}>Email me a code</button>}
           </div>
@@ -526,6 +551,7 @@ function SignIn() {
             <input className="sr" type="text" name="username" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />
             <label className="sr" htmlFor="code">Code</label>
             <input id="code" name="code" className="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" required autoFocus placeholder="code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} />
+            {waitNote}
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
             {/* No email yet? Starting again with the same address sends a fresh code */}
             {at.step === "code" && <button className="linkish fine" type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
