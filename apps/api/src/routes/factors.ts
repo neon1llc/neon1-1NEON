@@ -19,7 +19,7 @@ import { checkTotp, newTotp } from "../totp.ts";
 // Every add, replace, or remove here follows the factor-change rule in lib/assurance.ts
 export function factorRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
-  const { tokenOf, mayChangeFactors, refreshEnrolled, factorChanged, notice, textCode, emailCode, countPhoneTry, consumeCode, useTotpCode } = assurance(k);
+  const { tokenOf, mayChangeFactors, mayRemoveFactors, refreshEnrolled, factorChanged, notice, textCode, emailCode, countPhoneTry, consumeCode, useTotpCode } = assurance(k);
 
   // Add a passkey, under the rule above, so someone who only got into the email can't plant their own
   app.post("/me/passkey/start", async (c) => {
@@ -82,7 +82,7 @@ export function factorRoutes(app: App, k: Kit) {
           fail(400, "wrong_code", "That code didn't match. Check the time on your phone and try the newest code.");
         }
         const active = await repo.getTotp(user.id);
-        await repo.activateTotp(user.id, p, { secret: p.secret, confirmed: true, lastCounter: step, fails: 0, version: (active?.version ?? 0) + 1 }, active ? { version: active.version } : { create: true });
+        await repo.activateTotp(user.id, p, { secret: p.secret, confirmed: true, lastCounter: step, fails: 0, addedAt: now(), version: (active?.version ?? 0) + 1 }, active ? { version: active.version } : { create: true });
         const replaced = Boolean(active?.confirmed);
         // This session proved the new authenticator; a replacement then ends every other session's proof
         if (jti) await repo.saveSession(jti, user.id, true, { live: true });
@@ -118,8 +118,8 @@ export function factorRoutes(app: App, k: Kit) {
 
   // Turn text codes off; needs a confirmed session, and other sessions lose their confirmation
   app.delete("/me/text-factor", async (c) => {
-    const { user, actor } = who(c);
-    if (!actor.strongSession) fail(403, "strong_auth_required", "Confirm it's you first.");
+    const { user } = who(c);
+    await mayRemoveFactors(c);
     const fresh = (await repo.getUser(user.id))!;
     await repo.saveUser({ ...fresh, smsFactorAt: undefined, version: fresh.version + 1, updatedAt: now(), updatedBy: user.id }, fresh.version);
     await factorChanged(c, "sms.removed", "Text-message codes were turned off");
@@ -182,8 +182,8 @@ export function factorRoutes(app: App, k: Kit) {
 
   // Remove the authenticator app; needs a confirmed session. Other sessions lose their confirmation
   app.delete("/me/totp", async (c) => {
-    const { user, actor } = who(c);
-    if (!actor.strongSession) fail(403, "strong_auth_required", "Confirm it's you first.");
+    const { user } = who(c);
+    await mayRemoveFactors(c);
     await repo.deleteTotp(user.id);
     await factorChanged(c, "totp.removed", "The authenticator app was removed");
     await refreshEnrolled(user, await factorInventory(repo, d.directory, user, tokenOf(c), cfg.smsAllowedDestinations)).catch(() => undefined);

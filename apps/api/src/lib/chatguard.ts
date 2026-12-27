@@ -5,7 +5,7 @@ import { countAbuse } from "../routes/suspensions.ts";
 import { CHAT_AUTO_MUTE_HOURS, CHAT_COOLDOWN_MS, CHAT_DUPLICATE_MS, CHAT_IP_LIMITS, CHAT_LIMITS, CHAT_NEW_ACCOUNT, CHAT_OFFENSIVE_STRIKES, CHAT_STRIKES_TO_MUTE, blockActive, blockMessage, chatJunk, chatProblem, linkCount, offensive, type ChatBlock, type ChatFlag, type Tenant, type User } from "@1neon/domain";
 import type { Context } from "hono";
 import { fail, now, type Env } from "./http.ts";
-import { viewerIp } from "./edge.ts";
+import { network, viewerIp } from "./edge.ts";
 import type { Kit } from "./kit.ts";
 import { outboxOp } from "../outbox.ts";
 import { replayExempt } from "../replay.ts";
@@ -20,7 +20,7 @@ const until = () => Math.floor(Date.now() / 1000) + KEEP_S;
 
 /** The address's hash, so no address is stored (Web Crypto, so the browser demo can run the same API) */
 async function ipKey(c: Context<Env>): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(viewerIp(c))));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(viewerIp(c)))));
   return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 

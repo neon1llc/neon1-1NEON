@@ -19,7 +19,7 @@ import { ConflictError } from "../store/types.ts";
 // The caller's own account: who they are, their organizations, and phone confirmation
 export function meRoutes(app: App, k: Kit) {
   const { d, repo } = k;
-  const { textCode, countPhoneTry, consumeCode } = assurance(k);
+  const { textCode, countPhoneTry, consumeCode, mayRemoveFactors } = assurance(k);
 
   // Me: the person, their organizations (all of them for the operator), and the join bookkeeping
   app.get("/me", async (c) => {
@@ -85,7 +85,7 @@ export function meRoutes(app: App, k: Kit) {
     // With text codes on, a new number or a no to texts would switch off a second step; like any
     // factor change, that needs a confirmed session, so an email-only session can't swap in its own
     const offNumber = patch.phone !== undefined && e164(patch.phone) !== e164(user.phone);
-    if (smsFactorOn(user, d.cfg.smsAllowedDestinations) && (offNumber || smsConsent === false) && !actor.strongSession) fail(403, "strong_auth_required", "Text codes are on for this number. Confirm it's you before changing it or turning texts off.");
+    if (smsFactorOn(user, d.cfg.smsAllowedDestinations) && (offNumber || smsConsent === false)) await mayRemoveFactors(c);
     if (!offNumber && smsConsent === true && !e164(patch.phone ?? user.phone)) fail(400, "invalid_phone", "Add a valid phone number before turning texts on.");
     // Agreeing to texts is recorded with its time and wording version, as carriers expect. A new
     // number always needs a separate opt-in save, so consent cannot carry over from the previous phone

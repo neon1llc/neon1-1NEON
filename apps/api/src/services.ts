@@ -6,6 +6,7 @@ import {
   AdminCreateUserCommand,
   AdminDeleteUserCommand,
   AdminGetUserCommand,
+  AdminSetUserMFAPreferenceCommand,
   AdminUserGlobalSignOutCommand,
   DeleteWebAuthnCredentialCommand,
   CognitoIdentityProviderClient,
@@ -42,6 +43,8 @@ export interface Directory {
   /** The person's passkeys, to name and remove */
   listPasskeys?(accessToken: string): Promise<Passkey[]>;
   removePasskey?(accessToken: string, id: string): Promise<void>;
+  /** Switch off Cognito's own authenticator step for this account */
+  dropTotp?(email: string): Promise<void>;
   /** Revoke every refresh token Cognito holds for this account, across neon1's apps */
   signOut?(email: string): Promise<void>;
 }
@@ -385,6 +388,15 @@ export class CognitoDirectory implements Directory {
 
   async removePasskey(accessToken: string, id: string) {
     await this.idp.send(new DeleteWebAuthnCredentialCommand({ AccessToken: accessToken, CredentialId: id }));
+  }
+
+  async dropTotp(email: string) {
+    await this.idp.send(new AdminSetUserMFAPreferenceCommand({ UserPoolId: this.userPoolId, Username: email, SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false } })).catch((e) => {
+      const name = (e as Error).name;
+      // An environment whose role doesn't allow it yet: say so loudly, and let the rest of the report go through
+      if (name === "AccessDeniedException") console.error(JSON.stringify({ level: "error", message: "authenticator switch-off not allowed" }));
+      else if (name !== "UserNotFoundException") throw e;
+    });
   }
 
   async signOut(email: string) {

@@ -13,12 +13,12 @@ import { assurance } from "../lib/assurance.ts";
 import { deviceEndsWithBrowser, peekNotMe } from "../lib/devices.ts";
 import { keepsSessions, restateKeep } from "../lib/keep.ts";
 import { forgetChecks } from "../lib/verify.ts";
-import { afterSignIn, notMeLink, shutEverything } from "../lib/signins.ts";
+import { afterSignIn, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
-import { knownPasskey, listKnown } from "../lib/passkeys.ts";
+import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
 import { claimSignup } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
@@ -54,6 +54,13 @@ export function authRoutes(app: App, k: Kit) {
     // Admin actions trust this session only if it signed in with a passkey, and only for a while
     // A machine sign-in (dev only) proved a 256-bit key, at least as strong as a passkey
     await listKnown(repo, d.directory, uid, r.accessToken).catch(() => undefined);
+    if (await refusedSignIn(repo, uid, r.method, r.credentialId, r.google)) {
+      // Nothing is saved for it, so the API never accepts it; its tokens are revoked too
+      if (r.jti) await repo.endSession(r.jti);
+      if (r.refreshToken) await d.auth?.revoke(r.refreshToken).catch(() => undefined);
+      return "failed";
+    }
+    await sweepPasskeys(repo, d.directory, uid, r.accessToken).catch((e) => console.error(JSON.stringify({ level: "error", message: "passkey sweep failed", name: (e as Error).name })));
     const keyAt = r.method === "passkey" ? await knownPasskey(repo, uid, r.credentialId) : undefined;
     const unknownKey = r.method === "passkey" && !keyAt;
     if (r.jti) await repo.saveSession(r.jti, uid, Boolean(keyAt) || r.method === "machine", { keyAt, unknownKey });
@@ -110,8 +117,12 @@ export function authRoutes(app: App, k: Kit) {
     const link = await peekNotMe(repo, token);
     const user = link ? await repo.getUser(link.userId) : undefined;
     if (!link || !user) fail(410, "link_used", "This link has been used or has expired.");
-    await shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere");
     await hold(repo, user.id);
+    // Removed before the sign-out, so a failure there still leaves them gone, and again after it, for
+    // anything added meanwhile. A failure the first time doesn't keep anyone signed in
+    await removeRecentFactors(k, user).catch((e) => console.error(JSON.stringify({ level: "error", message: "factor removal failed", name: (e as Error).name })));
+    await shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere");
+    await removeRecentFactors(k, user);
     // The next new browser is told at once, whatever was sent in the last hour
     await repo.table.write([{ delete: keys.alert(user.id) }]);
     await link.use();

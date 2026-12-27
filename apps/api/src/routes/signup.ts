@@ -14,7 +14,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { APPEAL_NOT_SAVED, MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { isDev, neon1Only } from "../dev-guard.ts";
-import { viewerIp } from "../lib/edge.ts";
+import { network, viewerIp } from "../lib/edge.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -146,7 +146,7 @@ export function signupRoutes(app: App, k: Kit) {
       if (!(await d.humanCheck.verify(b.check, ip))) fail(400, "bot_check", "The check that you're a person didn't pass. Reload the page and try again.");
     } else if (cfg.env !== "local") fail(503, "appeal_closed", `Email ${SECURITY_EMAIL} instead.`);
     const day = new Date().toISOString().slice(0, 10);
-    if ((await repo.table.increment("COUNTER", `APPEAL#IP#${await shortHash(ip)}#${day}`, 1, Math.floor(Date.now() / 1000) + COUNTER_KEEP_S)) > SIGNUP_LIMITS.perAddressHourly) {
+    if ((await repo.table.increment("COUNTER", `APPEAL#IP#${await shortHash(network(ip))}#${day}`, 1, Math.floor(Date.now() / 1000) + COUNTER_KEEP_S)) > SIGNUP_LIMITS.perAddressHourly) {
       fail(429, "too_many", `That's a lot of requests from one place. Email ${SECURITY_EMAIL} instead.`);
     }
     if (!(await d.guard?.appeal(b, "1NEON"))) fail(409, "appeal_not_saved", APPEAL_NOT_SAVED);
@@ -180,7 +180,7 @@ export function signupRoutes(app: App, k: Kit) {
     const org = b.kind === "individual" || !b.org ? b.name : b.org;
 
     // Counters: per address each hour and day, per email each day, and everyone each day
-    const who = await shortHash(ip);
+    const who = await shortHash(network(ip));
     const mail = await shortHash(b.email);
     const hour = new Date().toISOString().slice(0, 13);
     const day = hour.slice(0, 10);
