@@ -18,7 +18,7 @@ import { fail } from "../lib/http.ts";
 import { Check, checkForm, spamShare } from "../lib/verify.ts";
 import { originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { viewerIp } from "../lib/edge.ts";
+import { network, viewerIp } from "../lib/edge.ts";
 import type { Attachment } from "../lib/mime.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { bugMail, bugSubject, type BugReport, type Shot } from "../lib/bugmail.ts";
@@ -126,7 +126,7 @@ export function bugRoutes(app: App, k: Kit) {
 
   // The sender's address, hashed before it's counted, so no address is stored
   async function sender(c: Parameters<typeof viewerIp>[0]) {
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(viewerIp(c))));
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(viewerIp(c)))));
     return hex(digest.slice(0, 12));
   }
   const keep = () => Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;

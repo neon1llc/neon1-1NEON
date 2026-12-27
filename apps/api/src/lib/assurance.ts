@@ -9,9 +9,10 @@ import { checkTotp } from "../totp.ts";
 import { approveCodeEmail } from "../emails.ts";
 import { newId } from "@1neon/domain";
 import type { SenderKind } from "../mail.ts";
-import { keys } from "../store/repo.ts";
+import { FRESH_MS, keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import { bounded } from "../outbox.ts";
+import { heldUntil, heldWords } from "./hold.ts";
 import { smsSendAllowed, isOptOut, CODE_MS, CODE_TRIES, CODES_PER_HOUR, CODES_PER_HOUR_PERSON, newCode } from "../sms.ts";
 import { fail, now, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
@@ -30,19 +31,44 @@ export function assurance(k: Kit) {
   const { d, repo } = k;
 
   // --- Factor changes ---------------------------------------------------------
-  // Rule for every add, replace, or remove: an account that already has a passkey, authenticator, or text codes
-  // (or whose methods we can't check right now) needs this session to have proved one recently.
-  // Only a genuinely unenrolled account, such as a new invitee, may add its first from an email session
+  // Rule for every add, replace, or remove: nothing while a reported sign-in holds the account; and an
+  // account that already has a passkey, authenticator, or text codes (or whose methods we can't check
+  // right now) needs this session to have proved one in the last ten minutes. Only a genuinely
+  // unenrolled account, such as a new invitee, may add its first from an email session
 
   /** The access token Cognito lookups use; "local" in dev and tests */
   const tokenOf = (c: Context<Env>) => d.auth?.accessToken(c) ?? "local";
 
-  /** Refuse a factor change the rule above doesn't allow; returns the inventory it read */
+  /** Whether this session proved a second step within FRESH_MS. Local runs without a session use the seeded flag */
+  async function provedJustNow(c: Context<Env>) {
+    const { user, actor, jti } = who(c);
+    if (!actor.strongSession) return false;
+    if (d.cfg.devAuth && !jti) return true;
+    const { provedAt } = await repo.sessionState(jti, user.id);
+    return Boolean(provedAt) && Date.now() - Date.parse(provedAt!) < FRESH_MS;
+  }
+
+  async function notHeld(c: Context<Env>) {
+    const { user, jti } = who(c);
+    const until = await heldUntil(repo, user.id, jti);
+    if (until) fail(403, "held", heldWords(until, user.timeZone));
+  }
+
+  /** Refuse a removal the rule above doesn't allow */
+  async function mayRemoveFactors(c: Context<Env>) {
+    await notHeld(c);
+    if (!(await provedJustNow(c))) fail(403, "strong_auth_required", "Confirm it's you first.");
+  }
+
+  /** Refuse an add or replace the rule above doesn't allow; returns the inventory it read */
   async function mayChangeFactors(c: Context<Env>): Promise<FactorInventory> {
-    const { user, actor } = who(c);
+    const { user } = who(c);
+    await notHeld(c);
     const inv = await factorInventory(repo, d.directory, user, tokenOf(c), d.cfg.smsAllowedDestinations);
-    if (inv.any === "unknown" && !actor.strongSession) fail(503, "factors_unknown", "We couldn't check your sign-in methods just now. Confirm it's you, or try again in a minute.");
-    if (inv.any === true && !actor.strongSession) fail(403, "strong_auth_required", "Confirm it's you with a passkey, authenticator app, or text code you already have, then try again.");
+    if (inv.any !== false && !(await provedJustNow(c))) {
+      if (inv.any === "unknown") fail(503, "factors_unknown", "We couldn't check your sign-in methods just now. Confirm it's you, or try again in a minute.");
+      fail(403, "strong_auth_required", "Confirm it's you with a passkey, authenticator app, or text code you already have, then try again.");
+    }
     return inv;
   }
 
@@ -224,5 +250,5 @@ export function assurance(k: Kit) {
     return "busy";
   }
 
-  return { tokenOf, mayChangeFactors, refreshEnrolled, factorChanged, notice, textCode, emailCode, countPhoneTry, consumeCode, useTotpCode };
+  return { tokenOf, mayChangeFactors, mayRemoveFactors, refreshEnrolled, factorChanged, notice, textCode, emailCode, countPhoneTry, consumeCode, useTotpCode };
 }

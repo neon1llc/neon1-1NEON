@@ -4,6 +4,7 @@
 
 
 import type { User } from "@1neon/domain";
+import { hasPasskey, revokedPasskeys } from "./lib/passkeys.ts";
 import { smsFactorOn } from "./sms.ts";
 import type { Directory } from "./services.ts";
 import type { Repo } from "./store/repo.ts";
@@ -36,7 +37,12 @@ export async function factorInventory(repo: Repo, directory: Directory, user: Us
   const totp = Boolean((await repo.getTotp(user.id))?.confirmed);
   const sms = smsFactorOn(user, smsAllowlist);
   const cognito = await directory.factors(accessToken).catch(() => undefined);
-  const passkey: Known = cognito ? cognito.passkeys > 0 : user.passkey ? true : "unknown";
+  // What 1NEON knows counts too: a passkey deleted straight at Cognito, with nothing proved here, must
+  // not make the account look new. Ones "This wasn't me" revoked don't count while Cognito still has them
+  const revoked = await revokedPasskeys(repo, user.id);
+  let count = cognito?.passkeys ?? 0;
+  if (count && revoked.size) count = (await directory.listPasskeys?.(accessToken).catch(() => undefined))?.filter((p) => !revoked.has(p.id)).length ?? count;
+  const passkey: Known = (await hasPasskey(repo, user)) || count > 0 ? true : cognito ? false : user.passkey ? true : "unknown";
   const cognitoTotp: Known = cognito ? cognito.totp : "unknown";
   const any: Known = totp || sms || passkey === true || cognitoTotp === true ? true : passkey === "unknown" || cognitoTotp === "unknown" ? "unknown" : false;
   return { totp, sms, passkey, cognitoTotp, any };

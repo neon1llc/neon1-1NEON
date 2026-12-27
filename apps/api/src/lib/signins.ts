@@ -13,6 +13,7 @@ import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
 import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
+import { RECENT_MS, revokeRecentPasskeys } from "./passkeys.ts";
 
 
 // Sign-ins are kept briefly; changes to the account keep the audit period
@@ -76,4 +77,17 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   await signOutAll(k.repo, user.id, revoker(k));
   await quietly("pass forget", async () => k.d.pass?.forget(user.email));
   await quietly("sign-out record", () => k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS));
+}
+
+/**
+ * After "This wasn't me": whatever second step was added in the last seven days stops counting, since it may
+ * be the intruder's. Older ones, and the person's emailed codes, carry on
+ */
+export async function removeRecentFactors(k: Kit, uid: string) {
+  const { repo } = k;
+  const recent = (at: string | undefined) => Boolean(at) && Date.parse(at!) > Date.now() - RECENT_MS;
+  await revokeRecentPasskeys(repo, uid);
+  if (recent((await repo.getTotp(uid))?.addedAt)) await repo.deleteTotp(uid);
+  const user = await repo.getUser(uid);
+  if (user && recent(user.smsFactorAt)) await repo.saveUser({ ...user, smsFactorAt: undefined, version: user.version + 1, updatedAt: new Date().toISOString(), updatedBy: uid }, user.version);
 }

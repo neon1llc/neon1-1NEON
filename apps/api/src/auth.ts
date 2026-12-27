@@ -284,6 +284,16 @@ export class CognitoAuth {
     if (!h) return { next: { step: "failed" } as SignInStep };
     const challenge = kind === "code" ? "EMAIL_OTP" : kind === "totp" ? "SOFTWARE_TOKEN_MFA" : "WEB_AUTHN";
     const field = kind === "code" ? "EMAIL_OTP_CODE" : kind === "totp" ? "SOFTWARE_TOKEN_MFA_CODE" : "CREDENTIAL";
+    // A passkey answer is written out again from what we read, so Cognito checks the very id we then trust:
+    // a message naming two ids can't say one to each
+    let credentialId: string | undefined;
+    if (kind === "passkey") {
+      let parsed: { id?: unknown; rawId?: unknown };
+      try { parsed = JSON.parse(value) as typeof parsed; } catch { return { next: { step: "failed" } as SignInStep }; }
+      if (typeof parsed?.id !== "string" || (parsed.rawId !== undefined && parsed.rawId !== parsed.id)) return { next: { step: "failed" } as SignInStep };
+      credentialId = parsed.id;
+      value = JSON.stringify(parsed);
+    }
     try {
       const r = await this.idp.send(new RespondToAuthChallengeCommand({
         ClientId: this.cfg.clientId,
@@ -292,7 +302,7 @@ export class CognitoAuth {
         ChallengeResponses: { USERNAME: h.email, [field]: value },
       }));
       const next = await this.next(c, h.email, kind, r);
-      if (kind === "passkey" && "verified" in next && next.verified) next.verified.credentialId = String((JSON.parse(value) as { id?: unknown }).id ?? "");
+      if (kind === "passkey" && "verified" in next && next.verified) next.verified.credentialId = credentialId;
       return next;
     } catch (e) {
       // A wrong code keeps the step; anything else ends it

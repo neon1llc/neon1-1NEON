@@ -20,7 +20,13 @@ const HELD = [
   /^\/prospects\/[^/]+\/(promote|delete|suspend)$/,
   /^\/me\/credits\/checkout$/,
 ];
-export const heldChange = (method: string, path: string) => !["GET", "HEAD", "OPTIONS"].includes(method) && HELD.some((p) => p.test(path.replace(/^\/1NEON\/api/, "")));
+// Moving a project to Trash is held; editing one isn't
+const HELD_DELETE = /^\/t\/[^/]+\/projects\/[^/]+$/;
+export const heldChange = (method: string, path: string) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(method)) return false;
+  const at = path.replace(/^\/1NEON\/api/, "");
+  return HELD.some((p) => p.test(at)) || (method === "DELETE" && HELD_DELETE.test(at));
+};
 
 export async function hold(repo: Repo, uid: string) {
   const now = Date.now();

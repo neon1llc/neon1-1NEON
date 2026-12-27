@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Adding or removing a sign-in method takes a confirmation from the last ten minutes, and waits while a reported sign-in is held.
+- "This wasn't me" also removes sign-in methods added in the last seven days, and holds moving a project to Trash.
+- Form and chat limits count one home connection as one sender.
 - Privacy, terms, and cookie pages are built from the corpus export, so each shows its summary, and a check fails if a page drops a block.
 - The Privacy page is now Privacy in 1NEON, one part of the privacy policy. Sign-up, the footer, and the agreement link to the whole policy.
 - Dev deploys refuse a commit that would undo newer work.

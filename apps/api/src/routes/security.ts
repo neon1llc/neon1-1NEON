@@ -18,7 +18,7 @@ const SHOWN = 20;
 
 export function securityRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
-  const { tokenOf, factorChanged, notice, refreshEnrolled } = assurance(k);
+  const { tokenOf, mayRemoveFactors, factorChanged, notice, refreshEnrolled } = assurance(k);
 
   app.get("/me/security", async (c) => {
     const { user, jti } = who(c);
@@ -53,10 +53,10 @@ export function securityRoutes(app: App, k: Kit) {
     return c.json({ redirect: d.auth ? await d.auth.logout(c) : "/1NEON/" });
   });
 
-  // Removing a passkey is a factor change: this session must have proved one recently
+  // Removing a passkey is a factor change: this session must have proved one just now
   app.delete("/me/passkeys/:id", async (c) => {
-    const { user, actor } = who(c);
-    if (!actor.strongSession) fail(403, "strong_auth_required", "Confirm it's you first.");
+    const { user } = who(c);
+    await mayRemoveFactors(c);
     if (!d.directory.removePasskey) fail(404, "not_found", "Passkeys can't be removed here.");
     await d.directory.removePasskey(tokenOf(c), c.req.param("id"));
     await forgetPasskey(repo, user.id, c.req.param("id"));

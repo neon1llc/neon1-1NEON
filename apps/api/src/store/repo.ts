@@ -57,6 +57,8 @@ export const keys = {
   // Passkeys 1NEON saw being added, or found at this person's first sign-in under this rule
   passkey: (uid: string, id: string) => ({ PK: `USER#${uid}`, SK: `PASSKEY#${id}` }),
   passkeysListed: (uid: string) => ({ PK: `USER#${uid}`, SK: "PASSKEYS" }),
+  // Kept a while after "This wasn't me", when only passkeys 1NEON knows may sign in
+  reported: (uid: string) => ({ PK: `USER#${uid}`, SK: "REPORTED" }),
   // The hold after "This wasn't me" (lib/hold.ts)
   hold: (uid: string) => ({ PK: `USER#${uid}`, SK: "HOLD" }),
   subjectRef: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `SUBJECTREF#${sub}` }),
@@ -158,6 +160,8 @@ export interface TotpRecord {
   lastCounter: number;
   fails: number;
   lockedUntil?: string;
+  // When this authenticator was proved; "This wasn't me" removes recent ones
+  addedAt?: string;
   version: number;
 }
 
@@ -404,7 +408,7 @@ export class Repo {
   // The authenticator app record, if any
   async getTotp(uid: string): Promise<TotpRecord | undefined> {
     const row = await this.table.get(keys.totp(uid).PK, "TOTP");
-    return row ? { secret: String(row.secret), confirmed: row.confirmed === true, lastCounter: Number(row.lastCounter ?? -1), fails: Number(row.fails ?? 0), lockedUntil: row.lockedUntil as string | undefined, version: Number(row.version ?? 0) } : undefined;
+    return row ? { secret: String(row.secret), confirmed: row.confirmed === true, lastCounter: Number(row.lastCounter ?? -1), fails: Number(row.fails ?? 0), lockedUntil: row.lockedUntil as string | undefined, addedAt: row.addedAt as string | undefined, version: Number(row.version ?? 0) } : undefined;
   }
 
   // Save it, guarded by version so two code checks can't both count
