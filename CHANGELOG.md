@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- The Neo walkthrough scrolls a field out of Neo's way when his button has stepped aside for it, instead of stopping.
 - On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
 - Sign-in, the FAQs, the legal pages, and the sample project take neon1.tech's own footer and, but for the sample project, its bar, from the site's shared file. Sign-in stands over the landing's background in the theme in use. 1NEON's own pages (FAQs, sample project, service agreement) are linked under the sign-in card.
 

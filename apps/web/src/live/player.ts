@@ -858,10 +858,16 @@ export class Player {
     // Wait for a target to appear, up to a few seconds (the page may still be loading)
     const waitFor = async (t: Target, ms = 6000) => {
       const end = p.clock() + ms;
+      let nudged = p.clock();
       for (;;) {
         await tick();
         const el = find(t);
         if (el) return el;
+        // Neo's button steps aside while it would cover a field (the site's shared/chat.js); scroll the field clear of it, as a person would
+        if (t === ".n1chat-launch" && document.querySelector(".n1chat-launch.n1chat-tucked") && p.clock() - nudged > 700) {
+          nudged = p.clock();
+          pageScroller().scrollBy({ top: 120, behavior: how() });
+        }
         if (p.clock() > end) throw new Error(`live: can't find ${typeof t === "function" ? "a target" : JSON.stringify(t)}${missing(t)}`);
         await sleep(p.fast ? 12 : 60);
       }
