@@ -1,5 +1,6 @@
 // apps/api/src/lib/keep.ts - The "sessions" switch in neon1.tech's privacy panel, as the sign-in server sees it: the
-// n1_keep cookie the panel writes ("on", or the letters of what is switched off: s sessions, p preferences).
+// n1_keep cookie the panel writes ("on", or the letters of what is switched off: s sessions, p preferences,
+// with or without when it was chosen: "s.1700000000000").
 // With sessions off, nothing about a sign-in is kept past the browser.
 
 import type { Context } from "hono";
@@ -11,7 +12,7 @@ export const keepsSessions = (c: Context) => !/^[a-z]*s/.test(getCookie(c, KEEP_
 /** Set the choice again as a server cookie, on the whole of neon1.tech when served there */
 export function restateKeep(c: Context, publicUrl: string) {
   const value = getCookie(c, KEEP_COOKIE);
-  if (!value || !/^(on|s|p|sp)$/.test(value)) return;
+  if (!value || !/^(on|s|p|sp)(\.\d+)?$/.test(value)) return;
   const host = new URL(publicUrl).hostname;
   const domain = host === "neon1.tech" || host.endsWith(".neon1.tech") ? "neon1.tech" : undefined;
   setCookie(c, KEEP_COOKIE, value, { path: "/", secure: true, sameSite: "Lax", maxAge: 400 * 86_400, ...(domain ? { domain } : {}) });

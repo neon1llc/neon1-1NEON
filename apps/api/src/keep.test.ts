@@ -60,6 +60,15 @@ describe("the sessions choice", () => {
     expect(await cookies((c) => restateKeep(c, "https://neon1.tech"), "n1_keep=x")).toEqual([]);
   });
 
+  it("accepts a choice that says when it was made", async () => {
+    for (const value of ["s.1700000000000", "on.1700000000000"]) {
+      expect(named(await cookies((c) => restateKeep(c, "https://neon1.tech"), `n1_keep=${value}`), "n1_keep")).toContain(`n1_keep=${value}`);
+    }
+    let kept: boolean | undefined;
+    await cookies((c) => { kept = keepsSessions(c); }, "n1_keep=s.1700000000000");
+    expect(kept).toBe(false);
+  });
+
   it("lets a passed check last only long enough to send, when off", async () => {
     const answer = { ok: true, device: "d", clearance: "c" };
     const on = await cookies((c) => keep(c, answer));
