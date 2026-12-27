@@ -61,6 +61,8 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 case "$ACTION" in
   promote)
+    # Checks a release must have that a push may leave out. Not for a rollback: an older release may not have them
+    REQUIRED_CHECKS="$REQUIRED_CHECKS ${PROMOTE_CHECKS:-}"
     [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || fail "a promotion names the previewed dev commit"
     git check-ref-format "refs/heads/$SOURCE_BRANCH" || fail "that is not a branch name"
     [ "$SOURCE_BRANCH" != main ] || fail "choose a branch other than main"

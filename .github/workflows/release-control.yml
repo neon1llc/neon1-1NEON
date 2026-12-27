@@ -41,7 +41,8 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Room for a full ci.yml run (about an hour behind the org's job limit) and the deploy
+    timeout-minutes: 150
     # contents moves main and dev within their rules; actions starts the checks and the deploy
     permissions:
       contents: write
@@ -62,6 +63,7 @@ jobs:
           TARGET: ${{ inputs.target }}
           CHECKS_WORKFLOW: ci.yml
           REQUIRED_CHECKS: ci-secrets ci-app ci-terraform
+          PROMOTE_CHECKS: ci-layout
           DEPLOY_WORKFLOW: deploy.yml
           KEEP_PATHS: "infra"
           CHECKS_FROM_RELEASE: "1"
