@@ -30,7 +30,10 @@ export interface Device { id: string; name: string; place: string; firstSeen: st
 
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 export const digest = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-export const randomToken = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+// Not Node's Buffer: the walkthroughs run this API inside the browser
+const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (x) => x.charCodeAt(0));
+export const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 
 
 /** "Safari on iPhone", from the user agent. Coarse on purpose: enough to recognize, nothing more */
@@ -105,12 +108,12 @@ const sealKey = async (secret: string) => crypto.subtle.importKey("raw", await c
 export async function seal(secret: string, text: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const out = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await sealKey(secret), new TextEncoder().encode(text));
-  return `${Buffer.from(iv).toString("base64url")}.${Buffer.from(out).toString("base64url")}`;
+  return `${b64(iv)}.${b64(out)}`;
 }
 export async function unseal(secret: string, sealed: string): Promise<string | undefined> {
   const [iv, data] = sealed.split(".");
   try {
-    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(iv!, "base64url") }, await sealKey(secret), Buffer.from(data!, "base64url")));
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv!) }, await sealKey(secret), unb64(data!)));
   } catch {
     // Sealed under a key since replaced: there is nothing to revoke with
     return undefined;

@@ -232,7 +232,7 @@ const passkey: Show = {
         pretendPasskeys();
         await s.say("Next time she signs in, she can use the passkey instead of an emailed code");
         await profile(s);
-        await s.click({ sel: "button", text: "Sign out" }, 1400);
+        await s.click("#session button", 1400);
         await s.type("#email", OWNER, 300);
         await s.click({ sel: "form button", text: "Continue" }, 900);
         await s.click({ sel: "button", text: "Use my passkey" }, 900);

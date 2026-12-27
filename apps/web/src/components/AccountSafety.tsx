@@ -78,6 +78,8 @@ export function AccountSafety({ zone }: { zone?: string }) {
   if (isError) return <div className="card small" id="devices"><h2 className="card-h">Your devices</h2><p className="muted">Couldn't load. Reload to try again.</p></div>;
   if (!data) return null;
   const activity = all ? data.activity : data.activity.slice(0, 5);
+  // A sign-in with no browser record (a preview) still shows the browser in hand, never an empty list
+  const devices = data.devices.length ? data.devices : [{ id: "", name: "This browser", place: "", lastSeen: "", current: true }];
   return (
     <>
       <div className="card small security" id="devices">
@@ -86,9 +88,9 @@ export function AccountSafety({ zone }: { zone?: string }) {
           <p className="helper warn">Agreement, payment, and people changes are held until {when(data.held, zone)} after a reported sign-in. <button className="linkish small" type="button" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Use your passkey</button></p>
         )}
         <ul className="factors">
-          {data.devices.map((d) => (
+          {devices.map((d) => (
             <li key={d.id}>
-              <span><b>{d.name}</b><br /><span className="muted">{d.place ? `${d.place} · ` : ""}{when(d.lastSeen, zone)}</span></span>
+              <span><b>{d.name}</b><br /><span className="muted">{d.place ? `${d.place} · ` : ""}{d.lastSeen && when(d.lastSeen, zone)}</span></span>
               {d.current ? <span className="tag client">this device</span> : <button className="btn btn-ghost btn-sm" type="button" onClick={() => void signOut(d.id, d.name)}>Sign out</button>}
             </li>
           ))}
