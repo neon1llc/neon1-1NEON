@@ -83,7 +83,7 @@ export function EndDialog({ mode, org, open, onClose, onDone }: { mode: "delete"
             ))}
           </fieldset>
         )}
-        <div><label htmlFor="end-days">Days in the archive</label><input id="end-days" type="number" inputMode="numeric" min={0} max={max} value={days} onChange={(e) => setDays(e.target.value)} style={{ maxWidth: 120 }} /><span className="helper">0 to {max}</span></div>
+        <div><label htmlFor="end-days">Days in the archive</label><input id="end-days" type="number" inputMode="numeric" min={0} max={max} value={days} onChange={(e) => setDays(e.target.value)} style={{ maxWidth: "7.5rem" }} /><span className="helper">0 to {max}</span></div>
         <div><label htmlFor="end-who">{org.test ? "Note" : mode === "reset" ? "Their written request: who, when, where" : "Who asked, and when"}</label><textarea id="end-who" rows={2} maxLength={400} value={request} onChange={(e) => setRequest(e.target.value)} /></div>
         <div><label htmlFor="end-name">Type {org.name} to confirm</label><input id="end-name" autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></div>
         <div className="actions"><button type="button" className="btn btn-ghost" onClick={close}>Cancel</button><button className="btn btn-danger" disabled={!ready}>{verb}</button></div>

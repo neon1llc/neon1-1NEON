@@ -141,7 +141,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
         {(f?.passkey || (approving && me.passkeyOnly)) && <button className="btn btn-primary" disabled={busy} onClick={() => void byPasskey()}>Use my passkey</button>}
         {f?.totp && !(approving && me.passkeyOnly) && (
           <form className="actions" onSubmit={(e) => { e.preventDefault(); void byCode(); }}>
-            <input name="totp" aria-label="Code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: 160 }} />
+            <input name="totp" aria-label="Code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: "10rem" }} />
             <button className="btn btn-ghost" disabled={busy || code.length < 6}>Confirm code</button>
           </form>
         )}
@@ -149,7 +149,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
           ? <button className="btn btn-ghost" disabled={busy} onClick={() => void sendText()}>Text me a code</button>
           : (
             <form className="actions" onSubmit={(e) => { e.preventDefault(); void byText(); }}>
-              <input name="sms-code" aria-label="Code from the text" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the text" value={texted} onChange={(e) => setTexted(cleanCode(e.target.value))} style={{ maxWidth: 180 }} autoFocus />
+              <input name="sms-code" aria-label="Code from the text" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the text" value={texted} onChange={(e) => setTexted(cleanCode(e.target.value))} style={{ maxWidth: "11.25rem" }} autoFocus />
               <button className="btn btn-ghost" disabled={busy || texted.length < 6}>Confirm code</button>
               <button className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
             </form>
@@ -159,7 +159,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
           ? <button className={`btn ${f?.passkey ? "btn-ghost" : "btn-primary"}`} disabled={busy} onClick={() => void sendEmail()}>Email me a code</button>
           : (
             <form className="actions" onSubmit={(e) => { e.preventDefault(); void byEmail(); }}>
-              <input name="email-code" aria-label="Code from the email" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the email" value={emailed} onChange={(e) => setEmailed(cleanCode(e.target.value))} style={{ maxWidth: 180 }} autoFocus />
+              <input name="email-code" aria-label="Code from the email" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the email" value={emailed} onChange={(e) => setEmailed(cleanCode(e.target.value))} style={{ maxWidth: "11.25rem" }} autoFocus />
               <button className="btn btn-ghost" disabled={busy || emailed.length < 6}>Confirm code</button>
               <button className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button>
             </form>
@@ -233,7 +233,7 @@ export function TotpSetup({ open, onClose, onDone }: { open: boolean; onClose: (
           an enclosing form (the profile) would submit too */}
       <form className="actions" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void confirm(); }}>
         <fieldset><legend>Verification</legend><label className="sr" htmlFor="totp-code">6-digit code</label>
-          <input id="totp-code" name="totp" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: 160 }} aria-invalid={error ? true : undefined} aria-describedby={error ? "totp-error" : undefined} />
+          <input id="totp-code" name="totp" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: "10rem" }} aria-invalid={error ? true : undefined} aria-describedby={error ? "totp-error" : undefined} />
         </fieldset>
         <button className="btn btn-primary" disabled={!setup || code.length < 6 || busy}>{busy ? "Checking…" : "Turn on"}</button>
         <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>

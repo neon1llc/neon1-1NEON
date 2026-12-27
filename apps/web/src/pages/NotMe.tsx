@@ -36,7 +36,7 @@ export function NotMe() {
   return (
     <>
       <PublicBar theme={look} onChange={setLook} back />
-      <main className="content legal-doc pub-page" style={{ maxWidth: 480, margin: "0 auto" }}>
+      <main className="content legal-doc pub-page" style={{ maxWidth: "30rem", margin: "0 auto" }}>
         <div className="card form">
           {state === "done" ? (
             <>

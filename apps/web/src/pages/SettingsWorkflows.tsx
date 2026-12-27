@@ -216,7 +216,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
       {canAdmin && "flow" in shown && !isBuiltIn(shown.flow) && shown.type !== "blank" && !openMap && unmapped.length > 0 && (
         <label className="map-to">Link here<select value="" onChange={(e) => e.target.value && mapTo(e.target.value, shown.flow, shown.type)}><option value="" hidden>Choose an unlinked blueprint</option>{unmapped.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       )}
-      {openMap && canAdmin && <label className="map-to">Target date, days after start<input inputMode="numeric" style={{ width: 90 }} placeholder="None" value={openMap.targetDays ?? ""} onChange={(e) => setMap(openMap.id, { targetDays: e.target.value ? Math.max(1, Math.min(1095, Number(e.target.value) || 1)) : undefined })} /></label>}
+      {openMap && canAdmin && <label className="map-to">Target date, days after start<input inputMode="numeric" style={{ width: "5.625rem" }} placeholder="None" value={openMap.targetDays ?? ""} onChange={(e) => setMap(openMap.id, { targetDays: e.target.value ? Math.max(1, Math.min(1095, Number(e.target.value) || 1)) : undefined })} /></label>}
       {openMap && (canAdmin || people.length > 0) && (
         <div className="bp-people">
           <span className="small muted">On every project</span>

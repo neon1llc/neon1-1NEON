@@ -327,7 +327,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
                   <div className="tile-cfg-items" aria-hidden={!open} inert={!open || undefined} style={{ width: open ? cfgW : 0 }}>
                     <span className="tile-sizes" role="group" aria-label={`${t.title} size`}>
                       {/* Each size button draws its shape, like the size picker on an iOS widget */}
-                      {t.sizes.map((k) => <button key={k.key} type="button" aria-pressed={cur === k.key} aria-label={label(k.key)} title={label(k.key)} onClick={() => setSize(t, k)}><i style={{ width: 4 + k.w * 1.5, height: 3 + k.h * 0.8 }} /></button>)}
+                      {t.sizes.map((k) => <button key={k.key} type="button" aria-pressed={cur === k.key} aria-label={label(k.key)} title={label(k.key)} onClick={() => setSize(t, k)}><i style={{ width: `${(4 + k.w * 1.5) / 16}rem`, height: `${(3 + k.h * 0.8) / 16}rem` }} /></button>)}
                     </span>
                     <button type="button" className="tile-hide" aria-label={`Hide ${t.title}`} title="Hide" onClick={() => { setCfg(null); onHide(t.id); }}><EyeOff size={16} aria-hidden="true" /></button>
                   </div>
