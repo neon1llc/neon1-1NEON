@@ -2,7 +2,7 @@
 // voids, sales tax, and money received outside Stripe. Balances are read as the client reads them.
 
 
-import { InvoiceFields, Item, balanceOf, creditRoomOn, currentDecision, figuresOn, invoiceState, invoiceTotal, linesLeftOn, payableOn, refundCredit } from "@1neon/domain";
+import { InvoiceFields, Item, balanceOf, creditRoomOn, currentDecision, figuresOn, invoiceState, invoiceTotal, linesLeftOn, payableOn, refundCredit, workAccount } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { MemoryPayments, MemoryRecords } from "./payments.ts";
@@ -68,7 +68,97 @@ const refund = (i: Item, lines?: unknown) => ask({ type: "credit", appliesTo: i.
 const discount = (i: Item, unitCents: number) => draft({ type: "credit", appliesTo: i.id, refund: false, lines: [{ text: "Discount", unitCents }] });
 
 
+describe("the refund offered after the price drops", () => {
+  const offered = async () => {
+    const items = await read(operator);
+    const back = refundCredit(currentDecision(items).decision!, items);
+    return back ? [-invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents }) - back.taxCents, back.taxCents] : undefined;
+  };
+
+  it("takes off what was never paid, with its sales tax", async () => {
+    await billed(1000);
+    await agree(700);
+    expect(await offered()).toEqual([30_000, 2_400]);
+  });
+
+  it("takes it off a part-paid invoice too", async () => {
+    const invoice = await billed(1000, 0);
+    expect((await pay(invoice, 60_000)).status).toBe(201);
+    await agree(700);
+    expect(await offered()).toEqual([30_000, 0]);
+  });
+
+  it("carries the sales tax on a paid invoice", async () => {
+    const invoice = await billed(1000);
+    expect((await pay(invoice, 108_000)).status).toBe(201);
+    await agree(700);
+    expect(await offered()).toEqual([30_000, 2_400]);
+  });
+
+  it("doesn't count an earlier credit on an unpaid balance as money sent back", async () => {
+    const invoice = await billed(1000, 0);
+    await agree(700);
+    ok(await issue(ok(await refund(invoice))));
+    expect((await pay(await now(invoice), 70_000)).status).toBe(201);
+    await agree(500);
+    expect(await offered()).toEqual([20_000, 0]);
+  });
+});
+
+
 describe("a refund drafted before the scope changes again", () => {
+  it("doesn't count a hand-typed discount line against the approved work", async () => {
+    await agree(1000);
+    const draftInvoice = await draft({ type: "final" });
+    const invoice = ok(await issue(ok(await edit(draftInvoice, {
+      lines: [...fields(draftInvoice).lines, { text: "Unrelated extra", qty: 1, unitCents: 20_000 }],
+    }))));
+    ok(await issue(await discount(invoice, 20_000)));
+    await agree(100);
+
+    const items = await read(operator);
+    const back = refundCredit(currentDecision(items).decision!, items)!;
+    expect(invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents })).toBe(-90_000);
+  });
+
+  it("counts a discount line explicitly linked to the approved work", async () => {
+    const invoice = await billed(1000, 0);
+    const decision = currentDecision(await read(operator)).decision!;
+    ok(await issue(await draft({
+      type: "credit",
+      appliesTo: invoice.id,
+      lines: [{ text: "Work discount", qty: 1, unitCents: 20_000, ref: decision.id }],
+    })));
+    await agree(100);
+
+    const items = await read(operator);
+    const back = refundCredit(currentDecision(items).decision!, items)!;
+    expect(invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents })).toBe(-80_000);
+  });
+
+  it("counts only the work-linked part of a discount with multiple lines", async () => {
+    await agree(1000);
+    const draftInvoice = await draft({ type: "final" });
+    const invoice = ok(await issue(ok(await edit(draftInvoice, {
+      lines: [...fields(draftInvoice).lines, { text: "Unrelated extra", qty: 1, unitCents: 20_000 }],
+    }))));
+    const decision = currentDecision(await read(operator)).decision!;
+    ok(await issue(await draft({
+      type: "credit",
+      appliesTo: invoice.id,
+      lines: [
+        { text: "Unrelated discount", qty: 1, unitCents: 20_000 },
+        { text: "Work discount", qty: 1, unitCents: 10_000, ref: decision.id },
+      ],
+    })));
+    await agree(100);
+
+    const items = await read(operator);
+    expect(workAccount(currentDecision(items).decision!, items).discounts).toBe(10_000);
+    const back = refundCredit(currentDecision(items).decision!, items)!;
+    expect(invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents })).toBe(-90_000);
+  });
+
   it("can't be issued once the price is back up", async () => {
     const inv = await billed(1000);
     await agree(700);

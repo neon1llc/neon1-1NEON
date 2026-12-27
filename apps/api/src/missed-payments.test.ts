@@ -2,7 +2,7 @@
 // and recorded once, or reported to neon1 once when it can't be.
 
 
-import type { Item } from "@1neon/domain";
+import { balanceOf, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { stripePaymentId } from "./charges.ts";
@@ -179,18 +179,109 @@ describe("a payment whose notice never came", () => {
     expect(await paid()).toHaveLength(2);
   });
 
+  const byHandFor = (amountCents: number, ref = "pi_1") => call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents, method: "card", ref, receivedAt: "2026-12-01" });
+  const invoiceNow = async () => (await items()).find((i) => i.id === inv.id)!;
+  const counted = async () => (await paid()).reduce((sum, p) => sum + Number(p.fields.amountCents), 0);
+  const corrected = () => mailer.sent.filter((m) => /Payment record corrected/.test(m.subject));
+
   it("is added beside another payment by hand while the invoice is open, so it can't be charged again", async () => {
     const event = await pays();
     payments.pages = async () => [];
-    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
+    expect((await byHandFor(100_000, "check 4411")).status).toBe(201);
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
     expect(await paid()).toHaveLength(2);
-    expect((await items()).find((i) => i.id === inv.id)!.status).toBe("paid");
+    expect((await invoiceNow()).status).toBe("paid");
     // neon1 is told once, as the two may be the same money
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
     const told = mailer.sent.filter((m) => /may be recorded twice/.test(m.subject));
     expect(told).toHaveLength(1);
     expect(told[0]!.text).toContain("$2,250");
+  });
+
+  it("sets a hand record that names it to Stripe's amount, once, instead of counting it twice", async () => {
+    const event = await pays();
+    payments.pages = async () => [];
+    expect((await byHandFor(100_000)).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 0 });
+    expect(await paid()).toHaveLength(1);
+    expect(await counted()).toBe(225_000);
+    expect((await invoiceNow()).status).toBe("paid");
+    expect(corrected()).toHaveLength(1);
+    expect(corrected()[0]!.text).toContain("$1,000");
+  });
+
+  it("sets it when the notice never came and only the sweep finds the payment", async () => {
+    await pays();
+    payments.pages = async () => [];
+    expect((await byHandFor(100_000)).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 0 });
+    expect(await counted()).toBe(225_000);
+    expect((await invoiceNow()).status).toBe("paid");
+  });
+
+  /** A bigger invoice, so records that add up to more than Stripe took still fit */
+  const worth = async (unitCents: number) => {
+    const current = await invoiceNow();
+    await repo.table.write([repo.itemOp({ ...current, fields: { ...current.fields, lines: [{ text: "Work", qty: 1, unitCents }] }, version: current.version + 1 }, { version: current.version })]);
+  };
+
+  it("leaves a record that says more than Stripe took as it is, and tells neon1", async () => {
+    await pays();
+    payments.pages = async () => [];
+    await worth(300_000);
+    expect((await byHandFor(300_000)).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 1, alerted: 1 });
+    expect(await counted()).toBe(300_000);
+    expect((await invoiceNow()).status).toBe("paid");
+  });
+
+  it("raises nothing when the record names a second Stripe payment too", async () => {
+    await pays();
+    payments.pages = async () => [];
+    expect((await byHandFor(100_000, "pi_1 and pi_2")).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 1 });
+    await sweep(14);
+    expect(await paid()).toHaveLength(2);
+    expect(corrected()).toHaveLength(0);
+  });
+
+  it("reads Stripe's number out of a reference typed around it", async () => {
+    const event = await pays();
+    payments.pages = async () => [];
+    expect((await byHandFor(225_000, "Stripe_pi_1")).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    expect(await paid()).toHaveLength(1);
+  });
+
+  it("raises nothing when another payment by hand covers the rest", async () => {
+    await pays();
+    payments.pages = async () => [];
+    expect((await byHandFor(100_000)).status).toBe(201);
+    expect((await byHandFor(125_000, "check 44")).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    expect(await counted()).toBe(225_000);
+    expect(corrected()).toHaveLength(0);
+  });
+
+  it.each([["check", "pi_1"], ["card", "check 4411, rest after pi_1"]])("never raises a %s payment noted %s, which can be other money", async (method, ref) => {
+    const event = await pays();
+    payments.pages = async () => [];
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method, ref, receivedAt: "2026-12-01" })).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    expect(await paid()).toHaveLength(2);
+    expect(corrected()).toHaveLength(0);
+  });
+
+  it("still records money on its way beside a hand record that names it, so it isn't paid twice", async () => {
+    const event = await pays("unpaid");
+    payments.pages = async () => [];
+    expect((await byHandFor(100_000)).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    expect(await paid()).toHaveLength(2);
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).status).toBe(409);
   });
 
   it("is added from a saved card or a hold beside a payment by hand, and neon1 is told once, and not of a hold 1NEON took itself", async () => {

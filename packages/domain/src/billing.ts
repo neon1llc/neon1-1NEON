@@ -522,7 +522,8 @@ export function creditTax(invoice: Rec, cents: number, items: Rec[]): number {
 /**
  * Where the money for a decision's work stands, worked out from the whole record. Every draft, refund, and check reads
  * it, so they can't disagree. `billed` is what issued invoices ask for, less what was refunded. `discounts` are every
- * credit not marked a refund, goodwill included. `waiting` are credits on invoices voided since that nothing has passed
+ * credit not marked a refund, goodwill included; on an invoice that also holds other lines, one not tied to the work comes
+ * off those other lines first, and only the rest off the work. `waiting` are credits on invoices voided since that nothing has passed
  * on yet. `drafts` counts drafted credits too, so a refund is suggested once
  */
 export function workAccount(d: Decision, items: Rec[], drafts = false) {
@@ -536,7 +537,22 @@ export function workAccount(d: Decision, items: Rec[], drafts = false) {
   const own = (c: Rec) => face(c) - InvoiceFields.parse(c.fields).lines.filter((l) => named.has(l.ref ?? "")).reduce((s, l) => s + Math.abs(lineCents(l)), 0);
   const refunded = credits.filter((c) => c.fields.refund && !onVoid(c, items)).reduce((n, c) => n + own(c), 0);
   const given = credits.filter((c) => !c.fields.refund);
-  const discounts = given.reduce((n, c) => n + own(c), 0);
+  // What each standing invoice's unlinked discounts can take off lines that aren't this work
+  const unlinked = new Map<string, number>();
+  for (const c of given.filter((c) => !onVoid(c, items))) {
+    const lines = InvoiceFields.parse(c.fields).lines;
+    // A credit's lines can be typed as negatives
+    const sign = lines.reduce((n, l) => n + lineCents(l), 0) < 0 ? -1 : 1;
+    const loose = lines.filter((l) => !ids.has(l.ref ?? "") && !named.has(l.ref ?? "")).reduce((n, l) => n + sign * lineCents(l), 0);
+    const on = String(c.fields.appliesTo);
+    unlinked.set(on, (unlinked.get(on) ?? 0) + loose);
+  }
+  const elsewhere = [...unlinked].reduce((n, [on, loose]) => {
+    const target = items.find((i) => i.kind === "invoice" && i.id === on);
+    const other = target ? InvoiceFields.parse(target.fields).lines.filter((l) => !ids.has(l.ref ?? "")).reduce((s, l) => s + Math.max(0, lineCents(l)), 0) : 0;
+    return n + Math.max(0, Math.min(loose, other));
+  }, 0);
+  const discounts = given.reduce((n, c) => n + own(c), 0) - elsewhere;
   const waiting = given.filter((c) => isIssued(c) && onVoid(c, items)).flatMap((c) => {
     const cents = face(c) - usedOf(c.id, items, drafts);
     return cents > 0 ? [{ id: c.id, cents, number: String(items.find((i) => i.id === c.fields.appliesTo)!.fields.number) }] : [];
