@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit } from "./billing.ts";
+import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -386,5 +386,28 @@ describe("money already credited or no longer owed", () => {
     const credit = (goodwill: boolean) => invoice("CR-1", "issued", "credit", 25_000, "x", { appliesTo: "INV-1", ...(goodwill ? { goodwill } : {}) });
     expect(refundCredit(d, [d, paid, credit(true)])!.lines[0]!.unitCents).toBe(150_000);
     expect(refundCredit(d, [d, paid, credit(false)])!.lines[0]!.unitCents).toBe(150_000);
+  });
+
+  it("counts an unlinked credit through an invoice holding only this decision's work", () => {
+    const work = invoice("INV-1", "paid", "deposit", 100_000, "d1");
+    const discount = rec("CR-1", "invoice", "issued", { type: "credit", appliesTo: "INV-1", lines: [{ text: "Discount", qty: 1, unitCents: 20_000 }] });
+    expect(workAccount(d, [d, work, discount]).discounts).toBe(20_000);
+  });
+
+  it("counts only linked credit lines when its target invoice also holds other work", () => {
+    const work = rec("INV-1", "invoice", "paid", { type: "deposit", lines: [{ text: "Work", qty: 1, unitCents: 100_000, ref: "d1" }, { text: "Other", qty: 1, unitCents: 50_000, ref: "other" }], number: "INV-1", issuedAt: at });
+    const discount = rec("CR-1", "invoice", "issued", { type: "credit", appliesTo: "INV-1", lines: [{ text: "Work discount", qty: 1, unitCents: 10_000, ref: "d1" }, { text: "Other discount", qty: 1, unitCents: 5_000 }] });
+    expect(workAccount(d, [d, work, discount]).discounts).toBe(10_000);
+  });
+
+  it("counts unlinked refunds against work and carries unlinked discounts from voided work invoices", () => {
+    const paid = invoice("INV-1", "paid", "deposit", 100_000, "d1");
+    const voided = invoice("INV-2", "void", "deposit", 50_000, "d1");
+    const discount = rec("CR-1", "invoice", "issued", { type: "credit", appliesTo: "INV-2", lines: [{ text: "Discount", qty: 1, unitCents: 20_000 }] });
+    const refund = rec("CR-2", "invoice", "issued", { type: "credit", appliesTo: "INV-1", refund: true, lines: [{ text: "Refund", qty: 1, unitCents: 30_000 }] });
+    const account = workAccount(d, [d, paid, voided, discount, refund]);
+    expect(account.billed).toBe(70_000);
+    expect(account.discounts).toBe(20_000);
+    expect(account.waiting).toMatchObject([{ id: "CR-1", cents: 20_000 }]);
   });
 });
