@@ -528,20 +528,37 @@ export function creditTax(invoice: Rec, cents: number, items: Rec[]): number {
 export function workAccount(d: Decision, items: Rec[], drafts = false) {
   const ids = lineage(d, items);
   const forWork = (i: Rec | undefined) => Boolean(i) && InvoiceFields.parse(i!.fields).lines.some((l) => ids.has(l.ref ?? ""));
+  const targetFor = (c: Rec) => items.find((i) => i.kind === "invoice" && i.id === c.fields.appliesTo);
+  const targetIsOnlyWork = (c: Rec) => {
+    const target = targetFor(c);
+    return Boolean(target && InvoiceFields.parse(target.fields).lines.length && InvoiceFields.parse(target.fields).lines.every((l) => ids.has(l.ref ?? "")));
+  };
   const gross = earlier(d, items).flatMap((f) => f.lines).filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
   // An invoice can include hand-typed lines outside the approved option, so its link alone doesn't make a credit part of this work
-  const credits = items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && (isIssued(c) || (drafts && c.status === "draft")) && forWork(c));
+  const credits = items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && (isIssued(c) || (drafts && c.status === "draft")) && (forWork(c) || targetIsOnlyWork(c)));
   const face = (c: Rec) => -beforeTax(c.fields);
-  // Only lines naming this decision belong in its account; an invoice-level target also covers unrelated typed lines
-  const own = (c: Rec) => InvoiceFields.parse(c.fields).lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
+  // On a mixed invoice only explicitly linked lines count; an all-work invoice also owns hand-typed credit lines
+  const own = (c: Rec) => InvoiceFields.parse(c.fields).lines.filter((l) => ids.has(l.ref ?? "") || (!l.ref && targetIsOnlyWork(c))).reduce((n, l) => n + lineCents(l), 0);
   const refunded = credits.filter((c) => c.fields.refund && !onVoid(c, items)).reduce((n, c) => n + own(c), 0);
+  const returned = credits.filter((c) => c.fields.refund).reduce((n, c) => n + own(c) + Number(InvoiceFields.parse(c.fields).taxCents), 0);
   const given = credits.filter((c) => !c.fields.refund);
   const discounts = given.reduce((n, c) => n + own(c), 0);
   const waiting = given.filter((c) => isIssued(c) && onVoid(c, items)).flatMap((c) => {
     const cents = face(c) - usedOf(c.id, items, drafts);
     return cents > 0 ? [{ id: c.id, cents, number: String(items.find((i) => i.id === c.fields.appliesTo)!.fields.number) }] : [];
   });
-  return { ids, gross, billed: gross - refunded, discounts, waiting };
+  const paid = items.filter((i) => i.kind === "invoice" && i.status !== "draft" && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && forWork(i)).reduce((total, invoice) => {
+    const fields = InvoiceFields.parse(invoice.fields);
+    const workLines = fields.lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + Math.max(0, lineCents(l)), 0);
+    const allLines = Math.abs(beforeTax(invoice.fields));
+    if (!workLines || !allLines) return total;
+    const payments = paymentsOn(invoice, items);
+    const receivedOnInvoice = payments.length
+      ? payments.filter(received).reduce((n, payment) => n + netCents({ fields: PaymentFields.parse(payment.fields) }), 0)
+      : invoice.status === "paid" ? invoiceTotal(fields) : 0;
+    return total + Math.min(workLines, Math.floor(Math.min(receivedOnInvoice, invoiceTotal(fields)) * workLines / allLines));
+  }, 0);
+  return { ids, gross, billed: gross - refunded, discounts, refunded, returned, paid, waiting };
 }
 
 /**
@@ -761,7 +778,8 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
   const target = [...standing].sort((a, b) => unpaid(b) - unpaid(a) || linesLeftOn(b, items) - linesLeftOn(a, items))[0];
   // Nothing invoiced still stands, so nothing of it was paid
   if (!target) return undefined;
-  const give = Math.min(due, linesLeftOn(target, items));
+  const available = Math.max(0, account.paid - earned - account.returned);
+  const give = Math.min(due, linesLeftOn(target, items), available);
   if (give <= 0) return undefined;
   const text = price.kind === "fixed"
     ? `Refund on ${named(d)}: its fixed price of ${money(earned)} is less than the ${money(account.billed)} invoiced earlier`
@@ -772,7 +790,7 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
       ? "The option you changed to costs less than what was already invoiced, so the difference is refunded, as the service agreement says."
       : "The work took fewer hours than the deposit covered, so the difference is refunded, as the service agreement says.")
     + (give < due ? ` ${money(due - give)} more is owed back on another invoice. Credit it separately.` : "");
-  return { appliesTo: target.id, lines, note, refund: true, taxCents: creditTax(target, give, items) };
+  return { appliesTo: target.id, lines, note, refund: true, taxCents: Math.min(creditTax(target, give, items), available - give) };
 }
 
 /**
