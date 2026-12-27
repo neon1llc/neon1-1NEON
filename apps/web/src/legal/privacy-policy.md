@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-*Last updated December 27, 2026.* This edition describes four optional monitoring choices for website visits, updated regional defaults, protections for recorded text, and named events in Neo and 1NEON.
+*Last updated December 27, 2026.* This edition describes four optional monitoring choices for website visits, updated regional defaults, and protections for recorded text.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -21,13 +21,13 @@ There are no accounts on neon1.tech. To protect users, keep its systems secure, 
 
 Each choice works on its own. With visits off and activity on, a recording can still show pages and clicks. With visits and activity both off, the page sends no optional monitoring details. You can manage the four choices under **cookies: manage** at the foot of a page or in [privacy settings](https://neon1.tech/#privacy-settings).
 
-In the EU, EEA, UK, Switzerland, and a country that cannot be identified, all four choices start off and stay off until you allow monitoring. In California, or a US state that can't be identified, visits and returns start on. Activity, sources, and finer detail (pointer rests, repeated clicks, field use, copy and paste, idle time) wait until you press **OK** or turn on activity. Elsewhere, all four choices start on until you turn them off. Closing the notice does not count as agreement.
+In the EU, EEA, UK, Switzerland, and a country that cannot be identified, all four choices start off and stay off until you allow monitoring. In California, or a US state that can't be identified, visits and returns start on. Activity, sources, and finer detail (pointer rests, repeated clicks, field use, copy and paste, idle time) wait until you press **OK** or turn on activity or sources. Where monitoring starts off, the finer detail waits until you press **Allow** or turn on activity, even if you allowed monitoring before this edition. Elsewhere, all four choices start on until you turn them off. Closing the notice does not count as agreement.
 
 neon1 doesn't change what it monitors when your browser sends a Global Privacy Control or Do Not Track signal; use **cookies: manage** instead.
 
-Recordings continue while you type. Monitoring leaves out typed, pasted, and autofilled words. Boxes you tick can appear. Fields are masked, editable areas are left out, and addresses lose anything after '?', except campaign tags.
+A recording stops once you type, paste, or choose a file, and doesn't start again in that tab. Monitoring leaves out typed, pasted, and autofilled words. Boxes you tick can appear. Fields are masked, editable areas are left out, and addresses lose anything after '?', except campaign tags.
 
-Neo events record when the website assistant opens, when a message is sent, and when a link is followed. They contain event names, not the message or other chat text. 1NEON events hold a screen or action name, the time, and a visit ID, plus sources and return details if those are on. This includes events in the demo and walkthrough. The same choices and regional rules apply to Neo and 1NEON events. Searches you submit are counted apart from your visit, with email addresses and numbers removed, unless you've opted out. No visit or visitor ID is kept with them. Search records are kept for 90 days.
+This monitoring doesn't run inside 1NEON, its demo, or its walkthrough, and Neo's panel is left out of recordings.
 
 Security access logs are separate from the four choices. For each request they keep the IP address, browser, country, network, requested page or file, and response, while leaving out the page you came from, query strings, and cookies. They cover the website and 1NEON, are kept for 90 days, and only I can see them. To investigate an address, I may look it up with outside network and threat services. Website records are in my AWS account in the United States. I don't sell them or use them for advertising. The rain display settings you pick stay on your device.
 
@@ -110,7 +110,7 @@ I don't use your information for marketing or advertising, I don't use it to tra
 
 ## Tests and development use made-up data
 
-I try every change on a private test copy of the website and portal (dev.neon1.tech) that only I can reach, through its own sign-in. It holds generated, fictional data only, and I never copy real client information, accounts, or files into it. Mail it sends goes only to neon1's own addresses. The same rule applies on my own computer. The public [interactive demo](https://neon1.tech/1NEON/demo) and [guided walkthrough](https://neon1.tech/1NEON/live) also use fictional data; named monitoring events may be sent when monitoring is on.
+I try every change on a private test copy of the website and portal (dev.neon1.tech) that only I can reach, through its own sign-in. It holds generated, fictional data only, and I never copy real client information, accounts, or files into it. Mail it sends goes only to neon1's own addresses. The same rule applies on my own computer. The public [interactive demo](https://neon1.tech/1NEON/demo) and [guided walkthrough](https://neon1.tech/1NEON/live) also use fictional data and run entirely in your browser.
 
 ## Who else handles it
 

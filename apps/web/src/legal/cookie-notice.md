@@ -2,7 +2,7 @@
 
 *Last updated December 27, 2026.* This edition adds the items the website's monitoring saves in your browser.
 
-This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says, and you can turn that off with **cookies: manage** at the foot of a page. 1NEON also sends named events when monitoring is on. Neither uses advertising.
+This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says, and you can turn that off with **cookies: manage** at the foot of a page. The 1NEON portal has no analytics, and neither uses advertising.
 
 ## neon1.tech
 
@@ -15,7 +15,7 @@ The website's one cookie keeps your monitoring choices. Your browser keeps prefe
 | `neon1.visit` and `neon1.visit.seq` (session storage) | A random ID for one visit, and the order of its recording | Until the tab closes |
 | `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and when you closed the notice. The notice shows again after 6 months | Until you clear it |
 | `neon1.privacy.skip` (local storage) | The parts of monitoring you turned off | Until you change it or clear it |
-| `neon1.privacy.ok` (local storage) | That you pressed OK or Allow for recordings and finer detail | Until you turn monitoring off or clear it |
+| `neon1.privacy.ok` (local storage) | That you pressed OK or Allow, or turned on activity or sources, for recordings and finer detail | Until you turn monitoring off or clear it |
 | `neon1.visit.typed` (session storage) | That you typed, pasted, or autofilled during this visit | Until the tab closes |
 | `neon1.privacy.return-migrated.v1` (local storage) | That your earlier return-visit choice was carried forward | Until you clear it |
 | `neon1_privacy` (cookie) | The same choices, so your browser doesn't drop them after a week away | 400 days after your last visit, or until you clear it |
@@ -63,7 +63,7 @@ The portal also saves, on your device only:
 
 Your other preferences are saved with your account.
 
-The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.tech/1NEON/live) use the same monitoring choices as the website, including named events. The interactive demo keeps your changes where your browser allows, and otherwise lasts until you close or reload the tab. The guided walkthrough starts from fresh fictional data on every load and never saves its data.
+The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.tech/1NEON/live) run entirely in your browser. Once their pages and files have loaded from neon1.tech, they make no further calls: nothing you do in them is sent to me or to anyone else, and they use no analytics, fonts, or media from other sites. The interactive demo keeps your changes where your browser allows, and otherwise lasts until you close or reload the tab. The guided walkthrough starts from fresh fictional data on every load and never saves its data.
 
 | Saved item | What it's for | How long it lasts |
 |---|---|---|
