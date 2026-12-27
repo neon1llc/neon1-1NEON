@@ -1,3 +1,6 @@
+// apps/api/src/monitoring.test.ts - Tests signed-in site monitoring statements.
+
+
 import { describe, expect, it, vi } from "vitest";
 import { allowedByDefault, decodeStatement, signStatement } from "./monitoring.ts";
 import { endMonitoringSession } from "./lib/monitoring-session.ts";

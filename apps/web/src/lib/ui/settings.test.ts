@@ -1,3 +1,6 @@
+// apps/web/src/lib/ui/settings.test.ts - Tests signed-in site visit settings.
+
+
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
