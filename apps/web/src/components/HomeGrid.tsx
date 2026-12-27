@@ -104,7 +104,9 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
   }, []);
   const css = grid.current ? getComputedStyle(grid.current) : undefined;
   const gap = parseFloat(css?.columnGap ?? "") || 16;
-  const rowH = parseFloat(css?.getPropertyValue("--row") ?? "") || 24;
+  // the build writes lengths in rem, which parseFloat alone would read as pixels
+  const row = (css?.getPropertyValue("--row") ?? "").trim();
+  const rowH = parseFloat(row) * (row.endsWith("rem") ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1) || 24;
   const colW = width ? (width - gap * (cols - 1)) / cols : 0;
   const sx = colW + gap, sy = rowH + gap;
   const px = (c: Pick<Cell, "x" | "y" | "w" | "h">) => ({ x: c.x * sx, y: c.y * sy, w: c.w * sx - gap, h: c.h * sy - gap });
