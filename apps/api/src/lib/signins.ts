@@ -13,6 +13,7 @@ import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
 import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
+import { endMonitoringSession } from "../routes/monitoring.ts";
 
 
 // Sign-ins are kept briefly; changes to the account keep the audit period
@@ -71,6 +72,8 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
 export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
   // Both the rows written at sign-in and the older links from Cognito identity to person
   const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
+  const sessionRows = await k.repo.table.query(`USER#${user.id}`, "SESSIONREF#");
+  await Promise.all(sessionRows.map((row) => endMonitoringSession(k, String(row.SK).slice("SESSIONREF#".length))));
   const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));

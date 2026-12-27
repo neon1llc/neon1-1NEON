@@ -45,7 +45,7 @@ import { useClockStore } from "../lib/time.ts";
 
 
 // Built once per cold start and reused across invocations
-const cfg = await loadSmsAllowlist(loadConfig());
+const cfg = await loadMonitoringSecret(await loadSmsAllowlist(loadConfig()));
 // Fail at cold start, loudly, rather than on the first request
 if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.mailFrom || !cfg.docsBucket) {
   throw new Error("Missing configuration: TABLE_NAME, USER_POOL_ID, USER_POOL_CLIENT_ID, AUTH_DOMAIN, MAIL_FROM, DOCS_BUCKET");
@@ -77,6 +77,21 @@ async function loadSmsAllowlist(base: Config): Promise<Config> {
   } catch (error) {
     console.error(JSON.stringify({ level: "error", message: "SMS allowlist unreadable; SMS disabled for this deployment", error: (error as Error).name || "Error" }));
     return { ...base, smsAllowedDestinations: [] };
+  }
+}
+
+
+/** Read the bridge key once at cold start; an unavailable value disables only signed-in monitoring */
+async function loadMonitoringSecret(base: Config): Promise<Config> {
+  if (!base.monitoringSecretParameter) return base;
+  try {
+    const result = await new SSMClient({}).send(new GetParametersCommand({ Names: [base.monitoringSecretParameter], WithDecryption: true }));
+    const secret = result.Parameters?.find((parameter) => parameter.Name === base.monitoringSecretParameter)?.Value;
+    if (!secret || secret === "unset" || result.InvalidParameters?.length) throw new Error("MonitoringSecretMissing");
+    return { ...base, monitoringSecret: secret };
+  } catch (error) {
+    console.error(JSON.stringify({ level: "error", message: "site monitoring bridge unavailable", error: (error as Error).name || "Error" }));
+    return base;
   }
 }
 

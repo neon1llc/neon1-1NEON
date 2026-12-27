@@ -108,6 +108,11 @@ data "aws_ssm_parameter" "bright_client_id" {
   name = "/bright/dev/client_id"
 }
 
+# Amplify owns the signing key and endpoint; the shared key value stays out of Terraform reads and output
+data "aws_ssm_parameter" "monitoring_collector" {
+  name = "/neon1-amplify/dev/api_origin"
+}
+
 
 # The API and the Cognito trigger
 module "api" {
@@ -145,8 +150,10 @@ module "api" {
   verify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-dev"
   human_check         = var.human_check
   # Project messages carry a Reply-To on neon1-notify's reply domain, signed with its secret
-  reply_domain           = "reply.neon1.tech"
-  reply_secret_parameter = "/neon1-notify/dev/reply_secret"
+  reply_domain                = "reply.neon1.tech"
+  reply_secret_parameter      = "/neon1-notify/dev/reply_secret"
+  monitoring_secret_parameter = "/neon1-amplify/dev/1neon-device-signing-secret"
+  monitoring_collector_url    = data.aws_ssm_parameter.monitoring_collector.value
   # Neo and Trin draw on the shared AI credit ledger: each account's $0.75 a month, the $15 free pool, then paid credit
   guard_table_name   = "neon1-signup-guard-dev"
   guard_table_arn    = "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-signup-guard-dev"

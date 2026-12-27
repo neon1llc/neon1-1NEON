@@ -180,11 +180,15 @@ export async function alerted(repo: Repo, uid: string, id: string) {
 }
 
 /** Sign one device out: its sessions end at once, and it is forgotten, so its next sign-in alerts */
-export async function signOutDevice(repo: Repo, uid: string, id: string, revoke: Revoke): Promise<boolean> {
+export async function signOutDevice(repo: Repo, uid: string, id: string, revoke: Revoke, endLinkedSession?: (jti: string) => Promise<void>): Promise<boolean> {
   const key = keys.device(uid, id);
   if (!(await repo.table.get(key.PK, key.SK))) return false;
   const rows = await repo.table.query(`USER#${uid}`, `DSESSION#${id}#`);
-  for (const r of rows) await repo.endSession(String(r.SK).split("#")[2]!);
+  for (const r of rows) {
+    const jti = String(r.SK).split("#")[2]!;
+    await endLinkedSession?.(jti);
+    await repo.endSession(jti);
+  }
   for (const r of rows) if (typeof r.rt === "string") await revoke(r.rt);
   await remove(repo, [...rows, key]);
   return true;

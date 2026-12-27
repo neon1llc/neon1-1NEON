@@ -11,6 +11,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { decodeStatement } from "./monitoring.ts";
 
 
 // A signed approval or acceptance: the typed name and the consent box
@@ -611,6 +612,53 @@ describe("session step-up", () => {
     await repo.saveSession("s1", me.id, true);
     await repo.endSession("s1");
     expect(await repo.sessionStrong("s1", me.id)).toBe("ended");
+  });
+});
+
+
+describe("site monitoring links", () => {
+  const email = "tomas@harborlineoutfitters.example";
+  const session = "monitor-session-123456";
+  const bridge = "monitoring-test-secret";
+  const request = (headers: Record<string, string> = {}) => app.request("/1NEON/api/me/monitoring", { headers: { "x-dev-user": email, "x-dev-session": session, "x-1neon": "1", ...headers } });
+
+  beforeEach(() => {
+    app = createApp({
+      cfg: { env: "dev", publicUrl: "https://dev.neon1.tech", operatorEmails: [OP], devAuth: true, monitoringSecret: bridge, monitoringCollectorUrl: "https://collector.example" },
+      repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(),
+    });
+  });
+
+  it("uses the edge country and GPC header for defaults, then signs a one-session state check", async () => {
+    const us = await request({ "cloudfront-viewer-country": "US" });
+    const state = await us.json() as { allowedByDefault: boolean; token: string };
+    expect(state.allowedByDefault).toBe(true);
+    expect(await decodeStatement(state.token, bridge)).toMatchObject({ action: "status", email, sessionId: session, allowedByDefault: true });
+    const cases: Record<string, string>[] = [{}, { "cloudfront-viewer-country": "DE" }, { "cloudfront-viewer-country": "US", "sec-gpc": "1" }];
+    for (const headers of cases) {
+      const response = await request(headers);
+      expect((await response.json() as { allowedByDefault: boolean }).allowedByDefault).toBe(false);
+    }
+  });
+
+  it("requires an explicit connect outside the default and stores Turn off on the account", async () => {
+    const headers = { "cloudfront-viewer-country": "DE" };
+    const refused = await app.request("/1NEON/api/me/monitoring", { method: "POST", headers: { "x-dev-user": email, "x-dev-session": session, "x-1neon": "1", ...headers, "content-type": "application/json" }, body: JSON.stringify({ action: "connect", explicit: false }) });
+    expect(refused.status).toBe(403);
+    const connected = await app.request("/1NEON/api/me/monitoring", { method: "POST", headers: { "x-dev-user": email, "x-dev-session": session, "x-1neon": "1", ...headers, "content-type": "application/json" }, body: JSON.stringify({ action: "connect", explicit: true }) });
+    const signed = await connected.json() as { token: string };
+    expect(await decodeStatement(signed.token, bridge)).toMatchObject({ action: "connect", allowedByDefault: false, explicit: true, sessionId: session });
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ disconnected: 0 }), { status: 200 }));
+    const off = await app.request("/1NEON/api/me/monitoring", { method: "POST", headers: { "x-dev-user": email, "x-dev-session": session, "x-1neon": "1", "content-type": "application/json" }, body: JSON.stringify({ action: "turn-off" }) });
+    expect(off.status).toBe(200);
+    expect((await repo.getUser((await repo.userIdForEmail(email))!))?.siteMonitoringOffAt).toBeTruthy();
+    expect(fetch).toHaveBeenCalledOnce();
+    const optedOut = await request({ "cloudfront-viewer-country": "US" });
+    expect(await optedOut.json()).toMatchObject({ allowedByDefault: false, optedOut: true });
+    const restored = await app.request("/1NEON/api/me/monitoring", { method: "POST", headers: { "x-dev-user": email, "x-dev-session": session, "x-1neon": "1", "cloudfront-viewer-country": "US", "content-type": "application/json" }, body: JSON.stringify({ action: "connect", explicit: true }) });
+    expect(restored.status).toBe(200);
+    expect((await repo.getUser((await repo.userIdForEmail(email))!))?.siteMonitoringOffAt).toBeUndefined();
+    fetch.mockRestore();
   });
 });
 

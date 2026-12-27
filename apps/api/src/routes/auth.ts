@@ -22,6 +22,7 @@ import { knownPasskey, listKnown } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
 import { claimSignup } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
+import { endMonitoringSession } from "./monitoring.ts";
 
 
 // Sign-in routes: the Managed Login redirect and callback, on-page sign-in steps, and logout
@@ -132,6 +133,7 @@ export function authRoutes(app: App, k: Kit) {
   app.post("/auth/logout", async (c) => {
     // End the session first; its last access token would otherwise stay valid for minutes
     const ident = d.auth ? await d.auth.identify(c).catch(() => undefined) : undefined;
+    if (ident?.jti) await endMonitoringSession(k, ident.jti);
     if (ident?.jti) await repo.endSession(ident.jti).catch(() => undefined);
     const url = d.auth ? await d.auth.logout(c) : "/1NEON/";
     return c.json({ redirect: url });

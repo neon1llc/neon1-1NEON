@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- In dev, signed-in Site visits can connect to the account, end with sign-out, and be turned off for that account; country and Global Privacy Control set the default.
 - Privacy, terms, and cookie pages are built from the corpus export, so each shows its summary, and a check fails if a page drops a block.
 - The Privacy page is now Privacy in 1NEON, one part of the privacy policy. Sign-up, the footer, and the agreement link to the whole policy.
 - Dev deploys refuse a commit that would undo newer work.

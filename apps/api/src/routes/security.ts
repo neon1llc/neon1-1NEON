@@ -11,6 +11,7 @@ import { fail, who } from "../lib/http.ts";
 import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
+import { endMonitoringSession } from "./monitoring.ts";
 
 
 const SHOWN = 20;
@@ -40,7 +41,7 @@ export function securityRoutes(app: App, k: Kit) {
   app.delete("/me/security/devices/:id", async (c) => {
     const { user } = who(c);
     const id = c.req.param("id");
-    if (!(await signOutDevice(repo, user.id, id, revoker(k)))) fail(404, "not_found", "That device is already signed out.");
+    if (!(await signOutDevice(repo, user.id, id, revoker(k), (jti) => endMonitoringSession(k, jti)))) fail(404, "not_found", "That device is already signed out.");
     await repo.securityEvent(user.id, "device.signedout", "A device was signed out", SIGNIN_KEEP_DAYS);
     // One device's pass can't be picked out from here, so all of them go; each returns at its next sign-in
     await Promise.resolve(d.pass?.forget(user.email)).catch(() => undefined);

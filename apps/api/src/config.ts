@@ -80,6 +80,11 @@ export interface Config {
   /** The secret CloudFront adds to every request (x-origin-verify), and whether requests without it are refused */
   originSecret?: string;
   originLock?: boolean;
+  /** SecureString shared with Amplify so only signed 1NEON session operations can connect site visits */
+  monitoringSecretParameter?: string;
+  monitoringSecret?: string;
+  /** Amplify's API Gateway endpoint, used only for server-side turn-off and session-end statements */
+  monitoringCollectorUrl?: string;
 }
 
 
@@ -138,6 +143,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     humanCheck: env.HUMAN_CHECK === "1",
     originSecret: env.ORIGIN_SECRET || undefined,
     originLock: env.ORIGIN_LOCK?.trim().toLowerCase() === "on",
+    monitoringSecretParameter: env.MONITORING_SECRET_PARAM || undefined,
+    monitoringCollectorUrl: env.MONITORING_COLLECTOR_URL || undefined,
     trinModel: env.TRIN_MODEL || undefined,
     trinEmbed: env.TRIN_EMBED || undefined,
     trinMonthlyUsd: Number(env.TRIN_MONTHLY_USD) > 0 ? Math.min(Number(env.TRIN_MONTHLY_USD), 20) : 5,

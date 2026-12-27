@@ -124,6 +124,18 @@ variable "reply_secret_parameter" {
   default = ""
 }
 
+variable "monitoring_secret_parameter" {
+  type        = string
+  default     = ""
+  description = "SecureString shared with Amplify to sign 1NEON site monitoring statements."
+}
+
+variable "monitoring_collector_url" {
+  type        = string
+  default     = ""
+  description = "Amplify API Gateway endpoint used to end monitoring links on sign-out and opt-out."
+}
+
 variable "pushover_token_parameter" {
   type    = string
   default = ""
@@ -273,6 +285,14 @@ data "aws_iam_policy_document" "api" {
     for_each = var.reply_secret_parameter == "" ? [] : [var.reply_secret_parameter]
     content {
       sid       = "ReplySecret"
+      actions   = ["ssm:GetParameters"]
+      resources = ["arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${statement.value}"]
+    }
+  }
+  dynamic "statement" {
+    for_each = var.monitoring_secret_parameter == "" ? [] : [var.monitoring_secret_parameter]
+    content {
+      sid       = "MonitoringBridgeSecret"
       actions   = ["ssm:GetParameters"]
       resources = ["arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${statement.value}"]
     }
@@ -503,6 +523,8 @@ resource "aws_lambda_function" "api" {
       PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
       REPLY_DOMAIN                        = var.reply_domain
       REPLY_SECRET_PARAM                  = var.reply_secret_parameter
+      MONITORING_SECRET_PARAM             = var.monitoring_secret_parameter
+      MONITORING_COLLECTOR_URL            = var.monitoring_collector_url
       ORIGIN_SECRET                       = random_password.origin_secret.result
       PHONE_HOLD_KEY                      = random_password.phone_hold.result
       ORIGIN_LOCK                         = var.origin_lock ? "on" : "off"

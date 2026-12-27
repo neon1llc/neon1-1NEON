@@ -379,6 +379,8 @@ export const User = z.object({
   // When text-message codes were turned on as a way to confirm it's you. They count only while the
   // verified number above is ready for texts (sms.ts smsFactorOn), so a new number switches them off
   smsFactorAt: isoDate.optional(),
+  // A separate account-wide opt-out for optional public-site visit linking
+  siteMonitoringOffAt: isoDate.optional(),
   ...versioned,
 });
 export type User = z.infer<typeof User>;
