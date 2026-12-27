@@ -647,7 +647,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
       <Dialog open={Boolean(sending)} onClose={() => setSending(undefined)} label="Record money sent">
         <SentForm paidBy={sending ? paidBy(sending, items) : undefined} onCancel={() => setSending(undefined)} onSave={(body) => { const credit = sending!; void act(`${path}/invoices/${credit.id}/sent`, { ...body, version: (items.find((i) => i.id === credit.id) ?? credit).version }, "Recorded.").then((ok) => { if (ok) setSending(undefined); }); }} />
       </Dialog>
-      <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice">
+      <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice" title="Void this invoice?" settingsHeader protectDraft>
         <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void.").then((ok) => { if (ok) setVoiding(undefined); }); }} />
       </Dialog>
     </section>
@@ -689,10 +689,10 @@ function VoidForm({ onVoid, onCancel }: { onVoid: (reason: string) => void; onCa
   const [reason, setReason] = useState("");
   return (
     <form className="stack-form" onSubmit={(e) => { e.preventDefault(); onVoid(reason.trim()); }}>
-      <h2>Void this invoice?</h2>
       <p className="small muted">It stays on record, marked void, with your reason. Nobody can pay it afterwards.</p>
-      <label htmlFor="void-reason">Reason</label>
-      <input id="void-reason" value={reason} onChange={(e) => setReason(e.target.value)} minLength={3} maxLength={500} required />
+      <fieldset><legend>Invoice</legend><label htmlFor="void-reason">Reason</label>
+        <input id="void-reason" value={reason} onChange={(e) => setReason(e.target.value)} minLength={3} maxLength={500} required />
+      </fieldset>
       <div className="actions"><button className="btn btn-primary" disabled={reason.trim().length < 3}>Void it</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
     </form>
   );
@@ -713,20 +713,21 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
   useEffect(() => { if (invoice) setAmount((left / 100).toFixed(2)); }, [invoice, left]);
   const cents = centsOf(amount);
   return (
-    <Dialog open={Boolean(invoice)} onClose={onClose} label="Record a payment">
+    <Dialog open={Boolean(invoice)} onClose={onClose} label="Record a payment" title={`Record a payment on ${String(invoice?.fields.number ?? "")}`} settingsHeader protectDraft>
       <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (cents) onSave({ amountCents: cents, method, ref: ref.trim(), receivedAt: on }); }}>
-        <h2>Record a payment on {String(invoice?.fields.number ?? "")}</h2>
         <p className="small muted">{money(left)} is owed.</p>
-        <label htmlFor="pay-amount">Amount</label>
-        <Money id="pay-amount" value={amount} onChange={setAmount} required style={{ maxWidth: 220 }} />
-        <label htmlFor="pay-method">How it arrived</label>
-        <select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-          {(Object.keys(METHOD_WORDS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_WORDS[m].charAt(0).toUpperCase() + METHOD_WORDS[m].slice(1)}</option>)}
-        </select>
-        <label htmlFor="pay-ref">Reference (optional)</label>
-        <input id="pay-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} />
-        <label htmlFor="pay-on">Received on</label>
-        <input id="pay-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: 220 }} />
+        <fieldset><legend>Payment</legend>
+          <label htmlFor="pay-amount">Amount</label>
+          <Money id="pay-amount" value={amount} onChange={setAmount} required style={{ maxWidth: 220 }} />
+          <label htmlFor="pay-method">How it arrived</label>
+          <select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+            {(Object.keys(METHOD_WORDS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_WORDS[m].charAt(0).toUpperCase() + METHOD_WORDS[m].slice(1)}</option>)}
+          </select>
+          <label htmlFor="pay-ref">Reference (optional)</label>
+          <input id="pay-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} />
+          <label htmlFor="pay-on">Received on</label>
+          <input id="pay-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: 220 }} />
+        </fieldset>
         <div className="actions"><button className="btn btn-primary" disabled={!cents || cents > left}>Record {cents ? money(cents) : ""}</button>{cents !== undefined && cents > left && <span className="small warn-text">That's more than the {money(left)} owed.</span>}<button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button></div>
       </form>
     </Dialog>
@@ -788,26 +789,27 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
   };
   const ready = typed.length > 0 && total > 0 && !unread && (type !== "credit" || Boolean(appliesTo));
   return (
-    <Dialog open={open} onClose={onClose} label="New invoice">
+    <Dialog open={open} onClose={onClose} label="New invoice" title="New invoice" settingsHeader protectDraft>
       <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (ready) void save(); }}>
-        <h2>New invoice</h2>
-        <label htmlFor="inv-type">What it's for</label>
-        <select id="inv-type" value={type} onChange={(e) => setType(e.target.value as InvoiceType)}>
-          {(Object.keys(TYPE_WORDS) as InvoiceType[]).map((t) => <option key={t} value={t}>{TYPE_WORDS[t]}</option>)}
-        </select>
-        {type === "credit" && (
-          <>
-            <label htmlFor="inv-applies">Reduces</label>
-            <select id="inv-applies" value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} required>
-              <option value="" hidden>Choose an invoice</option>
-              {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
-            </select>
-            <div className="check-row" role="radiogroup" aria-label="Kind of credit">
-              <label className="check"><input type="radio" name="inv-credit" checked={!refund} onChange={() => setRefund(false)} /> Discount</label>
-              <label className="check"><input type="radio" name="inv-credit" checked={refund} onChange={() => setRefund(true)} /> Refund of money owed back</label>
-            </div>
-          </>
-        )}
+        <fieldset><legend>Invoice</legend>
+          <label htmlFor="inv-type">What it's for</label>
+          <select id="inv-type" value={type} onChange={(e) => setType(e.target.value as InvoiceType)}>
+            {(Object.keys(TYPE_WORDS) as InvoiceType[]).map((t) => <option key={t} value={t}>{TYPE_WORDS[t]}</option>)}
+          </select>
+          {type === "credit" && (
+            <>
+              <label htmlFor="inv-applies">Reduces</label>
+              <select id="inv-applies" value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} required>
+                <option value="" hidden>Choose an invoice</option>
+                {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
+              </select>
+              <div className="check-row" role="radiogroup" aria-label="Kind of credit">
+                <label className="check"><input type="radio" name="inv-credit" checked={!refund} onChange={() => setRefund(false)} /> Discount</label>
+                <label className="check"><input type="radio" name="inv-credit" checked={refund} onChange={() => setRefund(true)} /> Refund of money owed back</label>
+              </div>
+            </>
+          )}
+        </fieldset>
         <p className="small muted">{suggest(type).length ? "Filled in from the approved option or receipts. Edit or add lines." : "Add each line with what it's for and the amount."}</p>
         <fieldset className="inv-lines">
           <legend>Lines</legend>
@@ -823,10 +825,12 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
             <span className="small">{unread ? <span className="warn-text">Type each amount as a number, like 200 or 1,250.50.</span> : <>Total <b>{money(total)}</b></>}</span>
           </div>
         </fieldset>
-        <label htmlFor="inv-terms">Due in (days)</label>
-        <input id="inv-terms" type="number" inputMode="numeric" min={0} max={90} value={terms} onChange={(e) => setTerms(e.target.value)} style={{ maxWidth: 120 }} />
-        <label htmlFor="inv-note">Note on the invoice (optional)</label>
-        <textarea id="inv-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="e.g. Deposit of 20% of the low end, as agreed" />
+        <fieldset><legend>Payment terms</legend>
+          <label htmlFor="inv-terms">Due in (days)</label>
+          <input id="inv-terms" type="number" inputMode="numeric" min={0} max={90} value={terms} onChange={(e) => setTerms(e.target.value)} style={{ maxWidth: 120 }} />
+          <label htmlFor="inv-note">Note on the invoice (optional)</label>
+          <textarea id="inv-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="e.g. Deposit of 20% of the low end, as agreed" />
+        </fieldset>
         <div className="actions"><button className="btn btn-primary" disabled={!ready || busy}>{busy ? "Saving…" : `Save draft${total > 0 ? ` for ${money(total)}` : ""}`}</button><button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button></div>
       </form>
     </Dialog>

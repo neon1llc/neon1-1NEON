@@ -7,8 +7,9 @@ import type { Health as HealthT, Layer, MetricFields, Step } from "@1neon/domain
 import { withUnit } from "../lib/withunit.ts";
 import { LAYER_LETTER, LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
 import { betterWhen, isFinished, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type * as React from "react";
+import { X } from "lucide-react";
 import { firstControl, needsInitialFocus } from "../lib/dialogfocus.ts";
 import "../lib/page-index-a11y.ts";
 
@@ -439,11 +440,20 @@ export function AskProvider({ children }: { children: ReactNode }) {
 // What Tab may land on inside a dialog
 const DIALOG_FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
+/** Whether the close control must preserve an edited dialog until someone chooses to discard it */
+export function shouldConfirmDraftClose(protectDraft: boolean, draftTouched: boolean) {
+  return protectDraft && draftTouched;
+}
+
 /** A native modal dialog with an explicit Tab boundary for browser support; content mounts while open so `autoFocus` works */
-export function Dialog({ open, onClose, children, label, className, ownClose }: { open: boolean; onClose: () => void; children: ReactNode; label: string; className?: string; ownClose?: boolean }) {
+export function Dialog({ open, onClose, children, label, className, ownClose, settingsHeader, protectDraft, title }: { open: boolean; onClose: () => void; children: ReactNode; label: string; className?: string; ownClose?: boolean; settingsHeader?: boolean; protectDraft?: boolean; title?: string }) {
   const pressedOut = useRef<boolean>(undefined);
   const ref = useRef<HTMLDialogElement>(null);
+  const keepEditing = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const discardId = useId();
   const [shown, setShown] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   // Before paint, so the empty dialog is never seen
   useLayoutEffect(() => {
     const d = ref.current;
@@ -458,14 +468,42 @@ export function Dialog({ open, onClose, children, label, className, ownClose }: 
     if (!d || !open || !shown) return;
     if (needsInitialFocus(d, document.activeElement)) firstControl<HTMLElement>(d)?.focus();
   }, [open, shown]);
+  useEffect(() => {
+    if (open) return;
+    setConfirmClose(false);
+    draftTouched.current = false;
+    returnFocus.current = null;
+  }, [open]);
+  useEffect(() => {
+    if (!confirmClose) return;
+    keepEditing.current?.focus();
+  }, [confirmClose]);
+  const requestClose = () => {
+    if (ownClose) { onClose(); return; }
+    if (shouldConfirmDraftClose(Boolean(protectDraft), draftTouched.current)) {
+      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setConfirmClose(true);
+      return;
+    }
+    onClose();
+  };
+  const draftTouched = useRef(false);
   return (
     // A tap on the backdrop (the dialog element itself, outside its content) closes it. React passes a
     // nested dialog's close and cancel up to this one, so only this dialog's own events count
     <dialog
       ref={ref}
       aria-label={label}
-      className={className}
+      className={`${className ?? ""}${settingsHeader ? " settings-dialog" : ""}`.trim() || undefined}
+      onInputCapture={() => { draftTouched.current = true; }}
+      onChangeCapture={() => { draftTouched.current = true; }}
       onKeyDown={(e) => {
+        if (e.key === "Escape" && confirmClose) {
+          e.preventDefault();
+          setConfirmClose(false);
+          requestAnimationFrame(() => returnFocus.current?.focus());
+          return;
+        }
         // A nested dialog keeps its own Tab
         if (e.key !== "Tab" || (e.target as Element).closest("dialog") !== e.currentTarget) return;
         const dialog = ref.current;
@@ -490,16 +528,19 @@ export function Dialog({ open, onClose, children, label, className, ownClose }: 
           first.focus();
         }
       }}
-      // Chrome closes a dialog by itself on a repeated Escape even after preventDefault: with `ownClose`, one the page still holds open is shown again
-      // before the page decides, so nothing typed in it is hidden or lost without the question
-      onClose={(e) => { if (e.target !== e.currentTarget) return; if (ownClose && open && ref.current && !ref.current.open) ref.current.showModal(); onClose(); }}
-      // `ownClose`: the page decides whether Escape closes it (a panel with unsaved typing asks first), so the browser doesn't close it itself
-      onCancel={(e) => { if (e.target !== e.currentTarget) return; if (ownClose) e.preventDefault(); onClose(); }}
+      onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); requestClose(); }}
       // Only a press that both starts and ends on the backdrop closes: a text selection dragged out of the box doesn't
       onPointerDown={(e) => { pressedOut.current = e.target === e.currentTarget; }}
-      onClick={(e) => { if (e.target === e.currentTarget && pressedOut.current !== false) onClose(); pressedOut.current = undefined; }}
+      onClick={(e) => { if (e.target === e.currentTarget && pressedOut.current !== false) requestClose(); pressedOut.current = undefined; }}
     >
-      {open && shown && <div className="dlg">{children}</div>}
+      {open && shown && <div className={`dlg${settingsHeader ? " settings-dialog-body" : ""}`}>
+        {settingsHeader && <div className="n1-settings-head"><h2>{title ?? label}</h2><button type="button" className="n1-settings-x" aria-label="Close dialog" onClick={requestClose}><X size={20} aria-hidden="true" /></button></div>}
+        {settingsHeader ? <div className="n1-settings-body">{children}</div> : children}
+        {confirmClose && <div className="dlg-discard" role="alertdialog" aria-labelledby={`${discardId}-title`}>
+          <h2 id={`${discardId}-title`}>Discard your changes?</h2>
+          <div className="actions"><button ref={keepEditing} type="button" className="btn btn-ghost" onClick={() => { setConfirmClose(false); requestAnimationFrame(() => returnFocus.current?.focus()); }}>Keep editing</button><button type="button" className="btn btn-danger" onClick={onClose}>Discard</button></div>
+        </div>}
+      </div>}
     </dialog>
   );
 }

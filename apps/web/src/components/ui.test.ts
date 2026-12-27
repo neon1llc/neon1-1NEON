@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BUILT_IN_WORKFLOWS, DEFAULT_STAGES, ESTABLISHED, flowOf, stagesFor } from "@1neon/domain";
-import { currentLane, daysLate, layerProgress, stageSince, worstFirst } from "./ui.tsx";
+import { currentLane, daysLate, layerProgress, shouldConfirmDraftClose, stageSince, worstFirst } from "./ui.tsx";
 
 
 describe("days past a target", () => {
@@ -68,6 +68,18 @@ describe("layer progress", () => {
       { kind: "task", status: "cancelled" },
     ], layerOf);
     expect(p.execution).toEqual([1, 2]);
+  });
+});
+
+
+describe("dialog draft close", () => {
+  it("asks before closing an edited protected form", () => {
+    expect(shouldConfirmDraftClose(true, true)).toBe(true);
+  });
+
+  it("closes without a prompt when untouched or when draft protection is not enabled", () => {
+    expect(shouldConfirmDraftClose(true, false)).toBe(false);
+    expect(shouldConfirmDraftClose(false, true)).toBe(false);
   });
 });
 

@@ -214,8 +214,7 @@ export function TotpSetup({ open, onClose, onDone }: { open: boolean; onClose: (
     }
   };
   return (
-    <Dialog open={open} onClose={onClose} label="Add an authenticator app">
-      <h2>Add an authenticator app</h2>
+    <Dialog open={open} onClose={onClose} label="Add an authenticator app" settingsHeader protectDraft>
       <ol className="howto">
         <li>Open an authenticator app, such as Google Authenticator, Microsoft Authenticator, 1Password, or Authy.</li>
         <li>Scan this code. On a phone, tap <b>Open in app</b> instead.</li>
@@ -233,7 +232,9 @@ export function TotpSetup({ open, onClose, onDone }: { open: boolean; onClose: (
       {/* A submit here stops at this form: React bubbles events through portals, so without the stop
           an enclosing form (the profile) would submit too */}
       <form className="actions" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void confirm(); }}>
-        <input name="totp" aria-label="6-digit code" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: 160 }} aria-invalid={error ? true : undefined} aria-describedby={error ? "totp-error" : undefined} />
+        <fieldset><legend>Verification</legend><label className="sr" htmlFor="totp-code">6-digit code</label>
+          <input id="totp-code" name="totp" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: 160 }} aria-invalid={error ? true : undefined} aria-describedby={error ? "totp-error" : undefined} />
+        </fieldset>
         <button className="btn btn-primary" disabled={!setup || code.length < 6 || busy}>{busy ? "Checking…" : "Turn on"}</button>
         <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
       </form>

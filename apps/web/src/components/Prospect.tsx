@@ -175,11 +175,12 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
 
   function callDialog() {
     return (
-      <Dialog open={callOpen} onClose={() => setCallOpen(false)} label="Ask for a call" className="ask">
-        <h2>Ask me to email you</h2>
+      <Dialog open={callOpen} onClose={() => setCallOpen(false)} label="Ask for a call" title="Ask me to email you" settingsHeader protectDraft>
         <p className="muted small">The reply comes by email, to set a time. Once it's sent, you can ask again from {dateLabel(requestAgainAt(new Date().toISOString(), "call"))}.</p>
-        <label className="field-label" htmlFor="call-note">Good times, or what you'd like to cover (optional)</label>
-        <textarea id="call-note" rows={3} maxLength={NOTE_MAX} value={callNote} onChange={(e) => setCallNote(e.target.value)} />
+        <fieldset><legend>Call details</legend>
+          <label className="field-label" htmlFor="call-note">Good times, or what you'd like to cover (optional)</label>
+          <textarea id="call-note" rows={3} maxLength={NOTE_MAX} value={callNote} onChange={(e) => setCallNote(e.target.value)} />
+        </fieldset>
         <div className="actions">
           <button className="btn btn-primary" type="button" disabled={busy} onClick={() => void askCall()}>Submit request</button>
           <button className="btn btn-ghost" type="button" onClick={() => setCallOpen(false)}>Cancel</button>
@@ -305,8 +306,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
         {call}
       </form>
       {/* The last look: what's being sent, what could still be added, and when it goes. Everything is optional */}
-      <Dialog open={review} onClose={() => setReview(false)} label="Request an assessment" className="ask">
-        <h2>{saved ? "Save these changes?" : "Request an assessment?"}</h2>
+      <Dialog open={review} onClose={() => setReview(false)} label="Request an assessment" title={saved ? "Save these changes?" : "Request an assessment?"} settingsHeader>
         <p>neon1 reads what's written in <b>{listWords(chosen)}</b> and replies by email. Your note:</p>
         <blockquote className="ns-quote">{note}</blockquote>
         {short.length > 0 && (

@@ -343,9 +343,8 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
   return (
     <div className="files">
       {/* Move: pick the level (organization, or a project), then for a project its layer or the project as a whole */}
-      <Dialog open={Boolean(moveDoc)} onClose={() => setMoveDoc(undefined)} label="Move file" className="ask">
-        <h2>Move {moveDoc?.name}</h2>
-        <div className="file-target">
+      <Dialog open={Boolean(moveDoc)} onClose={() => setMoveDoc(undefined)} label="Move file" title={moveDoc ? `Move ${moveDoc.name}` : "Move file"} className="ask" settingsHeader protectDraft>
+        <fieldset><legend>New location</legend><div className="file-target">
           <select aria-label="Level" value={toProject} disabled={Boolean(moveDoc?.itemId)} onChange={(e) => { setToProject(e.target.value); setToLayer(""); }}>
             <option value="">Organization level</option>
             {projects.data?.filter((p) => !p.deletedAt && (!p.archived || p.id === moveDoc?.projectId)).map((p) => <option key={p.id} value={p.id}>{p.key} · {p.name}</option>)}
@@ -357,7 +356,7 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
               {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
             </select>
           </>}
-        </div>
+        </div></fieldset>
         <div className="actions">
           <button className="btn btn-primary" onClick={() => void saveMove()}>Move</button>
           <button className="btn btn-ghost" onClick={() => setMoveDoc(undefined)} autoFocus>Cancel</button>

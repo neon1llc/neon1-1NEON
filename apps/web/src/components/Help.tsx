@@ -8,7 +8,6 @@ import { nameProblem } from "@1neon/domain/src/forms.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Driver, DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
-import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { api, DEMO, LIVE } from "../lib/api.ts";
@@ -253,10 +252,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
     <HelpCtx.Provider value={value}>
       {children}
       {/* The help sheet: what this page is for, a few how-tos, and its tour */}
-      <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} className="sheet">
-        {/* A visible way out beside Escape and the backdrop (AP-03); the dialog returns focus to the ? button */}
-        <button type="button" className="icon-act sheet-close" onClick={() => setSheet(false)} aria-label="Close help"><X size={18} aria-hidden="true" /></button>
-        <p className="eyebrow">Help · {g.title}</p>
+      <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} title={g.title} className="sheet" settingsHeader>
         <h2>{g.purpose}</h2>
         {/* What you can do leads: the tours sit right under what the page is for, then the list */}
         <div className="actions help-tours">

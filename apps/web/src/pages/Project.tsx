@@ -893,10 +893,10 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
   const name = (uid: string) => active.find((m) => m.userId === uid)?.name || active.find((m) => m.userId === uid)?.email || "Former member";
   const addable = active.filter((m) => !draft.some((d) => d.userId === m.userId));
   return (
-    <Dialog open={open} onClose={onClose} label="People on this project">
-      <h2>People on this project</h2>
+    <Dialog open={open} onClose={onClose} label="People on this project" settingsHeader protectDraft>
       {dirty && version > base.version && <p className="notice newer" role="status">Someone changed this project while you edited. Your list is kept. Save asks which to keep.</p>}
       {!mayName && <p className="small muted">Only an admin of this organization can name or change the decision maker.</p>}
+      <fieldset><legend>Project roles</legend>
       <div className="people-edit">
         {draft.map((d, i) => {
           // Without the right to name, a decision maker's row stays as it is, and nobody else can become one
@@ -924,6 +924,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
           </select>
         )}
       </div>
+      </fieldset>
       <div className="actions">
         <button className="btn btn-primary" onClick={() => onSave(draft.map((x) => ({ ...x, approveUpTo: x.approveUpTo ?? (base.people.find((b) => b.userId === x.userId)?.approveUpTo ? null : undefined) })) as unknown as Project["people"], base.version)}>Save</button>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
@@ -1585,11 +1586,12 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
         {stale && decider && !cur!.p.refreshAsked && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void askRefresh()}>Ask neon1 to refresh</button>}
         {revs.length > 1 && <span className="small muted">Earlier: {revs.slice(0, -1).map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="faded-link" to={`${base}/proposal?r=${r.p.rev}`} {...NEW_TAB}>r{r.p.rev}</Link></span>)}</span>}
       </div>
-      <Dialog open={issuing} onClose={() => setIssuing(false)} label="Issue the proposal">
-        <h2>{cur ? `Issue revision ${cur.p.rev + 1}?` : "Issue the proposal?"}</h2>
+      <Dialog open={issuing} onClose={() => setIssuing(false)} label="Issue the proposal" title={cur ? `Issue revision ${cur.p.rev + 1}?` : "Issue the proposal?"} settingsHeader protectDraft>
         <p className="small muted">This freezes the proposal as it is now, gives every option an ID, and tells the client. Prices are marked checked today and due a recheck in 30 days. Earlier revisions stay readable.</p>
-        <label htmlFor="iss-note">What changed (optional)</label>
-        <textarea id="iss-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={cur ? "e.g. prices rechecked. Option B adds a scanner" : "e.g. first issue"} />
+        <fieldset><legend>Issue note</legend>
+          <label htmlFor="iss-note">What changed (optional)</label>
+          <textarea id="iss-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={cur ? "e.g. prices rechecked. Option B adds a scanner" : "e.g. first issue"} />
+        </fieldset>
         <div className="actions">
           <button className="btn btn-primary" disabled={busy} onClick={() => void issue()}>{busy ? "Issuing…" : "Issue"}</button>
           <button className="btn btn-ghost" onClick={() => setIssuing(false)}>Cancel</button>
@@ -1832,8 +1834,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
       </p>}
       {opened && <ItemPanel item={opened} label="Option" path={path} open onClose={() => setOpenId(undefined)} />}
       {/* Approval restates exactly what's being accepted, so nobody recalls terms from another screen */}
-      <Dialog open={Boolean(approving)} onClose={() => setApproving(undefined)} label={quick ? "Approve the quote" : "Approve option"}>
-        <h2>{inForce ? `Change to ${aCode ?? "this option"}?` : quick ? "Approve the quote?" : `Approve ${aCode ?? "this option"}?`}</h2>
+      <Dialog open={Boolean(approving)} onClose={() => setApproving(undefined)} label={quick ? "Approve the quote" : "Approve option"} title={inForce ? `Change to ${aCode ?? "this option"}?` : quick ? "Approve the quote?" : `Approve ${aCode ?? "this option"}?`} settingsHeader protectDraft>
         {approving && a && (
           <dl className="terms-list">
             <dt>{quick ? "The fix" : "Option"}</dt><dd><b>{approving.title}</b>{aCode && <span className="opt-code"> · {aCode}</span>}</dd>
@@ -1863,13 +1864,18 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
           </div>
         )}
         {inForce && (
-          <>
+          <fieldset><legend>Approval conditions</legend>
             <label htmlFor="why">Reason (required)</label>
             <textarea id="why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} placeholder="e.g. the move date came forward, so we need the smaller option first" />
-          </>
+          </fieldset>
         )}
-        <label htmlFor="cond">Conditions (optional)</label>
-        <textarea id="cond" value={conditions} onChange={(e) => setConditions(e.target.value)} maxLength={2000} placeholder="e.g. only if the work happens after 6pm" />
+        {!inForce && <fieldset><legend>Approval conditions</legend>
+          <label htmlFor="cond">Conditions (optional)</label>
+          <textarea id="cond" value={conditions} onChange={(e) => setConditions(e.target.value)} maxLength={2000} placeholder="e.g. only if the work happens after 6pm" />
+        </fieldset>}
+        {inForce && <fieldset><legend>Conditions</legend><label htmlFor="cond">Conditions (optional)</label>
+          <textarea id="cond" value={conditions} onChange={(e) => setConditions(e.target.value)} maxLength={2000} placeholder="e.g. only if the work happens after 6pm" />
+        </fieldset>}
         {neon1Buys.length > 0 && <p className="small">Signing also agrees that neon1 buys {neon1Buys.map((x) => x.name).join(" and ")} for you and is paid back at cost, with the receipt.</p>}
         {/* A first-time client on a quick fix reads and signs the agreement here, above the one name box */}
         {oneScreen && (

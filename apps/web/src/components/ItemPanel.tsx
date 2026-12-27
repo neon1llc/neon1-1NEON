@@ -461,7 +461,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     </>
   );
   return (
-    <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} className="sheet item-panel">
+    <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} title={`${label}: ${item.title}`} settingsHeader className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
       <div className="panel-head">
         <p className="eyebrow">{label}{item.kind === "request" && <> <span className="pl-whose">{org.name}{project.data && ` · ${project.data.project.key} ${project.data.project.name}`}{thread.data?.history.at(-1)?.action === "request.created" ? ` · from ${nameOf(thread.data.history.at(-1)!.actorId)}` : ""}</span></>}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
@@ -480,7 +480,6 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             ];
             return actions.length ? <RowMenu label="More" actions={actions} /> : null;
           })()}
-          <button className="icon-act" onClick={() => void requestClose()} aria-label="Close" autoFocus><X size={18} aria-hidden="true" /></button>
         </div>
       </div>
       {/* Someone saved while this draft was dirty: the draft stays, and the person decides */}

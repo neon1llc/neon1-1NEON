@@ -9,6 +9,7 @@
 import { isClosed, KIND_LAYER, stagesFor, type ItemKind, type Project } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { Link } from "react-router";
 import { arrange, leads, type Change, type Entry } from "./updatesFeed.ts";
 import { RowMenu } from "./RowMenu.tsx";
@@ -41,6 +42,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
   const path = `/t/${org.id}/projects/${p.id}/stream`;
   const stream = useQuery({ queryKey: ["stream", p.id], queryFn: () => read<{ entries: Entry[] }>(path, { entries: "array" }), refetchInterval: 30_000 });
   const [note, setNote] = useState("");
+  const [composerOpen, setComposerOpen] = useState(true);
   const [posting, runPost] = useSubmit();
   // "" sends a message; a health sends a status update that sets the project's health. Overview's
   // "Post an update" opens here with #status, starting from the health the project has now
@@ -93,19 +95,26 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
     <section className="lens-updates" aria-label="Updates">
       {/* Anyone who may comment may write here, viewers included, as on an item */}
       {!p.archived && (
-        <form className="say" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void send(); }}>
-          <textarea ref={box} aria-label="Write to everyone on this project" placeholder={health ? "How is it going? The first line is the headline." : "Write to everyone on this project. They can reply by email."} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} />
-          <div className="say-acts">
-            {canWrite && !isClosed(stagesFor(org, p), p.stageId) && (
-              <select aria-label="Send as" value={health} onChange={(e) => setHealth(e.target.value)}>
-                <option value="">Message</option>
-                {(["on_track", "at_risk", "off_track"] as const).map((h) => <option key={h} value={h}>Status: {HEALTH_LABEL[h]}</option>)}
-              </select>
-            )}
-            <button className="btn btn-primary" disabled={!note.trim() || posting}>{posting ? "Sending…" : health ? "Post update" : "Send"}</button>
-          </div>
-          {health && health !== p.health && <p className="small muted" style={{ margin: 0 }}>Posting changes the project's health from {HEALTH_LABEL[p.health as keyof typeof HEALTH_LABEL]?.toLowerCase() ?? p.health}.</p>}
-        </form>
+        <section className="say-panel" aria-label="Post an update">
+          <div className="n1-settings-head"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x" aria-label="Close draft" onClick={() => setComposerOpen(false)}><X size={20} aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
+          {composerOpen ? (
+            <div className="n1-settings-body">
+              <form className="say" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void send(); }}>
+                <fieldset className="say-note"><legend>Update</legend><textarea ref={box} aria-label="Write to everyone on this project" placeholder={health ? "How is it going? The first line is the headline." : "Write to everyone on this project. They can reply by email."} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} /></fieldset>
+                <div className="say-acts">
+                  {canWrite && !isClosed(stagesFor(org, p), p.stageId) && (
+                    <select aria-label="Send as" value={health} onChange={(e) => setHealth(e.target.value)}>
+                      <option value="">Message</option>
+                      {(["on_track", "at_risk", "off_track"] as const).map((h) => <option key={h} value={h}>Status: {HEALTH_LABEL[h]}</option>)}
+                    </select>
+                  )}
+                  <button className="btn btn-primary" disabled={!note.trim() || posting}>{posting ? "Sending…" : health ? "Post update" : "Send"}</button>
+                </div>
+                {health && health !== p.health && <p className="small muted" style={{ margin: 0 }}>Posting changes the project's health from {HEALTH_LABEL[p.health as keyof typeof HEALTH_LABEL]?.toLowerCase() ?? p.health}.</p>}
+              </form>
+            </div>
+          ) : null}
+        </section>
       )}
       {gate([stream], { compact: true, what: "Loading updates…" })}
       {stream.data && stream.data.entries.length === 0 && <p className="empty-line">No updates yet. Write the first one.</p>}
