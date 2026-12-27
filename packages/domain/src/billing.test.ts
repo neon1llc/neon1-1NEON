@@ -383,7 +383,7 @@ describe("money already credited or no longer owed", () => {
 
   it("treats every credit not marked a refund as a discount, which never pays for an overcharge", () => {
     const paid = invoice("INV-1", "paid", "deposit", 225_000, "d1");
-    const credit = (goodwill: boolean) => invoice("CR-1", "issued", "credit", 25_000, "x", { appliesTo: "INV-1", ...(goodwill ? { goodwill } : {}) });
+    const credit = (goodwill: boolean) => invoice("CR-1", "issued", "credit", 25_000, "d1", { appliesTo: "INV-1", ...(goodwill ? { goodwill } : {}) });
     expect(refundCredit(d, [d, paid, credit(true)])!.lines[0]!.unitCents).toBe(150_000);
     expect(refundCredit(d, [d, paid, credit(false)])!.lines[0]!.unitCents).toBe(150_000);
   });

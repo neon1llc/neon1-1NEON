@@ -69,6 +69,35 @@ const discount = (i: Item, unitCents: number) => draft({ type: "credit", applies
 
 
 describe("a refund drafted before the scope changes again", () => {
+  it("doesn't count a hand-typed discount line against the approved work", async () => {
+    await agree(1000);
+    const draftInvoice = await draft({ type: "final" });
+    const invoice = ok(await issue(ok(await edit(draftInvoice, {
+      lines: [...fields(draftInvoice).lines, { text: "Unrelated extra", qty: 1, unitCents: 20_000 }],
+    }))));
+    ok(await issue(await discount(invoice, 20_000)));
+    await agree(100);
+
+    const items = await read(operator);
+    const back = refundCredit(currentDecision(items).decision!, items)!;
+    expect(invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents })).toBe(-90_000);
+  });
+
+  it("counts a discount line explicitly linked to the approved work", async () => {
+    const invoice = await billed(1000, 0);
+    const decision = currentDecision(await read(operator)).decision!;
+    ok(await issue(await draft({
+      type: "credit",
+      appliesTo: invoice.id,
+      lines: [{ text: "Work discount", qty: 1, unitCents: 20_000, ref: decision.id }],
+    })));
+    await agree(100);
+
+    const items = await read(operator);
+    const back = refundCredit(currentDecision(items).decision!, items)!;
+    expect(invoiceTotal({ type: "credit", lines: back.lines, taxCents: back.taxCents })).toBe(-80_000);
+  });
+
   it("can't be issued once the price is back up", async () => {
     const inv = await billed(1000);
     await agree(700);

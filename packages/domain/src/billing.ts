@@ -522,14 +522,15 @@ export function creditTax(invoice: Rec, cents: number, items: Rec[]): number {
 /**
  * Where the money for a decision's work stands, worked out from the whole record. Every draft, refund, and check reads
  * it, so they can't disagree. `billed` is what issued invoices ask for, less what was refunded. `discounts` are every
- * credit not marked a refund, goodwill included. `waiting` are credits on invoices voided since that nothing has passed
+ * work-linked credit not marked a refund, goodwill included. `waiting` are credits on invoices voided since that nothing has passed
  * on yet. `drafts` counts drafted credits too, so a refund is suggested once
  */
 export function workAccount(d: Decision, items: Rec[], drafts = false) {
   const ids = lineage(d, items);
   const forWork = (i: Rec | undefined) => Boolean(i) && InvoiceFields.parse(i!.fields).lines.some((l) => ids.has(l.ref ?? ""));
   const gross = earlier(d, items).flatMap((f) => f.lines).filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
-  const credits = items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && (isIssued(c) || (drafts && c.status === "draft")) && (forWork(items.find((i) => i.id === c.fields.appliesTo)) || forWork(c)));
+  // An invoice can include hand-typed lines outside the approved option, so its link alone doesn't make a credit part of this work
+  const credits = items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && (isIssued(c) || (drafts && c.status === "draft")) && forWork(c));
   const face = (c: Rec) => -beforeTax(c.fields);
   // Lines naming an earlier credit pass that credit on; they aren't money given a second time
   const named = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
