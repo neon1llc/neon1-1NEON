@@ -117,7 +117,6 @@ describe("\"This wasn't me\" removes what was just added", () => {
     expect(await refusedSignIn(repo, uid, "hosted", undefined)).toBe(true);
     await owner.code("o1");
     expect(dir.creds).toEqual([]);
-    expect(await refusedSignIn(repo, uid, "hosted", undefined)).toBe(false);
   });
 
   it("holds second steps and moving a project to Trash", async () => {
@@ -158,6 +157,20 @@ describe("changing second steps takes a proof from the last ten minutes", () => 
     expect((await owner.send("DELETE", "/me/passkeys/mine", "s1")).error).toBe("strong_auth_required");
     expect(dir.creds).toHaveLength(1);
   });
+});
+
+it("never trusts an unseen passkey again after a report, even on a first listing", async () => {
+  at(0);
+  const owner = br(PHONE), thief = br(PC);
+  await owner.code("s1");
+  await plant(owner, "s1", "recent");
+  await owner.send("POST", "/auth/not-me", undefined, { token: await notMe() });
+  for (const r of await repo.table.query(`USER#${uid}`, "PASSKEY")) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
+  dir.creds = [{ id: "unlisted", name: "Passkey", added: new Date().toISOString() }];
+  at(24 * 60);
+  await thief.key("t1", "unlisted");
+  expect((await thief.send("GET", "/me", "t1")).status).toBe(401);
+  expect(await refusedSignIn(repo, uid, "hosted", undefined, true)).toBe(false);
 });
 
 it("sends Cognito the same passkey id it then trusts", async () => {

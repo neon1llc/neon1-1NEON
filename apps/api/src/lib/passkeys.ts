@@ -6,7 +6,8 @@
 // PASSKEY# row (USER#<id>). Their next sign-in takes the list again.
 //
 // "This wasn't me" marks recent ones revoked: they sign nobody in, and are deleted at Cognito at the
-// next sign-in, the first time there is an access token to do it with.
+// next sign-in, the first time there is an access token to do it with. From then on only passkeys 1NEON
+// knows are accepted for that account; to lift that, delete its REPORTED row too.
 
 import type { User } from "@1neon/domain";
 import { keys, type Repo } from "../store/repo.ts";
@@ -32,7 +33,6 @@ export async function revokedPasskeys(repo: Repo, uid: string): Promise<Set<stri
   return new Set((await passkeyRows(repo, uid)).filter((r) => r.revoked === true).map(idOf));
 }
 
-const REPORT_KEEP_S = 30 * 24 * 3600;
 // A passkey added this recently may be the intruder's (the line lib/hold.ts draws)
 export const RECENT_MS = 7 * 24 * 3600 * 1000;
 
@@ -40,26 +40,25 @@ export const RECENT_MS = 7 * 24 * 3600 * 1000;
 export async function revokeRecentPasskeys(repo: Repo, uid: string) {
   const since = Date.now() - RECENT_MS;
   const recent = (await passkeyRows(repo, uid)).filter((r) => r.revoked !== true && Date.parse(String(r.added)) > since);
-  const reported = { ...keys.reported(uid), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + REPORT_KEEP_S };
+  const reported = { ...keys.reported(uid), at: new Date().toISOString() };
   await repo.table.write([{ put: reported, guard: { always: true } }, ...recent.slice(0, 99).map((r) => ({ put: { ...r, revoked: true }, guard: { always: true as const } }))]);
 }
 
-async function reportedLately(repo: Repo, uid: string) {
+async function reportedAt(repo: Repo, uid: string): Promise<number | undefined> {
   const key = keys.reported(uid);
   const row = await repo.table.get(key.PK, key.SK);
-  return Boolean(row) && Date.parse(String(row!.at)) > Date.now() - REPORT_KEEP_S * 1000;
+  return row ? Date.parse(String(row.at)) : undefined;
 }
 
 /**
- * Whether this sign-in must be turned away: with a revoked passkey; with one 1NEON doesn't know while a
- * report is fresh; or through Cognito's own page, which doesn't say which passkey, while a revoked one is
- * still there
+ * Whether this sign-in must be turned away: with a revoked passkey; after a report, with one 1NEON
+ * doesn't know, or through Cognito's own page, which doesn't say how the person proved it (Google does)
  */
-export async function refusedSignIn(repo: Repo, uid: string, method: string, credentialId: string | undefined) {
-  if (method === "hosted") return (await revokedPasskeys(repo, uid)).size > 0;
+export async function refusedSignIn(repo: Repo, uid: string, method: string, credentialId: string | undefined, google?: boolean) {
+  if (method === "hosted") return !google && (await reportedAt(repo, uid)) !== undefined;
   if (method !== "passkey") return false;
   if (credentialId && (await revokedPasskeys(repo, uid)).has(credentialId)) return true;
-  return (await reportedLately(repo, uid)) && !(await knownPasskey(repo, uid, credentialId));
+  return (await reportedAt(repo, uid)) !== undefined && !(await knownPasskey(repo, uid, credentialId));
 }
 
 /** Delete at Cognito what a report revoked, and, while it's fresh, any passkey 1NEON never saw */
@@ -68,7 +67,7 @@ export async function sweepPasskeys(repo: Repo, directory: Directory, uid: strin
   const revoked = await revokedPasskeys(repo, uid);
   const marker = keys.passkeysListed(uid);
   // Only with a list to compare against can an unseen one be told from the person's own
-  const unseen = (await reportedLately(repo, uid)) && Boolean(await repo.table.get(marker.PK, marker.SK));
+  const unseen = (await reportedAt(repo, uid)) !== undefined && Boolean(await repo.table.get(marker.PK, marker.SK));
   if (!revoked.size && !unseen) return;
   const known = new Set((await passkeyRows(repo, uid)).map(idOf));
   const found = await directory.listPasskeys(accessToken);
@@ -81,7 +80,13 @@ export async function listKnown(repo: Repo, directory: Directory, uid: string, a
   const marker = keys.passkeysListed(uid);
   if (!directory.listPasskeys || (await repo.table.get(marker.PK, marker.SK))) return;
   const found = await directory.listPasskeys(accessToken);
-  for (const p of found) await knowPasskey(repo, uid, p.id, p.added ?? new Date(0).toISOString());
+  // A first list taken after a report can't vouch for one added around or since it
+  const report = await reportedAt(repo, uid);
+  for (const p of found) {
+    const added = p.added ?? new Date(0).toISOString();
+    if (report !== undefined && !(Date.parse(p.added ?? "") <= report - RECENT_MS)) await repo.table.write([{ put: { ...keys.passkey(uid, p.id), added, revoked: true }, guard: { always: true } }]);
+    else await knowPasskey(repo, uid, p.id, added);
+  }
   await repo.table.write([{ put: { ...marker, at: new Date().toISOString() }, guard: { always: true } }]);
 }
 

@@ -54,7 +54,7 @@ export function authRoutes(app: App, k: Kit) {
     // Admin actions trust this session only if it signed in with a passkey, and only for a while
     // A machine sign-in (dev only) proved a 256-bit key, at least as strong as a passkey
     await listKnown(repo, d.directory, uid, r.accessToken).catch(() => undefined);
-    if (await refusedSignIn(repo, uid, r.method, r.credentialId)) {
+    if (await refusedSignIn(repo, uid, r.method, r.credentialId, r.google)) {
       // Nothing is saved for it, so the API never accepts it; its tokens are revoked too
       if (r.jti) await repo.endSession(r.jti);
       if (r.refreshToken) await d.auth?.revoke(r.refreshToken).catch(() => undefined);
@@ -117,10 +117,12 @@ export function authRoutes(app: App, k: Kit) {
     const link = await peekNotMe(repo, token);
     const user = link ? await repo.getUser(link.userId) : undefined;
     if (!link || !user) fail(410, "link_used", "This link has been used or has expired.");
-    // Hold and remove first, so a sign-out that fails part way still leaves them done
     await hold(repo, user.id);
-    await removeRecentFactors(k, user.id);
+    // Removed before the sign-out, so a failure there still leaves them gone, and again after it, for
+    // anything added meanwhile. A failure the first time doesn't keep anyone signed in
+    await removeRecentFactors(k, user).catch((e) => console.error(JSON.stringify({ level: "error", message: "factor removal failed", name: (e as Error).name })));
     await shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere");
+    await removeRecentFactors(k, user);
     // The next new browser is told at once, whatever was sent in the last hour
     await repo.table.write([{ delete: keys.alert(user.id) }]);
     await link.use();
