@@ -75,11 +75,14 @@ export async function sweepPasskeys(repo: Repo, directory: Directory, uid: strin
   for (const id of revoked) await forgetPasskey(repo, uid, id);
 }
 
+// From v0.29.5 on, a passkey added outside 1NEON is never taken into the list
+const LIST_BEFORE = Date.parse("2026-12-27T15:30:00Z");
+
 /** Once per person, take the passkeys they already have. A lookup that fails tries again next time */
 export async function listKnown(repo: Repo, directory: Directory, uid: string, accessToken: string) {
   const marker = keys.passkeysListed(uid);
   if (!directory.listPasskeys || (await repo.table.get(marker.PK, marker.SK))) return;
-  const found = await directory.listPasskeys(accessToken);
+  const found = (await directory.listPasskeys(accessToken)).filter((p) => !p.added || Date.parse(p.added) < LIST_BEFORE);
   // A first list taken after a report can't vouch for one added around or since it
   const report = await reportedAt(repo, uid);
   for (const p of found) {
@@ -90,6 +93,8 @@ export async function listKnown(repo: Repo, directory: Directory, uid: string, a
     });
     else await knowPasskey(repo, uid, p.id, added);
   }
+  // None left where the profile says there was one: it was deleted straight at Cognito, so keep counting it
+  if (!found.length && (await repo.getUser(uid))?.passkey) return;
   await repo.table.write([{ put: { ...marker, at: new Date().toISOString() }, guard: { always: true } }]);
 }
 

@@ -173,6 +173,24 @@ it("never trusts an unseen passkey again after a report, even on a first listing
   expect(await refusedSignIn(repo, uid, "hosted", undefined, true)).toBe(false);
 });
 
+it("keeps counting a passkey deleted at Cognito before it was ever listed", async () => {
+  at(0);
+  const u = (await repo.getUser(uid))!;
+  await repo.saveUser({ ...u, strongAuth: true, passkey: true, version: u.version + 1 }, u.version);
+  const thief = br(PC);
+  await thief.code("t0");
+  await thief.code("t1");
+  expect((await thief.send("POST", "/me/totp/start", "t1", {})).error).toBe("strong_auth_required");
+});
+
+it("never lists a passkey added outside 1NEON after v0.29.5", async () => {
+  at(24);
+  dir.creds = [{ id: "planted", name: "Passkey", added: new Date().toISOString() }];
+  const thief = br(PC);
+  await thief.key("t1", "planted");
+  expect((await thief.send("GET", "/me", "t1")).j.strongSession).toBe(false);
+});
+
 it("sends Cognito the same passkey id it then trusts", async () => {
   const a = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "c", authDomain: "a.example", publicUrl: "https://dev.neon1.tech" });
   const claims = { verify: async () => ({ sub: "u", email: "a@neon1.tech", email_verified: true, origin_jti: "j" }) };

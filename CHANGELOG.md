@@ -68,6 +68,11 @@
 - Drafts, what neon1 wrote on them, chat reports, and private messages stay with neon1.
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, and offer a review request.
 - Free accounts with work, a hold, or a turn-off aren't deleted early. Deleting an organization removes its sign-in accounts.
+## v0.29.5 - 2026-12-27
+
+- Changing sign-in methods asks you to confirm it's you again.
+- Form and chat limits count one home connection as one sender.
+
 ## v0.29.4 - 2026-12-26
 
 ### Fixed
