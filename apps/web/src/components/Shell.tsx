@@ -171,7 +171,7 @@ function App() {
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
-    if (state) prefs.set(LAST_KEY, state);
+    if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
   }, [me.data, me.error]);
   // Signed out on this visit: a later check (the tab regaining focus, a refresh of the session) keeps the
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over

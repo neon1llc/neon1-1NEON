@@ -20,6 +20,7 @@ const saved = () => {
   const m = /(?:^|;\s*)n1_keep=([a-z]*)/.exec(document.cookie);
   return (m ? m[1] : localStorage.getItem("neon1.privacy.keep") || "on").includes("p") ? sessionStorage : localStorage;
 };
+window.neon1Display = saved;   // neon1.tech's rain module keeps its settings there too
 
 // Set the public look before paint, using the same mode migration as the site and lib/style.ts
 try {

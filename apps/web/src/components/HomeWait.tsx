@@ -5,6 +5,7 @@
 // moves or shimmers.
 
 
+import { displayStore } from "../lib/ui/prefs.js";
 import { levelRow, type Breakpoint, type Cell } from "../lib/homeGrid.ts";
 
 
@@ -15,7 +16,7 @@ export interface Boxes { bp: Breakpoint; width: number; height: number; tiles: B
 // Saved in local storage, when the browser allows it
 const KEY = (orgId: string) => `1neon.homeBoxes.${orgId}`;
 type Store = Pick<Storage, "getItem" | "setItem">;
-const local = (): Store | undefined => { try { return window.localStorage; } catch { return undefined; } };
+const local = (): Store | undefined => { try { return displayStore(); } catch { return undefined; } };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 /** The boxes kept for this organization, if they were taken at this breakpoint and width */

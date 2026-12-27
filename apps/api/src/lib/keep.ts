@@ -3,7 +3,16 @@
 // With sessions off, nothing about a sign-in is kept past the browser.
 
 import type { Context } from "hono";
-import { getCookie } from "hono/cookie";
+import { getCookie, setCookie } from "hono/cookie";
 
 export const KEEP_COOKIE = "n1_keep";
 export const keepsSessions = (c: Context) => !/^[a-z]*s/.test(getCookie(c, KEEP_COOKIE) ?? "");
+
+/** Set the choice again as a server cookie, on the whole of neon1.tech when served there */
+export function restateKeep(c: Context, publicUrl: string) {
+  const value = getCookie(c, KEEP_COOKIE);
+  if (!value || !/^(on|s|p|sp)$/.test(value)) return;
+  const host = new URL(publicUrl).hostname;
+  const domain = host === "neon1.tech" || host.endsWith(".neon1.tech") ? "neon1.tech" : undefined;
+  setCookie(c, KEEP_COOKIE, value, { path: "/", secure: true, sameSite: "Lax", maxAge: 400 * 86_400, ...(domain ? { domain } : {}) });
+}

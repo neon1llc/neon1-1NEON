@@ -4,7 +4,7 @@ import { Hono, type Context } from "hono";
 import { describe, expect, it } from "vitest";
 import { CognitoAuth } from "./auth.ts";
 import { deviceEndsWithBrowser } from "./lib/devices.ts";
-import { keepsSessions } from "./lib/keep.ts";
+import { keepsSessions, restateKeep } from "./lib/keep.ts";
 import { forgetChecks, keep } from "./lib/verify.ts";
 
 const auth = () => {
@@ -50,6 +50,14 @@ describe("the sessions choice", () => {
     expect(named(all, "__Secure-1neon_dv")).toContain("=d");
     expect(named(all, "__Host-neon1_pass")).toContain("Max-Age=0");
     expect(named(all, "__Host-neon1_clear")).toContain("Max-Age=0");
+  });
+
+  it("sets the choice again from the server, for the whole of neon1.tech, and ignores anything else", async () => {
+    const set = named(await cookies((c) => restateKeep(c, "https://dev.neon1.tech"), "n1_keep=sp"), "n1_keep");
+    expect(set).toContain("n1_keep=sp");
+    expect(set).toContain("Domain=neon1.tech");
+    expect(set).toContain("Max-Age=34560000");
+    expect(await cookies((c) => restateKeep(c, "https://neon1.tech"), "n1_keep=x")).toEqual([]);
   });
 
   it("lets a passed check last only long enough to send, when off", async () => {
