@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v0.29.6 - 2026-12-27
+
+### Changed
+- The privacy policy and cookie notice match the website's new editions.
+
 ## v0.29.5 - 2026-12-27
 
 - Changing sign-in methods asks you to confirm it's you again.
