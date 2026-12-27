@@ -266,6 +266,15 @@ describe("a payment whose notice never came", () => {
     expect(corrected()).toHaveLength(0);
   });
 
+  it.each([["check", "pi_1"], ["card", "check 4411, rest after pi_1"]])("never raises a %s payment noted %s, which can be other money", async (method, ref) => {
+    const event = await pays();
+    payments.pages = async () => [];
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method, ref, receivedAt: "2026-12-01" })).status).toBe(201);
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    expect(await paid()).toHaveLength(2);
+    expect(corrected()).toHaveLength(0);
+  });
+
   it("still records money on its way beside a hand record that names it, so it isn't paid twice", async () => {
     const event = await pays("unpaid");
     payments.pages = async () => [];

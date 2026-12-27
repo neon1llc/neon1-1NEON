@@ -180,6 +180,8 @@ function stateOf(e: PaymentEvent): "paid" | "refused" | "on its way" {
 
 // Stripe's page and payment numbers, however they were typed around
 const STRIPE_IDS = /(?:cs|pi)_(?:(?:test|live)_)?[A-Za-z0-9]+/g;
+// Ways of paying that never go through Stripe
+const OFF_STRIPE = ["check", "zelle", "wire"];
 
 /**
  * Whether neon1 recorded this payment by hand while its notice was missing. "same": its reference is Stripe's number, for
@@ -198,12 +200,15 @@ async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   if (!hand.length) return undefined;
   if (hand.filter(named).reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
   // Typed too low: raised only when there is nothing else it could be. A Checkout payment that has arrived, one record by
-  // hand naming it and no other Stripe number, and the difference still owed. Anything less certain is left as it is below
+  // hand (not a check, Zelle, or wire) whose reference is only its Stripe number, and no more than the invoice is short by
+  // in payments. Anything less certain is left as it is below
   const [only] = hand;
   const refs = String(only!.fields.ref ?? "").match(STRIPE_IDS) ?? [];
+  // A reference that says anything besides the number ("check 4411, rest after pi_…") can be other money
+  const bare = !/[a-z0-9]/i.test(String(only!.fields.ref ?? "").replace(STRIPE_IDS, "").replace(/stripe/gi, ""));
   const more = (amount ?? 0) - Number(only!.fields.amountCents);
   if (e.session && stateOf(e) === "paid" && !("refunded" in e && e.refunded) && invoice.status === "issued" && hand.length === 1
-    && refs.length > 0 && refs.every((x) => names.includes(x)) && more > 0 && more <= balanceOf(invoice, payments)) {
+    && bare && !OFF_STRIPE.includes(String(only!.fields.method)) && refs.length > 0 && refs.every((x) => names.includes(x)) && more > 0 && more <= balanceOf(invoice, payments)) {
     await correct(k, e.session, invoice, only!, more);
     return "same" as const;
   }
@@ -223,7 +228,7 @@ async function correct(k: K, session: NonNullable<PaymentEvent["session"]>, invo
   const { repo } = k;
   const id = session.id, ts = now();
   const [t, p, items] = await Promise.all([repo.getTenant(invoice.tenantId), repo.getProject(invoice.tenantId, invoice.projectId), repo.listItems(invoice.tenantId, invoice.projectId)]);
-  if (!t || !p) return;
+  if (!t || !p) throw new Error("the payment's organization or project can't be read");
   const typed = Number(was.fields.amountCents), cents = typed + more;
   const stripe = { session: id, intent: session.paymentIntent };
   const changed: Item = { ...was, fields: { ...was.fields, amountCents: cents, stripe }, version: was.version + 1, updatedAt: ts, updatedBy: "stripe" };
