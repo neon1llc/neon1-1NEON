@@ -13,11 +13,12 @@
 }
 /* A touch screen's text fields stay at 16px or larger so iOS never zooms the page on focus */
 @media (pointer: coarse) { :root { --fs-input-min: 1rem; } }
-/* A modest step up on a desktop: the root grows by 16/15, so the portal's reading text (--fs-md) is 16px and every step, control,
-   and rem space grows with it. Only a wide screen with a mouse; phones and tablets, and screens under 1200px, keep the 16px root.
-   It stays a percentage, so a person's own text-size setting still scales everything */
-/* The desktop scale (--view-k, from @neon1llc/tokens) grows the type and every rem with the screen: 1.0667 from 1200px, 1.1667 from 1600px, 1.25 from 1900px */
-:root { font-size: calc(100% * var(--view-k)); }
+/* The shared wide-screen step (1.0667, 1.1667, 1.25), taken once, by the root, times the desktop size: every length here is in rem, so
+   --view-k returns to 1 or controls would take the step twice */
+:root { font-size: calc(100% * var(--u, 1)); }
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) { :root { --view-k: 1 !important; font-size: calc(106.67% * var(--u, 1)); } }
+@media (min-width: 1600px) and (hover: hover) and (pointer: fine) { :root { --view-k: 1 !important; font-size: calc(116.67% * var(--u, 1)); } }
+@media (min-width: 1900px) and (hover: hover) and (pointer: fine) { :root { --view-k: 1 !important; font-size: calc(125% * var(--u, 1)); } }
 
 :root {
   /* Three named radii (decision A, 2026-11-29): small controls, cards, and pills. --r stays as the card radius */

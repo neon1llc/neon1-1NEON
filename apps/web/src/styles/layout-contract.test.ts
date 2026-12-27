@@ -229,12 +229,13 @@ describe("the still page on an iPhone", () => {
 
 describe("the desktop root size", () => {
   it("steps up once, on the root, only for a wide screen with a mouse", () => {
-    expect(css).toMatch(/:root \{ font-size: calc\(100% \* var\(--view-k\)\); \}/);
+    expect(css).toMatch(/:root \{ font-size: calc\(100% \* var\(--u, 1\)\); \}/);
+    for (const [from, size] of [[1200, "106\\.67"], [1600, "116\\.67"], [1900, "125"]]) expect(css).toMatch(new RegExp(`min-width: ${from}px\\)[^{]*\\{ :root \\{ --view-k: 1 !important; font-size: calc\\(${size}%`));
     // the steps themselves (1, 1.0667 from 1200, 1.1667 from 1600, 1.25 from 1900) are the shared tokens, mouse only
     expect(shared).toMatch(/@media \(min-width: 1200px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.0667; \} \}/);
     expect(shared).toMatch(/min-width: 1600px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.1667; \} \}/);
     expect(shared).toMatch(/min-width: 1900px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.25; \} \}/);
-    expect(css.match(/:root \{ font-size:/g)).toHaveLength(1);
+    expect(css.match(/^:root \{ font-size:/gm)).toHaveLength(1);
   });
 });
 
