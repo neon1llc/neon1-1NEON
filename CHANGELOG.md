@@ -77,6 +77,7 @@
 
 - Opening 1NEON shows its background alone until the session answers, then the whole screen; the word "Loading…" no longer comes and goes first.
 
+- Deleting a quiet free account now finishes by removing its sign-in.
 
 ## v0.29.6 - 2026-12-27
 
