@@ -210,8 +210,9 @@ export class LambdaNotifier implements Notifier {
   constructor(private fn: string) {}
   async notify(n: NotifyRequest, signal?: AbortSignal) {
     const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(n)) }), { abortSignal: signal });
-    // A function error carries its message in the payload; name only that it failed
-    if (r.FunctionError) throw Object.assign(new Error("notify failed"), { name: "NotifyError" });
+    // A function error carries its message in the payload; name only that it failed. It isn't a NotifyError
+    // (lib/alert.ts), which means the service took the alert: a crash may have said nothing, so it's sent again
+    if (r.FunctionError) throw Object.assign(new Error("notify failed"), { name: "NotifyCrash" });
     return JSON.parse(new TextDecoder().decode(r.Payload)) as NotifyResult;
   }
 }

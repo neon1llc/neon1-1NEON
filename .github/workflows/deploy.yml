@@ -389,6 +389,7 @@ jobs:
 
       # Through neon1.tech: the API reports this commit, and the shell plus every asset it names loads.
       # Each curl is checked on its own, so a cut-off transfer fails the step
+      # The shell also names early files in one comma-separated list, so a comma ends a name
       - name: Verify
         if: env.superseded != 'yes'
         run: |
@@ -397,7 +398,7 @@ jobs:
           health=$(curl -fsS --retry 3 --retry-all-errors https://neon1.tech/1NEON/api/health)
           grep -q "\"version\":\"$want\"" <<<"$health" || { echo "::error::API reports $health, expected $want"; exit 1; }
           shell=$(curl -fsS --retry 3 --retry-all-errors -H 'cache-control: no-cache' https://neon1.tech/1NEON/)
-          refs=$(grep -oE '/1NEON/(assets/[^"?]+|arrive\.js)' <<<"$shell" | sort -u)
+          refs=$(grep -oE '/1NEON/(assets/[^"?,]+|arrive\.js)' <<<"$shell" | sort -u)
           [ -n "$refs" ] || { echo "::error::the shell names no assets"; exit 1; }
           for ref in $refs; do
             curl -fsS -o /dev/null "https://neon1.tech$ref" || { echo "::error::$ref did not load"; exit 1; }
