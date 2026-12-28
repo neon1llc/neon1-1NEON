@@ -530,7 +530,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
   if (await activePause(k)) return { nudged: 0, warned: 0, deleting: 0, failed: 0, paused: true };
   const pauses = await pauseSpans(k, at.toISOString());
   // One pass a day, claimed by a row only the first caller can create
-  const pass = await takePass(repo, `QUIET#${at.toISOString().slice(0, 10)}`, at, opts, 3);
+  const pass = await takePass(repo, `QUIET#${at.toISOString().slice(0, 10)}`, at, opts, { mails: true, keepDays: 3 });
   if (!pass) return { nudged: 0, warned: 0, deleting: 0, failed: 0, skipped: true };
   let nudged = 0, warned = 0, deleting = 0, failed = 0;
   const ts = at.toISOString();

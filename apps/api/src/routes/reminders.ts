@@ -125,7 +125,7 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
   const { repo, d, cfg } = k;
   // Clients can't act while 1NEON is paused, so nothing asks them to
   if (await activePause(k)) return { sent: 0, alerted: 0, paused: true };
-  const pass = await takePass(repo, `REMIND#${at.toISOString().slice(0, 13)}`, at, opts);
+  const pass = await takePass(repo, `REMIND#${at.toISOString().slice(0, 13)}`, at, opts, { mails: true });
   if (!pass) return { sent: 0, alerted: 0, skipped: true };
   let sent = 0, alerted = 0;
   const portal = `${cfg.publicUrl}/1NEON/`;

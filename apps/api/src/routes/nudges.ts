@@ -86,7 +86,7 @@ export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at 
   const { repo, d, cfg } = k;
   // Clients can't act while 1NEON is paused, so nothing asks them to
   if (await activePause(k)) return { sent: 0, paused: true };
-  const pass = await takePass(repo, `NUDGE#${at.toISOString().slice(0, 10)}`, at, opts, 3);
+  const pass = await takePass(repo, `NUDGE#${at.toISOString().slice(0, 10)}`, at, opts, { mails: true, keepDays: 3 });
   if (!pass) return { sent: 0, skipped: true };
   let sent = 0;
   const portal = `${cfg.publicUrl}/1NEON/`;

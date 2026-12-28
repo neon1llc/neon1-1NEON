@@ -75,6 +75,20 @@ describe("a timed pass", () => {
     expect(await run()).toBeUndefined();
   });
 
+  it("that sends mail passes over the organization a dead run was on, and a run that lost its lease stops", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const mails = () => takePass(repo, "TEST#1", at, {}, { mails: true });
+    const dead = (await mails())!.each();
+    expect((await dead.next()).value!.id).toBe(ids[0]);
+    vi.setSystemTime(NOW + 61_000);
+    const rest = [];
+    for await (const t of (await mails())!.each()) rest.push(t.id);
+    expect(rest).toEqual(ids.slice(1));
+    expect(log).toHaveBeenCalledTimes(1);
+    expect((await dead.next()).done).toBe(true);
+    expect(await mails()).toBeUndefined();
+  });
+
   it("takes a row from before passes kept their place as done", async () => {
     await repo.table.write([{ put: { PK: "CONFIG", SK: "TEST#1" }, guard: { create: true } }]);
     expect(await run()).toBeUndefined();

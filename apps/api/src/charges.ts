@@ -26,13 +26,14 @@ type K = Pick<Kit, "repo" | "d" | "cfg">;
 
 
 /** Keep a locked copy. The table is the source, so a copy that fails never undoes the change: it waits in the outbox, which
- * tries again for hours and raises an alarm if it gives up */
+ * tries again for hours and raises an alarm if it gives up. Every key starts `t/<organization>/`, so an organization's
+ * deletion finds the copies still waiting */
 export async function keep(k: Pick<Kit, "d" | "repo">, key: string, record: unknown) {
   try {
     await k.d.records?.put(key, record);
   } catch (e) {
     console.error(JSON.stringify({ level: "error", message: "record copy failed; queued", key, error: (e as Error).name || "Error" }));
-    await k.repo.table.write([outboxOp(`R#${key}`, { kind: "record", key, record })])
+    await k.repo.table.write([outboxOp(`R#${key}`, { kind: "record", tenantId: key.split("/")[1]!, key, record })])
       .catch((x) => console.error(JSON.stringify({ level: "error", message: "record copy not queued", key, error: (x as Error).name || "Error" })));
   }
 }

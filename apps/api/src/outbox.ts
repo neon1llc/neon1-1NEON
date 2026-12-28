@@ -68,7 +68,7 @@ export type OutboxPayload =
   | { kind: "chat-members"; tenantId: string; at: string; userIds: string[] }
   | { kind: "chat-flag"; tenantId: string; at: string; reason: string; name: string; messageId?: string }
   // A locked copy that couldn't be saved with the change it records (charges.ts, keep)
-  | { kind: "record"; key: string; record: unknown }
+  | { kind: "record"; tenantId: string; key: string; record: unknown }
   | { kind: "invite"; tenantId: string; userId: string; email: string; orgName: string; inviter: string; url: string };
 
 

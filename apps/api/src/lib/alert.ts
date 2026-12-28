@@ -30,8 +30,8 @@ export interface Alert {
 const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
 
 
-// The service answers in a second or two. Past this the mail goes straight out, inside the 30 seconds a form may take
-const SERVICE_MS = 8_000;
+// The service answers in a second or two. Past this the mail goes straight out, with time left in the outbox's 5 seconds a send
+const SERVICE_MS = 3_500;
 
 
 /** Send the alert. When neither the service nor the mailer takes the email it throws, so the caller's retry or error path

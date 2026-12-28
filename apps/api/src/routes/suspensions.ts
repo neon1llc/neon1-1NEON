@@ -293,7 +293,7 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
   // A pause stops the reminders and suspensions, and the quiet clock stands still through it
   if (await activePause(k)) return { noticed: 0, suspended: 0, paused: true };
   const pauses = await pauseSpans(k, at.toISOString());
-  const pass = await takePass(repo, `DORMANT#${at.toISOString().slice(0, 10)}`, at, opts, 3);
+  const pass = await takePass(repo, `DORMANT#${at.toISOString().slice(0, 10)}`, at, opts, { mails: true, keepDays: 3 });
   if (!pass) return { noticed: 0, suspended: 0, skipped: true };
   let noticed = 0, suspended = 0;
   const ts = at.toISOString();
