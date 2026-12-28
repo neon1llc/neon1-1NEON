@@ -8,7 +8,7 @@ What bright needs before it opens. neon1-aws-core's github stack goes first, the
 
 ### Changed
 - A code email asked for at bright names bright and links to it.
-- The cookie notice lists everything bright saves in a browser.
+- The terms and the cookie notice cover bright now that it opens. Nobody has to accept the terms again.
 - Shorter help answers.
 
 ### Fixed

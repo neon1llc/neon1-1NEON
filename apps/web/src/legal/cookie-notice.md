@@ -43,7 +43,7 @@ Your browser keeps preferences on your device only. The shared appearance choice
 | `neon1.fill.view` (local storage) | That you chose one column for forms and templates on a phone | Until you switch back, or clear it |
 | `neon1.reload:` and a page's path (session storage) | That a page whose styles failed to load was already reloaded once, so it can't loop | Until the page loads cleanly or the tab closes |
 
-With **preferences** off, the look and display items below aren't saved in your browser (they last only in that tab) and `n1_look` is removed. With **sessions** off, sign-in and browser cookies end when you close the browser, the check cookies below are removed, and `1neon.email` and `1neon.last` are cleared.
+With **preferences** off, the look and display items below aren't saved in your browser (they last only in that tab) and `n1_look` is removed. With **sessions** off, sign-in and browser cookies end when you close the browser, the check cookies below are removed, and `1neon.email` and `1neon.last` are cleared. In bright, **sessions** off keeps your email from being filled in. Its display choices and a child's sign-in don't follow these switches yet, and last as listed under bright.
 
 ## Forms and sign-in
 
@@ -121,6 +121,7 @@ bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_rt` | Renews your sign-in without asking again | Up to 30 days, or until you sign out. Without "remember me", until you close the browser |
 | `__Secure-bright_step` | Holds a sign-in in progress between steps | 5 minutes |
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
+| `__Secure-bright_pf` | Notes that you confirmed with a passkey, so you can add another | 5 minutes |
 | `__Secure-bright_in` | Tells the page that you're signed in, so what it showed last time can appear at once. It holds nothing else | As long as your sign-in |
 | `__Secure-bright_age` | Remembers that a birth month under 13 was entered at sign-up, so it can't be changed to get past | A day |
 | `__Secure-bright_cs` | Keeps a child signed in on a device | Up to 30 days with a parent's code, or a day with a card or PIN. Ends when a parent signs the device out |
@@ -132,10 +133,10 @@ These cookies are strictly necessary. All but `__Secure-bright_in` can only be r
 | `bright.reading` (local storage) | Your text size, motion, and contrast for reading | Until you clear it |
 | `bright.layout` (local storage) | The look you picked for bright, and what it shows on screen | Until you clear it |
 | `bright.email` (local storage) | Adults only: with "remember me" ticked, the email you signed in with, so it's filled in next time | Until you sign in with it unticked, or clear it |
-| `bright.remember` (local storage) | Your "remember me" choice while you sign in, without the address | Until the sign-in finishes |
-| `bright.seen` (local storage) | What your Home last showed (your name, email, next step, and skill levels), so it opens at once | Until you sign out or the sign-in ends |
+| `bright.remember` (local storage) | Your "remember me" choice while you sign in, without the address | Until the sign-in finishes. If you give up partway, until your next sign-in |
+| `bright.seen` (local storage) | What your Home last showed (your name, email, next step, and skill levels), so it opens at once | Until you sign out. If the sign-in runs out by itself, until your next visit |
 | `bright.team.` and your account's ID (local storage) | Your place and answers in a course for adults and teams, only when they can't be saved to your account | Until you clear it |
-| `bright.invite` (local storage) | An invitation you open before signing in | Up to an hour |
+| `bright.invite` (local storage) | An invitation you open before signing in | An hour, then removed at your next visit |
 | `bright.who` (local storage) | The initial shown at the top of the page, so the bar doesn't shift while your account loads | Until you sign out |
 | `bright.menu` and `bright.hold` (local storage) | The menu's rows and the height of page sections, so the page doesn't shift while it loads | Until you clear them |
 | `bright.roster.view` (local storage) | How a tutor's list of learners is shown | Until you clear it |
