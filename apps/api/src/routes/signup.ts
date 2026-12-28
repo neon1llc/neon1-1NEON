@@ -325,8 +325,12 @@ export async function sweepSignups(k: Pick<Kit, "repo" | "d">, opts: { deadline?
     // A pause begun during these reads stops the clock before anything is removed
     if (await activePause(k)) break;
     if (r.made && !joined && d.directory.removeUser) {
-      await d.directory.removeUser(email);
-      removed++;
+      const gone = await d.directory.removeUser(email).catch((e) => {
+        console.error(JSON.stringify({ level: "error", message: "sign-up account not removed", error: (e as Error).name }));
+      });
+      // Not known to be gone or kept: the next run tries this one again, and the rest still get their turn
+      if (!gone) continue;
+      if (gone === "deleted") removed++;
     }
     await repo.table.write([{ delete: { PK: SIGNUP_PK, SK: email } }]);
   }

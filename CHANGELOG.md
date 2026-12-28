@@ -7,6 +7,20 @@
 ### Changed
 - Home opens about a second sooner on a slow phone: on an emulated Pixel 7 on Slow 4G its main content shows at about 2.4 s, down from 3.3 s. Its data and page code start downloading as soon as the session answers, it is drawn once instead of several times, and the help sheet's words come after the first screen.
 - When 1NEON takes over a second to open, the first screen comes in with one short fade instead of two longer ones.
+### Fixed
+- A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
+- A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+
+## v0.30.1 - 2026-12-29
+
+What bright needs before it opens. neon1-aws-core's github stack goes first, then bright's production stack: this release's plan reads the sign-in client id it publishes.
+
+### Changed
+- A code email asked for at bright names bright and links to it.
+
+### Fixed
+- Deleting an unconfirmed sign-up or a free organization keeps a sign-in account bright also uses. If that can't be checked, nothing is deleted and the next run tries again.
+- Resetting a lost passkey (`scripts/reset-sign-in.mjs`) keeps the person's place in bright, and works for someone who uses only bright.
 
 ## v0.30.0 - 2026-12-28
 

@@ -5,7 +5,7 @@
 import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount } from "./billing.ts";
+import { spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount, workPrice } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -434,5 +434,66 @@ describe("a saved method, to someone who can't pay", () => {
     expect(hasPayMethod({ paySaved: true })).toBe(true);
     expect(hasPayMethod({})).toBe(false);
     expect(heldOn({})).toBe("the saved card or bank account");
+  });
+});
+
+
+describe("workPrice", () => {
+  const at = "2026-12-01T15:00:00.000Z";
+  const later = "2026-12-08T15:00:00.000Z";
+  const fixed = rec("d1", "decision", "approved", { approvedAt: at, terms: { pricing: "fixed", cost: "$6,800 fixed" } });
+  const hourly = rec("d1", "decision", "approved", { approvedAt: at, terms: { pricing: "estimate", rateCents: 10_000, hoursLow: 10, hoursHigh: 20 } });
+  const change = (id: string, f: Record<string, unknown>, status = "done", when = later) => rec(id, "change", status, { ...f, agreed: { by: "u1", name: "Priya Raman", initials: "PR", at: when } });
+  const line = (unitCents: number, ref?: string) => ({ text: ref ?? "Work", qty: 1, unitCents, ref });
+  const deposit = inv("i1", "paid", { type: "deposit", lines: [line(200_000, "d1")] });
+  const final = (...lines: ReturnType<typeof line>[]) => inv("i2", "issued", { type: "final", lines });
+
+  it("is the approved price when nothing changed, billed or not", () => {
+    expect(workPrice([fixed])).toEqual({ agreed: 680_000, final: 680_000 });
+    expect(workPrice([fixed, deposit])).toEqual({ agreed: 680_000, final: 680_000 });
+    expect(workPrice([rec("d1", "decision", "approved", { terms: { cost: "To be agreed" } })])).toBeUndefined();
+  });
+
+  it("adds every paid change, with or without a dollar amount on the change", () => {
+    const changes = [change("c1", { cost: "$450" }), change("c2", { cost: "$570 (6 hours at $95)" })];
+    const billed = [fixed, deposit, ...changes, final(line(480_000), line(45_000), line(57_000))];
+    expect(workPrice(billed)).toEqual({ agreed: 782_000, final: 782_000 });
+    expect(workPrice([fixed, deposit, change("c1", { amount: 450 }), change("c2", { amount: 570 })])).toEqual({ agreed: 782_000, final: 782_000 });
+    // One billed by name, one still to bill
+    const named = inv("i3", "issued", { type: "progress", lines: [line(45_000, "c1")] });
+    expect(workPrice([fixed, deposit, named, change("c1", { amount: 450 }), change("c2", { amount: 570 })])).toEqual({ agreed: 782_000, final: 782_000 });
+  });
+
+  it("leaves out a change that was declined, never agreed, or already inside the price", () => {
+    const items = [fixed, change("c1", { amount: 900 }, "declined"), rec("c2", "change", "open", { amount: 700 }), change("c3", { amount: 300 }, "done", "2026-11-20T15:00:00.000Z")];
+    expect(workPrice(items)).toEqual({ agreed: 680_000, final: 680_000 });
+  });
+
+  it("takes credits and discounts off, once", () => {
+    const goodwill = inv("i3", "issued", { type: "credit", appliesTo: "i2", lines: [line(50_000)] });
+    const typedNegative = inv("i4", "issued", { type: "credit", appliesTo: "i1", refund: true, lines: [line(-10_000, "d1")] });
+    const items = [fixed, deposit, final(line(480_000, "d1")), goodwill, typedNegative, inv("i5", "draft", { type: "credit", appliesTo: "i2", lines: [line(99_900)] })];
+    expect(workPrice(items)).toEqual({ agreed: 680_000, final: 620_000 });
+    // The credit's invoice was voided, and the next one passed the credit on
+    const voided = inv("i1", "void", { type: "deposit", lines: [line(200_000, "d1")] });
+    const credit = inv("i3", "issued", { type: "credit", appliesTo: "i1", lines: [line(50_000, "d1")] });
+    expect(workPrice([fixed, voided, credit, final(line(680_000, "d1"), line(-50_000, "i3"))])?.final).toBe(630_000);
+  });
+
+  it("leaves out purchases passed on, a care plan's retainer, sales tax, drafts, and voided bills", () => {
+    const items = [
+      fixed, deposit, rec("p1", "purchase", "done", { buyer: "neon1", amount: 120 }),
+      inv("i2", "issued", { type: "final", taxCents: 33_000, lines: [line(480_000, "d1"), line(12_000, "p1")] }),
+      inv("i3", "issued", { type: "reimbursement", lines: [line(70_000)] }), inv("i4", "issued", { type: "credit", appliesTo: "i3", lines: [line(5_000)] }),
+      inv("i5", "issued", { type: "retainer", lines: [line(90_000)] }), inv("i6", "draft", { type: "progress", lines: [line(60_000)] }), inv("i7", "void", { type: "final", lines: [line(60_000)] }),
+    ];
+    expect(workPrice(items)?.final).toBe(680_000);
+  });
+
+  it("follows the hours on an estimate until the final invoice, and what was asked for when the work ends early", () => {
+    const hours = rec("t1", "time", "done", { hours: 12, date: "2026-12-05" });
+    expect(workPrice([hourly, hours, change("c1", { amount: 300 })])).toEqual({ agreed: 150_000, final: 150_000 });
+    expect(workPrice([hourly, hours, inv("i2", "paid", { type: "final", lines: [line(110_000, "d1")] })])?.final).toBe(110_000);
+    expect(workPrice([fixed, deposit], true)?.final).toBe(200_000);
   });
 });

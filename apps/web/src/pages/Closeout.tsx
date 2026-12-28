@@ -48,8 +48,7 @@ export function CloseoutPage() {
   const record = closeout(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today);
   const steps = record.accepted.length + record.notAccepted.length;
   const budget = record.budget;
-  // The final price: a fixed price as agreed, an estimate as earned so far
-  const price = budget ? (budget.kind === "fixed" ? usd(budget.totalCents) : usd(budget.earnedCents)) : undefined;
+  const price = budget && usd(budget.finalCents);
   return (
     <>
       <DocTools label="Closeout record actions" back={{ to: base, label: "Back to the project" }} onWord={() => void downloadCloseoutDocx(record, org.name, org.timeZone)} />
