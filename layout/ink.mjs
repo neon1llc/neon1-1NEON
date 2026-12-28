@@ -51,7 +51,7 @@ for (const [engine, name] of (process.env.INK_ONLY ? [[webkit, "webkit"]] : [[ch
   const b = await engine.launch();
   for (const screen of (process.env.INK_ONLY ? ["desktop"] : ["desktop", "iphone"])) {
    for (const cn of (process.env.INK_ONLY ? [process.env.INK_ONLY] : ["operator-workspace", "operator-home", "operator-settings", "operator-me", "operator-updates", "operator-people"])) {
-    const c = CASES.find((x) => x.name === cn) ?? (cn === "operator-workspace" ? CASES[0] : null); if (!c) continue;
+    const c = CASES.find((x) => x.name === cn) ?? (cn === "operator-workspace" ? CASES[0] : null); if (!c) throw new Error(`ink: no case named ${cn} in cases.mjs`);
     const page = await person(b, { ...SCREENS[screen], opts: { ...SCREENS[screen].opts, deviceScaleFactor: 4 } }, "sentinel-light", c.as); await open(page, site.base, c);
     // The page's own links with the menu shut, then the menu's with it open (the open menu's scrim covers the page)
     for (const phase of ["page", "menu"]) {
@@ -71,6 +71,7 @@ for (const [engine, name] of (process.env.INK_ONLY ? [[webkit, "webkit"]] : [[ch
   await b.close();
 }
 site.close?.();
+if (!n) throw new Error("ink: no cases loaded");
 const bad = fails;
 console.log(bad.length ? `ink: ${bad.length} of ${n} arrows beyond ${LIMIT}px of the label's midline (x-height midline beside lowercase, cap midline beside a capital)\n  ${bad.join("\n  ")}` : `ink: ${n} arrows (${nc} beside a capital) within ${LIMIT}px`);
 process.exit(bad.length ? 1 : 0);

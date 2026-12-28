@@ -26,7 +26,7 @@ const FILM = (W) => {
 const site = await serve(); const bad = []; let n = 0;
 for (const sc of screens) { const b = await SCREENS[sc].engine.launch();
   for (const look of looks) for (const st of STATES) for (const name of names) {
-    const c = CASES.find((x) => x.name === name); if (!c) continue;
+    const c = CASES.find((x) => x.name === name); if (!c) throw new Error(`first-load: no case named ${name} in cases.mjs`);
     const page = await person(b, sc, look, c.as, { scheme: look.split("-")[1] });
     if (st.prefs) await page.context().addInitScript((v) => { try { localStorage.setItem("neon1.prefs", JSON.stringify({ theme: "sentinel", mode: "light", scale: 100, content: 100, motion: "full", ...v })); } catch {} }, st.prefs);
     await page.context().addInitScript(FILM, WATCH);
