@@ -21,7 +21,7 @@ import { siteFrame } from "./components/SiteFrame.tsx";
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry } from "./lib/scrollmemory.ts";
 import { takeInviteEmail } from "./lib/invite.ts";
-import { firstReads } from "./lib/homeReads.ts";
+import { firstReads, meRead } from "./lib/homeReads.ts";
 import { offline } from "./lib/reads.ts";
 import { arrived } from "./components/Arrive.tsx";
 import { settled } from "./lib/settled.ts";
@@ -236,9 +236,11 @@ const draw = () => createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 // On a real visit the page has already asked for the session and Home (public/arrive.js), so the first paint waits
-// a moment for those answers and is whole. In the demo it waits for the frame its public screens sit in
-const reads = firstReads(queries, router.state.location.pathname.slice(BASE_PATH.length) || "/", location) ?? window.__n1frame;
-if (reads) void reads.then(draw); else draw();
+// a moment for those answers and is whole. In the demo it waits for the frame its public screens sit in, and for the
+// session its own API in this browser answers, or the ground alone would show for a few frames first
+const session = DEMO && !LIVE ? queries.prefetchQuery(meRead) : undefined;
+const reads = firstReads(queries, router.state.location.pathname.slice(BASE_PATH.length) || "/", location) ?? Promise.all([window.__n1frame, session]);
+void reads.then(draw);
 
 
 // Neo, the site's assistant window, answered from neon1's public pages through /chat/api on this
