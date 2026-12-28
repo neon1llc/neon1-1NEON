@@ -16,7 +16,7 @@
 
 /* --- The bar: content centered as one group, top to bottom --------------------- */
 .live-bar { position: fixed; inset: 0 0 auto 0; z-index: 2147483640; height: var(--demo-h); box-sizing: border-box; display: flex; align-items: center; background: var(--live-bg); color: var(--live-ink); border-bottom: 1px solid rgba(0, 255, 65, .3); font: var(--fs-xs) var(--mono); }
-.live-inner { position: static; width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 var(--sp-4); box-sizing: border-box; }
+.live-inner { position: static; width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 var(--sp-4); box-sizing: border-box; } /* size-ok: the walkthrough's player, one group in the middle */
 
 /* The tour turns off pointers everywhere but its own popover; the controls stay usable during it */
 .driver-active .live-bar, .driver-active .live-bar *, .driver-active .live-list, .driver-active .live-list *, .driver-active .live-shield { pointer-events: auto; }

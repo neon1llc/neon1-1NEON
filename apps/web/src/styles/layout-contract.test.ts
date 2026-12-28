@@ -34,9 +34,11 @@ describe("type and spacing scales", () => {
 });
 
 describe("page content", () => {
-  it("is centered, with the gutter either side on top of the shared page width (1280px, stepping up with the desktop scale), so a wide screen leaves equal space", () => {
-    expect(css).toMatch(/\.content \{[^}]*max-width: calc\(var\(--page-max\) \+ 2 \* var\(--gut\)\); width: 100%; margin-inline: auto;/);
-    expect(shared).toMatch(/--page-max-base: 1280px;/);
+  it("sits in the shared column (--wrap), and so do the top bar and the read-only bar", () => {
+    expect(css).toMatch(/\.main \{ --col-start: calc\(var\(--col-in\) \+ var\(--inl\)\); --col-end: calc\(var\(--col-in\) \+ env\(safe-area-inset-right\)\); \}/);
+    for (const bar of ["top", "content", "readonly-bar"]) expect(css).toContain(`.${bar} { padding-left: var(--col-start); padding-right: var(--col-end); }`);
+    // At least 1.5 inches stay clear at each side of a desktop window
+    expect(shared).toMatch(/--side: clamp\(1\.5in, 13vw, 2\.5in\);/);
   });
 });
 
@@ -228,14 +230,9 @@ describe("the still page on an iPhone", () => {
 });
 
 describe("the desktop root size", () => {
-  it("steps up once, on the root, only for a wide screen with a mouse", () => {
-    expect(css).toMatch(/:root \{ font-size: calc\(100% \* var\(--u, 1\)\); \}/);
-    for (const [from, size] of [[1200, "106\\.67"], [1600, "116\\.67"], [1900, "125"]]) expect(css).toMatch(new RegExp(`min-width: ${from}px\\)[^{]*\\{ :root \\{ --view-k: 1 !important; font-size: calc\\(${size}%`));
-    // the steps themselves (1, 1.0667 from 1200, 1.1667 from 1600, 1.25 from 1900) are the shared tokens, mouse only
-    expect(shared).toMatch(/@media \(min-width: 1200px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.0667; \} \}/);
-    expect(shared).toMatch(/min-width: 1600px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.1667; \} \}/);
-    expect(shared).toMatch(/min-width: 1900px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.25; \} \}/);
-    expect(css.match(/^:root \{ font-size:/gm)).toHaveLength(1);
+  it("is set by the build (scripts/desktop-scale.mjs) and nowhere here", () => {
+    expect(css).not.toMatch(/(^|\})\s*(:root|html) \{[^}]*[^-]font-size:/m);
+    expect(css).not.toMatch(/--view-k:/);
   });
 });
 

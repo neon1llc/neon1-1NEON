@@ -6,7 +6,8 @@
 
 - `--fs-title`: the page title, 22 to 30px.
 - `--fs-input`: the size of a text field, one step, and 16px on a touch screen so iOS never zooms the page.
-- On a desktop (1200px and wider, with a mouse) the root is 106.6667%, so `--fs-md` reads as 16px and every step and rem space grows with it. It is the only change to the root size.
+- The desktop size, the side margins, and the text sizes are the shared ones (neon1-app-core `docs/DESIGN.md`, "Size, margins, and text roles"). The build sets the root size (`scripts/desktop-scale.mjs`); nothing here sets one. The top bar, the page, and the read-only bar pad themselves to the column (`--col-start`, `--col-end`).
+- An icon, dot, badge, tick, or bar with a size in px multiplies it by `--k`, so it grows with the words beside it. A button that is really a row's title or a text link carries `data-content`.
 - Shape and status: `--r` 14 for cards, `--r-sm` 10 for controls, and `--red`, `--amber`, `--ok` for status in both looks.
 - Layer greens `--l1` to `--l4`, each at least 4.5:1 against its badge text, for Needs, Execute, Observe, Normalize.
 - The shell: side rail, a 53px mini rail on a phone, sticky top bar, and a phone bottom tab bar. Rows shorten with the window's height so the open menu fits without scrolling. Neo docks beside the rail (`.n1chat-right`).
@@ -107,7 +108,7 @@ Depth comes from two tokens, `--lift-1` for a resting card and `--lift-2` for th
 
 A theme (sentinel, matrix, harbor, ember, dusk, ink, each light and dark) only fills the role tokens (ground, surface, ink, rule, accent, state, ramp, glow) from `@neon1llc/tokens`; components read roles and never a theme's name, so structure, layout and behavior never change by theme. Matrix's rain, rabbit, glow and mono type are an opt-in effects layer on `data-effects="matrix"`, and `data-rule="blend"` marks the themes that draw the accent blend. Old stored values keep migrating. `scripts/theme-lint.mjs` fails when a file names a theme more often than `theme-lint.baseline.json` (a ratchet: fix a reference, then `node scripts/theme-lint.mjs update`). The full role table is in neon1-app-core `docs/DESIGN.md`.
 
-Controls and content scale separately (Controls 50–150%, Content 50–150%). Which element belongs to which is one list, "Controls and content: one classification" in neon1-app-core `docs/DESIGN.md`; bars, menus, buttons and fields follow Controls, headings, text, cards (opened too) and portaled panels follow Content, the settings dialog follows neither, and `npm run layout:scale` fails on anything that moves the wrong way.
+Controls and content scale separately (Controls 50–150%, Content 50–150%). Which element belongs to which is one list, "Controls and content: one classification" in neon1-app-core `docs/DESIGN.md`; bars, menus, buttons and fields follow Controls, headings, text, cards (opened too) and portaled panels follow Content, the settings dialog follows neither, and `npm run layout:scale` (the shared `scripts/scale-audit.mjs`) fails on anything that moves the wrong way, on a side margin under 1.5 inches, and on a title smaller than the text under it. `npm run check` fails on a size written by hand (`scripts/size-check.mjs`).
 
 ## Email
 
