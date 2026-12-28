@@ -1230,10 +1230,10 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 /* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
 @media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
 /* 1NEON's own public pages, under the sign-in and at the end of each of them */
-.pub-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2) var(--sp-4); margin-top: var(--sp-5); font-size: var(--fs-sm); }
+.pub-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-5) var(--sp-4); margin-top: var(--sp-5); font-size: var(--fs-sm); }
 .pub-links a { position: relative; color: var(--muted); }
 .signin:not(.awake) .pub-links a { color: var(--m-muted, #CBD1CC); }
-.pub-links a::after { content: ""; position: absolute; inset: -8px; }
+.pub-links a::after { content: ""; position: absolute; inset: -12px -8px; }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
 .toc-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--fs-ui) var(--sans); color: var(--accent); text-align: left; }
@@ -2621,7 +2621,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .act.open { z-index: 3; color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); box-shadow: var(--shadow-pop); }
 .act.danger.open { color: var(--red); border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
 .act:disabled { opacity: .45; cursor: not-allowed; }
-.act svg { flex: none; margin-inline-end: calc((var(--act-h) - 17px) / 2); }
+.act svg { flex: none; width: .9375rem; height: .9375rem; margin-inline-end: calc((var(--act-h) - .9375rem - 2px) / 2); }
 .act-l { display: block; max-width: 0; overflow: hidden; transition: max-width var(--t-base) var(--ease), margin var(--t-base) var(--ease); }
 .act-l > span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font: 500 var(--fs-xs) var(--mono); }
 .act.open .act-l { max-width: calc(var(--sp-7) * 4); margin-inline: calc((var(--act-h) - 17px) / 2 + var(--sp-0)) var(--sp-1); }

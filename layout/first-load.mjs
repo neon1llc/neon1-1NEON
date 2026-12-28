@@ -16,6 +16,9 @@ const FILM = (W) => {
   const rec = () => {
     const o = { t: performance.now() - t0, bg: getComputedStyle(document.documentElement).backgroundColor, bbg: document.body ? getComputedStyle(document.body).backgroundColor : "", col: document.body ? getComputedStyle(document.body).color : "", k: {} };
     for (const k in W) { const e = document.querySelector(W[k]); if (e) { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); o.k[k] = [+cs.opacity, r.x, r.y, r.width, r.height, cs.visibility !== "hidden" && r.width > 0]; } }
+    // A body that covers the window hides the root's color (body-scrolls on a phone), so what is seen is the body's
+    const bb = document.body?.getBoundingClientRect();
+    if (bb && bb.width >= innerWidth - 1 && bb.height >= innerHeight - 1 && o.bbg !== "rgba(0, 0, 0, 0)") o.bg = o.bbg;
     o.spin = [...document.querySelectorAll('[class*="spinner"],[class*="skeleton"],[aria-busy="true"]')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden" && +getComputedStyle(e).opacity > 0.05; });
     window.__f.push(o); requestAnimationFrame(rec);
   }; requestAnimationFrame(rec);

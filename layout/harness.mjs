@@ -9,6 +9,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices, webkit } from "playwright";
 import { PEOPLE } from "./cases.mjs";
+import { scaleCss } from "../apps/web/desktop-scale.mjs";
 
 
 // The repo root and the layout build the checks serve
@@ -52,7 +53,9 @@ export async function serve() {
     const found = (await isFile(file)) ? file : path.startsWith("/1NEON") && !extname(path) ? join(APP, "index.html") : undefined;
     if (!found) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": TYPES[extname(found)] ?? "application/octet-stream", "cache-control": "max-age=600" });
-    res.end(await readFile(found));
+    const body = await readFile(found);
+    // The site's build scales its stylesheets for desktops (neon1-site scripts/bundle.mjs); the pinned copies are as written
+    res.end(found.startsWith(SITE) && found.endsWith(".css") ? scaleCss(body.toString(), { root: path.endsWith("/neon1.css") }) : body);
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   return { base: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
