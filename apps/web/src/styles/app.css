@@ -173,11 +173,12 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .shell.mini .side:not(.open) .nav .sep { margin: var(--sp-0) 0; }
 .scrim { position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 1; transition: opacity .2s ease; }
 .scrim.closing { opacity: 0; }
-/* On phones, keep the drawer's width fixed while it closes. A transform slides a full menu away;
+/* On phones the drawer is 272px, wider with larger Controls up to a strip of the page left to tap, and keeps its width while it closes. A transform slides a full menu away;
    clipping keeps the Mini rail's icons stationary. Animating width reflows every menu row. */
 @media (max-width: 640px) {
-  .shell:not(.mini) .side { width: calc(272px + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
-  .shell.mini .side { width: calc(272px + env(safe-area-inset-left)); clip-path: inset(0 0 0 0); transition: clip-path .2s ease, box-shadow .2s ease; }
+  .side { --drawer: max(272px, min(calc(272px * var(--ctl-k)), calc(100vw - 40px - env(safe-area-inset-left)))); }
+  .shell:not(.mini) .side { width: calc(var(--drawer) + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
+  .shell.mini .side { width: calc(var(--drawer) + env(safe-area-inset-left)); clip-path: inset(0 0 0 0); transition: clip-path .2s ease, box-shadow .2s ease; }
   .shell.mini .side:not(.open) { clip-path: inset(0 calc(100% - var(--rail) - env(safe-area-inset-left)) 0 0); }
   /* The clip hides the wide drawer's own right border, so the rail's edge is drawn as its own fixed line, which stays put as the rows scroll.
      Not a background gradient: a browser that darkens light pages (DuckDuckGo on iPhone) skipped the rail's colour under one */
@@ -2196,16 +2197,16 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: var(--sp-1) calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
 .side .menu-footer .site-end { width: auto; min-width: 0; margin: 0; }
 .shell.mini .side:not(.open) .menu-footer .site-end { width: 100%; }
-.menu-theme-switch { position: relative; flex: none; width: 52px; height: 28px; margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
+.menu-theme-switch { --so: calc(28px * var(--ctl-k)); position: relative; flex: none; width: calc(var(--so) * 13 / 7); height: var(--so); margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
 /* Icons centered on the track by half their own height (the scale snap had turned a -7px margin into -8.5px,
    lifting them 1.5px) */
-.menu-theme-switch svg { position: absolute; top: 50%; z-index: 1; width: 14px; height: 14px; translate: 0 -50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.menu-theme-switch .switch-sun { left: 6px; }
-.menu-theme-switch .switch-moon { right: 6px; }
-.menu-theme-switch[aria-checked="true"] .switch-knob { transform: translateX(24px); }
+.menu-theme-switch svg { position: absolute; top: 50%; z-index: 1; width: calc(var(--so) / 2); height: calc(var(--so) / 2); translate: 0 -50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.menu-theme-switch .switch-sun { left: calc(var(--so) * 3 / 14); }
+.menu-theme-switch .switch-moon { right: calc(var(--so) * 3 / 14); }
+.menu-theme-switch[aria-checked="true"] .switch-knob { transform: translateX(calc(var(--so) * 6 / 7)); }
 .menu-theme-switch[aria-checked="false"] .switch-sun, .menu-theme-switch[aria-checked="true"] .switch-moon { color: var(--accent); }
 .menu-theme-switch[aria-checked="false"] .switch-moon, .menu-theme-switch[aria-checked="true"] .switch-sun { opacity: .6; }
-.menu-theme-switch .switch-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.menu-theme-switch .switch-knob { position: absolute; top: 2px; left: 2px; width: calc(var(--so) - 6px); height: calc(var(--so) - 6px); border-radius: 50%; background: var(--accent-soft); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
 .menu-theme-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .menu-theme-switch:hover { border-color: var(--accent); }
 .menu-theme-switch:active { background: var(--accent-soft); }
@@ -2303,9 +2304,11 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side.open .side-head { gap: var(--sp-3); justify-content: space-between; } /* the pill hugs the name; the switch stays at the row's end */
 /* The top row's controls: the switch, then Sign out, spaced like an icon from its row's text. Sign out is a round
    control as tall as the switch (its diameter); pressed once it opens leftward to its name, pressed again it signs out */
-.side-head .head-acts { display: flex; align-items: center; gap: var(--sp-4); flex: none; margin-inline-end: var(--sp-1); }
-.side-head .head-acts .menu-theme-switch { margin: 0; }
-.side-head .sign-out { --so: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); transition: width var(--t-base) var(--ease), background var(--t-base) var(--ease); }
+/* --so, their one height, follows Controls as the menu's width does, so the row always fits (npm run layout:menu). On touch it
+   never goes under 28px, and on a narrow phone it stops growing with the drawer */
+.side-head .head-acts { --so: calc(28px * var(--ctl-k)); display: flex; align-items: center; gap: var(--sp-4); flex: none; margin-inline-end: var(--sp-1); }
+.side-head .head-acts .menu-theme-switch { --so: inherit; margin: 0; }
+.side-head .sign-out { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); transition: width var(--t-base) var(--ease), background var(--t-base) var(--ease); }
 .side-head .sign-out > * { position: static; translate: none; }
 .side-head .sign-out > span { display: none; }
 .side-head .sign-out:hover { border-color: var(--accent); color: var(--accent); background: var(--panel); }
@@ -2313,11 +2316,16 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side-head .sign-out.armed > svg { display: none; }
 .side-head .sign-out.armed > span { display: inline; font: 600 var(--fs-xs) var(--sans); white-space: nowrap; }
 /* The settings gear beside it: the same round control, opening the shared settings dialog (<n1-settings>, lib/ui/settings.js) */
-.side-head .head-settings { --so: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; transition: border-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
+.side-head .head-settings { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; transition: border-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
 .side-head .head-settings::after { content: ""; position: absolute; inset: min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)); } /* the 1px border sits inside the box this is measured from */
-.side-head .head-settings svg { width: 16px; height: 16px; }
+.side-head :is(.head-settings, .sign-out) svg { width: calc(var(--so) * 4 / 7); height: calc(var(--so) * 4 / 7); }
 .side-head .head-settings:hover { border-color: var(--accent); color: var(--accent); }
 .head-settings:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Open to its name, Sign out takes the room of the word 1NEON; the mark, the gear, and the switch stay where they are */
+.side-head:has(.sign-out.armed) .brand .lbl { display: none; }
+@media (hover: hover) and (pointer: fine) { .side-head .head-settings::after { inset-inline: max(min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)), calc(var(--sp-4) / -2)); } } /* never over the control beside it */
+@media (max-width: 640px), (pointer: coarse) { .side-head .head-acts { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); } }
+@media (min-width: 641px) and (pointer: coarse) { .side.open { width: calc(max(272px, calc(272px * var(--ctl-k))) + env(safe-area-inset-left)); } }
 /* On the public bar the gear sits at the row's end, the switch right after it */
 
 /* Report a bug, Feedback, and neon1.tech leave 1NEON, so they are outbound links: the theme's green and never an underline */
@@ -2773,7 +2781,14 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .side.leaving :is(.lbl, .head-acts, .org-full, .menu-footer .menu-theme-switch) { opacity: 0; }
 .side .org-mini, .shell.mini .side:not(.open) .org-mini { margin-top: var(--sp-1); }
 .side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; }
-.side-head .head-acts { gap: calc(var(--sp-1) + var(--rail-in)); margin-inline-end: var(--rail-in); }
+/* The controls stand --act-gap apart, closer only where the row is short of room */
+.side-head .head-acts { --act-gap: calc(var(--sp-1) + var(--rail-in)); justify-content: space-between; gap: var(--sp-1); flex: 0 1 calc(var(--so) * 27 / 7 + 2 * var(--act-gap)); min-width: min-content; margin-inline-end: var(--rail-in); }
+.side-head .head-acts:has(.sign-out.armed) { gap: var(--act-gap); flex: none; }
+/* The smallest phones at the largest Controls have no room for the word beside its mark */
+@media (max-width: 380px) {
+  :root:is([data-ctl-scale="130"], [data-ctl-scale="140"], [data-ctl-scale="150"]) .side-head .brand .lbl { display: none; }
+  :root:is([data-ctl-scale="130"], [data-ctl-scale="140"], [data-ctl-scale="150"]) .side-head .head-acts:has(.sign-out.armed) { gap: var(--sp-1); }
+}
 .side .menu-footer .menu-theme-switch { margin: 0 var(--rail-in) 0 0; }
 
 /* The shortest tab name still gives a 24px target */
