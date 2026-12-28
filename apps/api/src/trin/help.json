@@ -1,8 +1,8 @@
 {
- "ref": "68c41ebabfc7758a866d9470bf887c13bbbf6670",
- "commit": "68c41ebabfc7758a866d9470bf887c13bbbf6670",
- "digest": "sha256:754d5ecdfe0f32e358119ac2efcadb8b8f5aca700473f2e584dbbec16fb9899a",
- "chars": 96328,
+ "ref": "content-clean",
+ "commit": "becd946038f1db9bc9fe694988a8afa3415c8116",
+ "digest": "sha256:85178b61b80264af1fc2830af8cca93979cbe32a4ea7c911d192638187192249",
+ "chars": 96535,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -37,7 +37,7 @@
   {
    "title": "1NEON help: Can I try it first?",
    "href": "/1NEON/faqs#can-i-try-it-first",
-   "text": "Can I try it first?\nYes, without signing in: the [guided walkthrough](https://neon1.tech/1NEON/live) (about three minutes; the full story takes 20), the [sample project](https://neon1.tech/1NEON/example), and the [interactive demo](https://neon1.tech/1NEON/demo/), where changes stay in your browser. Short walkthroughs cover [sign-up to client](https://neon1.tech/1NEON/live?play=free), [invitations](https://neon1.tech/1NEON/live?play=invite), [passkeys](https://neon1.tech/1NEON/live?play=passkey), [authenticator apps](https://neon1.tech/1NEON/live?play=authenticator), [texts](https://neon1.tech/1NEON/live?play=texts), the [calendar](https://neon1.tech/1NEON/live?play=calendar), and [Neo's Project tab](https://neon1.tech/1NEON/live?play=trin)."
+   "text": "Can I try it first?\n- Yes, without signing in: the [guided walkthrough](https://neon1.tech/1NEON/live) (about three minutes; the full story takes 20), the [sample project](https://neon1.tech/1NEON/example), and the [interactive demo](https://neon1.tech/1NEON/demo/), where changes stay in your browser.\n- Short walkthroughs cover [sign-up to client](https://neon1.tech/1NEON/live?play=free), [invitations](https://neon1.tech/1NEON/live?play=invite), [passkeys](https://neon1.tech/1NEON/live?play=passkey), [authenticator apps](https://neon1.tech/1NEON/live?play=authenticator), [texts](https://neon1.tech/1NEON/live?play=texts), the [calendar](https://neon1.tech/1NEON/live?play=calendar), and [Neo's Project tab](https://neon1.tech/1NEON/live?play=trin)."
   },
   {
    "title": "1NEON help: How do I get in?",
@@ -52,7 +52,7 @@
   {
    "title": "1NEON help: How do I see where I'm signed in?",
    "href": "/1NEON/faqs#how-do-i-see-where-i-m-signed-in",
-   "text": "How do I see where I'm signed in?\nOpen your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before."
+   "text": "How do I see where I'm signed in?\nOpen your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before."
   },
   {
    "title": "1NEON help: What do I do first in a new account?",
@@ -142,7 +142,7 @@
   {
    "title": "1NEON help: What is a blueprint?",
    "href": "/1NEON/faqs#what-is-a-blueprint",
-   "text": "What is a blueprint?\nWhat a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of Core, Established, and Full. Duplicate one to change its starters, add people with their roles, and set a target date in days after the start. A copy stays **unlinked** until you link it to a workflow of your own and a project type. From then on, a new project of that type starts with all of it."
+   "text": "What is a blueprint?\n- What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks.\n- 1NEON has one for each of its eight project types in each of Core, Established, and Full.\n- Duplicate one to change its starters, add people with their roles, and set a target date in days after the start.\n- A copy stays **unlinked** until you link it to a workflow of your own and a project type.\n- From then on, a new project of that type starts with all of it."
   },
   {
    "title": "1NEON help: What if we rename, reorder, or remove lanes?",
@@ -182,7 +182,7 @@
   {
    "title": "1NEON help: Is there a simpler way for a small job?",
    "href": "/1NEON/faqs#is-there-a-simpler-way-for-a-small-job",
-   "text": "Is there a simpler way for a small job?\nYes. For a fix of a few hours, neon1 starts a **Quick fix** with no proposal. Its one quote is an estimate capped at the quoted hours, or a fixed price for a small, well-defined job. **Approve the quote**: an admin saves a card or bank account, and you sign once. Accept the finished fix with your signature, and the price is held on the card, not taken. neon1 reviews the final invoice, adds sales tax and extra hours you approved, and it's charged when issued. Nothing is charged automatically before you accept the fix; you can pay any invoice from the invoice. A total above what you approved waits three business days, and you can pay it another way. Your organization signs the service agreement once before its first approval."
+   "text": "Is there a simpler way for a small job?\n- Yes. For a fix of a few hours, neon1 starts a **Quick fix** with no proposal.\n- Its one quote is an estimate capped at the quoted hours, or a fixed price for a small, well-defined job.\n- **Approve the quote**: an admin saves a card or bank account, and you sign once.\n- Accept the finished fix with your signature, and the price is held on the card, not taken. neon1 reviews the final invoice, adds sales tax and extra hours you approved, and it's charged when issued.\n- Nothing is charged automatically before you accept the fix; you can pay any invoice from the invoice.\n- A total above what you approved waits three business days, and you can pay it another way.\n- Your organization signs the service agreement once before its first approval."
   },
   {
    "title": "1NEON help: What if a quick fix turns out bigger?",
@@ -222,7 +222,7 @@
   {
    "title": "1NEON help: Can I change my mind after approving an option?",
    "href": "/1NEON/faqs#can-i-change-my-mind-after-approving-an-option",
-   "text": "Can I change my mind after approving an option?\nYes, until you accept the handover. The decision maker uses **Choose this instead** on another option, says why, and signs again. Nothing is billed twice: what was invoiced for the earlier option counts toward the new one, hours already worked count toward its hours, and any overpayment comes back as a credit at handover. The earlier decision stays on record, marked replaced, with your reason. To return to a replaced option, I confirm it in the next revision with today's prices. If no option fits the change, ask me for a new one. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+   "text": "Can I change my mind after approving an option?\n- Yes, until you accept the handover.\n- The decision maker uses **Choose this instead** on another option, says why, and signs again.\n- Nothing is billed twice: what was invoiced for the earlier option counts toward the new one, hours already worked count toward its hours, and any overpayment comes back as a credit at handover.\n- The earlier decision stays on record, marked replaced, with your reason.\n- To return to a replaced option, I confirm it in the next revision with today's prices.\n- If no option fits the change, ask me for a new one. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
   },
   {
    "title": "1NEON help: What does approving an option commit us to?",
@@ -232,7 +232,7 @@
   {
    "title": "1NEON help: How do I accept a handover step?",
    "href": "/1NEON/faqs#how-do-i-accept-a-handover-step",
-   "text": "How do I accept a handover step?\nOn **Normalize**, steps are ticked as they're done. Once all are, the decision maker chooses **Accept the handover** and signs with their typed name. One signature accepts every step. **Check it and accept** accepts one step early. Accepted steps can't be edited, and the final invoice comes at handover. Watch [the handover](https://neon1.tech/1NEON/live?play=handover) and [the final invoice](https://neon1.tech/1NEON/live?play=final). Work is accepted only when someone records it. While a decision waits on you, email reminds you after 3 and 7 business days."
+   "text": "How do I accept a handover step?\n- On **Normalize**, steps are ticked as they're done.\n- Once all are, the decision maker chooses **Accept the handover** and signs with their typed name. One signature accepts every step.\n- **Check it and accept** accepts one step early. Accepted steps can't be edited, and the final invoice comes at handover.\n- Watch [the handover](https://neon1.tech/1NEON/live?play=handover) and [the final invoice](https://neon1.tech/1NEON/live?play=final). Work is accepted only when someone records it.\n- While a decision waits on you, email reminds you after 3 and 7 business days."
   },
   {
    "title": "1NEON help: What do Cost, Quality, and Effort mean?",
@@ -272,7 +272,7 @@
   {
    "title": "1NEON help: Why does it ask me to confirm it's me?",
    "href": "/1NEON/faqs#why-does-it-ask-me-to-confirm-it-s-me",
-   "text": "Why does it ask me to confirm it's me?\nAdmin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. A stolen email account isn't enough. Add one under Two-step verification, plus a backup. You won't be asked again for 12 hours in that sign-in. [Watch it](https://neon1.tech/1NEON/live?play=passkey). Approvals, signatures, and payment changes need one from the last 10 minutes: your passkey, or an emailed code if you have none. Lost it? Use your authenticator app or a text code to remove it, or email [security@neon1.tech](mailto:security@neon1.tech)."
+   "text": "Why does it ask me to confirm it's me?\n- Admin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code.\n- A stolen email account isn't enough.\n- Add one under Two-step verification, plus a backup.\n- You won't be asked again for 12 hours in that sign-in. [Watch it](https://neon1.tech/1NEON/live?play=passkey).\n- Approvals, signatures, and payment changes need one from the last 10 minutes: your passkey, or an emailed code if you have none.\n- Lost it?\n- Use your authenticator app or a text code to remove it, or email [security@neon1.tech](mailto:security@neon1.tech)."
   },
   {
    "title": "1NEON help: Can I use an authenticator app?",
@@ -292,7 +292,7 @@
   {
    "title": "1NEON help: I lost my phone or my authenticator app.",
    "href": "/1NEON/faqs#i-lost-my-phone-or-my-authenticator-app",
-   "text": "I lost my phone or my authenticator app.\nYou can still sign in with an emailed code. Admin actions wait, and if you have a passkey, so do approvals, signatures, and payment changes. With another method, confirm with it, then replace the lost one. If you've lost every method, email [hello@neon1.tech](mailto:hello@neon1.tech) from your account's address. Since a stolen mailbox is what the second step guards against, neon1 also calls a number already on record (never one from the email), and gets another admin's written OK if you have one. Then neon1 removes the lost methods, records it, and emails you. There's no self-service reset."
+   "text": "I lost my phone or my authenticator app.\n- You can still sign in with an emailed code.\n- Admin actions wait, and if you have a passkey, so do approvals, signatures, and payment changes.\n- With another method, confirm with it, then replace the lost one.\n- If you've lost every method, email [hello@neon1.tech](mailto:hello@neon1.tech) from your account's address.\n- Since a stolen mailbox is what the second step guards against, neon1 also calls a number already on record (never one from the email), and gets another admin's written OK if you have one.\n- Then neon1 removes the lost methods, records it, and emails you.\n- There's no self-service reset."
   },
   {
    "title": "1NEON help: My email address changed.",
@@ -312,7 +312,7 @@
   {
    "title": "1NEON help: Is a price fixed or an estimate?",
    "href": "/1NEON/faqs#is-a-price-fixed-or-an-estimate",
-   "text": "Is a price fixed or an estimate?\nUsually an estimate, and the option says which. **How this adds up** shows the work behind it. An estimate is a range of hours at the option's hourly rate, set after discovery. You pay for hours worked, each listed as logged, never past the high end without your approval. Unforeseen work or purchases are agreed before they're added. A small, well-defined job may carry a fixed price instead: the whole price for the work described, changed only by a change you approve. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+   "text": "Is a price fixed or an estimate?\n- Usually an estimate, and the option says which.\n- **How this adds up** shows the work behind it.\n- An estimate is a range of hours at the option's hourly rate, set after discovery.\n- You pay for hours worked, each listed as logged, never past the high end without your approval.\n- Unforeseen work or purchases are agreed before they're added.\n- A small, well-defined job may carry a fixed price instead: the whole price for the work described, changed only by a change you approve. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
   },
   {
    "title": "1NEON help: Where do I see the hours worked?",
@@ -332,7 +332,7 @@
   {
    "title": "1NEON help: Can we save a card or bank account?",
    "href": "/1NEON/faqs#can-we-save-a-card-or-bank-account",
-   "text": "Can we save a card or bank account?\nYes. An admin saves one under **Settings**, through Stripe, and can replace or remove it there. A quick fix needs one: accepting it holds the price on the card, and the reviewed invoice is charged when neon1 issues it, up to the quote plus extras you approved in writing. Other invoices, except deposits, are charged three business days after they're issued. The invoice and its email show the day, and **Pay another way** before then lets you pay it differently, and it's then due 15 days after it was issued. A disputed amount isn't charged. If a charge fails, it's tried once more three business days later, and then you pay the invoice another way. 1NEON never sees your card or bank details. If a payment page closes, open the invoice again to see what's owed."
+   "text": "Can we save a card or bank account?\n- Yes. An admin saves one under **Settings**, through Stripe, and can replace or remove it there.\n- A quick fix needs one: accepting it holds the price on the card, and the reviewed invoice is charged when neon1 issues it, up to the quote plus extras you approved in writing.\n- Other invoices, except deposits, are charged three business days after they're issued.\n- The invoice and its email show the day, and **Pay another way** before then lets you pay it differently, and it's then due 15 days after it was issued.\n- A disputed amount isn't charged.\n- If a charge fails, it's tried once more three business days later, and then you pay the invoice another way. 1NEON never sees your card or bank details.\n- If a payment page closes, open the invoice again to see what's owed."
   },
   {
    "title": "1NEON help: Can invoices go to our accounts-payable team, with a PO number?",
@@ -357,7 +357,7 @@
   {
    "title": "1NEON help: When are invoices sent?",
    "href": "/1NEON/faqs#when-are-invoices-sent",
-   "text": "When are invoices sent?\nAs your option's **When you pay** says. A deposit, 30% of a fixed price or of an estimate's low end unless the option says otherwise, comes at approval and is due before the work begins. On an estimate, the hours worked are billed every two weeks, and a fixed price by its milestones or on delivery. The final invoice comes at handover, whether or not your review is finished. Purchases are billed at cost with the receipt, and care plans monthly. Other invoices are due in 15 days unless the option says otherwise, and each is emailed to everyone in your organization with billing notices on. Watch [the deposit](https://neon1.tech/1NEON/live?play=pay) and [the final invoice](https://neon1.tech/1NEON/live?play=final)."
+   "text": "When are invoices sent?\n- As your option's **When you pay** says.\n- A deposit, 30% of a fixed price or of an estimate's low end unless the option says otherwise, comes at approval and is due before the work begins.\n- On an estimate, the hours worked are billed every two weeks, and a fixed price by its milestones or on delivery.\n- The final invoice comes at handover, whether or not your review is finished.\n- Purchases are billed at cost with the receipt, and care plans monthly.\n- Other invoices are due in 15 days unless the option says otherwise, and each is emailed to everyone in your organization with billing notices on.\n- Watch [the deposit](https://neon1.tech/1NEON/live?play=pay) and [the final invoice](https://neon1.tech/1NEON/live?play=final)."
   },
   {
    "title": "1NEON help: Can an invoice be changed?",
@@ -377,7 +377,7 @@
   {
    "title": "1NEON help: Can we get a copy of our data?",
    "href": "/1NEON/faqs#can-we-get-a-copy-of-our-data",
-   "text": "Can we get a copy of our data?\nYes, any time, without asking. An admin opens **Settings** and chooses **Download everything** under Your data. The zip holds every project's records, decisions and signatures, proposals, invoices, payments, and handover steps as JSON and CSV, plus your billing details, every comment, the chat with neon1, the activity history, every uploaded file as uploaded, and projects in Trash. README.txt says what each file holds, and manifest.json lists every file with a SHA-256 checksum. Not included: other people's private chat messages, unissued invoice drafts, files still uploading, and each person's notifications, sign-in methods, and display preferences. If anything is missing, the file ends in -partial.zip instead of -complete.zip, and the README and Settings say what and why."
+   "text": "Can we get a copy of our data?\n- Yes, any time, without asking.\n- An admin opens **Settings** and chooses **Download everything** under Your data.\n- The zip holds every project's records, decisions and signatures, proposals, invoices, payments, and handover steps as JSON and CSV, plus your billing details, every comment, the chat with neon1, the activity history, every uploaded file as uploaded, and projects in Trash.\n- README.txt says what each file holds, and manifest.json lists every file with a SHA-256 checksum.\n- Not included: other people's private chat messages, unissued invoice drafts, files still uploading, and each person's notifications, sign-in methods, and display preferences.\n- If anything is missing, the file ends in -partial.zip instead of -complete.zip, and the README and Settings say what and why."
   },
   {
    "title": "1NEON help: What happens to our data when the work ends?",
@@ -387,7 +387,7 @@
   {
    "title": "1NEON help: How does Neo help inside 1NEON?",
    "href": "/1NEON/faqs#how-does-neo-help-inside-1neon",
-   "text": "How does Neo help inside 1NEON?\nNeo answers about neon1 from its published pages, and inside your organization in 1NEON it also answers from your work. Open the round button at the bottom right, choose **Project**, and ask about your organization's work (what's stuck, what was decided, what to do next) or how to do something in 1NEON. It answers from your projects, their items, and your pages, and from this FAQ and the 1NEON guide, leans on the project you have open, and links each answer to where it found it. It doesn't read files, comments, chat, proposals, or invoices, leaves out any project flagged for sensitive data, and can't change anything. Ask about what it doesn't read and it says where to look. Each person can ask 40 questions a day. Each answer is paid from your AI credit and shows what it cost and what's left. [Watch it](https://neon1.tech/1NEON/live?play=trin)."
+   "text": "How does Neo help inside 1NEON?\n- Neo answers about neon1 from its published pages, and inside your organization in 1NEON it also answers from your work.\n- Open the round button at the bottom right, choose **Project**, and ask about your organization's work (what's stuck, what was decided, what to do next) or how to do something in 1NEON.\n- It answers from your projects, their items, and your pages, and from this FAQ and the 1NEON guide, leans on the project you have open, and links each answer to where it found it.\n- It doesn't read files, comments, chat, proposals, or invoices, leaves out any project flagged for sensitive data, and can't change anything.\n- Ask about what it doesn't read and it says where to look.\n- Each person can ask 40 questions a day.\n- Each answer is paid from your AI credit and shows what it cost and what's left. [Watch it](https://neon1.tech/1NEON/live?play=trin)."
   },
   {
    "title": "1NEON help: Does Neo keep what I ask in 1NEON?",
@@ -397,7 +397,7 @@
   {
    "title": "1NEON help: How does AI credit work?",
    "href": "/1NEON/faqs#how-does-ai-credit-work",
-   "text": "How does AI credit work?\nEvery adult account gets $0.75 of free credit each month, which Neo and bright's AI tools share, while neon1's monthly free total lasts. When it's gone, add credit on your profile, under **AI credit**, by bank or card. You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable. You see the usual cost before you ask, **AI credit** lists what you've used, and a notice shows under $0.10. [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/) has the details."
+   "text": "How does AI credit work?\n- Every adult account gets $0.75 of free credit each month, which Neo and bright's AI tools share, while neon1's monthly free total lasts.\n- When it's gone, add credit on your profile, under **AI credit**, by bank or card.\n- You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable.\n- You see the usual cost before you ask, **AI credit** lists what you've used, and a notice shows under $0.10. [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/) has the details."
   },
   {
    "title": "1NEON help: Can I message you directly?",
