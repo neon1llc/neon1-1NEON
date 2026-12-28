@@ -11,6 +11,7 @@ import { deviceName } from "./lib/devices.ts";
 import { handler } from "./handlers/auth-triggers.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { keys, Repo } from "./store/repo.ts";
+import { heldChange } from "./lib/hold.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -372,6 +373,28 @@ describe("passkeys 1NEON knows", () => {
     await repo.saveSession("s4", uid, true);
     await browser(PHONE).send("POST", "/me/passkey/finish", "s4", { credential: { id: "pk-mine" } });
     expect(await passkey("s5", "pk-mine")).toBe(true);
+  });
+});
+
+describe("after This wasn't me", () => {
+  it("answers a removed passkey in its own words, not as a sign-in to try again", async () => {
+    await repo.saveSession("s1", uid, true);
+    await browser(PHONE).signIn("s0");
+    await browser(PHONE).send("POST", "/me/passkey/finish", "s1", { credential: { id: "pk-recent" } });
+    await browser(PC).signIn("s2");
+    await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts()[0]!.text) });
+    passkeyId = "pk-recent";
+    expect(await (await browser(PHONE).signIn("s3")).json()).toEqual({ step: "removed" });
+    passkeyId = undefined;
+  });
+});
+
+describe("what a hold covers", () => {
+  it("covers reset, archive, restore, and an invoice being issued, sent, or voided", () => {
+    for (const path of ["/orgs/t1/reset", "/orgs/t1/archive", "/archives/t1/2026/restore", "/t/t1/projects/p/invoices/i/issue", "/t/t1/projects/p/invoices/i/sent", "/t/t1/projects/p/invoices/i/void"]) {
+      expect(heldChange("POST", `/1NEON/api${path}`), path).toBe(true);
+    }
+    expect(heldChange("GET", "/1NEON/api/archives")).toBe(false);
   });
 });
 

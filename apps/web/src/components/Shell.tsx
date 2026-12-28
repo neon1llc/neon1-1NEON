@@ -247,7 +247,7 @@ const SIGNUP_HERE = !PICKER;
 
 
 // What the API answers at each sign-in step
-export type Step = { step: "email" | "choose" | "code" | "totp" | "passkey" | "done" | "failed" | "not_invited"; methods?: ("code" | "passkey")[]; options?: unknown; wrong?: boolean };
+export type Step = { step: "email" | "choose" | "code" | "totp" | "passkey" | "done" | "failed" | "removed" | "not_invited"; methods?: ("code" | "passkey")[]; options?: unknown; wrong?: boolean };
 
 
 // The wordmark's letters, each with the rest of the word it stands for
@@ -384,7 +384,7 @@ function SignIn() {
   const [unsure, setUnsure] = useState(false);
   const qc = useQueryClient();
   // The Managed Login callback sends people back here with a reason when sign-in can't finish
-  const problem = at.step === "failed" || at.step === "not_invited" ? at.step : new URLSearchParams(location.search).get("signin");
+  const problem = at.step === "failed" || at.step === "removed" || at.step === "not_invited" ? at.step : new URLSearchParams(location.search).get("signin");
   // An answered passkey or code can take seconds to open the app, so the wait shows: after a moment
   // the mark lights ring by ring, and after a long one there's a way out
   const [answering, setAnswering] = useState(false);
@@ -412,7 +412,7 @@ function SignIn() {
     setAnswering((body as { op?: string }).op === "answer");
     setByPasskey(false);
     // The last answer's complaint goes while the next one is checked
-    setAt((a) => (a.step === "failed" || a.step === "not_invited" ? { step: "email" } : a.wrong ? { ...a, wrong: false } : a));
+    setAt((a) => (a.step === "failed" || a.step === "removed" || a.step === "not_invited" ? { step: "email" } : a.wrong ? { ...a, wrong: false } : a));
     try {
       let r = await api<Step>("/auth/step", { method: "POST", body });
       // Straight on to the code, without asking which way again
@@ -512,6 +512,7 @@ function SignIn() {
         )}
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
         {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
+        {problem === "removed" && <p className="notice" role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
         {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
         {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
@@ -527,10 +528,10 @@ function SignIn() {
         )}
         {PICKER && <p className="fine"><a className="linkish" href="/1NEON/">Back to sign-in</a></p>}
         {/* Step 1: the email */}
-        {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
+        {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
           <Suspense fallback={null}><SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} /></Suspense>
         )}
-        {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
+        {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
           <form className="stack" name="signin" onSubmit={(e) => { e.preventDefault(); keepEmail(email.trim(), remember); void send({ op: "start", email: email.trim(), remember }); }}>
             {/* A label that stays on screen, so it survives autofill and typed text (the placeholder doesn't) */}
             <label className="field-label" htmlFor="email">Email address</label>
@@ -584,7 +585,7 @@ function SignIn() {
             under the same names on every screen here */}
         {!PICKER && (
           <nav className="signin-more" aria-label="Without an account">
-            {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
+            {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
               <button className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
             )}
             <a href="/1NEON/demo/">Try it yourself</a>

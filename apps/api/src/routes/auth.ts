@@ -40,7 +40,7 @@ export function authRoutes(app: App, k: Kit) {
   }
 
   /** After any sign-in: invite check, link the Cognito identity, refresh strong sign-in */
-  async function admit(c: Context, r: Verified | undefined): Promise<"ok" | "unknown_passkey" | "failed" | "not_invited"> {
+  async function admit(c: Context, r: Verified | undefined): Promise<"ok" | "unknown_passkey" | "failed" | "removed" | "not_invited"> {
     if (!r || !r.emailVerified) return "failed";
     // Dev is a private test site on sample data: only neon1's own people may sign in there
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
@@ -58,7 +58,8 @@ export function authRoutes(app: App, k: Kit) {
       // Nothing is saved for it, so the API never accepts it; its tokens are revoked too
       if (r.jti) await repo.endSession(r.jti);
       if (r.refreshToken) await d.auth?.revoke(r.refreshToken).catch(() => undefined);
-      return "failed";
+      // Its own answer: "try again" would never work
+      return "removed";
     }
     await sweepPasskeys(repo, d.directory, uid, r.accessToken).catch((e) => console.error(JSON.stringify({ level: "error", message: "passkey sweep failed", name: (e as Error).name })));
     const keyAt = r.method === "passkey" ? await knownPasskey(repo, uid, r.credentialId) : undefined;

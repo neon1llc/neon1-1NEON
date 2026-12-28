@@ -39,7 +39,7 @@ export function NotMe() {
           {state === "done" ? (
             <>
               <h1 className="page-title" style={{ margin: 0 }}>Signed out everywhere</h1>
-              <p>Change your mailbox password first. Then sign in and check your passkeys under Security.</p>
+              <p>Passkeys and other sign-in methods added in the last 7 days were removed. Change your mailbox password first. Then sign in with an emailed code and check Security.</p>
               <p>Agreement, payment, and people changes are held for 24 hours, or until you use your passkey.</p>
               <a className="btn btn-primary" href="/1NEON/me#security">Sign in</a>
             </>
@@ -52,7 +52,7 @@ export function NotMe() {
           ) : (
             <>
               <h1 className="page-title" style={{ margin: 0 }}>Wasn't you?</h1>
-              <p>This signs every device out of your account, yours included.</p>
+              <p>This signs every device out of your account, yours included, and removes passkeys and other sign-in methods added in the last 7 days.</p>
               {error && <p className="helper warn" role="alert">{error}</p>}
               <button className="btn btn-primary" type="button" disabled={state === "busy"} onClick={() => void go()}>{state === "busy" ? "Signing out…" : "Sign out everywhere"}</button>
             </>

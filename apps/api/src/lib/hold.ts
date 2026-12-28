@@ -12,10 +12,11 @@ export const HOLD_S = 24 * 3600;
 const HELD = [
   /^\/t\/[^/]+\/(members|neon1|agreement)(\/|$)/,
   /^\/t\/[^/]+\/billing\/(method|details)(\/|$)/,
-  /^\/t\/[^/]+\/projects\/[^/]+\/invoices\/[^/]+\/(pay|payments|autopay)(\/|$)/,
+  /^\/t\/[^/]+\/projects\/[^/]+\/invoices\/[^/]+\/(pay|payments|autopay|issue|void|sent)(\/|$)/,
   /^\/orgs\/[^/]+\/members(\/|$)/,
   /^\/t\/[^/]+\/projects\/[^/]+\/(end|end-notice|pause|resume)$/,
-  /^\/orgs(\/[^/]+\/(suspend|recommission|downgrade|keep|off|on))?$/,
+  /^\/orgs(\/[^/]+\/(suspend|recommission|downgrade|keep|off|on|archive|reset))?$/,
+  /^\/archives\/[^/]+\/[^/]+\/restore$/,
   /^\/clients\/bulk$/,
   /^\/prospects\/[^/]+\/(promote|delete|suspend)$/,
   /^\/me\/credits\/checkout$/,

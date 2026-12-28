@@ -529,6 +529,13 @@ export function Dialog({ open, onClose, children, label, className, ownClose, se
         }
       }}
       onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); requestClose(); }}
+      // Chrome closes on a second Escape without asking. A dialog that must be asked comes back and is asked
+      onClose={(e) => {
+        const d = ref.current;
+        if (e.target !== e.currentTarget || !open || !d || d.open) return;
+        if (ownClose || shouldConfirmDraftClose(Boolean(protectDraft), draftTouched.current)) d.showModal();
+        if (!confirmClose) requestClose();
+      }}
       // Only a press that both starts and ends on the backdrop closes: a text selection dragged out of the box doesn't
       onPointerDown={(e) => { pressedOut.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (e.target === e.currentTarget && pressedOut.current !== false) requestClose(); pressedOut.current = undefined; }}
