@@ -21,6 +21,7 @@ type MethodResponse = {
   authorization: { edition: string; text: string; hash: string };
   online: boolean;
   required: boolean;
+  saved?: boolean;
 };
 
 /** The saved method as the API gives it, shared by every place that shows it */
@@ -83,7 +84,7 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
   // The card is why Approve is disabled, so a wait or a failure says so instead of leaving the button unexplained
   if (q.isError && !q.data) return <section className="card stack-tight pay-method" id={id}><Problem error={q.error} reads={[q]} compact /></section>;
   if (!q.data) return <section className="card stack-tight pay-method" id={id} aria-busy="true"><Loading what="Checking for a saved card…" /></section>;
-  const { method, authorization, online, required } = q.data;
+  const { method, authorization, online, required, saved } = q.data;
   if (!required) return null;
 
   const save = async () => {
@@ -129,7 +130,7 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
       {method ? (
         <p className="pay-method-saved"><strong>{method.label}</strong>{method.expMonth && method.expYear ? <span className="muted"> · expires {String(method.expMonth).padStart(2, "0")}/{String(method.expYear).slice(-2)}</span> : null}<br /><span className="small muted">Saved by {method.name}, {dateLabel(method.at)}</span></p>
       ) : (
-        <p className="small muted">{admin ? "None saved." : `None saved. An admin of ${org.name} saves one.`}</p>
+        <p className="small muted">{saved && !method ? "One is saved." : admin ? "None saved." : `None saved. An admin of ${org.name} saves one.`}</p>
       )}
       {!online && <p className="small muted">Card saving is paused. Try again later.</p>}
       {admin && online && (open ? (

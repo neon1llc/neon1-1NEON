@@ -2,6 +2,7 @@
 // hashing behind signatures.
 
 
+import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
 import { spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount } from "./billing.ts";
@@ -425,5 +426,13 @@ describe("an old refund credit drafted before the mark", () => {
     const decision = { id: "d1", kind: "decision", status: "done", fields: {} } as never;
     const draft = { type: "credit" as const, lines: [{ text: "Refund on a fix", qty: 1, unitCents: -5000, ref: "d1" }], taxCents: 0 };
     expect(spentAlready(draft as never, [decision])).toBe(true);
+  });
+});
+
+describe("a saved method, to someone who can't pay", () => {
+  it("counts as saved, so approving stays open, and names no card", () => {
+    expect(hasPayMethod({ paySaved: true })).toBe(true);
+    expect(hasPayMethod({})).toBe(false);
+    expect(heldOn({})).toBe("the saved card or bank account");
   });
 });

@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -38,7 +38,7 @@ import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
 import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
-import { chargingNow, methodLabel } from "@1neon/domain";
+import { chargingNow } from "@1neon/domain";
 import "../styles/split/work.css";
 import { Listed } from "../components/Markdown.tsx";
 import "../styles/split/public-work.css";
@@ -475,7 +475,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (quick && approved && unsigned.length && handover.length) {
     // A quick fix's work: hours under Execute, then its one step, which the client accepts to close it
     const waiting = handover.every((i) => i.status === "done");
-    text = waiting ? <>Waiting on {deciders.length ? deciders.join(" or ") : "an admin of the client"} to check the fix and accept it. {org.payMethod ? <>Accepting holds the price on {methodLabel(org.payMethod)}; the final invoice is charged after neon1 reviews it.</> : "Accepting drafts the final invoice."}</>
+    text = waiting ? <>Waiting on {deciders.length ? deciders.join(" or ") : "an admin of the client"} to check the fix and accept it. {hasPayMethod(org) ? <>Accepting holds the price on {heldOn(org)}; the final invoice is charged after neon1 reviews it.</> : "Accepting drafts the final invoice."}</>
       : me.operator ? <>Log your hours under Execute. When it works, tick <b>{handover.find((i) => i.status !== "done")!.title}</b> under Normalize, and the client accepts it with one signature.</>
       : <>neon1 is on the fix. You'll be asked to check it and accept it once it's done.</>;
     if (me.operator && !waiting) action = { to: `${base}/normalize`, label: "Open the step" };
@@ -1645,7 +1645,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   const quick = isQuickFix(project);
   const word = quick ? "Quote" : "Proposal";
   const mayQuote = quick && me.operator && canWrite && !currentDecision(all).decision;
-  const needsMethod = quick && !isOwnOrg(org.slug) && !org.payMethod && !me.operator && items.some((o) => o.status === "proposed") && !currentDecision(all).decision;
+  const needsMethod = quick && !isOwnOrg(org.slug) && !hasPayMethod(org) && !me.operator && items.some((o) => o.status === "proposed") && !currentDecision(all).decision;
   if (!items.length) return <>{mayQuote && <QuoteForm path={path} cur={cur} />}<GrowFix all={all} path={path} project={project} /><ProposalStripMaybe all={all} docs={docs} path={path} project={project} decider={decider} /></>;
   // After a decision, the other options can still be chosen instead, but quietly. Choosing one changes
   // the decision: the one in force is replaced and stays on record. Once the handover is accepted the
@@ -2234,7 +2234,7 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   return (
     <div className="handover-all card">
       {quick
-        ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{org.payMethod && <> Accepting holds the price on {methodLabel(org.payMethod)} until neon1 sends the final invoice.</>}</p>
+        ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{hasPayMethod(org) && <> Accepting holds the price on {heldOn(org)} until neon1 sends the final invoice.</>}</p>
         : <p style={{ margin: 0 }}><b>Every step is done.</b> Accept the handover with one signature: it signs for {waiting.length === steps.length ? (steps.length === 1 ? "the one step" : `all ${steps.length} steps`) : `the ${waiting.length} ${waiting.length === 1 ? "step" : "steps"} not yet accepted`}, and neon1 prepares the final invoice.</p>}
       {open ? (
         <form className="accept-form" onSubmit={(e) => { e.preventDefault(); if (signReady(sign) && !busy) void accept(); }}>

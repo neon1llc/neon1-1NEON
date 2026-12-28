@@ -153,7 +153,7 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
   const resume = async (a: ArchiveSummary) => {
     if (!(await ask({ title: `Finish ${a.name}'s reset?`, body: "It picks up where it stopped.", yes: "Resume" }))) return;
     try {
-      await api(`/orgs/${a.tenantId}/reset`, { method: "POST", body: { confirm: a.name, days: 1, keep: a.keep, ...(a.request ? { request: a.request } : {}) } });
+      await api(`/orgs/${a.tenantId}/reset`, { method: "POST", body: { confirm: a.name, days: 1, resume: a.stamp, keep: a.keep, ...(a.request ? { request: a.request } : {}) } });
       toast(`${a.name}'s reset is finished`);
       await refresh();
     } catch (e) {

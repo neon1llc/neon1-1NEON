@@ -391,7 +391,8 @@ resource "aws_ssm_parameter" "stripe_key" {
   description = "Stripe restricted key (rk_live_...): write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods; read on Charges and Balance"
   type        = "SecureString"
   value       = "unset"
-  lifecycle { ignore_changes = [value] }
+  # A new description would write the key again, so that is left alone too
+  lifecycle { ignore_changes = [value, description] }
 }
 
 # The webhook endpoint's signing secret (whsec_...), from the Stripe Dashboard

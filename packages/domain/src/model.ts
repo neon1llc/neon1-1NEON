@@ -232,6 +232,8 @@ export const Tenant = z.object({
   choices: z.array(AgreementChoice).max(100).optional(),
   // The card or bank account a client admin saved for invoices (autopay.ts); unset charges nothing
   payMethod: PayMethod.optional(),
+  // Never stored: what someone who can't pay gets in place of payMethod
+  paySaved: z.boolean().optional(),
   // A test organization for neon1's own checks: left out of All clients, the Prospects page, neon1's notices
   // and requests (marked [TEST]), the tip and quiet-prospect emails, and the quiet-prospect deletion
   test: z.boolean().optional(),
