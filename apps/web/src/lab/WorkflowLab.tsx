@@ -80,7 +80,7 @@ export function WorkflowLab() {
           <ThemeSwitch theme={look} onChange={setLook} />
         </span>
       </header>
-      <main className="content lab-body" id="main">
+      <main className="content lab-body" id="main" data-type="app">
         <nav className="tabs lab-tabs" aria-label="Prototype screens">
           {SCREENS.map((s) => (
             <button key={s.id} type="button" className={screen === s.id ? "active" : ""} aria-current={screen === s.id ? "page" : undefined} onClick={() => open(s.id)}>{s.name}</button>

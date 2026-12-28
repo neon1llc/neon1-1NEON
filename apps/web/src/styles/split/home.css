@@ -21,7 +21,7 @@
 }
 /* Needs you under small heads by when (Linear's My issues, GitHub's inbox). A row is one link: its end is the verb when that says
    more than Open, else the quiet arrow, and the link's layer covers the row so pressing anywhere opens it */
-.todo-when { margin: 0; padding: 0 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.todo-when { margin: 0; padding: 0 0 var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .todo-when.w-late { color: var(--red); }
 .todo-go { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); text-decoration: none; }
 .todo-go::after { content: ""; position: absolute; inset: 0; }
@@ -38,7 +38,7 @@
 @container tile (max-width: 30rem) {
   .todo-verb + .todo-arr { display: inline-block; }
 }
-.updates .u-line { display: flex; gap: var(--sp-2); align-items: center; font: var(--fs-xs) var(--mono); color: var(--muted); }
+.updates .u-line { display: flex; gap: var(--sp-2); align-items: center; font: var(--t-label) var(--mono); color: var(--muted); }
 /* turned, its corners reach past its box */
 .mark.k-target { background: transparent; border: 2px solid var(--accent); width: calc(9px * var(--k, 1)); height: calc(9px * var(--k, 1)); }
 .mark.k-file_request { background: var(--l3); }
@@ -50,7 +50,7 @@
 @media (max-width: 520px) {
   .cal-head > .cal-title:has(> .head-counts-at > .head-counts) { display: contents; }
 }
-.cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--fs-md) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
+.cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--t-body) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
 /* The organization's own events: leave amber, office blue, meetings and care plan dates outlined */
 .mark.k-leave { background: var(--amber); border-radius: var(--r-xs); width: calc(10px * var(--k, 1)); height: calc(5px * var(--k, 1)); }
 .mark.k-office { background: var(--info); border-radius: var(--r-xs); }
@@ -68,14 +68,14 @@
 }
 .glance .g-name { grid-area: name; color: inherit; text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .glance .g-bar { grid-area: bar; height: calc(6px * var(--k, 1)); border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
-.glance .g-meta { grid-area: meta; font-size: var(--fs-xs); color: var(--muted); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-1); align-items: center; }
+.glance .g-meta { grid-area: meta; font-size: var(--t-label); color: var(--muted); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-1); align-items: center; }
 .cal-day-head { flex-wrap: wrap; }
 .ns-closing { margin: 0; }
 .ns-projects { border: 0; padding: 0; margin: 0; display: grid; gap: var(--sp-0); }
-.ns-pick { color: var(--text); font-size: var(--fs-ui); display: flex; gap: var(--sp-2); align-items: center; min-height: var(--ctl-h); margin: 0; cursor: pointer; }
+.ns-pick { color: var(--text); font-size: var(--t-note); display: flex; gap: var(--sp-2); align-items: center; min-height: var(--ctl-h); margin: 0; cursor: pointer; }
 .outline-list li.sent .outline-pick { color: var(--muted); }
 .outline-pick { min-width: 0; }
-.outline-tip { grid-column: 1 / -1; font-size: var(--fs-ui); }
+.outline-tip { grid-column: 1 / -1; font-size: var(--t-note); }
 .outline-meter { display: inline-flex; gap: var(--sp-0); }
 .next-form { display: grid; gap: var(--sp-2); }
 .next-actions { justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
@@ -89,7 +89,7 @@
 .guide-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .strip.month.sparse .marks { display: none; }
 /* Next step: why "Request assessment" is off, said beside it; the one project it will include is named, not ticked */
-.ns-why { color: var(--muted); font-size: var(--fs-sm); }
+.ns-why { color: var(--muted); font-size: var(--t-label); }
 .ns-one { margin: 0; min-height: var(--ctl-h); display: flex; align-items: center; gap: var(--sp-2); }
 @media (pointer: coarse) {
   .glance .g-name { display: block; line-height: var(--hit); }
@@ -97,10 +97,10 @@
 .guide-links .guide-chat { justify-self: start; text-align: left; font-weight: 600; text-decoration: none; color: var(--accent); }
 .guide-links .guide-chat:hover { text-decoration: underline; }
 .home-head .page-title { margin: 0; overflow-wrap: anywhere; }
-.home-sub { margin: var(--sp-0) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.home-sub { margin: var(--sp-0) 0 0; font-size: var(--t-label); color: var(--muted); }
 .home-sub i { font-style: normal; margin-inline: var(--sp-1); }
 .vm { position: relative; }
-.vm-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: 500 var(--fs-sm) var(--mono); cursor: pointer; }
+.vm-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: 500 var(--t-label) var(--mono); cursor: pointer; }
 .vm-btn:hover, .vm-btn:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
 /* The arrow leans left on hover, as an outbound arrow leans out, and turns down while the menu is open */
 .vm-btn:hover .arr { translate: -2px 0; }
@@ -114,10 +114,10 @@
 /* On phones the panel leaves a strip of page beside it to scroll by */
 .vm-group + .vm-group { margin-top: var(--sp-1); }
 /* Group names sit in a rule, as the menu's group names do */
-.vm-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-3); font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.vm-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-3); font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .vm-h::before, .vm-h::after { content: ""; flex: 1 1 0; height: 1px; background: var(--line); }
 /* A shown card: full strength, edged in the accent, its shadow only below. A hidden one is faded */
-.vm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--hit); padding: var(--sp-1) var(--sp-3); border: 0; border-inline: 2px solid transparent; background: none; color: var(--text); font: var(--fs-sm) var(--sans); text-align: left; cursor: pointer; }
+.vm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--hit); padding: var(--sp-1) var(--sp-3); border: 0; border-inline: 2px solid transparent; background: none; color: var(--text); font: var(--t-label) var(--sans); text-align: left; cursor: pointer; }
 .vm-row[aria-pressed="false"] .vm-tick { opacity: .55; }
 .vm-row[aria-pressed="true"] { opacity: 1; border-inline-color: var(--accent); background: var(--accent-soft); box-shadow: 0 3px 4px -3px var(--line-strong); }
 .vm-row:is(:hover, :focus-visible) :is(.vm-t, .vm-tick) { opacity: 1; }
@@ -127,7 +127,7 @@
 .vm-t { min-width: 0; overflow-wrap: anywhere; }
 .vm-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); border-top: 1px solid var(--line); }
 /* The badge key, once, at the top of the menu */
-.vm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-3); margin: 0 0 var(--sp-1); padding: var(--sp-1) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line); font: var(--fs-xs) var(--mono); color: var(--muted); }
+.vm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-3); margin: 0 0 var(--sp-1); padding: var(--sp-1) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line); font: var(--t-label) var(--mono); color: var(--muted); }
 .kdot { width: calc(9px * var(--k, 1)); height: calc(9px * var(--k, 1)); border-radius: 50%; border: 1.5px solid var(--k); background: color-mix(in srgb, var(--k) 25%, var(--panel)); }
 .kdot.urgent { --k: var(--k-urgent); }
 .kdot.suggested { --k: var(--k-suggested); }
@@ -161,7 +161,7 @@
 .tile-body.measuring { flex: none; width: 100%; height: max-content; align-self: flex-start; }
 .tile-body.measuring > * { flex: none; }
 .cpills { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.cpill { --k: var(--k-general); display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 var(--sp-1); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--k) 12%, var(--panel)); color: var(--k); font: 600 var(--fs-xs) var(--mono); line-height: 1; white-space: nowrap; }
+.cpill { --k: var(--k-general); display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 var(--sp-1); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--k) 12%, var(--panel)); color: var(--k); font: 600 var(--t-label) var(--mono); line-height: 1; white-space: nowrap; }
 /* Ink centering: a short label in a box is trimmed to its cap height, so flex or grid centering puts the
    letters (not the font's line box, with its descender room) on the box's middle. Count pills sat 1px high */
 .ink-c { display: block; text-box: trim-both cap alphabetic; }
@@ -182,7 +182,7 @@
 .head-counts .cpill { height: var(--sp-5); min-width: var(--sp-5); }
 .head-counts-at { display: contents; }
 /* Arrange mode: a hand to pick a card up; held, it lifts and closes the hand */
-.hg-bar { position: sticky; top: calc(var(--topbar, 64px) + var(--sp-2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); font: var(--fs-sm) var(--mono); color: var(--accent); }
+.hg-bar { position: sticky; top: calc(var(--topbar, 64px) + var(--sp-2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); font: var(--t-label) var(--mono); color: var(--accent); }
 .hg.arranging .tile { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hg.arranging .tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r); }
 .hg.holding, .hg.holding .tile { cursor: grabbing; }
@@ -217,8 +217,8 @@
 .tile-sizes button[aria-pressed="true"] { color: var(--accent); }
 .tile-sizes button[aria-pressed="true"] i { background: var(--accent-soft); }
 /* Card views by size */
-.big-count { display: grid; gap: var(--sp-1); margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.big-count small { color: var(--text); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.big-count { display: grid; gap: var(--sp-1); margin: 0; color: var(--muted); font-size: var(--t-label); }
+.big-count small { color: var(--text); font-size: var(--t-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layer-bar { display: flex; gap: var(--sp-0); height: calc(10px * var(--k, 1)); margin: var(--sp-1) 0 var(--sp-3); border-radius: var(--r-pill); overflow: hidden; background: var(--line); }
 :is(.layer-bar, .layer-keys) .lb-needs { background: var(--l1); }
 :is(.layer-bar, .layer-keys) .lb-execution { background: var(--l2); }
@@ -229,8 +229,8 @@
 /* A swatch, not a letter, ties each name to its part of the bar: phases are words outside the NEON view */
 .layer-keys .lk { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
 .quick.v-B { display: flex; align-items: center; gap: var(--sp-3); }
-.quick .q-g { margin: var(--sp-2) 0 var(--sp-1); font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.quick .q-t small { font-size: var(--fs-xs); color: var(--muted); }
+.quick .q-g { margin: var(--sp-2) 0 var(--sp-1); font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.quick .q-t small { font-size: var(--t-label); color: var(--muted); }
 @media (max-width: 520px) {
   .quick.v-B { flex-wrap: wrap; }
 }
@@ -240,7 +240,7 @@
 .tile[data-size="S"] .numbers .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Delivery: the same strip, read-only numbers in four cells (two by two inside its card) */
 .stats.delivery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.stats.delivery small { font-size: var(--fs-xs); }
+.stats.delivery small { font-size: var(--t-label); }
 .stats.delivery small.warn { color: var(--red); }
 .numbers .stats.delivery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a

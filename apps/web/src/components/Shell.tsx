@@ -1260,7 +1260,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
         </Top>
         <Crumbs.Provider value={setTop}>
-          <Content>
+          <Content data-type="app">
             <Stale reads={[meRead, ...reads]} />
             <div className="page-in" key={section}>{children}</div>
           </Content>
