@@ -184,7 +184,9 @@ describe("a quick fix", () => {
     await saveMethod("card");
     const texter = deps.texter as MemoryTexter;
     const me = await call(s.dana.email, "GET", "/me");
-    expect((await call(s.dana.email, "PATCH", "/me", { version: me.json.user.version, phone: "(555) 010-2030", smsConsent: true, notify: { billing: { email: false, sms: true } } })).status).toBe(200);
+    // A new number clears consent, so agreeing comes after it
+    const numbered = await call(s.dana.email, "PATCH", "/me", { version: me.json.user.version, phone: "(555) 010-2030", notify: { billing: { email: false, sms: true } } });
+    expect((await call(s.dana.email, "PATCH", "/me", { version: numbered.json.version, smsConsent: true })).status).toBe(200);
     expect((await call(s.dana.email, "POST", "/me/phone/verify", {})).status).toBe(200);
     expect((await call(s.dana.email, "POST", "/me/phone/confirm", { code: /code: (\d{6})/.exec(texter.sent.at(-1)!.body)![1]! })).status).toBe(200);
     const { path, step } = await quickFix(25_000);
