@@ -701,8 +701,8 @@ function VoidForm({ onVoid, onCancel }: { onVoid: (reason: string) => void; onCa
 /** A payment that arrived by check, Zelle, or wire (or one Stripe didn't report) */
 function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; items: Item[]; onClose: () => void; onSave: (body: unknown) => void }) {
   const { org } = useOrg();
-  // What can still be recorded: the balance, less a bank payment on its way
-  const left = invoice ? payableOn(invoice, items) : 0;
+  // What can still be recorded: the undisputed balance, less a bank payment on its way
+  const left = invoice ? undisputedOn(invoice, items) : 0;
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("check");
   const [ref, setRef] = useState("");
@@ -716,6 +716,7 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
     <Dialog open={Boolean(invoice)} onClose={onClose} label="Record a payment" title={`Record a payment on ${String(invoice?.fields.number ?? "")}`} settingsHeader protectDraft>
       <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (cents) onSave({ amountCents: cents, method, ref: ref.trim(), receivedAt: on }); }}>
         <p className="small muted">{money(left)} is owed.</p>
+        {invoice && figuresOn(invoice, items).held > 0 && <p className="small muted">{money(figuresOn(invoice, items).held)} is in dispute and held.</p>}
         <fieldset><legend>Payment</legend>
           <label htmlFor="pay-amount">Amount</label>
           <Money id="pay-amount" value={amount} onChange={setAmount} required style={{ maxWidth: "13.75rem" }} />

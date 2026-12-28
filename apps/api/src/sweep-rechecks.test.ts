@@ -124,7 +124,8 @@ describe("archive purge", () => {
     };
     await expect(reset()).rejects.toThrow("cut short");
     table.write = write;
-    expect(await sweepArchives(kit(), { at: later() })).toMatchObject({ purged: 1 });
+    expect(await sweepArchives(kit(), { at: later() })).toMatchObject({ purged: 0, failed: 0 });
+    expect(await table.query("ARCHIVE")).toMatchObject([{ state: "copying" }]);
     expect(removed).toEqual([]);
   });
 

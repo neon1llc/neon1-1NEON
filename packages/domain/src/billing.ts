@@ -106,6 +106,9 @@ export const InvoiceFields = z.object({
   note: z.string().max(1000).default(""),
   // A credit names the issued invoice it reduces
   appliesTo: id.optional(),
+  // Generated estimate invoices remember which time entries and amount they were drafted from
+  sourceHours: z.array(z.object({ id, version: z.number().int().nonnegative() })).max(10_000).optional(),
+  sourceCents: z.number().int().nonnegative().max(1_000_000_000).optional(),
   // Kept on credits made before every credit not marked a refund became a discount; nothing reads it
   goodwill: z.boolean().optional(),
   // A credit 1NEON suggested to give back money (refundCredit), not a discount: its amount is no longer invoiced

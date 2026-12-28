@@ -71,6 +71,26 @@ describe("Delete archives first", () => {
     expect(await table.get("DELETED", t.id)).toMatchObject({ reason: "request", request: { note: "Priya asked again" } });
   });
 
+  it("does not start an expired archive purge after the organization was restored", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    const archived = await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "Priya asked by email", days: 0 });
+    const stamp = String(archived.json.stamp);
+    expect((await call(OP, `/archives/${t.id}/${stamp}/restore`, {})).status).toBe(200);
+    await expect(startPurge(kit(), t.id, { request: { note: "expired archive", by: OP }, archiveStamp: stamp })).rejects.toThrow();
+    expect((await repo.getTenant(t.id))!.status).toBe("active");
+    expect((await repo.getTenant(t.id))!.deletingAt).toBeUndefined();
+    expect(await table.get("PURGE", t.id)).toBeUndefined();
+  });
+
+  it("keeps an interrupted reset archive for reconciliation", async () => {
+    const at = new Date(Date.now() - 2 * DAY).toISOString();
+    const stamp = at.replace(/[-:.]/g, "");
+    await table.write([{ put: { PK: "ARCHIVE", SK: `${s.acme.id}#${stamp}`, tenantId: s.acme.id, stamp, kind: "reset", name: "Harborline Outfitters", clientId: "c1", at, by: OP, purgeOn: new Date(Date.now() - DAY).toISOString(), state: "copying", rows: 1, files: ["live-file"], test: true }, guard: { create: true } }]);
+    const result = await sweepArchives(kit(), { at: new Date() });
+    expect(result.purged).toBe(0);
+    expect(await table.get("ARCHIVE", `${s.acme.id}#${stamp}`)).toBeTruthy();
+  });
+
   it("keeps a real organization to 30 days with who asked; a test organization to 90", async () => {
     const t = (await repo.getTenant(s.acme.id))!;
     expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "asked", days: 31 })).status).toBe(400);

@@ -119,6 +119,8 @@ interface PurgeJob {
   SK: string;
   markedAt: string;
   reason: "operator" | "quiet" | "request";
+  // An archive expiry may purge only the same archive that is still active
+  archiveStamp?: string;
   // For a deletion on request: who asked and when, as super recorded it, and super's ID
   request?: { note: string; by: string };
   // The locked copy of the records is written
@@ -141,10 +143,11 @@ type PurgeKit = Pick<Kit, "repo" | "d" | "cfg">;
  * mistake can never reach client records. With `quiet`, the deletion is for being quiet and goes
  * ahead only if every expiry condition still holds on the organization read fresh here. Returns
  * whether deletion has begun (an organization already being deleted counts) */
-export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boolean; at?: Date; request?: { note: string; by: string } } = {}) {
+export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boolean; at?: Date; request?: { note: string; by: string }; archiveStamp?: string } = {}) {
   const { repo } = k;
   const at = opts.at ?? new Date();
   const t = await repo.getTenant(tid);
+  if (opts.archiveStamp && (t?.status !== "archived" || t.archive?.stamp !== opts.archiveStamp)) throw new Error("purgeProspect: archive changed");
   const client = Boolean(t && !isProspect(t));
   if (!t || (client && (!opts.request || isOwnOrg(t.slug)))) throw new Error("purgeProspect: not a prospect");
   // A legal hold stops every deletion, whoever starts it
@@ -161,7 +164,7 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
   if (opts.quiet && (t.off || t.hold || t.suspended || t.archive || !quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t) || await activePause(k))) return { started: false as const };
   const ts = at.toISOString();
   const marked: Tenant = { ...t, ...(client ? { deletingAt: ts } : { prospect: { ...t.prospect!, deletingAt: ts } }), version: t.version + 1, updatedAt: ts };
-  const row: PurgeJob = { PK: PURGE_PK, SK: tid, markedAt: ts, reason: client ? "request" : opts.quiet ? "quiet" : "operator", ...(opts.quiet ? { quietSince: last } : {}), ...(opts.request ? { request: opts.request } : {}), version: 1 };
+  const row: PurgeJob = { PK: PURGE_PK, SK: tid, markedAt: ts, reason: client ? "request" : opts.quiet ? "quiet" : "operator", ...(opts.quiet ? { quietSince: last } : {}), ...(opts.request ? { request: opts.request } : {}), ...(opts.archiveStamp ? { archiveStamp: opts.archiveStamp } : {}), version: 1 };
   await repo.table.write([repo.tenantOp(marked, { version: t.version }), { put: { ...row }, guard: { create: true } }]);
   return { started: true as const };
 }
@@ -260,6 +263,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
     if (!row) return { deleted: false };
   }
   let job = row as unknown as PurgeJob;
+  if (job.archiveStamp && (t?.status !== "archived" || t.archive?.stamp !== job.archiveStamp)) return { deleted: false, cancelled: true };
   const ready = Date.parse(job.markedAt) + PURGE_DRAIN_MS;
   if (at.getTime() < ready) return { deleted: false, pending: new Date(ready).toISOString() };
 
@@ -267,7 +271,10 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   // A platform pause can begin after the queue was read. Requested erasures
   // still proceed, but the clock must wait at each deletion boundary.
   const paused = async () => job.reason === "quiet" && Boolean(await activePause(k));
-  const held = async () => Boolean((await repo.getTenant(tid))?.hold) || await paused();
+  const held = async () => {
+    const current = await repo.getTenant(tid);
+    return Boolean(current?.hold) || Boolean(job.archiveStamp && (current?.status !== "archived" || current.archive?.stamp !== job.archiveStamp)) || await paused();
+  };
   const waits = { deleted: false, pending: "held" };
   if (t?.hold || await paused()) return waits;
   if (!job.inventory) {

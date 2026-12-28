@@ -380,6 +380,20 @@ describe("an hourly estimate", () => {
     const more = await call(OP, "POST", `${path}/invoices`, { type: "progress" });
     expect(more.json.fields.lines).toMatchObject([{ qty: 22, unitCents: 17_500 }, { unitCents: -367_500 }]);
   });
+
+  it("refuses an estimate invoice when its source hours changed after drafting", async () => {
+    const { path } = await approveEstimate();
+    const dep = (await flow()).items.find((i) => i.kind === "invoice")!;
+    await call(OP, "POST", `${path}/invoices/${dep.id}/issue`, { version: dep.version });
+    const hour = await log(OP, path, 12);
+    const handoff = (await flow()).items.find((i) => i.kind === "handoff")!;
+    await call(s.raj.email, "POST", `${path}/items/${handoff.id}/accept`, { version: handoff.version, signature: SIGN });
+    const draft = (await flow()).items.find((i) => i.kind === "invoice" && i.fields.type === "final")!;
+    expect((await call(OP, "PATCH", `${path}/items/${hour.json.id}`, { version: hour.json.version, fields: { hours: 6 } })).status).toBe(200);
+    const issued = await call(OP, "POST", `${path}/invoices/${draft.id}/issue`, { version: draft.version });
+    expect(issued.status).toBe(409);
+    expect(issued.json.error).toBe("stale_estimate");
+  });
 });
 
 

@@ -342,24 +342,30 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
       if (a.kind === "delete") {
         // Restored since, or already gone: the archive row is all that's left
         // It marks the organization in one write, so a failure has removed nothing and leaves it restorable
-        if (t?.archive?.stamp === a.stamp) await startPurge(k, a.tenantId, { at, request: { note: a.request ?? "test organization", by: a.by } }).catch(async (e) => {
-          await k.repo.table.write([unclaim(a.SK)]);
-          throw e;
-        });
+        if (t?.archive?.stamp === a.stamp) {
+          try {
+            const result = await startPurge(k, a.tenantId, { at, request: { note: a.request ?? "test organization", by: a.by }, archiveStamp: a.stamp });
+            if (!result.started) { await k.repo.table.write([unclaim(a.SK)]); continue; }
+          } catch (e) {
+            await k.repo.table.write([unclaim(a.SK)]);
+            throw e;
+          }
+        }
         await k.repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: a.SK } }, unclaim(a.SK)]);
       } else {
-        const copies = await k.repo.table.query(rowsPk(a.tenantId, a.stamp));
-        // A reset cut short may not have cleared every record, and a file whose record is still there stays.
-        // With the copy unfinished nothing was cleared at all
-        let files = a.files;
-        if (a.state === "copying") {
-          const live = new Set<unknown>(copies.length < a.rows ? a.files : []);
-          for (const c of copies) {
-            const r = c.row as Row;
-            if (r.SK.startsWith("DOC#") && (await k.repo.table.get(r.PK, r.SK))) for (const key of storedKeys(r)) live.add(key);
-          }
-          files = a.files.filter((key) => !live.has(key));
+        // A copy interrupted before every source row was cleared still needs operator reconciliation
+        if (a.state !== "cleared") {
+          await k.repo.table.write([unclaim(a.SK)]);
+          continue;
         }
+        const copies = await k.repo.table.query(rowsPk(a.tenantId, a.stamp));
+        const tenant = await k.repo.getTenant(a.tenantId);
+        const projects = tenant ? await k.repo.listProjectsWithTrash(a.tenantId) : [];
+        const live = new Set<string>();
+        for (const pk of [`T#${a.tenantId}#P#_`, ...projects.map((p) => `T#${a.tenantId}#P#${p.id}`)]) {
+          for (const r of await k.repo.table.query(pk, "DOC#")) for (const key of storedKeys(r)) live.add(key);
+        }
+        const files = a.files.filter((key) => !live.has(key));
         for (const key of files) await k.d.storage.remove(key);
         await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
         await k.repo.table.write([

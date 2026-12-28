@@ -727,7 +727,12 @@ function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "
  */
 export function closingDrafts(p: Project, decision: Item, items: Item[], ts: string, by: string, hasFinal = false): { final?: Item; credit?: Item } {
   // With a final already there, only money owed back is drafted
-  const final = hasFinal ? undefined : draftInvoice(p, "final", finalLines(decision, items), ts, by);
+  const lines = finalLines(decision, items);
+  const estimate = priceOf((decision.fields.terms ?? {}) as never)?.kind === "estimate";
+  const final = hasFinal ? undefined : draftInvoice(p, "final", lines, ts, by, estimate ? {
+    sourceHours: items.filter((i) => i.kind === "time" && !i.fields.invoiceId && Date.parse(i.createdAt) <= Date.parse(ts)).map((i) => ({ id: i.id, version: i.version })),
+    sourceCents: lines.reduce((n, line) => n + Math.round(line.qty * line.unitCents), 0),
+  } : {});
   const back = refundCredit(decision, items);
   const credit = back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note, refund: true, ...(back.taxCents ? { taxCents: back.taxCents } : {}) });
   return { ...(final ? { final } : {}), ...(credit ? { credit } : {}) };

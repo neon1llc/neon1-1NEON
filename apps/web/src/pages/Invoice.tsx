@@ -4,7 +4,7 @@
 
 
 import { InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
 import { InvoiceComments } from "../components/InvoiceComments.tsx";
@@ -160,6 +160,14 @@ export function InvoicePage() {
             {(credits.length > 0 || payments.length > 0 || clearing.length > 0 || fig.held > 0 || f.type === "credit" || it.status === "draft") && <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>}
             {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td className="sh-num">{money(invoiceTotal(c))}</td></tr>)}
             {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td className="sh-num">-{money(p.amountCents)}</td></tr>)}
+            {on.filter(received).map((payment, i) => {
+              const held = reversedCents(payment, "held");
+              const takenBack = reversedCents(payment) - held;
+              return <Fragment key={`r${i}`}>
+                {held > 0 && <tr className="sh-quiet"><th colSpan={3}>Bank dispute, held</th><td className="sh-num">{money(held)}</td></tr>}
+                {takenBack > 0 && <tr className="sh-quiet"><th colSpan={3}>Taken back by the bank</th><td className="sh-num">{money(takenBack)}</td></tr>}
+              </Fragment>;
+            })}
             {fig.held > 0 && <tr><th colSpan={3}>In dispute, held</th><td className="sh-num">-{money(fig.held)}</td></tr>}
             {f.type !== "credit" && it.status !== "draft" && <tr className="sh-strong"><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td className="sh-num">{money(fig.balance)}</td></tr>}
             {clearing.map((p, i) => <tr key={`w${i}`} className="sh-quiet"><th colSpan={3}>Bank transfer (ACH) started {longDate(p.receivedAt)}, clearing</th><td className="sh-num">{money(p.amountCents)}</td></tr>)}
@@ -180,7 +188,7 @@ export function InvoicePage() {
           </Part>
         )}
 
-        {f.type !== "credit" && payable > 0 && (
+        {f.type !== "credit" && due > 0 && (
           <Part title="How to pay">
             <dl className="sh-pay">
               <div><dt>Online</dt><dd>Open this invoice or the project's invoices in 1NEON and choose <b>Pay</b>. A bank transfer (ACH) is preferred, and cards are accepted too.</dd></div>

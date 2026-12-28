@@ -113,6 +113,13 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     if (on) notWhileCharging(on);
     if (on && Math.abs(invoiceTotal(f)) > creditRoomOn(on, items, true)) fail(409, "over_credit", `${String(on.fields.number)} has ${money(creditRoomOn(on, items, true))} left to credit. This credit is more than that.`);
   }
+  if (f.sourceHours) {
+    const billed = f.sourceHours.some((source) => items.some((item) => item.id === source.id && Boolean(item.fields.invoiceId)));
+    const changed = f.sourceHours.some((source) => !items.some((item) => item.id === source.id && item.version === source.version));
+    const decisionNow = currentDecision(items);
+    const currentCents = decisionNow ? finalLines(decisionNow as never, items).reduce((n, line) => n + lineCents(line), 0) : -1;
+    if (!billed && (changed || currentCents !== f.sourceCents)) fail(409, "stale_estimate", "The hours or estimate changed since this invoice was drafted. Delete it and make a new invoice.");
+  }
   // A draft's lines count what was invoiced when it was made. Another invoice issued since, or in the seconds it was being
   // made, can leave less to bill than it asks for
   const over = overBilled(f, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString());
