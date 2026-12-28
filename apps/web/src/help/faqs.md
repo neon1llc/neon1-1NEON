@@ -1,4 +1,12 @@
-# FAQs
+# 1NEON help
+
+Short answers about using the 1NEON client portal.
+
+**Summary**
+
+- 1NEON is where we plan your projects, do the work, and hand it over.
+- Tap ? at the top right of any page for help with that page.
+- You can try the walkthrough, sample project, and demo without signing in.
 
 Signed in? Tap **?** at the top right of any page for help with that page.
 
