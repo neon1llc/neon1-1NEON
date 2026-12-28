@@ -52,5 +52,6 @@ for (const sc of screens) { const b = await SCREENS[sc].engine.launch();
     await page.context().close(); }
   await b.close(); }
 site.close?.();
+if (!n) throw new Error("first-load: no cases loaded");
 console.log(bad.length ? `first-load: ${bad.length} findings in ${n} loads\n  ` + [...new Set(bad)].slice(0, 40).join("\n  ") : `first-load: ${n} loads held`);
 process.exit(bad.length ? 1 : 0);
