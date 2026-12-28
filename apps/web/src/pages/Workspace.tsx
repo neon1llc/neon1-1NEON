@@ -155,7 +155,7 @@ export function WorkspacePage() {
   // Setup steps, each ticked off by the real state; the card goes once all are done
   const steps = [
     { done: me.user.tour === "done", label: "Take the 1-minute tour", act: <Act icon={Play} label="Start" run={help.welcomeTour} /> },
-    ...(canWrite ? [{ done: !c || c.projects > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
+    ...(canWrite ? [{ done: !c || c.projects + (c.archived ?? 0) > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
     ...(canAdmin ? [{ done: !c || c.people > 1, label: "Invite your team", act: <Link to={`${base}/people`}>Invite</Link> }] : []),
     ...(canAdmin ? [{ done: Boolean(me.factors?.any), label: "Add a second step for admin actions", act: <Link to="/me#security">Add</Link> }] : []),
   ];
@@ -448,7 +448,9 @@ export function WorkspacePage() {
     return (
       <section className={`card glance v-${view}`} data-tour="glance">
         <h2 className="section-h">Projects at a glance <small><Link to={`${base}/projects`}>All projects</Link></small></h2>
-        {glance.length === 0 && <p className="muted small">No projects yet.{canWrite && <> <Link to={`${base}/projects/new`}>Start one</Link></>}</p>}
+        {glance.length === 0 && (c?.archived
+          ? <p className="muted small">All projects are archived. <Link to={`${base}/projects`}>See them on Projects</Link></p>
+          : <p className="muted small">No projects yet.{canWrite && <> <Link to={`${base}/projects/new`}>Start one</Link></>}</p>)}
         <ul>
           {glance.map((g) => {
             const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;

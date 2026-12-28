@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -355,8 +355,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const approved = currentDecision(items).option;
   const options = items.filter((i) => i.kind === "option");
   const proposed = approved ? [] : options.filter((i) => i.status === "proposed");
-  const files = items.filter((i) => i.kind === "file_request" && !isFinished(i.status));
-  const mine = items.filter((i) => i.assigneeId === me.user.id && !isFinished(i.status));
+  const files = items.filter((i) => asksFileOf(i, me.user.id));
+  const mine = items.filter((i) => i.assigneeId === me.user.id && !isFinished(i.status) && !onlyWatched(i, todayIn(org.timeZone)));
   const handover = handoffSteps(items);
   const unsigned = handover.filter((i) => !i.fields.accepted);
   const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
@@ -1816,7 +1816,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               </div>
               {/* Cost, quality, and effort, scored so more bars is always better: neon1's own judgment.
                   A quick fix has one quote and nothing to compare it with, so it has no scores */}
-              {!quick && <div className="assess">
+              {!quick && isRated(f) && <div className="assess">
                 <p className="assess-h">neon1's assessment</p>
                 <Meter label="Cost" value={f.costScore} />
                 <Meter label="Quality" value={f.qualityScore} />
@@ -1844,7 +1844,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         })}
       </div>
       {/* What the scores mean, once for all the options */}
-      {!quick && <p className="small muted assess-rubric">
+      {!quick && items.some((o) => isRated(OptionFields.parse(o.fields))) && <p className="small muted assess-rubric">
         <b>neon1's assessment</b>, from 1 to 5, where more filled bars is always better. <b>Cost</b>: the total cost. <b>Quality</b>: how fully it meets the agreed requirements. <b>Effort</b>: your team's effort to adopt and run it. The written price on each option is the price you'd accept{DEMO ? ". Every figure in this demo is illustrative" : ""}.
       </p>}
       {opened && <ItemPanel item={opened} label="Option" path={path} open onClose={() => setOpenId(undefined)} />}

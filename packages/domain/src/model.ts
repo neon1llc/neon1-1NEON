@@ -716,6 +716,9 @@ export const OptionFields = z.object({
   fromMarkup: id.optional(),
 });
 
+/** Are the scores worth showing? An unrated option is stored as 3, 3, 3, the same as a rated one, and neither sets it apart */
+export const isRated = (f: { costScore: number; qualityScore: number; effortScore: number }) => [f.costScore, f.qualityScore, f.effortScore].some((n) => n !== 3);
+
 
 
 

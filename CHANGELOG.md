@@ -16,6 +16,15 @@
 - A fully credited invoice that nobody paid reads "credited", not "paid".
 - The hours card says what was billed past the high end, and no longer mentions a fixed price where none was agreed.
 - Client people are addressed directly about who can approve, and viewers aren't offered actions they can't take.
+- A proposal no longer asks for files already sent, or prints unanswered questions as what was learned.
+- Closeout records and status reports list only what's still open.
+- An option nobody rated shows no scores.
+- Care plan hours leave out free fixes and work done before the plan began.
+- A purchase invoice says a receipt is in Files only when one is.
+- A file asked of one person is no longer asked of everyone else.
+- A change already billed, or on a finished project, no longer reads "Not in this price yet".
+- With every project archived, 1NEON says so instead of "No projects yet".
+- A risk is listed for its owner under Needs you only when its review is due soon.
 
 ## v0.30.1 - 2026-12-29
 

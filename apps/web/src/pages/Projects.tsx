@@ -199,6 +199,7 @@ export function Projects() {
       {wait && projects.data === undefined && !projects.isError && view === "list" ? <ListWait heads={["Project", "Lane", "Health", "Waiting on", "Owner", "Target"]} /> : wait}
       {!wait && list.length === 0 && (
         clear ? <Empty text="No project matches." action={<button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />
+          : projects.data?.some((p) => p.archived) ? <Empty text="All projects are archived." action={<button type="button" className="btn btn-ghost" onClick={() => setArchived(true)}>Show archived</button>} />
           : <Empty text="No projects yet." action={canWrite && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
       )}
       {wait ? null : view === "list" ? (

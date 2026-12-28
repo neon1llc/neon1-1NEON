@@ -143,3 +143,16 @@ describe("what never counts as overdue work", () => {
     expect((await repo.getItem(s.acme.id, pid, asked.json.id))!.status).toBe("open");
   });
 });
+
+
+describe("files asked for", () => {
+  it("wait on the person named, or on everyone at the client when no one is", async () => {
+    const id = async (email: string) => (await repo.listMembers(s.acme.id)).find((m) => m.email === email)!.userId;
+    const named = (await call(OP, "POST", base, { kind: "file_request", title: "The radio invoice", assigneeId: await id(EDITOR) })).json.id;
+    const open = (await call(OP, "POST", base, { kind: "file_request", title: "Any floor plan" })).json.id;
+    const asked = async (who: string) => ((await call(who, "GET", `/t/${s.acme.id}/workspace?waiting=all`)).json.waiting as { itemId: string }[]).map((w) => w.itemId);
+    expect(await asked(EDITOR)).toEqual(expect.arrayContaining([named, open]));
+    expect(await asked(s.raj.email)).toContain(open);
+    expect(await asked(s.raj.email)).not.toContain(named);
+  });
+});

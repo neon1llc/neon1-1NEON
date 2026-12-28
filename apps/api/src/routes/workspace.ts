@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver } from "@1neon/domain";
+import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver, asksFileOf, onlyWatched } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -203,8 +203,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (actor.operator && open.length && stagesFor(t, p).find((x) => x.id === p.stageId)?.layer === "execution" && quiet >= UPDATE_EVERY_DAYS) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `quiet-${p.id}`, title: `Post an update: ${quiet} days since the client last heard`, kind: "update", action: "do" });
       for (const i of assignedDueSoon(open, me, today)) mine.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, dueDate: i.dueDate! });
       for (const i of open) {
-        const action = i.kind === "file_request" && !isFinished(i.status) && !actor.operator ? "upload"
-          : i.kind !== "option" && i.assigneeId === me && !isFinished(i.status) ? "do" : undefined;
+        const action = asksFileOf(i, me) && !actor.operator ? "upload"
+          : i.kind !== "option" && i.assigneeId === me && !isFinished(i.status) && !onlyWatched(i, today) ? "do" : undefined;
         if (action) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, action, dueDate: i.dueDate });
       }
 
@@ -249,6 +249,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     return c.json({
       counts: {
         projects: live.length,
+        archived: projects.length - live.length,
         deciding: live.filter((p) => stepOf(laneOf(p)) === "decide").length,
         building: live.filter((p) => laneOf(p)?.layer === "execution").length,
         people: members.filter((m) => m.status !== "deactivated").length,
