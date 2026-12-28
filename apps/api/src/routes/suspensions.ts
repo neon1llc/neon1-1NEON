@@ -8,6 +8,7 @@ import { testRun } from "../dev-guard.ts";
 import { NEVER_QUIET, balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
+import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
@@ -287,19 +288,16 @@ export function dormantEmail(t: Tenant, when: string, url: string) {
 
 /** The inactivity pass, at most once a day: reminders at INACTIVE_NOTICE_DAYS, then suspension (suspension.ts) */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
-export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
+export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: PassOpts = {}) {
   const { repo, d, cfg } = k;
   // A pause stops the reminders and suspensions, and the quiet clock stands still through it
   if (await activePause(k)) return { noticed: 0, suspended: 0, paused: true };
   const pauses = await pauseSpans(k, at.toISOString());
-  if (!opts.only) try {
-    await repo.table.write([{ put: { PK: "CONFIG", SK: `DORMANT#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
-  } catch {
-    return { noticed: 0, suspended: 0, skipped: true };
-  }
+  const pass = await takePass(repo, `DORMANT#${at.toISOString().slice(0, 10)}`, at, opts, 3);
+  if (!pass) return { noticed: 0, suspended: 0, skipped: true };
   let noticed = 0, suspended = 0;
   const ts = at.toISOString();
-  for await (let t of repo.eachTenant(opts.only)) {
+  for await (let t of pass.each()) {
     // One organization's failure never holds up the others
     try {
       if (!dormantCovered(opts.only ? { ...t, test: false } : t)) continue;

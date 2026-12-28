@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) run apart from the mail, money first, and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
+- Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
+- A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
+- An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
+- Another site's page can't ask for a form's challenge in a visitor's name.
 - A failed automatic payment tells accounts payable when it will be retried and how to stop it.
 - Escape pressed more than once no longer closes a form with unsaved changes.
 - "This wasn't me" says that it removes sign-in methods added in the last seven days, and a removed one says why it no longer works.

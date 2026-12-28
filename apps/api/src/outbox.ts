@@ -17,6 +17,7 @@ import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
+import type { Records } from "./payments.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
 import { alertNeon1 } from "./lib/alert.ts";
 import { offNow } from "./lib/off.ts";
@@ -66,6 +67,8 @@ export type OutboxPayload =
   | { kind: "chat-owner"; tenantId: string; at: string }
   | { kind: "chat-members"; tenantId: string; at: string; userIds: string[] }
   | { kind: "chat-flag"; tenantId: string; at: string; reason: string; name: string; messageId?: string }
+  // A locked copy that couldn't be saved with the change it records (charges.ts, keep)
+  | { kind: "record"; key: string; record: unknown }
   | { kind: "invite"; tenantId: string; userId: string; email: string; orgName: string; inviter: string; url: string };
 
 
@@ -107,6 +110,8 @@ export interface OutboxDeps {
   notifier?: Notifier;
   // Optional: reply-by-email for project messages; without it their emails carry no Reply-To
   replies?: Replies;
+  // Optional: where locked copies go. A row that waits for one stays queued without it
+  records?: Records;
   cfg: Config;
   // Per-call provider time limit; tests shorten it
   sendTimeoutMs?: number;
@@ -249,7 +254,7 @@ function ageOf(rows: Row[]) {
 /** One recipient on one channel; `send` takes an abort signal the provider call should honor */
 interface Target {
   key: string;
-  channel: "email" | "sms" | "push";
+  channel: "email" | "sms" | "push" | "copy";
   send: (signal: AbortSignal) => Promise<void>;
   optedOut?: () => Promise<void>;
 }
@@ -265,6 +270,7 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
   const payload = row.payload as OutboxPayload;
   const targets: Target[] = payload.kind === "invite"
     ? [{ key: payload.email, channel: "email", send: (signal) => sendInvite(d, payload, signal) }]
+    : payload.kind === "record" ? [{ key: payload.key, channel: "copy", send: async () => { if (!d.records) throw new Error("no records bucket"); await d.records.put(payload.key, payload.record); } }]
     : payload.kind === "event" ? await eventTargets(d, payload.event, clock)
     : payload.kind === "chat-owner" || payload.kind === "chat-members" ? await chatTargets(d, payload)
     : payload.kind === "chat-flag" ? await chatFlagTargets(d, payload)

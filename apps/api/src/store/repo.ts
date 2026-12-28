@@ -248,10 +248,12 @@ export class Repo {
   }
 
   /** Organizations for a timed pass, each read again just before its turn: the index can lag, and a pass
-   * emails, charges, and suspends on what it reads */
-  async *eachTenant(only?: Tenant): AsyncGenerator<Tenant, void> {
+   * emails, charges, and suspends on what it reads. With `after`, they come in order of their ids, from the one that
+   * follows it: a pass cut short goes on from there */
+  async *eachTenant(only?: Tenant, after?: string): AsyncGenerator<Tenant, void> {
     if (only) return yield only;
-    for (const listed of await this.listTenants()) {
+    const all = await this.listTenants();
+    for (const listed of after === undefined ? all : all.filter((t) => t.id > after).sort((a, b) => (a.id < b.id ? -1 : 1))) {
       // One organization that can't be read waits for the next pass; the rest still run
       const t = await this.getTenant(listed.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "organization not read", tenant: listed.id, error: String(e).slice(0, 200) })));
       if (t) yield t;
