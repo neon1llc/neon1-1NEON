@@ -109,7 +109,7 @@ describe("focus and touch", () => {
   it("gives a touch screen 44px targets in the top bar and the menu", () => {
     const block = /@media \(pointer: coarse\) \{\s*\.icon-btn, \.cal-nav \.icon-btn \{ width: var\(--hit\); height: var\(--hit\); flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
     expect(block).toMatch(/\.search-btn \{ min-height: var\(--hit\); min-width: var\(--hit\); flex: none; \}/);
-    expect(block).toMatch(/--row: var\(--hit\);/);
+    expect(block).toMatch(/--row: max\(var\(--hit\), calc\(37px \* var\(--ctl-k\)\)\);/);
     // The picker stays one icon box tall; the row around it is its 44px hit area
     expect(block).not.toMatch(/\.org-full \.org[^{]*\{ height: 44px; \}/);
     expect(block).toMatch(/\.org-full \.org::after \{ content: ""; position: absolute; inset: -8px 0; \}/);
@@ -163,8 +163,8 @@ describe("text fields on a touch screen", () => {
 
 // The collapsed rail on a pointer screen
 describe("the mini rail", () => {
-  it("shares its height among its thirteen rows, so the whole rail fits a desktop window without scrolling", () => {
-    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 13\), round\(calc\(46px \* var\(--ctl-k\)\), 2px\)\); \}/);
+  it("shares its height among its ten rows, which keep their icons in proportion to their names", () => {
+    expect(css).toContain(".side { --row: clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px)); }");
   });
 });
 
@@ -178,8 +178,15 @@ describe("the menu's site link", () => {
 describe("the menu's mark rows", () => {
   it("light as rounded pills that hug their content, like the other rows", () => {
     expect(css).toMatch(/\.side :is\(\.brand, \.site-end\)::before \{[^}]*inset: calc\(\(100% - var\(--row\)\) \/ 2\) 0;[^}]*border-radius: var\(--r-sm\)/);
-    expect(css).toMatch(/\.side\.open :is\(\.brand, \.site-end\), \.side\.open \.side-head \.brand \{ flex: none; width: auto; padding-left: var\(--sp-1\); padding-right: var\(--sp-1\); \}/);
-    expect(css).toMatch(/\.side\.open \.side-head \{ gap: var\(--sp-3\); justify-content: space-between; \}/);
+    expect(css).toContain(".side.open :is(.side-head .brand, .menu-footer .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }");
+  });
+  // Measured in a browser at every Controls size by layout/menu-fit.mjs; here, that no part has gone back to a margin of its own
+  it("take their places from the menu's shared lines", () => {
+    expect(css).toContain(".side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }");
+    expect(css).toContain(".side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
+    expect(css).toContain(".side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); }");
+    expect(css).toMatch(/\.side :is\(\.head-acts, \.foot-acts\) \{[^}]*margin-inline-end: var\(--mark-in\); \}/);
+    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toContain('setProperty("--');
   });
 });
 
@@ -239,19 +246,19 @@ describe("the desktop root size", () => {
   });
 });
 
-describe("the menu's sign out", () => {
-  it("takes a second press, after the button has opened to say what it does", () => {
-    const button = readFileSync(join(__dirname, "../components/SignOutButton.tsx"), "utf8");
-    expect(button).toContain("if (armedAt === null) { e.currentTarget.focus({ preventScroll: true }); setArmedAt(e.timeStamp); return; }");
+describe("the menu's Sign out and Preferences", () => {
+  it("take a second press, after the button has opened to say what it does", () => {
+    const button = readFileSync(join(__dirname, "../components/RollButton.tsx"), "utf8");
+    expect(button).toContain("if (armedAt === null) { e.currentTarget.focus({ preventScroll: true }); setArmedAt(e.timeStamp); ready?.(); return; }");
     expect(button).toContain("onMouseDown={(e) => e.preventDefault()}");
     expect(button).toMatch(/e\.timeStamp - armedAt >= SETTLE_MS/);
-    expect(css).toMatch(/\.sign-out\.armed \{ width: 104px;/);
+    for (const file of ["SignOutButton", "PreferencesButton"]) expect(readFileSync(join(__dirname, `../components/${file}.tsx`), "utf8")).toContain("<RollButton ");
     // A long name truncates; without these the menu's grid grows the row and pushes the button out of sight
     expect(css).toMatch(/\.who-row \{[^}]*min-width: 0;/);
     expect(css).toContain(".who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }");
     // The row shows the first name only
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).toContain('<span className="lbl">{me.user.name.trim().split(/\\s+/)[0] || me.user.email}</span>');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.sign-out, \.sign-out > \* \{ transition: none; \} \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.roll-btn, \.roll-name \{ transition: none; \} \}/);
   });
 });
 

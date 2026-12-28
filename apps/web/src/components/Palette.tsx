@@ -7,7 +7,7 @@
 import { allowed, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command, defaultFilter } from "cmdk";
-import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, SlidersHorizontal, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, Settings, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { useLocation, useNavigate } from "react-router";
@@ -295,13 +295,13 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
                 <Command.Item onSelect={go(() => nav(`${base}/projects`))}><Row icon={<Folder size={I} />} title="Projects" words={words} /></Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/documents`))}><Row icon={<FileText size={I} />} title="Files" words={words} /></Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/people`))}><Row icon={<Users size={I} />} title="People" words={words} /></Command.Item>
-                <Command.Item onSelect={go(() => nav(`${base}/settings`))}><Row icon={<SlidersHorizontal size={I} />} title="Settings" words={words} /></Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/settings`))}><Row icon={<Settings size={I} />} title="Settings" words={words} /></Command.Item>
               </>
             )}
             <Command.Item onSelect={go(() => nav(all ? "/all/me" : "/me"))}><Row icon={<UserRound size={I} />} title="Your profile" words={words} /></Command.Item>
             {me.operator && <Command.Item value="all clients projects" onSelect={go(() => nav("/all/workflow"))}><Row icon={<Folder size={I} />} title="All clients: Projects" words={words} /></Command.Item>}
             {me.operator && <Command.Item value="all clients organizations potentials free accounts" onSelect={go(() => nav("/all/clients"))}><Row icon={<Users size={I} />} title="Clients" words={words} /></Command.Item>}
-            {me.operator && <Command.Item value="all clients settings pause sign-up timers" onSelect={go(() => nav("/all/settings"))}><Row icon={<SlidersHorizontal size={I} />} title="All clients: Settings" words={words} /></Command.Item>}
+            {me.operator && <Command.Item value="all clients settings pause sign-up timers" onSelect={go(() => nav("/all/settings"))}><Row icon={<Settings size={I} />} title="All clients: Settings" words={words} /></Command.Item>}
             {me.orgs.filter((o) => o.id !== org?.id).map((o) => (
               <Command.Item key={o.id} value={`switch ${o.name} ${o.clientId}`} onSelect={go(() => nav(`/o/${o.slug}/workspace`))}><Row icon={<ArrowLeftRight size={I} />} title={`Switch to ${o.name}`} words={words} /></Command.Item>
             ))}

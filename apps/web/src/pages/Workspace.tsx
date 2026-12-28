@@ -11,7 +11,7 @@ import { GuideCard, KeepCard, NextStep, ProspectNote } from "../components/Prosp
 import { KIND_LAYER, LAYERS as LAYER_KEYS } from "@1neon/domain/src/plain.ts";
 import type { ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CircleCheck, CircleHelp, FilePlus2, FileUp, Folder, FolderPlus, Kanban, ListTodo, MessageSquare, PenLine, Play, Receipt, SlidersHorizontal, UserPlus } from "lucide-react";
+import { Check, CircleCheck, CircleHelp, FilePlus2, FileUp, Folder, FolderPlus, Kanban, ListTodo, MessageSquare, PenLine, Play, Receipt, Settings, UserPlus } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { LinksCard, wantsLinks } from "../components/LinksCard.tsx";
 import { ComingUp } from "../components/ComingUp.tsx";
@@ -519,7 +519,7 @@ export function WorkspacePage() {
       { key: "chat", icon: MessageSquare, label: "Message neon1", note: "Ask anything, right here", act: () => dispatchEvent(new Event("1neon:chat")), when: !me.operator },
       { key: "board", icon: Kanban, label: "Board", note: "Every project by lane", to: `${base}/projects?view=board`, when: true },
       { key: "projects", icon: Folder, label: "All projects", note: "Status and history", to: `${base}/projects`, when: true },
-      { key: "settings", icon: SlidersHorizontal, label: "Settings", note: "Your organization", to: `${base}/settings`, when: admin },
+      { key: "settings", icon: Settings, label: "Settings", note: "Your organization", to: `${base}/settings`, when: admin },
       { key: "faqs", icon: CircleHelp, label: "FAQs", note: "Short answers", to: "/faqs", when: true },
     ].filter((q) => q.when);
     const list = view === "S" ? all.slice(0, 4) : view === "M" ? all.slice(0, 6) : view === "B" ? all.slice(0, 5) : all;

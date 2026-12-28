@@ -37,7 +37,7 @@ import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
 import { PauseBar, PauseNotice, useStatus } from "./PauseBar.tsx";
-import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, SlidersHorizontal, Sun, Users as UsersIcon } from "lucide-react";
+import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, Settings as SettingsIcon, Sun, Users as UsersIcon } from "lucide-react";
 import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
@@ -45,7 +45,7 @@ import { usePreviewedMenu } from "../lib/preview.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
-import { SettingsButton } from "./SettingsButton.tsx";
+import { PreferencesButton } from "./PreferencesButton.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, ClientView, Icon, initials, Rings, useAsk } from "./ui.tsx";
@@ -862,7 +862,7 @@ function currentMenuLook(theme: string) {
 }
 
 
-// The menu's light/dark switch; the theme itself is chosen in Settings
+// The menu's light/dark switch; the theme itself is chosen in Preferences
 function MenuThemeControls({ theme }: { theme: string }) {
   // It redraws from the saved choice on any change, here or in another tab
   const [look, setLook] = useState(() => currentMenuLook(theme));
@@ -1122,32 +1122,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Remember the organization in view, so pages outside one (profile, FAQs) keep its menu and tabs
   useEffect(() => { if (org) prefs.set(LAST_ORG, org.slug); }, [org]);
   const navOrg = org ?? (all ? undefined : lastOrg(me.orgs));
-  // The open switcher's name and arrow sit as far inside its border as the initials sit inside the rail's
-  // organization square, so the name starts exactly where the initials did (--org-in, read by the CSS). The
-  // square holds a different pair of letters per organization, so it's measured, again when the letters or
-  // the font change size
-  useLayoutEffect(() => {
-    const el = side.current;
-    if (!el) return;
-    const measure = () => {
-      const ico = el.querySelector<HTMLElement>(".org-mini .ico");
-      const sw = el.querySelector<HTMLElement>(".org-full .org");
-      // Measured on the collapsed rail, where the square shows; open, the square is hidden
-      if (!ico || !sw || el.classList.contains("open")) return;
-      const r = document.createRange();
-      r.selectNodeContents(ico);
-      const text = r.getBoundingClientRect(), box = ico.getBoundingClientRect();
-      if (!text.width || !box.width) return;
-      const inset = text.left - box.left - (parseFloat(getComputedStyle(sw).borderLeftWidth) || 0);
-      el.style.setProperty("--org-in", `${Math.max(0, inset).toFixed(2)}px`);
-    };
-    measure();
-    void document.fonts?.ready.then(measure);
-    const ico = el.querySelector(".org-mini .ico");
-    const ro = ico ? new ResizeObserver(measure) : undefined;
-    if (ico) ro!.observe(ico);
-    return () => ro?.disconnect();
-  }, [navOrg?.id, all]);
   // A suspended person reads only, and the API refuses their questions, so Trin isn't offered
   const held = Boolean(useContext(OrgCtx)?.suspension) && !me.operator;
   const base = navOrg ? `/o/${navOrg.slug}` : "";
@@ -1174,9 +1148,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
           </Link>
-          {/* The way out, then the light or dark switch at the row's end (the theme is chosen in Settings): a round control the
-              toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
-          {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} /></span>}
+          {/* Light or dark; the theme is chosen in Preferences, at the menu's foot */}
+          {open && <span className="head-acts"><MenuThemeControls theme={me.user.theme} /></span>}
         </>}
         switcher={<>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
@@ -1186,7 +1159,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </button>
         </>}
         foot={<>
-        {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
+        {/* The menu's foot: the signed-in person (their profile; the way out is in the last row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
         <div className="out-group">
@@ -1213,6 +1186,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             </span>
             <span className="lbl"><Wm /></span>
           </a>
+          {/* The person's own two controls: round, and each says its name on the first press and acts on the second. They end where
+              the light or dark switch ends in the top row */}
+          {open && <span className="foot-acts"><SignOutButton /><PreferencesButton /></span>}
         </>}
       >
         {(navOrg || all) && <MenuList>
@@ -1279,7 +1255,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <>
             <NavLink to="/all/workflow"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
             <NavLink to="/all/clients"><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
-            <NavLink to="/all/settings"><SlidersHorizontal size={20} aria-hidden="true" /><span>Settings</span></NavLink>
+            <NavLink to="/all/settings"><SettingsIcon size={20} aria-hidden="true" /><span>Settings</span></NavLink>
           </>
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>

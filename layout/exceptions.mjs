@@ -27,7 +27,7 @@ export const OFF_TOKEN = [
   // Takes its line's height, whatever the height of the button in it
   { selector: ".act-slot", props: ["margin-top", "margin-bottom"] },
   // The open menu keeps every icon and name where the rail had it, measured from the rail's own width
-  { selector: ".side-head .head-acts", props: ["row-gap", "column-gap"] },
+  { selector: ".side :is(.head-acts, .foot-acts)", props: ["row-gap", "column-gap"] },
   { selector: ".side .org", props: ["padding-left", "padding-right"] },
   // The walkthrough bar's own height, measured, keeps the page and its cards clear of it
   { selector: "#root, .live-card-back", props: ["padding-top", "padding-bottom"] },

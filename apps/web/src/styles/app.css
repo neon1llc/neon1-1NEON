@@ -153,8 +153,8 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side::-webkit-scrollbar { display: none; }
 /* The menu: fixed on the left; collapsed it is the rail, open it is full width over the page */
 .side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: calc(var(--rail) + env(safe-area-inset-left)); background: var(--frame); border-right: 1px solid var(--frame-line);
-  display: flex; flex-direction: column; gap: var(--sp-0); --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); padding: var(--sp-3) var(--padr) var(--sp-3) var(--padl); overflow-x: hidden; overflow-y: auto; transition: width .2s, box-shadow .2s; }
-.side.open { width: calc(round(calc(272px * var(--ctl-k)), 2px) + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
+  display: flex; flex-direction: column; gap: var(--sp-0); padding: var(--sp-3) var(--padr) var(--sp-3) var(--padl); overflow-x: hidden; overflow-y: auto; transition: width .2s, box-shadow .2s; }
+.side.open { width: calc(var(--menu-w) + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
 /* The rows between the 1NEON row and the neon1 row scroll in their own box (Linear's and Slack's sidebars: a fixed
    head and foot, the list between them scrolling under a soft edge). The box reaches the menu's edges so a row's
    highlight keeps its width */
@@ -173,12 +173,11 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .shell.mini .side:not(.open) .nav .sep { margin: var(--sp-0) 0; }
 .scrim { position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 1; transition: opacity .2s ease; }
 .scrim.closing { opacity: 0; }
-/* On phones the drawer is 272px, wider with larger Controls up to a strip of the page left to tap, and keeps its width while it closes. A transform slides a full menu away;
+/* On phones the drawer keeps its width while it closes. A transform slides a full menu away;
    clipping keeps the Mini rail's icons stationary. Animating width reflows every menu row. */
 @media (max-width: 640px) {
-  .side { --drawer: max(272px, min(calc(272px * var(--ctl-k)), calc(100vw - 40px - env(safe-area-inset-left)))); }
-  .shell:not(.mini) .side { width: calc(var(--drawer) + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
-  .shell.mini .side { width: calc(var(--drawer) + env(safe-area-inset-left)); clip-path: inset(0 0 0 0); transition: clip-path .2s ease, box-shadow .2s ease; }
+  .shell:not(.mini) .side { width: calc(var(--menu-w) + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
+  .shell.mini .side { width: calc(var(--menu-w) + env(safe-area-inset-left)); clip-path: inset(0 0 0 0); transition: clip-path .2s ease, box-shadow .2s ease; }
   .shell.mini .side:not(.open) { clip-path: inset(0 calc(100% - var(--rail) - env(safe-area-inset-left)) 0 0); }
   /* The clip hides the wide drawer's own right border, so the rail's edge is drawn as its own fixed line, which stays put as the rows scroll.
      Not a background gradient: a browser that darkens light pages (DuckDuckGo on iPhone) skipped the rail's colour under one */
@@ -671,7 +670,6 @@ fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted
 .tabbar { display: none; }
 @media (max-width: 640px) {
   /* Phones keep the compact rail, and the tab bar starts where it ends */
-  .shell.mini .side:not(.open) { --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); }
   .shell.mini .tabbar { left: calc(var(--rail) + env(safe-area-inset-left)); }
   .tabbar { box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 var(--sp-1) calc(env(safe-area-inset-bottom) + var(--under)); }
   /* The bar's own box runs --under past the screen's bottom edge. Some phone browsers (DuckDuckGo on
@@ -1352,7 +1350,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    Section rules and their labels take the same 14px either way: a thin line closed, the word open */
 /* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
  * rows and scrolls instead of squeezing them (AP-02) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 13), round(calc(46px * var(--ctl-k)), 2px)); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
+.side { --sep: calc(12px * var(--ctl-k)); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
@@ -1363,39 +1361,19 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .side .nav .sep, .side:not(.open) .nav .sep, .shell.mini .side:not(.open) .nav .sep { padding: 0; margin: 0; border: 0; }
 .side .nav .sep .nav { margin-top: 0; }
 /* The full organization chooser takes exactly the row its initials box takes on the rail */
-/* The switcher's name and arrow sit as far inside its border as the initials sit inside the rail's square,
-   measured from the square in Shell.tsx (--org-in); the scale step is the fallback before it's measured */
-.side .org-full .org { margin: 0; height: var(--row); padding: 0 var(--org-in, var(--sp-2)); align-content: center; gap: 0; line-height: 1.15; }
+.side .org-full .org { margin: 0; align-content: center; gap: 0; line-height: 1.15; }
 .side .org-full .org small { font-size: var(--fs-xs); }
 .side .who-link { margin-top: 0; padding-top: 0; }
-/* The profile row is one highlight around the name and, in the open menu, its way out. Sign out rests as an icon and
-   opens leftward into a labeled button, the icon fading out as the words fade in; its hit area is 44px either way */
-/* The row never grows past the menu: a long name gives up the room, cut with an ellipsis, so the way out stays in view */
+/* The row never grows past the menu: a long name gives up the room, cut with an ellipsis, as every row's does */
 .who-row { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; border-radius: var(--r-sm); }
 .who-row:hover, .who-row:has(> .who-link.active) { background: var(--accent-soft); }
 .side .nav .who-row > a.who-link, .side .nav .who-row > a.who-link:is(:hover, .active) { flex: 1; min-width: 0; background: none; }
 .who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sign-out { position: relative; flex: none; width: var(--hit); height: calc(var(--row) - 8px); margin-right: var(--sp-1); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer;
-  transition: width var(--t-base) var(--ease), background-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
-.sign-out::after { content: ""; position: absolute; inset: min(0px, (var(--row) - 52px) / 2) 0; }
-.sign-out > * { position: absolute; pointer-events: none; top: 50%; left: 50%; translate: -50% -50%; transition: opacity var(--t-base) var(--ease); }
-.sign-out > span { opacity: 0; white-space: nowrap; font: 600 var(--fs-ui) var(--sans); }
-.sign-out:hover { background: var(--accent-soft); color: var(--accent); }
-.sign-out.armed { width: 104px; background: var(--accent); color: var(--accent-ink); }
-.sign-out.armed > svg { opacity: 0; }
-.sign-out.armed > span { opacity: 1; }
-.sign-out:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-@media (prefers-reduced-motion: reduce) { .sign-out, .sign-out > * { transition: none; } }
 /* Icons and layer letters shrink with short rows so they never touch */
 .side { --box: min(round(calc(34px * var(--ctl-k)), 2px), calc(var(--row) - 4px)); }
 .side .ico svg { width: min(round(calc(18px * var(--ctl-k)), 2px), calc(var(--box) - 12px)); height: min(round(calc(18px * var(--ctl-k)), 2px), calc(var(--box) - 12px)); }
 .side .badge { font-size: min(var(--fs-sm), calc(var(--box) * .45)); }
-/* Every rail icon sits on the rail's middle whatever size a short window gives it, and stays exactly there when
-   the menu opens, so nothing jumps sideways: --rail-in is the space beside an icon inside the collapsed rail.
-   The organization switcher starts at the same x as the rail's organization square (see .org-full below) */
-.side { --rail-in: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
-.side :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0 var(--sp-1); }
-.side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
+
 
 
 /* --- Phones sideways: the camera cutout (2026-11-09) ---
@@ -1459,14 +1437,10 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The menu's mark row: the top bar's height, from the very top of the menu */
 .side .brand, .shell.mini .side:not(.open) .brand, .side.open .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin-top: 0; flex: none; }
 .side .brand { color: var(--accent); }
-/* The rail's sixteen rows share what's left of the height: 120px is the mark row plus everything that is not a row (rules, padding),
-   measured 2026-11-22 as 178px at 64px bars. 40px at the most, 24px at the least, where the rail scrolls */
-/* Rows shrink only when the window is too short for the rail's rows (12 since the layers left the menu) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--ctl-k)), 2px)); }
-/* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
-   is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
-/* Open, the rows keep the collapsed rail's size, so the icon boxes and the switcher never change size or place */
-.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--ctl-k)), 2px)); }
+/* The menu's ten rows (the picker, up to six pages, the profile, and the two reports) share what the mark row, the last row, and the three
+   rules leave of the window's height, open or collapsed, so the icon boxes never change size or place. They give up a fifth of their
+   height at the most, which keeps an icon in proportion to its name; past that the menu scrolls */
+.side { --row: clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px)); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -2215,7 +2189,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .who-link { border-radius: var(--r-sm); }
 /* The site mark in its round border: the accent is the logo's dark green in awake and matrix green in matrix */
 .side .ico.site-mark { border-radius: 50%; border-color: var(--accent); background: none; }
-.side .ico.site-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+.side .ico.site-mark svg { width: calc(var(--box) * 8 / 17); height: calc(var(--box) * 8 / 17); fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
 /* The footer border plus its row match the 60px top and mobile bars. On phones, reserve the safe area
    inside the footer while keeping the logo link centered in the visible 60px bar. */
 @media (max-width: 640px) {
@@ -2230,16 +2204,12 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .nav a.active .ico.av-box { background: none; border-color: transparent; }
 /* Lowercase monospace sits a hair low beside bug and feedback icons (open menu only; the rail's labels are hidden) */
 .side.open .out-group .lbl { position: relative; top: -1px; }
-/* The organization picker is one icon-box tall (--box), starting where the icons start and ending the same
-   distance from the menu's edge, centered in the row the Mini rail's initials button takes, so it never meets
-   the rule above and its space matches the icon rows. Its id line shows in the list instead */
-.side.open .org-full { display: flex; align-items: center; height: var(--row); margin: 0 var(--rail-in); }
-.side .org-full .org { height: var(--box); padding: 0 var(--org-in, var(--sp-2)); align-content: center; }
+/* The organization picker is one icon-box tall (--box), centered in the row the Mini rail's initials button takes. Its id
+   line shows in the list instead */
+.side .org-full .org { width: 100%; height: var(--box); align-content: center; }
 .side .org-full .org small { display: none; }
 .side .org-full .org b { font-size: var(--fs-ui); line-height: 1; }
-/* The picker fills the row from the icons' left edge to the same gap at the right, and its list is exactly that wide */
 .side .org-full > div { flex: 1; min-width: 0; }
-.side .org-full .org { width: 100%; }
 .side .org-full .menu { min-width: 0; width: auto; }
 
 /* In matrix the chosen row's halo needs more than awake's tint to show on the dark ground, so the layer letters N E O N read apart */
@@ -2260,14 +2230,11 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
    and from the picker to the first row, is the space between one row's box and the next. Its border is the icon
    boxes' (gold only in All clients, as the banner). The arrow is the site's drawn one, in the accent, turning down
    as the list unrolls in the same time */
-.side { --air: calc((var(--row) - var(--box)) / 2); }
-.side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; flex: none; } /* never squeezed when the menu scrolls */
 .side .org-mini { flex: none; }
-.shell.mini .side:not(.open) .org-mini { margin-top: var(--air); }
-.side .org-full .org { height: var(--box); border-radius: var(--r-md); } /* the icon boxes' corner */
+.side .org-full .org { border-radius: var(--r-md); } /* the icon boxes' corner */
 .side .org-full .org { background-clip: padding-box; } /* the border shows the menu behind it, as the icon boxes' do, so it reads the same colour in both themes */
 .side .org-full .org:not(.all) { border-color: var(--line-strong); }
-.side .org-full .org .arr { color: var(--accent); font-size: var(--arr-fs-sm, var(--fs-md)); transition: rotate var(--t-base) var(--ease); }
+.side .org-full .org .arr { color: var(--accent); font-size: 1.25em; transition: rotate var(--t-base) var(--ease); }
 .side .org-full .org[aria-expanded="true"] .arr { rotate: -90deg; }
 .side .org-full .menu { animation: unroll var(--t-base) var(--ease); }
 :root.flick-on .side .org-full .org .arr { animation: soft-on 2.23s linear both; --lo-soft: .5; }
@@ -2290,44 +2257,13 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .site-end { font-weight: 700; } /* the 1NEON name's weight */
 
 /* The 1NEON mark row and the neon1 row light as the other rows do: a rounded pill as tall as a row (--row: 40px, 44px on touch) centered in their taller row. Open, each row
-   hugs its content, so the pill runs as far past the name as it starts before the mark (6px either side) */
+   hugs its content, so the pill runs as far past the name as it starts before the mark */
 .side :is(.brand, .site-end) { position: relative; isolation: isolate; }
 .side :is(.brand, .site-end):is(:hover, :focus-visible) { background: none; }
 .side :is(.brand, .site-end)::before { content: ""; position: absolute; inset: calc((100% - var(--row)) / 2) 0; z-index: -1; border-radius: var(--r-sm); pointer-events: none; }
 .side :is(.brand, .site-end):hover::before { background: var(--accent-soft); }
 .side :is(.brand, .site-end):focus-visible { outline: none; }
 .side :is(.brand, .site-end):focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
-.side.open :is(.brand, .site-end), .side.open .side-head .brand { flex: none; width: auto; padding-left: var(--sp-1); padding-right: var(--sp-1); }
-/* The 1NEON mark stays where the collapsed rail centers it when the menu opens, like every icon below it */
-.side.open .side-head .brand { padding-left: 0; }
-.side.open .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
-.side.open .side-head { gap: var(--sp-3); justify-content: space-between; } /* the pill hugs the name; the switch stays at the row's end */
-/* The top row's controls: the switch, then Sign out, spaced like an icon from its row's text. Sign out is a round
-   control as tall as the switch (its diameter); pressed once it opens leftward to its name, pressed again it signs out */
-/* --so, their one height, follows Controls as the menu's width does, so the row always fits (npm run layout:menu). On touch it
-   never goes under 28px, and on a narrow phone it stops growing with the drawer */
-.side-head .head-acts { --so: calc(28px * var(--ctl-k)); display: flex; align-items: center; gap: var(--sp-4); flex: none; margin-inline-end: var(--sp-1); }
-.side-head .head-acts .menu-theme-switch { --so: inherit; margin: 0; }
-.side-head .sign-out { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); transition: width var(--t-base) var(--ease), background var(--t-base) var(--ease); }
-.side-head .sign-out > * { position: static; translate: none; }
-.side-head .sign-out > span { display: none; }
-.side-head .sign-out:hover { border-color: var(--accent); color: var(--accent); background: var(--panel); }
-.side-head .sign-out.armed { width: auto; gap: var(--sp-1); padding-inline: var(--sp-2); border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-.side-head .sign-out.armed > svg { display: none; }
-.side-head .sign-out.armed > span { display: inline; font: 600 var(--fs-xs) var(--sans); white-space: nowrap; }
-/* The settings gear beside it: the same round control, opening the shared settings dialog (<n1-settings>, lib/ui/settings.js) */
-.side-head .head-settings { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; transition: border-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
-.side-head .head-settings::after { content: ""; position: absolute; inset: min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)); } /* the 1px border sits inside the box this is measured from */
-.side-head :is(.head-settings, .sign-out) svg { width: calc(var(--so) * 4 / 7); height: calc(var(--so) * 4 / 7); }
-.side-head .head-settings:hover { border-color: var(--accent); color: var(--accent); }
-.head-settings:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-/* Open to its name, Sign out takes the room of the word 1NEON; the mark, the gear, and the switch stay where they are */
-.side-head:has(.sign-out.armed) .brand .lbl { display: none; }
-@media (hover: hover) and (pointer: fine) { .side-head .head-settings::after { inset-inline: max(min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)), calc(var(--sp-4) / -2)); } } /* never over the control beside it */
-@media (max-width: 640px), (pointer: coarse) { .side-head .head-acts { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); } }
-@media (min-width: 641px) and (pointer: coarse) { .side.open { width: calc(max(272px, calc(272px * var(--ctl-k))) + env(safe-area-inset-left)); } }
-/* On the public bar the gear sits at the row's end, the switch right after it */
-
 /* Report a bug, Feedback, and neon1.tech leave 1NEON, so they are outbound links: the theme's green and never an underline */
 .side :is(.bug-row, .site-end), .side :is(.bug-row, .site-end) .lbl { color: var(--accent); }
 
@@ -2401,16 +2337,11 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .search-btn { min-height: var(--hit); min-width: var(--hit); flex: none; }
   .top-brand { min-width: var(--hit); height: var(--hit); }
   .top .crumb { min-width: 0; }
-  .side, .side.open, .shell.mini .side:not(.open) { --row: var(--hit); }
+  .side, .side.open, .shell.mini .side:not(.open) { --row: max(var(--hit), calc(37px * var(--ctl-k))); }
   /* The picker stays one icon box tall, centered in its 44px row so it clears the rules above and below; the rest of the row is its hit area */
   .side .org-full .org { position: relative; }
   .side .org-full .org::after { content: ""; position: absolute; inset: -8px 0; }
-  .side.open .org-full { margin: 0 var(--rail-in); }
-  .shell.mini .side:not(.open) .org-mini { margin-top: 0; }
   .side .menu-theme-switch::after { content: ""; position: absolute; inset: -9px 0; }
-  /* The Mini rail's rows: the rail's own inset either side; each icon keeps its place through --rail-in, open or not */
-  .shell.mini .side:not(.open) { --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); }
-  .shell.mini .side:not(.open) .brand { padding-left: var(--sp-2); padding-right: var(--sp-2); }
 }
 @media (pointer: coarse) and (max-width: 640px) {
   .search-btn { width: var(--hit); }
@@ -2466,14 +2397,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 
 /* On phones the Mini rail is the 272px drawer clipped to its first 53px. Its rows are cut to the rail's own width as well, so
    iOS can't show a row's wide highlight past the rail (it did while a native picker was open), and the mark sits in the rail's middle (all widths) */
-.shell.mini .side:not(.open):not(.leaving) .side-head .brand { justify-content: center; padding-left: 0; padding-right: 0; width: 100%; }
 @media (max-width: 640px) {
   .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
-  .shell.mini .side:not(.open):not(.leaving) .side-head .brand { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
-  /* Collapsed, every icon sits on the rail's middle whatever size short windows give it (a smaller icon used to
-     keep its left inset and leave the extra width on the right) */
-  .shell.mini .side :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0 var(--sp-1); }
-  .shell.mini .side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
   /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
      rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
   .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
@@ -2770,26 +2695,61 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 
 /* New project (pages/NewProject.tsx): the kinds of project are cards up front; More folds the rest */
 
-/* The menu's frame, the same in every state and through the slide (Pradeep, 2026-11-30):
-   - the mark keeps one place, open, collapsed, and while the drawer closes (it stepped 2.5px left while closing)
-   - the labels go as the drawer starts to close, so no letters show past the rail while it slides
-   - the organization square sits as far below the top rule as Feedback sits above the bottom one: a row's air plus --sp-1
-   - the top row's switch lines up with the bottom row's; both end as far from the menu's right edge as every icon starts from its left,
-     and Sign out sits to the switch's left by that same space */
-.side .side-head .brand, .shell.mini .side:not(.open):not(.leaving) .side-head .brand, .shell.mini .side.leaving:not(.open) .side-head .brand, .side.open .side-head .brand { justify-content: flex-start; padding-left: 0; padding-right: 0; }
-.side .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
-.side.leaving :is(.lbl, .head-acts, .org-full, .menu-footer .menu-theme-switch) { opacity: 0; }
-.side .org-mini, .shell.mini .side:not(.open) .org-mini { margin-top: var(--sp-1); }
-.side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; }
-/* The controls stand --act-gap apart, closer only where the row is short of room */
-.side-head .head-acts { --act-gap: calc(var(--sp-1) + var(--rail-in)); justify-content: space-between; gap: var(--sp-1); flex: 0 1 calc(var(--so) * 27 / 7 + 2 * var(--act-gap)); min-width: min-content; margin-inline-end: var(--rail-in); }
-.side-head .head-acts:has(.sign-out.armed) { gap: var(--act-gap); flex: none; }
-/* The smallest phones at the largest Controls have no room for the word beside its mark */
-@media (max-width: 380px) {
-  :root:is([data-ctl-scale="130"], [data-ctl-scale="140"], [data-ctl-scale="150"]) .side-head .brand .lbl { display: none; }
-  :root:is([data-ctl-scale="130"], [data-ctl-scale="140"], [data-ctl-scale="150"]) .side-head .head-acts:has(.sign-out.armed) { gap: var(--sp-1); }
+/* --- The menu's columns (Pradeep, 2026-12-28) ---
+   Everything in the menu takes its place from the lines named here, never from a margin of its own, and every length follows
+   Controls, so what lines up at one size lines up at all of them (npm run layout:menu measures each line at every size):
+   - rows, the current page's highlight, and the organization picker share one left and one right edge (--padl, --padr)
+   - the 1NEON mark, the row icons, the avatar, and the neon1 mark share one middle: the collapsed rail's, so opening moves none of them
+   - the names 1NEON and neon1 and every row's name start on one line (--rail-in, --box, --name-gap)
+   - the picker's name starts as far inside its edge as an icon does inside its row, and its arrow ends as far inside the other (--rail-in)
+   - the light or dark switch and the last row's buttons end as far from the menu's right edge as the 1NEON mark starts from its left (--mark-in)
+   The --*-in lengths are measured from a row's own edge */
+.side {
+  --edge: calc(4px * var(--ctl-k)); --padl: calc(var(--edge) + env(safe-area-inset-left)); --padr: var(--edge);
+  --rail-w: calc(var(--rail) - 1px - 2 * var(--edge));
+  --rail-in: calc((var(--rail-w) - var(--box)) / 2);
+  --mark-in: calc((var(--rail-w) - var(--mark-ink)) / 2);
+  --name-gap: calc(12px * var(--ctl-k));
+  --so: calc(28px * var(--ctl-k)); --act-gap: calc(16px * var(--ctl-k));
+  --menu-w: round(calc(232px * var(--ctl-k)), 2px);
 }
-.side .menu-footer .menu-theme-switch { margin: 0 var(--rail-in) 0 0; }
+/* On touch the round controls never go under 28px, and stand a whole target apart, middle to middle */
+@media (max-width: 640px), (pointer: coarse) { .side { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); --act-gap: max(calc(var(--hit) - var(--so)), calc(12px * var(--ctl-k))); --menu-w: max(232px, round(calc(232px * var(--ctl-k)), 2px)); } }
+@media (max-width: 640px) { .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 40px - env(safe-area-inset-left)))); } }
+.side :is(.brand, .org-mini, .nav a, .site-link, .who-link) { gap: var(--name-gap); padding-inline: 0 var(--rail-in); }
+.side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
+.side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }
+.side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
+.side .org-mini, .side.open .org-full { margin: var(--edge) 0 0; flex: none; } /* never squeezed when the menu scrolls */
+.side.open .org-full { display: flex; align-items: center; height: var(--row); }
+.side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); } /* its border is inside the edge */
+/* The picker's list: its names start under the picker's name, and an id is never broken */
+.side .org-full .menu { padding: calc(3px * var(--ctl-k)); }
+.side .org-full .menu a { align-items: baseline; padding-inline: calc(var(--rail-in) - 1px - 3px * var(--ctl-k)); }
+.side .org-full .menu hr { margin-inline: calc(var(--rail-in) - 1px - 3px * var(--ctl-k)); }
+.side .org-full .menu small { flex: none; }
+.side.open .side-head, .side.open .menu-footer { justify-content: space-between; gap: var(--name-gap); }
+.side.open :is(.side-head .brand, .menu-footer .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }
+.side :is(.head-acts, .foot-acts) { display: flex; align-items: center; gap: var(--act-gap); flex: none; margin-inline-end: var(--mark-in); }
+.side .menu-theme-switch { --so: inherit; margin: 0; }
+.side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; } /* no letters show past the rail while the drawer slides */
+
+/* A round icon button that says its name before it acts (components/RollButton.tsx): the first press rolls the name out to the left,
+   the icon keeps its place, and the second press does it. As tall as the light or dark switch */
+.roll-btn { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; flex: none; box-sizing: border-box; min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; transition: background var(--t-base) var(--ease), border-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
+.roll-btn::after { content: ""; position: absolute; inset: min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)) calc(var(--act-gap) / -2); } /* its tap area, up to halfway to the next */
+.roll-icon { flex: none; display: grid; place-items: center; width: calc(var(--so) - 2px); height: calc(var(--so) - 2px); }
+.roll-icon svg { width: calc(var(--so) * 4 / 7); height: calc(var(--so) * 4 / 7); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.roll-name { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: 600 min(var(--fs-xs), calc(var(--so) / 2)) var(--sans); transition: max-width var(--t-base) var(--ease), padding var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
+.roll-btn:hover { border-color: var(--accent); color: var(--accent); }
+.roll-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.roll-btn.armed { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.roll-btn.armed .roll-name { max-width: 9em; padding-inline-start: calc(var(--so) * 5 / 14); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .roll-btn, .roll-name { transition: none; } }
+/* Open to its name, a button takes the room of the word neon1; the mark and the other button's place on the row stay */
+.side .menu-footer .site-end .lbl { transition: opacity var(--t-base) var(--ease); }
+.side .menu-footer:has(.roll-btn.armed) .site-end { flex: 0 0 calc(var(--rail-in) + var(--box)); gap: 0; padding: 0; }
+.side .menu-footer:has(.roll-btn.armed) .site-end .lbl { width: 0; opacity: 0; overflow: hidden; }
 
 /* The shortest tab name still gives a 24px target */
 .n1chat-tab { min-width: 24px; }

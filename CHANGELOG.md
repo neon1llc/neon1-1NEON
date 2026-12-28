@@ -7,6 +7,9 @@
 ### Changed
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.
+- The menu is narrower, and its parts line up at every Controls size: the organization picker and the rows share both edges, and the logos, icons, and names share their columns.
+- Sign out and Preferences sit beside neon1 at the menu's foot. Each says its name on the first press and acts on the second.
+- What was called 1NEON settings is now Preferences, with a sliders icon. The cog is now the organization's Settings.
 
 ## v0.30.2 - 2026-12-29
 

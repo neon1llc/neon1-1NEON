@@ -12,6 +12,7 @@ import { AskProvider, ToastProvider } from "./components/ui.tsx";
 import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/Shell.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts";
+import { loadPreferences } from "./lib/preferences.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
 import { keepEdgeStill } from "./lib/edge.ts";
@@ -43,21 +44,6 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
-// The shared settings dialog loads when a gear is first pointed at or pressed, or long after the page is up, so the first screen never carries it; any element marked data-n1-settings-open opens it
-let loadSettings: () => unknown;
-{
-  let loading: Promise<unknown> | undefined;
-  const load = () => (loading ||= import("./lib/ui/settings.js").then(() => {
-    if (document.querySelector("n1-settings")) return;
-    const dialog = document.createElement("n1-settings");
-    dialog.setAttribute("product", "1neon");
-    document.body.appendChild(dialog);
-  }).catch(() => { loading = undefined; }));
-  const gear = (e: Event) => (e.target as Element | null)?.closest?.("[data-n1-settings-open]") ?? null;
-  document.addEventListener("click", (e) => { const b = gear(e) as HTMLElement | null; if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => customElements.get("n1-settings") && b.click()); } }, true);
-  for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
-  loadSettings = load;
-}
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
 
@@ -275,10 +261,10 @@ const mountChat = () => import(/* @vite-ignore */ CHAT)
     });
   })
   .catch(() => undefined);
-// Neo and the settings dialog wait for the first screen, so neither competes with it on a slow phone
+// Neo and the preferences dialog wait for the first screen, so neither competes with it on a slow phone
 void settled(queries).then(() => {
   if (!LIVE) void mountChat();
-  if ("requestIdleCallback" in window) requestIdleCallback(() => void loadSettings(), { timeout: 8000 }); else setTimeout(() => void loadSettings(), 4000);
+  if ("requestIdleCallback" in window) requestIdleCallback(() => void loadPreferences(), { timeout: 8000 }); else setTimeout(() => void loadPreferences(), 4000);
 });
 
 
