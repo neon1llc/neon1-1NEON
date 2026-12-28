@@ -2,7 +2,7 @@
 // public FAQs (apps/web/src/help/faqs.md) and the help behind ? on every page
 // (apps/web/src/help/guides.json). Run it after either changes in the corpus, then commit the result:
 //
-//   node scripts/help.mjs v0.55.0           # a tag, a branch, or a commit of neon1-corpus
+//   node scripts/help.mjs content-clean     # a tag, a branch, or a commit of neon1-corpus
 //
 // All or nothing: nothing is written unless both convert.
 
@@ -26,8 +26,8 @@ const PAGES = { "../policies/terms.md": "/1NEON/terms", "../policies/privacy.md"
 
 // A corpus page's body without its front matter
 const body = (text, from) => {
-  const b = text.replace(/^---\n[\s\S]*?\n---\n+/, "");
-  if (b === text || !b.startsWith("# ")) throw new Error(`${from} has no front matter or no title`);
+  const b = text.startsWith("# ") ? text : text.replace(/^---\n[\s\S]*?\n---\n+/, "");
+  if (!b.startsWith("# ")) throw new Error(`${from} has no title`);
   return b;
 };
 
@@ -75,7 +75,7 @@ function guides(text) {
   return { pages, free };
 }
 
-// Check out the corpus at the ref in a temporary folder, then copy from it
+// Export the corpus at the ref in a temporary folder, then convert its help documents
 const dir = mkdtempSync(join(tmpdir(), "corpus-"));
 try {
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
@@ -83,8 +83,16 @@ try {
   git("fetch", "-q", "--depth", "1", REPO, ref);
   git("checkout", "-q", "FETCH_HEAD");
   const commit = git("rev-parse", "--short", "HEAD");
-  const md = faqs(readFileSync(join(dir, "corpus/faq/1neon-help.md"), "utf8"));
-  const help = guides(readFileSync(join(dir, "corpus/1neon/page-help.md"), "utf8"));
+  execFileSync("node", ["tools/export.mjs", "--target", "portal"], { cwd: dir, stdio: "ignore" });
+  const exported = (file) => readFileSync(join(dir, "dist/portal", file), "utf8");
+  const manifest = JSON.parse(exported("manifest.json"));
+  const document = (id) => {
+    const entry = manifest.files.find((f) => f.id === id);
+    if (!entry) throw new Error(`${id} is not in the corpus export`);
+    return exported(entry.file);
+  };
+  const md = faqs(document("faq-1neon-help"));
+  const help = guides(document("1neon-page-help"));
   writeFileSync(join(out, "faqs.md"), md);
   writeFileSync(join(out, "guides.json"), `${JSON.stringify(help, null, 1)}\n`);
   console.log(`help from neon1-corpus ${ref} (${commit}): FAQs, and page help for ${Object.keys(help.pages).length} pages`);

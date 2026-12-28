@@ -139,21 +139,33 @@ export function makeZoom() {
     };
 
     // A mouse drags the board by its empty space, as on Trello
+    let stopDrag = () => {};
     const drag = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || e.button !== 0 || !el.hasAttribute("data-pans") || (e.target as Element).closest("a, button, input, select, textarea, label, [data-card], [data-id], .row-menu")) return;
+      // Or the browser starts a text selection or a drag of its own, which cancels this one
+      e.preventDefault();
       let x = e.clientX, y = e.clientY;
       el.classList.add("panning");
       const move = (m: PointerEvent) => {
-        el.scrollLeft -= (m.clientX - x) / z;
+        el.scrollLeft -= m.clientX - x;
         (getComputedStyle(el).maxHeight === "none" ? page() : el).scrollTop -= m.clientY - y;
         x = m.clientX; y = m.clientY;
       };
-      const up = () => { el.classList.remove("panning"); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); el.removeEventListener("lostpointercapture", up); };
+      const up = () => {
+        el.classList.remove("panning");
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", up);
+        el.removeEventListener("lostpointercapture", up);
+        if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+        stopDrag = () => {};
+      };
+      stopDrag = up;
       el.setPointerCapture(e.pointerId);
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
       el.addEventListener("lostpointercapture", up);
-      addEventListener("pointermove", move);
-      addEventListener("pointerup", up);
-      addEventListener("pointercancel", up);
     };
 
     const own = { passive: false } as const;
@@ -165,6 +177,7 @@ export function makeZoom() {
     for (const t of ["gesturestart", "gesturechange", "gestureend"]) el.addEventListener(t, pinch, own);
     el.addEventListener("pointerdown", drag);
     return () => {
+      stopDrag();
       boards.delete(el);
       watch.disconnect();
       el.removeEventListener("touchstart", touch);

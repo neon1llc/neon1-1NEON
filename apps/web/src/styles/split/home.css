@@ -101,12 +101,11 @@
 .home-sub i { font-style: normal; margin-inline: var(--sp-1); }
 .vm { position: relative; }
 .vm-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: 500 var(--fs-sm) var(--mono); cursor: pointer; }
-/* Balance the drawn arrow's inset against the label so the visible group centers in the button */
-.vm-btn .arr { margin-inline-start: 2px; }
 .vm-btn:hover, .vm-btn:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
 /* The arrow leans left on hover, as an outbound arrow leans out, and turns down while the menu is open */
 .vm-btn:hover .arr { translate: -2px 0; }
-.vm[data-open] .vm-btn .arr { transform: rotate(-90deg); translate: none; }
+/* Turned down, the arrow is narrower than its box (.8em in .95em): move it half the difference so both ends of the button match */
+.vm[data-open] .vm-btn .arr { transform: rotate(-90deg); translate: .075em 0; }
 .vm-panel { position: absolute; right: 0; top: calc(100% + var(--sp-1)); z-index: 30; width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: min(var(--fit, 70dvh), 560px); overflow: auto; overscroll-behavior: contain; padding: var(--sp-2) 0; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow-pop); animation: pop var(--t-base) var(--ease) backwards; transform-origin: top right; }
 .vm-panel[hidden] { display: none; }
 @media (max-width: 640px) {
