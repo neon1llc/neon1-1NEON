@@ -20,6 +20,7 @@ export function siteFrame(): Promise<void> {
     const s = document.createElement("script");
     s.type = "module"; s.src = "/shared/site-frame.js";
     s.onload = s.onerror = () => done();
+    setTimeout(done, 5_000);
     document.head.append(s);
   }));
 }

@@ -64,6 +64,7 @@ const siteFrame = () => (window.__n1frame ||= new Promise((done) => {
   s.type = "module"; s.src = "/shared/site-frame.js";
   // A frame that can't load leaves the page inside it bare, never blank
   s.onload = s.onerror = () => done();
+  setTimeout(done, 5000);   // nor one that never answers
   document.head.append(s);
 }));
 

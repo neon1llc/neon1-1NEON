@@ -238,8 +238,10 @@ const draw = () => createRoot(document.getElementById("root")!).render(
 // On a real visit the page has already asked for the session and Home (public/arrive.js), so the first paint waits
 // a moment for those answers and is whole. In the demo it waits for the frame its public screens sit in, and for the
 // session its own API in this browser answers, or the ground alone would show for a few frames first
+// Never past this, so a slow or failed answer still gets the page's own waiting screen (a real visit's limit is in lib/homeReads.ts)
+const DRAW_BY_MS = 2_000;
 const session = DEMO && !LIVE ? queries.prefetchQuery(meRead) : undefined;
-const reads = firstReads(queries, router.state.location.pathname.slice(BASE_PATH.length) || "/", location) ?? Promise.all([window.__n1frame, session]);
+const reads = firstReads(queries, router.state.location.pathname.slice(BASE_PATH.length) || "/", location) ?? Promise.race([Promise.all([window.__n1frame, session]), new Promise((late) => setTimeout(late, DRAW_BY_MS))]);
 void reads.then(draw);
 
 
