@@ -819,7 +819,7 @@ export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents
     const asked = named.filter((l) => l.ref === id).reduce((n, l) => n + Math.abs(lineCents(l)), 0);
     if (asked > -beforeTax(c.fields) - usedOf(id, issued, false)) return true;
   }
-  if (f.type !== "credit" || !f.refund) return false;
+  if (f.type !== "credit" || !isRefund({ fields: f } as unknown as Rec, items)) return false;
   const d = currentDecision(issued).decision as Decision | undefined;
   const own = -invoiceTotal({ ...f, taxCents: 0 }) - named.reduce((n, l) => n + Math.abs(lineCents(l)), 0);
   return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);

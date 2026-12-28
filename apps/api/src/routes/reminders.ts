@@ -235,6 +235,9 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
 }
 
 
+export const OVERDUE_REMINDERS_FROM = "2026-12-28";
+
+
 /**
  * The overdue reminder the service agreement promises: once per issued invoice, the first business day
  * after it's due, in sending hours, when an undisputed amount is still owed. It's an audit notice, so
@@ -270,6 +273,8 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
           if (f.autopay?.status === "scheduled" && heldByPause(f.autopay, f.issuedAt, resumedAt(t, resumed), t.timeZone)) continue;
           const owed = undisputedOn(i, items);
           if (!f.dueDate || owed <= 0) continue;
+          // Reminders began here: what was already overdue then is neon1's to follow up, not a first-run batch
+          if (f.dueDate < OVERDUE_REMINDERS_FROM) continue;
           // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay
           if (f.autopay && (f.autopay.status === "scheduled" || f.autopay.status === "charging")) continue;
           // Do not consume the one reminder if a pause began during the project reads

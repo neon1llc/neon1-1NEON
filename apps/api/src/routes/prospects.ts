@@ -9,6 +9,7 @@
 import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, quietClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant, suspensionOf } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
+import { alertNeon1 } from "../lib/alert.ts";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import { offNow } from "../lib/off.ts";
 import { ask } from "../lib/verify.ts";
@@ -320,7 +321,14 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const failed: string[] = [];
   // The saved card is detached at Stripe: nothing of a deleted organization stays chargeable
   const card = (await repo.getTenant(tid))?.payMethod?.id;
-  if (card) await d.payments?.detach(card).catch((e) => { console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) })); });
+  if (card) await d.payments?.detach(card).catch(async (e) => {
+    console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) }));
+    // The organization's rows go next, so neon1 gets what it needs to detach it by hand
+    const text = `A deleted organization's saved payment method (${card}) could not be detached at Stripe. Detach it there.`;
+    const mail = factMail({ kicker: "follow up", title: "Detach a saved payment method", sub: slug, preheader: text, intro: [text], facts: [], why: "You run 1NEON." });
+    await alertNeon1(d, { testRun: false, severity: "important", title: "Saved payment method not detached", text, source: "purge", to: k.cfg.operatorEmails, mail: { subject: subjectOf("Detach payment method", slug), text: mail.text, html: mail.html, as: "alerts" } })
+      .catch((err) => console.error(JSON.stringify({ level: "error", message: "detach alert failed", tenant: tid, error: String(err).slice(0, 200) })));
+  });
 
   // Files first, so no stored bytes outlive their records
   const filesDone = new Set(job.filesDone ?? []);

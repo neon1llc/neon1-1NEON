@@ -13,6 +13,8 @@
 import { NEVER_QUIET, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
+import { alertNeon1 } from "../lib/alert.ts";
+import { factMail, subjectOf } from "../lib/factmail.ts";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
@@ -47,6 +49,7 @@ interface ArchiveRow {
   request?: string;
   keep?: ResetKeep;
   // A reset's progress: copying, then cleared once its rows are copied and removed
+  alerted?: boolean;
   state?: "copying" | "cleared";
   rows: number;
   // Stored files whose records the reset cleared; removed at the purge unless restored
@@ -77,7 +80,7 @@ const unclaim = (sk: string): WriteOp => ({ delete: { PK: CLAIM_PK, SK: sk } });
 // What the archive list shows of a row: counts instead of the rows and files
 const summary = (a: ArchiveRow, held: boolean): ArchiveSummary => ({
   tenantId: a.tenantId, stamp: a.stamp, name: a.name, clientId: a.clientId, kind: a.kind, at: a.at, by: a.by, purgeOn: a.purgeOn,
-  ...(a.request ? { request: a.request } : {}), ...(a.keep ? { keep: a.keep } : {}), rows: a.rows, files: a.files.length, test: a.test, held,
+  ...(a.request ? { request: a.request } : {}), ...(a.keep ? { keep: a.keep } : {}), rows: a.rows, files: a.files.length, test: a.test, held, ...(a.kind === "reset" && a.state === "copying" ? { unfinished: true } : {}),
 });
 
 
@@ -112,10 +115,9 @@ export async function archiveOrg(k: ArchiveKit, t: Tenant, by: string, input: { 
 
 
 /** Every row a reset clears, with what decides it: what is kept, and whether it's a test organization */
-async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep) {
+async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep, projectIds: string[]) {
   const { repo, cfg } = k;
   const tid = t.id;
-  const projects = await repo.listProjectsWithTrash(tid);
   const out: Row[] = [];
   const own = (r: Row) => typeof r.email === "string" && cfg.operatorEmails.includes(r.email.toLowerCase());
   for (const r of await repo.table.query(`T#${tid}`)) {
@@ -128,7 +130,7 @@ async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep) {
   // The audit trail and access log are a real organization's record; a test organization's go too
   if (t.test) for (const pk of [keys.audit(tid), keys.access(tid)]) out.push(...(await repo.table.query(pk)));
   for (const r of await repo.table.query(`T#${tid}#P#_`)) if (!(keep.files && r.SK.startsWith("DOC#"))) out.push(r);
-  for (const pk of [`T#${tid}#TRIN`, keys.chat(tid).PK, ...projects.map((p) => `T#${tid}#P#${p.id}`)]) out.push(...(await repo.table.query(pk)));
+  for (const pk of [`T#${tid}#TRIN`, keys.chat(tid).PK, ...projectIds.map((id) => `T#${tid}#P#${id}`)]) out.push(...(await repo.table.query(pk)));
   // Rows elsewhere that point into what goes: reply-by-email tokens, a waiting request, recommission asks
   for (const r of out.filter((x) => x.PK === `T#${tid}` && x.SK.startsWith("REPLY#"))) {
     const g = keys.replyToken(r.SK.slice("REPLY#".length));
@@ -191,13 +193,17 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
     const items: Item[] = await repo.listItems(t.id, p.id);
     for (const i of items) if (i.kind === "invoice") await nothingMoving(k, i, items, todayIn(t.timeZone, at));
   }
-  // Invoices and payments first: if one changes before anything is cleared, the reset stops there
-  const all = await clearable(k, t, input.keep);
-  const money = all.filter(isMoney), rest = all.filter((r) => !isMoney(r));
-  const rows = [...money, ...rest];
+  // A reset cut short may have cleared a project's own row before its contents: its copy still names it
+  const copies = open ? await repo.table.query(rowsPk(t.id, stamp)) : [];
+  const projectIds = [...new Set([...projects.map((p) => p.id), ...copies.map((c) => (c.row as Row).SK).filter((sk) => sk.startsWith("PROJ#")).map((sk) => sk.slice("PROJ#".length))])];
+  // Invoices and payments first: if one changes before anything is cleared, the reset stops there. Projects' own rows
+  // last, so a reset cut short still finds what is under them
+  const all = await clearable(k, t, input.keep, projectIds);
+  const isProject = (r: Row) => r.SK.startsWith("PROJ#");
+  const money = all.filter(isMoney), rows = [...money, ...all.filter((r) => !isMoney(r) && !isProject(r)), ...all.filter(isProject)];
   const meta = await repo.table.get(`T#${t.id}`, "META");
   // Where each row already sits in the archive, so a resumed reset writes a newer copy over the old one
-  const at0 = new Map<string, number>((open ? await repo.table.query(rowsPk(t.id, stamp)) : []).map((c) => [keyOf(c.row as Row), Number(c.SK)]));
+  const at0 = new Map<string, number>(copies.map((c) => [keyOf(c.row as Row), Number(c.SK)]));
   let next = Math.max(-1, ...at0.values()) + 1;
   const keep = (rs: Row[]) => rs.map((r) => {
     const i = at0.get(keyOf(r)) ?? next++;
@@ -228,7 +234,7 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   await clearRows(k, t, stamp, others, at0);
   // What reached a project between its copy and its clearing goes into the archive too
   const late: Row[] = [];
-  for (const p of projects) late.push(...(await repo.table.query(`T#${t.id}#P#${p.id}`)));
+  for (const id of projectIds) late.push(...(await repo.table.query(`T#${t.id}#P#${id}`)));
   if (late.length) {
     await writeAll(k, keep(late));
     await clearRows(k, t, stamp, late, at0);
@@ -326,6 +332,25 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
 }
 
 
+// How long a reset may take before it counts as stopped
+const RESET_STALLED_MS = 15 * 60_000;
+
+
+/** Tell neon1, once, about a reset that stopped partway */
+async function tellStalled(k: ArchiveKit, t: Tenant, a: ArchiveRow) {
+  const url = `${k.cfg.publicUrl}/1NEON/clients`;
+  const title = `Reset unfinished: ${t.name}`;
+  const text = `${t.name}'s reset stopped partway, and it takes no changes until the reset is finished. Choose Resume in Clients, under Archived.`;
+  const mail = factMail({ kicker: "follow up", title: "A reset is unfinished", sub: t.name, preheader: text, intro: [text], facts: [], action: { label: "Open Clients", url }, why: "You run 1NEON." });
+  try {
+    await alertNeon1(k.d, { testRun: Boolean(t.test), severity: "important", title, text, source: "reset", url, to: k.cfg.operatorEmails, mail: { subject: subjectOf("Reset unfinished", t.name), text: mail.text, html: mail.html, as: "alerts" } });
+    await k.repo.table.write([{ put: { ...a, alerted: true }, guard: { always: true } }]);
+  } catch (e) {
+    console.error(JSON.stringify({ level: "error", message: "unfinished reset alert failed", tenant: t.id, error: String(e).slice(0, 200) }));
+  }
+}
+
+
 /** Archives whose days are up: a deleted organization starts its purge, and a reset's copy and cleared
  * files go. Anything on legal hold, and a showcase organization, waits. Runs with the once-a-minute pass */
 export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?: number; only?: string } = {}) {
@@ -339,7 +364,17 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
   for (const row of await k.repo.table.query(ARCHIVE_PK, opts.only ? `${opts.only}#` : undefined, { eventual: true })) {
     if (opts.deadline && Date.now() > opts.deadline) break;
     const listed = row as unknown as ArchiveRow;
-    if (afterPauses(pauses, listed.purgeOn, at.toISOString(), listed.at) > at.toISOString() || (opts.only && listed.tenantId !== opts.only)) continue;
+    if (opts.only && listed.tenantId !== opts.only) continue;
+    const unfinished = listed.kind === "reset" && listed.state === "copying";
+    // An unfinished reset keeps its organization closed to writes, so neon1 is told; one whose organization is gone
+    // goes with it, whatever its date
+    let orphan = false;
+    if (unfinished) {
+      const t = await k.repo.getTenant(listed.tenantId);
+      orphan = !t || Boolean(t.deletingAt);
+      if (t && !orphan && !listed.alerted && at.getTime() - Date.parse(listed.at) > RESET_STALLED_MS) await tellStalled(k, t, listed);
+    }
+    if (!orphan && afterPauses(pauses, listed.purgeOn, at.toISOString(), listed.at) > at.toISOString()) continue;
     try {
       const kept = await k.repo.getTenant(listed.tenantId);
       if (kept?.hold || kept?.standing) { held++; continue; }
@@ -374,13 +409,14 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
         }
         await k.repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: a.SK } }, unclaim(a.SK)]);
       } else {
+        const tenant0 = await k.repo.getTenant(a.tenantId);
         // A copy interrupted before every source row was cleared still needs operator reconciliation
-        if (a.state !== "cleared") {
+        if (a.state !== "cleared" && tenant0 && !tenant0.deletingAt) {
           await k.repo.table.write([unclaim(a.SK)]);
           continue;
         }
         const copies = await k.repo.table.query(rowsPk(a.tenantId, a.stamp));
-        const tenant = await k.repo.getTenant(a.tenantId);
+        const tenant = tenant0;
         const projects = tenant ? await k.repo.listProjectsWithTrash(a.tenantId) : [];
         const live = new Set<string>();
         for (const pk of [`T#${a.tenantId}#P#_`, ...projects.map((p) => `T#${a.tenantId}#P#${p.id}`)]) {

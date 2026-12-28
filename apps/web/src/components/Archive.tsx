@@ -149,6 +149,17 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
       toast(problem(e));
     }
   };
+  // Running the reset again finishes it from its own archive, with what it was keeping
+  const resume = async (a: ArchiveSummary) => {
+    if (!(await ask({ title: `Finish ${a.name}'s reset?`, body: "It picks up where it stopped.", yes: "Resume" }))) return;
+    try {
+      await api(`/orgs/${a.tenantId}/reset`, { method: "POST", body: { confirm: a.name, days: 1, keep: a.keep, ...(a.request ? { request: a.request } : {}) } });
+      toast(`${a.name}'s reset is finished`);
+      await refresh();
+    } catch (e) {
+      toast(problem(e));
+    }
+  };
   return (
     <section className="card clients-asks" aria-label="Archived">
       <h2 className="card-h">Archived</h2>
@@ -158,9 +169,9 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
             <span>
               <b>{a.name}</b>
               <span className="muted small">{a.kind === "delete" ? "Deleted" : "Reset"} {ago(a.at)}{a.kind === "reset" ? `, ${keepText(a.keep ?? { people: false, settings: false, files: false })}` : ""}{a.test ? " · test" : ""}</span>
-              <span className="small">{a.held ? "On legal hold" : `Restorable until ${dateLabel(a.purgeOn.slice(0, 10))}`}{a.request ? ` · ${a.request}` : ""}</span>
+              <span className="small">{a.unfinished ? "Unfinished: it takes no changes" : a.held ? "On legal hold" : `Restorable until ${dateLabel(a.purgeOn.slice(0, 10))}`}{a.request ? ` · ${a.request}` : ""}</span>
             </span>
-            <span className="clients-ask-acts"><button type="button" className="btn btn-ghost btn-sm" onClick={() => void restore(a)}>Restore</button></span>
+            <span className="clients-ask-acts">{a.unfinished && <button type="button" className="btn btn-sm" onClick={() => void resume(a)}>Resume</button>}<button type="button" className="btn btn-ghost btn-sm" onClick={() => void restore(a)}>Restore</button></span>
           </li>
         ))}
       </ul>

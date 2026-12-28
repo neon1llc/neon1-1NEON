@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount } from "./billing.ts";
+import { spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -417,5 +417,13 @@ describe("money already credited or no longer owed", () => {
     expect(account.billed).toBe(70_000);
     expect(account.discounts).toBe(20_000);
     expect(account.waiting).toMatchObject([{ id: "CR-1", cents: 20_000 }]);
+  });
+});
+
+describe("an old refund credit drafted before the mark", () => {
+  it("counts as a refund when asking whether its money was already used", () => {
+    const decision = { id: "d1", kind: "decision", status: "done", fields: {} } as never;
+    const draft = { type: "credit" as const, lines: [{ text: "Refund on a fix", qty: 1, unitCents: -5000, ref: "d1" }], taxCents: 0 };
+    expect(spentAlready(draft as never, [decision])).toBe(true);
   });
 });

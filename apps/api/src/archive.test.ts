@@ -115,6 +115,62 @@ describe("Delete archives first", () => {
     expect((await table.query(`T#${t.id}`)).length).toBeGreaterThanOrEqual(whole - 1);
   });
 
+  const under = async (tid: string, pids: string[]) => (await Promise.all(pids.map((id) => table.query(`T#${tid}#P#${id}`)))).flat();
+  const cutShort = async (tid: string) => {
+    const write = table.write.bind(table);
+    let cut = true;
+    table.write = async (ops) => {
+      if (cut && ops.some((o) => "delete" in o && o.delete.PK === `T#${tid}`)) throw new Error("cut short");
+      return write(ops);
+    };
+    const input = { confirm: (await repo.getTenant(tid))!.name, request: "Priya asked in writing", days: 7 };
+    expect((await call(OP, `/orgs/${tid}/reset`, input)).status).toBe(500);
+    cut = false;
+    return { input, stamp: (await repo.getTenant(tid))!.resetting! };
+  };
+
+  it("clears projects' own rows after what is under them", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    const write = table.write.bind(table);
+    const order: string[] = [];
+    table.write = async (ops) => {
+      for (const o of ops) if ("delete" in o && o.delete.PK.startsWith(`T#${t.id}`)) order.push(o.delete.PK.includes("#P#") ? "under" : o.delete.SK.startsWith("PROJ#") ? "project" : "other");
+      return write(ops);
+    };
+    expect((await call(OP, `/orgs/${t.id}/reset`, { confirm: t.name, request: "asked", days: 7 })).status).toBe(201);
+    expect(order).toContain("project");
+    expect(order.lastIndexOf("under")).toBeLessThan(order.indexOf("project"));
+  });
+
+  it("finishes a reset whose projects' rows were already gone", async () => {
+    const tid = s.acme.id;
+    const pids = (await repo.listProjectsWithTrash(tid)).map((p) => p.id);
+    const { input } = await cutShort(tid);
+    await table.write(pids.map((id) => ({ delete: { PK: `T#${tid}`, SK: `PROJ#${id}` } })));
+    expect((await under(tid, pids)).length).toBeGreaterThan(0);
+    expect((await call(OP, `/orgs/${tid}/reset`, input)).status).toBe(201);
+    expect(await under(tid, pids)).toEqual([]);
+  });
+
+  it("marks a stopped reset unfinished, tells neon1 once, and purges it with its organization", async () => {
+    const tid = s.acme.id;
+    const { stamp } = await cutShort(tid);
+    const listed = async () => ((await call(OP, "/archives")).json.archives as { stamp: string; unfinished?: boolean }[]).find((a) => a.stamp === stamp);
+    expect((await listed())!.unfinished).toBe(true);
+    const later = new Date(Date.now() + 20 * 60_000);
+    const mailer = new MemoryMailer();
+    const mailing = () => { const k = kit() as { d: object }; return { ...k, d: { ...k.d, mailer } } as never; };
+    await sweepArchives(mailing(), { at: later });
+    await sweepArchives(mailing(), { at: later });
+    expect(mailer.sent.map((m) => m.subject)).toEqual([expect.stringContaining("Reset unfinished")]);
+    expect(await table.get("ARCHIVE", `${tid}#${stamp}`)).toMatchObject({ alerted: true });
+    const t = (await repo.getTenant(tid))!;
+    await repo.saveTenant({ ...t, deletingAt: later.toISOString(), version: t.version + 1 }, t.version);
+    expect((await sweepArchives(kit(), { at: later })).purged).toBe(1);
+    expect(await table.get("ARCHIVE", `${tid}#${stamp}`)).toBeUndefined();
+    expect(await table.query(`ARCHIVE#${tid}#${stamp}`)).toEqual([]);
+  });
+
   it("keeps a real organization to 30 days with who asked; a test organization to 90", async () => {
     const t = (await repo.getTenant(s.acme.id))!;
     expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "asked", days: 31 })).status).toBe(400);

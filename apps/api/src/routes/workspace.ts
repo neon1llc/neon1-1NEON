@@ -26,7 +26,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     need(c, "read");
     // The suspension in force for this caller (the organization's, else their own account's); super sees the organization's
     const suspension = suspensionOf(c.get("tenant"), who(c).actor.operator ? undefined : c.get("member"));
-    return c.json({ org: clientOrg(c.get("tenant"), who(c).actor.operator), access: who(c).actor.operator ? "admin" : c.get("access"), ...(suspension ? { suspension } : {}) });
+    return c.json({ org: clientOrg(c.get("tenant"), who(c).actor.operator, c.get("access") === "admin"), access: who(c).actor.operator ? "admin" : c.get("access"), ...(suspension ? { suspension } : {}) });
   });
 
   // Where the organization is based and its website or public page: admins (prospects too, since it's
@@ -49,7 +49,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       ...(t.linkedin !== next.linkedin ? [`LinkedIn: ${next.linkedin || "removed"}`] : []),
     ]);
     if (record) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "org.profile", target: t.id, ...record })]);
-    return c.json(clientOrg(next, who(c).actor.operator));
+    return c.json(clientOrg(next, who(c).actor.operator, c.get("access") === "admin"));
   });
 
   // Workflow stages: admins only, and never remove a stage that still holds a project
@@ -67,7 +67,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // Which stages were added, renamed, hidden, reordered, or removed, in words
     const record = changeRecord("Updated workflow stages", stageChanges(t.stages, input.stages));
     if (record) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "org.stages", target: t.id, ...record })]);
-    return c.json(clientOrg(next, who(c).actor.operator));
+    return c.json(clientOrg(next, who(c).actor.operator, c.get("access") === "admin"));
   });
 
   // Workflows: the organization's own workflows, its lines for each project type, and the scheme, saved at
@@ -136,7 +136,7 @@ export function workspaceRoutes(app: App, k: Kit) {
         ]);
       });
     }
-    return c.json(clientOrg(next, who(c).actor.operator));
+    return c.json(clientOrg(next, who(c).actor.operator, c.get("access") === "admin"));
   });
 
   // Workspace landing: hub counts, what's waiting on the caller, and recent activity

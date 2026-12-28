@@ -51,6 +51,8 @@ export const ResetInput = ArchiveInput.extend({ keep: ResetKeep.default({ people
 
 /** One archive, as super's list shows it */
 export interface ArchiveSummary {
+  /** A reset that stopped partway: its organization takes no writes until it is run again */
+  unfinished?: boolean;
   tenantId: string;
   stamp: string;
   name: string;

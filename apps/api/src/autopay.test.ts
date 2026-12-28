@@ -98,7 +98,9 @@ describe("saving a card or bank account", () => {
     expect((await call(s.raj.email, "POST", `${T()}/billing/method/setup`, { hash: "0".repeat(64), consent: true })).json.error).toBe("authorization_changed");
     const m = await saveMethod("card");
     expect(m).toMatchObject({ kind: "card", last4: "4242", name: expect.stringMatching(/Priya/), edition: "1.1", hash: await sha256Hex(AUTOPAY_TEXT) });
-    expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json.method).toMatchObject({ label: "Visa •••• 4242" });
+    // Only those who can pay see what is saved
+    expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json.method).toBeNull();
+    expect((await call(s.raj.email, "GET", `${T()}/billing/method`)).json.method).toMatchObject({ label: "Visa •••• 4242" });
     // The return to 1NEON saving the same method again changes nothing
     expect((await call(s.raj.email, "POST", `${T()}/billing/method/confirm`, { saved: pay.setups.at(-1)!.id })).json.method.label).toBe("Visa •••• 4242");
     expect((await repo.listAudit(s.acme.id)).filter((e) => e.action === "billing.method_saved")).toHaveLength(1);

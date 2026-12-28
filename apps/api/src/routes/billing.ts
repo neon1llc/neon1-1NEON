@@ -406,7 +406,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
   app.get("/t/:tid/billing/method", async (c) => {
     need(c, "read");
     const t = c.get("tenant");
-    const m = t.payMethod;
+    // Only those who can pay see what is saved
+    const m = who(c).actor.operator || c.get("access") === "admin" ? t.payMethod : undefined;
     return c.json({
       method: m ? { label: methodLabel(m), kind: m.kind, last4: m.last4, expMonth: m.expMonth, expYear: m.expYear, name: m.name, at: m.at, edition: m.edition } : null,
       authorization: { edition: AUTOPAY_EDITION, text: AUTOPAY_TEXT, hash: await authorizationHash() },
