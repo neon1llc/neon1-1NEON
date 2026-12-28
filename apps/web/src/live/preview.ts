@@ -75,7 +75,7 @@ export const PREVIEW: Show = {
         await s.say(shown.length === 1 ? "neon1 listens first, then writes up one recommendation with its price and tradeoffs" : `neon1 listens first, then answers with ${word} options, each with its price and tradeoffs`);
         // She signed neon1's service agreement when her organization joined, and Pradeep wrote up their
         // first call (the full story shows both)
-        await s.others(async () => { await signAgreementAsOwner(); await listenNotes(); await proposeOptions(); }, 900, "Pradeep proposed his options");
+        await s.others(async () => { await signAgreementAsOwner(); await listenNotes(); await proposeOptions(); }, 900, "neon1 proposed its options");
         await s.top();
         await s.click({ sel: "a, button", text: "Compare options" }, 1000);
         for (const [n, o] of S.options.entries()) {
@@ -88,7 +88,7 @@ export const PREVIEW: Show = {
         if (await s.has(`${inForce} .basis summary`)) {
           await s.say("A price is never a bare number: it opens to how it was worked out and when she pays");
           await s.click(`${inForce} .basis summary`, 800);
-          await s.think(MONEY.fixed ? `${MONEY.firstRange}, fixed. I know what it costs before I say yes.` : `${MONEY.firstRange}, an estimate. I pay for the hours he works, and never more than ${MONEY.firstHigh} unless I agree first.`);
+          await s.think(MONEY.fixed ? `${MONEY.firstRange}, fixed. I know what it costs before I say yes.` : `${MONEY.firstRange}, an estimate. I pay for the hours worked, and never more than ${MONEY.firstHigh} unless I agree first.`);
           await s.hover(`${inForce} ${await s.has(`${inForce} .basis-table`) ? ".basis-table" : ".basis-pay"}`, 1500);
         } else {
           await s.hover(inForce, 1500);
@@ -120,7 +120,7 @@ export const PREVIEW: Show = {
           await planWork();
           await finishWork();
           if (S.revision) await failedDryRun();
-        }, 700, "Pradeep finished four tasks");
+        }, 700, "neon1 finished four tasks");
         await s.click('.lens-bar a[href$="/work"]', 900);
         if (!(await s.has({ sel: ".item-open", text: S.tasks[3]! }))) await s.click('button.wk-finished[aria-expanded="false"]', 700);
         await s.hover({ sel: ".item-open", text: S.tasks[3]! }, 900);
@@ -133,7 +133,7 @@ export const PREVIEW: Show = {
       title: "Receive the handover",
       run: async (s) => {
         await s.say("At handover, the accounts and the know-how become hers");
-        await s.others(async () => { await moveTo("verify"); await dryRun(); await handOver(); }, 700, "Pradeep uploaded the runbook");
+        await s.others(async () => { await moveTo("verify"); await dryRun(); await handOver(); }, 700, "neon1 uploaded the runbook");
         await openTab(s, "Normalize", 900);
         await s.think(S.voice.stepAccounts);
         await s.click('input[aria-label="Done: Accounts are in the client\'s name"]', 500);

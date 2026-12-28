@@ -146,7 +146,7 @@ describe("replies from neon1", () => {
     mailer.sent.length = 0;
     expect((await say(OP, tid, "Happy to help.")).status).toBe(201);
     expect(mailsTo(TOMAS)).toHaveLength(1);
-    expect(mailsTo(TOMAS)[0]).toMatchObject({ subject: "Reply from Pradeep at neon1", as: "portal" });
+    expect(mailsTo(TOMAS)[0]).toMatchObject({ subject: "Reply from neon1", as: "portal" });
     expect(mailsTo(TOMAS)[0]!.text).toContain("Happy to help.");
     expect(mailsTo(PRIYA)).toHaveLength(0);
     // The operator is not emailed his own reply, and a second reply in the burst adds nothing

@@ -57,7 +57,7 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
   if (opts.fictional) para(opts.fictional, { italics: true, color: "8A5A00" });
   if (p.note) para(`What changed in this revision: ${p.note}`, { italics: true });
   table([
-    ["Prepared for", s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName, "Prepared by", "Pradeep Tathineni, neon1"],
+    ["Prepared for", s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName, "Prepared by", "neon1 LLC"],
     ["Organization", s.orgName, "Proposal", ref],
     ["Contact", s.preparedFor?.email ?? "—", "Wanted by", s.project.targetDate ? longDate(s.project.targetDate) : "—"],
   ]);
@@ -82,7 +82,7 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
     body(o.body, opt);
     if (f.result) para(`Target result: ${f.result}`, { opt, field: "result" });
     para([f.hours && `neon1's time: ${f.hours}`, f.timeline && `Timeline: ${f.timeline}`, f.cost && `Price: ${f.cost}`, f.outsideCosts && `Paid directly by you: ${f.outsideCosts}`].filter(Boolean).join(" · "), { size: 18, opt, field: "meta" });
-    if (f.why) para(`${f.recommended ? "Why I recommend it" : "When to pick it"}: ${f.why}`, { opt, field: "why" });
+    if (f.why) para(`${f.recommended ? "Why neon1 recommends it" : "When to pick it"}: ${f.why}`, { opt, field: "why" });
     // The price, opened up: what kind it is, the work behind the hours, and when it's paid
     const price = priceOf(f);
     if (price) {
