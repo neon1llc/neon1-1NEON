@@ -160,7 +160,7 @@ describe("replies from neon1", () => {
     expect(mailsTo(TOMAS)).toHaveLength(2);
     // The reply is marked as neon1's in the thread
     const v = await open(PRIYA, tid);
-    expect(v.messages.at(-1)).toMatchObject({ from: "neon1", authorName: "Pradeep" });
+    expect(v.messages.at(-1)).toMatchObject({ from: "neon1", authorName: "neon1" });
     expect((await open(OP, tid)).thread).toMatchObject({ ownerUnread: 0, lastFrom: "neon1" });
   });
 });
