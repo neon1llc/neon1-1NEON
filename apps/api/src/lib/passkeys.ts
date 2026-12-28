@@ -98,6 +98,12 @@ export async function listKnown(repo: Repo, directory: Directory, uid: string, a
   await repo.table.write([{ put: { ...marker, at: new Date().toISOString() }, guard: { always: true } }]);
 }
 
+/** Whether 1NEON has taken this person's list, so that one missing from it is known to be unseen */
+export async function passkeysListed(repo: Repo, uid: string) {
+  const marker = keys.passkeysListed(uid);
+  return Boolean(await repo.table.get(marker.PK, marker.SK));
+}
+
 /** Removed here, so no longer asked for */
 export async function forgetPasskey(repo: Repo, uid: string, id: string) {
   await repo.table.write([{ delete: keys.passkey(uid, id) }]);

@@ -53,9 +53,13 @@ export class MemoryDirectory implements Directory {
     this.users.add(email);
     return made;
   }
+  // Accounts bright also uses, for tests to arrange
+  readonly bright = new Set<string>();
   // Forget the account, as Cognito would delete it
   async removeUser(email: string) {
+    if (this.bright.has(email)) return "kept" as const;
     this.users.delete(email);
+    return "deleted" as const;
   }
   // Passkeys "added" here, and whether the factor lookup should fail, for tests to arrange
   passkeys = 0;
