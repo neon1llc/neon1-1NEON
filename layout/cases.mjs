@@ -4,7 +4,7 @@
 
 // People in apps/api/src/fixtures/matris.ts and seed.ts, by what they may do; MATRIS people are aliases of the preview's operator
 export const PEOPLE = {
-  operator: "pradeep@neon1.tech",
+  operator: "hello@neon1.tech",
   admin: "pradeep+matris.ndojj@neon1.tech",
   arranged: "pradeep+matris.jhittemi@neon1.tech",
   editor: "pradeep+matris.fthise-dojj@neon1.tech",

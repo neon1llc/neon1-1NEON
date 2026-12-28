@@ -21,7 +21,7 @@ export const devUser = {
   get(): string {
     if (current === undefined) {
       try {
-        current = localStorage.getItem(KEY) ?? (PREVIEW ? "pradeep@neon1.tech" : "");
+        current = localStorage.getItem(KEY) ?? (PREVIEW ? "hello@neon1.tech" : "");
       } catch {
         current = "";
         persistFailed();
