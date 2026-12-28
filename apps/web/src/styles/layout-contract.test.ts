@@ -26,10 +26,10 @@ describe("type and spacing scales", () => {
     const loose = [...css.matchAll(/(?<![\w-])font(?:-size)?:([^;{}]*)/g)].map((m) => m[0]).filter((d) => /\d(px|rem)\b/.test(d) && !/var\(--fs-/.test(d) && !/clamp\(|1em\/0/.test(d));
     expect(loose).toEqual([]);
   });
-  it("keeps card and section titles at the compact-body step, above the helper text step", () => {
-    expect(css).toMatch(/\.card-h \{[^}]*font-size: var\(--fs-md\)/);
-    expect(css).toMatch(/\.section-h \{[^}]*font-size: var\(--fs-md\)/);
-    expect(css).toMatch(/\.field-label \{[^}]*font: var\(--fs-sm\)/);
+  it("keeps card and section titles at the item title's size, above body text and field labels", () => {
+    expect(css).toMatch(/\.card-h \{[^}]*font-size: var\(--t-item\)/);
+    expect(css).toMatch(/\.section-h \{[^}]*font-size: var\(--t-item\)/);
+    expect(css).toMatch(/\.field-label \{[^}]*font: var\(--t-note\)/);
   });
 });
 
@@ -157,9 +157,9 @@ describe("color tokens", () => {
 
 
 describe("text fields on a touch screen", () => {
-  it("are 16px (--fs-input-min), so iOS never zooms the page when one takes focus", () => {
-    expect(css).toMatch(/@media \(pointer: coarse\) \{ :root \{ --fs-input-min: 1rem; \} \}/);
-    expect(css).toMatch(/textarea, select\) \{ font-size: max\(var\(--fs-input-min\), var\(--fs-md\)\); \} \}/);
+  it("are at least 16px (--t-input over --input-floor), so iOS never zooms the page when one takes focus", () => {
+    expect(shared).toMatch(/--t-input: max\(var\(--input-floor[^;]*;/);
+    expect(css).toMatch(/textarea, select\) \{ font-size: var\(--t-input\); \} \}/);
   });
 });
 
