@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Deleting a quiet free account now finishes by removing its sign-in.
+
 ## v0.29.6 - 2026-12-27
 
 ### Changed
