@@ -37,7 +37,8 @@ const SERVICE_MS = 3_500;
 
 
 /** Send the alert. When neither the service nor the mailer takes the email it throws, so the caller's retry or error path
- * still runs; a failed push never does. A service that sent the email but answered too late means neon1 gets it twice */
+ * still runs; a failed push never does. When the service
+ * took the alert and only its email failed, it throws a NotifyError. A service that sent the email but answered too late means neon1 gets it twice */
 export async function alertNeon1(d: Pick<Deps, "mailer" | "pusher" | "notifier">, a: Alert, signal?: AbortSignal) {
   if (a.testRun) {
     // Logged marked test, with no channels and no email: words only, as noticeSuspension does. A failure never reaches the caller
@@ -45,6 +46,7 @@ export async function alertNeon1(d: Pick<Deps, "mailer" | "pusher" | "notifier">
       .catch((e) => console.error(JSON.stringify({ level: "error", message: "test alert not logged", source: a.source, error: String(e).slice(0, 200) })));
     return;
   }
+  let taken: Error | undefined;
   if (d.notifier) try {
     const limit = AbortSignal.timeout(SERVICE_MS);
     const r = await d.notifier.notify({
@@ -55,13 +57,17 @@ export async function alertNeon1(d: Pick<Deps, "mailer" | "pusher" | "notifier">
         ...(a.mail.attachments?.length ? { attachments: a.mail.attachments.map((f) => ({ name: f.name, type: f.type, b64: b64(f.bytes), ...(f.cid ? { cid: f.cid } : {}) })) } : {}),
       },
     }, signal ? AbortSignal.any([signal, limit]) : limit);
-    if (r.delivered.email === "error" || r.delivered.email.startsWith("skipped:no_allowed")) throw Object.assign(new Error("alert email not sent"), { name: "NotifyError" });
+    if (r.delivered.email === "error" || r.delivered.email.startsWith("skipped:no_allowed")) throw taken = Object.assign(new Error("alert email not sent"), { name: "NotifyError" });
     return;
   } catch (e) {
     // The caller's own time is up: its retry sends it
     if (signal?.aborted) throw e;
     console.error(JSON.stringify({ level: "error", message: "alert service failed; emailing directly", source: a.source, error: (e as Error).name || "Error" }));
   }
-  for (const to of a.to) await d.mailer.send(to, a.mail.subject, a.mail.text, a.mail.html, a.mail.replyTo, signal, a.mail.attachments, a.mail.as);
+  try {
+    for (const to of a.to) await d.mailer.send(to, a.mail.subject, a.mail.text, a.mail.html, a.mail.replyTo, signal, a.mail.attachments, a.mail.as);
+  } catch (e) {
+    throw taken ?? e;
+  }
   if (a.directPush && d.pusher) await d.pusher.send(a.title, a.text, { url: a.url, quiet: a.quiet, signal });
 }

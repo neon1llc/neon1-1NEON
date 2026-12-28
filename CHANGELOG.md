@@ -2,27 +2,18 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## v0.30.0 - 2026-12-28
+## Unreleased
 
 - The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) run apart from the mail, money first, and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
 - Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
 - A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
 - An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
 - Another site's page can't ask for a form's challenge in a visitor's name.
-- A failed automatic payment tells accounts payable when it will be retried and how to stop it.
-- Escape pressed more than once no longer closes a form with unsaved changes.
-- "This wasn't me" says that it removes sign-in methods added in the last seven days, and a removed one says why it no longer works.
-- A reported sign-in also holds resetting, archiving, and restoring a project, and issuing, sending, and voiding an invoice.
-- The Neo walkthrough scrolls a field out of Neo's way when his button has stepped aside for it, instead of stopping.
-- On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
-- Sign-in, the FAQs, the legal pages, and the sample project take neon1.tech's own footer and, but for the sample project, its bar, from the site's shared file. Sign-in stands over the landing's background in the theme in use. 1NEON's own pages (FAQs, sample project, service agreement) are linked under the sign-in card.
-
-- Adding or removing a sign-in method takes a confirmation from the last ten minutes, and waits while a reported sign-in is held.
-- "This wasn't me" also removes sign-in methods added in the last seven days, and holds moving a project to Trash.
-- Form and chat limits count one home connection as one sender.
-- Privacy, terms, and cookie pages are built from the corpus export, so each shows its summary, and a check fails if a page drops a block.
-- The Privacy page is now Privacy in 1NEON, one part of the privacy policy. Sign-up, the footer, and the agreement link to the whole policy.
 - Dev deploys refuse a commit that would undo newer work.
+- A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
+
+## v0.30.0 - 2026-12-28
+
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
 ### Added
