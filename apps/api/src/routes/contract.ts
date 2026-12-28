@@ -5,7 +5,7 @@
 // and invoices stay with the billing routes: nothing here accepts work or holds up an invoice.
 
 
-import { ContractEvent, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, linesLeftOn, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project } from "@1neon/domain";
+import { ContractEvent, DEFECT_DAYS, dateIn, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, linesLeftOn, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
@@ -18,7 +18,7 @@ import { closingDrafts, currentDecision, draftInvoice } from "./items.ts";
 const dateLabelOf = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const Note = z.string().trim().max(1000).default("");
 const Versioned = { version: z.number().int() };
-export const HandoverInput = z.object({ ...Versioned, note: z.string().trim().min(3).max(1000) });
+export const HandoverInput = z.object({ ...Versioned, note: z.string().trim().min(3).max(1000), fixesThrough: z.string().date().optional() });
 export const WaitingInput = z.object({ ...Versioned, need: z.string().trim().min(3).max(500) });
 export const PauseInput = z.object({ ...Versioned, reason: z.enum(["waiting", "overdue", "other"]), note: Note });
 export const EndInput = z.object({ ...Versioned, reason: z.enum(["notice", "waiting", "other"]), note: z.string().trim().min(3).max(1000), noticeSent: z.string().date().optional() });
@@ -68,7 +68,8 @@ export function contractRoutes(app: App, k: Kit) {
 
   /**
    * neon1 hands the work over: the deliverables, documentation, and access are provided. This starts
-   * the 10-business-day review request and the 30-day defect period, and drafts the final invoice.
+   * the 10-business-day review request and the defect period (30 days, or through a later day neon1
+   * gives), and drafts the final invoice.
    * It never records acceptance
    */
   app.post("/t/:tid/projects/:pid/handover", async (c) => {
@@ -77,12 +78,15 @@ export function contractRoutes(app: App, k: Kit) {
     const input = await body(c, HandoverInput);
     if (p.ended) fail(409, "ended", "This project has ended.");
     const { items, today } = await states(c, p);
+    const least = plusDays(p.handover ? dateIn(p.handover.at, c.get("tenant").timeZone) : today, DEFECT_DAYS);
+    if (input.fixesThrough && input.fixesThrough < least) fail(400, "invalid", `Free fixes run at least ${DEFECT_DAYS} days from handover. Pick ${dateLabelOf(least)} or later.`);
     const decision = currentDecision(items);
     const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
     const drafts = decision ? Object.values(closingDrafts(p, decision, items, now(), actorId(c), hasFinal)) : [];
     const due = dateLabelOf(plusBusinessDays(today, REVIEW_BUSINESS_DAYS));
     // Handed over again (after fixes): the first delivery date stands, since the defect period runs from it
-    const handover = p.handover ? { ...p.handover, note: `${p.handover.note} ${input.note}`.trim().slice(0, 1000) } : event(c, input.note);
+    const first = p.handover ? { ...p.handover, note: `${p.handover.note} ${input.note}`.trim().slice(0, 1000) } : event(c, input.note);
+    const handover = { ...first, ...(input.fixesThrough ? { fixesThrough: input.fixesThrough } : {}) };
     const next = await save(c, p, input.version, { handover }, "project.handed_over",
       `handed over${p.handover ? " again" : ""}: ${input.note.replace(/[.!?]$/, "")}. Review it by ${due}.`,
       drafts.map((d) => repo.itemOp(d, { create: true })));

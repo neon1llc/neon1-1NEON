@@ -4,7 +4,7 @@
 // a pause only when the agreement does; one overdue reminder per invoice; new options state 30%.
 
 
-import { contractStates, invoiceState, payableOn, todayIn, type Item } from "@1neon/domain";
+import { contractStates, invoiceState, payableOn, plusDays, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { MemoryPayments, MemoryRecords } from "./payments.ts";
@@ -80,6 +80,22 @@ describe("handover, review, and acceptance", () => {
     expect(audit.summary).toMatch(/\. Review it by/);
     // Weeks of silence later, it still isn't accepted, and the review is only late
     expect(contractStates(p, items, "2099-01-01")).toMatchObject({ acceptance: "pending", reviewLate: true });
+  });
+
+  it("keeps a longer free-fix period given at handover, and refuses a shorter one", async () => {
+    const { path } = await approvedWithDeposit();
+    const hand = async (fixesThrough?: string) => call(OP, "POST", `${path}/handover`, { version: (await flow()).p.version, note: "Delivered with docs and access", ...(fixesThrough ? { fixesThrough } : {}) });
+    const least = plusDays(todayIn(), 30), longer = plusDays(todayIn(), 60);
+    const early = await hand(plusDays(least, -1));
+    expect(early.status).toBe(400);
+    expect(early.json.message).toMatch(/^Free fixes run at least 30 days from handover/);
+    expect((await flow()).p.handover).toBeUndefined();
+    const until = async () => (await call(s.raj.email, "GET", `${path}/contract`)).json.defectsUntil;
+    expect((await hand(longer)).status).toBe(200);
+    expect(await until()).toBe(longer);
+    // Recording the handover again with no date keeps the one given
+    expect((await hand()).status).toBe(200);
+    expect(await until()).toBe(longer);
   });
 
   it("asks the client on Home to review a handover that has no steps to sign for", async () => {

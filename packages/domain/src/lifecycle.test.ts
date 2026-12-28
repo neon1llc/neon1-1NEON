@@ -57,6 +57,16 @@ describe("a project's owner in a list", () => {
 });
 
 
+describe("free fixes after handover", () => {
+  const until = (fixesThrough?: string) => contractStates({ waiting: undefined, paused: undefined, ended: undefined, payNotice: undefined, endNotice: undefined, handover: { ...event, ...(fixesThrough ? { fixesThrough } : {}) } }, [], "2026-12-02").defectsUntil;
+  it("run 30 days, or through a later day given at handover", () => {
+    expect(until()).toBe("2026-12-31");
+    expect(until("2027-01-30")).toBe("2027-01-30");
+    expect(until("2026-12-10")).toBe("2026-12-31");
+  });
+});
+
+
 describe("ending on written notice", () => {
   const s = contractStates({ waiting: undefined, paused: undefined, ended: undefined, handover: undefined, payNotice: undefined, endNotice: undefined }, [], "2027-03-01");
   it("needs the date the notice was sent", () => {

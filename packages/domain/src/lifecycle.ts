@@ -59,6 +59,8 @@ export function contractStates(p: Pick<Project, "handover" | "waiting" | "paused
   const handed = p.handover ? dateIn(p.handover.at, timeZone) : undefined;
   const waitingSince = p.waiting ? dateIn(p.waiting.at, timeZone) : undefined;
   const acceptance = acceptanceOf(items);
+  const agreedFixes = handed ? plusDays(handed, DEFECT_DAYS) : undefined;
+  const given = p.handover?.fixesThrough;
   const overdue = overdueForPause(items, today).map((i) => i.id);
   // A notice counts only for what it named that is still overdue, and an ending notice only for the delay it followed
   const payNotice = p.payNotice?.invoices.some((i) => overdue.includes(i)) ? p.payNotice : undefined;
@@ -71,7 +73,8 @@ export function contractStates(p: Pick<Project, "handover" | "waiting" | "paused
     reviewDue: handed ? plusBusinessDays(handed, REVIEW_BUSINESS_DAYS) : undefined,
     reviewLate: Boolean(handed) && acceptance !== "accepted" && today > plusBusinessDays(handed!, REVIEW_BUSINESS_DAYS),
     acceptance,
-    defectsUntil: handed ? plusDays(handed, DEFECT_DAYS) : undefined,
+    // A later day given at handover stands; the agreement's days are never cut short
+    defectsUntil: agreedFixes && given && given > agreedFixes ? given : agreedFixes,
     waiting: p.waiting,
     mayPauseForDelayFrom: waitingSince ? plusBusinessDays(waitingSince, DELAY_PAUSE_BUSINESS_DAYS) : undefined,
     mayEndForDelayFrom: afterDelay && afterNotice && afterNotice > afterDelay ? afterNotice : afterDelay,

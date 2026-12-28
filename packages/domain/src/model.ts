@@ -470,7 +470,8 @@ export const Project = z.object({
   // handover (delivery, which starts the review request and the defect period), waiting on the client
   // (a delay notice), a pause, and an ending. Acceptance is the client's own signature on handover
   // steps, and payment is the invoices; neither is ever inferred from these
-  handover: ContractEvent.optional(),
+  // Fixes are free for 30 days from handover, or through a later day neon1 gave when recording it
+  handover: ContractEvent.extend({ fixesThrough: z.string().date().optional() }).optional(),
   waiting: ContractEvent.extend({ need: z.string().trim().min(3).max(500) }).optional(),
   paused: ContractEvent.extend({ reason: z.enum(["waiting", "overdue", "other"]) }).optional(),
   // Written notice to pay (before a pause for an overdue amount) and of an intended ending for a delay
