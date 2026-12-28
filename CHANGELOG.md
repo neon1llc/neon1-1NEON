@@ -2,9 +2,10 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.30.2 - 2026-12-29
 
 ### Fixed
+- The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
 
@@ -18,7 +19,6 @@ What bright needs before it opens. neon1-aws-core's github stack goes first, the
 - Shorter help answers.
 
 ### Fixed
-- The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
 - Deleting an unconfirmed sign-up or a free organization keeps a sign-in account bright also uses. If that can't be checked, nothing is deleted and the next run tries again.
 - Resetting a lost passkey (`scripts/reset-sign-in.mjs`) keeps the person's place in bright, and works for someone who uses only bright.
 
