@@ -1180,8 +1180,8 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 
 /* Neo: bottom left on the public screens (sign-in, FAQs, legal), exactly as on neon1.tech; bottom right once inside the portal */
 body:not(:has(.shell:not(.example))) .n1chat-launch.n1chat-right, body:not(:has(.shell:not(.example))) .n1chat.n1chat-right { left: 16px; right: auto; }
-/* The loading words wait 400ms before they fade in: a load that takes less never shows them (a flash), a longer one does */
-.content.muted[aria-busy="true"], .load-wait, p.muted[aria-busy="true"], .ptable.wait, .hg-wait [aria-busy="true"] { animation: loading-in var(--t-base, .25s) ease-out 400ms backwards; }
+/* The loading words wait 700ms before they fade in: a load that takes less never shows them (a flash), a longer one does */
+.content.muted[aria-busy="true"], .load-wait, p.muted[aria-busy="true"], .ptable.wait, .hg-wait [aria-busy="true"] { animation: loading-in var(--t-base, .25s) ease-out 700ms backwards; }
 @keyframes loading-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .content.muted[aria-busy="true"], .load-wait, p.muted[aria-busy="true"], .ptable.wait, .hg-wait [aria-busy="true"] { animation-duration: 1ms; } }
 /* While the portal is still loading (the screen it belongs on is not known yet) Neo waits out of sight, and then fades in on its side: it never shows on the left and snaps to the right */
@@ -2186,6 +2186,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .out-group :is(.bug-row) { font: var(--fs-sm) var(--mono); color: var(--muted); }
 .side .out-group .bug-row .lbl { text-transform: lowercase; }
 .side .out-group .bug-row.cap .out-arrow { vertical-align: calc(var(--ink-arrow-lift, .02em) - (round(.7em, 1px) - .7em) / 2); } /* shown lowercase here: the x-height midline */
+.side .out-group .bug-row[href*="/feedback/"] .out-arrow { translate: 0 .25px; } /* measured: this row's place rounds its arrow up a step */
 /* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
 .side .site-end { font: var(--fs-sm) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
 /* Shared appearance controls align with the wordmark and the site link in the expanded menu */
