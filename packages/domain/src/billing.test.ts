@@ -480,6 +480,19 @@ describe("workPrice", () => {
     expect(workPrice([fixed, voided, credit, final(line(680_000, "d1"), line(-50_000, "i3"))])?.final).toBe(630_000);
   });
 
+  it("keeps an earlier phase that was invoiced to its end, and counts one the new price takes off only once", () => {
+    const first = rec("d0", "decision", "approved", { approvedAt: "2026-10-01T15:00:00.000Z", terms: { pricing: "fixed", cost: "$1,300 fixed" } });
+    const second = { ...fixed, fields: { ...fixed.fields, supersedes: ["d0"] } };
+    const phase = (ref?: string) => inv("i0", "paid", { type: "final", issuedAt: "2026-11-15T15:00:00.000Z", lines: [line(130_000, ref)] });
+    // Mid-way through the second phase, then once it's invoiced to its end
+    expect(workPrice([first, second, phase(), deposit])).toEqual({ agreed: 810_000, final: 810_000 });
+    expect(workPrice([first, second, phase(), deposit, final(line(480_000))])).toEqual({ agreed: 810_000, final: 810_000 });
+    // Billing takes a line that names the first decision off the new price
+    expect(workPrice([first, second, phase("d0")])).toEqual({ agreed: 680_000, final: 680_000 });
+    // A deposit on an option the client then changed isn't a finished phase
+    expect(workPrice([first, second, inv("i0", "paid", { type: "deposit", issuedAt: "2026-11-15T15:00:00.000Z", lines: [line(40_000)] })])?.agreed).toBe(680_000);
+  });
+
   it("leaves out purchases passed on, a care plan's retainer, sales tax, drafts, and voided bills", () => {
     const items = [
       fixed, deposit, rec("p1", "purchase", "done", { buyer: "neon1", amount: 120 }),

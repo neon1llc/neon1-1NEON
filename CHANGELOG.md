@@ -8,6 +8,7 @@
 - The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+- An earlier phase that was invoiced to its end stays in both prices after a later one is approved.
 
 ## v0.30.1 - 2026-12-29
 

@@ -737,7 +737,9 @@ function agreedSince(d: Decision, items: Rec[]): Rec[] {
  * What a project's work costs the client, before sales tax and without purchases passed on or a care plan's retainer.
  * `agreed` is the price in force (an estimate's hours earned so far) and the changes agreed on top of it. `final` is
  * what invoices ask for, less every credit, once the final invoice is out or the work `ended` early; until then it is
- * what was agreed, less every credit. Undefined when the price isn't in numbers
+ * what was agreed, less every credit. Work invoiced to its end before this decision was approved is a phase of its own:
+ * what it billed counts too, unless those lines name the earlier decision, which the new price already takes them off.
+ * Undefined when the price isn't in numbers
  */
 export function workPrice(items: Rec[], ended = false): { agreed: number; final: number } | undefined {
   const d = currentDecision(items).decision as Decision | undefined;
@@ -761,11 +763,16 @@ export function workPrice(items: Rec[], ended = false): { agreed: number; final:
   const onBill = new Set(named.map((l) => l.ref));
   const rest = agreedSince(d, items).filter((i) => !onBill.has(i.id));
   const unbilled = rest.reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
+  const earlierBills = bills.filter((i) => String(i.fields.issuedAt ?? "9999") <= String(d.fields.approvedAt ?? ""));
+  const ids = lineage(d, items);
+  const phase = earlierBills.some((i) => i.fields.type === "final")
+    ? sum(earlierBills.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => ![ids, purchases, changes, earlierCredits].some((s) => s.has(l.ref ?? ""))))
+    : 0;
   // A change priced only in words has no amount to read: what bills already ask for past the price shows what it came to
   const others = lines.filter((l) => !changes.has(l.ref ?? "") && !earlierCredits.has(l.ref ?? ""));
-  const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - base : 0;
-  const agreed = base + sum(named) + Math.max(worded, unbilled);
-  const settled = ended || bills.some((i) => i.fields.type === "final");
+  const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - phase - base : 0;
+  const agreed = base + phase + sum(named) + Math.max(worded, unbilled);
+  const settled = ended || bills.some((i) => i.fields.type === "final" && !earlierBills.includes(i));
   const asked = sum(lines.filter((l) => !earlierCredits.has(l.ref ?? "")));
   return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited) };
 }
