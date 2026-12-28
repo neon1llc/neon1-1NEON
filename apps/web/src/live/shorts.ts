@@ -98,7 +98,7 @@ const invite: Show = {
   id: "invite",
   title: "Join from an invitation",
   blurb: "From the invite email to a first sign-in",
-  intro: { text: [`${owner} is made up, and so is the company where she works. Pradeep at neon1 has invited her to its organization in 1NEON. Watch her open the invitation email, sign in with a code and no password, and take her first look around.`] },
+  intro: { text: [`${owner} is made up, and so is the company where she works. neon1 has invited her to its organization in 1NEON. Watch her open the invitation email, sign in with a code and no password, and take her first look around.`] },
   length: "about two minutes",
   end: "Invited to signed in, with no password at all.",
   sections: [
@@ -108,11 +108,11 @@ const invite: Show = {
       run: async (s) => {
         // The tour is offered once per browser session; this demo always shows the offer
         try { sessionStorage.removeItem("1neon.tour-offered"); } catch { /* storage blocked */ }
-        await s.say(`${owner} gets an email: Pradeep invited ${S.org.name} to 1NEON`);
+        await s.say(`${owner} gets an email: neon1 invited ${S.org.name} to 1NEON`);
         const mail = await openMail(s);
         try {
           await read(s, mail, /invitation/i);
-          await s.think(`Pradeep invited me to ${S.org.name}. No password to make. Good.`);
+          await s.think(`neon1 invited me to ${S.org.name}. No password to make. Good.`);
           await s.hover(() => mail.link("Accept the invitation"), 900);
           await s.click(() => mail.link("Accept the invitation"), 600);
         } finally {
@@ -186,7 +186,7 @@ const passkey: Show = {
   length: "about three minutes",
   end: "A passkey: no codes to wait for, and nothing to phish.",
   sections: [
-    opening("passkey-in", `${owner} opens 1NEON to add a passkey`, "Pradeep said a passkey makes signing in and confirming things quicker. Let me sign in and add one."),
+    opening("passkey-in", `${owner} opens 1NEON to add a passkey`, "neon1 said a passkey makes signing in and confirming things quicker. Let me sign in and add one."),
     {
       id: "passkey-add",
       title: "Make a passkey",
@@ -427,7 +427,7 @@ const calendar: Show = {
   length: "about a minute and a half",
   end: "On the calendar, where neon1 and the team plan around it.",
   sections: [
-    opening("calendar-in", `${owner} opens 1NEON to add her days off`, "I'm away for two days, and Pradeep wants a monthly check-in. Let me put both on the calendar."),
+    opening("calendar-in", `${owner} opens 1NEON to add her days off`, "I'm away for two days, and neon1 wants a monthly check-in. Let me put both on the calendar."),
     {
       id: "calendar-leave",
       title: "Days off",
@@ -447,7 +447,7 @@ const calendar: Show = {
         await s.say("Both days carry a band, and Home can list who's away this week");
         await s.open(`${base}/workspace#away`);
         await s.hover({ sel: ".away h2" }, 1100);
-        await s.think("There. Pradeep will see I'm out.");
+        await s.think("There. neon1 will see I'm out.");
       },
     },
     {
@@ -460,7 +460,7 @@ const calendar: Show = {
         await toMonth(s, call);
         await s.click(dayButton(call), 700);
         await s.choose("#ce-kind", "care", 400);
-        await s.type("#ce-title", "Monthly check-in with Pradeep", 300);
+        await s.type("#ce-title", "Monthly check-in with neon1", 300);
         await s.choose("#ce-time", "16:00", 400);
         await s.choose("#ce-rep", "monthly", 500);
         await s.think("Every month, at four.");

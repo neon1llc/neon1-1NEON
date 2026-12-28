@@ -244,7 +244,7 @@ export function LiveBar({ player }: { player: Player }) {
             Prefer to read? <a href="/1NEON/example">See the sample project</a>.
           </p>
           <p className="live-card-foot">
-            Questions this didn't answer? <a href="/1NEON/faqs">Read the FAQs</a>, or <a href="/#contact">ask Pradeep</a>. <a href={exit.href}>{exit.label}</a>
+            Questions this didn't answer? <a href="/1NEON/faqs">Read the FAQs</a>, or <a href="/#contact">ask neon1</a>. <a href={exit.href}>{exit.label}</a>
           </p>
           {/* The public pages' policies, as the sign-in and every public page carry them */}
           <p className="live-card-foot">

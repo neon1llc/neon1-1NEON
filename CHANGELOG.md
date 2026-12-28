@@ -9,7 +9,13 @@
 - The Controls and Content sizes move icons, badges, dots, progress bars, arrows, and avatars with the words beside them. A card's title always stays larger than the text under it.
 - The project's Overview, Page, Updates, Work, and Plan buttons follow Controls.
 - In dark mode, the sign-in card, dialogs, menus, and pop-ups have a soft glow in the theme's color instead of a black shadow.
+- The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
+- Shorter 1NEON help.
+
+## v0.30.2 - 2026-12-29
+
 ### Fixed
+- The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
 
@@ -19,6 +25,8 @@ What bright needs before it opens. neon1-aws-core's github stack goes first, the
 
 ### Changed
 - A code email asked for at bright names bright and links to it.
+- The terms and the cookie notice cover bright now that it opens. Nobody has to accept the terms again.
+- Shorter help answers.
 
 ### Fixed
 - Deleting an unconfirmed sign-up or a free organization keeps a sign-in account bright also uses. If that can't be checked, nothing is deleted and the next run tries again.

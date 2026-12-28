@@ -161,16 +161,16 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
       {/* A quick fix has no Word copy: the quote is read here, or printed */}
       <DocTools label="Proposal actions" back={{ to: `${base}/needs#options`, label: quick ? "Back to the quote" : "Back to options" }} onWord={rev && !quick ? () => void docx() : undefined} />
       {/* Where this copy stands: a draft, an earlier revision, or one past its price check */}
-      {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. I issue it as a numbered revision before an option can be approved.</p>}
+      {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. neon1 issues it as a numbered revision before an option can be approved.</p>}
       {older && <p className="pp-state" role="status">This is an earlier revision. <Link to={`${base}/proposal`}>Read the latest, r{latestRev}</Link>.</p>}
       {stale && <p className="pp-state warn" role="status">Prices may have changed since {longDate(rev!.issuedAt)}. Ask neon1 to refresh this proposal before choosing an option.</p>}
       <PageIndex key={rev ? rev.issuedAt : "draft"} within="article.proposal" />
       <Sheet
         className={`proposal${stale || older ? " pp-faded" : ""}`}
         kind={word} who={`For ${s.orgName}`} title={s.project.name} sweep
-        line={[[s.project.key, ref ? `ID ${ref}` : "Draft, not issued", rev && `Issued ${longDate(rev.issuedAt)}`], [`Prepared for ${prepared}, by Pradeep Tathineni`]]}
+        line={[[s.project.key, ref ? `ID ${ref}` : "Draft, not issued", rev && `Issued ${longDate(rev.issuedAt)}`], [`Prepared for ${prepared}, by neon1 LLC`]]}
         foot={{ kind: word, id: ref, title: s.project.name, date: rev ? longDate(rev.issuedAt) : "Draft, not issued", note: DEMO ? "Fictional sample" : undefined }}
-        end={<p>Prepared by neon1 LLC · Your tech: Pradeep Tathineni, pradeep@neon1.tech</p>}
+        end={<p>Prepared by neon1 LLC · hello@neon1.tech</p>}
       >
         {/* The fictional label, on screen and in every printed page's footer */}
         {DEMO && <p className="sh-fict">{FICTIONAL}</p>}
@@ -240,7 +240,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
                   {f.hours && <div><dt>neon1's time</dt><dd>{f.hours}</dd></div>}
                 </dl>
                 <Body text={o.body} />
-                {f.why && <p><b>{f.recommended ? "Why I recommend it" : "When to pick it"}:</b> {f.why}</p>}
+                {f.why && <p><b>{f.recommended ? "Why neon1 recommends it" : "When to pick it"}:</b> {f.why}</p>}
                 {f.result && <p><b>Target result:</b> {f.result}</p>}
                 {f.outsideCosts && <p><b>Paid directly by you:</b> {f.outsideCosts}</p>}
                 {f.ifEndedEarly && <p><b>If it ends early:</b> {f.ifEndedEarly}</p>}
@@ -295,14 +295,14 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           <table className="sh-table halves">
             <thead><tr><th>You will</th><th>neon1 will</th></tr></thead>
             <tbody>
-              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when I'm working, what I'll do, and answer your questions within one business day.</td></tr>
+              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when it's working and what it'll do, and answer your questions within one business day.</td></tr>
               <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
               {s.files.length > 0 && <tr><td>Send what neon1 asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
               <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>
               <tr><td>Buy what the chosen option lists, in your name, and keep the receipts with the project.</td><td>Leave a runbook and every login in your name, and fix defects found in the first 30 days at no charge.</td></tr>
             </tbody>
           </table>
-          <p className="sh-note">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, I'll pause the timeline, tell you the same day, and give you a new date.</p>
+          <p className="sh-note">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, neon1 will pause the timeline, tell you the same day, and give you a new date.</p>
         </Part>
 
         <Part title="Comments and agreement">
@@ -330,7 +330,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
               <p>I, <span className="sh-blank" /> (print name), choose option {codes} for {atEnd(s.orgName)}</p>
               <ul className="sh-boxes" aria-label="Options">{s.options.map((o) => <li key={o.id}>{o.code}</li>)}</ul>
               <div className="sh-sign-blocks">
-                {[["Client", ""], ["neon1 LLC", "Pradeep Tathineni"]].map(([party, name]) => (
+                {[["Client", ""], ["neon1 LLC", ""]].map(([party, name]) => (
                   <div className="sh-sign" key={party}>
                     <p className="sh-party">{party}</p>
                     <div className="sh-f"><span className="sh-f-fill">{name}</span><span className="sh-f-label">Name</span></div>
