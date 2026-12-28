@@ -776,9 +776,10 @@ function agreedSince(d: Decision, items: Rec[]): Rec[] {
  * what invoices ask for, less every credit, once the final invoice is out or the work `ended` early; until then it is
  * what was agreed, less every credit. Work invoiced to its end before this decision was approved is a phase of its own:
  * what it billed counts too, unless those lines name the earlier decision, which the new price already takes them off.
+ * `unpriced` counts the agreed changes whose cost is only in words and isn't in either figure yet, on a fixed price.
  * Undefined when the price isn't in numbers
  */
-export function workPrice(items: Rec[], ended = false): { agreed: number; final: number } | undefined {
+export function workPrice(items: Rec[], ended = false): { agreed: number; final: number; unpriced?: number } | undefined {
   const d = currentDecision(items).decision as Decision | undefined;
   const terms = (d?.fields.terms ?? {}) as Terms;
   const price = d && priceOf(terms);
@@ -809,9 +810,17 @@ export function workPrice(items: Rec[], ended = false): { agreed: number; final:
   const others = lines.filter((l) => !changes.has(l.ref ?? "") && !earlierCredits.has(l.ref ?? ""));
   const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - phase - base : 0;
   const agreed = base + phase + sum(named) + Math.max(worded, unbilled);
-  const settled = ended || bills.some((i) => i.fields.type === "final" && !earlierBills.includes(i));
+  const settled = ended || invoicedToEnd(items);
   const asked = sum(lines.filter((l) => !earlierCredits.has(l.ref ?? "")));
-  return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited) };
+  const inWords = rest.filter((i) => approvalAmount(i) === undefined && /\$\s?[1-9]/.test(String(i.fields.cost ?? ""))).length;
+  const unpriced = price.kind === "fixed" && !settled && worded <= unbilled && inWords ? inWords : undefined;
+  return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited), unpriced };
+}
+
+/** Is the work under the price in force invoiced to its end? Until then what it costs can still move */
+export function invoicedToEnd(items: Rec[]): boolean {
+  const since = String(currentDecision(items).decision?.fields.approvedAt ?? "");
+  return items.some((i) => i.kind === "invoice" && isIssued(i) && i.fields.type === "final" && String(i.fields.issuedAt ?? "9999") > since);
 }
 
 /**

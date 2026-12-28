@@ -54,3 +54,6 @@ export const figure = (n: number | undefined, unit: string) => withUnit(n, unit)
 
 /** A heading set in front of its answer on one line: it ends in a colon unless it already ends a sentence */
 export const runIn = (title: string) => (/[.:?!]$/.test(title.trim()) ? title.trim() : `${title.trim()}:`);
+
+/** Agreed changes the price can't count yet, because their cost is written in words */
+export const unpricedLine = (n: number) => (n === 1 ? "1 change without a set amount isn't included" : `${n} changes without a set amount aren't included`);

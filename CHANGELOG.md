@@ -8,13 +8,8 @@
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.
 
-## v0.30.2 - 2026-12-29
-
 ### Fixed
-- The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
-- A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
-- An earlier phase that was invoiced to its end stays in the closeout and status report price after a later one is approved.
-- A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+- A closeout record opened before the final invoice says "Price so far", not "Final price", and both reports say when a change without a set amount isn't in the price.
 - A closed or ended project no longer asks the client to accept, choose, or initial anything, and nothing on it shows as late. Unpaid invoices stay.
 - Cancelled, declined, and duplicate work no longer counts as done or open, and offers nothing to accept.
 - A fully credited invoice that nobody paid reads "credited", not "paid".
@@ -34,6 +29,14 @@
 - A fixed price with more than one dollar amount in it can't be saved, since only the first would be billed. A repeating fee written after the total, like $4,800 fixed + $85/month, still can.
 - Proposals, quotes, their Word copies, and the hours and price cards say that any sales tax that applies is added on the invoice.
 - The project list and board say a project is waiting on the client while an issued option waits for their choice, even before the card reaches Decide.
+
+## v0.30.2 - 2026-12-29
+
+### Fixed
+- The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
+- A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
+- An earlier phase that was invoiced to its end stays in both prices after a later one is approved.
+- A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
 
 ## v0.30.1 - 2026-12-29
 

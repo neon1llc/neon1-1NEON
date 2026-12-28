@@ -8,7 +8,7 @@ import { dateIn } from "@1neon/domain/src/timing.ts";
 import { atEnd, discoveryOf, findProposalRef, hoursRange, hoursText, noteHead, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import type { StatusReport } from "./statusReport.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
-import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, readerDate, runIn, standingOf, statusClosing, usd, waitingCount } from "./reportText.ts";
+import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, readerDate, runIn, standingOf, statusClosing, unpricedLine, usd, waitingCount } from "./reportText.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -279,7 +279,7 @@ export function budgetLine(budget: NonNullable<StatusReport["budget"]>) {
   const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
   return budget.kind === "estimate"
     ? `${budget.loggedHours} hours logged of ${budget.highHours}; ${budget.lowHours} to ${budget.highHours} hours approved. Earned ${usd(budget.earnedCents)} of ${usd(budget.highCents)} high end.${budget.finalCents === budget.earnedCents ? "" : ` With changes and credits, ${usd(budget.finalCents)}.`}`
-    : `${budget.loggedHours} hours logged. Approved price ${usd(budget.totalCents)}; ${usd(budget.invoicedCents)} invoiced and ${usd(budget.paidCents)} paid.`;
+    : `${budget.loggedHours} hours logged. Approved price ${usd(budget.totalCents)}; ${usd(budget.invoicedCents)} invoiced and ${usd(budget.paidCents)} paid.${budget.unpriced ? ` ${unpricedLine(budget.unpriced)}.` : ""}`;
 }
 
 
@@ -304,8 +304,8 @@ export async function downloadCloseoutDocx(record: Closeout, orgName: string, ti
     k.title(record.project.name),
     k.line(`${record.project.key} · Record of ${longDate(today)}`),
     k.table([
-      ["Handed over", ...(steps > 0 ? ["Accepted"] : []), ...(record.ended ? ["Ended"] : []), ...(price ? ["Final price"] : [])],
-      [record.handover ? readerDate(record.handover.at, "long") : "Not yet", ...(steps > 0 ? [`${record.accepted.length} of ${steps}\nhandover steps`] : []), ...(record.ended ? [readerDate(record.ended.at, "long")] : []), ...(price ? [`${price}${budget && budget.loggedHours ? `\n${budget.loggedHours} ${budget.loggedHours === 1 ? "hour" : "hours"} logged` : ""}`] : [])],
+      ["Handed over", ...(steps > 0 ? ["Accepted"] : []), ...(record.ended ? ["Ended"] : []), ...(price ? [record.priceLabel] : [])],
+      [record.handover ? readerDate(record.handover.at, "long") : "Not yet", ...(steps > 0 ? [`${record.accepted.length} of ${steps}\nhandover steps`] : []), ...(record.ended ? [readerDate(record.ended.at, "long")] : []), ...(price ? [[price, ...record.priceNotes].join("\n")] : [])],
     ], { numeric: [false, false, false, false] }),
     ...(record.project.summary ? [k.para(record.project.summary)] : []),
     ...(record.project.outcome ? [k.para(`Done when: ${record.project.outcome}`)] : []),

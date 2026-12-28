@@ -53,7 +53,7 @@ export interface ReportMeasure {
 /** Approved price with the changes agreed since, what the work came to in the end, and recorded work, without copying the underlying billing records */
 export type ReportBudget =
   | { kind: "estimate"; loggedHours: number; lowHours: number; highHours: number; earnedCents: number; finalCents: number; lowCents: number; highCents: number; burn?: { state: "ok" | "near" | "at"; line?: string } }
-  | { kind: "fixed"; loggedHours: number; totalCents: number; finalCents: number; invoicedCents: number; paidCents: number };
+  | { kind: "fixed"; loggedHours: number; totalCents: number; finalCents: number; invoicedCents: number; paidCents: number; unpriced?: number };
 
 /** One invoice payment the client can act on */
 export interface ReportInvoice {
@@ -212,6 +212,7 @@ export function statusReport(
       loggedHours: hoursLogged(items),
       totalCents: cost?.agreed ?? price.totalCents,
       finalCents: cost?.final ?? price.totalCents,
+      unpriced: cost?.unpriced,
       invoicedCents: priced.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
       paidCents: payments.filter((payment) => !beside.has(String(payment.fields.invoiceId))).reduce((sum, payment) => sum + netCents(payment), 0),
     };

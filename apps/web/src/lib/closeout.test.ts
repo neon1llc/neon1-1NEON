@@ -30,6 +30,17 @@ describe("closeout record", () => {
     expect(closeoutClosing(build([item("care", "Dropped", { status: "cancelled" })]))).toContain("care plan");
   });
 
+  it("calls the price final only once the work is over or invoiced to its end", () => {
+    const open = { ...project, stageId: DEFAULT_STAGES.find((s) => s.id !== "closed")!.id };
+    const decision = item("decision", "A", { fields: { approvedAt: at, terms: { pricing: "fixed", cost: "$6,800 fixed" } } });
+    const change = item("change", "B", { fields: { cost: "$450, 5 hours", agreed: { by: "u2", name: "Priya Raman", initials: "PR", at: "2026-12-02T15:00:00.000Z" } } });
+    const bill = item("invoice", "I", { status: "issued", fields: { type: "final", termsDays: 15, issuedAt: "2026-12-05T15:00:00.000Z", lines: [{ text: "Balance", qty: 1, unitCents: 725_000 }] } });
+    const at2 = (items: ReturnType<typeof item>[], p = open) => { const r = closeout(p, items, [], [], DEFAULT_STAGES, "2026-12-09"); return [r.priceLabel, r.budget?.finalCents, ...r.priceNotes]; };
+    expect(at2([decision, change])).toEqual(["Price so far", 680_000, "1 change without a set amount isn't included"]);
+    expect(at2([decision, change, bill])).toEqual(["Final price", 725_000]);
+    expect(at2([decision], project)[0]).toBe("Final price");
+  });
+
   it("marks a decision a later one replaced", () => {
     const record = build([
       item("decision", "First", { fields: { approvedAt: at } }),

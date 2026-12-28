@@ -70,7 +70,7 @@ describe("status report and closeout Word files", () => {
     const record: Closeout = {
       project: { key: "MORPH-1", name: "Portal", stage: "Closed", closed: true },
       decisions: [{ title: "Approved: A", at, note: "replaced by a later decision" }],
-      changes: [], accepted: [], notAccepted: [], measures: [money], files: [], care: [], carePlanned: false, open: [], lessons: [],
+      changes: [], accepted: [], notAccepted: [], measures: [money], files: [], care: [], carePlanned: false, open: [], lessons: [], priceLabel: "Final price", priceNotes: [],
     };
     const lines = await downloaded(() => downloadCloseoutDocx(record, "Matris", "America/New_York", "2026-12-09"));
     expect(lines).toContain("Approved: A · Dec 8, 2026 · replaced by a later decision");
@@ -85,5 +85,11 @@ describe("budgetLine", () => {
     const budget = { kind: "estimate" as const, loggedHours: 77, lowHours: 60, highHours: 77, earnedCents: 1_501_500, finalCents: 1_501_500, lowCents: 1_170_000, highCents: 1_501_500 };
     expect(budgetLine(budget)).not.toContain("credits");
     expect(budgetLine({ ...budget, finalCents: 1_421_500 })).toContain("With changes and credits, $14,215.00.");
+  });
+
+  it("says which changes a fixed price leaves out", () => {
+    const budget = { kind: "fixed" as const, loggedHours: 76, totalCents: 7_283_000, finalCents: 7_283_000, invoicedCents: 6_198_000, paidCents: 4_542_000 };
+    expect(budgetLine(budget)).not.toContain("included");
+    expect(budgetLine({ ...budget, unpriced: 2 })).toContain("paid. 2 changes without a set amount aren't included.");
   });
 });

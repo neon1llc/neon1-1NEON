@@ -2,9 +2,10 @@
 // project already holds: what was agreed, delivered, accepted, measured, and left open.
 
 
-import { CareFields, ChangeFields, dollars, isFinished, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
+import { CareFields, ChangeFields, dollars, invoicedToEnd, isFinished, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
 import type { MemberRow } from "./types.ts";
 import { handoffSteps } from "./handover.ts";
+import { unpricedLine } from "./reportText.ts";
 import { isWork, statusReport, stillOwed, type ReportBudget, type ReportMeasure } from "./statusReport.ts";
 
 
@@ -30,6 +31,10 @@ export interface Closeout {
   open: CloseoutLine[];
   lessons: CloseoutLine[];
   budget?: ReportBudget;
+  /** "Final price" once the work is over or invoiced to its end, "Price so far" before */
+  priceLabel: string;
+  /** What stands under the price: hours logged, and changes it leaves out */
+  priceNotes: string[];
 }
 
 // Each layer's NEON phase name
@@ -75,5 +80,7 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
     // A retro's title is a prompt ("What went well, what to change"); the record wants what was written under it
     lessons: of("retro").map((i) => ({ title: i.body.trim() || i.title })),
     budget: report.budget,
+    priceNotes: [report.budget?.loggedHours ? `${report.budget.loggedHours} ${report.budget.loggedHours === 1 ? "hour" : "hours"} logged` : "", report.budget?.kind === "fixed" && report.budget.unpriced ? unpricedLine(report.budget.unpriced) : ""].filter(Boolean),
+    priceLabel: project.ended || report.project.closed || invoicedToEnd(items) ? "Final price" : "Price so far",
   };
 }
