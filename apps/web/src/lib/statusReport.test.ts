@@ -155,7 +155,7 @@ describe("status report", () => {
       item("decision", "Approved", { fields: { optionId: "option-Approved-option", approvedAt: "2026-12-01T15:00:00.000Z", terms: { pricing: "estimate", rateCents: 10000, hoursLow: 4, hoursHigh: 8 } } }),
       item("time", "Built report", { fields: { date: "2026-12-08", hours: 3 } }),
     ];
-    expect(build(rows).budget).toEqual({ kind: "estimate", loggedHours: 3, lowHours: 4, highHours: 8, earnedCents: 30000, lowCents: 40000, highCents: 80000, burn: { state: "ok", line: undefined } });
+    expect(build(rows).budget).toEqual({ kind: "estimate", loggedHours: 3, lowHours: 4, highHours: 8, earnedCents: 30000, finalCents: 30000, lowCents: 40000, highCents: 80000, burn: { state: "ok", line: undefined } });
     expect(build().budget).toBeUndefined();
   });
 
@@ -177,7 +177,10 @@ describe("status report", () => {
       item("invoice", "Invoice 14", { status: "issued", fields: { type: "progress", lines: [{ text: "Work", qty: 1, unitCents: 25000 }] } }),
       item("payment", "Payment 14", { status: "done", fields: { amountCents: 10000 } }),
     ];
-    expect(build(rows).budget).toEqual({ kind: "fixed", loggedHours: 2, totalCents: 50000, invoicedCents: 25000, paidCents: 10000 });
+    expect(build(rows).budget).toEqual({ kind: "fixed", loggedHours: 2, totalCents: 50000, finalCents: 50000, invoicedCents: 25000, paidCents: 10000 });
+    // A change the client agreed to is part of the price, and so is the closeout's final price
+    const change = item("change", "Second report", { status: "done", fields: { cost: "$200", amount: 200, agreed: { by: "u1", name: "Priya Raman", initials: "PR", at: "2026-12-05T15:00:00.000Z" } } });
+    expect(build([...rows, change]).budget).toMatchObject({ totalCents: 70000, finalCents: 70000 });
   });
 
   it("excludes operator-only drafts and raw private fields from the report", () => {

@@ -300,7 +300,7 @@ export async function downloadCloseoutDocx(record: Closeout, orgName: string, ti
   const line = (row: CloseoutLine) => [row.title, [row.by, day(row.at)].filter(Boolean).join(", "), row.note].filter(Boolean).join(" · ");
   const steps = record.accepted.length + record.notAccepted.length;
   const budget = record.budget;
-  const price = budget ? usd(budget.kind === "fixed" ? budget.totalCents : budget.earnedCents) : undefined;
+  const price = budget && usd(budget.finalCents);
   const children: Parameters<typeof k.file>[0]["children"] = [
     k.label("Closeout record"),
     k.label(`For ${orgName}`),
