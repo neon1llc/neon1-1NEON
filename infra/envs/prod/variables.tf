@@ -63,3 +63,9 @@ variable "texts_live" {
 }
 
 
+# Off until neon1-bright's production stack is applied and has published /bright/prod/client_id, which the plan reads
+variable "bright" {
+  description = "Name bright in the code emails its own sign-in asks for."
+  type        = bool
+  default     = false
+}
