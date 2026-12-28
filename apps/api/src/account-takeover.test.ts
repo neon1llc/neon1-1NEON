@@ -191,20 +191,6 @@ it("never lists a passkey added outside 1NEON after v0.29.5", async () => {
   expect((await thief.send("GET", "/me", "t1")).j.strongSession).toBe(false);
 });
 
-it("doesn't count a passkey it never saw as a second step, so its owner can still add one", async () => {
-  at(24);
-  dir.creds = [{ id: "from-bright", name: "Passkey", added: new Date().toISOString() }];
-  const owner = br(PHONE);
-  await owner.code("s0");
-  await owner.code("s1");
-  expect((await owner.send("POST", "/me/totp/start", "s1", {})).status).toBe(200);
-  // With one 1NEON does know, the unseen one changes nothing
-  await plant(owner, "s1", "mine");
-  const thief = br(PC);
-  await thief.key("t1", "from-bright");
-  expect((await thief.send("POST", "/me/totp/start", "t1", {})).error).toBe("strong_auth_required");
-});
-
 it("sends Cognito the same passkey id it then trusts", async () => {
   const a = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "c", authDomain: "a.example", publicUrl: "https://dev.neon1.tech" });
   const claims = { verify: async () => ({ sub: "u", email: "a@neon1.tech", email_verified: true, origin_jti: "j" }) };

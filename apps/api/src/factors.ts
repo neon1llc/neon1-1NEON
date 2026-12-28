@@ -4,7 +4,7 @@
 
 
 import type { User } from "@1neon/domain";
-import { hasPasskey, passkeysListed, revokedPasskeys } from "./lib/passkeys.ts";
+import { hasPasskey, revokedPasskeys } from "./lib/passkeys.ts";
 import { smsFactorOn } from "./sms.ts";
 import type { Directory } from "./services.ts";
 import type { Repo } from "./store/repo.ts";
@@ -42,9 +42,6 @@ export async function factorInventory(repo: Repo, directory: Directory, user: Us
   const revoked = await revokedPasskeys(repo, user.id);
   let count = cognito?.passkeys ?? 0;
   if (count && revoked.size) count = (await directory.listPasskeys?.(accessToken).catch(() => undefined))?.filter((p) => !revoked.has(p.id)).length ?? count;
-  // Once 1NEON has a list, a passkey it never saw (made in bright, or by an intruder straight at Cognito) is no
-  // second step here: no proof from it is taken, so counting it would leave no way to add one that is
-  if (count && !(await hasPasskey(repo, user)) && (await passkeysListed(repo, user.id))) count = 0;
   const passkey: Known = (await hasPasskey(repo, user)) || count > 0 ? true : cognito ? false : user.passkey ? true : "unknown";
   const cognitoTotp: Known = cognito ? cognito.totp : "unknown";
   const any: Known = totp || sms || passkey === true || cognitoTotp === true ? true : passkey === "unknown" || cognitoTotp === "unknown" ? "unknown" : false;

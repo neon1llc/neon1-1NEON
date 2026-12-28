@@ -4,7 +4,7 @@
 
 ## v0.30.1 - 2026-12-29
 
-What bright needs before it opens. bright's production stack goes first: this release's plan reads the sign-in client id it publishes.
+What bright needs before it opens. neon1-aws-core's github stack goes first, then bright's production stack: this release's plan reads the sign-in client id it publishes.
 
 ### Changed
 - A code email asked for at bright names bright and links to it.
@@ -12,7 +12,6 @@ What bright needs before it opens. bright's production stack goes first: this re
 ### Fixed
 - Deleting an unconfirmed sign-up or a free organization keeps a sign-in account bright also uses. If that can't be checked, nothing is deleted and the next run tries again.
 - Resetting a lost passkey (`scripts/reset-sign-in.mjs`) keeps the person's place in bright, and works for someone who uses only bright.
-- A passkey 1NEON never saw, such as one made in bright, no longer stops its owner from adding a second step here.
 
 ## v0.30.0 - 2026-12-28
 
