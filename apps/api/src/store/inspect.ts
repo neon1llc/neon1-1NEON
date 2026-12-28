@@ -41,7 +41,9 @@ export class InspectTable implements TableStore {
     if (t.test !== true) return false;
     const people = (await this.real.query(`T#${tid}`, "MEMBER#")).map((m) => String(m.email ?? "").toLowerCase());
     // .example is reserved for made-up addresses, like the example.com that testActor knows
-    return people.length > 0 && people.every((e) => neon1Only({ operatorEmails: this.operators }, e) || testActor(e) || e.endsWith(".example"));
+    const madeUp = (e: string) => testActor(e) || e.endsWith(".example");
+    // One made-up person at least: with only neon1 in it, it could be a client nobody has invited yet
+    return people.some(madeUp) && people.every((e) => madeUp(e) || neon1Only({ operatorEmails: this.operators }, e));
   }
 
   /** A person's profile, when they belong to an organization that opens, or are neon1 */

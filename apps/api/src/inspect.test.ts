@@ -133,13 +133,15 @@ describe("opening and ending a page check", () => {
   it("says little about a cookie that opens nothing", async () => {
     logs = [];
     await call("/t/private-words", "GET", `${INSPECT_COOKIE}=guess`);
-    expect(logs.map((x) => JSON.parse(x))).toEqual([{ level: "warn", message: "inspection refused" }]);
+    expect(logs.map((x) => JSON.parse(x))).toEqual([{ level: "warn", message: "inspection refused", status: 401 }]);
   });
 
   it("says it's busy when the table can't be read, and doesn't let the request through", async () => {
     vi.spyOn(repo.table, "get").mockRejectedValue(new Error("no table"));
-    const res = await call("/me");
+    logs = [];
+    const res = await call("/t/private-words");
     expect([res.status, (await res.json() as { error: string }).error]).toEqual([503, "busy"]);
+    expect(logs.join()).not.toContain("private-words");
   });
 
   it("reads nothing for a request that skipped CloudFront", async () => {
@@ -228,6 +230,10 @@ describe("what a page check may do, over every route", () => {
     await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
     const members = await repo.listMembers(s.harbor.id);
     await table.write([{ put: { ...(await table.get(`T#${s.harbor.id}`, `MEMBER#${members[0]!.userId}`))!, email: "someone@a-real-client.com" }, guard: { always: true } }]);
+    expect((await call(`/t/${s.harbor.id}`)).status).toBe(404);
+    // Nor before the client is invited, when only neon1 is in it
+    const row = (await table.get(`T#${s.harbor.id}`, `MEMBER#${members[0]!.userId}`))!;
+    await table.write([...members.slice(1).map((m) => ({ delete: { PK: `T#${s.harbor.id}`, SK: `MEMBER#${m.userId}` } })), { put: { ...row, email: OP }, guard: { always: true } }]);
     expect((await call(`/t/${s.harbor.id}`)).status).toBe(404);
   });
 });

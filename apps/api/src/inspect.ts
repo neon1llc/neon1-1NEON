@@ -96,6 +96,7 @@ const refuse = (status: 401 | 403 | 503, error: string, message: string) => Resp
 export function withInspector(app: Hono<Env>, d: Deps) {
   async function answer(req: Request, token: string, note: Record<string, unknown>, rest: unknown[]) {
     if (!(await isOpen(d.repo.table, token))) return refuse(401, "signed_out", "This check has ended.");
+    note.open = true;
     if (req.method !== "GET" && req.method !== "HEAD") return refuse(403, "read_only", "This is a read-only check. Nothing was changed.");
     const table = new InspectTable(d.repo.table, d.cfg.operatorEmails);
     const res = await (createApp(readOnly(d, table)).fetch as (r: Request, ...rest: unknown[]) => Response | Promise<Response>)(req, ...rest);
@@ -114,8 +115,8 @@ export function withInspector(app: Hono<Env>, d: Deps) {
       return refuse(503, "busy", "1NEON is busy. Try again.");
     });
     // Anyone can send a made-up cookie, so what one asked for isn't written down as a check's
-    if (res.status === 401) {
-      log("warn", "inspection refused", {});
+    if (!note.open) {
+      log("warn", "inspection refused", { status: res.status, ...note });
       return res;
     }
     // Every request leaves a line: the path without its query, and how it was answered
