@@ -31,8 +31,11 @@ const list = async (PK, prefix) => (await db.send(new QueryCommand({ TableName, 
 const uid = (await get(`EMAIL#${email.toLowerCase()}`, "USER"))?.userId;
 // The person in bright, by the same email (neon1-bright apps/api/src/records.ts owns these rows)
 const bright = { TableName: `bright-${env}` };
-const learner = (await db.send(new QueryCommand({ ...bright, IndexName: "gsi1", KeyConditionExpression: "gsi1pk = :e AND gsi1sk = :p", ExpressionAttributeValues: { ":e": `EMAIL#${email.toLowerCase()}`, ":p": "PERSON" } }))
-  .catch((e) => { if (e.name === "ResourceNotFoundException") return {}; throw e; })).Items?.[0];
+const found = (await db.send(new QueryCommand({ ...bright, IndexName: "gsi1", KeyConditionExpression: "gsi1pk = :e AND gsi1sk = :p", ExpressionAttributeValues: { ":e": `EMAIL#${email.toLowerCase()}`, ":p": "PERSON" } }))
+  .catch((e) => { if (e.name === "ResourceNotFoundException") return {}; throw e; })).Items ?? [];
+// The index lists what matches; a second record means the address isn't enough to say who this is
+if (found.length > 1) throw new Error(`${found.length} people in bright have that email (${found.map((p) => p.pk).join(", ")}). Settle which one first.`);
+const learner = found[0];
 if (!uid && !learner) throw new Error("No 1NEON or bright account has that email.");
 const pool = (await idp.send(new ListUserPoolsCommand({ MaxResults: 60 }))).UserPools?.find((p) => p.Name === `1neon-${env}`);
 if (!pool) throw new Error(`No user pool named 1neon-${env}.`);
@@ -40,8 +43,12 @@ const PK = `USER#${uid}`;
 const passkeys = uid ? [...(await list(PK, "PASSKEY#")), ...(await list(PK, "PASSKEYS"))] : [];
 const sessions = uid ? await list(PK, "SESSIONREF#") : [];
 console.log(`${env}: recreate the sign-in for ${email}, forget ${passkeys.length} passkey records, end ${sessions.length} sessions${learner ? ", and keep their place in bright" : ""}.`);
+if (learner) console.log(`bright: ${learner.pk}, ${learner.name}, ${learner.ageBand ?? "no birth month"}, made ${learner.createdAt}.`);
 if (!rest.includes("--yes")) process.exit(0);
 
+// bright marks an account once and notes that it did. The new account isn't marked, so the note goes first: if this stops
+// partway, bright marks the account again the next time the person comes (its checkAccount)
+if (learner) await db.send(new DeleteCommand({ ...bright, Key: { pk: learner.pk, sk: "CLAIMED" } }));
 await idp.send(new AdminDeleteUserCommand({ UserPoolId: pool.Id, Username: email })).catch((e) => { if (e.name !== "UserNotFoundException") throw e; });
 const made = await idp.send(new AdminCreateUserCommand({ UserPoolId: pool.Id, Username: email, MessageAction: "SUPPRESS", UserAttributes: [{ Name: "email", Value: email }, { Name: "email_verified", Value: "true" }] }));
 if (learner) {
