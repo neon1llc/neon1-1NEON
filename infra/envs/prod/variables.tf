@@ -63,9 +63,9 @@ variable "texts_live" {
 }
 
 
-# Off until neon1-bright's production stack is applied and has published /bright/prod/client_id, which the plan reads
+# neon1-bright's production stack must be applied first: it publishes /bright/prod/client_id, and this plan fails without it
 variable "bright" {
   description = "Name bright in the code emails its own sign-in asks for."
   type        = bool
-  default     = false
+  default     = true
 }
