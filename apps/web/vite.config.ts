@@ -14,7 +14,7 @@ const site = process.env.NEON1_SITE ?? "https://neon1.tech";
 // so the entry (sign-in and the frame) carries neither; plain values the entry needs live in schema-free modules
 const SCHEMAS = /node_modules\/zod\/|packages\/domain\/src\/(api|archive|audit|billing|chat|clients|model|neo|notify-prefs|proposal|suspension|trin|work)\.ts$/;
 // Named, so the schema chunk can't take them in as its dependencies: the schema-free modules the entry reads
-const PLAIN = /packages\/domain\/src\/(plain|suspend-text|defaults|prospect|timing|forms|outline|requests|access|notify|withunit|shown)\.ts$/;
+const PLAIN = /packages\/domain\/src\/(plain|suspend-text|defaults|prospect|timing|forms|outline|requests|access|notify|withunit|shown|assigned)\.ts$/;
 const schemas = (id: string) => (SCHEMAS.test(id) ? "schemas" : PLAIN.test(id) ? "plain" : undefined);
 
 
