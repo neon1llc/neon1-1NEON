@@ -70,6 +70,14 @@ module "mail" {
 }
 
 
+# bright's sign-in client on this pool (neon1-bright infra/envs/prod, applied after this stack), so that a code email
+# asked for at bright names bright and links to it
+data "aws_ssm_parameter" "bright_client_id" {
+  count = var.bright ? 1 : 0
+  name  = "/bright/prod/client_id"
+}
+
+
 # The API and the Cognito trigger, wired to everything above
 module "api" {
   source                = "../../modules/api"
@@ -91,6 +99,7 @@ module "api" {
   user_pool_id          = module.auth.user_pool_id
   user_pool_arn         = module.auth.user_pool_arn
   client_id             = module.auth.client_id
+  bright_client_id      = var.bright ? data.aws_ssm_parameter.bright_client_id[0].value : ""
   # No sender, and so no permission to send, while texts are off
   sms_number_arn        = var.texts_live ? module.sms.number_arn : ""
   sms_number            = module.sms.number

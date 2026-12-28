@@ -71,3 +71,10 @@ variable "expected_account_id" {
     error_message = "Use the 12-digit AWS account ID for this environment."
   }
 }
+
+# neon1-bright's production stack must be applied first: it publishes /bright/prod/client_id, and this plan fails without it
+variable "bright" {
+  description = "Name bright in the code emails its own sign-in asks for."
+  type        = bool
+  default     = true
+}
