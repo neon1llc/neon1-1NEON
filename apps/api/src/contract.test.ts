@@ -96,6 +96,13 @@ describe("handover, review, and acceptance", () => {
     // Recording the handover again with no date keeps the one given
     expect((await hand()).status).toBe(200);
     expect(await until()).toBe(longer);
+    // Nor can handing over again cut it short, though the date is past the 30 days
+    const shorter = await hand(plusDays(todayIn(), 45));
+    expect(shorter.status).toBe(400);
+    expect(shorter.json.message).toMatch(/^Free fixes are already given through/);
+    expect(await until()).toBe(longer);
+    expect((await hand(plusDays(longer, 5))).status).toBe(200);
+    expect(await until()).toBe(plusDays(longer, 5));
   });
 
   it("asks the client on Home to review a handover that has no steps to sign for", async () => {

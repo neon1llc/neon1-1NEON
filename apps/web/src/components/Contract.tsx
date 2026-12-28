@@ -4,7 +4,7 @@
 // only from the client's signature, and nothing here holds up an invoice.
 
 
-import { contractStates, DEFECT_DAYS, plusDays, dateIn, type Item, type Project } from "@1neon/domain";
+import { contractStates, DEFECT_DAYS, plusDays, type Item, type Project } from "@1neon/domain";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useOrg, useSession } from "./Shell.tsx";
@@ -104,7 +104,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
           </label>
           {form.kind === "handover" && (
             <label>Free fixes through (optional)
-              <input type="date" value={form.fixesThrough ?? ""} min={plusDays(s.handover ? dateIn(s.handover.at, org.timeZone) : today, DEFECT_DAYS)} onChange={(e) => setForm({ ...form, fixesThrough: e.target.value })} />
+              <input type="date" value={form.fixesThrough ?? ""} min={s.defectsUntil ?? plusDays(today, DEFECT_DAYS)} onChange={(e) => setForm({ ...form, fixesThrough: e.target.value })} />
             </label>
           )}
           <div className="line">
