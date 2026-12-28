@@ -116,6 +116,8 @@ interface Inventory {
 
 // An organization marked for deletion: when, why, and how far the purge has gone
 interface PurgeJob {
+  // The saved method neon1 has been told couldn't be detached
+  detachTold?: string;
   PK: string;
   SK: string;
   markedAt: string;
@@ -323,11 +325,13 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const card = (await repo.getTenant(tid))?.payMethod?.id;
   if (card) await d.payments?.detach(card).catch(async (e) => {
     console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) }));
+    if (job.detachTold === card) return;
     // The organization's rows go next, so neon1 gets what it needs to detach it by hand
     const text = `A deleted organization's saved payment method (${card}) could not be detached at Stripe. Detach it there.`;
     const mail = factMail({ kicker: "follow up", title: "Detach a saved payment method", sub: slug, preheader: text, intro: [text], facts: [], why: "You run 1NEON." });
-    await alertNeon1(d, { testRun: false, severity: "important", title: "Saved payment method not detached", text, source: "purge", to: k.cfg.operatorEmails, mail: { subject: subjectOf("Detach payment method", slug), text: mail.text, html: mail.html, as: "alerts" } })
-      .catch((err) => console.error(JSON.stringify({ level: "error", message: "detach alert failed", tenant: tid, error: String(err).slice(0, 200) })));
+    await alertNeon1(d, { dedupeKey: `detach:${tid}:${card}`, testRun: false, severity: "important", title: "Saved payment method not detached", text, source: "purge", to: k.cfg.operatorEmails, mail: { subject: subjectOf("Detach payment method", slug), text: mail.text, html: mail.html, as: "alerts" } })
+      .then(() => true, (err) => { console.error(JSON.stringify({ level: "error", message: "detach alert failed", tenant: tid, error: String(err).slice(0, 200) })); return (err as Error).name === "NotifyError"; })
+      .then(async (said) => { if (said) job = await saveJob(k, job, { detachTold: card }); });
   });
 
   // Files first, so no stored bytes outlive their records

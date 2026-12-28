@@ -169,6 +169,17 @@ describe("a quick fix", () => {
     expect((await itemsOf(path)).filter((i) => i.kind === "payment")).toHaveLength(1);
   });
 
+  it("tells someone who can't pay only that a method is saved, and shows them no card anywhere", async () => {
+    await saveMethod("card");
+    const org = (await call(s.dana.email, "GET", T())).json as { org?: { paySaved?: boolean; payMethod?: unknown }; paySaved?: boolean; payMethod?: unknown };
+    const seen = org.org ?? org;
+    expect(seen).toMatchObject({ paySaved: true });
+    expect(seen.payMethod).toBeUndefined();
+    expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json).toMatchObject({ saved: true, method: null });
+    for (const path of [`${T()}/activity`, `${T()}/workspace`, `${T()}/notifications`]) expect(JSON.stringify((await call(s.dana.email, "GET", path)).json)).not.toContain("4242");
+    expect(JSON.stringify((await call(s.raj.email, "GET", `${T()}/activity`)).json)).toContain("4242");
+  });
+
   it("frees the hold and charges afresh when the reviewed total is more by a change the client initialed", async () => {
     await saveMethod("card");
     const { path, step } = await quickFix(25_000);

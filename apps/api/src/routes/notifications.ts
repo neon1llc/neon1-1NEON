@@ -2,7 +2,7 @@
 // marking them read, one at a time or all at once. Sending notices is the outbox's job (lib/transactions.ts, outbox.ts).
 
 
-import { actorHears, groupOf, isOwnOrg, isQuickFix, neon1Only, seesAccount, noticeSummary, settledMoves, clientEssentials } from "@1neon/domain";
+import { actorHears, groupOf, isOwnOrg, isQuickFix, neon1Only, seesAccount, hideMethod, noticeSummary, settledMoves, clientEssentials } from "@1neon/domain";
 import { actorId, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -63,7 +63,7 @@ export function notificationRoutes(app: App, k: Kit) {
     const list = mine.map((e, i) => {
       const g = groupOf(e.action);
       const key = /^([A-Z][A-Z0-9]*-\d+):/.exec(e.summary)?.[1] ?? "";
-      return { ...e, summary: noticeSummary(e.summary, quickKeys.has(key)), group: g.id, level: g.level, unread: e.at > state.since && !opened.has(e.id) && g.level !== "info", link: links[i] };
+      return { ...e, summary: noticeSummary(op || c.get("access") === "admin" ? e.summary : hideMethod(e.summary), quickKeys.has(key)), group: g.id, level: g.level, unread: e.at > state.since && !opened.has(e.id) && g.level !== "info", link: links[i] };
     });
     return c.json({ unread: list.filter((e) => e.unread).length, events: list });
   });

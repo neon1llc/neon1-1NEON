@@ -1,7 +1,7 @@
 // apps/api/src/archive.test.ts - Archive before purge: Delete and Reset by super, Restore, the days allowed,
 // the legal hold, and the minute pass that purges archives whose days are up (routes/archive.ts).
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceFields, Item, PaymentFields } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { MemoryPayments } from "./payments.ts";
@@ -156,7 +156,11 @@ describe("Delete archives first", () => {
     const tid = s.acme.id;
     const { stamp } = await cutShort(tid);
     const listed = async () => ((await call(OP, "/archives")).json.archives as { stamp: string; unfinished?: boolean }[]).find((a) => a.stamp === stamp);
+    // A run still going isn't called unfinished
+    expect((await listed())!.unfinished).toBeUndefined();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 20 * 60_000 });
     expect((await listed())!.unfinished).toBe(true);
+    vi.useRealTimers();
     const later = new Date(Date.now() + 20 * 60_000);
     const mailer = new MemoryMailer();
     const mailing = () => { const k = kit() as { d: object }; return { ...k, d: { ...k.d, mailer } } as never; };
@@ -169,6 +173,45 @@ describe("Delete archives first", () => {
     expect((await sweepArchives(kit(), { at: later })).purged).toBe(1);
     expect(await table.get("ARCHIVE", `${tid}#${stamp}`)).toBeUndefined();
     expect(await table.query(`ARCHIVE#${tid}#${stamp}`)).toEqual([]);
+  });
+
+  it("resumes only the reset asked for, never a new one", async () => {
+    const tid = s.acme.id;
+    const { input, stamp } = await cutShort(tid);
+    expect((await call(OP, `/orgs/${tid}/reset`, { ...input, resume: stamp })).status).toBe(201);
+    const projects = await repo.listProjectsWithTrash(tid);
+    const again = await call(OP, `/orgs/${tid}/reset`, { ...input, resume: stamp });
+    expect([again.status, again.json.error]).toEqual([409, "finished"]);
+    expect(await repo.listProjectsWithTrash(tid)).toEqual(projects);
+  });
+
+  it("doesn't turn a finished reset back into an unfinished one when its alert lands late", async () => {
+    const tid = s.acme.id;
+    const { input, stamp } = await cutShort(tid);
+    const mailer = new MemoryMailer();
+    const send = mailer.send.bind(mailer);
+    mailer.send = async (...a) => { await call(OP, `/orgs/${tid}/reset`, input); return send(...a); };
+    const k = kit() as { d: object };
+    await sweepArchives({ ...k, d: { ...k.d, mailer } } as never, { at: new Date(Date.now() + 20 * 60_000) });
+    expect(await table.get("ARCHIVE", `${tid}#${stamp}`)).toMatchObject({ state: "cleared" });
+  });
+
+  it("says a stopped reset once even when the email fails after the service took it", async () => {
+    await cutShort(s.acme.id);
+    const keys: string[] = [];
+    const notifier = { notify: async (n: { dedupeKey?: string }) => { keys.push(n.dedupeKey!); return { delivered: { email: "error", push: "sent", sms: "skipped" } }; } };
+    const k = kit() as { d: object };
+    for (const minutes of [20, 21]) await sweepArchives({ ...k, d: { ...k.d, notifier } } as never, { at: new Date(Date.now() + minutes * 60_000) });
+    expect(keys).toEqual([expect.stringContaining("reset-stalled:")]);
+  });
+
+  it("goes on to the next archive when one organization can't be read", async () => {
+    await cutShort(s.acme.id);
+    const get = repo.getTenant.bind(repo);
+    repo.getTenant = async () => { throw new Error("read failed"); };
+    const r = await sweepArchives(kit(), { at: new Date(Date.now() + 20 * 60_000) });
+    repo.getTenant = get;
+    expect(r.failed).toBe(1);
   });
 
   it("keeps a real organization to 30 days with who asked; a test organization to 90", async () => {

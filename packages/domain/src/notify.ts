@@ -77,9 +77,12 @@ export const actorHears = (action: string, ownOrg: boolean) => RECEIPTS.has(acti
 export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "invoice.autopay_held" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.tagged" || action === "org.held" || action === "org.unheld" || action === "org.kept" || action === "org.unkept";
 
 /** The organization as its own people get it: without neon1's tags and the reason for a legal hold,
- * and with the saved payment method only for those who can pay */
+ * and the saved payment method only for those who can pay. Others are told just that one is saved */
 export const clientOrg = <T extends { tags?: unknown; hold?: unknown; payMethod?: unknown }>(t: T, operator: boolean, admin: boolean): T =>
-  operator ? t : { ...t, tags: undefined, hold: undefined, ...(admin ? {} : { payMethod: undefined }) };
+  operator ? t : { ...t, tags: undefined, hold: undefined, ...(admin ? {} : { payMethod: undefined, paySaved: Boolean(t.payMethod) || undefined }) };
+
+/** A notice as someone who can't pay reads it: which card or bank account is left out */
+export const hideMethod = (summary: string) => summary.replace(/(?:(?:[A-Z0-9][\w&.'-]*|bank|account) )+•••• \w{4}/g, "a saved card or bank account");
 
 /** A member as another person may read them. A suspension or a turned-off account is for that person,
  * those who manage people, and super */

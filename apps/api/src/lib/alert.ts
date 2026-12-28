@@ -12,6 +12,8 @@ export interface Alert {
   /** Whether this comes from a test run, which reaches nobody: every caller has to say. With the alert service set up, a
    * test run's alert is still logged there, marked test and routed nowhere, so a replay can follow it into admin's feed */
   testRun: boolean;
+  // Names the thing said, so a retry isn't a second alert
+  dedupeKey?: string;
   severity: "important" | "info";
   // Words for the phone push: who and what, never anyone's message text
   title: string;
@@ -40,7 +42,7 @@ export async function alertNeon1(d: Pick<Deps, "mailer" | "pusher" | "notifier">
   }
   if (d.notifier) {
     const r = await d.notifier.notify({
-      severity: a.severity, title: a.title, text: a.text, source: a.source, ...(a.url ? { url: a.url } : {}), ...(a.quiet ? { quiet: true } : {}),
+      severity: a.severity, title: a.title, text: a.text, source: a.source, ...(a.url ? { url: a.url } : {}), ...(a.quiet ? { quiet: true } : {}), ...(a.dedupeKey ? { dedupeKey: a.dedupeKey } : {}),
       email: {
         to: a.to, subject: a.mail.subject, text: a.mail.text, html: a.mail.html, as: a.mail.as,
         ...(a.mail.replyTo ? { replyTo: a.mail.replyTo } : {}), ...(a.mail.replyThread ? { replyThread: a.mail.replyThread } : {}),

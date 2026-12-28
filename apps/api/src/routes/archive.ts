@@ -50,6 +50,9 @@ interface ArchiveRow {
   keep?: ResetKeep;
   // A reset's progress: copying, then cleared once its rows are copied and removed
   alerted?: boolean;
+  // When a reset last started running, and the row's version, so a late write can't undo a newer one
+  ranAt?: string;
+  version?: number;
   state?: "copying" | "cleared";
   rows: number;
   // Stored files whose records the reset cleared; removed at the purge unless restored
@@ -78,9 +81,12 @@ async function claim(k: ArchiveKit, sk: string, by: "restore" | "purge"): Promis
 const unclaim = (sk: string): WriteOp => ({ delete: { PK: CLAIM_PK, SK: sk } });
 
 // What the archive list shows of a row: counts instead of the rows and files
+// A reset counts as stopped once it has had far longer than a run takes
+const RESET_STALLED_MS = 15 * 60_000;
+const stalled = (a: ArchiveRow, at: number) => a.kind === "reset" && a.state === "copying" && at - Date.parse(a.ranAt ?? a.at) > RESET_STALLED_MS;
 const summary = (a: ArchiveRow, held: boolean): ArchiveSummary => ({
   tenantId: a.tenantId, stamp: a.stamp, name: a.name, clientId: a.clientId, kind: a.kind, at: a.at, by: a.by, purgeOn: a.purgeOn,
-  ...(a.request ? { request: a.request } : {}), ...(a.keep ? { keep: a.keep } : {}), rows: a.rows, files: a.files.length, test: a.test, held, ...(a.kind === "reset" && a.state === "copying" ? { unfinished: true } : {}),
+  ...(a.request ? { request: a.request } : {}), ...(a.keep ? { keep: a.keep } : {}), rows: a.rows, files: a.files.length, test: a.test, held, ...(stalled(a, Date.now()) ? { unfinished: true } : {}),
 });
 
 
@@ -212,9 +218,10 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   });
   // A real organization's signed, billed, and paid records go to the locked store first, as a deletion's do
   if (!t.test && !open) await copyRecords(k, t, at, `reset/${t.id}/${stamp}/records.json`);
-  const head: ArchiveRow = open ?? { PK: ARCHIVE_PK, SK: `${t.id}#${stamp}`, tenantId: t.id, stamp, kind: "reset", name: t.name, clientId: t.clientId, at: ts, by, purgeOn, ...(request ? { request } : {}), keep: input.keep, state: "copying", rows: rows.length, files: filesOf(rows), test: Boolean(t.test), ...(meta ? { meta } : {}) };
+  const head: ArchiveRow = open ?? { PK: ARCHIVE_PK, SK: `${t.id}#${stamp}`, tenantId: t.id, stamp, kind: "reset", name: t.name, clientId: t.clientId, at: ts, by, purgeOn, ...(request ? { request } : {}), keep: input.keep, state: "copying", ranAt: ts, version: 1, rows: rows.length, files: filesOf(rows), test: Boolean(t.test), ...(meta ? { meta } : {}) };
   // The organization takes no writes from here until the reset finishes
   if (!open) await repo.table.write([{ put: { ...head }, guard: { create: true } }, repo.tenantOp({ ...t, resetting: stamp, version: t.version + 1, updatedAt: ts, updatedBy: by }, { version: t.version })]);
+  if (open) await repo.table.write([{ put: { ...open, ranAt: ts, alerted: false, version: (open.version ?? 0) + 1 }, guard: { always: true } }]);
   // The copy, then the clearing: a reset cut short leaves an archive marked copying, and Reset again finishes it
   const places = keep(rows);
   await writeAll(k, places);
@@ -241,7 +248,7 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   }
   // Every copy, those of rows cleared before an interruption too
   const gone = (await repo.table.query(rowsPk(t.id, stamp))).map((c) => c.row as Row);
-  const done: ArchiveRow = { ...head, state: "cleared", rows: gone.length, files: [...new Set([...filesOf(gone)])] };
+  const done: ArchiveRow = { ...head, state: "cleared", version: (head.version ?? 0) + 2, rows: gone.length, files: [...new Set([...filesOf(gone)])] };
   await settling(async () => {
     const fresh = (await repo.getTenant(t.id))!;
     const next: Tenant = {
@@ -332,20 +339,19 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
 }
 
 
-// How long a reset may take before it counts as stopped
-const RESET_STALLED_MS = 15 * 60_000;
-
-
 /** Tell neon1, once, about a reset that stopped partway */
 async function tellStalled(k: ArchiveKit, t: Tenant, a: ArchiveRow) {
   const url = `${k.cfg.publicUrl}/1NEON/clients`;
   const title = `Reset unfinished: ${t.name}`;
   const text = `${t.name}'s reset stopped partway, and it takes no changes until the reset is finished. Choose Resume in Clients, under Archived.`;
   const mail = factMail({ kicker: "follow up", title: "A reset is unfinished", sub: t.name, preheader: text, intro: [text], facts: [], action: { label: "Open Clients", url }, why: "You run 1NEON." });
+  const told = () => k.repo.table.write([{ put: { ...a, alerted: true, version: (a.version ?? 0) + 1 }, guard: { version: a.version ?? 0 } }]);
   try {
-    await alertNeon1(k.d, { testRun: Boolean(t.test), severity: "important", title, text, source: "reset", url, to: k.cfg.operatorEmails, mail: { subject: subjectOf("Reset unfinished", t.name), text: mail.text, html: mail.html, as: "alerts" } });
-    await k.repo.table.write([{ put: { ...a, alerted: true }, guard: { always: true } }]);
+    await alertNeon1(k.d, { dedupeKey: `reset-stalled:${a.SK}`, testRun: Boolean(t.test), severity: "important", title, text, source: "reset", url, to: k.cfg.operatorEmails, mail: { subject: subjectOf("Reset unfinished", t.name), text: mail.text, html: mail.html, as: "alerts" } });
+    await told();
   } catch (e) {
+    // The service took it but the email failed: it has been said, so don't repeat it each minute
+    if ((e as Error).name === "NotifyError") await told().catch(() => undefined);
     console.error(JSON.stringify({ level: "error", message: "unfinished reset alert failed", tenant: t.id, error: String(e).slice(0, 200) }));
   }
 }
@@ -365,17 +371,16 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
     if (opts.deadline && Date.now() > opts.deadline) break;
     const listed = row as unknown as ArchiveRow;
     if (opts.only && listed.tenantId !== opts.only) continue;
-    const unfinished = listed.kind === "reset" && listed.state === "copying";
-    // An unfinished reset keeps its organization closed to writes, so neon1 is told; one whose organization is gone
-    // goes with it, whatever its date
-    let orphan = false;
-    if (unfinished) {
-      const t = await k.repo.getTenant(listed.tenantId);
-      orphan = !t || Boolean(t.deletingAt);
-      if (t && !orphan && !listed.alerted && at.getTime() - Date.parse(listed.at) > RESET_STALLED_MS) await tellStalled(k, t, listed);
-    }
-    if (!orphan && afterPauses(pauses, listed.purgeOn, at.toISOString(), listed.at) > at.toISOString()) continue;
     try {
+      // An unfinished reset keeps its organization closed to writes, so neon1 is told; one whose organization is gone
+      // goes with it, whatever its date
+      let orphan = false;
+      if (listed.kind === "reset" && listed.state === "copying") {
+        const t = await k.repo.getTenant(listed.tenantId);
+        orphan = !t || Boolean(t.deletingAt);
+        if (t && !orphan && !listed.alerted && stalled(listed, at.getTime())) await tellStalled(k, t, listed);
+      }
+      if (!orphan && afterPauses(pauses, listed.purgeOn, at.toISOString(), listed.at) > at.toISOString()) continue;
       const kept = await k.repo.getTenant(listed.tenantId);
       if (kept?.hold || kept?.standing) { held++; continue; }
       // The list may be a moment old: claim the archive, then read it and its organization as they are now.
@@ -500,6 +505,11 @@ export function archiveRoutes(app: App, k: Kit) {
     if (t.archive) fail(409, "archived", `${t.name} is archived. Restore it first.`);
     const input = await body(c, ResetInput);
     checked(t, input);
+    // Resume finishes that very reset, never starts another
+    if (input.resume) {
+      const a = await repo.table.get(ARCHIVE_PK, `${t.id}#${input.resume}`) as ArchiveRow | undefined;
+      if (t.resetting !== input.resume || a?.state !== "copying") fail(409, "finished", "That reset is already finished. Refresh the page.");
+    }
     return c.json(await resetOrg(k, t, who(c).user.id, input), 201);
   });
 

@@ -12,7 +12,7 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
+import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
@@ -436,7 +436,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       const mail = closing && !operator ? { ...closingMail({ ...closing, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` }), replyTo: undefined } : review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
-        action: e.action, summary, projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
+        action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
         url: opens, button: invoiceUrl ? "See the invoice" : undefined,
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence
@@ -455,7 +455,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         send: async (signal) => {
           if (!(await smsSendAllowed(repo, u.id, u.smsPhone!, cfg.smsAllowedDestinations))) throw Object.assign(new Error("text budget reached"), { name: "TextBudget" });
           await repo.table.write([{ put: { PK: `SHORT#${path.slice(3)}`, SK: "SHORT", path: opens.slice(`${cfg.publicUrl}/1NEON`.length), ttl: Math.floor(Date.now() / 1000) + SHORT_S }, guard: { always: true } }]);
-          await texter.send(u.smsPhone!, text, signal);
+          await texter.send(u.smsPhone!, m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase()) ? text : hideMethod(text), signal);
         },
         optedOut: () => markOptedOut(repo, u),
       });
