@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { chargesMarkedHours, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hoursWords.ts";
 import { Act } from "./Act.tsx";
@@ -422,7 +422,11 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
     setBusy(false);
     refresh();
   };
-  const number = (id: unknown) => String(items.find((i) => i.id === id)?.fields.number ?? "an invoice");
+  // The invoice is named only when its lines charge the hours marked with it
+  const billedAs = (id: unknown) => {
+    const on = items.find((i) => i.id === id);
+    return on?.fields.number && chargesMarkedHours(on, items) ? `billed on ${String(on.fields.number)}` : "billed";
+  };
   return (
     <section className="kind-group" id="hours">
       <h2 className="section-h">Hours <small>{at ? `${Number(at.logged.toFixed(2))} of ${hoursRange(at.price)}` : hoursText(entries.reduce((s, i) => s + Number(i.fields.hours || 0), 0))}</small></h2>
@@ -458,7 +462,7 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
                 <td>{i.title}</td>
                 <td className="num">{Number(Number(i.fields.hours).toFixed(2))}</td>
                 <td className="nowrap">
-                  {i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
+                  {i.fields.invoiceId ? <span className="tag">{billedAs(i.fields.invoiceId)}</span>
                     : <span className="row-end">
                       {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span> : !me.operator && at && <span className="muted">not billed yet</span>}
                       {/* neon1 can delete any entry no invoice holds, a mistyped no-charge one too */}

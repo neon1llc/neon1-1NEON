@@ -5,7 +5,7 @@
 import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount, workPrice } from "./billing.ts";
+import { chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount, workPrice } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -253,6 +253,27 @@ describe("quick fix quotes", () => {
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursLow: 6, hoursHigh: 5 }).success).toBe(false);
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursHigh: 25 }).success).toBe(false);
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursHigh: 5 }).success).toBe(true);
+  });
+});
+
+
+// The hours list names an invoice only when the invoice charges the hours marked with it
+describe("chargesMarkedHours", () => {
+  const terms = { pricing: "estimate", rateCents: 16_000, hoursLow: 60, hoursHigh: 90 };
+  const agreed = rec("d1", "decision", "done", { terms });
+  const hours = (on: string, n: number) => rec(`h${on}${n}`, "time", "done", { hours: n, invoiceId: on });
+  const bill = (id: string, ...lines: { qty: number; unitCents: number }[]) => inv(id, "issued", { type: "progress", lines: lines.map((l) => ({ text: "Work", ...l })) });
+  const says = (on: ReturnType<typeof bill>, marked: number) => chargesMarkedHours(on, [agreed, on, hours(on.id, marked)]);
+
+  it("is true when the lines list those hours, or charge for them after what was asked before", () => {
+    expect(says(bill("a", { qty: 40, unitCents: 16_000 }, { qty: 1, unitCents: -288_000 }), 40)).toBe(true);
+    expect(says(bill("b", { qty: 60, unitCents: 16_000 }, { qty: 1, unitCents: -320_000 }), 40)).toBe(true);
+    expect(says(bill("c", { qty: 1, unitCents: 1_200_000 }), 75)).toBe(true);
+  });
+
+  it("is false when more hours were marked than the invoice asks for", () => {
+    expect(says(bill("a", { qty: 75, unitCents: 16_000 }), 238)).toBe(false);
+    expect(says(bill("b", { qty: 1, unitCents: 232_000 }), 244)).toBe(false);
   });
 });
 

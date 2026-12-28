@@ -26,6 +26,7 @@
 - With every project archived, 1NEON says so instead of "No projects yet".
 - A risk is listed for its owner under Needs you only when its review is due soon.
 - neon1 can give a later "Free fixes through" date when recording a handover, so the page shows the period that was promised.
+- The hours list names an invoice only when that invoice charges those hours, and otherwise just says "billed".
 
 ## v0.30.1 - 2026-12-29
 

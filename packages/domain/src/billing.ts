@@ -415,6 +415,23 @@ export function hoursStanding(terms: PriceTerms, items: Rec[]) {
   return { price, logged, free, billable, over: logged - billable, earnedCents: Math.round(billable * price.rateCents) };
 }
 
+/**
+ * May the hours list name the invoice these hours are marked with? Issuing an estimate's invoice marks every hour
+ * not billed yet, whatever its lines ask for, so only when the lines charge that many hours: as listed at the
+ * rate, or as the money left after what was asked before
+ */
+export function chargesMarkedHours(invoice: Rec, items: Rec[]): boolean {
+  const marked = hoursLogged(items.filter((i) => i.kind === "time" && i.fields.invoiceId === invoice.id && !i.fields.noCharge));
+  const { lines } = InvoiceFields.parse(invoice.fields);
+  return items.filter((i) => i.kind === "decision").some((d) => {
+    const price = priceOf((d.fields.terms ?? {}) as PriceTerms);
+    if (price?.kind !== "estimate") return false;
+    const listed = lines.filter((l) => l.unitCents === price.rateCents).reduce((n, l) => n + l.qty, 0);
+    const net = lines.reduce((n, l) => n + lineCents(l), 0) / price.rateCents;
+    return [listed, net].some((h) => Math.abs(h - marked) < 0.01);
+  });
+}
+
 /** The share of the high end where an hourly estimate counts as near it */
 export const HOURS_NEAR_PERCENT = 80;
 
