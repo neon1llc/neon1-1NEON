@@ -35,7 +35,7 @@ describe("type and spacing scales", () => {
 
 describe("page content", () => {
   it("sits in the shared column (--wrap), and so do the top bar and the read-only bar", () => {
-    expect(css).toMatch(/\.main \{ --col-start: calc\(var\(--col-in\) \+ var\(--inl\)\); --col-end: calc\(var\(--col-in\) \+ env\(safe-area-inset-right\)\); \}/);
+    expect(css).toMatch(/:root, \.main \{ --col-start: calc\(var\(--col-in\) \+ var\(--inl\)\); --col-end: calc\(var\(--col-in\) \+ env\(safe-area-inset-right\)\); \}/);
     for (const bar of ["top", "content", "readonly-bar"]) expect(css).toContain(`.${bar} { padding-left: var(--col-start); padding-right: var(--col-end); }`);
     // At least 1.5 inches stay clear at each side of a desktop window
     expect(shared).toMatch(/--side: clamp\(1\.5in, 13vw, 2\.5in\);/);

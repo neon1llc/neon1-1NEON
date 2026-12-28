@@ -1210,7 +1210,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 /* --- /1NEON/example: the portal's top bar over a readable column of cards --- */
 .example .top { justify-content: space-between; }
 .example .top-acts .theme-sw { margin-left: var(--sp-1); }
-.example-body { max-width: 920px; margin: 0 auto; padding-top: var(--sp-6); }
+.example-body { max-width: none; padding-top: var(--sp-6); }
 .example-cards h3 { margin: 0 0 var(--sp-2); font-size: var(--t-item); }
 .example-list li { position: relative; padding-left: var(--sp-5); }
 .example-list .tag { margin-left: var(--sp-2); }
@@ -1396,11 +1396,14 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 @media (max-width: 900px) { :root { --gut: 16px; } }
 /* The page's column (--wrap) sits in the middle of the window, as on neon1.tech, and the menu's rail stands in its left margin. Everything that runs
    the page's width (the top bar, the content, the read-only bar) pads itself to that column */
-.main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
+:root, .main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
 .shell.mini .main { --col-start: max(var(--gut), calc(var(--col-in) - var(--rail))); }
 .shell:not(.mini) { --inl: env(safe-area-inset-left); }
 .top { padding-left: var(--col-start); padding-right: var(--col-end); }
 .content { padding-left: var(--col-start); padding-right: var(--col-end); }
+/* A document on its own page is already narrow and centered, so it keeps the gutter; a page inside the page's column has the margins already */
+.content.pub-page { padding-left: calc(var(--gut) + var(--inl)); padding-right: calc(var(--gut) + env(safe-area-inset-right)); }
+.content .content { padding-left: 0; padding-right: 0; }
 .tabbar { padding-left: calc(var(--sp-1) + var(--inl)); padding-right: calc(var(--sp-1) + env(safe-area-inset-right)); }
 .demo-bar { padding-left: calc(var(--sp-4) + env(safe-area-inset-left)); padding-right: calc(var(--sp-4) + env(safe-area-inset-right)); }
 

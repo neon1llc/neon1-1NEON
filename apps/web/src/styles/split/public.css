@@ -36,7 +36,7 @@
 .example-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-2); margin: var(--sp-5) 0 var(--sp-3); }
 /* "On this page", as the Knowledge Center has it: a bar that stays under the top bar, names the layer in view, and opens the list of layers */
 .example .toc-bar { position: sticky; top: calc(var(--top-h) + var(--demo-h, 0px)); z-index: 5; margin: var(--sp-4) calc(50% - 50vw) var(--sp-4); background: color-mix(in srgb, var(--panel) 94%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-pop); }
-.toc-in { max-width: 920px; margin: 0 auto; padding: 0 var(--gut, var(--sp-5)); }
+.toc-in { padding: 0 var(--col-end) 0 var(--col-start); }
 .toc-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .toc-bar[data-open] .toc-head .arr { transform: rotate(-90deg); }
 .toc-bar[data-open] .toc-body { grid-template-rows: 1fr; }
