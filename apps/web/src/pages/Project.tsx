@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -1358,6 +1358,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
   // number, and a problem shows under its field and stops the add rather than dropping the value (EP-08)
   const numBad = kind === "metric" ? { baseline: numberProblem(extra.baseline), target: numberProblem(extra.target) } : {};
   const num = (s: string) => { const n = optionalNumber(s); return n.ok ? n.value : undefined; };
+  const costBad = kind === "option" ? priceTextProblem({ cost: extra.cost }) : undefined;
   // Measures, options, and requirements carry extra fields; every kind gets a title and details
   const submit = () => {
     if (numBad.baseline || numBad.target) {
@@ -1368,7 +1369,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
     if (kind === "metric") Object.assign(fields, { unit: extra.unit, baseline: num(extra.baseline), target: num(extra.target) });
     if (kind === "option") Object.assign(fields, { cost: extra.cost });
     if (kind === "requirement") Object.assign(fields, { priority: priority || "should" });
-    if (careBad) return;
+    if (careBad || costBad) return;
     if (kind === "change") Object.assign(fields, { time: change.time.trim(), cost: change.cost.trim() });
     if (kind === "care") Object.assign(fields, { ...(care.hours.trim() ? { hours: Number(care.hours) } : {}), ...(care.renews ? { renews: care.renews } : {}) });
     if (kind === "risk") Object.assign(fields, { likelihood: risk.likelihood || "medium", impact: risk.impact || "medium", mitigation: risk.mitigation.trim() });
@@ -1419,6 +1420,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
       {numBad.baseline && <p id="add-now-err" className="small late" style={{ margin: 0 }}>Now: {numBad.baseline}</p>}
       {numBad.target && <p id="add-target-err" className="small late" style={{ margin: 0 }}>Target: {numBad.target}</p>}
       {kind === "option" && <input aria-label="Cost" placeholder="Cost, e.g. $3,500 to $4,200 estimate" value={extra.cost} onChange={(e) => setExtra({ ...extra, cost: e.target.value })} />}
+      {costBad && <p className="small late" style={{ margin: 0 }}>{costBad}</p>}
       <div style={{ display: "flex", gap: "var(--sp-2)" }}>
         <button className="btn btn-primary" type="submit" disabled={!title.trim() || adding || (kind === "risk" && !risk.mitigation.trim())}>{adding ? "Adding…" : "Add"}</button>
         <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Cancel</button>

@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { isRelatable, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -152,6 +152,11 @@ function typed(key: string, v: string): unknown {
 const NUMBER_FIELDS = ["rateCents", "hoursLow", "hoursHigh", "depositPercent", "hours", "amount", "baseline", "target"];
 /** Why a changed field can't be saved as typed, if it can't */
 export function fieldsProblem(f: Record<string, string>, was: Record<string, string>, kind: ItemKind): string | undefined {
+  // Only a price this save writes: one already stored never blocks another edit
+  if (kind === "option" && (f.cost !== was.cost || f.pricing !== was.pricing)) {
+    const bad = priceTextProblem({ pricing: (f.pricing || undefined) as "fixed" | "estimate" | undefined, cost: f.cost });
+    if (bad) return bad;
+  }
   for (const k of NUMBER_FIELDS) {
     if (k === "hours" && kind !== "care") continue;
     const v = f[k];

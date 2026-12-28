@@ -5,7 +5,7 @@
 import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount, workPrice } from "./billing.ts";
+import { priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount, workPrice } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -274,6 +274,21 @@ describe("chargesMarkedHours", () => {
   it("is false when more hours were marked than the invoice asks for", () => {
     expect(says(bill("a", { qty: 75, unitCents: 16_000 }), 238)).toBe(false);
     expect(says(bill("b", { qty: 1, unitCents: 232_000 }), 244)).toBe(false);
+  });
+});
+
+
+// A fixed price is read from the first amount in its text, so the text has to hold one total
+describe("priceTextProblem", () => {
+  it("refuses a fixed price with more than one amount", () => {
+    for (const cost of ["$240 set-up, then $85 a month", "$240 set-up, $780 for the desktop, then $85 a month", "$9,500 for stage 1. Stage 2 is $5,700.", "$85/month + $240 set-up"]) expect(priceTextProblem({ pricing: "fixed", cost })).toMatch(/one fixed total/);
+    expect(priceTextProblem({ cost: "$880 fixed (8 hours at $110)" })).toMatch(/one fixed total/);
+  });
+
+  it("allows one total, a repeating charge added after it, and prices that aren't fixed", () => {
+    for (const cost of ["$4,800 fixed", "", "$6,500 fixed + ~$15/mo", "$0 setup + $240 per month"]) expect(priceTextProblem({ pricing: "fixed", cost })).toBeUndefined();
+    expect(priceTextProblem({ cost: "$600 setup, then $2,340 a year" })).toBeUndefined();
+    expect(priceTextProblem({ pricing: "estimate", cost: "$3,500 to $4,200 estimate" })).toBeUndefined();
   });
 });
 

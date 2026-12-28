@@ -339,6 +339,20 @@ export function priceOf(t: PriceTerms): Price | undefined {
   return undefined;
 }
 
+// A charge that repeats, written after the total ("$4,800 fixed + $85/month"), is shown apart from it (web lib/cost.ts)
+const REPEATS = /\/\s*(mo|month|yr|year)\b|\b(per|a)\s+(month|year)\b|\b(monthly|yearly|annual(ly)?)\b/i;
+
+/** Why a fixed price's text can't be saved: priceOf reads its first amount as the whole price */
+export function priceTextProblem(f: PriceTerms): string | undefined {
+  const cost = f.cost ?? "";
+  const fixed = f.pricing === "fixed" || (f.pricing !== "estimate" && /fixed/i.test(cost));
+  const amounts = (text: string) => text.match(/\$\s?\d/g)?.length ?? 0;
+  if (!fixed || amounts(cost) <= 1) return undefined;
+  const [total = "", ...rest] = cost.split("+");
+  if (amounts(total) === 1 && !REPEATS.test(total) && rest.every((part) => amounts(part) === 1 && REPEATS.test(part))) return undefined;
+  return "Put one fixed total here, like $4,800 fixed, or $4,800 fixed + $85/month. Other costs go in Outside costs.";
+}
+
 /** 350000 → "$3,500"; cents show only when there are some ("$3,762.50") */
 export const dollars = (cents: number) => (cents % 100 === 0 ? money(cents).slice(0, -3) : money(cents));
 /** 21 → "21 hours", 1 → "1 hour", 2.5 → "2.5 hours" */
