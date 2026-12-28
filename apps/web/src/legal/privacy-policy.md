@@ -2,7 +2,7 @@
 
 What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
 
-*Last updated December 26, 2026.*
+*Last updated December 28, 2026.*
 
 > [!summary] Summary
 > - Clients' work is kept until they ask for deletion.
@@ -17,9 +17,9 @@ For people I or an organization's admin invite, and [free accounts](https://neon
 
 | What it holds | Includes |
 |---|---|
-| **Account** | Email; optionally name, job title, phone, photo, and LinkedIn or website links, which people in your organizations see |
+| **Account** | Email; optionally name, job title, phone, time zone, and LinkedIn or website links, which people in your organizations see |
 | **Organization** | Name; optionally location, website or public page (Google, Yelp), and LinkedIn page, so I know who I'm working with |
-| **Sign-in** | Emailed code or passkey (Amazon Cognito), optional authenticator app, no password, and security events: times, IP address, browser, method changes. The authenticator secret is encrypted, shown once, and deleted with the app |
+| **Sign-in** | Emailed code or passkey (Amazon Cognito), optional authenticator app, no password, and security events: times, rough location, browser, method changes. The authenticator secret is encrypted, shown once, and deleted with the app |
 | **Your browsers** | Name, rough location, first and last use, random ID: to warn of a new one and sign it out, never linked to website monitoring |
 | **Project content** | Requirements, decisions, tasks, metrics, comments, files. Uploads are malware-scanned (Amazon GuardDuty) before download, and a failed file is blocked |
 | **Signatures** | Agreement (with case-study and naming choices and later changes), option approvals, handovers (with your words and whether I may quote them): name, email, time, IP address, browser, fingerprint of what you signed |
@@ -39,7 +39,7 @@ For people I or an organization's admin invite, and [free accounts](https://neon
 - **Chat.** Your organization reads ordinary messages; a private one only its author and me, not encrypted end to end. I can read all of them. Edits keep up to 20 versions. Messages are project records, kept and deleted like them.
 - **Chat limits.** Counted per person and network address (one-way code). I may flag, mute, or ban; repeated refusals mute for a day. Drafts stay in your browser. A reply by email joins the conversation.
 - **Email.** What you need (invitations, codes, security notices, invoices) and change notices you can turn off.
-- **Texts**, only if you add a number and agree: up to 10 a day with organization, project, who, what happened, sometimes an item's title, and a sign-in link. Never amounts, message text, or files. A 6-digit code (stored only as a one-way code, expiring in 10 minutes) confirms each number. Rates may apply. Reply HELP for help or STOP to opt out, which is recorded and needs a new code to undo, or turn them off in your profile. Your number and consent are used only to send these, manage opt-outs, and prevent misuse, and are never sold or shared for others' marketing.
+- **Texts**, only if you add a number and agree: up to 10 a day with organization, project, who, what happened, sometimes an item's title, and a sign-in link. Never amounts, message text, or files. A 6-digit code (stored only as a one-way code, expiring in 10 minutes) or a YES reply confirms each number. Where offered, sign-in codes can come by text too. Rates may apply. Reply HELP for help or STOP to opt out, which is recorded and needs a new code to undo, or turn them off in your profile. Your number and consent are used only to send these, manage opt-outs, and prevent misuse, and are never sold or shared for others' marketing.
 
 ## Neo inside 1NEON
 
@@ -48,7 +48,7 @@ Where turned on, Neo's Project tab answers from your organization's work.
 - Your question, recent turns, and matching parts of your projects, items, pages, and 1NEON's guide and FAQ go to a model (Qwen3 Next 80B) in Amazon Bedrock in the United States.
 - An Amazon model turns text into numbers to find matches, kept per organization up to 120 days and deleted with your data.
 - It reads no files, comments, chat, proposals, or invoices, sees no other organization, and changes nothing.
-- Questions and answers aren't stored; logs hold counts, timing, and cost. Bedrock logging is off, and Amazon says it doesn't train on them.
+- Questions and answers aren't stored; logs hold counts, timing, and cost. Bedrock's logs hold none of your words, and Amazon says it doesn't train on them.
 - **AI credit:** each use of Neo or bright's AI tools (time, tool, tokens, cost) and each payment on Stripe's page are recorded, never the text.
 
 ## Free accounts
@@ -86,7 +86,7 @@ The portal and standard services aren't designed for health records, payment car
 - To stay secure: detecting misuse, investigating problems, keeping an audit trail.
 - To meet legal, tax, and accounting obligations.
 
-No marketing or advertising (except anonymized case studies you've allowed), no identifiable or confidential client information made public without separate permission, no AI training, and no automated decisions that affect you.
+No marketing or advertising (except anonymized case studies you've allowed), no identifiable or confidential client information made public without separate permission, and no AI training. Refused sign-ups and limits against abuse are automatic; ask and I'll review one.
 
 ## How long 1NEON data is kept
 
@@ -97,9 +97,9 @@ Clients' projects and files are never deleted on a schedule.
 | Projects, items, comments, uploads, and trashed projects (hidden but kept) | Until your organization asks for deletion, even after our work ends |
 | Files you delete | Removed at once; earlier copies of deleted or replaced files erased after 90 days |
 | Database backups | 35 days |
-| Signatures, issued invoices, payments | Write-protected seven years (my business practice, subject to obligations and legal holds); only an administrator with special permission can shorten it |
+| Signatures, issued invoices, payments, and the project record behind them (decisions, updates, proposals, constraints, time, agreements) | Write-protected seven years (my business practice, subject to obligations and legal holds); only an administrator with special permission can shorten it |
 | Audit records of sign-ins and changes | Up to 3 years; sooner if the account or organization is deleted |
-| Opens of an invoice, file, agreement, or sensitive-data project, and anything I open in your organization | Up to 3 years |
+| Opens of an invoice, file, agreement, or sensitive-data project, and anything I open in your organization | Up to 3 years; what I open in a free account, 90 days |
 | Other opens of projects and items | 90 days |
 | Your browser list | 180 days after last use |
 | Sign-in and sign-out activity | 90 days |
@@ -107,7 +107,7 @@ Clients' projects and files are never deleted on a schedule.
 | Unfinished authenticator setup | 10 minutes |
 | Email replies to notices | 7 days; the reply stays in the conversation |
 | Email and text delivery records | 30 days |
-| Server logs (time, route, IP address, status, errors, never content) | 90 days |
+| Server logs (time, page or route, IP address, browser, country, network, status, errors, never content) | 90 days, or up to a year after an attack |
 | Chat network-address counters | Two days |
 | AI credit records (date, tool, tokens, cost) | 7 years |
 | Information copied from your systems | Deleted when the project ends, unless you ask me to keep it |
