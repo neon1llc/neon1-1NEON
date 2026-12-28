@@ -523,6 +523,15 @@ export function creditTax(invoice: Rec, cents: number, items: Rec[]): number {
 }
 
 /**
+ * Is this credit a refund? Refund credits issued before the mark existed carry neither `refund` nor `goodwill`: they are
+ * known by their line against a decision that starts "Refund on ". Read, never written back: an issued invoice's hash covers its fields
+ */
+export function isRefund(c: Rec, items: Rec[]): boolean {
+  if (c.fields.refund !== undefined || c.fields.goodwill !== undefined) return Boolean(c.fields.refund);
+  return InvoiceFields.parse(c.fields).lines.some((l) => l.text.startsWith("Refund on ") && items.some((i) => i.id === l.ref && i.kind === "decision"));
+}
+
+/**
  * Where the money for a decision's work stands, worked out from the whole record. Every draft, refund, and check reads
  * it, so they can't disagree. `billed` is what issued invoices ask for, less what was refunded. `discounts` are every
  * credit not marked a refund, goodwill included; on an invoice that also holds other lines, one not tied to the work comes
@@ -538,8 +547,8 @@ export function workAccount(d: Decision, items: Rec[], drafts = false) {
   // Lines naming an earlier credit pass that credit on; they aren't money given a second time
   const named = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
   const own = (c: Rec) => face(c) - InvoiceFields.parse(c.fields).lines.filter((l) => named.has(l.ref ?? "")).reduce((s, l) => s + Math.abs(lineCents(l)), 0);
-  const refunded = credits.filter((c) => c.fields.refund && !onVoid(c, items)).reduce((n, c) => n + own(c), 0);
-  const given = credits.filter((c) => !c.fields.refund);
+  const refunded = credits.filter((c) => isRefund(c, items) && !onVoid(c, items)).reduce((n, c) => n + own(c), 0);
+  const given = credits.filter((c) => !isRefund(c, items));
   // What each standing invoice's unlinked discounts can take off lines that aren't this work
   const unlinked = new Map<string, number>();
   for (const c of given.filter((c) => !onVoid(c, items))) {
@@ -571,7 +580,7 @@ export function creditedLines(lines: InvoiceLine[], items: Rec[]): InvoiceLine[]
   // What these lines still ask for, by ref, so two credits can't both come off the same money
   const room = new Map<string, number>();
   for (const l of lines) if (l.ref) room.set(l.ref, (room.get(l.ref) ?? 0) + lineCents(l));
-  return items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && !c.fields.refund).flatMap((c) => {
+  return items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && !isRefund(c, items)).flatMap((c) => {
     const on = items.find((i) => i.id === c.fields.appliesTo && i.status === "void");
     if (!on) return [];
     // The same work under a later option counts too

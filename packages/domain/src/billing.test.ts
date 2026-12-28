@@ -388,6 +388,14 @@ describe("money already credited or no longer owed", () => {
     expect(refundCredit(d, [d, paid, credit(false)])!.lines[0]!.unitCents).toBe(150_000);
   });
 
+  it("reads a refund credit from before the mark as a refund, so it isn't suggested again", () => {
+    const paid = invoice("INV-1", "paid", "deposit", 225_000, "d1");
+    const old = invoice("CR-1", "issued", "credit", 150_000, "d1", { appliesTo: "INV-1" });
+    Object.assign((old as { fields: object }).fields, { lines: [{ text: "Refund on the work: less than invoiced", qty: 1, unitCents: 150_000, ref: "d1" }] });
+    expect(workAccount(d, [d, paid, old]).billed).toBe(75_000);
+    expect(refundCredit(d, [d, paid, old])).toBeUndefined();
+  });
+
   it("counts an unlinked credit through an invoice holding only this decision's work", () => {
     const work = invoice("INV-1", "paid", "deposit", 100_000, "d1");
     const discount = rec("CR-1", "invoice", "issued", { type: "credit", appliesTo: "INV-1", lines: [{ text: "Discount", qty: 1, unitCents: 20_000 }] });

@@ -91,6 +91,30 @@ describe("Delete archives first", () => {
     expect(await table.get("ARCHIVE", `${s.acme.id}#${stamp}`)).toBeTruthy();
   });
 
+  it("takes no writes during a reset, and finishes one cut short", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    const whole = (await table.query(`T#${t.id}`)).length;
+    const write = table.write.bind(table);
+    let cut = true;
+    table.write = async (ops) => {
+      if (cut && ops.some((o) => "delete" in o && o.delete.PK === `T#${t.id}`)) throw new Error("cut short");
+      return write(ops);
+    };
+    const input = { confirm: t.name, request: "Priya asked in writing", days: 7 };
+    expect((await call(OP, `/orgs/${t.id}/reset`, input)).status).toBe(500);
+    cut = false;
+    const stamp = (await repo.getTenant(t.id))!.resetting!;
+    expect(stamp).toBeTruthy();
+    expect((await call(ADMIN, `/t/${t.id}`)).status).toBe(200);
+    expect((await call(ADMIN, `/t/${t.id}/notifications/read`, {})).status).toBe(409);
+    const again = await call(OP, `/orgs/${t.id}/reset`, input);
+    expect(again.status).toBe(201);
+    expect(again.json.stamp).toBe(stamp);
+    expect((await repo.getTenant(t.id))!.resetting).toBeUndefined();
+    expect((await call(OP, `/archives/${t.id}/${stamp}/restore`, {})).status).toBe(200);
+    expect((await table.query(`T#${t.id}`)).length).toBeGreaterThanOrEqual(whole - 1);
+  });
+
   it("keeps a real organization to 30 days with who asked; a test organization to 90", async () => {
     const t = (await repo.getTenant(s.acme.id))!;
     expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "asked", days: 31 })).status).toBe(400);

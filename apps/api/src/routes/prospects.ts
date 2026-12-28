@@ -318,6 +318,9 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const { pks, files, accounts, slug } = job.inventory!;
   const globalRows = job.inventory!.globalRows ?? [];
   const failed: string[] = [];
+  // The saved card is detached at Stripe: nothing of a deleted organization stays chargeable
+  const card = (await repo.getTenant(tid))?.payMethod?.id;
+  if (card) await d.payments?.detach(card).catch((e) => { console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) })); });
 
   // Files first, so no stored bytes outlive their records
   const filesDone = new Set(job.filesDone ?? []);

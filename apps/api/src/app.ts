@@ -272,6 +272,8 @@ export function createApp(d: Deps) {
       if (offNow(tenant.off)) fail(403, "off", offText(tenant.off!, "org"));
       if (offNow(member?.off)) fail(403, "off", offText(member!.off!, "account"));
     }
+    // A reset under way takes no writes: one landing between its copy and its clearing would be lost
+    if (tenant.resetting && !["GET", "HEAD", "OPTIONS"].includes(c.req.method)) fail(409, "resetting", "This organization is being reset. Try again in a few minutes.");
     c.set("tenant", tenant);
     c.set("access", access);
     c.set("member", access ? member : undefined);

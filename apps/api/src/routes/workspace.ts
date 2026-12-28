@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay } from "@1neon/domain";
+import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -143,7 +143,7 @@ export function workspaceRoutes(app: App, k: Kit) {
   app.get("/t/:tid/workspace", async (c) => {
     need(c, "read");
     const t = c.get("tenant");
-    const [projects, members, activity] = await Promise.all([repo.listProjects(t.id), repo.listMembers(t.id), repo.listChanges(t.id, 16, (a) => !a.to && (who(c).actor.operator || !neon1Only(a.action)))]);
+    const [projects, members, activity] = await Promise.all([repo.listProjects(t.id), repo.listMembers(t.id), repo.listChanges(t.id, 16, (a) => !a.to && (who(c).actor.operator || !neon1Only(a.action)) && seesAccount(a, { operator: who(c).actor.operator, admin: c.get("access") === "admin", userId: actorId(c) }))]);
     // Members by id, to name who did what
     const names = new Map(members.map((m) => [m.userId, m.name || m.email]));
     const live = projects.filter((p) => !p.archived);
@@ -375,7 +375,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const full = tier === "audit" || tier === "access" || Boolean(person);
     if (full) need(c, "manage_settings");
     const tid = c.get("tenant").id;
-    const visible = (a: { to?: string; action: string }) => !a.to && (op || !neon1Only(a.action));
+    const visible = (a: { to?: string; action: string; target: string }) => !a.to && (op || !neon1Only(a.action)) && seesAccount(a, { operator: op, admin: c.get("access") === "admin", userId: actorId(c) });
     const matches = (a: Parameters<typeof visible>[0] & { actorId: string; target: string }) =>
       visible(a) && (!person || a.actorId === person || (a.target === person && /^account\./.test(a.action)));
     const all = full

@@ -120,6 +120,10 @@ export const saidOnDraft = (item: { kind: string; status: string; fields: Record
 /** One account's suspension reaches that person and the organization's admins, not every colleague */
 export const accountNotice = (action: string) => action.startsWith("account.");
 
+/** Who may read that an account was suspended or turned off: that person, the organization's admins, and neon1 */
+export const seesAccount = (e: { action: string; target: string }, viewer: { operator: boolean; admin: boolean; userId: string | undefined }) =>
+  !accountNotice(e.action) || e.target === viewer.userId || viewer.admin || viewer.operator;
+
 
 /**
  * The wording of a notice to a person (bell and email). The stored audit summary keeps "Proposal 0041-r1"

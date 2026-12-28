@@ -196,6 +196,7 @@ export async function signOutAll(repo: Repo, uid: string, revoke: Revoke) {
   await repo.raiseAssuranceFloor(uid, new Date().toISOString());
   for (const r of await repo.table.query(`USER#${uid}`, "SESSIONREF#")) await repo.endSession(String(r.SK).slice("SESSIONREF#".length));
   const sessions = await repo.table.query(`USER#${uid}`, "DSESSION#");
+  for (const r of sessions) await repo.endSession(String(r.SK).split("#")[2]!);
   for (const r of sessions) if (typeof r.rt === "string") await revoke(r.rt);
   await remove(repo, [...sessions, ...(await repo.table.query(`USER#${uid}`, "DEVICE#"))]);
 }
