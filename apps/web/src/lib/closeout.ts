@@ -4,7 +4,8 @@
 
 import { CareFields, ChangeFields, dollars, isFinished, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
 import type { MemberRow } from "./types.ts";
-import { isWork, statusReport, type ReportBudget, type ReportMeasure } from "./statusReport.ts";
+import { handoffSteps } from "./handover.ts";
+import { isWork, statusReport, stillOwed, type ReportBudget, type ReportMeasure } from "./statusReport.ts";
 
 
 /** A line with an optional date and person, used for decisions, acceptances, and changes */
@@ -24,6 +25,8 @@ export interface Closeout {
   measures: ReportMeasure[];
   files: { name: string; phase: string }[];
   care: CloseoutLine[];
+  /** There was a care plan, even if nothing of it is left to list */
+  carePlanned: boolean;
   open: CloseoutLine[];
   lessons: CloseoutLine[];
   budget?: ReportBudget;
@@ -37,7 +40,9 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
   const report = statusReport(project, items, docs, members, stages, today);
   const names = new Map(members.map((m) => [m.userId, m.name || m.email]));
   const of = (kind: string) => items.filter((i) => i.kind === kind);
-  const handoffs = of("handoff");
+  const handoffs = handoffSteps(items);
+  const replaced = new Set(of("decision").flatMap((d) => (Array.isArray(d.fields.supersedes) ? (d.fields.supersedes as string[]) : [])));
+  const delivered = Boolean(project.handover || project.ended || report.project.closed);
   const accepted = (i: Item) => i.fields.accepted as { name: string; at: string; note?: string } | undefined;
   const taken = handoffs.filter((i) => accepted(i));
   const said = new Set(taken.map((i) => accepted(i)!.note ?? ""));
@@ -46,7 +51,7 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
     project: { key: project.key, name: project.name, stage: report.project.stage, closed: report.project.closed, summary: project.summary || undefined, outcome: project.outcome || undefined },
     handover: project.handover ? { at: project.handover.at, note: project.handover.note ?? "" } : undefined,
     ended: project.ended ? { at: project.ended.at, note: project.ended.note ?? "" } : undefined,
-    decisions: of("decision").map((i) => ({ title: i.title, at: String(i.fields.approvedAt ?? i.createdAt), by: String(i.fields.approverName ?? names.get(String(i.fields.approvedBy)) ?? "") || undefined })),
+    decisions: of("decision").map((i) => ({ title: i.title, at: String(i.fields.approvedAt ?? i.createdAt), by: String(i.fields.approverName ?? names.get(String(i.fields.approvedBy)) ?? "") || undefined, note: replaced.has(i.id) ? "replaced by a later decision" : undefined })),
     changes: of("change").flatMap((i) => {
       const f = ChangeFields.parse(i.fields);
       if (!f.agreed) return [];
@@ -62,8 +67,9 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
       const hours = f.success && f.data.hours ? `${f.data.hours} hours a month` : undefined;
       return { title: i.title, at: i.dueDate, note: [hours, i.body].filter(Boolean).join(". ") || undefined };
     }),
+    carePlanned: of("care").some((i) => i.status !== "cancelled"),
     open: [
-      ...items.filter((i) => isWork(i) && i.kind !== "care" && !isFinished(i.status)).map((i) => ({ title: i.title, at: i.dueDate, by: i.assigneeId ? names.get(i.assigneeId) : undefined })),
+      ...items.filter((i) => isWork(i) && i.kind !== "care" && !isFinished(i.status) && stillOwed(i, delivered)).map((i) => ({ title: i.title, at: i.dueDate, by: i.assigneeId ? names.get(i.assigneeId) : undefined })),
       ...report.risks.map((r) => ({ title: `Risk: ${r.title}`, at: r.dueDate, by: r.owner })),
     ],
     // A retro's title is a prompt ("What went well, what to change"); the record wants what was written under it

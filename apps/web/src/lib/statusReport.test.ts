@@ -2,6 +2,7 @@
 
 import { DEFAULT_STAGES, DocumentRecord, Item, Member, Project } from "@1neon/domain";
 import { describe, expect, it } from "vitest";
+import { doneHead, standingOf } from "./reportText.ts";
 import { statusReport } from "./statusReport.ts";
 
 
@@ -52,7 +53,7 @@ describe("status report", () => {
   it("names the phase, stage age, and the assessor", () => {
     const report = build();
     expect(report.project).toMatchObject({ phase: "Execute", stage: "Build", daysInStage: 8, closed: false });
-    expect(report.health).toMatchObject({ value: "At risk", assessedBy: "Felicity Thise-Dojj", assessedAt: "2026-12-08" });
+    expect(report.health).toMatchObject({ value: "At risk", assessedBy: "Felicity Thise-Dojj", assessedAt: "2026-12-08T15:00:00.000Z" });
   });
 
   it("uses the latest update as the completion window", () => {
@@ -109,7 +110,8 @@ describe("status report", () => {
     expect(report.needs).toMatchObject({
       options: ["Option A"],
       files: ["Upload the network map"],
-      signoffs: ["Processor sign-off", "Accept the handover"],
+      // The processor's sign-off is an outside party's to give
+      signoffs: ["Accept the handover"],
       purchases: ["Load-test credits"],
       waitingOnYou: "A VPN account for the test team",
     });
@@ -144,8 +146,9 @@ describe("status report", () => {
     ]);
     expect(report.measures).toEqual([
       { title: "Calls per week", unit: "calls", baseline: 140, latest: 29, target: 30, reached: true },
-      { title: "Not measured", unit: "%", baseline: undefined, latest: undefined, target: undefined, reached: undefined },
     ]);
+    // A template's target alone isn't a measure anyone filled in
+    expect(build([item("metric", "Seeded", { fields: { unit: "%", target: 90 } })]).measures).toEqual([]);
     expect(build().measures).toEqual([]);
   });
 
@@ -219,5 +222,70 @@ describe("status report", () => {
     expect(report.risks).toEqual([]);
     expect(report.needs.files).toEqual([]);
     expect(report.needs.signoffs).toEqual([]);
+  });
+
+  it("lists only real unfinished work as next", () => {
+    const report = build([
+      ...["discovery", "asset", "requirement", "runbook", "retro"].map((kind) => item(kind, `A ${kind}`, { status: "open" })),
+      item("request", "Accepted one", { status: "open", triage: { state: "accepted", by: "u1", at: "2026-12-08T15:00:00.000Z" } }),
+      item("request", "Declined one", { status: "open", dueDate: "2026-11-30", triage: { state: "declined", by: "u1", at: "2026-12-08T15:00:00.000Z" } }),
+      item("request", "Repeat", { status: "open", triage: { state: "duplicate", by: "u1", at: "2026-12-08T15:00:00.000Z", duplicateOf: "x" } }),
+      item("request", "Accepted and started", { status: "doing", triage: { state: "accepted", by: "u1", at: "2026-12-08T15:00:00.000Z" } }),
+      item("request", "Waiting", { status: "open" }),
+      item("incident", "Down now", { status: "open" }),
+    ]);
+    expect(report.next.map((r) => r.title)).toEqual(["Accepted and started", "Waiting", "Down now"]);
+    expect(report.pastDue).toEqual([]);
+    const handedOver = build([item("incident", "Fixed last month", { status: "open" })], project({ handover: { at: "2026-12-01T15:00:00.000Z", by: "u1", name: "neon1" } }));
+    expect(handedOver.next).toEqual([]);
+  });
+
+  it("keeps agreed changes out of open changes, and still lists the work", () => {
+    const report = build([item("change", "Agreed", { fields: { agreed: { by: "u1", name: "Priya Raman", initials: "PR", at: "2026-12-05T15:00:00.000Z" } } })]);
+    expect(report.changes).toEqual([]);
+    expect(report.next.map((r) => r.title)).toEqual(["Agreed"]);
+  });
+
+  it("asks a closed or ended project for nothing but money owed, and says it stopped", () => {
+    const rows = [
+      item("task", "Old task", { status: "open", dueDate: "2026-12-30" }),
+      item("option", "Option A", { status: "proposed" }),
+      item("file_request", "Upload the network map"),
+      item("handoff", "Runbook", { status: "done" }),
+      item("purchase", "Credits", { fields: { buyer: "neon1" } }),
+      item("change", "Extra", { fields: { cost: "$60", amount: 60 } }),
+      item("invoice", "Invoice 14", { status: "issued", fields: { type: "progress", lines: [{ text: "Work", qty: 1, unitCents: 2500 }], dueDate: "2026-12-08", number: "INV-14" } }),
+    ];
+    const waiting = { by: "u1", name: "neon1", at: "2026-12-07T15:00:00.000Z", need: "A VPN account" };
+    for (const [patch, over] of [
+      [{ stageId: "closed", waiting }, { word: "Closed", at: "2026-12-01T15:00:00.000Z" }],
+      [{ ended: { at: "2026-12-04T15:00:00.000Z", by: "u1", name: "neon1", reason: "other" }, waiting }, { word: "Ended", at: "2026-12-04T15:00:00.000Z" }],
+    ] as const) {
+      const report = build(rows, project(patch));
+      expect(report.over).toEqual(over);
+      expect(report.next).toEqual([]);
+      expect(report.needs).toEqual({ options: [], files: [], signoffs: [], changes: [], purchases: [], invoices: [expect.objectContaining({ title: "INV-14" })], waitingOnYou: undefined });
+      expect(standingOf(report, (iso) => iso.slice(0, 10))).toEqual({ label: over.word, value: over.at.slice(0, 10), note: "" });
+    }
+    expect(build().over).toBeUndefined();
+    expect(standingOf(build(), (iso) => iso.slice(0, 10))).toEqual({ label: "Health", value: "At risk", note: "Felicity Thise-Dojj, 2026-12-08" });
+  });
+
+  it("calls an assessor who is no member of the organization neon1", () => {
+    expect(build([], project({ assessedBy: "operator" })).health.assessedBy).toBe("neon1");
+  });
+
+  it("dates finished work by when it was done, never by when it was due", () => {
+    const report = build([
+      item("task", "Stamped", { status: "done", dueDate: "2026-12-30", completedAt: "2026-12-08T15:00:00.000Z" }),
+      item("task", "Unstamped", { status: "done", dueDate: "2026-12-30", updatedAt: "2026-12-07T15:00:00.000Z" }),
+    ]);
+    expect(report.done).toEqual([{ title: "Stamped", doneAt: "2026-12-08T15:00:00.000Z" }, { title: "Unstamped" }]);
+    expect(doneHead(report)).toBe("Done in the last 7 days");
+    expect(doneHead(build([item("update", "Hello")]))).toBe("Done since the last update");
+  });
+
+  it("doesn't let a cancelled step hold back the handover", () => {
+    expect(build([item("handoff", "Runbook", { status: "done" }), item("handoff", "Unused", { status: "cancelled" })]).needs.signoffs).toEqual(["Accept the handover"]);
   });
 });
