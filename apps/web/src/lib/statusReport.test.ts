@@ -181,6 +181,13 @@ describe("status report", () => {
     // A change the client agreed to is part of the price, and so is the closeout's final price
     const change = item("change", "Second report", { status: "done", fields: { cost: "$200", amount: 200, agreed: { by: "u1", name: "Priya Raman", initials: "PR", at: "2026-12-05T15:00:00.000Z" } } });
     expect(build([...rows, change]).budget).toMatchObject({ totalCents: 70000, finalCents: 70000 });
+    // A care plan's month and a purchase passed on are billed beside the price, not against it
+    const beside = (type: string) => [
+      item("invoice", type, { status: "paid", fields: { type, lines: [{ text: type, qty: 1, unitCents: 90000 }] } }),
+      item("invoice", `Credit on ${type}`, { status: "issued", fields: { type: "credit", appliesTo: `invoice-${type}`, lines: [{ text: "Credit", qty: 1, unitCents: 5000 }] } }),
+      item("payment", type, { status: "done", fields: { invoiceId: `invoice-${type}`, amountCents: 85000, method: "ach", receivedAt: "2026-12-09", recordedBy: "u1" } }),
+    ];
+    expect(build([...rows, ...beside("retainer"), ...beside("reimbursement")]).budget).toMatchObject({ totalCents: 50000, invoicedCents: 25000, paidCents: 10000 });
   });
 
   it("excludes operator-only drafts and raw private fields from the report", () => {
