@@ -4,20 +4,19 @@
 
 ## Unreleased
 
-- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) run apart from the mail, money first, and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
-- Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
-- A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
-- An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
-- Another site's page can't ask for a form's challenge in a visitor's name.
-- Dev deploys refuse a commit that would undo newer work.
-- A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
 ### Changed
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.
+- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) run apart from the mail, money first, and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
+- An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
 
 ### Fixed
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+- Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
+- A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
+- Another site's page can't ask for a form's challenge in a visitor's name.
+- A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
 
 ## v0.30.1 - 2026-12-29
 
