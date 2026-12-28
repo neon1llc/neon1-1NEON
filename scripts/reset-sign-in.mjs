@@ -55,8 +55,9 @@ if (learner) {
   const sub = made.User.Attributes.find((a) => a.Name === "sub").Value, id = learner.pk.slice("PERSON#".length);
   await db.send(new PutCommand({ ...bright, Item: { pk: `PERSON#${sub}`, sk: "LOGIN", personId: id } }));
   await db.send(new UpdateCommand({ ...bright, Key: { pk: learner.pk, sk: "PROFILE" }, UpdateExpression: "SET signIn = :s", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":s": sub } }));
-  // Pointers from earlier sign-ins lead nowhere now. `login` itself stays: it is what their credits are kept under
-  for (const old of [learner.login, learner.signIn]) if (old && old !== sub) await db.send(new DeleteCommand({ ...bright, Key: { pk: `PERSON#${old}`, sk: "LOGIN" } }));
+  // Pointers from earlier sign-ins go in a day. Until then they tell bright whose old session it is, so it is refused at once
+  // and not given a new, empty account. `login` itself stays: it is what their credits are kept under
+  for (const old of [learner.login, learner.signIn]) if (old && old !== sub) await db.send(new PutCommand({ ...bright, Item: { pk: `PERSON#${old}`, sk: "LOGIN", personId: id, ttl: Math.floor(Date.now() / 1000) + 24 * 3600 } }));
   await idp.send(new AdminAddUserToGroupCommand({ UserPoolId: pool.Id, Username: email, GroupName: "bright" }));
 }
 const ttl = Math.floor(Date.now() / 1000) + 31 * 24 * 3600;
