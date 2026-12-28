@@ -258,8 +258,9 @@ export function invoiceFacts(action: string, summary: string): { number: string;
   const d = DATE.exec(summary);
   const due = d ? longDate(d) : undefined;
   if (!number || !moneys.length) return undefined;
-  // "Visa •••• 4242 is charged that day" or "Charged to Visa •••• 4242 now": the saved method it's charged to
-  const charge = /(?:Charged to |\. (?!Charged))([^.]*?•••• \d{4})(?: is charged| now)/.exec(summary)?.[1];
+  // "Visa •••• 4242 is charged that day" or "Charged to Visa •••• 4242 now": the saved method it's charged to. Someone
+  // who can't pay gets "A saved card or bank account" in its place (hideMethod), and still hears that it's charged
+  const charge = /(?:Charged to |\d\. (?!Charged))([^•]*?(?:•••• \w{4}|a saved card or bank account))(?: is charged| now)/i.exec(summary)?.[1]?.replace(/^A saved/, "a saved");
   if (action === "invoice.issued" || action === "invoice.reminded") return due ? { number, amount: moneys[0]!, due, charge } : undefined;
   if (action === "payment.failed") return { number, amount: moneys.at(-1)!, bank: /bank payment/i.test(summary) };
   if (action === "payment.received") return { number, amount: moneys[0]! };

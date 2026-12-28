@@ -2,7 +2,7 @@
 // add (with its audit event in the same transaction), and remove.
 
 
-import { actionOn, neon1Only, newId, saidOnDraft, type Project, unshared } from "@1neon/domain";
+import { actionOn, hideMethod, neon1Only, newId, saidOnDraft, type Project, unshared } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -34,7 +34,7 @@ export function commentRoutes(app: App, k: Kit) {
     const related = new Set([iid, ...items.filter((i) => i.kind === "decision" && i.fields.optionId === iid).map((i) => i.id)]);
     const history = await repo.listChanges(p.tenantId, 40, (e) =>
       !e.to && (who(c).actor.operator || !neon1Only(e.action)), related);
-    const response = c.json({ comments, history });
+    const response = c.json({ comments, history: who(c).actor.operator || c.get("access") === "admin" ? history : history.map((e) => ({ ...e, summary: hideMethod(e.summary) })) });
     await recordView(c, repo, item.kind === "invoice" ? "invoice.opened" : "item.viewed", item.id);
     return response;
   });

@@ -180,6 +180,20 @@ describe("a quick fix", () => {
     expect(JSON.stringify((await call(s.raj.email, "GET", `${T()}/activity`)).json)).toContain("4242");
   });
 
+  it("keeps the card out of a project's Updates and an invoice's history for someone who can't pay", async () => {
+    await saveMethod("card");
+    const { path, step } = await quickFix(25_000);
+    const draft = await accepted(path, step);
+    expect((await issue(path, draft)).status).toBe(200);
+    for (const url of [`${path}/stream`, `${path}/items/${draft.id}/comments`]) {
+      const read = async (as: string) => JSON.stringify((await call(as, "GET", url)).json);
+      expect(await read(s.raj.email)).toContain("Charged to Visa •••• 4242 now");
+      const hers = await read(s.dana.email);
+      expect(hers).toContain("Charged to a saved card or bank account now");
+      expect(hers).not.toContain("4242");
+    }
+  });
+
   it("frees the hold and charges afresh when the reviewed total is more by a change the client initialed", async () => {
     await saveMethod("card");
     const { path, step } = await quickFix(25_000);
