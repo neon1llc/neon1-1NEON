@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### Added
+- A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, and can't open a client's.
+
 ### Fixed
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
