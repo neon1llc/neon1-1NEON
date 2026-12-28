@@ -208,7 +208,7 @@ async function underContract(k: Pick<PurgeKit, "repo">, t: Tenant) {
 }
 
 
-/** A client's signatures and records, copied to the locked store before anything is removed */
+/** A client's signatures and records, and any locked copy still queued, saved to the locked store before anything is removed */
 export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `deleted/${t.id}/records.json`) {
   const items = [];
   for (const p of await k.repo.listProjectsWithTrash(t.id)) {
@@ -220,6 +220,11 @@ export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `dele
     return;
   }
   await k.d.records.put(path, copy);
+  // A copy still waiting to be tried again is saved now: its row goes with the organization
+  for (const r of await k.repo.table.query("OUTBOX")) {
+    const p = r.payload as { kind?: string; tenantId?: string; key?: string; record?: unknown } | undefined;
+    if (p?.kind === "record" && p.tenantId === t.id) await k.d.records.put(p.key!, p.record);
+  }
 }
 
 
