@@ -11,6 +11,11 @@
 ### Fixed
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+- A closed or ended project no longer asks the client to accept, choose, or initial anything, and nothing on it shows as late. Unpaid invoices stay.
+- Cancelled, declined, and duplicate work no longer counts as done or open, and offers nothing to accept.
+- A fully credited invoice that nobody paid reads "credited", not "paid".
+- The hours card says what was billed past the high end, and no longer mentions a fixed price where none was agreed.
+- Client people are addressed directly about who can approve, and viewers aren't offered actions they can't take.
 
 ## v0.30.1 - 2026-12-29
 

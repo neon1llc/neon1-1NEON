@@ -6,6 +6,7 @@
 
 import { hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
+import { hoursRecordWords, pastHighWords } from "../lib/hoursWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type ReactNode, useRef } from "react";
@@ -428,7 +429,7 @@ export function Hours({ items, path, projectKey }: { items: Item[]; path: string
         <div className="hours-at">
           <p className="small" style={{ margin: 0 }}>
             <b>{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first.
-            {at.over > 0 && <> {hoursText(at.over)} past the high end {at.over === 1 ? "is" : "are"} listed here and not billed.</>}
+            {at.over > 0 && <> {pastHighWords(at.over, hoursText(at.over), at.price.highCents, items)}</>}
             {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
           </p>
           {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
@@ -445,7 +446,7 @@ export function Hours({ items, path, projectKey }: { items: Item[]; path: string
             <b style={{ left: `${(at.price.hoursLow / at.price.hoursHigh) * 100}%` }} />
           </div>
         </div>
-      ) : <p className="small muted">This project has a fixed price, so these hours are a record of the work, not a bill.</p>}
+      ) : <p className="small muted">{hoursRecordWords(terms, Boolean(currentDecision(items).decision))}</p>}
       {entries.length > 0 && (
         <table className="hours-table small">
           <thead><tr><th scope="col">Date</th><th scope="col">Work done</th><th scope="col" className="num">Hours</th><th scope="col"><span className="sr">Billing</span></th></tr></thead>

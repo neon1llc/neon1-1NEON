@@ -24,6 +24,16 @@ export function askBlocker(o: { chosen: number; several: boolean; note: string; 
 }
 
 
+/** Where a free account's project stands with its assessment: still to outline and ask for, asked for and
+ * not yet sent, sent, or past asking (it has options, or the work has moved on) */
+export function assessmentAt(o: { key: string; first: boolean; options: boolean; projects?: { key: string; sentAt?: string }[]; saved?: string[] }): "outline" | "requested" | "sent" | "past" {
+  if (o.options) return "past";
+  if (o.projects?.find((p) => p.key === o.key)?.sentAt) return "sent";
+  if (o.saved?.includes(o.key)) return "requested";
+  return o.first ? "outline" : "past";
+}
+
+
 /** What a free account's file area holds, in one line: the same numbers the API refuses at (PROSPECT_LIMITS) */
 export function fileLimitsLine(): string {
   const mb = (bytes: number) => bytes / 1024 / 1024;

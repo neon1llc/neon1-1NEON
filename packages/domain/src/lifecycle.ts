@@ -6,7 +6,7 @@
 
 import { invoiceState, undisputedOn, disputeOpen, InvoiceFields } from "./billing.ts";
 import { businessDaysBetween } from "./decisions.ts";
-import { stepOf, type Item, type Project, type ProjectRole, type Step } from "./model.ts";
+import { isClosed, stepOf, type Item, type Project, type ProjectRole, type Step } from "./model.ts";
 import { dateIn, plusDays } from "./timing.ts";
 
 
@@ -124,10 +124,14 @@ export function endProblem(reason: "notice" | "waiting" | "other", s: ContractSt
 }
 
 
+/** A project that closed or ended: nothing on it is asked of anyone or falls late */
+export const isOver = (p: Pick<Project, "ended" | "stageId">, lanes: Parameters<typeof isClosed>[0]) => Boolean(p.ended) || isClosed(lanes, p.stageId);
+
+
 /** Whose move an open project is, for a list: paused, the client's (neon1 recorded that it is waiting on
  *  them, or the lane stands for their decision), or neon1's. A reading of the records, never a contract state */
-export function waitingOn(p: Pick<Project, "waiting" | "paused">, lane: { id: string; step?: Step } | undefined, closed: boolean): "paused" | "client" | "neon1" | undefined {
-  if (closed) return undefined;
+export function waitingOn(p: Pick<Project, "waiting" | "paused" | "ended">, lane: { id: string; step?: Step } | undefined, closed: boolean): "paused" | "client" | "neon1" | undefined {
+  if (closed || p.ended) return undefined;
   if (p.paused) return "paused";
   return p.waiting || stepOf(lane) === "decide" ? "client" : "neon1";
 }

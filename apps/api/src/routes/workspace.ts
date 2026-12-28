@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay } from "@1neon/domain";
+import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -158,9 +158,13 @@ export function workspaceRoutes(app: App, k: Kit) {
     const mine: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[] = [];
     const laneOf = (p: Project) => stagesFor(t, p).find((s) => s.id === p.stageId);
     // The latest written update on each live project, newest first
-    const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[] = [];
+    const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; closedAt?: string; at: string; by: string }[] = [];
     const glance = [];
-    for await (const { project: p, items } of repo.projectsWithItems(t.id, live)) {
+    for await (const { project: p, items: stored } of repo.projectsWithItems(t.id, live)) {
+      const items = asShown(stored);
+      // Nothing is asked of anyone once the project closed or ended (its open items stay on the project; reopening
+      // it asks again). Money owed still shows
+      const asking = !isOver(p, stagesFor(t, p));
       // A project with an approved option no longer asks anyone to approve the others
       const mayDecide = canApprove(actor, c.get("access"), p.people, isOwnOrg(t.slug)).ok;
       const decider = mayDecide && !items.some((i) => i.kind === "option" && i.status === "approved");
@@ -182,19 +186,18 @@ export function workspaceRoutes(app: App, k: Kit) {
       // A handover with every step done waits on the decision maker's signature
       const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
       const unsigned = steps.filter((i) => !i.fields.accepted);
-      if (mayDecide && !actor.operator && steps.length && unsigned.length && steps.every((i) => i.status === "done")) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: unsigned[0]!.id, title: "Accept the handover", kind: "handoff", action: "accept", count: unsigned.length });
+      if (asking && mayDecide && !actor.operator && steps.length && unsigned.length && steps.every((i) => i.status === "done")) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: unsigned[0]!.id, title: "Accept the handover", kind: "handoff", action: "accept", count: unsigned.length });
       // Work handed over with no steps to sign for still asks for its review, until the review's date passes or the project closes
-      const reviewBy = p.handover && !steps.length && !p.ended && !isClosed(stagesFor(t, p), p.stageId) ? contractStates(p, items, today, t.timeZone).reviewDue : undefined;
+      const reviewBy = asking && p.handover && !steps.length ? contractStates(p, items, today, t.timeZone).reviewDue : undefined;
       if (mayDecide && !actor.operator && reviewBy && today <= reviewBy) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `review-${p.id}`, title: "Review the handed-over work", kind: "handoff", action: "review", dueDate: reviewBy });
-      const options = decider ? items.filter((i) => i.kind === "option" && i.status === "proposed").sort((a, b) => a.title.localeCompare(b.title)) : [];
+      const options = asking && decider ? items.filter((i) => i.kind === "option" && i.status === "proposed").sort((a, b) => a.title.localeCompare(b.title)) : [];
       if (options.length) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: options[0]!.id, title: "Choose an option", kind: "option", action: "choose", count: options.length });
       // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
-      if (mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
+      if (asking && mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
       // A change someone asked for with no effect written yet waits on neon1 to price it
-      if (actor.operator) for (const i of changesToPrice(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Add the effect on time and cost: ${i.title}`, kind: "change", action: "do" });
-      // Nothing is asked of anyone while the work is paused, after it ended, or once the project is closed
-      // (its open items stay on the project; reopening it asks again). Money owed still shows above
-      const open = p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId) ? [] : items;
+      if (asking && actor.operator) for (const i of changesToPrice(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Add the effect on time and cost: ${i.title}`, kind: "change", action: "do" });
+      // A pause stops the work, not a decision that may restart it
+      const open = asking && !p.paused ? items : [];
       // A fortnight of work with nothing posted: the client shouldn't have to ask how it's going
       const quiet = daysSinceUpdate(items, p.stageEnteredAt, today);
       if (actor.operator && open.length && stagesFor(t, p).find((x) => x.id === p.stageId)?.layer === "execution" && quiet >= UPDATE_EVERY_DAYS) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `quiet-${p.id}`, title: `Post an update: ${quiet} days since the client last heard`, kind: "update", action: "do" });
@@ -206,15 +209,16 @@ export function workspaceRoutes(app: App, k: Kit) {
       }
 
       const u = items.filter((i) => i.kind === "update").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-      if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), ...(isClosed(stagesFor(t, p), p.stageId) ? { closed: true } : {}), at: u.createdAt, by: u.updatedBy });
+      if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), ...(isClosed(stagesFor(t, p), p.stageId) ? { closed: true, closedAt: p.stageEnteredAt } : {}), at: u.createdAt, by: u.updatedBy });
 
       // Projects at a glance: each live project's stage, health, how much of its work is done, what's
       // overdue or blocked, and its next date, so Home shows where everything stands without a click
-      const work = items.filter((i) => i.kind !== "metric" && !RECORD_KINDS.has(i.kind));
+      // Cancelled work is dropped on purpose, so it is neither left to do nor done
+      const work = items.filter((i) => i.kind !== "metric" && !RECORD_KINDS.has(i.kind) && i.status !== "cancelled");
       const openWork = work.filter((i) => !["done", "approved", "declined", "returned"].includes(i.status));
       const next = openWork.filter((i) => i.dueDate && i.dueDate >= today).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
       const st = laneOf(p);
-      const over = !!p.ended || isClosed(stagesFor(t, p), p.stageId);
+      const over = isOver(p, stagesFor(t, p));
       glance.push({
         key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: over, health: p.health, targetDate: p.targetDate,
         done: work.length - openWork.length, total: work.length,
@@ -280,10 +284,10 @@ export function workspaceRoutes(app: App, k: Kit) {
     const events: { date: string; title: string; projectKey: string; kind: string; itemId?: string; overdue: boolean; mine: boolean; requestedTiming?: string }[] = [];
     const me = actorId(c);
     for (const p of live) {
-      const open = !p.ended && !isClosed(stagesFor(t, p), p.stageId);
-      if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: p.targetDate < today, mine: false });
-      for (const i of open ? await repo.listItems(t.id, p.id) : []) {
-        if (!i.dueDate || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;
+      const open = !isOver(p, stagesFor(t, p));
+      if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: open && p.targetDate < today, mine: false });
+      for (const i of open ? asShown(await repo.listItems(t.id, p.id)) : []) {
+        if (!i.dueDate || RECORD_KINDS.has(i.kind) || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;
         // Overdue items stay listed however old they are; future ones only up to six weeks out
         events.push({ date: i.dueDate, title: i.title, projectKey: p.key, kind: i.kind, itemId: i.id, overdue: i.dueDate < today, mine: i.assigneeId === me, requestedTiming: i.requestedTiming });
       }
@@ -311,11 +315,12 @@ export function workspaceRoutes(app: App, k: Kit) {
     const tz = t.timeZone;
     const today = todayIn(tz, new Date(now()));
     const week = (date: string) => mondayOf(date);
-    for await (const { project: p, items } of repo.projectsWithItems(t.id, projects)) {
+    for await (const { project: p, items: stored } of repo.projectsWithItems(t.id, projects)) {
+      const items = asShown(stored);
       byLayer[stagesFor(t, p).find((s) => s.id === p.stageId)?.layer ?? "needs"]!++;
       byHealth[p.health] = (byHealth[p.health] ?? 0) + 1;
       // Work left open on a closed or ended project is not late
-      const stopped = !!p.ended || isClosed(stagesFor(t, p), p.stageId);
+      const stopped = isOver(p, stagesFor(t, p));
       const created = new Map(items.map((i) => [i.id, i.createdAt]));
       for (const i of items) {
         if (i.kind === "metric") {

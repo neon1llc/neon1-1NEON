@@ -572,7 +572,7 @@ export function WorkspacePage() {
           {written.map((u) => (
             <li key={u.projectKey}>
               <Link to={`${base}/projects/${u.projectKey}`}><span className="s">{u.projectKey}</span> {u.projectName}</Link>
-              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}{u.closed && <span className="muted small">Closed </span>}<time>{ago(u.at)}</time></span>
+              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}{u.closed && <span className="muted small">Closed </span>}{(!u.closed || u.closedAt) && <time>{ago(u.closed ? u.closedAt : u.at)}</time>}</span>
               <p>{u.title}</p>
               {u.body && <p className="muted small snip">{gist(u.body, 400)}</p>}
             </li>

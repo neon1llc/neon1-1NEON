@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { contractStates, endProblem, ownerOf, waitingOn } from "./lifecycle.ts";
+import { contractStates, endProblem, isOver, ownerOf, waitingOn } from "./lifecycle.ts";
 
 
 const event = { at: "2026-12-01T10:00:00.000Z", by: "u1", name: "neon1", note: "" };
@@ -28,6 +28,15 @@ describe("whose move a project is", () => {
   it("says paused before anything else, and nothing once closed", () => {
     expect(waitingOn({ paused: { ...event, reason: "waiting" }, waiting: { ...event, need: "A VPN account" } }, { id: "decide" }, false)).toBe("paused");
     expect(waitingOn({ paused: { ...event, reason: "other" } }, { id: "closed" }, true)).toBeUndefined();
+  });
+
+  it("is nobody's once the project has ended", () => {
+    const ended = { ...event, reason: "other" as const };
+    expect(waitingOn({ ended }, { id: "build" }, false)).toBeUndefined();
+    const lanes = [{ id: "build" }, { id: "closed" }];
+    expect(isOver({ stageId: "build", ended }, lanes)).toBe(true);
+    expect(isOver({ stageId: "closed" }, lanes)).toBe(true);
+    expect(isOver({ stageId: "build" }, lanes)).toBe(false);
   });
 });
 

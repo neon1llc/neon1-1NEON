@@ -3,7 +3,7 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { todayIn, type Health, clientMayArchive, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
+import { todayIn, type Health, clientMayArchive, isClosed, isOver, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
@@ -100,11 +100,11 @@ export function Projects() {
   const PHASE_AT = { needs: 0, execution: 1, observation: 2, next: 3 } as const;
 
   // What needs attention first: off track, at risk, past target; closed work last
-  const worst = worstFirst<Project>((p) => isClosed(stagesFor(org, p), p.stageId));
+  const worst = worstFirst<Project>((p) => isOver(p, stagesFor(org, p)));
 
   // What the filters keep, on the list, the timeline, and the board alike
   const matches = (p: Project) => (layer === "all" || laneOf(p)?.layer === layer)
-    && (health === "all" || (p.health === health && !isClosed(stagesFor(org, p), p.stageId)))
+    && (health === "all" || (p.health === health && !isOver(p, stagesFor(org, p))))
     && (p.key + p.name + p.summary).toLowerCase().includes(q.toLowerCase());
   const clear = q || layer !== "all" || health !== "all" || (archived && view !== "board") ? () => {
     setQ("");
@@ -224,7 +224,7 @@ export function Projects() {
                   <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} /></span>
                   <span role="cell" className={`small${on ? "" : " none"}`}>{on === "draft" ? <Link to={`/o/${summary.slug}/workspace?ask=${p.key}#next-step`}>Draft · Review and request assessment</Link> : <WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} />}</span>
                   <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="sr">None</span>}</span>
-                  <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} today={todayIn(org.timeZone)} /></span>
+                  <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed || !!p.ended} today={todayIn(org.timeZone)} /></span>
                 </span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
               </div>
@@ -232,7 +232,7 @@ export function Projects() {
           })}
         </div>
       ) : (
-        <Timeline projects={list} slug={summary.slug} menu={menu} stageOf={(p) => { const st = laneOf(p); return { name: st?.name ?? "", layer: st?.layer ?? "needs", last: isClosed(stagesFor(org, p), p.stageId) }; }} />
+        <Timeline projects={list} slug={summary.slug} menu={menu} stageOf={(p) => { const st = laneOf(p); return { name: st?.name ?? "", layer: st?.layer ?? "needs", last: isOver(p, stagesFor(org, p)) }; }} />
       )}
       </>}
     </>

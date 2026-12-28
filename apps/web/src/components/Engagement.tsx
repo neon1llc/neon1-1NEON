@@ -109,7 +109,7 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
           <button className="btn btn-ghost" disabled={!initials.trim()}>Approve with initials</button>
         </form>
       )}
-      {!agreed && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}
+      {!agreed && !dropped && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}
     </>
   );
 }
@@ -118,5 +118,5 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
 /** A care plan's hours as one short phrase for its row, when it includes any */
 export function careTag(item: Item) {
   const f = CareFields.safeParse(item.fields);
-  return f.success && f.data.hours ? `${hours(f.data.hours)} hours a month` : undefined;
+  return f.success && f.data.hours ? `${hours(f.data.hours)} ${f.data.hours === 1 ? "hour" : "hours"} a month` : undefined;
 }

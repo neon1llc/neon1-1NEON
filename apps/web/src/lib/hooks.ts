@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import type { Project } from "@1neon/domain";
+import { asShown } from "@1neon/domain/src/shown.ts";
 import { HttpError, Unconfirmed } from "./api.ts";
 import { read } from "./reads.ts";
 import type { MemberRow, ProjectDetail } from "./types.ts";
@@ -24,9 +25,13 @@ export function useProjects(tid: string) {
 }
 
 
+// Every screen reads a turned-down request the same way (stable, so the items keep their identity)
+const shown = (d: ProjectDetail): ProjectDetail => ({ ...d, items: asShown(d.items) });
+
+
 /** One project, re-fetched every 15 seconds so edit markers and others' changes show up */
 export function useProject(tid: string, pid: string | undefined) {
-  return useQuery({ queryKey: qk.project(tid, pid ?? ""), queryFn: () => read<ProjectDetail>(`/t/${tid}/projects/${pid}`, { project: "object", items: "array", docs: "array", edits: "array" }), enabled: Boolean(pid), refetchInterval: 15_000 });
+  return useQuery({ queryKey: qk.project(tid, pid ?? ""), queryFn: () => read<ProjectDetail>(`/t/${tid}/projects/${pid}`, { project: "object", items: "array", docs: "array", edits: "array" }), enabled: Boolean(pid), refetchInterval: 15_000, select: shown });
 }
 
 

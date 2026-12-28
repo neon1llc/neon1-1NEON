@@ -4,7 +4,7 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Link } from "react-router";
 import { OutLink } from "./OutLink.tsx";
 import { api, BASE_PATH, HttpError } from "../lib/api.ts";
@@ -205,6 +205,17 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   if (asked.data && list.length === 0) {
     // A client's projects are past outlining: the free account's outline prompt isn't theirs
     if (!prospect) return null;
+    // Every project already has its options: nothing is left to ask for
+    const answered = asked.data.projects;
+    if (answered.length) return (
+      <section id="next-step" className="card next-step-ask" aria-labelledby="next-step-h" data-tour="next-step-ask">
+        <h2 className="section-h" id="next-step-h">Next step</h2>
+        <p className="ns-note">neon1 has written options for {answered.map((p, i) => <Fragment key={p.key}>{i > 0 && ", "}<Link to={`${base}/projects/${p.key}`}>{p.key}</Link></Fragment>)}. Compare them on the project.</p>
+        {call}
+        {error && <p className="small warn-text" role="alert">{error}</p>}
+        {callDialog()}
+      </section>
+    );
     return (
       <section id="next-step" className="card next-step-ask is-waiting" aria-labelledby="next-step-h" data-tour="next-step-ask">
         <h2 className="section-h" id="next-step-h">Next step</h2>
@@ -224,7 +235,8 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const status = !saved || editing ? ""
     : saved.state === "waiting"
       ? `Saved ${whenLabel(saved.editedAt)}. It goes to neon1 ${whenLabel(saved.dueAt)}${wait > 0 ? `, ${wait} minutes after your last change` : ""}. Edit it as often as you like until then.`
-      : `Sent ${whenLabel(saved.sentAt)}. The reply comes by email. Edit it to send an update.`;
+      // Once every project in it has options, the reply has come
+      : `Sent ${whenLabel(saved.sentAt)}.${saved.projects.some((k) => list.some((p) => p.key === k)) ? " The reply comes by email." : ""} Edit it to send an update.`;
   const sentKeys = list.filter((p) => p.sentAt && !(saved?.state === "waiting" && saved.projects.includes(p.key)));
 
   return (
