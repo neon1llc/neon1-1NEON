@@ -69,3 +69,10 @@ variable "bright" {
   type        = bool
   default     = true
 }
+
+
+variable "split_passes" {
+  description = "Run the timed passes (charges, reminders) apart from the mail, as a second run each minute. Turn on only once code that reads the event's `pass` is live, and off before any rollback to older code: two runs of that code could charge an invoice while its payment is still being recorded."
+  type        = bool
+  default     = false
+}

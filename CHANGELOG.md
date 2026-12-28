@@ -7,7 +7,7 @@
 ### Changed
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.
-- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) run apart from the mail, money first, and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
+- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
 - An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
 
 ### Fixed
