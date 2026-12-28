@@ -170,6 +170,9 @@ export function statusReport(
     return [{ title: item.title, unit: m.unit, baseline: m.baseline, latest: m.readings.at(-1)?.value, target: m.target, reached: metricReached(item.fields) }];
   });
   let budget: ReportBudget | undefined;
+  // A purchase passed on or a care plan's month isn't part of the price, so its bills, credits, and payments aren't set against it
+  const beside = new Set(invoices.filter((invoice) => invoice.fields.type === "reimbursement" || invoice.fields.type === "retainer").map((invoice) => invoice.id));
+  const priced = invoices.filter((invoice) => !beside.has(invoice.id) && !beside.has(String(invoice.fields.appliesTo)));
   const cost = workPrice(items, Boolean(project.ended));
   if (price?.kind === "estimate") {
     const standing = hoursStanding(agreedTerms, items);
@@ -180,8 +183,8 @@ export function statusReport(
       loggedHours: hoursLogged(items),
       totalCents: cost?.agreed ?? price.totalCents,
       finalCents: cost?.final ?? price.totalCents,
-      invoicedCents: invoices.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
-      paidCents: payments.reduce((sum, payment) => sum + netCents(payment), 0),
+      invoicedCents: priced.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
+      paidCents: payments.filter((payment) => !beside.has(String(payment.fields.invoiceId))).reduce((sum, payment) => sum + netCents(payment), 0),
     };
   }
   const files = items.filter((item) => item.kind === "file_request" && !isFinished(item.status) && !docs.some((doc) => doc.itemId === item.id && (doc.uploaded || doc.state === "ready"))).map((item) => item.title);
