@@ -3,6 +3,8 @@
 
 /** Computed values that come from something other than a spacing step on purpose */
 export const OFF_TOKEN = [
+  // The page's side margins on a wide window: the shared column's (--col-in), as wide as the window leaves it
+  { selector: ".content, .main > .top, .main > .readonly-bar", props: ["padding-left", "padding-right"] },
   // neon1.tech's shared stylesheet (shared/neon1.css) owns these and the site draws them the same way
   { selector: ".n1-logo, .n1-logo *", props: ["border-radius", "font-size"] },
   { selector: ".signin .panel", props: ["border-radius"] },
