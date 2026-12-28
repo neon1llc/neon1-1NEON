@@ -3,7 +3,7 @@
 // (npm run dev --workspace @1neon/api, SEED_MATRIS=1) behind it, so every request crosses the throttled network.
 // Prints per-run and median LCP (and its element), request count, waterfall depth and first-load gzip bytes.
 // Usage: node scripts/perf-home.cjs [home|signin] [runs] [--json] [--waterfall] [--first]
-// PERF_USER picks the person (default a client member; pradeep@neon1.tech lands on the operator view).
+// PERF_USER picks the person (default a client member; hello@neon1.tech lands on the operator view).
 // Needs: npm run build --workspace @1neon/web; API on :8787; Playwright with Chromium.
 const http = require("node:http");
 const fs = require("node:fs");

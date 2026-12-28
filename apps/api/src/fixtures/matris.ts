@@ -340,7 +340,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   // The reminder clock as the hourly pass leaves it after business days 3 and 7: reminded twice, neon1 told
   if (r2.issued) await repo.table.write([{ put: { PK: `T#${tid}`, SK: "REMIND#decisions", items: { [`choose:${r2.issued.id}`]: { since: day(-12), told: [felicity!.id], sent: 2, alerted: true } }, at: day(-3) }, guard: { always: true } }]);
   await comment(src, sB.id, felicity!, -11, "Can the $40 a month come out of the NOC budget instead of IT?");
-  await comment(src, sB.id, neon1, -11, "Yes. It bills to whichever AWS account you pick; I'd tag it NOC.", 17);
+  await comment(src, sB.id, neon1, -11, "Yes. It bills to whichever AWS account you pick; NOC fits as the tag.", 17);
   await comment(src, sB.id, neil!, -10, "NOC is fine. I want the LibreNMS feed before the radio import.");
   await comment(src, sA.id, jorgeus!, -9, "A is tempting for the board meeting, but it doesn't fix the drift.");
   await comment(src, srcFile.id, neon1, -8, "Still need the whiteboard sheet; a phone photo is fine.");
@@ -391,7 +391,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   const tasks: [string, string, User, number][] = [["Plan-change screens", "done", lennon!, -20], ["Card updates", "done", lennon!, -15], ["Write-back to billing database", "blocked", neon1, -3], ["Customer emails for changes", "doing", neon1, 5], ["Accessibility pass", "open", lennon!, 12], ["Launch to 50 pilot customers", "open", jorgeus!, 18]];
   let blocked: Item | undefined;
   for (const [s, st, u, due] of tasks) { const i = await item(morph, "task", s, { status: st, assigneeId: u.id, dueDate: date(due), ago: -27, ...(st === "blocked" ? { fields: { waitingOn: "the VPN account from MATRIS's firewall vendor" } } : {}) }); if (st === "blocked") blocked = i; }
-  await comment(morph, blocked!.id, neon1, -3, "Blocked on the VPN account; I can't reach the billing database without it.");
+  await comment(morph, blocked!.id, neon1, -3, "Blocked on the VPN account; the billing database can't be reached without it.");
   await comment(morph, blocked!.id, neil!, -2, "Requested from our firewall vendor. Their SLA is 5 business days.");
   // Updates: messages to everyone on MORPH-1, one answered by replying to its email
   const message = async (p: Project, by: User, ago: number, body: string, hour: number, via?: "email") => {

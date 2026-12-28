@@ -14,7 +14,7 @@ import { PLAY } from "./where.ts";
 
 
 // The people in the story, by email
-export const PRADEEP = "pradeep@neon1.tech";
+export const PRADEEP = "hello@neon1.tech";
 // The client's decision maker and the teammate she invites (scenario.ts)
 export { COLLEAGUE, OWNER };
 
