@@ -48,7 +48,7 @@ async function shutOut(k: Pick<Kit, "repo" | "cfg">, t: Tenant) {
 
 
 /** A step that talks to another service, tried three times before it counts as failed */
-async function retried(step: () => Promise<void>) {
+async function retried(step: () => Promise<unknown>) {
   for (let i = 0; ; i++) {
     try {
       return await step();
