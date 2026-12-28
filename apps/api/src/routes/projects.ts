@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, clientMayArchive, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, clientMayArchive, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared, awaitsChoice, isOver } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -17,7 +17,18 @@ export function projectRoutes(app: App, k: Kit) {
 
   app.get("/t/:tid/projects", async (c) => {
     need(c, "read");
-    return c.json(await repo.listProjects(c.get("tenant").id));
+    const t = c.get("tenant");
+    const projects = await repo.listProjects(t.id);
+    // The lane says whose move it is from Decide on. Only a card still short of it can hide an issued option
+    // the client has yet to choose, so only those projects have their items read
+    const early = projects.filter((p) => {
+      const lanes = stagesFor(t, p);
+      const lane = lanes.find((s) => s.id === p.stageId);
+      return lane?.layer === "needs" && stepOf(lane) !== "decide" && !p.archived && !p.waiting && !p.paused && !isOver(p, lanes);
+    });
+    const choosing = new Set<string>();
+    for await (const { project: p, items } of repo.projectsWithItems(t.id, early)) if (awaitsChoice(items)) choosing.add(p.id);
+    return c.json(projects.map((p) => (choosing.has(p.id) ? { ...p, choosing: true } : p)));
   });
 
   // New project: next key for the template (FLOW-3), first visible stage, top of that column

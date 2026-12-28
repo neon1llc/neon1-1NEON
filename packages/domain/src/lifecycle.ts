@@ -132,11 +132,12 @@ export const isOver = (p: Pick<Project, "ended" | "stageId">, lanes: Parameters<
 
 
 /** Whose move an open project is, for a list: paused, the client's (neon1 recorded that it is waiting on
- *  them, or the lane stands for their decision), or neon1's. A reading of the records, never a contract state */
-export function waitingOn(p: Pick<Project, "waiting" | "paused" | "ended">, lane: { id: string; step?: Step } | undefined, closed: boolean): "paused" | "client" | "neon1" | undefined {
+ *  them, an issued option waits for their choice, or the lane stands for their decision), or neon1's. A
+ *  reading of the records, never a contract state. `choosing` is worked out by the projects list, never stored */
+export function waitingOn(p: Pick<Project, "waiting" | "paused" | "ended"> & { choosing?: boolean }, lane: { id: string; step?: Step } | undefined, closed: boolean): "paused" | "client" | "neon1" | undefined {
   if (closed || p.ended) return undefined;
   if (p.paused) return "paused";
-  return p.waiting || stepOf(lane) === "decide" ? "client" : "neon1";
+  return p.waiting || p.choosing || stepOf(lane) === "decide" ? "client" : "neon1";
 }
 
 

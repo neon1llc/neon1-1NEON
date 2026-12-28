@@ -25,6 +25,10 @@ describe("whose move a project is", () => {
     expect(waitingOn({ waiting: { ...event, need: "A VPN account" } }, { id: "build" }, false)).toBe("client");
   });
 
+  it("is the client's while an issued option waits for their choice, whatever the lane", () => {
+    expect(waitingOn({ choosing: true }, { id: "propose" }, false)).toBe("client");
+  });
+
   it("says paused before anything else, and nothing once closed", () => {
     expect(waitingOn({ paused: { ...event, reason: "waiting" }, waiting: { ...event, need: "A VPN account" } }, { id: "decide" }, false)).toBe("paused");
     expect(waitingOn({ paused: { ...event, reason: "other" } }, { id: "closed" }, true)).toBeUndefined();

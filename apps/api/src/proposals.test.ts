@@ -67,6 +67,22 @@ describe("proposal revisions", () => {
     expect((await call(OP, "POST", `${path}/items`, { kind: "proposal", title: "Made up" })).status).toBe(400);
   });
 
+  it("tells the projects list an issued option waits for the client, until one is approved or all are withdrawn", async () => {
+    const listed = async () => (await call(s.raj.email, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1").choosing;
+    const { p, opt, path } = await flow();
+    // Still short of Decide, so the lane alone would say the next move is neon1's
+    await repo.table.write([repo.projectOp({ ...p, stageId: "propose", version: p.version + 1 }, { version: p.version })]);
+    expect(await listed()).toBe(true);
+    for (const letter of ["A", "B", "C"]) await call(OP, "PATCH", `${path}/items/${opt(letter).id}`, { version: opt(letter).version, status: "declined" });
+    expect(await listed()).toBeUndefined();
+    const b = (await flow()).opt("B");
+    const back = await call(OP, "PATCH", `${path}/items/${b.id}`, { version: b.version, status: "proposed" });
+    expect(await listed()).toBe(true);
+    await call(OP, "POST", `${path}/proposals`, {});
+    expect((await call(s.raj.email, "POST", `${path}/items/${b.id}/approve`, { version: back.json.version, signature: SIGN })).status).toBe(201);
+    expect(await listed()).toBeUndefined();
+  });
+
   it("gives the next project's proposal the next number", async () => {
     const p = (await call(OP, "POST", `/t/${s.acme.id}/projects`, { name: "Second" })).json;
     const path = `/t/${s.acme.id}/projects/${p.id}`;

@@ -178,6 +178,13 @@ export function revisions<T extends { kind: string; fields: Record<string, unkno
     .sort((a, b) => a.p.rev - b.p.rev);
 }
 
+/** An issued option the client has yet to choose: still shared, in the latest revision, and none approved */
+export function awaitsChoice(items: { id: string; kind: string; status: string; fields: Record<string, unknown> }[]): boolean {
+  if (items.some((i) => i.kind === "decision" || (i.kind === "option" && i.status === "approved"))) return false;
+  const issued = new Set(revisions(items).at(-1)?.p.snapshot.options.map((o) => o.id));
+  return items.some((i) => i.kind === "option" && i.status === "proposed" && issued.has(i.id));
+}
+
 /** Is a revision past its price check? `today` is a calendar date in the organization's time zone */
 export const priceCheckDue = (p: Pick<ProposalFields, "checkBy">, today: string) => today > p.checkBy;
 
