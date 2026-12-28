@@ -1276,9 +1276,10 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 
 /* --- Notifications: the bell breathes softly while something's new; its list drops below it --- */
 .bell { position: relative; }
-.bell-btn { position: relative; }
-.bell-btn.breathing { animation: breathe 2.8s ease-in-out infinite; transition: none; } /* a transition under an endless animation restarts every frame in Safari */
-@keyframes breathe { 0%, 100% { background: var(--panel); } 50% { background: var(--accent-soft); border-color: var(--accent); } }
+/* The tint is a layer of its own that only fades, so a page left open repaints nothing */
+.bell-btn { position: relative; isolation: isolate; }
+.bell-btn.breathing::before { content: ""; position: absolute; z-index: -1; inset: -1px; border: 1px solid var(--accent); border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 .bell-count { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs)/17px var(--mono); text-align: center; }
 .bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }
 .bell-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
@@ -1304,7 +1305,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   body:has(.demo-bar):has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + var(--demo-h, 0px) + 8px); }
   body:has(.shell.mini) .bell-list { left: calc(var(--rail) + var(--gut) + env(safe-area-inset-left)); }
 }
-@media (prefers-reduced-motion: reduce) { .bell-btn.breathing { animation: none; background: var(--accent-soft); } }
+@media (prefers-reduced-motion: reduce) { .bell-btn.breathing::before { border-color: transparent; animation: none; } }
 /* The profile's notification choices: one row per kind for email; texts in their own block below */
 .notify { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 .notify-table { width: 100%; border-collapse: collapse; }
