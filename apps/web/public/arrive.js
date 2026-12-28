@@ -56,13 +56,60 @@ try {
 } catch { /* the app paints from the record once it loads */ }
 
 
-// Start the session check now, before the bundle arrives: the app's first read of /me takes this answer
-// (lib/api.ts), so on a slow phone the request no longer waits behind the script. Real portal only; the
-// demo, the walkthroughs, and a branch preview answer in the browser
-if (/^\/1NEON(\/|$)/.test(location.pathname) && !/^\/1NEON\/(demo|live)(\/|$)/.test(location.pathname) && !/\.html$/.test(location.pathname)) {
+// The site's bar and footer (/shared/site-frame.js) go around the public screens only. Someone last signed in here
+// is almost certainly headed for the portal, which never draws them, so on a slow phone they stay out of its way
+// until the session check says otherwise; everyone else gets them at once (components/SiteFrame.tsx waits for them)
+const siteFrame = () => (window.__n1frame ||= new Promise((done) => {
+  const s = document.createElement("script");
+  s.type = "module"; s.src = "/shared/site-frame.js";
+  // A frame that can't load leaves the page inside it bare, never blank
+  s.onload = s.onerror = () => done();
+  document.head.append(s);
+}));
+
+
+// Start the session check now, before the bundle arrives, and Home's reads as soon as it answers: the app's first
+// read of each path takes the answer from here (lib/early.ts), so on a slow phone none of them waits behind the
+// script. Real portal only; the demo, the walkthroughs, and a branch preview answer in the browser
+const at = location.pathname;
+let portal = false;
+if (/^\/1NEON(\/|$)/.test(at) && !/^\/1NEON\/(demo|live)(\/|$)/.test(at) && !/\.html$/.test(at)) {
   try {
-    window.__n1me = fetch("/1NEON/api/me", { headers: { "x-1neon": "1" }, credentials: "same-origin" });
+    const last = localStorage.getItem("1neon.last");
+    portal = last === "in" && /^\/1NEON(\/?$|\/(o|all|me|contact)(\/|$))/.test(at);
+  } catch { /* storage blocked: treated as signed out */ }
+  try {
+    const early = window.__n1early = {};
     // Unhandled if the app never asks (a stale tab): the failure belongs to the app's own retry
-    window.__n1me.catch(() => undefined);
+    const read = (path) => { const r = fetch("/1NEON/api" + path, { headers: { "x-1neon": "1" }, credentials: "same-origin" }); r.catch(() => undefined); early[path] = { at: Date.now(), r }; return r; };
+    read("/me").then((r) => (r.ok ? r.clone().json() : (siteFrame(), undefined))).then((me) => {
+      if (!me || me.locked) return;
+      // The organization whose Home this opens, as App and lib/homeReads.ts choose it. An address that names nothing
+      // becomes Home's own here, so the app's router starts on it instead of drawing once to be sent there
+      const bare = /^\/1NEON\/?$/.test(at);
+      const slug = bare ? (me.operator ? undefined : (me.orgs.find((o) => o.slug !== "neon1") || me.orgs[0] || {}).slug) : (/^\/1NEON\/o\/([^/]+)\/workspace\/?$/.exec(at) || [])[1];
+      const org = slug && me.orgs.find((o) => o.slug === slug);
+      if (!org || org.off || window.__n1app) return;
+      if (bare && !location.search && !location.hash) history.replaceState(history.state, "", `/1NEON/o/${slug}/workspace`);
+      const all = new URLSearchParams(location.search).get("needs") === "all";
+      const paths = ["", all ? "/workspace?waiting=all" : "/workspace", "/calendar", "/members", "/notifications", "/projects"];
+      // Only a person who can write sees Next step, which is what asks
+      if (!me.operator && (org.access === "editor" || org.access === "admin")) paths.push("/requests");
+      for (const p of paths) read(`/t/${org.id}${p}`);
+      read("/status");
+      // A browser's first date formatter loads its calendar data, a noticeable wait on a slow phone. Home writes several
+      // dates, so that happens here, while the code is still downloading
+      setTimeout(() => { for (const l of ["en-US", undefined]) new Intl.DateTimeFormat(l, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(0); }, 0);
+      // Home's page code too (named by the build, vite.config.ts), beside the bundle that will ask for it
+      const files = (document.querySelector('meta[name="home-chunks"]') || {}).content || "";
+      for (const f of files.split(",")) {
+        if (!f) continue;
+        const l = document.createElement("link"), css = f.endsWith(".css");
+        l.rel = css ? "preload" : "modulepreload"; if (css) l.as = "style";
+        l.crossOrigin = ""; l.href = f;
+        document.head.append(l);
+      }
+    }).catch(() => undefined);
   } catch { /* no fetch: the app asks for itself */ }
 }
+if (!portal) siteFrame();

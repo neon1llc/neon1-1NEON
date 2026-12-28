@@ -1,8 +1,8 @@
 // apps/web/src/components/SiteFrame.tsx - neon1.tech's own bar, footer, and landing background around 1NEON's public screens. The site serves them as
-// one element, /shared/site-frame.js (neon1-site scripts/site-frame/element.js; index.html loads it before the app), so nothing of them is kept here.
+// one element, /shared/site-frame.js (neon1-site scripts/site-frame/element.js; public/arrive.js loads it before the app), so nothing of them is kept here.
 
 
-import { useEffect, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-router";
 import { onScreen } from "../lib/settled.ts";
 
@@ -14,10 +14,25 @@ declare module "react" {
 }
 
 
+/** Ask for the site's frame, unless the page already did; done once it can draw, or can't be loaded */
+export function siteFrame(): Promise<void> {
+  return (window.__n1frame ??= new Promise((done) => {
+    const s = document.createElement("script");
+    s.type = "module"; s.src = "/shared/site-frame.js";
+    s.onload = s.onerror = () => done();
+    document.head.append(s);
+  }));
+}
+
+
 /** The frame. `landing` puts what is behind neon1.tech's first screen, in the look in use, behind the page */
 export function SiteFrame({ landing = false, children }: { landing?: boolean; children: ReactNode }) {
   // A public screen is drawn: what waits for the first screen may start (lib/settled.ts)
   useEffect(onScreen, []);
+  // Until the element is known, only its ground: drawn sooner, the page would stand bare and then move into the frame
+  const [known, setKnown] = useState(() => Boolean(customElements.get("n1-frame")));
+  useEffect(() => { if (!known) void siteFrame().then(() => setKnown(true)); }, [known]);
+  if (!known) return <div className={landing ? "signin" : "content"} aria-busy="true" />;
   return <n1-frame product="1neon" {...(landing ? { landing: "" as const } : {})}>{children}</n1-frame>;
 }
 

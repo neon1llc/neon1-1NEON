@@ -61,7 +61,7 @@ const covers = (e: CalEntry, d: string) => e.date === d || (Boolean(e.endDate) &
 // A time is in the organization's time zone; its short name goes beside it, so nobody reads it in their own
 function useAt() {
   const { org } = useOrg();
-  const zone = new Intl.DateTimeFormat("en-US", { timeZone: org.timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value;
+  const zone = useMemo(() => new Intl.DateTimeFormat("en-US", { timeZone: org.timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value, [org.timeZone]);
   return (time: string) => (zone ? `${time} ${zone}` : time);
 }
 
