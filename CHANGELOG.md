@@ -8,6 +8,8 @@ What bright needs before it opens. neon1-aws-core's github stack goes first, the
 
 ### Changed
 - A code email asked for at bright names bright and links to it.
+- The cookie notice lists everything bright saves in a browser.
+- Shorter help answers.
 
 ### Fixed
 - Deleting an unconfirmed sign-up or a free organization keeps a sign-in account bright also uses. If that can't be checked, nothing is deleted and the next run tries again.
