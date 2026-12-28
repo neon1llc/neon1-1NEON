@@ -11,7 +11,7 @@ import { WRITE_LIMITS } from "./lib/guards.ts";
 import { sweepRequests } from "./routes/requests.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
 import { PURGE_DRAIN_MS, PURGE_PK, PurgeIncomplete, finishPurge, finishPurges, purgeProspect, startPurge, sweepQuietProspects } from "./routes/prospects.ts";
-import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import { CognitoDirectory, MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { forgetPause } from "./lib/pause.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
@@ -487,6 +487,15 @@ describe("deleting a free account", () => {
     expect(await repo.getTenant(tid)).toBeTruthy();
   });
 
+  it("deletes a prospect whole and leaves the sign-in bright also uses", async () => {
+    const { tid } = await prospect();
+    directory.bright.add(form.email);
+    await startPurge(kit(), tid);
+    expect(await finishPurge(kit(), tid, afterDrain())).toEqual({ deleted: true });
+    expect(directory.users.has(form.email)).toBe(true);
+    expect(await repo.userIdForEmail(form.email)).toBeUndefined();
+  });
+
   it("keeps the sign-in of someone who joined another organization during the wait", async () => {
     const a = await prospect();
     const b = await prospect("b@example.com");
@@ -696,6 +705,38 @@ describe("tidying up", () => {
     expect(await sweepSignups({ repo, d: { directory } as never })).toEqual({ removed: 1 });
     expect(directory.users.has(form.email)).toBe(false);
     expect(await repo.table.get(SIGNUP_PK, form.email)).toBeUndefined();
+  });
+
+  it("keeps a sign-in account bright also uses, and one it can't check, while the rest still go", async () => {
+    const old = async (email: string) => {
+      await signup({ ...form, email });
+      const row = (await repo.table.get(SIGNUP_PK, email))!;
+      await repo.table.write([{ put: { ...row, at: new Date(Date.now() - 25 * 3600 * 1000).toISOString() }, guard: { always: true } }]);
+    };
+    for (const name of ["a-unsure", "b-bright", "c-gone"]) await old(`${name}@example.com`);
+    directory.bright.add("b-bright@example.com");
+    const remove = directory.removeUser.bind(directory);
+    directory.removeUser = async (email) => { if (email.startsWith("a-")) throw new Error("TooManyRequests"); return remove(email); };
+    expect(await sweepSignups({ repo, d: { directory } as never })).toEqual({ removed: 1 });
+    expect(["a-unsure", "b-bright", "c-gone"].map((n) => directory.users.has(`${n}@example.com`))).toEqual([true, true, false]);
+    // Only the one that couldn't be checked is looked at again
+    expect((await repo.table.query(SIGNUP_PK)).map((r) => r.SK)).toEqual(["a-unsure@example.com"]);
+    directory.removeUser = remove;
+    expect(await sweepSignups({ repo, d: { directory } as never })).toEqual({ removed: 1 });
+  });
+
+  it("asks Cognito for the bright group first, and deletes nothing when that can't be read", async () => {
+    const run = async (groups: () => unknown) => {
+      const sent: string[] = [], d = new CognitoDirectory("us-east-1_test");
+      Object.assign(d, { idp: { send: async (cmd: object) => { sent.push(cmd.constructor.name); return cmd.constructor.name.includes("Groups") ? groups() : {}; } } });
+      const got = await d.removeUser("x@example.com").catch((e: Error) => e.name);
+      return { got, deleted: sent.includes("AdminDeleteUserCommand") };
+    };
+    const fail = (name: string) => () => { throw Object.assign(new Error(name), { name }); };
+    expect(await run(() => ({ Groups: [{ GroupName: "bright" }] }))).toEqual({ got: "kept", deleted: false });
+    expect(await run(() => ({ Groups: [] }))).toEqual({ got: "deleted", deleted: true });
+    expect(await run(fail("UserNotFoundException"))).toEqual({ got: "deleted", deleted: false });
+    for (const name of ["AccessDeniedException", "TooManyRequestsException"]) expect(await run(fail(name))).toEqual({ got: name, deleted: false });
   });
 
   it("checks in at 7 and 14 quiet days, gives final notice at 21, and deletes on day 30", async () => {

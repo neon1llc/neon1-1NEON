@@ -11,6 +11,24 @@
 - Another site's page can't ask for a form's challenge in a visitor's name.
 - Dev deploys refuse a commit that would undo newer work.
 - A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
+### Changed
+- The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
+- Shorter 1NEON help.
+
+### Fixed
+- A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
+- A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+
+## v0.30.1 - 2026-12-29
+
+What bright needs before it opens. neon1-aws-core's github stack goes first, then bright's production stack: this release's plan reads the sign-in client id it publishes.
+
+### Changed
+- A code email asked for at bright names bright and links to it.
+
+### Fixed
+- Deleting an unconfirmed sign-up or a free organization keeps a sign-in account bright also uses. If that can't be checked, nothing is deleted and the next run tries again.
+- Resetting a lost passkey (`scripts/reset-sign-in.mjs`) keeps the person's place in bright, and works for someone who uses only bright.
 
 ## v0.30.0 - 2026-12-28
 

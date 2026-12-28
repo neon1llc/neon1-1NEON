@@ -63,3 +63,9 @@ variable "texts_live" {
 }
 
 
+# neon1-bright's production stack must be applied first: it publishes /bright/prod/client_id, and this plan fails without it
+variable "bright" {
+  description = "Name bright in the code emails its own sign-in asks for."
+  type        = bool
+  default     = true
+}

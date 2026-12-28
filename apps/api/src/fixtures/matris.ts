@@ -102,7 +102,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     return u;
   };
   const neon1 = await ensure(base, "neon1", "", {}, false);
-  const pradeep = await ensure(op.find((e) => e.endsWith("@neon1.tech")) ?? base, "Pradeep", "", {}, false);
+  const pradeep = await ensure(op.find((e) => e.endsWith("@neon1.tech")) ?? base, "neon1", "", {}, false);
   const tz = "America/Mexico_City";
   // Profiles vary on purpose: every theme, both menus, tour states, links, notification choices
   const looks: Record<string, Partial<User>> = {

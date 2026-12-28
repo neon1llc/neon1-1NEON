@@ -68,12 +68,12 @@ export function samples(): Sample[] {
   add("1neon-client-decision", "portal", noticeEmail({ ...client, by: "You", action: "decision.approved", summary: 'FLOW-1: approved A1 "Nightly stock sync" (version 2), signed by Tomas Greer', ...project, important: true }));
 
   // Written notices under the agreement, which email whatever the preferences say
-  add("1neon-billing-pay-notice", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "project.pay_notice", summary: "FLOW-1: Pay the overdue undisputed amount. If it stays unpaid, the affected work may pause from December 16, 2026", ...project, important: true }));
-  add("1neon-client-end-notice", "portal", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "project.end_notice", summary: "FLOW-1: this project may end on or after January 6, 2027 unless the delay is resolved: the sample file and the SKU list", ...project, important: true }));
+  add("1neon-billing-pay-notice", "billing", noticeEmail({ ...client, by: "neon1", byEmail: "pradeep@neon1.tech", action: "project.pay_notice", summary: "FLOW-1: Pay the overdue undisputed amount. If it stays unpaid, the affected work may pause from December 16, 2026", ...project, important: true }));
+  add("1neon-client-end-notice", "portal", noticeEmail({ ...client, by: "neon1", byEmail: "pradeep@neon1.tech", action: "project.end_notice", summary: "FLOW-1: this project may end on or after January 6, 2027 unless the delay is resolved: the sample file and the SKU list", ...project, important: true }));
 
   // 1NEON Billing: invoices and payments
-  add("1neon-billing-invoice", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "invoice.issued", summary: "FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026", ...project, important: true, button: "See the invoice" }));
-  add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. Pay it from the invoice, or say which part you dispute", ...project, important: true, button: "See the invoice" }));
+  add("1neon-billing-invoice", "billing", noticeEmail({ ...client, by: "neon1", byEmail: "pradeep@neon1.tech", action: "invoice.issued", summary: "FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026", ...project, important: true, button: "See the invoice" }));
+  add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "neon1", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. Pay it from the invoice, or say which part you dispute", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-payment", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.failed", summary: "FLOW-1: the bank payment of $1,200.00 on INV-0007 didn't go through. $1,200.00 is still owed", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-received", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.received", summary: "FLOW-1: $1,200.00 received on INV-0007, paid in full", ...project, important: true, button: "See the invoice" }));
 
@@ -81,7 +81,7 @@ export function samples(): Sample[] {
   add("neon1-alerts-client", "alerts", noticeEmail({ ...client, operator: true, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false, itemTitle: "Stock export format", quote: "Can the sample file carry the SKU in its first column?" }));
 
   // 1NEON: invitations
-  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "Pradeep Tathineni", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com" }));
+  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "neon1", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com" }));
 
   // 1NEON Security: codes and sign-in method changes
   add("1neon-security-signin-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/1NEON/", at }));

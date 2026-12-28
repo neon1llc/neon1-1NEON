@@ -364,7 +364,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   }
   const path = `/t/${await shortCode(e.id)}`;
   const who = e.actorId === "stripe" || e.actorId === "system" ? undefined : actor?.name || undefined;
-  const text = textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary, by: who, link: `${cfg.publicUrl}/1NEON${path}` });
+  // The card or bank account is hidden before the text is made: a text drops the dots hideMethod looks for
+  const text = (pays: boolean) => textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary: pays ? summary : hideMethod(summary), by: who, link: `${cfg.publicUrl}/1NEON${path}` });
   // The one who acted hears only of what they signed (a copy for their records), or, in neon1's own
   // organization, the billing a client would hear of
   const selfToo = actorHears(e.action, isOwnOrg(tenant?.slug ?? ""));
@@ -461,7 +462,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         send: async (signal) => {
           if (!(await smsSendAllowed(repo, u.id, u.smsPhone!, cfg.smsAllowedDestinations))) throw Object.assign(new Error("text budget reached"), { name: "TextBudget" });
           await repo.table.write([{ put: { PK: `SHORT#${path.slice(3)}`, SK: "SHORT", path: opens.slice(`${cfg.publicUrl}/1NEON`.length), ttl: Math.floor(Date.now() / 1000) + SHORT_S }, guard: { always: true } }]);
-          await texter.send(u.smsPhone!, m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase()) ? text : hideMethod(text), signal);
+          await texter.send(u.smsPhone!, text(m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase())), signal);
         },
         optedOut: () => markOptedOut(repo, u),
       });
