@@ -10,6 +10,7 @@
 
 ### Fixed
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
+- An earlier phase that was invoiced to its end stays in the closeout and status report price after a later one is approved.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
 - A closed or ended project no longer asks the client to accept, choose, or initial anything, and nothing on it shows as late. Unpaid invoices stay.
 - Cancelled, declined, and duplicate work no longer counts as done or open, and offers nothing to accept.
@@ -27,7 +28,7 @@
 - A risk is listed for its owner under Needs you only when its review is due soon.
 - neon1 can give a later "Free fixes through" date when recording a handover, so the page shows the period that was promised.
 - The hours list names an invoice only when that invoice charges those hours, and otherwise just says "billed".
-- A fixed price with more than one dollar amount in it can't be saved in the option editor, since only the first would be billed. A repeating fee written after the total, like $4,800 fixed + $85/month, still can.
+- A fixed price with more than one dollar amount in it can't be saved, since only the first would be billed. A repeating fee written after the total, like $4,800 fixed + $85/month, still can.
 - Proposals, quotes, their Word copies, and the hours and price cards say that any sales tax that applies is added on the invoice.
 - The project list and board say a project is waiting on the client while an issued option waits for their choice, even before the card reaches Decide.
 
