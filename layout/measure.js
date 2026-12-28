@@ -263,7 +263,9 @@
         if (gap < 0 && line.items.some((k) => k.s.position === "sticky")) return;
         // A margin that pushes the last group to the foot is the layout's own
         if (line.items.some((k) => k.el.matches("[data-push]")) || Math.abs(gap - set - margins) <= EXACT * 2) return;
-        if (gap - set - margins > 0 || gap < -EXACT) note("stack-gap", line.items[0].el, `${r2(gap)}px under what is above it, where the gap is ${r2(set + margins)}px`);
+        const transformed = [...above.items, ...line.items].some((k) => css(k.el).transform !== "none");
+        // A transformed label's painted bounds can add fractional pixels to a CSS gap in Safari
+        if (gap - set - margins > (transformed ? 0.5 : 0) || gap < -EXACT) note("stack-gap", line.items[0].el, `${r2(gap)}px under what is above it, where the gap is ${r2(set + margins)}px`);
       });
       // A card shorter than its row leaves a hole under it. A board's columns are as long as their cards, and the board scrolls
       if (grid && ![s, css(box.parentElement)].some((c) => /auto|scroll/.test(c.overflowX))) for (const line of lines) for (const k of line.items) if (filled(k.el) && k.s.position !== "sticky" && line.items.length > 1 && line.bottom - k.r.bottom > EXACT * 2 && k.r.height > 64 && !kids.some((o) => rect(o).top >= k.r.bottom - 1 && rect(o).top < line.bottom && rect(o).left < k.r.right && rect(o).right > k.r.left)) note("grid-hole", k.el, `${r2(line.bottom - k.r.bottom)}px empty under it in its row`);

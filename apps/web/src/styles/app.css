@@ -902,7 +902,7 @@ td > .act-slot { vertical-align: middle; }
 
 /* --- Item rows open a side panel --- */
 .item { grid-template-columns: auto minmax(0, 1fr) auto; }
-.item-open { all: unset; cursor: pointer; display: block; min-height: var(--sp-5); align-content: center; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: var(--sp-5); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .item-open:hover, .item-open:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 .item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 /* A paragraph shown as a two-line teaser */

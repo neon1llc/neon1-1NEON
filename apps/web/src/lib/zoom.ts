@@ -144,11 +144,13 @@ export function makeZoom() {
       let x = e.clientX, y = e.clientY;
       el.classList.add("panning");
       const move = (m: PointerEvent) => {
-        el.scrollLeft -= m.clientX - x;
+        el.scrollLeft -= (m.clientX - x) / z;
         (getComputedStyle(el).maxHeight === "none" ? page() : el).scrollTop -= m.clientY - y;
         x = m.clientX; y = m.clientY;
       };
-      const up = () => { el.classList.remove("panning"); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+      const up = () => { el.classList.remove("panning"); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); el.removeEventListener("lostpointercapture", up); };
+      el.setPointerCapture(e.pointerId);
+      el.addEventListener("lostpointercapture", up);
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);
       addEventListener("pointercancel", up);

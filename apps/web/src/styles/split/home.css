@@ -101,6 +101,8 @@
 .home-sub i { font-style: normal; margin-inline: var(--sp-1); }
 .vm { position: relative; }
 .vm-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: 500 var(--fs-sm) var(--mono); cursor: pointer; }
+/* Balance the drawn arrow's inset against the label so the visible group centers in the button */
+.vm-btn .arr { margin-inline-start: 2px; }
 .vm-btn:hover, .vm-btn:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
 /* The arrow leans left on hover, as an outbound arrow leans out, and turns down while the menu is open */
 .vm-btn:hover .arr { translate: -2px 0; }

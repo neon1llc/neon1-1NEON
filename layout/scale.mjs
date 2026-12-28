@@ -26,7 +26,7 @@ for (const c of cases) {
     const page = await person(browser, { engine: chromium, opts: { viewport: { width: 1440, height: 900 } }, touch: false }, "sentinel-light", c.as);
     await page.context().addCookies([{ name: "n1_look", value: `sentinel.light.${String(ctl).padStart(3, "0")}.f${con === 100 ? "" : ".c" + String(con).padStart(3, "0")}`, url: site.base }]);
     try { await open(page, site.base, c); } catch (e) { fails.push(`${c.name}: did not open (${e.message.split("\n")[0]})`); await page.context().close(); continue; }
-    // The same element in every state: the first visible one at 100/100, found again by its place in the page
+    // Keep measuring the same match; a hidden match is absent from that state's comparison
     if (ctl === 100 && con === 100) picks = await page.evaluate(([controls, content]) => {
       const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && e.checkVisibility(); };
       const out = {};
@@ -35,7 +35,7 @@ for (const c of cases) {
     }, [CONTROLS, CONTENT]);
     read[`${ctl}/${con}`] = await page.evaluate(([controls, content, picks]) => {
       const out = {};
-      const pick = (sel) => (sel in picks ? document.querySelectorAll(sel)[picks[sel]] : null);
+      const pick = (sel) => { const e = sel in picks ? document.querySelectorAll(sel)[picks[sel]] : null; if (!e) return null; const b = e.getBoundingClientRect(); return b.width > 4 && b.height > 4 && e.checkVisibility() ? e : null; };
       for (const sel of Object.keys(controls)) { const e = pick(sel); if (e) { const b = e.getBoundingClientRect(); out[`C ${sel}`] = { h: Math.round(b.height * 10) / 10, fs: parseFloat(getComputedStyle(e).fontSize) }; } }
       for (const sel of content) { const e = pick(sel); if (e) out[`T ${sel}`] = { fs: parseFloat(getComputedStyle(e).fontSize) }; }
       return out;
