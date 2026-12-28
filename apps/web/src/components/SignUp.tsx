@@ -172,7 +172,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
     return (
       <>
         <p className="notice" role="status">{info === null ? "Couldn't reach 1NEON. Check your connection and try again." : "Sign-up is paused right now. Email hello@neon1.tech to get set up."}</p>
-        <p className="fine"><button className="linkish" onClick={onBack}>Back to sign-in</button></p>
+        <p className="fine"><button data-content="" className="linkish" onClick={onBack}>Back to sign-in</button></p>
       </>
     );
   }
@@ -257,10 +257,10 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
       {/* Turnstile draws here only if Cloudflare needs the person to do something */}
       <div ref={box} className="check full su-end1" />
       <button className="btn btn-primary full su-end2" type="submit" disabled={busy || waiting}>{busy || waiting ? "One moment…" : "Create account"}</button>
-      {!(more || link || city || state || found) && <button className="linkish fine full su-more" type="button" aria-expanded="false" aria-controls="su-optional" onClick={() => { setMore(true); requestAnimationFrame(() => document.getElementById("su-link")?.focus()); }}>Add optional details</button>}
+      {!(more || link || city || state || found) && <button data-content="" className="linkish fine full su-more" type="button" aria-expanded="false" aria-controls="su-optional" onClick={() => { setMore(true); requestAnimationFrame(() => document.getElementById("su-link")?.focus()); }}>Add optional details</button>}
       {/* The link moves to the next line as a whole when the line runs out (styles: .whole) */}
       <p className="fine next-hint full su-end3">You'll get a code by email to finish. No password. <OutLink className="whole" href="/knowledge/guides/free-accounts/">How accounts work</OutLink></p>
-      <p className="fine full su-end4"><button className="linkish" type="button" onClick={onBack}>Back to sign-in</button></p>
+      <p className="fine full su-end4"><button data-content="" className="linkish" type="button" onClick={onBack}>Back to sign-in</button></p>
     </form>
   );
 }

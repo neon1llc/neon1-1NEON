@@ -515,7 +515,7 @@ function SignIn() {
         {problem === "removed" && <p className="notice" role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
         {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
-        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
+        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button data-content="" className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button data-content="" className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
           <div className="dev demo-pick" aria-label="Demo people">
@@ -571,10 +571,10 @@ function SignIn() {
             {waitNote}
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
             {/* No email yet? Starting again with the same address sends a fresh code */}
-            {at.step === "code" && <button className="linkish fine" type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
+            {at.step === "code" && <button data-content="" className="linkish fine" type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
           </form>
         )}
-        {at.step !== "email" && <p className="fine"><button className="linkish" onClick={restart}>Use a different email</button></p>}
+        {at.step !== "email" && <p className="fine"><button data-content="" className="linkish" onClick={restart}>Use a different email</button></p>}
         {/* The demo, already one of them, offers the walkthrough in the same place */}
         {PICKER && (
           <nav className="signin-more" aria-label="Another way to see it">
@@ -586,7 +586,7 @@ function SignIn() {
         {!PICKER && (
           <nav className="signin-more" aria-label="Without an account">
             {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
-              <button className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
+              <button data-content="" className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
             )}
             <a href="/1NEON/demo/">Try it yourself</a>
             <a href="/1NEON/live">Watch the walkthrough</a>

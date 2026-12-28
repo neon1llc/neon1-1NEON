@@ -131,7 +131,7 @@ function DemoCheckout({ session, onClose, onPaid }: { session?: DemoSession; onC
       <div className="dc-grid">
         {/* Who's being paid, for what, and how much */}
         <section className="dc-summary" aria-label="What you're paying">
-          {stage === "form" && <button type="button" className="dc-back linkish" onClick={onClose}>← Back to 1NEON</button>}
+          {stage === "form" && <button data-content="" type="button" className="dc-back linkish" onClick={onClose}>← Back to 1NEON</button>}
           <p className="dc-merchant"><span className="dc-mark" aria-hidden="true">n1</span> neon1</p>
           <p className="dc-label">Pay neon1</p>
           <p className="dc-amount">{amount}</p>
@@ -163,7 +163,7 @@ function DemoCheckout({ session, onClose, onPaid }: { session?: DemoSession; onC
                   <input id="dc-name" autoComplete="off" value={card.name} onChange={(e) => setCard({ ...card, name: e.target.value })} />
                   <label htmlFor="dc-zip">ZIP</label>
                   <input id="dc-zip" inputMode="numeric" autoComplete="off" placeholder="12345" value={card.zip} onChange={(e) => setCard({ ...card, zip: e.target.value.replace(/\D/g, "").slice(0, 5) })} />
-                  <button type="button" className="linkish small dc-test" onClick={() => setCard({ ...card, ...TEST_CARD })}>Fill in a test card</button>
+                  <button data-content="" type="button" className="linkish small dc-test" onClick={() => setCard({ ...card, ...TEST_CARD })}>Fill in a test card</button>
                 </div>
               ) : (
                 <div className="dc-bank">
@@ -178,7 +178,7 @@ function DemoCheckout({ session, onClose, onPaid }: { session?: DemoSession; onC
                       {picked.accounts.map((a, i) => (
                         <button key={a.last4} type="button" className={`dc-choice${account === i ? " on" : ""}`} aria-pressed={account === i} onClick={() => setAccount(i)}>{a.label} ••{a.last4}</button>
                       ))}
-                      <button type="button" className="linkish small" onClick={() => { setBank(undefined); setAccount(undefined); }}>Choose another bank</button>
+                      <button data-content="" type="button" className="linkish small" onClick={() => { setBank(undefined); setAccount(undefined); }}>Choose another bank</button>
                     </div>
                   )}
                   <p className="small muted">By paying, you authorize neon1 to debit this account once for {amount}. A bank payment takes a few business days to clear.</p>

@@ -1,7 +1,8 @@
 /* apps/web/src/styles/split/work.css - Rules only the work pages use, split from app.css so sign-in and the frame don't wait for them. */
 
 .page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.project-status .fact-control { margin-inline-end: calc(-1 * var(--sp-3) - 1px); border-color: transparent; background-color: transparent; text-align: end; }
+.project-status { --fact-out: calc(-1 * var(--sp-3) - 1px); }
+.project-status .fact-control { margin-inline-end: var(--fact-out); border-color: transparent; background-color: transparent; text-align: end; }
 /* no box at rest, so its words end where the other facts end */
 .project-status .fact-date { position: relative; display: flex; min-width: 0; }
 .project-status .fact-date.is-empty input::-webkit-datetime-edit, .project-status .fact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
@@ -173,7 +174,7 @@
   .ptable.people .pp-role { grid-column: 2 / -1; grid-row: auto; justify-self: start; margin-top: var(--sp-1); }
 }
 .tl-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: var(--sp-0) 0 var(--sp-2); }
-.tl-key { display: inline-block; width: 18px; height: 8px; border-radius: var(--r-pill); }
+.tl-key { display: inline-block; width: calc(18px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); }
 /* The project's link stretches over the whole row, bars included; the menu sits above it */
 .tl-link { color: inherit; text-decoration: none; }
 .tl-link::after { content: ""; position: absolute; inset: 0; z-index: 3; }
@@ -182,7 +183,7 @@
 .tl-rows .tl-row:first-child { border-top: 0; }
 .tl-name { display: grid; gap: var(--sp-0); font-size: var(--fs-ui); min-width: 0; }
 .tl-sub { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.tl-track { position: relative; height: 26px; }
+.tl-track { position: relative; height: calc(26px * var(--k, 1)); }
 .tl-tick { position: absolute; top: -10px; bottom: -10px; width: 0; border-left: 1px solid var(--line); }
 .tl-month { position: absolute; top: 4px; transform: translateX(-50%); font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
 .tl-month.today { top: -12px; color: var(--accent); font-weight: 700; }
@@ -224,7 +225,7 @@
    One-time and recurring charges on their own lines, then whose scores these are; the rubric sits
    once under the cards */
 .cost-split { display: grid; gap: var(--sp-0); margin: 0 0 var(--sp-2); }
-.cost-split dt { flex: none; width: 76px; font: var(--fs-xs) var(--mono); color: var(--muted); padding-top: var(--sp-0); }
+.cost-split dt { flex: none; width: calc(76px * var(--k, 1)); font: var(--fs-xs) var(--mono); color: var(--muted); padding-top: var(--sp-0); }
 .assess-h { margin: var(--sp-1) 0 var(--sp-0); font: var(--fs-xs) var(--mono); letter-spacing: .04em; color: var(--muted); }
 .assess-rubric { margin: var(--sp-2) 0 0; max-width: 72ch; }
 .rev-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-2); }
@@ -307,7 +308,7 @@
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 /* The box is a 24px target inside the editor, level with the first line */
 .page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: 1lh; font: inherit; }
-.page-text ul[data-type="taskList"] li > label > input { width: 24px; height: 24px; }
+.page-text ul[data-type="taskList"] li > label > input { width: calc(24px * var(--k, 1)); height: calc(24px * var(--k, 1)); }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 /* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
@@ -452,7 +453,9 @@
 .neon-path.slim .np-text { display: flex; align-items: baseline; gap: var(--sp-2); }
 .neon-path.slim .np-sub { min-width: 0; }
 .neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
-@media (max-width: 1000px) {
+/* Measured in the page's text, so a larger Content size drops the words that no longer fit too */
+.neon-path.slim { container-type: inline-size; font-size: var(--fs-md); }
+@container (max-width: 64em) {
   .neon-path.slim li:not(.np-now) .np-sub { display: none; }
 }
 @media (max-width: 640px) {
@@ -528,7 +531,7 @@
 .ctable { display: grid; grid-template-columns: var(--hit) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(56px, .5fr) minmax(36px, .5fr) minmax(0, 1fr) var(--hit); column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .ct-pick { display: grid; place-items: center; min-height: var(--hit); }
 .ct-pick label { display: grid; place-items: center; width: var(--hit); height: var(--hit); cursor: pointer; }
-.ct-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.ct-pick input { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin: 0; accent-color: var(--accent); }
 .ct-org { display: grid; gap: var(--sp-1); min-width: 0; }
 .ct-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .ct-name > a { font-weight: 500; }
@@ -560,7 +563,7 @@
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
 .alert-dots { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .alert-dot { white-space: nowrap; text-decoration: none; }
-.alert-dot { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
+.alert-dot { display: inline-grid; place-items: center; min-width: calc(24px * var(--k, 1)); height: calc(24px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
 /* Under a finger each count is a link with a full-height press area */
 @media (pointer: coarse) {
   .alert-dots { row-gap: var(--sp-6); }

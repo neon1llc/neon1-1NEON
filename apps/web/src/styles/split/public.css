@@ -27,7 +27,7 @@
 .example-h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-2xl); margin: 0 0 var(--sp-1); }
 .example-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
 .example-list { list-style: none; padding: 0; margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); }
-.example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
+.example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
 .example-list li.done::before, .example-list li.picked::before { background: var(--accent); border-color: var(--accent); }
 .example-list li.now::before { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 10px var(--accent); }
 .example-list li.set-aside { color: var(--muted); }

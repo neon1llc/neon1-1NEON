@@ -23,14 +23,14 @@ export function SubItems({ item, items, tid, path, editable, onOpen }: { item: I
   if (!parent && !kids.length && !editable) return null;
   return (
     <section className="pl-sec" aria-label="Sub-items">
-      {parent && <p className="small pl-k">Under <button type="button" className="linkish" onClick={() => onOpen(parent.id)}>{parent.title}</button></p>}
+      {parent && <p className="small pl-k">Under <button data-content="" type="button" className="linkish" onClick={() => onOpen(parent.id)}>{parent.title}</button></p>}
       {kids.length > 0 && (
         <div className="pl-group">
           <p className="pl-k">Sub-items{sum?.percent !== undefined && <small> {sum.done}/{sum.total}</small>}</p>
           <ul className="pl-list">
             {kids.map((k) => (
               <li key={k.id}>
-                <button type="button" className="item-open" onClick={() => onOpen(k.id)}>{k.title}</button>
+                <button data-content="" type="button" className="item-open" onClick={() => onOpen(k.id)}>{k.title}</button>
                 <small className="muted">{statusWord(k.kind, k.status)}</small>
               </li>
             ))}

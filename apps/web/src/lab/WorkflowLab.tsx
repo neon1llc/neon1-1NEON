@@ -106,7 +106,7 @@ export function WorkflowLab() {
           <div className="moved">
             <span>{moved.said}</span>
             {/* Undo moves the card back. A signature or issued revision stays on record */}
-            <button type="button" className="linkish" onClick={() => { put({ ...moved.before, ticked: projects.find((x) => x.key === moved.before.key)?.ticked, approved: projects.find((x) => x.key === moved.before.key)?.approved ?? moved.before.approved }); setMoved(undefined); }}>Undo</button>
+            <button data-content="" type="button" className="linkish" onClick={() => { put({ ...moved.before, ticked: projects.find((x) => x.key === moved.before.key)?.ticked, approved: projects.find((x) => x.key === moved.before.key)?.approved ?? moved.before.approved }); setMoved(undefined); }}>Undo</button>
           </div>
         )}
       </div>

@@ -221,7 +221,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
               ))}
             </Command.Group>
           )}
-          {!ax?.step && failed.length > 0 && <p className="palette-failed helper" role="alert">Some of the search didn't load. <button type="button" className="linkish" onClick={() => failed.forEach((q) => void q.refetch())}>Try again</button></p>}
+          {!ax?.step && failed.length > 0 && <p className="palette-failed helper" role="alert">Some of the search didn't load. <button data-content="" type="button" className="linkish" onClick={() => failed.forEach((q) => void q.refetch())}>Try again</button></p>}
           {!ax?.step && <>
           {/* What can be done to the open item or project leads, and narrows with the rest as words are typed */}
           {ax && ax.actions.length > 0 && (

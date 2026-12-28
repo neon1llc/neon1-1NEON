@@ -524,7 +524,7 @@ export function WorkspacePage() {
     ].filter((q) => q.when);
     const list = view === "S" ? all.slice(0, 4) : view === "M" ? all.slice(0, 6) : view === "B" ? all.slice(0, 5) : all;
     const item = (q: Q) => {
-      const inner = <><q.icon size={17} aria-hidden="true" /><span className="q-t">{q.label}{(view === "M" || view === "L") && <small>{q.note}</small>}</span></>;
+      const inner = <><q.icon size={18} aria-hidden="true" /><span className="q-t">{q.label}{(view === "M" || view === "L") && <small>{q.note}</small>}</span></>;
       return <li key={q.key}>{q.to ? <Link to={q.to}>{inner}</Link> : <button type="button" onClick={q.act}>{inner}</button>}</li>;
     };
     if (view === "L") {
