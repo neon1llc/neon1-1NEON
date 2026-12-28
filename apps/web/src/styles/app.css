@@ -256,7 +256,8 @@ a.org { text-decoration: none; }
 
 
 .content { font-size: var(--t-body); padding: var(--sp-5); width: 100%; }
-.page-title { font-size: calc(var(--fs-title) * var(--k, 1)); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--accent); }
+/* Whole-pixel lines, so what follows starts on a whole pixel and arrows stay level with their words */
+.page-title { font-size: calc(var(--fs-title) * var(--k, 1)); font-weight: 600; line-height: round(up, 1.25em, 1px); margin: 0 0 var(--sp-1); color: var(--accent); }
 /* With no line under it, the title keeps a section's distance from the page */
 :is(.page-title, .page-head, .home-head):not(:has(+ .lead)) { margin-bottom: var(--sp-4); }
 .lead { color: var(--muted); margin: 0 0 var(--sp-5); max-width: 680px; }
@@ -1833,10 +1834,10 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 /* A link that leaves neon1: the northeast arrow, nudged further northeast on hover */
 /* Drawn exactly as the site's (css/frame.css a.ext): .7em square, 2.2/16 stroke, .18em from the words, .02em above the baseline */
 /* Whole pixels, or the mark draws a pixel smaller or larger depending on where it lands */
-a.out .out-arrow { display: inline-block; flex: none; width: .7em; width: round(.7em, 1px); height: .7em; height: round(.7em, 1px); margin-left: .18em; vertical-align: var(--ink-arrow-lift, .02em); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
+a.out .out-arrow { display: inline-block; flex: none; width: .7em; width: round(.7em, 1px); height: .7em; height: round(.7em, 1px); margin-left: .18em; position: relative; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
 /* The lift assumes a .7em arrow; the arrow is rounded to whole pixels, so the lift gives back half of what rounding adds */
-a.out .out-arrow { vertical-align: calc(var(--ink-arrow-lift, .02em) - (round(.7em, 1px) - .7em) / 2); }
-a.out.cap .out-arrow { vertical-align: calc(var(--ink-arrow-lift-cap, .02em) - .047em - (round(.7em, 1px) - .7em) / 2); } /* measured: the token's cap lift sits the arrow .05em high */
+a.out .out-arrow { bottom: calc(var(--ink-arrow-lift, .02em) - (round(.7em, 1px) - .7em) / 2); }
+a.out.cap .out-arrow { bottom: calc(var(--ink-arrow-lift-cap, .02em) - (round(.7em, 1px) - .7em) / 2); }
 /* Outbound words are bold and never underlined, in light or dark; the arrow marks them. The color is the page's accent, so it follows light and
    dark with the rest of the page, as the site's a.ext does */
 a.out { font-weight: 600; text-decoration: none; }
@@ -2183,8 +2184,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .out-group .nav, .side .contact-nav { margin-top: 0; }
 .side .out-group :is(.bug-row) { font: var(--t-label) var(--mono); color: var(--muted); }
 .side .out-group .bug-row .lbl { text-transform: lowercase; }
-.side .out-group .bug-row.cap .out-arrow { vertical-align: calc(var(--ink-arrow-lift, .02em) - (round(.7em, 1px) - .7em) / 2); } /* shown lowercase here: the x-height midline */
-.side .out-group .bug-row[href*="/feedback/"] .out-arrow { translate: 0 .25px; } /* measured: this row's place rounds its arrow up a step */
+.side .out-group .bug-row.cap .out-arrow { bottom: calc(var(--ink-arrow-lift, .02em) - (round(.7em, 1px) - .7em) / 2); } /* shown lowercase here: the x-height midline */
 /* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
 .side .site-end { font: var(--t-label) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
 /* Shared appearance controls align with the wordmark and the site link in the expanded menu */
