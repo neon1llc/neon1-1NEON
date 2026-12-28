@@ -3,6 +3,7 @@
 
 
 import { isOwnOrg } from "@1neon/domain";
+import { neon1Only, testActor } from "../dev-guard.ts";
 import type { QueryPage, Row, TableStore, WriteOp } from "./types.ts";
 
 
@@ -26,11 +27,21 @@ export class InspectTable implements TableStore {
 
   constructor(private real: Reads, private operators: string[]) {}
 
-  /** neon1's own organization, or one marked as a test */
+  /** neon1's own organization, or a test one */
   private opens(tid: string): Promise<boolean> {
     let known = this.open.get(tid);
-    if (!known) this.open.set(tid, known = this.real.get(`T#${tid}`, "META").then((t) => Boolean(t && (t.test === true || isOwnOrg(t.slug as string | undefined)))));
+    if (!known) this.open.set(tid, known = this.isOurs(tid));
     return known;
+  }
+
+  /** The mark alone isn't enough: a client marked as a test by mistake still has a client's people in it */
+  private async isOurs(tid: string) {
+    const t = await this.real.get(`T#${tid}`, "META");
+    if (!t || isOwnOrg(t.slug as string | undefined)) return Boolean(t);
+    if (t.test !== true) return false;
+    const people = (await this.real.query(`T#${tid}`, "MEMBER#")).map((m) => String(m.email ?? "").toLowerCase());
+    // .example is reserved for made-up addresses, like the example.com that testActor knows
+    return people.length > 0 && people.every((e) => neon1Only({ operatorEmails: this.operators }, e) || testActor(e) || e.endsWith(".example"));
   }
 
   /** A person's profile, when they belong to an organization that opens, or are neon1 */
@@ -68,6 +79,9 @@ export class InspectTable implements TableStore {
   }
 
   async queryPage(pk: string, prefix: string, opts: { limit: number; reverse?: boolean; after?: string }): Promise<QueryPage> {
+    // Refused before it's read: a page's size and cursor alone would say that an organization exists
+    const tid = /^T#([^#]+)/.exec(pk)?.[1];
+    if (!tid || !(await this.opens(tid))) return { rows: [], evaluated: 0 };
     const page = await this.real.queryPage(pk, prefix, opts);
     return { ...page, rows: await this.only(page.rows) };
   }

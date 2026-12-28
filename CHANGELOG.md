@@ -5,7 +5,7 @@
 ## Unreleased
 
 ### Added
-- A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, and can't open a client's.
+- A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 each time one is opened in production.
 
 ### Fixed
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.

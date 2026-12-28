@@ -11,11 +11,13 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { User } from "@1neon/domain";
 import type { Hono } from "hono";
 import { createApp } from "./app.ts";
+import { fromEdge } from "./lib/edge.ts";
 import { fail, type Env } from "./lib/http.ts";
 import type { Deps } from "./lib/kit.ts";
 import type { Payments } from "./payments.ts";
 import type { Texter } from "./services.ts";
 import { InspectTable } from "./store/inspect.ts";
+import type { TrinModel } from "./trin/trin.ts";
 import { Repo } from "./store/repo.ts";
 import type { TableStore } from "./store/types.ts";
 
@@ -35,12 +37,17 @@ export const INSPECTOR: User = {
 
 
 /** Open the one session, replacing any before it. The token is returned once and only its hash is kept */
-export async function openInspection(table: TableStore, minutes = 30, now = Date.now()) {
+export async function openInspection(table: TableStore, env: string, minutes = 30, now = Date.now()) {
   if (!(minutes > 0 && minutes <= MAX_MINUTES)) throw new Error(`minutes must be 1 to ${MAX_MINUTES}`);
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now + minutes * 60_000).toISOString();
   await table.write([{ put: { ...ROW, hash: digest(token).toString("hex"), expiresAt, ttl: Math.ceil((now + minutes * 60_000) / 1000) }, guard: { always: true } }]);
-  log("warn", "inspection opened", { expiresAt });
+  // Counted as an embedded metric, so the page-check-opened alarm (infra/modules/observability) emails neon1 each time.
+  // Written straight out: the JSON log wrapper would hide the metric inside its message field
+  process.stdout.write(`${JSON.stringify({
+    _aws: { Timestamp: now, CloudWatchMetrics: [{ Namespace: "1NEON", Dimensions: [["Env"]], Metrics: [{ Name: "InspectionOpened", Unit: "Count" }] }] },
+    level: "warn", message: "inspection opened", Env: env, InspectionOpened: 1, expiresAt,
+  })}\n`);
   return { cookie: INSPECT_COOKIE, token, expiresAt };
 }
 
@@ -63,7 +70,7 @@ async function isOpen(table: Pick<TableStore, "get">, token: string) {
 const refusing = <T extends object>() => new Proxy({} as T, { get: () => async () => fail(403, "read_only", "This is a read-only check. Nothing was sent or opened.") });
 
 /** The app's services for one inspection request: the narrowed table, and nothing that acts */
-function readOnly(d: Deps, table: InspectTable): Deps {
+export function readOnly(d: Deps, table: InspectTable): Deps {
   return {
     cfg: d.cfg,
     repo: new Repo(table),
@@ -73,6 +80,7 @@ function readOnly(d: Deps, table: InspectTable): Deps {
     storage: refusing(),
     ...(d.texter ? { texter: refusing<Texter>() } : {}),
     ...(d.payments ? { payments: refusing<Payments>() } : {}),
+    ...(d.trin ? { trin: { ...d.trin, model: refusing<TrinModel>() } } : {}),
     outbox: "worker",
     inspector: INSPECTOR,
   };
@@ -81,14 +89,14 @@ function readOnly(d: Deps, table: InspectTable): Deps {
 const cookieIn = (header: string | null) =>
   (header ?? "").split(";").map((x) => x.trim()).find((x) => x.startsWith(`${INSPECT_COOKIE}=`))?.slice(INSPECT_COOKIE.length + 1);
 
-const refuse = (status: 401 | 403, error: string, message: string) => Response.json({ error, message }, { status });
+const refuse = (status: 401 | 403 | 503, error: string, message: string) => Response.json({ error, message }, { status });
 
 
 /** The app as deployed: a request carrying the inspector's cookie is answered here, every other by `app` */
 export function withInspector(app: Hono<Env>, d: Deps) {
   async function answer(req: Request, token: string, note: Record<string, unknown>, rest: unknown[]) {
-    if (req.method !== "GET" && req.method !== "HEAD") return refuse(403, "read_only", "This is a read-only check. Nothing was changed.");
     if (!(await isOpen(d.repo.table, token))) return refuse(401, "signed_out", "This check has ended.");
+    if (req.method !== "GET" && req.method !== "HEAD") return refuse(403, "read_only", "This is a read-only check. Nothing was changed.");
     const table = new InspectTable(d.repo.table, d.cfg.operatorEmails);
     const res = await (createApp(readOnly(d, table)).fetch as (r: Request, ...rest: unknown[]) => Response | Promise<Response>)(req, ...rest);
     if (table.dropped) note.dropped = table.dropped;
@@ -97,9 +105,19 @@ export function withInspector(app: Hono<Env>, d: Deps) {
   }
   async function fetch(req: Request, ...rest: unknown[]): Promise<Response> {
     const token = cookieIn(req.headers.get("cookie"));
-    if (token === undefined) return (app.fetch as (r: Request, ...rest: unknown[]) => Response | Promise<Response>)(req, ...rest);
+    // One that skipped CloudFront is the app's to refuse, before anything is read
+    const skipped = d.cfg.originLock && !fromEdge(req.headers.get("x-origin-verify") ?? undefined, d.cfg.originSecret);
+    if (token === undefined || skipped) return (app.fetch as (r: Request, ...rest: unknown[]) => Response | Promise<Response>)(req, ...rest);
     const note: Record<string, unknown> = {};
-    const res = await answer(req, token, note, rest);
+    const res = await answer(req, token, note, rest).catch((e: unknown) => {
+      note.error = (e as Error).name;
+      return refuse(503, "busy", "1NEON is busy. Try again.");
+    });
+    // Anyone can send a made-up cookie, so what one asked for isn't written down as a check's
+    if (res.status === 401) {
+      log("warn", "inspection refused", {});
+      return res;
+    }
     // Every request leaves a line: the path without its query, and how it was answered
     log("info", "inspection", { method: req.method, path: new URL(req.url).pathname, status: res.status, ...note });
     const headers = new Headers(res.headers);

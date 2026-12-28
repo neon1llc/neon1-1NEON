@@ -4,13 +4,16 @@ A read-only visitor that opens 1NEON's signed-in pages, so a release can be chec
 
 ## What it can do
 
-- **See:** every page as super sees it, in neon1's own organization and in organizations marked as tests.
-- **Not see:** a client's organization. It answers "not found", and lists leave it out. Sign-in codes, sessions, authenticator secrets, and reply tokens are never read.
+- **See:** every page as super sees it, in neon1's own organization and in test organizations: marked as a test, with only neon1's and made-up addresses in them.
+- **Not see:** a client's organization. It answers "not found", and lists leave it out. Sign-in codes, sessions, authenticator secrets, and reply tokens never reach a page.
+- **May see:** a client's name where neon1 typed it into its own organization's work. Those are neon1's records.
 - **Not do:** anything else. Every request but a read is refused. What a page saves by being opened (last seen, opened, read) is dropped, and no email, text, payment, or Neo question goes out. Files are listed but can't be downloaded, because a link would outlive the check.
+
+Some pages look emptier than super's: AI credit is off, Your devices and pending sign-ups are empty, and Suspensions and Prospects leave out test organizations as they always do. Check those on dev with machine sign-in.
 
 ## How it works
 
-`{"source": "neon1-inspect", "op": "open", "minutes": 30}`, sent straight to the API's function, opens one session and returns its token once. Only AWS access can do that; no web address can. The table keeps the token's hash until it ends: 30 minutes by default, an hour at most, or `"op": "close"`. Opening another ends the first. With none open there is no way in.
+`{"source": "neon1-inspect", "op": "open", "minutes": 30}`, sent straight to the API's function, opens one session and returns its token once. Only a role allowed to invoke that function can do that; no web address can. Today that is neon1's own AWS sign-in, the deploy role, and neon1-notify. Each opening emails neon1 in production (the page-check-opened alarm). The log says when a check opened, not who opened it. The table keeps the token's hash until it ends: 30 minutes by default, an hour at most, or `"op": "close"`. Opening another ends the first. With none open there is no way in.
 
 A request with the token's cookie runs in its own copy of the app (`apps/api/src/inspect.ts`) over a narrowed table (`apps/api/src/store/inspect.ts`), which lists what may be read and has no way to write. New routes are covered without doing anything, and `inspect.test.ts` runs over every registered route.
 

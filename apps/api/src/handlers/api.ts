@@ -226,7 +226,7 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
   // Opening or ending a read-only page check (inspect.ts). A direct invoke like the one above, so AWS decides who may
   if ((event as { source?: string }).source === "neon1-inspect") {
     const e = event as { op?: string; minutes?: number };
-    if (e.op === "open") return openInspection(repo.table, e.minutes);
+    if (e.op === "open") return openInspection(repo.table, cfg.env, e.minutes);
     if (e.op === "close") return closeInspection(repo.table);
     throw new Error("bad neon1-inspect event");
   }

@@ -87,6 +87,12 @@ locals {
       dims      = { Env = var.env }
       what      = "A notification or invitation gave up after its retries. The failed row stays in the OUTBOX partition for 30 days."
     }
+    # The API counts each one (apps/api/src/inspect.ts), so one nobody at neon1 opened is noticed at once
+    page-check-opened = {
+      namespace = "1NEON", metric = "InspectionOpened", stat = "Sum", threshold = 1
+      dims      = { Env = var.env }
+      what      = "A read-only page check was opened on 1NEON. If neon1 didn't open it, end it with n1 inspect close and find who can invoke the API function."
+    }
   }
 }
 
