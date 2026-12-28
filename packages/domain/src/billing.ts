@@ -391,10 +391,13 @@ export function quoteFields(q: { pricing: "fixed" | "estimate"; priceCents?: num
   return alignPrice({ ...base, rateCents: q.rateCents, hoursLow: Math.min(q.hoursLow ?? high, high), hoursHigh: high, cost: "", hours: "" });
 }
 
+/** Said wherever a price or its cap is, since a price is before tax */
+export const SALES_TAX_WORDS = "Any sales tax that applies is added on the invoice.";
+
 /** What the kind of price means for the person paying, in a sentence or two */
 export function priceMeaning(p: Price, showRate = true): string {
-  if (p.kind === "fixed") return "A fixed price. It changes only if you approve a change to the work.";
-  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first.`;
+  if (p.kind === "fixed") return `A fixed price. It changes only if you approve a change to the work. ${SALES_TAX_WORDS}`;
+  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first. ${SALES_TAX_WORDS}`;
 }
 
 /** When the money is due, as short lines: the deposit at approval, and the rest at handover */

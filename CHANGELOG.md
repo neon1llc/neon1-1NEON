@@ -28,6 +28,7 @@
 - neon1 can give a later "Free fixes through" date when recording a handover, so the page shows the period that was promised.
 - The hours list names an invoice only when that invoice charges those hours, and otherwise just says "billed".
 - A fixed price with more than one dollar amount in it can't be saved in the option editor, since only the first would be billed. A repeating fee written after the total, like $4,800 fixed + $85/month, still can.
+- Proposals, quotes, their Word copies, and the hours and price cards say that any sales tax that applies is added on the invoice.
 
 ## v0.30.1 - 2026-12-29
 

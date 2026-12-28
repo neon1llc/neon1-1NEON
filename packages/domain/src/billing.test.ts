@@ -116,6 +116,7 @@ describe("suggested lines", () => {
     expect(priceMeaning(p)).toContain("$175 an hour");
     expect(priceMeaning(p, false)).not.toMatch(/an hour|\$175/);
     expect(priceMeaning(p, false)).toContain("can't pass $4,200");
+    for (const x of [p, { kind: "fixed" as const, totalCents: 100, depositPercent: 0 }]) expect(priceMeaning(x)).toContain("Any sales tax that applies is added on the invoice.");
     expect(paymentPlan(p)[0]).toBe("$1,750.00 deposit (50% of the low end), due before work begins and credited to later invoices");
     // The written cost and hours follow the numbers, whatever was typed
     expect(alignPrice({ ...est, cost: "about four grand", hours: "a while" })).toMatchObject({ cost: "$3,500 to $4,200 estimate", hours: "20 to 24 hours" });
