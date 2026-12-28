@@ -20,6 +20,7 @@ import {
   metricReached,
   undisputedOn,
   priceOf,
+  workPrice,
   RECORD_KINDS,
   type DocumentRecord,
   type Item,
@@ -46,10 +47,10 @@ export interface ReportMeasure {
   reached?: boolean;
 }
 
-/** Approved price and recorded work, without copying the underlying billing records */
+/** Approved price with the changes agreed since, what the work came to in the end, and recorded work, without copying the underlying billing records */
 export type ReportBudget =
-  | { kind: "estimate"; loggedHours: number; lowHours: number; highHours: number; earnedCents: number; lowCents: number; highCents: number; burn?: { state: "ok" | "near" | "at"; line?: string } }
-  | { kind: "fixed"; loggedHours: number; totalCents: number; invoicedCents: number; paidCents: number };
+  | { kind: "estimate"; loggedHours: number; lowHours: number; highHours: number; earnedCents: number; finalCents: number; lowCents: number; highCents: number; burn?: { state: "ok" | "near" | "at"; line?: string } }
+  | { kind: "fixed"; loggedHours: number; totalCents: number; finalCents: number; invoicedCents: number; paidCents: number };
 
 /** One invoice payment the client can act on */
 export interface ReportInvoice {
@@ -169,14 +170,16 @@ export function statusReport(
     return [{ title: item.title, unit: m.unit, baseline: m.baseline, latest: m.readings.at(-1)?.value, target: m.target, reached: metricReached(item.fields) }];
   });
   let budget: ReportBudget | undefined;
+  const cost = workPrice(items, Boolean(project.ended));
   if (price?.kind === "estimate") {
     const standing = hoursStanding(agreedTerms, items);
-    if (standing) budget = { kind: "estimate", loggedHours: standing.logged, lowHours: price.hoursLow, highHours: price.hoursHigh, earnedCents: standing.earnedCents, lowCents: price.lowCents, highCents: price.highCents, burn: burnOf(agreedTerms, items) };
+    if (standing) budget = { kind: "estimate", loggedHours: standing.logged, lowHours: price.hoursLow, highHours: price.hoursHigh, earnedCents: standing.earnedCents, finalCents: cost?.final ?? standing.earnedCents, lowCents: price.lowCents, highCents: price.highCents, burn: burnOf(agreedTerms, items) };
   } else if (price?.kind === "fixed") {
     budget = {
       kind: "fixed",
       loggedHours: hoursLogged(items),
-      totalCents: price.totalCents,
+      totalCents: cost?.agreed ?? price.totalCents,
+      finalCents: cost?.final ?? price.totalCents,
       invoicedCents: invoices.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
       paidCents: payments.reduce((sum, payment) => sum + netCents(payment), 0),
     };
