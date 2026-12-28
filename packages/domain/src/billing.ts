@@ -250,21 +250,24 @@ export function failedOn(invoice: Rec, items: Rec[]): PaymentFields | undefined 
 
 /**
  * Where an invoice stands for people: draft, open, partly paid, clearing (a bank payment for all that
- * is owed is on its way, so it is neither open to pay nor overdue), overdue, paid, void, or credit
+ * is owed is on its way, so it is neither open to pay nor overdue), overdue, paid, credited (credits cleared
+ * it with no money received), void, or credit
  */
-export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "bank_dispute" | "overdue" | "paid" | "void" | "credit" {
+export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "bank_dispute" | "overdue" | "paid" | "credited" | "void" | "credit" {
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "draft" || invoice.status === "void") return invoice.status;
   if (f.type === "credit") return "credit";
   const left = balanceOf(invoice, items);
-  if (left === 0) return "paid";
+  const arrived = paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0);
+  // Nothing left, but only because a credit took it off: nobody paid
+  if (left === 0) return !arrived && creditRoomOn(invoice, items, true) < invoiceTotal(f) ? "credited" : "paid";
   if (clearingOn(invoice, items) >= left) return "clearing";
   const bankHeld = bankHeldOn(invoice, items);
   if (bankHeld > 0 && clearingOn(invoice, items) + bankHeld >= left) return "bank_dispute";
   // Only an undisputed amount can be overdue; a disputed part waits for its answer
   if (f.dueDate && today > f.dueDate && undisputedOn(invoice, items) > 0) return "overdue";
   // Partly paid means money arrived: a credit alone lowers what is owed without anyone having paid
-  return paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0) ? "partly_paid" : "open";
+  return arrived ? "partly_paid" : "open";
 }
 
 

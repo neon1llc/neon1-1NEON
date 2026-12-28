@@ -604,7 +604,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {bankHeld > 0 && <span>{money(bankHeld)} disputed with the bank</span>}
                 {takenBack > 0 && <span>{money(takenBack)} taken back by the bank</span>}
                 {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
-                {f.dueDate && state !== "paid" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
+                {f.dueDate && state !== "paid" && state !== "credited" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
                 {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}

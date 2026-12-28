@@ -57,6 +57,15 @@ describe("invoices", () => {
     expect(invoiceState({ ...i, status: "void" }, [], "2026-11-12")).toBe("void");
   });
 
+  it("never calls an invoice paid when a credit cleared it and no money arrived", () => {
+    const i = inv("i1", "issued", { type: "reimbursement", lines: [{ text: "x", qty: 1, unitCents: 10_000 }], dueDate: "2026-11-20" });
+    const cr = inv("c1", "issued", { type: "credit", appliesTo: "i1", lines: [{ text: "not owed", qty: 1, unitCents: 10_000 }] });
+    expect(invoiceState(i, [i, cr], "2026-11-30")).toBe("credited");
+    // Part paid and the rest credited is settled with money
+    const part = { ...cr, fields: { ...cr.fields, lines: [{ text: "discount", qty: 1, unitCents: 6_000 }] } };
+    expect(invoiceState(i, [i, pay("p1", "i1", 4_000), part], "2026-11-30")).toBe("paid");
+  });
+
   it("counts a bank payment only once it clears, and shows one on its way or refused", () => {
     const i = inv("i1", "issued", { type: "deposit", lines: [{ text: "x", qty: 1, unitCents: 10_000 }], dueDate: "2026-11-20" });
     const started = { ...pay("p1", "i1", 10_000), status: "pending" };
