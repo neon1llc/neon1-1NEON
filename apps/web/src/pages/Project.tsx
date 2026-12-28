@@ -777,7 +777,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </div>
           {p.flags.length > 0 && <div className="small"><span className="tag warn">Holds {p.flags.map((f) => FLAG_WORDS[f].toLowerCase()).join(", ")}</span></div>}
         </div>
-        <CareHours items={items} today={todayIn(org.timeZone)} />
+        <CareHours items={items} today={todayIn(org.timeZone)} timeZone={org.timeZone} />
         {/* Project roles, with a fallback for people who left the organization */}
         <section className="card" id="people">
           <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
@@ -1182,8 +1182,8 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
           (Pay for the client, drafts and payments for neon1) */}
       {/* A new account has no hours or invoices: those open once neon1 and it are working together */}
       {(layer === "execution" || layer === "next") && !prospect && <ContractStates project={project} items={items} path={path} />}
-      {layer === "execution" && !prospect && <Hours items={items} path={path} projectKey={project.key} />}
-      {layer === "execution" && !prospect && <Invoices items={items} path={path} project={project} />}
+      {layer === "execution" && !prospect && <Hours items={items} path={path} projectKey={project.key} over={isOver(project, stagesFor(org, project))} />}
+      {layer === "execution" && !prospect && <Invoices items={items} docs={docs} path={path} project={project} />}
     </div>
   );
 }

@@ -4,7 +4,7 @@
 
 
 import { z } from "zod";
-import { approvalAmount, currentDecision, id, isoDate, Signature, type Item } from "./model.ts";
+import { approvalAmount, currentDecision, fileState, id, isoDate, Signature, type DocumentRecord, type Item } from "./model.ts";
 import { SIGN_CONSENT } from "./agreement.ts";
 import { Autopay, PayHold } from "./autopay.ts";
 import { isQuickFix } from "./defaults.ts";
@@ -868,14 +868,15 @@ export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents
   return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);
 }
 
-/** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice */
-export function reimbursementLines(items: (Rec & { title: string })[]): InvoiceLine[] {
+/** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */
+export function reimbursementLines(items: (Rec & { title: string })[], docs: Pick<DocumentRecord, "itemId" | "state" | "uploaded">[] = []): InvoiceLine[] {
+  const receipted = new Set(docs.filter((d) => fileState(d) === "ready").map((d) => d.itemId));
   const billed = new Set(items.filter((i) => i.kind === "invoice" && i.status !== "void").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
   const lines = items
     .filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && (i.status === "bought" || i.status === "done") && !billed.has(i.id))
     .flatMap((i) => {
       const cents = parseMoney(String(i.fields.actual ?? ""));
-      return cents ? [{ text: `${i.title} (at cost, receipt in Files)`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
+      return cents ? [{ text: `${i.title} (at cost${receipted.has(i.id) ? ", receipt in Files" : ""})`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
     });
   return less(lines, items);
 }

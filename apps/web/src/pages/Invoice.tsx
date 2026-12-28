@@ -97,6 +97,8 @@ export function InvoicePage() {
     .filter((i) => i.kind === "time" && (mine(i) || (forHours && before.has(String(i.fields.invoiceId)))))
     .sort((a, b) => String(a.fields.date).localeCompare(String(b.fields.date)) || a.createdAt.localeCompare(b.createdAt));
   const carried = hours.some((h) => !mine(h));
+  // Its purchase lines: the footnote speaks of a receipt only when every one of them does
+  const bought = f.lines.filter((l) => items.find((i) => i.id === l.ref)?.kind === "purchase");
   // The amount due and its date lead, at the title's size. Paid says so, with the day; overdue says so in words; void is plain
   const lastPaid = payments.map((p) => p.receivedAt).sort().at(-1);
   const amount = state === "void" ? <p className="sh-amount void">Void</p>
@@ -199,7 +201,7 @@ export function InvoicePage() {
             <p className="sh-note">Put {f.number} in the memo or the note.</p>
           </Part>
         )}
-        <p className="sh-note">Under neon1's service agreement.{f.lines.some((l) => items.find((i) => i.id === l.ref)?.kind === "purchase") ? " Purchases are billed at cost, as the receipt shows, with no markup." : ""}{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
+        <p className="sh-note">Under neon1's service agreement.{bought.length ? ` Purchases are billed at cost,${bought.every((l) => l.text.includes("receipt in Files")) ? " as the receipt shows," : ""} with no markup.` : ""}{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
       </Sheet>
       <InvoiceComments projectId={pid!} invoiceId={it.id} />
     </>

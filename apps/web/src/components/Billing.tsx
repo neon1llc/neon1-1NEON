@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hoursWords.ts";
 import { Act } from "./Act.tsx";
@@ -384,14 +384,15 @@ export function PriceBasis({ terms, open = false }: { terms: Priced; open?: bool
 // Why hours are free, as the hours table says it
 const FREE_WORDS = { defect: "defect fix", warranty: "warranty", goodwill: "goodwill" } as const;
 
-export function Hours({ items, path, projectKey }: { items: Item[]; path: string; projectKey?: string }) {
+export function Hours({ items, path, projectKey, over }: { items: Item[]; path: string; projectKey?: string; over?: boolean }) {
   const { org } = useOrg();
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const terms = (currentDecision(items).decision?.fields.terms ?? {}) as Priced;
   const at = hoursStanding(terms, items);
-  const outside = changesOutsidePrice(items);
+  // A closed or ended project has no revised option coming
+  const outside = over ? [] : changesOutsidePrice(items);
   const burn = hoursBurn(terms, items);
   const warn = burn && burnLine(burn);
   // The way forward is the existing one: a revised option, written by neon1 in Needs and approved by the client
@@ -501,7 +502,7 @@ const centsOf = (s: string, signed = false) => {
  * A project's invoices in Execute: every issued invoice with what's left to pay and Pay for the client;
  * for neon1, the drafts too, with issue, void, credit, and payments received by hand
  */
-export function Invoices({ items, path, project }: { items: Item[]; path: string; project: Project }) {
+export function Invoices({ items, docs, path, project }: { items: Item[]; docs: DocumentRecord[]; path: string; project: Project }) {
   const { org } = useOrg();
   const me = useSession();
   const toast = useToast();
@@ -642,7 +643,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
         );
       })}
       {me.operator && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button className="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>New invoice</button></div>}
-      <NewInvoice open={creating} onClose={() => setCreating(false)} path={path} items={items} issued={invoices.filter((i) => i.status === "issued" || i.status === "paid")} />
+      <NewInvoice open={creating} onClose={() => setCreating(false)} path={path} items={items} docs={docs} issued={invoices.filter((i) => i.status === "issued" || i.status === "paid")} />
       <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { void act(`${path}/invoices/${paying!.id}/payments`, body, "Payment recorded.").then((ok) => { if (ok) setPaying(undefined); }); }} />
       {payPage}
       <Dialog open={Boolean(sending)} onClose={() => setSending(undefined)} label="Record money sent">
@@ -738,7 +739,7 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
 
 /** neon1 drafts an invoice: 1NEON fills in the lines it would suggest for a deposit, the final balance,
  * or purchases at cost, and every line stays editable: change an amount, reword it, or add your own */
-function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onClose: () => void; path: string; items: Item[]; issued: Item[] }) {
+function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolean; onClose: () => void; path: string; items: Item[]; docs: DocumentRecord[]; issued: Item[] }) {
   const { org } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -752,7 +753,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
   // What 1NEON suggests for this kind of invoice, from the decision in force or neon1's receipts
   const suggest = (t: InvoiceType) => {
     const d = currentDecision(items).decision;
-    const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items) : [];
+    const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items, docs) : [];
     return out.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref }));
   };
   // Each time the form opens, or the kind changes, it starts from the suggestion (or one empty line)

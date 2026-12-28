@@ -201,8 +201,10 @@ describe("suggested lines", () => {
     const bought = rec("b1", "purchase", "bought", { buyer: "neon1", actual: "$189.99" }, "Label printer");
     const theirs = rec("b2", "purchase", "bought", { buyer: "client", actual: "$50" }, "Cables");
     const notYet = rec("b3", "purchase", "open", { buyer: "neon1", actual: "" }, "Router");
-    const lines = reimbursementLines([bought, theirs, notYet]);
+    const lines = reimbursementLines([bought, theirs, notYet], [{ itemId: "b1", uploaded: true }]);
     expect(lines).toEqual([{ text: "Label printer (at cost, receipt in Files)", qty: 1, unitCents: 18_999, ref: "b1" }]);
+    // No file on the purchase, or one that never arrived: the line doesn't say there's a receipt
+    for (const docs of [[], [{ itemId: "b2", uploaded: true }], [{ itemId: "b1", uploaded: false }]]) expect(reimbursementLines([bought], docs)[0]?.text).toBe("Label printer (at cost)");
     expect(reimbursementLines([bought, inv("i9", "issued", { type: "reimbursement", lines })])).toEqual([]);
   });
 });

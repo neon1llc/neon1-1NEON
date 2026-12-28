@@ -110,12 +110,16 @@ export function businessDaysBetween(from: string, to: string): number {
 
 /**
  * Changes approved since the price in force was agreed: their time and cost aren't in that price or its cap
- * until neon1 issues a revised option and it's approved. Billing and the change itself say so
+ * until neon1 issues a revised option and it's approved. Billing says so. One an issued invoice names is billed
+ * already, and the final invoice settles them all
  */
 export function changesOutsidePrice(items: Item[]): Item[] {
   const agreed = String(currentDecision(items).decision?.fields.approvedAt ?? "");
+  const bills = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit");
+  if (bills.some((i) => i.fields.type === "final")) return [];
+  const billed = new Set(bills.flatMap((i) => ((i.fields.lines ?? []) as { ref?: string }[]).map((l) => l.ref)));
   return items.filter((i) => {
-    if (i.kind !== "change" || ["declined", "cancelled"].includes(i.status)) return false;
+    if (i.kind !== "change" || billed.has(i.id) || ["declined", "cancelled"].includes(i.status)) return false;
     const f = ChangeFields.safeParse(i.fields);
     return f.success && Boolean(f.data.agreed) && changesTheDeal(f.data) && f.data.agreed!.at > agreed;
   });

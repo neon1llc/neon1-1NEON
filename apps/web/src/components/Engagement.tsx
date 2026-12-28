@@ -49,8 +49,8 @@ export function KickoffCard({ project, items, base, closed }: { project: Project
 
 
 /** Hours used this month against the hours each open care plan includes */
-export function CareHours({ items, today }: { items: Item[]; today: string }) {
-  const plans = careBurn(items, today);
+export function CareHours({ items, today, timeZone }: { items: Item[]; today: string; timeZone?: string }) {
+  const plans = careBurn(items, today, timeZone);
   if (!plans.length) return null;
   return (
     <div className="card care-hours">
