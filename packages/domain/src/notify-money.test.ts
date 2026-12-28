@@ -15,7 +15,7 @@ describe("invoice.money_sent", () => {
 
 
 describe("a notice to someone who can't pay", () => {
-  const names = ["Visa •••• 4242", "bank account •••• 6789", "Bank of America, N.A. bank account •••• 6789", "1st Source Bank bank account •••• 6789", "St. Mary's Credit Union bank account •••• 6789"];
+  const names = ["Visa •••• 4242", "bank account •••• 6789", "Bank of America, N.A. bank account •••• 6789", "1st Source Bank bank account •••• 6789", "St. Mary's Credit Union bank account •••• 6789", "U.S. Bank bank account •••• 6789", "J.P. Morgan Chase bank account •••• 6789"];
   it.each(names)("leaves out all of %s and nothing else", (name) => {
     const hidden = "a saved card or bank account";
     expect(hideMethod(`FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026. ${name} is charged that day unless you choose to pay another way`))

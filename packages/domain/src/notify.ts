@@ -81,9 +81,10 @@ export const neon1Only = (action: string) => action === "invoice.drafted" || act
 export const clientOrg = <T extends { tags?: unknown; hold?: unknown; payMethod?: unknown }>(t: T, operator: boolean, admin: boolean): T =>
   operator ? t : { ...t, tags: undefined, hold: undefined, ...(admin ? {} : { payMethod: undefined, paySaved: Boolean(t.payMethod) || undefined }) };
 
-// What comes right before a method's name in a summary: a sentence's end, a colon, or one of these words. A bank's name
-// can hold commas, periods, and small words ("Bank of America, N.A."), so the name is all that follows the last of them
-const BEFORE_METHOD = String.raw`(?<=\d)\. |(?<!\bSt)\. (?=[A-Z])|: |\b(?:to|saved|replacing|removed|so|on) `;
+// What comes right before a method's name in a summary: the amount or date that ends a sentence, a colon, or one of these
+// words. A bank's name can hold commas, periods, and small words ("U.S. Bank", "Bank of America, N.A."), so the name is
+// all that follows the last of them
+const BEFORE_METHOD = String.raw`(?<=\d)\. |: |\b(?:to|saved|replacing|removed|so|on) `;
 const METHOD = new RegExp(`(^|${BEFORE_METHOD})(?:(?!${BEFORE_METHOD})[^•])+•••• \\w{4}`, "g");
 
 /** A notice as someone who can't pay reads it: which card or bank account is left out */

@@ -180,6 +180,20 @@ describe("a quick fix", () => {
     expect(JSON.stringify((await call(s.raj.email, "GET", `${T()}/activity`)).json)).toContain("4242");
   });
 
+  it("texts someone who can't pay that an invoice was charged, without the card", async () => {
+    await saveMethod("card");
+    const texter = deps.texter as MemoryTexter;
+    const me = await call(s.dana.email, "GET", "/me");
+    expect((await call(s.dana.email, "PATCH", "/me", { version: me.json.user.version, phone: "(555) 010-2030", smsConsent: true, notify: { billing: { email: false, sms: true } } })).status).toBe(200);
+    expect((await call(s.dana.email, "POST", "/me/phone/verify", {})).status).toBe(200);
+    expect((await call(s.dana.email, "POST", "/me/phone/confirm", { code: /code: (\d{6})/.exec(texter.sent.at(-1)!.body)![1]! })).status).toBe(200);
+    const { path, step } = await quickFix(25_000);
+    expect((await issue(path, await accepted(path, step))).status).toBe(200);
+    const texts = texter.sent.map((t) => t.body);
+    expect(texts.some((t) => /issued INV-/.test(t))).toBe(true);
+    expect(texts.join(" ")).not.toContain("4242");
+  });
+
   it("keeps the card out of a project's Updates and an invoice's history for someone who can't pay", async () => {
     await saveMethod("card");
     const { path, step } = await quickFix(25_000);

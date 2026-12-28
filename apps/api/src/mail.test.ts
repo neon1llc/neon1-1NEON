@@ -314,7 +314,7 @@ describe("the mail layout's parts", () => {
     expect(credit.text).not.toMatch(/\bdue\b/i);
     // An invoice that charges itself says so to everyone, or someone who can't see the card would pay it twice
     const { hideMethod } = await import("@1neon/domain");
-    for (const method of ["Visa •••• 4242", "Bank of America, N.A. bank account •••• 6789"]) {
+    for (const method of ["Visa •••• 4242", "Bank of America, N.A. bank account •••• 6789", "First Snow Bank bank account •••• 6789"]) {
       const says = `FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026. ${method} is charged that day unless you choose to pay another way`;
       for (const [summary, name] of [[says, method], [hideMethod(says), "a saved card or bank account"]] as const) {
         const auto = noticeEmail({ ...base, action: "invoice.issued", summary, projectKey: "FLOW-1" }).text;
