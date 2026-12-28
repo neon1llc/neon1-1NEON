@@ -17,7 +17,7 @@
   
   --amber: #8F5500; --red: #B3261E; --ok: #18692C; --info: #2F6DAF;
   /* Lifted surfaces and the dim behind a dialog; ink on a colored chip */
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, .16); --shadow-float: 0 18px 48px rgba(0, 0, 0, .22); --scrim: rgba(13, 2, 8, .45); --on-color: #FFFFFF;
+  --shadow-pop: var(--lift-float); --shadow-float: var(--lift-float); --scrim: rgba(13, 2, 8, .45); --on-color: #FFFFFF;
 
   /* Awake (light) is the working surface */
   --bg: var(--paper); --frame: #E8ECE8; --panel: #FFFFFF; --text: var(--ink); --muted: #56665C;
@@ -276,7 +276,7 @@ a.org { text-decoration: none; }
 .field .helper, .form div > .helper { display: block; }
 .card > .actions + .helper { display: block; margin-top: var(--sp-3); }
 a.card { text-decoration: none; display: block; }
-a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--lift-2); }
 .hub h3 { font-size: var(--t-item); margin-bottom: var(--sp-2); display: flex; justify-content: space-between; }
 .hub p { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--t-note); }
 /* Row lists: a title, a mono subtitle, and trailing details */
@@ -470,7 +470,7 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .signin { position: relative; flex: 1; display: grid; place-items: center; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
 /* The panel is glass like the site's hero: the shared lens shows the rain through it, lightly
    tinted so the form stays readable */
-.signin .panel { position: relative; z-index: 2; width: min(420px, calc(100% - 32px)); text-align: center; padding: var(--sp-6) var(--sp-5); background: rgba(13, 2, 8, .6); border: 1px solid rgba(0, 255, 65, .16); }
+.signin .panel { position: relative; z-index: 2; width: min(420px, calc(100% - 32px)); text-align: center; padding: var(--sp-6) var(--sp-5); background: rgba(13, 2, 8, .6); border: 1px solid rgba(0, 255, 65, .16); box-shadow: var(--lift-float); }
 /* The panel centers in the room between the site's bar and footer (components/SiteFrame.tsx), with 1NEON's own pages under it */
 .signin { padding: var(--sp-5) 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
 /* Under a walkthrough's or the demo's bar, and over the sample project's own, the site's bar stays away */
@@ -2051,7 +2051,7 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 
 /* The sign-in over a light landing: a white panel */
 .signin.awake { color: var(--text); --focus: var(--accent); }
-.signin.awake .panel { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--glass-r); box-shadow: 0 22px 60px -28px rgba(3, 87, 4, .45), var(--shadow); }
+.signin.awake .panel { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--glass-r); box-shadow: var(--lift-float); }
 .signin.awake .signin-h, .signin.awake .lost-title { color: var(--text); }
 .signin.awake .signin-lead, .signin.awake .field-label { color: var(--muted); }
 .signin.awake .fine, .signin.awake .fine a, .signin.awake .linkish { color: var(--muted); }
