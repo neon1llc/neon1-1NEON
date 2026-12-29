@@ -11,9 +11,10 @@ dialog.settings-dialog .settings-dialog-body { display: flex; flex-direction: co
 /* The shared Settings styles arrive later with a fixed 20px; here the cross follows the Controls size */
 :is(dialog.settings-dialog, .say-panel) .n1-settings-x svg { --ink-h: calc(20px * var(--ctl-k, 1)); }
 :is(dialog.settings-dialog, .say-panel) .n1-settings-x:is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent); }
-dialog.settings-dialog .n1-settings-body { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-4) var(--pad-card); }
+/* The body is 1NEON's own class: the shared Settings styles rule off every part of .n1-settings-body, and here the parts are fields */
+dialog.settings-dialog .panel-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: var(--sp-4) var(--pad-card); }
 /* The body scrolls, so nothing in it is squeezed to fit (an item's title field was, on a short window) */
-dialog.settings-dialog .n1-settings-body > * { flex-shrink: 0; }
+dialog.settings-dialog .panel-body > * { flex-shrink: 0; }
 dialog.settings-dialog fieldset { display: grid; gap: var(--sp-1); min-width: 0; margin: 0; padding: var(--sp-3) 0 0; border: 0; border-top: 1px solid var(--line); }
 dialog.settings-dialog fieldset legend { float: left; width: 100%; margin: 0 0 var(--sp-2); padding: 0; color: var(--muted); font: var(--t-label) var(--mono); }
 dialog.settings-dialog fieldset legend + * { clear: both; }
@@ -28,7 +29,7 @@ dialog.settings-dialog.sheet .settings-dialog-body { max-height: 100%; }
 .say-panel .n1-settings-head { --pad-card: var(--sp-5); }
 /* Closed, the panel's own edge is the line under its head */
 .say-panel .n1-settings-head:last-child { border-bottom: 0; }
-.say-panel .n1-settings-body { display: block; padding: var(--sp-4) var(--sp-5); }
+.say-panel .panel-body { display: block; padding: var(--sp-4) var(--sp-5); }
 .say-panel .say { display: grid; gap: var(--sp-3); margin: 0; }
 .say-panel .say-note { min-width: 0; }
 .say-panel textarea { display: block; width: 100%; }
