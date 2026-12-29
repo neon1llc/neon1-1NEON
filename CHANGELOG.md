@@ -41,6 +41,7 @@
 - A page saved while its editor was closing keeps its preview and search words.
 - Decision reminders stop once a project is closed or ended.
 - The contact form refuses an address neon1 blocked, as sign-up does.
+- On an iPhone, reloading a page opened from a card link keeps where you had scrolled, rather than going back to the card.
 - The guided walkthrough's length reads about four minutes everywhere, as measured. It said three.
 - In the walkthroughs, dialogs stand over the whole page instead of being cut off by a card or covered by the bars, the change of terms gives the reason it needs before she signs, and Noor's thoughts carry her own name.
 - A dialog's "Discard your changes?" keeps the same margins as the rest of the dialog.
