@@ -7,11 +7,12 @@
 ### Added
 - Pages and invoices have a History fold that says who changed what, and when. A page's edits, renames, and an invoice draft's edits are now recorded; draft edits stay with neon1.
 - Cards inside a project have their own links, and search opens them: Overview cards, each group on the NEON tabs, hours, and invoices.
-- The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
+
 ### Changed
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
 - Signing out a device or everywhere, or pressing This wasn't me, while neon1's form check is down still makes your browsers prove your email on neon1's forms again. The request is kept and retried until the check is back.
 
 ## v0.31.0 - 2026-12-29

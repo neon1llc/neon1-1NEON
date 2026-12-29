@@ -124,6 +124,10 @@ describe("invoice history", () => {
     const mine = (await history(OP)).filter((e: { action: string }) => e.action === "invoice.updated");
     expect(mine).toHaveLength(1);
     expect(mine[0].details).toEqual(["total $100.00 → $125.00", 'line "Setup" $100.00 → $125.00', 'note now "Ask about tax first"']);
+    // Search and links inside a project are built from this read, so a draft must not be in it for the client
+    expect(JSON.stringify((await call("GET", proj)).json)).toContain(made.json.id);
+    expect(JSON.stringify((await call("GET", proj, undefined, DANA)).json)).not.toContain(made.json.id);
+    expect((await call("GET", `${proj}/items/${made.json.id}/comments`, undefined, DANA)).status).toBe(404);
     expect((await call("POST", `${inv}/issue`, { version: edited.json.version + 1 })).status).toBe(200);
     for (const path of [`${proj}/items/${made.json.id}/comments`, `${proj}/stream`, `${org}/activity`, `${org}/notifications`]) {
       const seen = await call("GET", path, undefined, DANA);
