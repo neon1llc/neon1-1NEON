@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Fixed
+- Small muted words, and the three dots that open a row's menu, stay readable while the pointer is on them, in every theme. A new check puts every button, link, and field through each of its states in all twelve looks, and holds back a change that breaks one.
 - Preferences no longer draws a box around the size sliders, which had crowded their labels.
 - In Matrix's dark mode, the arrow on "Close all" and the line of an open fold show clearly.
 - The search icon stays in place when the text size changes on an open page.
