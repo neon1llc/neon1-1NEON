@@ -176,7 +176,7 @@ jobs:
   walkthrough-shard:
     needs: proof
     if: needs.proof.outputs.skip != 'true'
-    name: walkthroughs (shard ${{ matrix.shard }} of 3)
+    name: walkthroughs (shard ${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     # Playwright's own image carries Chromium and its system libraries, so no step installs them from the
@@ -184,11 +184,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.proof.outputs.playwright }}-noble
       options: --init --ipc=host
-    # Each shard plays a third of the walkthroughs on its own machine, so the slowest third sets the time
+    # Each shard plays a sixth of the walkthroughs on its own machine, so the slowest sixth sets the time
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       # Actions are pinned to commit SHAs; the checkout keeps no token
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -207,7 +207,7 @@ jobs:
       - run: npm run build --workspace @1neon/web
       - run: npm run walkthroughs
         env:
-          SHARD: ${{ matrix.shard }}/3
+          SHARD: ${{ matrix.shard }}/6
 
       # A failed run leaves a screenshot of where it stopped
       - if: failure()
@@ -218,7 +218,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # One result for the three shards, under the name branch rules and the release jobs already wait on
+  # One result for the six shards, under the name branch rules and the release jobs already wait on
   walkthroughs:
     needs: [proof, walkthrough-shard]
     if: always()

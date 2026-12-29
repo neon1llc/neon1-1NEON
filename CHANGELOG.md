@@ -4,11 +4,8 @@
 
 ## Unreleased
 
-### Fixed
-- Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
-- A proposal's expected purchases no longer end in two periods.
-- On a proposal, the two sides of "What each of us will do" get equal width.
-- A long email address in a proposal's acceptance box wraps inside the box.
+### Added
+- A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 when one is opened in production.
 
 ### Changed
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
@@ -27,6 +24,9 @@
 
 ### Fixed
 - Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
+- A proposal's expected purchases no longer end in two periods.
+- On a proposal, the two sides of "What each of us will do" get equal width.
+- A long email address in a proposal's acceptance box wraps inside the box.
 - Opening the menu puts the keyboard on the page you're in, and the menu shows a shadow where more rows lie above or below. Both had stopped working.
 - Where the menu has to scroll, its edge no longer shaves the last pixels off a row.
 - The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
