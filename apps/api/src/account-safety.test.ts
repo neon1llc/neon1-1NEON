@@ -28,6 +28,7 @@ let uid: string;
 let forgot: string[];
 let warmed: number;
 let verifyDown: boolean;
+let revokeDown: boolean;
 let passes: PassService;
 let revoked: string[];
 let passkeyId: string | undefined;
@@ -47,6 +48,7 @@ beforeEach(async () => {
   revoked = [];
   const pass: PassService = { warm: async () => void warmed++, remember: async () => "pass-value", forget: async (e) => { if (verifyDown) throw new Error("down"); forgot.push(e); } };
   verifyDown = false;
+  revokeDown = false;
   passes = pass;
   const auth = {
     identify: async (c: { req: { header(n: string): string | undefined } }) => {
@@ -58,7 +60,7 @@ beforeEach(async () => {
       verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: passkeyId ? "passkey" : "code", credentialId: passkeyId, accessToken: "t", refreshToken: `rt-${c.req.header("x-test-session")}` },
     }),
     logout: async () => "/1NEON/",
-    revoke: async (t: string) => void revoked.push(t),
+    revoke: async (t: string) => { if (revokeDown) throw new Error("down"); revoked.push(t); },
     accessToken: () => "t",
   };
   app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false, originSecret: "test-secret" }, repo, directory, mailer, storage: new MemoryStorage(), auth: auth as never, pass });
@@ -389,6 +391,17 @@ describe("forgetting browser passes while the human check is down", () => {
     verifyDown = true;
     expect((await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts()[0]!.text) })).status).toBe(200);
     expect(await owed()).toHaveLength(1);
+  });
+
+  it("still owes it when the sign-out itself fails part way", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    revokeDown = true;
+    expect((await phone.send("POST", "/me/security/signout-all", "s1", {})).status).toBe(500);
+    expect(forgot).toEqual([]);
+    later(61_000);
+    expect(await sweep()).toEqual({ forgotten: 1 });
+    expect(forgot).toEqual([email]);
   });
 
   it("waits longer after each failure, a quarter hour at most, and lets another person's turn come", async () => {

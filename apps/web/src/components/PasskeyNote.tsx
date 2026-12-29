@@ -17,7 +17,7 @@ export function PasskeyNote({ unknown }: { unknown?: boolean }) {
   if (!unknown || closed) return null;
   return (
     <div className="notice passkey-note" role="status">
-      <p>You signed in with a passkey 1NEON didn't add. It can't confirm admin actions. Not yours? <Link to="/me#security">Remove it</Link>, then <Link to="/me#devices">sign out everywhere</Link>.</p>
+      <p>You signed in with a passkey 1NEON didn't add. It can't confirm admin actions. Not yours? <Link to="/me#devices">Sign out everywhere</Link>, sign in with a code, and <Link to="/me#security">remove it</Link>, or email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>
       <button type="button" className="icon-act" aria-label="Close" title="Close" onClick={() => { closed = true; redraw((n) => n + 1); }}><X size={18} aria-hidden="true" /></button>
     </div>
   );

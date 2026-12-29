@@ -13,7 +13,7 @@ import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
 import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
-import { forgetPasses } from "./passforget.ts";
+import { owePasses } from "./passforget.ts";
 import { RECENT_MS, revokeRecentPasskeys } from "./passkeys.ts";
 
 
@@ -81,12 +81,13 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
  * failure is thrown, so nobody is told they're signed out when they may not be
  */
 export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
+  const forget = await owePasses(k, user);
   // Both the rows written at sign-in and the older links from Cognito identity to person
   const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
   const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
-  await forgetPasses(k, user);
+  await forget();
   await quietly("sign-out record", () => k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS));
 }
 

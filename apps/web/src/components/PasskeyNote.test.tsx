@@ -15,4 +15,6 @@ it("shows only for that sign-in, with the way to remove the passkey and to sign 
   expect(html).toContain('role="status"');
   expect(html).toContain('href="/me#security"');
   expect(html).toContain('href="/me#devices"');
+  // Confirming to remove the passkey takes the note away, so signing out everywhere has to come first
+  expect(html.indexOf("/me#devices")).toBeLessThan(html.indexOf("/me#security"));
 });

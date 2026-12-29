@@ -9,6 +9,7 @@ import type { Kit } from "./kit.ts";
 
 
 export const FORGET_PK = "PASSFORGET";
+export const forgetKey = (uid: string) => ({ PK: FORGET_PK, SK: uid });
 // The first try is the request's own, so the schedule waits until that one is over
 const FIRST_MS = 60_000;
 // Tries are spaced out during a long outage, and never further apart than this, so the pass goes soon after it ends
@@ -29,18 +30,22 @@ const settle = async (repo: Kit["repo"], row: Row, next?: Partial<Row>) => {
 
 
 /**
- * Forget every pass this person's browsers hold. Never throws: a sign-out stands whether or not this works. Trying again
- * may also drop a pass given after the sign-out, which costs that browser one more check
+ * Write down that every pass this person's browsers hold is to be forgotten, and return the try itself. Called before the
+ * sign-out, so one that fails part way still leaves the ask for the schedule. Neither half throws: a sign-out stands
+ * whether or not this works. Trying again may also drop a pass given after the sign-out, which costs that browser one more check
  */
-export async function forgetPasses({ repo, d }: Forgets, user: Pick<User, "id" | "email">) {
-  if (!d.pass) return;
+export async function owePasses({ repo, d }: Forgets, user: Pick<User, "id" | "email">): Promise<() => Promise<void>> {
+  const pass = d.pass;
+  if (!pass) return async () => undefined;
   const failed = (message: string) => (e: unknown) => { console.error(JSON.stringify({ level: "error", message, name: (e as Error).name })); return false; };
   const now = Date.now();
   // One row a person: a later sign-out covers an earlier one still owed
-  const row: Row = { PK: FORGET_PK, SK: user.id, id: newId("pf"), email: user.email, tries: 0, nextAt: now + FIRST_MS, version: 1, ttl: Math.floor(now / 1000) + KEEP_S };
+  const row: Row = { ...forgetKey(user.id), id: newId("pf"), email: user.email, tries: 0, nextAt: now + FIRST_MS, version: 1, ttl: Math.floor(now / 1000) + KEEP_S };
   const owed = await repo.table.write([{ put: row, guard: { always: true } }]).then(() => true, failed("pass forget not queued"));
-  const done = await d.pass.forget(user.email).then(() => true, failed("pass forget failed"));
-  if (owed && done) await settle(repo, row).catch(failed("pass forget not settled"));
+  return async () => {
+    const done = await pass.forget(user.email).then(() => true, failed("pass forget failed"));
+    if (owed && done) await settle(repo, row).catch(failed("pass forget not settled"));
+  };
 }
 
 
