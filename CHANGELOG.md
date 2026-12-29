@@ -21,6 +21,8 @@
 ### Changed
 - Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The outbound arrow, the round menu buttons, and Home's card packing come from the shared portal package instead of copies.
 - Preferences matches neon1.tech: every choice has its (i), and an iPhone keeps its place when the panel closes.
+- Sign-in and security emails call it your neon1 account, the one sign-in that also opens bright. A 1NEON account is what you have in 1NEON.
+- The contact form takes Tutoring as a topic.
 - Three alarms on throttling are gone: neon1-aws-core watches refused calls for every function at once, and the table can't realistically refuse any.
 - Sign-in tries are limited by address and by network, codes and passkeys alike, and the screen says how long to wait.
 - Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN. When one can't, the screen says what to do.

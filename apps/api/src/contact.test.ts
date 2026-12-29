@@ -50,7 +50,7 @@ describe("contact form", () => {
     expect(mailer.sent[1]!.text).toMatch(/About\s+Not said/);
     expect((await send({ ...good, topics: ["nope"] })).status).toBe(400);
     // The seven services at once, then older keys a cached page still sends, which fold into one name each
-    await send({ ...good, topic: undefined, topics: ["software", "workflows", "cloud", "modernization", "networks", "security", "support"], other: "" });
+    await send({ ...good, topic: undefined, topics: ["software", "workflows", "cloud", "modernization", "networks", "security", "support", "tutoring"], other: "" });
     expect(mailer.sent.at(-1)!.text).toContain("Custom software, Workflow automation, Cloud, DevOps, and AI, Modernization, Networks, connected devices, and IoT, Security readiness and awareness, General tech support");
     await send({ ...good, topic: undefined, topics: ["cloud", "ai", "networks", "devices"], other: "" });
     expect(mailer.sent.at(-1)!.text).toMatch(/About\s+Cloud, DevOps, and AI, Networks, connected devices, and IoT\s/);
