@@ -197,7 +197,7 @@ describe("event notices", () => {
     await pass();
     const told = mailer.sent.filter((m) => m.to === s.raj.email);
     expect(told).toHaveLength(1);
-    expect(told[0]!.text).toContain("was reset");
+    expect(told[0]!.text).toMatch(/was reset on 1NEON[\s\S]*your access[\s\S]*You were a member/);
     expect(told[0]!.text).toContain("https://example.invalid/#contact");
   });
 
@@ -211,7 +211,8 @@ describe("event notices", () => {
     expect((await call(app, "POST", `/archives/${t.id}/${made.json.stamp}/restore`, {}, OP)).status).toBe(200);
     await pass();
     const last = mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text;
-    expect(last).toContain("was restored from the archive");
+    expect(last).toMatch(/is back on 1NEON[\s\S]*access is turned off/);
+    expect(last).not.toContain("You can open it again");
     expect(last).toContain("https://example.invalid/#contact");
   });
 
@@ -223,7 +224,7 @@ describe("event notices", () => {
     await pass();
     const told = mailer.sent.filter((m) => m.to === s.raj.email);
     expect(told).toHaveLength(1);
-    expect(told[0]!.text).toContain("was restored from the archive");
+    expect(told[0]!.text).toContain("is back on 1NEON");
   });
 
   it("doesn't send one person an accepted notice again when a row is replayed", async () => {

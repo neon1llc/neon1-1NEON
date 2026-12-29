@@ -9,6 +9,7 @@
 - Where the human check is on, a form sent by a script or a headless browser is asked for it. An ordinary browser sees no change.
 
 ### Changed
+- The emails that say an organization was deleted, reset, or restored say what it means for the person reading and until when it can be undone, and give someone who can't open it a way to reach neon1.
 - Three alarms on throttling are gone: neon1-aws-core watches refused calls for every function at once, and the table can't realistically refuse any.
 - Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The outbound arrow, the round menu buttons, and Home's card packing come from the shared portal package instead of copies.
 - Preferences matches neon1.tech: every choice has its (i), and an iPhone keeps its place when the panel closes.
