@@ -10,13 +10,14 @@
 
 /* --- Saved view tabs (neon1 only) --- */
 .wk-strip { position: relative; margin-bottom: var(--sp-2); }
-.wk-tabs { display: flex; gap: var(--sp-1); align-items: center; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-5); }
+.wk-tabs { display: flex; gap: var(--sp-1); align-items: center; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-6); }
 .wk-tab { flex: none; white-space: nowrap; }
 .wk-tabs button:focus-visible { outline-offset: calc(-1 * var(--sp-1)); }
 /* Fade only the ends with more views. Keep the menu outside the strip's clip */
-.wk-strip:has(.before)::before, .wk-strip:has(.after)::after { content: ""; position: absolute; inset-block: 0; width: var(--sp-5); z-index: 1; pointer-events: none; background: linear-gradient(to right, var(--bg), transparent); }
-.wk-strip::before { left: 0; }
-.wk-strip::after { right: 0; rotate: 180deg; }
+.wk-strip:has(.before)::before, .wk-strip:has(.after)::after { content: ""; position: absolute; inset-block: 0; width: var(--sp-6); z-index: 1; pointer-events: none; background: linear-gradient(to var(--to), var(--bg) 2px, transparent); }
+/* Each is painted from its own edge, solid for two pixels: turned around by rotate, a strip on a half pixel showed a sliver of a letter past the fade */
+.wk-strip::before { left: 0; --to: right; }
+.wk-strip::after { right: 0; --to: left; }
 .wk-tab .row-menu { position: static; }
 .wk-tab { display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
 .wk-tab > button { font: inherit; display: inline-flex; align-items: center; gap: var(--sp-1); }
