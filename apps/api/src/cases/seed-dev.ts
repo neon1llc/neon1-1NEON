@@ -33,7 +33,7 @@ if (!ids.length || !args.includes("--yes")) {
 
 // Clients for the dev table, user pool and file bucket; each case's organization is tagged with its lane
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
-const repo = new Repo(new DynamoTable(TO.table));
+const repo = new Repo(new DynamoTable(TO.table, realTime(new DynamoDBClient({ region: "us-east-1" }))));
 const dir = new CognitoDirectory(TO.pool);
 const s3 = new S3Client({ region: "us-east-1" });
 const LANE_TAG = (lane: string) => `case-${lane.replaceAll("_", "-")}`;
@@ -63,6 +63,15 @@ for (const id of ids) {
   console.log(`${id}: ${made.id} ${made.clientId ?? ""} [test] ${c.header.org.name}: ${t.events} events, ${t.native} native, ${t.workaround} workaround, ${t.gap} gap`);
 }
 
+
+/**
+ * Sign this client's requests with the machine's own time. A replay sets Date to each event's moment, and AWS refuses a
+ * request signed days away from now. The SDK corrects by the gap it last measured, which is wrong again at the next event
+ */
+function realTime<C extends { config: object }>(client: C): C {
+  Object.defineProperty(client.config, "systemClockOffset", { get: () => performance.timeOrigin + performance.now() - Date.now(), set: () => {}, configurable: true });
+  return client;
+}
 
 /** Every row of this case's earlier test organization, matched by its "[test] <ID> " name */
 async function removeEarlier(id: string) {

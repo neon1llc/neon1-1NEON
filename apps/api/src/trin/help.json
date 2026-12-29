@@ -1,8 +1,8 @@
 {
- "ref": "fix/approvals-billing",
- "commit": "c4a89b98e91ebd070ed6644470131839d7fb3048",
- "digest": "sha256:3d0c6e2becc11e76d4259b80542760d07c3fc78846f9f98efa219c40532d5051",
- "chars": 94655,
+ "ref": "content-clean",
+ "commit": "f324723ac78310b79d48d1dd8df62379defc0ca6",
+ "digest": "sha256:914511b44d7a849a20b7bb9f3924a6894e8adabd53ac2c72cb9fbe0786dfd2a9",
+ "chars": 94718,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -12,7 +12,7 @@
   {
    "title": "How 1NEON accounts work — What it holds",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-it-holds",
-   "text": "What it holds\n| | Free | Client |\n| --- | --- | --- |\n| Projects | 3 | No limit |\n| Open items per project | 50 | No limit |\n| Largest file | 25 MB | 100 MB |\n| People | You, 2 editors, 5 viewers | Your whole team |\n| Proposals and invoices | Once we work together | Yes |\n| Who sees it | You, invitees, and neon1 | Your team and neon1 |\n\n- **Free file limit:** 10 files, 50 MB in all: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint.\n- **Both can** sign the service agreement, approve an option, initial a change, and accept a handover (free accounts confirm it's you first), message neon1 in the chat, and use Neo's Project tab (free accounts from their free AI credit)."
+   "text": "What it holds\n| | Free | Client |\n| --- | --- | --- |\n| Projects | 3 | No limit |\n| Open items per project | 50 | No limit |\n| Largest file | 25 MB | 100 MB |\n| People | You, 2 editors, 5 viewers | Your whole team |\n| Proposals and invoices | Once we work together | Yes |\n| Who sees it | You, invitees, and neon1 | Your team and neon1 |\n\n- **Free file limit:** 10 files, 50 MB in all: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint.\n- **Both can** sign the service agreement, approve an option, initial a change, and accept a handover (free accounts confirm it's you first), message neon1 in the chat, and, where it's turned on, use Neo's Project tab (free accounts from their free AI credit)."
   },
   {
    "title": "How 1NEON accounts work — How long it lasts",
@@ -282,7 +282,7 @@
   {
    "title": "1NEON help: Why does it ask me to confirm it's me?",
    "href": "/1NEON/faqs#why-does-it-ask-me-to-confirm-it-s-me",
-   "text": "Why does it ask me to confirm it's me?\n- Admin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code.\n- Add one under Two-step verification, plus a backup.\n- You won't be asked again for 12 hours in that sign-in. [Watch it](https://neon1.tech/1NEON/live?play=passkey).\n- Approvals, signatures, and payment changes need one from the last 10 minutes: your passkey, or an emailed code if you have none.\n- Lost it?\n- Use your authenticator app or a text code to remove it, or email [security@neon1.tech](mailto:security@neon1.tech)."
+   "text": "Why does it ask me to confirm it's me?\n- Admin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code.\n- Add one under Two-step verification, plus a backup.\n- You won't be asked again for 12 hours in that sign-in. [Watch it](https://neon1.tech/1NEON/live?play=passkey).\n- Approvals, signatures, and payment changes need one from the last 10 minutes: your passkey, or an emailed code if you have none.\n- Lost it?\n- Use your authenticator app to remove it, or a text code if you set one up. Or email [security@neon1.tech](mailto:security@neon1.tech)."
   },
   {
    "title": "1NEON help: Can I use an authenticator app?",
@@ -402,7 +402,7 @@
   {
    "title": "1NEON help: How does Neo help inside 1NEON?",
    "href": "/1NEON/faqs#how-does-neo-help-inside-1neon",
-   "text": "How does Neo help inside 1NEON?\n- Neo answers about neon1 from its published pages, and inside your organization in 1NEON it also answers from your work.\n- Open the round button at the bottom right, choose **Project**, and ask about your organization's work (what's stuck, what was decided, what to do next) or how to do something in 1NEON.\n- It answers from your projects, their items, and your pages, and from this FAQ and the 1NEON guide, leans on the project you have open, and links each answer to where it found it.\n- Files, comments, chat, proposals, invoices, and any project flagged for sensitive data stay out of it, and it says where to look instead.\n- Each person can ask 40 questions a day.\n- Each answer is paid from your AI credit and shows what it cost and what's left. [Watch it](https://neon1.tech/1NEON/live?play=trin)."
+   "text": "How does Neo help inside 1NEON?\n- Neo answers about neon1 from its published pages, and where the **Project** tab is turned on, it also answers from your organization's work.\n- Open the round button at the bottom right, choose **Project**, and ask about your organization's work (what's stuck, what was decided, what to do next) or how to do something in 1NEON.\n- It answers from your projects, their items, and your pages, and from this FAQ and the 1NEON guide, leans on the project you have open, and links each answer to where it found it.\n- Files, comments, chat, proposals, invoices, and any project flagged for sensitive data stay out of it, and it says where to look instead.\n- Each person can ask 40 questions a day.\n- Each answer is paid from your AI credit and shows what it cost and what's left. [Watch it](https://neon1.tech/1NEON/live?play=trin)."
   },
   {
    "title": "1NEON help: Does Neo keep what I ask in 1NEON?",
