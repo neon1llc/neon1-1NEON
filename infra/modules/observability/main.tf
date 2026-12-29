@@ -135,6 +135,13 @@ resource "aws_cloudwatch_log_metric_filter" "this" {
 }
 
 
+# The ones that can't wait for email. neon1-aws-core's topic sends them through neon1-notify as an email and a phone push; the
+# rest only email. A few on purpose: a phone that buzzes for everything gets ignored
+locals {
+  phone           = ["http-5xx", "outbox-age", "money-errors", "page-check-opened"]
+  phone_topic_arn = "arn:aws:sns:us-east-1:${data.aws_caller_identity.current.account_id}:neon1-uptime"
+}
+
 # Alarm on breach and on recovery; quiet periods count as fine
 resource "aws_cloudwatch_metric_alarm" "this" {
   for_each            = local.alarms
@@ -149,8 +156,8 @@ resource "aws_cloudwatch_metric_alarm" "this" {
   threshold           = each.value.threshold
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = lookup(each.value, "missing", "notBreaching")
-  alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
+  alarm_actions       = [contains(local.phone, each.key) ? local.phone_topic_arn : aws_sns_topic.alerts.arn]
+  ok_actions          = [contains(local.phone, each.key) ? local.phone_topic_arn : aws_sns_topic.alerts.arn]
 }
 
 
