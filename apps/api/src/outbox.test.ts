@@ -154,6 +154,30 @@ describe("invitation delivery", () => {
 
 
 describe("event notices", () => {
+  it("doesn't tell someone who joined quickly that they were invited", async () => {
+    await invite(appWith("worker"));
+    const m = (await newcomer())[0]!;
+    await repo.table.write([repo.memberOp({ ...m, status: "joined", version: m.version + 1 }, { version: m.version })]);
+    await pass();
+    expect(toNew().map((x) => x.subject)).toEqual([expect.stringContaining("Invitation")]);
+    // The others still hear of it
+    expect(mailer.sent.some((x) => x.to !== NEW && x.subject.includes("Person invited"))).toBe(true);
+  });
+
+  it("tells an organization's people when it's deleted, with the day it goes, and when it's restored", async () => {
+    const app = appWith("worker");
+    const t = (await repo.getTenant(s.acme.id))!;
+    const made = await call(app, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 14 }, OP);
+    expect(made.status).toBe(201);
+    await pass();
+    const told = mailer.sent.filter((m) => m.to === s.raj.email);
+    expect(told).toHaveLength(1);
+    expect(told[0]!.text).toMatch(/was archived, to be deleted [A-Z][a-z]+ \d+, \d{4}/);
+    expect((await call(app, "POST", `/archives/${t.id}/${made.json.stamp}/restore`, {}, OP)).status).toBe(200);
+    await pass();
+    expect(mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text).toContain("was restored from the archive");
+  });
+
   it("doesn't send one person an accepted notice again when a row is replayed", async () => {
     const app = appWith("worker");
     const { p } = await flow();

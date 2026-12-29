@@ -10,7 +10,7 @@
 // ARCHIVE#CLAIM / <tid>#<stamp> says whether a restore or a purge has it, so the two never overlap
 
 
-import { NEVER_QUIET, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
+import { NEVER_QUIET, longDay, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { alertNeon1 } from "../lib/alert.ts";
@@ -132,7 +132,7 @@ export async function archiveOrg(k: ArchiveKit, t: Tenant, by: string, input: { 
   await k.repo.table.write([
     k.repo.tenantOp(next, { version: t.version }),
     { put: { ...row }, guard: { create: true } },
-    k.repo.auditOp({ tenantId: t.id, actorId: by, action: "org.archived", target: t.id, summary: `${t.name} was archived, to be deleted ${purgeOn.slice(0, 10)}` }, ts),
+    k.repo.auditOp({ tenantId: t.id, actorId: by, action: "org.archived", target: t.id, summary: `${t.name} was archived, to be deleted ${longDay(purgeOn)}` }, ts),
   ]);
   return summary(row, false);
 }
@@ -279,7 +279,7 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
       repo.tenantOp(next, { version: fresh.version }),
       { put: { ...done }, guard: { always: true } },
       { put: { PK: `T#${t.id}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
-      repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${purgeOn.slice(0, 10)}` }, ts),
+      repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${longDay(purgeOn)}` }, ts),
     ]);
   });
   return summary(done, false);

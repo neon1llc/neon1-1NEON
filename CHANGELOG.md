@@ -35,6 +35,8 @@
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- An organization's people get an email when it's deleted, with the day its records go, and when it's reset or restored. Before, they were shut out with no word.
+- Someone who joins within a minute of being invited no longer gets a second email saying they were invited.
 - The read-only page check opens written pages without an error, and no longer has the tour prompt over every page.
 - A run of partial credits ends at exactly the invoice's tax. Rounding could leave a cent that nothing could clear.
 - A discount line that names an earlier credit is new money off, instead of passing the earlier one on.

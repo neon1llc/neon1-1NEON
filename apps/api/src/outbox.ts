@@ -462,6 +462,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const clientSees = () => (seen ??= io((async () => (await seenEvents(repo.raw, { userId: "", operators: cfg.operatorEmails, seen: new Map() }, e.tenantId, e))(e))()));
   for (const m of members) {
     if (m.status !== "joined" || (m.userId === e.actorId && !selfToo)) continue;
+    // Someone who joins before this is sent has their invitation already
+    if (e.action === "member.invited" && m.userId === e.target) continue;
     const u = await io(repo.getUser(m.userId));
     if (!u) continue;
     // neon1's working drafts reach neon1 only
