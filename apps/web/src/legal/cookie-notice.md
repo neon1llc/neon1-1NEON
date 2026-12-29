@@ -143,7 +143,8 @@ These cookies are strictly necessary. All but `__Secure-bright_in` can only be r
 | `bright.practice`, `bright.quiz`, `bright.explore`, `bright.guess`, and `bright.levels` (session storage) | Your place in a practice set, quiz, or lesson, your guess, and the skill levels you last saw | Until the tab closes, you sign out, or someone else signs in |
 | `bright.signin` (session storage) | Your email and the sign-in step in progress, so a reload returns to it. The code itself is never saved | 5 minutes, or until the tab closes |
 | `bright.trying` (session storage) | The look you're trying before choosing it | Until you stop trying it, or the tab closes |
-| `neon1.bright.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes |
+| `bright.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes, you sign out, or someone else signs in |
+| `bright.views` (session storage) | The page you last had open in each section, so the menu reopens it where you left it | Until the tab closes, you sign out, or someone else signs in |
 | `bright.person` (session storage) | Your account's ID, so the next person to sign in here doesn't get your unfinished work | Until the tab closes or you sign out |
 
 Any other optional cookie or storage will be listed here and will ask for your consent first.
