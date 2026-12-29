@@ -286,12 +286,6 @@ export function budgetLine(budget: NonNullable<StatusReport["budget"]>) {
 }
 
 
-/** A measure in one line: where it started, where it is, and its target */
-export function measureLine(measure: StatusReport["measures"][number]) {
-  return `${measure.title}: ${value(measure.baseline, measure.unit)} → ${value(measure.latest, measure.unit)} · target ${value(measure.target, measure.unit)}`;
-}
-
-
 /** Build and download the closeout record shown on its page, part for part, the empty ones folded into one closing line */
 export async function downloadCloseoutDocx(record: Closeout, orgName: string, timeZone?: string, today = dateIn(new Date().toISOString(), timeZone)) {
   const k = await wordKit();

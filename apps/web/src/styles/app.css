@@ -697,7 +697,6 @@ dialog:not(.palette, .sheet, .item-panel) .dlg > :is(h2, .card-top):first-child 
 .howto { margin: var(--sp-3) 0 var(--sp-4); padding-left: var(--sp-4); display: grid; gap: var(--sp-2); }
 /* Help sheet: from the right on wide screens, from the bottom on phones */
 dialog.sheet { margin: 0 0 0 auto; height: 100%; max-height: 100%; max-width: 420px; border-radius: var(--r) 0 0 var(--r); }
-.sheet-close { float: right; }
 .actions.help-tours { justify-content: flex-start; margin: var(--sp-3) 0 var(--sp-4); }
 /* Welcome: Start the tour across the dialog, then Remind me and Skip in two equal halves under it, on every width */
 .welcome-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-4); }
@@ -1469,7 +1468,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-day { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 .bell-pay { display: inline-grid; place-items: center; width: calc(24px * var(--k, 1)); height: calc(24px * var(--k, 1)); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
 /* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
-@media (max-width: 640px) { body:has(.bell-list) :is(.n1chat-launch, .n1neo-launch) { visibility: hidden; } }
+@media (max-width: 640px) { body:has(.bell-list) .n1chat-launch { visibility: hidden; } }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--t-label); padding: 0 var(--sp-1); }
 /* Read by screen readers, not drawn */
 .sr-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -2368,7 +2367,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* Chat with Pradeep, inside Neo's panel (components/Talk.tsx): Neo's own log, bubbles and composer, plus the tab switch,
    author and edit marks, the unread badge, and neon1's inbox rows */
 .talk-badge { min-width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-md); background: var(--accent); color: var(--accent-ink, #0d0208); font: 700 var(--t-label) var(--mono); display: inline-grid; place-items: center; }
-.talk-badge-launch { position: absolute; top: -6px; right: -6px; }
 .talk-hint { margin: 0; padding: var(--sp-1) var(--sp-3); color: var(--muted); font-size: var(--t-label); border-bottom: 1px solid var(--soft); }
 .talk-who, .talk-meta { display: block; font-size: var(--t-label); color: var(--muted); }
 .n1chat-msg.talk-private { border: 1px dashed var(--muted); }
@@ -2439,8 +2437,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .switch :is(button, label), .lens-bar a { min-width: var(--hit); }
   .switch :is(button, label)::after, .lens-bar a::after { content: ""; position: absolute; inset: calc(-1 * var(--ctl-track)) 0; }
   /* A link that is a row's or a heading's own words keeps its line, and a clear layer around it takes the 44px */
-  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a, .own-links > a), .page-text ul[data-type="taskList"] li > label { position: relative; }
-  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a, .own-links > a)::after, .page-text ul[data-type="taskList"] li > label::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: 0 -50%; }
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .toc-body li > a, .own-links > a), .page-text ul[data-type="taskList"] li > label { position: relative; }
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .toc-body li > a, .own-links > a)::after, .page-text ul[data-type="taskList"] li > label::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: 0 -50%; }
   .tabs a, .tabs button { min-height: var(--hit); }
   .props input[type="date"], .props select, .props input { min-height: var(--hit); }
   .page select, .content select { min-height: var(--hit); }
