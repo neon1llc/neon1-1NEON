@@ -9,7 +9,7 @@ import { openDone, openTab } from "./tabs.ts";
 import { demoPaymentEvent } from "../components/Billing.tsx";
 import { liveEngine } from "../lib/api.ts";
 import { CARE, fileText, sum } from "../lib/scenarios.ts";
-import type { Section, Show, Stage } from "./player.ts";
+import type { Section, Show, Stage } from "@neon1llc/portal/walkthrough";
 import { signInWithCode, walkTo } from "./opening.ts";
 import { PRADEEP } from "./seed.ts";
 import { CHOSEN, COLLEAGUE, MONEY, OWNER, S, SUMMARY } from "./scenario.ts";

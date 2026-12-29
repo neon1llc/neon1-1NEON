@@ -4,7 +4,7 @@
 
 
 import { liveEngine } from "../lib/api.ts";
-import type { Show, Stage, Target } from "./player.ts";
+import type { Show, Stage, Target } from "@neon1llc/portal/walkthrough";
 import { opening } from "./opening.ts";
 import { fakePasskeys, MailWindow, Phone } from "./props.ts";
 import { PREVIEW } from "./preview.ts";

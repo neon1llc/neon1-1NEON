@@ -6,7 +6,7 @@
 
 import { openTab } from "./tabs.ts";
 import { liveEngine } from "../lib/api.ts";
-import type { Section, Stage } from "./player.ts";
+import type { Section, Stage } from "@neon1llc/portal/walkthrough";
 import { MailWindow } from "./props.ts";
 import { OWNER } from "./seed.ts";
 

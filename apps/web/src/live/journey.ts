@@ -7,8 +7,9 @@
 
 import { openDone, openTab } from "./tabs.ts";
 import { CONTACT_TO } from "../../../api/src/routes/contact.ts";
-import { liveEngine } from "../lib/api.ts";
-import type { Show, Stage } from "./player.ts";
+import { devUser, liveEngine } from "../lib/api.ts";
+import { clearCache, refreshAll } from "../lib/nav.ts";
+import type { Show, Stage } from "@neon1llc/portal/walkthrough";
 import { MailWindow } from "./props.ts";
 import { PRADEEP } from "./seed.ts";
 
@@ -51,7 +52,11 @@ async function read(s: Stage, mail: MailWindow, subject: string | RegExp) {
 
 /** Switch whose screen this is: the same portal, as the other person sees it in their own browser */
 async function become(s: Stage, email: string, path: string) {
-  await s.signInAs(email);
+  await s.wait(0);
+  devUser.set(email);
+  clearCache();
+  await refreshAll();
+  await s.wait(300);
   await s.open(path, 900);
 }
 

@@ -307,14 +307,8 @@ void settled(queries).then(() => {
 
 // /1NEON/live: the controls above the portal and the card that introduces the walkthrough
 if (LIVE) {
-  void Promise.all([import("./live/player.ts"), import("./live/story.ts"), import("./live/LiveBar.tsx")]).then(([{ Player, PLAY }, { FULL }, { LiveBar }]) => {
+  void Promise.all([import("./live/where.ts"), import("./live/play.tsx")]).then(([{ PLAY }, { play }]) => {
     if (PLAY.show === "trin") void mountChat();
-    const player = new Player(FULL);
-    // The controls live outside #root, so they stay reachable while the portal underneath is inert
-    const host = document.body.appendChild(document.createElement("div"));
-    host.className = "live-layer";
-    createRoot(host).render(<LiveBar player={player} />);
-    // Nothing plays until the visitor presses Start on the card (or the bar, or Space): people read
-    // at their own speed, and a page that moves by itself is hard to trust
+    play();
   });
 }

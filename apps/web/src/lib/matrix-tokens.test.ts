@@ -3,12 +3,13 @@
 
 
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { portalCss } from "../styles/portal-css.ts";
 
 
 const FALLBACK = { "--m-ink": "#EDF1ED", "--m-ink-soft": "#E3E7E4", "--m-muted": "#CBD1CC", "--m-faint": "#B1B8B2" } as const;
-const css = [portalCss, readFileSync(new URL("../live/live.css", import.meta.url), "utf8")].join("\n");
+const css = [portalCss, readFileSync(new URL("../live/live.css", import.meta.url), "utf8"), readFileSync(fileURLToPath(import.meta.resolve("@neon1llc/portal/walkthrough.css")), "utf8")].join("\n");
 
 
 describe("matrix text tokens", () => {
