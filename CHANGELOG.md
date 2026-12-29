@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### Fixed
+- Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
+
 ### Changed
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.

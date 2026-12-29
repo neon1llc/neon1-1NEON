@@ -63,8 +63,12 @@ keyFirstEntry();
 // to the history, so the browser's Back leaves the walkthrough for the page that linked to it, rather
 // than stepping back through pages the story visited (which also pulled the page out from under it)
 if (LIVE) {
-  const replace = history.replaceState.bind(history);
-  history.pushState = (data: unknown, unused: string, url?: string | URL | null) => replace(data, unused, url);
+  // A panel's own entry (preferences, privacy) stays a real one: replaced instead, closing it would step back off the walkthrough
+  const push = history.pushState.bind(history), replace = history.replaceState.bind(history);
+  history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
+    const panel = data && typeof data === "object" && ("n1s" in data || "amp" in data);
+    (panel ? push : replace)(data, unused, url);
+  };
 }
 
 
