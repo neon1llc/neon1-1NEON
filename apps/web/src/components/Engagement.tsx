@@ -31,7 +31,7 @@ export function KickoffCard({ project, items, base, closed }: { project: Project
   if (!kickoffOpen(steps, items, closed)) return null;
   const done = steps.filter((s) => s.done).length;
   return (
-    <div className="in-motion"><section className="card kickoff" aria-labelledby="kickoff-h">
+    <div className="in-motion"><section className="card kickoff" id="card-kickoff" aria-labelledby="kickoff-h">
       <h2 id="kickoff-h" className="card-h">Kickoff <small>{done} of {steps.length} settled</small></h2>
       <ul className="im-list">
         {steps.map((s) => (
@@ -53,7 +53,7 @@ export function CareHours({ items, today, timeZone }: { items: Item[]; today: st
   const plans = careBurn(items, today, timeZone);
   if (!plans.length) return null;
   return (
-    <div className="card care-hours">
+    <div className="card care-hours" id="card-care">
       <h2 className="card-h">Care hours</h2>
       {plans.map((p) => (
         <div key={p.id} className="care-plan">
