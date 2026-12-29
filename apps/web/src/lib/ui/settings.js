@@ -28,9 +28,11 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-settings * { box-sizing: border-box; }
 .n1-settings:focus { outline: none; }
 .n1-settings { overscroll-behavior: contain; will-change: opacity, translate, scale; }
-.n1-settings-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); padding: var(--sp-2, .5rem) var(--sp-2, .5rem) var(--sp-2, .5rem) var(--pad-card, 1rem); border-bottom: 1px solid var(--line, rgb(0 0 0 / .14)); }
-.n1-settings-head h2 { margin: 0; padding-top: var(--sp-0, .125rem); font-size: var(--fs-md, .9375rem); line-height: var(--lh-md); font-weight: 650; color: var(--text, inherit); }
-.n1-settings-x { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill, 999px); background: transparent; color: var(--text, inherit); cursor: pointer; }
+/* What stands beside words sits on their middle by the tokens' cut line (.ink-row, .ink-tap, .ink-x) */
+.n1-settings-head { display: flex; justify-content: space-between; gap: var(--sp-3, .75rem); padding: var(--sp-2, .5rem) var(--sp-2, .5rem) var(--sp-2, .5rem) var(--pad-card, 1rem); border-bottom: 1px solid var(--line, rgb(0 0 0 / .14)); font-size: var(--fs-md, .9375rem); line-height: var(--lh-md); font-weight: 650; }
+.n1-settings-head h2 { margin: 0; font: inherit; color: var(--text, inherit); }
+.n1-settings-x { border-radius: var(--r-pill, 999px); color: var(--text, inherit); cursor: pointer; }
+.n1-settings-x svg { --ink-h: 20px; }
 .n1-settings-x:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); color: var(--accent, inherit); }
 .n1-settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: var(--pad-card, 1rem); display: grid; gap: var(--sp-5, 1.5rem); }
 .n1-settings fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -79,12 +81,13 @@ html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's 
 .n1-row > span { font-size: var(--fs-ui, .875rem); }
 .n1-btn { min-height: 44px; padding: 0 var(--sp-4, 1rem); border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-md, 8px); background: transparent; color: var(--accent, inherit); font: 600 var(--fs-sm, .8125rem) / var(--lh-xs) var(--sans, system-ui, sans-serif); cursor: pointer; }
 .n1-btn:hover { background: var(--accent-soft, rgb(0 0 0 / .06)); border-color: var(--accent, currentColor); }
-.n1-use { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
-.n1-use .n1-tr { position: relative; flex: none; width: 44px; height: 26px; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-pill, 99px); background: transparent; }
-.n1-use .n1-tr::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted, #666); transition: translate var(--t-base, .15s) var(--ease, ease); }
-.n1-use input:checked + .n1-tr { border-color: var(--accent, #000); background: var(--accent-soft, rgb(0 0 0 / .08)); }
-.n1-use input:checked + .n1-tr::after { translate: 18px 0; background: var(--accent, #000); }
-@media (prefers-reduced-motion: reduce) { .n1-settings, .n1-settings::backdrop, .n1-use .n1-tr::after { transition: none; } }
+.n1-use { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3, .75rem); min-height: 45px; padding-top: var(--sp-3, .75rem); border-top: 1px solid var(--line, rgb(0 0 0 / .14)); cursor: pointer; }
+.n1-tr svg { --ink-h: 26px; --ink-w: 44px; }
+.n1-tr rect { fill: transparent; stroke: var(--line-strong, rgb(0 0 0 / .4)); }
+.n1-tr circle { fill: var(--muted, #666); transition: transform var(--t-base, .15s) var(--ease, ease); }
+.n1-use input:checked + .n1-tr rect { stroke: var(--accent, #000); fill: var(--accent-soft, rgb(0 0 0 / .08)); }
+.n1-use input:checked + .n1-tr circle { transform: translateX(18px); fill: var(--accent, #000); }
+@media (prefers-reduced-motion: reduce) { .n1-settings, .n1-settings::backdrop, .n1-tr circle { transition: none; } }
 :root[data-motion="off"] .n1-settings, :root[data-motion="off"] .n1-settings::backdrop { transition: none; }
 @media (max-width: 480px) { .n1-settings { width: round(down, calc(100vw - var(--sp-3, .75rem) * 2), 2px); max-height: round(down, 94dvh, 2px); } .n1-sw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 `;
@@ -129,6 +132,7 @@ export class N1Settings extends HTMLElement {
     // The dialog holds still while a slider moves: it takes neither size (tokens: [data-scale-exempt])
     this.dialog.setAttribute("data-scale-exempt", "");
     this.dialog.className = "n1-settings";
+    if (!this.lc) this.dialog.style.setProperty("--cut", ".5cap"); // words with a capital center on the capitals
     this.dialog.setAttribute("aria-labelledby", `${this.id0}-t`);
     this.dialog.tabIndex = -1;
     this.append(this.dialog);
@@ -167,7 +171,7 @@ export class N1Settings extends HTMLElement {
     const slider = (key, label, steps, min, max, step) => `<fieldset><legend>${t(label)}<span class="n1-scale-val" data-n1-val="${key}"></span></legend><div class="n1-range"><input type="range" name="${id}-${key}" min="${min}" max="${max}" step="${step}" aria-label="${t(label)}"><div class="n1-ticks" aria-hidden="true">${steps.map((v, i) => `<i${v % 50 === 0 ? ' class="long"' : ""} data-pos="${(i / (steps.length - 1) * 100).toFixed(4)}"></i>`).join("")}</div></div></fieldset>`;
     const seg = (name, items) => `<div class="n1-seg">${items.map(([v, l]) => `<label><input type="radio" name="${id}-${name}" value="${v}"><span>${l}</span></label>`).join("")}</div>`;
     this.dialog.innerHTML = `
-      <div class="n1-settings-head"><h2 id="${id}-t">${this.title()}</h2><button type="button" class="n1-settings-x" aria-label="${t("close")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="n1-settings-head ink-row"><h2 id="${id}-t">${this.title()}</h2><button type="button" class="n1-settings-x ink-tap" aria-label="${t("close")}"><svg class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="n1-settings-body">
         <fieldset><legend>${t("theme")}</legend><div class="n1-sw-grid">${sw}</div></fieldset>
         <fieldset><legend>${t("mode")}</legend>${seg("mode", [["light", t("light")], ["dark", t("dark")], ["system", t("system")]])}</fieldset>
@@ -176,7 +180,7 @@ export class N1Settings extends HTMLElement {
         <fieldset><legend>${t("motion")}</legend>${seg("motion", [["full", t("full")], ["reduced", t("reduced")]])}</fieldset>
         ${this.hasAttribute("cookies") ? `<div class="n1-row"><span>${t("cookies")}</span><button type="button" class="n1-btn" data-n1-cookies>${t("manage")}</button></div>` : ""}
         <div class="n1-extras"></div>
-        <label class="n1-use"><span>${t("only")} ${this.label}</span><input type="checkbox" name="${id}-here"><span class="n1-tr" aria-hidden="true"></span></label>
+        <label class="n1-use"><span>${t("only")} ${this.label}</span><input type="checkbox" name="${id}-here"><span class="n1-tr ink-tap" aria-hidden="true"><svg class="ink-x" viewBox="0 0 44 26"><rect x=".5" y=".5" width="43" height="25" rx="12.5"/><circle cx="13" cy="13" r="9"/></svg></span></label>
       </div>`;
     // Set through CSSOM, not style attributes, so a strict style-src policy allows the tick positions
     for (const i of this.dialog.querySelectorAll(".n1-ticks i")) i.style.setProperty("--p", `${i.dataset.pos}%`);
