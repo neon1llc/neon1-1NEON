@@ -46,6 +46,18 @@ const times = async (n: number, f: (i: number) => Promise<Response>) => { const 
 
 
 describe("sign-in tries", () => {
+  it("refuse a try that can't be counted, before Cognito is asked", async () => {
+    vi.spyOn(repo.table, "increment").mockRejectedValueOnce(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await step({ op: "start", email: s.raj.email });
+    expect(r.status).toBe(503);
+    expect(await r.json()).toMatchObject({ error: "busy" });
+    expect(called).toEqual([]);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+    expect((await step({ op: "start", email: s.raj.email })).status).toBe(200);
+  });
+
   it("stop after too many codes to one address, before Cognito is asked, and say when to come back", async () => {
     const start = () => step({ op: "start", email: s.raj.email });
     expect(new Set(await times(SIGNIN_LIMITS.codes, start))).toEqual(new Set([200]));

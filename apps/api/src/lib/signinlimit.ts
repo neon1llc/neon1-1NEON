@@ -38,8 +38,9 @@ export async function limitSignIn(repo: Repo, c: Context, tries: SignInTry[], em
       const key = (await digest(`${what}|${from}`)).slice(0, 32);
       return (await repo.table.increment("COUNTER", `SIGNIN#${key}#${window}`, 1, until)) > limit;
     } catch (e) {
+      // A try that can't be counted isn't let through: the table that failed also holds the session it would open
       console.error(JSON.stringify({ level: "error", message: "sign-in count failed", name: (e as Error).name }));
-      return false;
+      return fail(503, "busy", "Sign-in is busy right now. Try again in a minute.");
     }
   };
   const counts: Promise<boolean>[] = [];
