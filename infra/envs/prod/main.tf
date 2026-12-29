@@ -61,6 +61,17 @@ module "records" {
 }
 
 
+# The audit trail's second copy, where the API can't reach it: locked 90 days, gone after a year
+module "audit_copy" {
+  source        = "../../modules/audit-copy"
+  name          = local.name
+  bucket        = "neon1-1neon-audit-prod"
+  stream_arn    = module.data.stream_arn
+  boundary      = "neon1-boundary-1neon"
+  alarm_actions = [module.observability.topic_arn]
+}
+
+
 # SES sending from notify.neon1.tech
 module "mail" {
   source  = "../../modules/mail"

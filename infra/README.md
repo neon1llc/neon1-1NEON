@@ -8,10 +8,11 @@ modules/
   data/           single DynamoDB table (PITR, TTL, deletion protection)
   storage/        client documents bucket, optional GuardDuty malware scanning
   mail/           SES on notify.neon1.tech (DKIM, MAIL FROM, DMARC)
-  auth/           Cognito Essentials: email codes, passkeys, optional password and TOTP, Google
+  auth/           Cognito Essentials: email codes, passkeys, Google
   api/            HTTP API, API and pre sign-up Lambda functions, least-privilege roles
   observability/  alarms to email, monthly budget
   records/        locked copies of signed and billing records
+  audit-copy/     the audit trail's second copy, in a locked bucket the API can't reach
   sms/            toll-free number and opt-out list
   machine-auth/   dev only: automation signs in as a test identity
 envs/dev/         dev.neon1.tech/1NEON; state at s3://neon1-tfstate/1neon/dev/terraform.tfstate

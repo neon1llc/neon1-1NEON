@@ -60,6 +60,10 @@ resource "aws_dynamodb_table" "main" {
     enabled        = true
   }
 
+  # Feeds the locked copy of the audit trail (modules/audit-copy)
+  stream_enabled   = true
+  stream_view_type = "NEW_AND_OLD_IMAGES"
+
   # Restore to any second in the last 35 days
   point_in_time_recovery { enabled = true }
   # AWS-owned key: no KMS requests. enabled = true would use the aws/dynamodb key and count every read against the KMS free tier
@@ -70,3 +74,4 @@ resource "aws_dynamodb_table" "main" {
 # The API and alarms need the table's name and ARN
 output "name" { value = aws_dynamodb_table.main.name }
 output "arn" { value = aws_dynamodb_table.main.arn }
+output "stream_arn" { value = aws_dynamodb_table.main.stream_arn }

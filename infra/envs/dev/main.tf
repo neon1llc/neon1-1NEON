@@ -73,6 +73,18 @@ module "records" {
 }
 
 
+# The audit trail's second copy, where the API can't reach it. Held a day here, and gone in a week
+module "audit_copy" {
+  source     = "../../modules/audit-copy"
+  name       = local.name
+  bucket     = "neon1-1neon-audit-dev"
+  stream_arn = module.data.stream_arn
+  boundary   = local.boundary
+  lock_days  = 1
+  keep_days  = 7
+}
+
+
 # Mail: production's verified identity, a dev configuration set so dev sending is counted apart
 resource "aws_sesv2_configuration_set" "dev" {
   configuration_set_name = local.name
