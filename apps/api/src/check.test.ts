@@ -87,6 +87,15 @@ describe("contact form with the human check", () => {
     expect(calls[0]![1].action).toBe("code");
     expect(mailer.sent[0]).toMatchObject({ to: "tomas@example.com" });
   });
+  it("tells the service the browser's name from the request, never from the page", async () => {
+    const claimed = { ...check, agent: "Mozilla/5.0" };
+    await post(make(), "/contact", { ...good, check: claimed }, { "user-agent": "curl/8.5.0" });
+    await post(make(), "/check/code", { email: good.email, check: claimed });
+    await make().request("/1NEON/api/check/challenge/contact", { headers: { "user-agent": "curl/8.5.0", "x-forwarded-for": "203.0.113.7" } });
+    const sent = (op: string) => calls.filter(([name]) => name === op).map(([, input]) => input.agent);
+    expect(sent("gate.verify")).toEqual(["curl/8.5.0", ""]);
+    expect(sent("gate.issue")).toEqual(["curl/8.5.0"]);
+  });
   it("answers the page with the ticket and never the code, and keeps the cookies off scripts", async () => {
     const started = await (await post(make(), "/check/code", { email: good.email, check })).text();
     expect(started).toContain('"ticket":"t"');

@@ -6,6 +6,7 @@
 
 ### Added
 - The audit trail says who downloaded the organization's data, who took a file from Trash, and who signed out. An organization's admins see them in the history they download.
+- Where the human check is on, a form sent by a script or a headless browser is asked for it. An ordinary browser sees no change.
 - Your profile has **Your data**: a download of your profile, devices, sign-in history, messages, and activity, and a way to ask neon1 to delete your account. neon1 answers by email; nothing is deleted by itself.
 - A sign-in nobody uses ends: after 14 days with **remember me**, or 4 hours without it. An open page nobody touches doesn't count as use.
 - Every API route says who may use it, in one table (`apps/api/src/lib/allowed.ts`). A route without a line stops the API from starting, and `docs/api.md` is written from the same table.
