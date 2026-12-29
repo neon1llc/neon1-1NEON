@@ -199,6 +199,7 @@
   function badgeGaps(tk) {
     for (const el of all(BADGE)) {
       if (!isBadge(el) || !visible(el) || floats(el)) continue;
+      if (el.matches("mark") && !filled(el)) continue; // found letters in bold: part of their word, with no box to keep clear
       const r = rect(el);
       for (const side of ["previousSibling", "nextSibling"]) {
         let n = el[side];
