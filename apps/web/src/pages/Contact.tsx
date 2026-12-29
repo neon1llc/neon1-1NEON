@@ -30,7 +30,7 @@ export const CONTACT = {
 /** One way in: the whole row is the link, icon first, the detail at the right, the outbound mark last */
 function Way({ icon: Icon, name, detail, href, title, onPress }: { icon: LucideIcon; name: string; detail?: string; href?: string; title?: string; onPress?: () => void }) {
   const body = <><Icon size={18} aria-hidden="true" className="way-ico" /><span className="way-n">{name}</span>{detail && <span className="way-d">{detail}</span>}</>;
-  return <li>{href ? <OutLink className="way" href={href} title={title}>{body}</OutLink> : <button type="button" className="way" onClick={onPress}>{body}<span className="out-arrow way-room" aria-hidden="true" /></button>}</li>;
+  return <li>{href ? <OutLink className="way" href={href} title={title}>{body}</OutLink> : <button type="button" className="way" onClick={onPress}>{body}<span className="way-room" aria-hidden="true" /></button>}</li>;
 }
 
 /** The week at a glance: seven days with their hours on a 24-hour track, today marked. The line above it comes from the same table */
@@ -73,7 +73,7 @@ export function ContactPage() {
       <div className="cols2">
         <section className="card contact-ways">
           <h2 className="card-h">Ways to reach neon1</h2>
-          <ul className="ways">
+          <ul className="ways" data-ctl="">
             <Way icon={MessageSquare} name="Chat" detail="Message neon1 here" onPress={() => dispatchEvent(new Event("1neon:chat"))} />
             <Way icon={Mail} name="Email" detail={CONTACT.email} href={`mailto:${CONTACT.email}`} />
             <Way icon={Phone} name="Call" detail={CONTACT.phoneLabel} href={`tel:${CONTACT.phone}`} title={CONTACT.phoneDigits} />

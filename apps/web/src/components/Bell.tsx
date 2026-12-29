@@ -156,8 +156,8 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
                       // Each one opens what it's about; with nowhere left to go, an unread one can still be marked read
                       return (
                         <li key={e.id} className={`lvl-${e.level}${e.unread ? " new" : ""}`}>
-                          {href ? <Link to={href} className="note" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
-                            : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note">{body}</span>}
+                          {href ? <Link to={href} className="note" data-ctl="" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
+                            : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note" data-ctl="">{body}</span>}
                         </li>
                       );
                     })}
