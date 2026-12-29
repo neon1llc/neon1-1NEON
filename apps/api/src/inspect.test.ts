@@ -184,6 +184,8 @@ describe("what a page check may do, over every route", () => {
       for (const update of ["AAA=", "", null]) expect([update, (await call(p, "POST", undefined, { update })).status]).toEqual([update, 403]);
     }
     expect((await call(`/t/${s.harbor.id}/pages/main/sync`, "POST")).status).toBe(404);
+    // An unreadable place in the page is the caller's mistake, not a server error that sets off an alarm
+    for (const vector of ["A", "/w=="]) expect([vector, (await call(`/t/${s.acme.id}/pages/${org!.id}/sync`, "POST", undefined, { vector })).status]).toEqual([vector, 400]);
     // The same ending on anything else, or another method, is still refused
     expect((await call(`/t/${s.acme.id}/pages/${org!.id}/sync`, "PUT")).status).toBe(403);
     expect((await call(`/t/${s.acme.id}/pages/${org!.id}/sync/x`, "POST")).status).toBe(403);
