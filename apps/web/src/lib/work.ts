@@ -3,7 +3,7 @@
 
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type DatesHeld, archiveProblem, isOpenWork, STATUSES, WORK_STATUSES, type ItemKind, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { archiveProblem, isOpenWork, STATUSES, WORK_STATUSES, type ItemKind, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
 import { api, apiOnce } from "./api.ts";
 import { read } from "./reads.ts";
 
@@ -30,7 +30,6 @@ export const wk = {
   labels: (tid: string, pid: string) => ["project", tid, pid, "labels"] as const,
   deliverables: (tid: string, pid: string) => ["project", tid, pid, "deliverables"] as const,
   parts: (tid: string, pid: string) => ["project", tid, pid, "parts"] as const,
-  dates: (tid: string, pid: string) => ["project", tid, pid, "dates"] as const,
   views: (tid: string) => ["views", tid] as const,
   relations: (tid: string, pid: string, iid: string) => ["project", tid, pid, "relations", iid] as const,
 };
@@ -86,11 +85,6 @@ export function useDeliverables(tid: string, pid: string | undefined) {
 /** A project's parts with state and progress */
 export function useParts(tid: string, pid: string | undefined) {
   return useQuery({ queryKey: wk.parts(tid, pid ?? ""), queryFn: () => fetchParts(tid, pid!), enabled: Boolean(pid) });
-}
-
-/** Which of a project's dates have moved since the work was approved */
-export function useDatesHeld(tid: string, pid: string) {
-  return useQuery({ queryKey: wk.dates(tid, pid), queryFn: () => read<DatesHeld>(`${base(tid, pid)}/dates`, { dates: "array" }) });
 }
 
 /** One item's relations; they load while the item's panel is open */

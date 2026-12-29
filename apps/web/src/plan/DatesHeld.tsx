@@ -3,10 +3,11 @@
 
 
 import { FINISH, dayWords, doneWords, heldSpan, heldWords, type DatesHeld as Held, type HeldDate, type Item, type Project } from "@1neon/domain";
+import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { useOrg } from "../components/Shell.tsx";
-import { useDatesHeld } from "../lib/work.ts";
+import { read } from "../lib/reads.ts";
 import "./dates-held.css";
 
 
@@ -34,7 +35,8 @@ function story(d: HeldDate, today: string) {
 
 export function DatesHeld({ project: p, items, today, base }: { project: Project; items: Item[]; today: string; base: string }) {
   const { org } = useOrg();
-  const h = useDatesHeld(org.id, p.id).data;
+  // Under "project", so any change to the project reads it again. Kept here, not in lib/work.ts, which every page loads first
+  const h = useQuery({ queryKey: ["project", org.id, p.id, "dates"], queryFn: () => read<Held>(`/t/${org.id}/projects/${p.id}/dates`, { dates: "array" }) }).data;
   // Before the work is approved a date is a plan, and there is nothing to hold it to unless it has moved
   if (!h?.dates.length || !(items.some((i) => i.kind === "decision") || h.dates.some((d) => d.moves.length))) return null;
   const span = heldSpan(h, today), wide = time(span.to) - time(span.from);
