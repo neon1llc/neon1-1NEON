@@ -555,8 +555,8 @@ export const STATUSES: Partial<Record<ItemKind, readonly string[]>> = {
   decision: [],
   // Revisions are issued and replaced only by the proposal routes
   proposal: [],
-  // To buy (open), bought, installed (done), or returned
-  purchase: ["open", "bought", "done", "returned"],
+  // To buy (open), bought, installed (done), returned, or no longer needed (cancelled)
+  purchase: ["open", "bought", "done", "returned", "cancelled"],
   // Invoices and payments change only through the billing routes
   invoice: [],
   payment: [],

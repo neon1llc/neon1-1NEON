@@ -15,7 +15,7 @@
 ### Changed
 - Archiving, resetting, or making an organization a potential waits for money: a bank payment on its way, or, for a potential, an open invoice. A free account gets no invoice or quote it has no way to pay.
 - New invoice asks whether a credit is a Discount or a Refund, and picks neither. When money is owed back it says so, and Refund fills it in.
-- A change or purchase approved with initials, and an accepted handover step, can't be deleted, and an accepted step's words stay as signed. Each approval is also kept in the locked records.
+- A change or purchase approved with initials, and an accepted handover step, can't be deleted, and an accepted step's words stay as signed. A purchase nobody needs any more can be marked Cancelled. Each approval is also kept in the locked records.
 - A new place for a project within its own lane is no longer news on the activity feed.
 - Saving billing details changes only what you changed, so two people editing at once don't undo each other.
 - The walkthroughs run on the player shared with bright (`@neon1llc/portal/walkthrough`): thoughts sit in a box under the person's name, and the view keeps each step, what it is about, and its result in sight. The walkthrough check now fails on a step a visitor couldn't see.

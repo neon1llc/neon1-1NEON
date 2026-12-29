@@ -2138,7 +2138,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.amount).ok;
   const ready = receipts.filter((d) => d.uploaded);
   const needsReceipt = (item.status === "bought" || item.status === "done") && !receipts.length;
-  const waitsOnAgreement = f.buyer === "neon1" && !f.agreed;
+  const waitsOnAgreement = f.buyer === "neon1" && !f.agreed && item.status !== "cancelled";
   const agree = async () => {
     try {
       await api(`${path}/items/${item.id}/agree`, { method: "POST", body: { version: item.version, initials } });
@@ -2176,8 +2176,9 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
       <span className="item-meta">
         <span className="item-facts">
         {canWrite ? (
-          <select aria-label={`Where ${item.title} stands`} value={item.status} onChange={(e) => onStatus(e.target.value)} disabled={waitsOnAgreement && item.status === "open"} className="sel-sm">
-            {["open", "bought", "done", "returned"].map((s) => <option key={s} value={s}>{statusWord("purchase", s)}</option>)}
+          <select aria-label={`Where ${item.title} stands`} value={item.status} onChange={(e) => onStatus(e.target.value)} className="sel-sm">
+            {/* Waiting for initials, it can only be dropped */}
+            {(waitsOnAgreement && item.status === "open" ? ["open", "cancelled"] : ["open", "bought", "done", "returned", "cancelled"]).map((s) => <option key={s} value={s}>{statusWord("purchase", s)}</option>)}
           </select>
         ) : <span className="tag">{statusWord("purchase", item.status)}</span>}
         </span>

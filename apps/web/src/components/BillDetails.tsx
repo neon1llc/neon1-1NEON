@@ -39,7 +39,9 @@ export function BillDetailsCard() {
 
 function Form({ saved }: { saved: BillingDetails }) {
   const { org } = useOrg();
-  const [value, setValue] = useState(saved);
+  // Only what this person edits is kept apart from what's saved, so a colleague's change shows here and isn't undone
+  const [edits, setEdits] = useState<Partial<BillingDetails>>({});
+  const value = { ...saved, ...edits };
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const qc = useQueryClient();
@@ -49,25 +51,24 @@ function Form({ saved }: { saved: BillingDetails }) {
   const contact = joined.some((m) => m.userId === value.contactId) ? value.contactId : "";
   // With nobody chosen: the person whose address already gets the invoices, else each project's approver
   const gets = joined.find((m) => m.email.toLowerCase() === value.payablesEmail.trim().toLowerCase());
-  // Only what this person changed goes, so a page opened earlier doesn't undo a colleague's change
-  const change = Object.fromEntries(Object.entries({ ...value, contactId: value.contactId ?? "" }).filter(([k, v]) => v.trim() !== (saved[k as keyof BillingDetails] ?? "")));
+  const change = Object.fromEntries(Object.entries(edits).filter(([k, v]) => v.trim() !== (saved[k as keyof BillingDetails] ?? "")));
   return (
     <form className="agree-party" onSubmit={(e) => {
       e.preventDefault();
       setBusy(true);
       api<BillingDetails>(`/t/${org.id}/billing/details`, { method: "PUT", body: change })
-        .then((r) => { qc.setQueryData(["billDetails", org.id], r); setValue((now) => ({ ...r, ...Object.fromEntries(FIELDS.filter(([k]) => now[k] !== value[k]).map(([k]) => [k, now[k]])) })); toast("Saved."); }, (err) => toast(problem(err)))
+        .then((r) => { qc.setQueryData(["billDetails", org.id], r); setEdits((now) => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== edits[k as keyof BillingDetails]))); toast("Saved."); }, (err) => toast(problem(err)))
         .finally(() => setBusy(false));
     }}>
       <label htmlFor="bill-contactId">Billing contact</label>
-      <select id="bill-contactId" value={contact} disabled={!members.data} onChange={(e) => setValue({ ...value, contactId: e.target.value })}>
+      <select id="bill-contactId" value={contact} disabled={!members.data} onChange={(e) => setEdits({ ...edits, contactId: e.target.value })}>
         <option value="">{gets ? `${gets.name || gets.email}, who gets the invoices` : "Each project's approver"}</option>
         {joined.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
       </select>
       {FIELDS.map(([k, label, max, type]) => (
         <Fragment key={k}>
           <label htmlFor={`bill-${k}`}>{label}</label>
-          <input id={`bill-${k}`} type={type} value={value[k]} maxLength={max} autoComplete="off" onChange={(e) => setValue({ ...value, [k]: e.target.value })} />
+          <input id={`bill-${k}`} type={type} value={value[k]} maxLength={max} autoComplete="off" onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} />
         </Fragment>
       ))}
       <button className="btn" disabled={busy || !Object.keys(change).length}>Save</button>

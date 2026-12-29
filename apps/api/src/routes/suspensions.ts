@@ -16,6 +16,7 @@ import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
 import { ConflictError, type WriteOp } from "../store/types.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
+import { heldOn } from "../charges.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 
 
@@ -162,8 +163,10 @@ export function suspensionRoutes(app: App, k: Kit) {
     const t = await org(c);
     if (isProspect(t)) fail(409, "already", `${t.name} is already a potential.`);
     // A free account can't pay, so what's owed is settled first
-    for (const p of await repo.listProjectsWithTrash(t.id)) {
+    for (const p of await repo.listProjects(t.id)) {
       const items = await repo.listItems(t.id, p.id);
+      const held = items.find(heldOn);
+      if (held) fail(409, "money_moving", `${String(held.fields.number ?? "A draft invoice")} in ${p.key} holds money on the client's card. Issue it, or delete the draft, first.`);
       const open = items.find((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type !== "credit" && balanceOf(i, items) > 0);
       if (open) fail(409, "invoice_open", `${String(open.fields.number)} is still open, and a free account can't pay it. Settle or void it first.`);
     }

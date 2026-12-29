@@ -9,8 +9,8 @@
 export interface Vetting {
   /** Does this domain take mail? "no_mail" when DNS says it doesn't exist or has no mail server */
   mailDomain(domain: string): Promise<"ok" | "no_mail" | "unknown">;
-  /** Is this domain a known throwaway-mailbox service? */
-  disposable(domain: string): Promise<boolean>;
+  /** Is this address at a known throwaway-mailbox service? One neon1 let in by itself isn't */
+  disposable(email: string): Promise<boolean>;
   /** The place's proper spelling if this city is a populated place in this state, else undefined */
   place(city: string, state: string): Promise<string | undefined>;
 }

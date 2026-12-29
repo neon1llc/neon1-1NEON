@@ -229,7 +229,7 @@ export function itemRefusal(item: { kind: string; status: string; fields?: Recor
     if (item.kind === "invoice" && !operator) return neon1Only("Invoices are drafted by neon1.");
     // What someone signed or initialed stays: cancel or close it instead
     if (item.kind === "handoff" && item.fields?.accepted) return record("This step was accepted and signed, so it's kept as a record.");
-    if ((item.kind === "change" || item.kind === "purchase") && (item.fields?.agreed || (item.fields?.past as unknown[] | undefined)?.length)) return record(`This ${item.kind} was approved with initials, so it's kept as a record. ${item.kind === "change" ? "Cancel it instead." : "If neon1 no longer buys it, change who buys it."}`);
+    if ((item.kind === "change" || item.kind === "purchase") && (item.fields?.agreed || (item.fields?.past as unknown[] | undefined)?.length)) return record(`This ${item.kind} was approved with initials, so it's kept as a record. Cancel it instead.`);
     if (item.status === "approved") return record("An approved option is part of a decision's record and stays.");
   }
   if (item.kind === "option" && !operator) return neon1Only("Options are proposed by neon1. Comment on the option to ask for a change.");

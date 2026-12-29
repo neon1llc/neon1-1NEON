@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
 import { clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, ONE_PHASE, from, replayKey } from "./items.ts";
@@ -147,10 +147,6 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (!it || it.kind !== "invoice") fail(404, "not_found", "That invoice doesn't exist.");
     return it;
   }
-
-  /** A discount is new money off. A line that names an earlier credit would only pass that one on, so it stops naming it */
-  const asDiscount = <L extends { ref?: string }>(lines: L[], items: Item[]): L[] =>
-    lines.map((l) => (items.some((i) => i.id === l.ref && i.kind === "invoice") ? { ...l, ref: undefined } : l));
 
   /** Refuse a credit for more than is left of its invoice's lines, before tax */
   const withinLines = (target: Item, lines: unknown, items: Item[]) => {

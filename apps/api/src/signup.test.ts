@@ -146,7 +146,7 @@ describe("the sign-up form", () => {
   it("with the outside checks, refuses throwaway mailboxes and domains that take no mail, and takes any link and place", async () => {
     app = createApp({ cfg, repo, directory, mailer, storage, vetting: {
       mailDomain: async (d) => (d === "nomail.example" ? "no_mail" : "ok"),
-      disposable: async (d) => d === "mailinator.com",
+      disposable: async (e) => e.endsWith("@mailinator.com"),
       place: async (city, st) => (city.toLowerCase() === "albany" && st === "NY" ? "Albany" : undefined),
     } });
     const fields = async (b: unknown) => ((await (await signup(b)).json()) as { current?: { fields: Record<string, string> } }).current?.fields;

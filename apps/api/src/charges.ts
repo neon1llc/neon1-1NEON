@@ -96,6 +96,11 @@ export function notWhileCharging(invoice: Item) {
 }
 
 
+/** A discount is new money off. A line that names an earlier credit would only pass that one on, so it stops naming it */
+export const asDiscount = <L extends { ref?: string | undefined }>(lines: L[], items: Item[]): L[] =>
+  lines.map((l) => (items.some((i) => i.id === l.ref && i.kind === "invoice") ? { ...l, ref: undefined } : l));
+
+
 /**
  * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
  * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
@@ -111,6 +116,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // The invoice a credit is on, read before the items its balance comes from (see writePayment)
   const on = f.type === "credit" && f.appliesTo ? await repo.getItem(p.tenantId, p.id, f.appliesTo) : undefined;
   const items = await repo.listItems(p.tenantId, p.id);
+  // A draft from before discounts stopped naming other credits
+  if (f.type === "credit" && !f.refund) f.lines = asDiscount(f.lines, items);
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
   // final); once one is issued, the same ask is never issued again
   const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);

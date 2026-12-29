@@ -756,3 +756,53 @@ describe("credits, free accounts, and money on its way", () => {
     expect(told()).toHaveLength(1);
   });
 });
+
+
+describe("money in a deleted project, and on a client's card", () => {
+  const accepted = async () => {
+    await saveMethod();
+    const { path, step } = await quickFix();
+    expect((await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN })).status).toBe(200);
+    expect(pay.holds.size).toBe(1);
+    return path;
+  };
+  const settleSeed = async () => {
+    for (const p of await repo.listProjects(s.acme.id)) for (const i of await repo.listItems(s.acme.id, p.id))
+      if (i.kind === "invoice" && i.status === "issued") await repo.saveItem({ ...i, status: "void", version: i.version + 1 }, { version: i.version });
+  };
+  const trash = async (path: string) => {
+    const p = (await repo.getProject(s.acme.id, path.split("/").at(-1)!))!;
+    await repo.saveProject({ ...p, deletedAt: new Date().toISOString(), version: p.version + 1 }, { version: p.version });
+  };
+  const downgrade = () => call(OP, "POST", `/orgs/${s.acme.id}/downgrade`, {});
+
+  it("a hold on a card waits for neon1 before a downgrade, and a deleted project's invoices hold nothing up", async () => {
+    await settleSeed();
+    const path = await accepted();
+    expect((await downgrade()).json).toMatchObject({ error: "money_moving" });
+    await trash(path);
+    expect((await downgrade()).status).toBe(200);
+  });
+
+  it("archiving lets go of a hold left in a deleted project, which nobody could open to do it", async () => {
+    const path = await accepted(), t = (await repo.getTenant(s.acme.id))!;
+    const archive = () => call(OP, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 3 });
+    expect((await archive()).json).toMatchObject({ error: "money_moving" });
+    await trash(path);
+    expect((await archive()).status).toBe(201);
+    expect(pay.released).toHaveLength(1);
+  });
+});
+
+describe("a discount drafted before discounts stopped naming other credits", () => {
+  it("is new money off once issued", async () => {
+    const { path, invoice } = await projectInvoice();
+    const make = async () => (await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: invoice.id, refund: false, lines: [{ text: "Discount", unitCents: 1_000 }] })).json as Item;
+    const first = await make(), old = await make();
+    const f = InvoiceFields.parse(old.fields);
+    await repo.saveItem({ ...old, fields: { ...f, lines: [{ ...f.lines[0]!, ref: first.id }] }, version: old.version + 1 }, { version: old.version });
+    const issued = await call(OP, "POST", `${path}/invoices/${old.id}/issue`, { version: old.version + 1 });
+    expect(issued.status).toBe(200);
+    expect(InvoiceFields.parse(issued.json.fields).lines[0]!.ref).toBeUndefined();
+  });
+});

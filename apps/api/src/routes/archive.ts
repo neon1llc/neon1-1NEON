@@ -19,7 +19,7 @@ import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
-import { nothingMoving, settling } from "../charges.ts";
+import { freeHold, heldOn, nothingMoving, settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
 import { callOff, copyRecords, startPurge, uncountedJob } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
@@ -104,10 +104,14 @@ function checked(t: Tenant, input: { confirm: string; request?: string; days: nu
 
 
 /** Money on its way would arrive with no invoice to record it on. A test organization's isn't real */
-async function noMoneyMoving(k: ArchiveKit, t: Tenant, projects: { id: string }[], at: Date) {
+async function noMoneyMoving(k: ArchiveKit, t: Tenant, projects: { id: string; deletedAt?: string | undefined }[], at: Date) {
   if (!t.test) for (const p of projects) {
     const items: Item[] = await k.repo.listItems(t.id, p.id);
-    for (const i of items) if (i.kind === "invoice") await nothingMoving(k, i, items, todayIn(t.timeZone, at));
+    for (const i of items) if (i.kind === "invoice") {
+      // Nobody can open a deleted project to let go of a card, so it's let go here; a hold Stripe can't be asked about lapses by itself
+      if (p.deletedAt && heldOn(i)) await freeHold(k, i);
+      if (!p.deletedAt || !heldOn(i)) await nothingMoving(k, i, items, todayIn(t.timeZone, at));
+    }
   }
 }
 
