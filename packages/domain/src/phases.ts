@@ -156,3 +156,17 @@ export function samePhase(item: Rec, phase: unknown, items: readonly Rec[]): boo
 
 /** The phases that bill by the hour, in the order they were approved: where logged hours can count */
 export const hourlyPhases = <T extends Rec>(items: T[]) => phases(items).filter((p) => byTheHour(p.decision as unknown as Decided));
+
+/** The phase begun last. A new option for further work adds to this one: linked to an earlier phase, it would read as another choice for the phase already added there */
+export const latestPhase = <T extends Rec>(items: T[]): T | undefined => lines(items).at(-1)?.d as T | undefined;
+
+/**
+ * The shared options a client can choose now. Before the first approval, all of them. After it, only one that adds a phase
+ * to the terms in force and replaces nothing, and none once the handover is accepted
+ */
+export function choosable<T extends Rec>(items: T[]): T[] {
+  const shared = items.filter((i) => i.kind === "option" && i.status === "proposed");
+  if (!items.some((i) => i.kind === "option" && i.status === "approved") && !decisionsInForce(items).length) return shared;
+  if (items.some((i) => i.kind === "handoff" && i.fields.accepted)) return [];
+  return shared.filter((o) => o.fields.adds && addsTo(o, items)?.id === o.fields.adds && !replacedBy(o, items).length);
+}

@@ -721,14 +721,19 @@ function asksFor(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]) {
 
 /**
  * The first change this draft bills past its agreed amount, once the invoices already issued for it are counted, and the
- * last of those. A change agreed in words alone has no amount to check against
+ * last of those. One credited in full is no longer billed, so it can be asked for again; less than that is a discount.
+ * A change agreed in words alone has no amount to check against
  */
 export function changeBilledTwice(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]): { change: Rec; by: Rec } | undefined {
   if (f.type === "credit") return undefined;
   const cents = (lines: InvoiceLine[], id: string) => lines.filter((l) => l.ref === id).reduce((n, l) => n + lineCents(l), 0);
-  const issued = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").map((i) => ({ i, lines: InvoiceFields.parse(i.fields).lines }));
+  const issued = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").map((i) => ({ i, lines: InvoiceFields.parse(i.fields).lines, credits: items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && c.fields.appliesTo === i.id && isIssued(c)).map((c) => c.fields) }));
+  // What an invoice's credits took off a change: the lines that name it, or what the invoice's other lines couldn't take
+  const credited = (x: (typeof issued)[number], id: string) => Math.max(
+    x.credits.reduce((n, c) => n + Math.abs(cents(InvoiceFields.parse(c).lines, id)), 0),
+    x.credits.reduce((n, c) => n - beforeTax(c), 0) - x.lines.filter((l) => l.ref !== id).reduce((n, l) => n + lineCents(l), 0));
   for (const change of items.filter((i) => i.kind === "change" && Number(i.fields.amount) > 0)) {
-    const asks = cents(f.lines, change.id), on = issued.filter((x) => cents(x.lines, change.id) > 0);
+    const asks = cents(f.lines, change.id), on = issued.filter((x) => { const billed = cents(x.lines, change.id); return billed > 0 && credited(x, change.id) < billed; });
     if (asks > 0 && on.length && asks + on.reduce((n, x) => n + cents(x.lines, change.id), 0) > Number(change.fields.amount) * 100) return { change, by: on.at(-1)!.i };
   }
   return undefined;

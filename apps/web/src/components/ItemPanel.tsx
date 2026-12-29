@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { phases, currentDecision, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { phases, latestPhase, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -565,7 +565,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         ) : null;
       })()}
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
-      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : currentDecision(project.data.items).decision} phases={item.kind === "change" && me.operator && project.data ? phases(project.data.items).map((x) => ({ id: x.items.some((i) => i.id === item.id) ? String(item.fields.phase ?? "") : x.decision.id, title: x.decision.title.replace(/^Approved: /, "") })) : []} />}
+      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : latestPhase(project.data.items)} phases={item.kind === "change" && me.operator && project.data ? phases(project.data.items).map((x) => ({ id: x.items.some((i) => i.id === item.id) ? String(item.fields.phase ?? "") : x.decision.id, title: x.decision.title.replace(/^Approved: /, "") })) : []} />}
       {item.status === "approved" && <p className="small muted">Approved, so its terms are locked in the decision record. A different plan is a new option.</p>}
       {planned && projectItems && (
         <>
