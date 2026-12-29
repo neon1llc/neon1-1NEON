@@ -13,6 +13,7 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- The notification bell breathes for about seven seconds when something new arrives, then holds a steady tint while it is unread. Before, it never stopped, which kept an open page drawing 60 frames a second.
 - Terraform: the API module is split into files by purpose, each environment's values are in its `terraform.tfvars`, and CI lints it (`scripts/check-infra.sh`). Plans are the same as before.
 - A deleted file's name leaves storage with its last copy, 90 days after the delete. It had stayed there for good. The activity record still names it, for up to three years.
 - AI credit entries end after seven years. Credit a person bought is carried forward, never lost.
