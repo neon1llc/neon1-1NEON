@@ -114,10 +114,10 @@ export async function apiOnce<T>(path: string, body: Record<string, unknown>): P
   return r;
 }
 
-// The last sign of somebody here, for the header below. A page just opened counts
+// The last sign of somebody here, for the header below. A page just opened counts; one scrolling itself doesn't
 let here = Date.now();
 const AWAY_MS = 2 * 60_000;
-if (typeof addEventListener === "function") for (const sign of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"]) addEventListener(sign, () => { here = Date.now(); }, { passive: true, capture: true });
+if (typeof addEventListener === "function") for (const sign of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) addEventListener(sign, () => { here = Date.now(); }, { passive: true, capture: true });
 
 /** Whether a request now would come from the page alone, with nobody at it: that doesn't keep a sign-in going */
 const nobodyHere = () => Date.now() - here > AWAY_MS || (typeof document !== "undefined" && document.hidden);

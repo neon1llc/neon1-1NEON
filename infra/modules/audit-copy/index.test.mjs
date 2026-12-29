@@ -53,4 +53,8 @@ test("the check tells an untouched trail from one that was changed, removed, or 
   const forged = { ...at(2), actorId: { S: "u_9" } };
   assert.deepEqual(compare([...three, copy("MODIFY", forged, at(2), "4"), copy("REMOVE", undefined, at(3), "5")], [at(1), forged]).map((f) => [f.what, f.sk]), [["changed", "s2"], ["removed", "s3"]]);
   assert.deepEqual(compare(three, [at(1), forged, at(4)], Date.parse("2026-12-30")).map((f) => [f.what, f.sk]), [["changed with no record", "s2"], ["gone with no record", "s3"], ["never copied", "s4"]]);
+  // One that ran out its time is no finding; one gone before it is
+  const ends = copy("INSERT", { ...at(5), ttl: { N: "1798600000" } }, undefined, "6");
+  assert.deepEqual(compare([ends], [], 1798600001_000), []);
+  assert.equal(compare([ends], [], 1798599999_000).length, 1);
 });

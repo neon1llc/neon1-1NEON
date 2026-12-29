@@ -19,7 +19,7 @@
 ### Changed
 - Sign-in tries are limited by address and by network, codes and passkeys alike, and the screen says how long to wait.
 - Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN.
-- Authenticator secrets are sealed with a key of their own before they're stored. Turn it on in an environment (`seal_totp`) only once every running copy of the API can read a sealed one.
+- The API can seal authenticator secrets with a key of their own before they're stored. It is off until each environment turns on `seal_totp`, in a later apply than this release (`infra/README.md`).
 - Files a client's people add can be documents, pictures, data, media, and archives, not programs or scripts.
 - The walkthroughs run on the player shared with bright (`@neon1llc/portal/walkthrough`): thoughts sit in a box under the person's name, and the view keeps each step, what it is about, and its result in sight. The walkthrough check now fails on a step a visitor couldn't see.
 - The notification bell breathes for about seven seconds when something new arrives, then holds a steady tint while it is unread. Before, it never stopped, which kept an open page drawing 60 frames a second.

@@ -1,6 +1,6 @@
 // apps/api/src/lib/signinlimit.ts - How many sign-in tries one connection may make. Cognito has limits of its own
 // behind these. Counted by connection, and by address from that connection, never by address alone: a limit on the
-// address would let anyone who knows it keep its owner out. A count that can't be saved lets the try through.
+// address would let anyone who knows it keep its owner out.
 
 
 import type { Context } from "hono";
@@ -14,8 +14,8 @@ const WINDOW_S = 15 * 60;
 
 /** Tries in a quarter of an hour. An office shares one connection, so its limits are wide */
 export const SIGNIN_LIMITS = {
-  // Sign-ins begun, whatever the address
-  starts: 60,
+  // Sign-ins begun, and codes picked partway, whatever the address
+  starts: 100,
   // Codes mailed to one address
   codes: 12,
   // Codes and passkeys answered, whatever the address

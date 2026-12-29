@@ -29,6 +29,8 @@ export function copyOf(record) {
     body: JSON.stringify({
       change: record.eventName, copiedFrom: new Date(seen * 1000).toISOString(), pk: row.PK.S, sk: row.SK.S,
       type: text("type"), action: text("action"), at: text("at"), actorId: text("actorId"), target: text("target"),
+      // When the row ends by itself, so the check knows one that ran out from one taken out
+      ...(row.ttl?.N ? { ttl: Number(row.ttl.N) } : {}),
       ...(now ? { digest: digest(now) } : {}), ...(was ? { was: digest(was) } : {}),
     }),
   };

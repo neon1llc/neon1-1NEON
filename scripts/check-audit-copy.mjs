@@ -23,6 +23,7 @@ export function compare(copies, rows, now = Date.now()) {
   }
   for (const [key, c] of last) {
     const row = live.get(key);
+    if (!row && c.ttl && c.ttl * 1000 < now) continue;
     if (c.change === "REMOVE" ? row : !row) found.push({ what: row ? "back after removal" : "gone with no record", ...c });
     else if (row && digest(row) !== c.digest) found.push({ what: "changed with no record", ...c });
   }

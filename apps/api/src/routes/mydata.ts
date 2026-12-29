@@ -20,8 +20,8 @@ import { keepUntilSent } from "../outbox.ts";
 
 // Copies a day: each reads the whole history of every organization the person is in
 const COPIES_A_DAY = 10;
-// Newest entries of each kind of activity, so the copy fits in one answer
-const ACTIVITY_MOST = 5000;
+// Lambda answers with 6 MB at the most. Past this, the oldest entries of the longest lists are left out, and it says so
+const COPY_BYTES = 4_000_000;
 // One request stands this long; neon1 answers within 30 days (Privacy)
 const ASKED_DAYS = 30;
 const DAY_MS = 24 * 3600 * 1000;
@@ -34,6 +34,25 @@ export const deletionAsked = (events: { action: string; at: string }[]): string 
   events.findLast((e) => e.action === ASKED && Date.now() - Date.parse(e.at) < ASKED_DAYS * DAY_MS)?.at;
 
 
+/** The copy within `most` bytes: the longest list loses its older half until it fits. Every list but credit runs oldest first */
+export function fitted<T extends { organizations: object[] }>(copy: T, most = COPY_BYTES): T & { shortened?: string } {
+  const size = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length;
+  const lists = [copy, ...copy.organizations].flatMap((o) => Object.entries(o).filter(([k, v]) => k !== "organizations" && Array.isArray(v) && v.length).map(([k, v]) => ({ o: o as Record<string, unknown[]>, k, bytes: size(v) })));
+  let total = size(copy);
+  if (total <= most) return copy;
+  while (total > most) {
+    const big = lists.reduce((a, b) => (b.bytes > a.bytes ? b : a));
+    const list = big.o[big.k]!;
+    if (list.length < 2) break;
+    big.o[big.k] = big.k === "aiCredit" ? list.slice(0, Math.floor(list.length / 2)) : list.slice(Math.ceil(list.length / 2));
+    const left = size(big.o[big.k]);
+    total -= big.bytes - left;
+    big.bytes = left;
+  }
+  return { ...copy, shortened: "Too much for one file, so the oldest entries are left out. Email hello@neon1.tech for the rest." };
+}
+
+
 export function mydataRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
 
@@ -43,10 +62,10 @@ export function mydataRoutes(app: App, k: Kit) {
     if (!t) return undefined;
     const org = { id: t.id, name: t.name, access: m.access, status: m.status, ...(m.joinedAt ? { joinedAt: m.joinedAt } : {}), ...(m.lastSeenAt ? { lastSeenAt: m.lastSeenAt } : {}) };
     // An organization that no longer opens for them is named and nothing more, as everywhere else
-    if (m.status === "deactivated" || (!operator && (t.status === "archived" || offNow(t.off) || offNow(m.off)))) return { ...org, closed: true };
+    if (m.status === "deactivated" || (!operator && (t.deletingAt || t.prospect?.deletingAt || t.status === "archived" || offNow(t.off) || offNow(m.off)))) return { ...org, closed: true };
     const projects = await repo.listProjects(t.id);
     const mine = (events: AuditEvent[]) => events.filter((e) => e.actorId === m.userId)
-      .sort((a, b) => a.at.localeCompare(b.at)).slice(-ACTIVITY_MOST)
+      .sort((a, b) => a.at.localeCompare(b.at))
       .map((e) => ({ at: e.at, action: e.action, summary: operator ? e.summary : noticeSummary(e.summary, false), ...(e.details ? { details: e.details } : {}) }));
     const [comments, files, chat, audit, access] = await Promise.all([
       Promise.all(projects.map(async (p) => (await repo.listProjectComments(t.id, p.id)).map((x) => ({ project: p.key, ...x })))).then((x) => x.flat()),
@@ -83,7 +102,7 @@ export function mydataRoutes(app: App, k: Kit) {
     await repo.securityEvent(user.id, COPIED, "A copy of your data was downloaded", 90);
     c.header("cache-control", "no-store");
     const { version: _, ...profile } = user;
-    return c.json({ madeAt: now(), profile, devices, security, refused, aiCredit: credit, organizations: organizations.filter(Boolean) });
+    return c.json(fitted({ madeAt: now(), profile, devices, security, refused, aiCredit: credit, organizations: organizations.filter((o) => o !== undefined) }));
   });
 
   app.post("/me/deletion-request", async (c) => {

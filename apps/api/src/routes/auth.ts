@@ -118,7 +118,7 @@ export function authRoutes(app: App, k: Kit) {
     // A passkey asked for by name mails nothing, so it counts only as a start
     if (b.op === "start") await limitSignIn(repo, c, b.prefer ? ["start"] : ["start", "code"], b.email);
     else if (b.op === "answer") await limitSignIn(repo, c, ["answer"], await d.auth.stepEmail(c));
-    else if (b.method === "code") await limitSignIn(repo, c, ["code"], await d.auth.stepEmail(c));
+    else if (b.method === "code") await limitSignIn(repo, c, ["start", "code"], await d.auth.stepEmail(c));
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
     // Confirming with a passkey signs in again, and says nothing of Remember me: it stays as this sign-in had it
     const mine = b.op === "start" && b.remember === undefined ? await d.auth.identify(c).catch(() => undefined) : undefined;
@@ -165,9 +165,14 @@ export function authRoutes(app: App, k: Kit) {
   // neon1.tech's privacy panel, after a switch and on later visits while one is off. The choice is re-set from here
   // because Safari drops a cookie a script wrote after a week. With "sessions" off, what this browser already keeps
   // about signing in now ends with it, so a call can only ever shorten what's kept
-  app.post("/auth/keep", (c) => {
+  app.post("/auth/keep", async (c) => {
     restateKeep(c, d.cfg.publicUrl);
-    if (!keepsSessions(c)) { d.auth?.endWithBrowser(c); deviceEndsWithBrowser(c); forgetChecks(c); }
+    if (!keepsSessions(c)) {
+      const jti = (await d.auth?.identify(c).catch(() => undefined))?.jti;
+      // The shorter idle limit from here on, as if Remember me had been off
+      if (jti && (await lastUsed(repo, jti))?.remembered !== false) await noteUse(repo, jti, false);
+      d.auth?.endWithBrowser(c); deviceEndsWithBrowser(c); forgetChecks(c);
+    }
     return c.json({ ok: true });
   });
 

@@ -4,10 +4,11 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { fitted } from "./routes/mydata.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { seed } from "./seed.ts";
 import { MemoryTable } from "./store/memory.ts";
-import { Repo } from "./store/repo.ts";
+import { keys, Repo } from "./store/repo.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -58,6 +59,25 @@ describe("a copy of your data", () => {
     const org = (await call(s.raj.email, "GET", "/me/export")).json.organizations.find((o: { id: string }) => o.id === s.acme.id);
     expect(org).toMatchObject({ name: s.acme.name, closed: true });
     expect(org.activity).toBeUndefined();
+  });
+
+  it("does the same for one that is being deleted", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.table.write([{ put: { ...keys.tenant(t.id), type: "tenant", ...t, deletingAt: new Date().toISOString() }, guard: { always: true } }]);
+    const org = (await call(s.raj.email, "GET", "/me/export")).json.organizations.find((o: { id: string }) => o.id === t.id);
+    expect(org.closed).toBe(true);
+    expect(org.comments).toBeUndefined();
+  });
+
+  it("leaves out the oldest entries past its size, and says so", () => {
+    const activity = Array.from({ length: 1000 }, (_, i) => ({ n: i, words: "x".repeat(100) }));
+    const small = { organizations: [{ activity: activity.slice(0, 5) }] };
+    expect(fitted(small, 50_000)).toBe(small);
+    const copy = fitted({ organizations: [{ activity: [...activity] }, { activity: activity.slice(0, 5) }] }, 50_000);
+    expect(JSON.stringify(copy).length).toBeLessThan(50_200);
+    expect(copy.shortened).toBeTruthy();
+    expect(copy.organizations[0]!.activity.at(-1)!.n).toBe(999);
+    expect(copy.organizations[1]!.activity).toHaveLength(5);
   });
 
   it("stops after ten in a day", async () => {

@@ -4,7 +4,7 @@
 
 # State lives in the shared bucket with native S3 locking
 terraform {
-  required_version = ">= 1.10"
+  required_version = ">= 1.11"
 
   required_providers {
     aws = {

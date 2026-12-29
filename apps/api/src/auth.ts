@@ -226,10 +226,9 @@ export class CognitoAuth {
     const signature = ours ? await this.stepSignature(said) : undefined;
     setCookie(c, COOKIE.step, signature ? `${said}|${signature}` : said, this.cookieOpts(STEP_S));
   }
-  /** The address the sign-in in progress is for, if 1NEON began it */
+  /** The address the next step will be about, signed by 1NEON or not: what the tries are counted against */
   async stepEmail(c: Context) {
-    const h = await this.held(c);
-    return h?.ours ? h.email : undefined;
+    return (await this.held(c))?.email.toLowerCase();
   }
   private async held(c: Context) {
     const [email, session, until, signature] = (getCookie(c, COOKIE.step) ?? "").split("|");

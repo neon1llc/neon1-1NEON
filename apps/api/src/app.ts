@@ -207,8 +207,7 @@ export function createApp(d: Deps) {
     if (session?.ended || (!cfg.devAuth && !session?.known)) fail(401, "signed_out", "Sign in to continue.");
     if (!cfg.devAuth && jti && (await idle(repo, c, jti, used))) {
       await repo.endSession(jti, "idle");
-      // Cognito's own token goes too. The session is already over here, so a failure changes nothing
-      await d.auth?.logout(c).catch(() => undefined);
+      // The cookies stay, so whichever request comes next still hears why. The record above is what shuts this sign-in
       unused();
     }
     const strongSession = local ? user.strongAuth || operator : session!.strong;

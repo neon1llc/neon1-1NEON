@@ -2,7 +2,9 @@
 
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Hono } from "hono";
 import { createApp } from "./app.ts";
+import { CognitoAuth } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { SIGNIN_LIMITS } from "./lib/signinlimit.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
@@ -71,6 +73,13 @@ describe("sign-in tries", () => {
     const spread = await times(SIGNIN_LIMITS.answers, (i) => { held = `p${i}@example.com`; return guess(); });
     expect(spread.at(-1)).toBe(429);
     expect(spread[0]).toBe(200);
+  });
+
+  it("count against the address a sign-in is about, whether or not its cookie is still signed", async () => {
+    const auth = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "c", authDomain: "a.example", publicUrl: "http://t", originSecret: "s" } as never);
+    const read = async (cookie: string) => { let got: string | undefined; const h = new Hono().get("/", async (c) => { got = await auth.stepEmail(c); return c.text(""); }); await h.request("/", { headers: { cookie: `__Secure-1neon_step=${cookie}` } }); return got; };
+    expect(await read(encodeURIComponent("Raj%40example.com|session|1"))).toBe("raj@example.com");
+    expect(await read("")).toBeUndefined();
   });
 
   it("stop one connection starting for address after address, an IPv6 home counting as one", async () => {

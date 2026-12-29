@@ -54,7 +54,8 @@ resource "random_password" "phone_hold" {
 }
 
 # Seals authenticator app secrets in the table (apps/api/src/lib/vault.ts). Made once and written without passing
-# through Terraform state. Losing or replacing it breaks every authenticator already sealed, so a plan that would is refused
+# through Terraform state. Losing or replacing it breaks every authenticator already sealed: a plan that would destroy it is refused, and
+# value_wo_version must never go up, since that writes a new key in place
 ephemeral "random_password" "totp_key" {
   length  = 48
   special = false

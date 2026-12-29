@@ -58,7 +58,8 @@ describe("a sign-in", () => {
       const r = await me("new");
       expect([r.status, await r.json()]).toMatchObject([401, { error: "signed_out_idle" }]);
     }
-    expect(loggedOut).toBe(1);
+    // The cookies stay: clearing them would lose the reason for whichever request comes next
+    expect(loggedOut).toBe(0);
     expect((await repo.sessionState("new", uid)).ended).toBe(true);
   });
 

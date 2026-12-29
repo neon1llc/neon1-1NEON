@@ -40,8 +40,8 @@ resource "aws_cognito_user_pool" "main" {
   # Email is the username, compared case-insensitively
   username_configuration { case_sensitive = false }
 
-  # An email code or a passkey. Cognito won't take this list without PASSWORD, so it is shut off elsewhere: nobody has
-  # one, nobody can set one (account_recovery_setting), and the API takes no sign-in made with one (routes/auth.ts)
+  # An email code or a passkey. Cognito won't take this list without PASSWORD; the API takes no sign-in made with one
+  # (routes/auth.ts)
   sign_in_policy { allowed_first_auth_factors = ["EMAIL_OTP", "WEB_AUTHN", "PASSWORD"] }
 
   # Passkeys belong to neon1.tech, not just the sign-in host
