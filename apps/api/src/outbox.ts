@@ -422,7 +422,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const path = `/t/${await shortCode(e.id)}`;
   const who = e.actorId === "stripe" || e.actorId === "system" ? undefined : actor?.name || undefined;
   // The card or bank account is hidden before the text is made: a text drops the dots hideMethod looks for
-  const text = (pays: boolean) => textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary: pays ? summary : hideMethod(summary), by: who, link: `${cfg.publicUrl}/1NEON${path}` });
+  const text = (pays: boolean, link = `${cfg.publicUrl}/1NEON${path}`) => textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary: pays ? summary : hideMethod(summary), by: who, link });
   // The one who acted hears only of what they signed (a copy for their records), or, in neon1's own
   // organization, the billing a client would hear of
   const selfToo = actorHears(e.action, isOwnOrg(tenant?.slug ?? ""));
@@ -484,6 +484,10 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
     if (!cfg.operatorEmails.includes(u.email.toLowerCase()) && !(await clientSees())) continue;
     if (accountNotice(e.action) && m.userId !== e.target && m.access !== "admin") continue;
     if ((offNow(tenant?.off) || offNow(m.off)) && !cfg.operatorEmails.includes(u.email.toLowerCase()) && !reachesOff(e.action, m.userId === e.target)) continue;
+    // Told of their organization's deletion, reset, or return while shut out of it, they have nothing to open there
+    const contact = `${cfg.publicUrl}/#contact`;
+    const shut = !cfg.operatorEmails.includes(u.email.toLowerCase()) && /^org\.(archived|reset|restored)$/.test(e.action)
+      && (e.action === "org.archived" || cleared.has(u.id) || offNow(tenant?.off) || offNow(m.off));
     // A notice for one person (work assigned to them) reaches only them
     if (e.to && m.userId !== e.to) continue;
     // Options reach the client when the proposal is issued, in one email, not one per edit
@@ -509,8 +513,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
         action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
-        // Someone shut out has nothing left to open there
-        ...(!operator && (e.action === "org.archived" || cleared.has(u.id)) ? { url: `${cfg.publicUrl}/#contact`, button: "Contact neon1" } : { url: opens, button: invoiceUrl ? "See the invoice" : undefined }),
+        ...(shut ? { url: contact, button: "Contact neon1" } : { url: opens, button: invoiceUrl ? "See the invoice" : undefined }),
         askedOf: payer && payer.userId !== u.id && !operator ? payer.name || payer.email : undefined,
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence
@@ -529,7 +532,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         send: async (signal) => {
           if (!(await smsSendAllowed(repo, u.id, u.smsPhone!, cfg.smsAllowedDestinations))) throw Object.assign(new Error("text budget reached"), { name: "TextBudget" });
           await repo.table.write([{ put: { PK: `SHORT#${path.slice(3)}`, SK: "SHORT", path: opens.slice(`${cfg.publicUrl}/1NEON`.length), ttl: Math.floor(Date.now() / 1000) + SHORT_S }, guard: { always: true } }]);
-          await texter.send(u.smsPhone!, text(m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase())), signal);
+          await texter.send(u.smsPhone!, text(m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase()), shut ? contact : undefined), signal);
         },
         optedOut: () => markOptedOut(repo, u),
       });

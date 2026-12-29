@@ -192,6 +192,20 @@ describe("event notices", () => {
     expect(told[0]!.text).toContain("https://example.invalid/#contact");
   });
 
+  it("sends a turned-off organization's people to neon1, not to a page that refuses them, when it's restored", async () => {
+    const app = appWith("worker");
+    const t = (await repo.getTenant(s.acme.id))!;
+    const made = await call(app, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 14 }, OP);
+    await pass();
+    const gone = (await repo.getTenant(t.id))!;
+    await repo.saveTenant({ ...gone, off: { at: new Date().toISOString(), by: s.pradeep.id }, version: gone.version + 1 }, gone.version);
+    expect((await call(app, "POST", `/archives/${t.id}/${made.json.stamp}/restore`, {}, OP)).status).toBe(200);
+    await pass();
+    const last = mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text;
+    expect(last).toContain("was restored from the archive");
+    expect(last).toContain("https://example.invalid/#contact");
+  });
+
   it("says nothing of a deletion already undone when the email is late", async () => {
     const app = appWith("worker");
     const t = (await repo.getTenant(s.acme.id))!;
