@@ -1232,13 +1232,15 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The narrowest phones (320px): the two buttons tighten so they fit beside the title without a sideways scroll */
 @media (max-width: 360px) { .example .top-acts .btn { padding-left: var(--sp-2); padding-right: var(--sp-2); } }
 
-/* --- Notifications: the bell breathes softly while something's new; its list drops below it --- */
+/* --- Notifications: the bell breathes softly when something new arrives; its list drops below it --- */
 .bell { position: relative; }
-/* The tint is a layer of its own that only fades, so a page left open repaints nothing */
+/* The tint is a layer of its own that only fades. It breathes for about 7 seconds when something new arrives (Bell.tsx redraws it then), and rests as a
+   steady tint, its ring gone: an endless fade keeps the whole page drawing 60 frames a second for as long as it stays open */
 .bell-btn { position: relative; isolation: isolate; }
-.bell-btn.breathing::before { content: ""; position: absolute; z-index: -1; inset: -1px; border: 1px solid var(--accent); border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out infinite; }
-.bell-btn.breathing:hover::before { display: none; } /* the button has the same tint then, and two would add up */
+.bell-glow { position: absolute; z-index: -1; inset: -1px; border: 1px solid transparent; border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out 2.5, bell-ring .7s ease 7s backwards; }
+.bell-btn:hover .bell-glow { visibility: hidden; } /* the button has the same tint then, and two would add up */
 @keyframes breathe { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes bell-ring { from { border-color: var(--accent); } }
 .bell-count { position: absolute; top: -4px; right: -4px; min-width: calc(17px * var(--k, 1)); height: calc(17px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--t-label)/1 var(--mono); display: inline-grid; place-items: center; }
 .bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }
 .bell-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
@@ -1264,7 +1266,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   body:has(.demo-bar):has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + var(--demo-h, 0px) + 8px); }
   body:has(.shell.mini) .bell-list { left: calc(var(--rail) + var(--gut) + env(safe-area-inset-left)); }
 }
-@media (prefers-reduced-motion: reduce) { .bell-btn.breathing::before { border-color: transparent; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bell-glow { animation: none; } }
 /* The profile's notification choices: one row per kind for email; texts in their own block below */
 .notify { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 .notify-table { width: 100%; border-collapse: collapse; }

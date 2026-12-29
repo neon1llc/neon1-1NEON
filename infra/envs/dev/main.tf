@@ -3,8 +3,8 @@
 # Cognito pool on auth-dev.neon1.tech, texts to the allow-listed test number only, no malware scanning, and a one-day lock on test records.
 # Mail goes out from production's notify.neon1.tech identity through a dev configuration set.
 #
-# Apply order (by hand, AWS_PROFILE=neon1): neon1-aws-core site-dev (portal=false), github
-# (for neon1-boundary-1neon-dev), this stack, then site-dev again with portal on.
+# Apply order (by hand, AWS_PROFILE=neon1): neon1-aws-core edge-dev (portal=false), github
+# (for neon1-boundary-1neon-dev), this stack, then edge-dev again with portal on.
 
 
 # One name prefix and the dev hostnames
@@ -26,7 +26,7 @@ locals {
 data "aws_caller_identity" "current" {}
 
 
-# The dev distribution (neon1-aws-core site-dev); its ARN scopes the app bucket policy
+# The dev distribution (neon1-aws-core edge-dev); its ARN scopes the app bucket policy
 data "aws_ssm_parameter" "site_dev" {
   name = "/neon1-site/dev/distribution_arn"
 }
@@ -97,7 +97,7 @@ module "sms" {
 }
 
 
-# dev.neon1.tech's sign-in gate (neon1-aws-core site-dev, applied after this stack's pool)
+# dev.neon1.tech's sign-in gate (neon1-aws-core edge-dev, applied after this stack's pool)
 data "aws_ssm_parameter" "gate_client_id" {
   name = "/neon1-site/dev/gate_client_id"
 }
@@ -158,7 +158,9 @@ module "api" {
   # Prospect sign-up, tried here first with Cloudflare's invisible always-pass test key
   signup             = true
   turnstile_site_key = "1x00000000000000000000BB"
-  # dev.neon1.tech sends the secret once site-dev/ is applied after this stack
+  # Cloudflare's published test secret, which passes every check and protects nothing
+  turnstile_secret_placeholder = "1x0000000000000000000000000000000AA"
+  # dev.neon1.tech sends the secret once edge-dev/ is applied after this stack
   origin_lock = true
 }
 
@@ -245,7 +247,7 @@ resource "aws_cloudwatch_metric_alarm" "refusals" {
 }
 
 
-# --- Values site-dev reads ---
+# --- Values edge-dev reads ---
 
 
 # The bucket and API domains, published for the site's dev stack to route to

@@ -476,11 +476,5 @@ jobs:
           terraform_version: 1.16.0
           terraform_wrapper: false
 
-      # Formatting and validation need no AWS access
-      - run: terraform fmt -check -recursive -diff infra
-      - run: terraform -chdir=infra/envs/prod init -backend=false -input=false
-      - run: terraform -chdir=infra/envs/prod validate -no-color
-      - run: terraform -chdir=infra/envs/dev init -backend=false -input=false
-      - run: terraform -chdir=infra/envs/dev validate -no-color
-      # Misconfigurations, with the checks built into this Trivy version. Accepted findings are in .trivyignore
-      - run: docker run --rm -v "$PWD:/src" -w /src ghcr.io/aquasecurity/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c config --severity HIGH,CRITICAL --exit-code 1 --quiet --skip-check-update infra
+      # Format, validation, lint, and misconfigurations: the same script people run locally
+      - run: scripts/check-infra.sh

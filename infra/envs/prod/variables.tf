@@ -1,66 +1,53 @@
-# infra/envs/prod/variables.tf - Inputs for production. Defaults are the real values; secrets never
-# appear here.
+# infra/envs/prod/variables.tf - Inputs for production, set in terraform.tfvars. Secrets never appear in either.
 
 
-# The apex domain everything hangs off
 variable "domain" {
-  type    = string
-  default = "neon1.tech"
+  description = "The apex domain everything hangs off."
+  type        = string
 }
 
 
-# Resources owned elsewhere that this stack attaches to
 variable "zone_id" {
   description = "Route 53 hosted zone for neon1.tech (owned outside this stack)."
   type        = string
-  default     = "Z009089523ACQHD83TGQI"
 }
 
 
 variable "distribution_id" {
   description = "The neon1.tech CloudFront distribution (owned by neon1-aws-core/site)."
   type        = string
-  default     = "EKL1R4AOR1VRG"
 }
 
 
-# Who runs the portal; the API reads this, nothing stores it
 variable "operator_emails" {
   description = "Comma-separated emails with the neon1 operator role."
   type        = string
-  default     = "pradeep@neon1.tech,neon1llc@gmail.com"
 }
 
 
-# Alarm and budget notices; must confirm the SNS subscription once
 variable "alert_email" {
-  type    = string
-  default = "neon1llc@gmail.com"
+  description = "Where alarm and budget notices go; the address confirms the SNS subscription once."
+  type        = string
 }
 
 
-# Optional switches, both off by default
 variable "google_client_id" {
   description = "Google OAuth client ID. Empty leaves Google sign-in off."
   type        = string
-  default     = ""
 }
 
 
 variable "malware_scan" {
   description = "GuardDuty Malware Protection on the documents bucket; uploads are open, so it stays on."
   type        = bool
-  default     = true
 }
 
 
-# On (Pradeep, 2026-11-09). Carriers deliver only once the toll-free registration is approved; turning
-# it off again hides texts in the profile and sends nothing
 variable "texts_live" {
-  description = "Offer text notices in the portal. Off until consent and STOP handling are fixed and tested."
+  description = "Offer text notices in the portal. Off hides texts in the profile and sends nothing."
   type        = bool
-  default     = false
 }
+
 
 variable "expected_account_id" {
   description = "The only AWS account this stack may change. No default, so a plan without it stops."
@@ -72,16 +59,15 @@ variable "expected_account_id" {
   }
 }
 
+
 # neon1-bright's production stack must be applied first: it publishes /bright/prod/client_id, and this plan fails without it
 variable "bright" {
   description = "Name bright in the code emails its own sign-in asks for."
   type        = bool
-  default     = true
 }
 
 
 variable "split_passes" {
   description = "Run the timed passes (charges, reminders) apart from the mail, as a second run each minute. Turn on only once code that reads the event's `pass` is live, and off before any rollback to older code: two runs of that code could charge an invoice while its payment is still being recorded."
   type        = bool
-  default     = true
 }

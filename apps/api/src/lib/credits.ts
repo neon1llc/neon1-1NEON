@@ -29,6 +29,12 @@ export const accountOf = (c: Context<Env>) => who(c).sub ?? who(c).user.id;
 export const priced = (modelId: string) => modelId in MODELS;
 
 
+/** Ends ledger entries once they are seven years old, keeping what each person has paid for (@neon1llc/credits) */
+export async function sweepCreditRecords(ai: AiCredits | undefined, opts: { deadline?: number } = {}) {
+  return ai ? { ended: await ai.ledger.retire(opts) } : undefined;
+}
+
+
 /** The first day of next month, when this month's free allowance is replaced */
 export function resetsOn(at: Date): string {
   const next = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1));

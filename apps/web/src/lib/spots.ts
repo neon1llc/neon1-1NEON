@@ -33,6 +33,7 @@ export const SPOTS: Spot[] = [
   { to: "settings#stages", title: "Workflows and blueprints", page: "Settings", words: "lanes stages templates" },
   { to: "/me#preferences", title: "Preferences", page: "Profile", words: "motion theme" },
   { to: "/me#security", title: "Two-step verification", page: "Profile", words: "passkey authenticator security 2fa" },
+  { to: "/me#devices", title: "Your devices", page: "Profile", words: "signed in browsers sessions sign out everywhere" },
   { to: "/me#notifications", title: "Notifications", page: "Profile", words: "email text alerts" },
 ];
 
