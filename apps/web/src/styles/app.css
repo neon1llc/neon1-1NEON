@@ -622,6 +622,8 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
   /* Menu is always the last column, under the right thumb, however few places the bar has (Home alone, or all of them) */
   .tabbar .menu-btn { grid-column: -2; }
   .page-title { font-size: var(--t-group); }
+  /* The sample project's title heads whole sections, so it stays above theirs */
+  .example .page-title { font-size: var(--t-h2); }
   .search-btn { padding: 0; width: var(--ctl-h); justify-content: center; }
   /* The tab bar has Menu under the thumb, so the top bar drops its own; the page name stays on one line */
   .top .menu-btn { display: none; }
@@ -1171,6 +1173,9 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .example-picker a[aria-current="page"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
 @media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
+/* No menu rail here, so the mark stands on the page's own edge; the narrowest phones show the mark alone, which keeps the buttons in one row */
+.example .top .top-brand { margin-left: calc(-1 * var(--sp-1)); }
+@media (max-width: 345px) { .example .top .top-brand .lbl { display: none; } }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
 .toc-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
@@ -1323,6 +1328,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    the right edge, where the other side's inset is */
 :root { --inl: 0px; }
 @media (max-width: 900px) { :root { --side: 16px; --gut: 16px; } }
+/* A public page stands between the site's bar and footer, so it keeps the site's phone margin */
+@media (max-width: 900px) { :root:has(.shell.example, .pub-page) { --side: 24px; --gut: 24px; } }
 /* The page's column (--wrap) sits in the middle of the window, as on neon1.tech, and the menu's rail stands in its left margin. Everything that runs
    the page's width (the top bar, the content, the read-only bar) pads itself to that column */
 :root, .main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
