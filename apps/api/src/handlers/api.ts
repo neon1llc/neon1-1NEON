@@ -166,7 +166,7 @@ const deps: Deps = {
   // The site forms' human check, where neon1-verify is set up and the switch is on
   verify: cfg.humanCheck && cfg.verifyFunction ? new LambdaVerifier(cfg.verifyFunction) : undefined,
   replies,
-  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl }),
+  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl, originSecret: cfg.originSecret }),
   // Messages wait in the outbox for the scheduled worker below, never inside a request
   outbox: "worker",
   payments,
