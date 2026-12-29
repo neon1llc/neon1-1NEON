@@ -12,6 +12,7 @@ import { CognitoDirectory, MemoryStorage } from "../services.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
 import { hold } from "../scripts/budget.ts";
+import { freshCase } from "./fresh.ts";
 import { allCaseIds, loadCase } from "./load.ts";
 import { OPERATOR, replayCase } from "./replay.ts";
 import type { Case } from "./schema.ts";
@@ -48,7 +49,7 @@ for (const id of ids) {
   seeded++;
   const c = await loadCase(id);
   await removeEarlier(id);
-  const shifted = shift(c, end);
+  const shifted = shift(await freshCase(c, repo), end);
   const storage = new MemoryStorage();
   const report = await replayCase(shifted, { repo, storage });
   // The stand-in bytes of every file the case uploaded, so downloads on dev work
@@ -61,6 +62,9 @@ for (const id of ids) {
   for (const p of c.header.cast) if (p.access && p.email.toLowerCase() !== OPERATOR) await dir.ensureUser(p.email);
   const t = report.totals;
   console.log(`${id}: ${made.id} ${made.clientId ?? ""} [test] ${c.header.org.name}: ${t.events} events, ${t.native} native, ${t.workaround} workaround, ${t.gap} gap`);
+  // Steps the case expected to work and didn't, so a half-made copy shows at once
+  const missed = report.events.filter((e) => e.verdict === "gap" && e.authored === "native");
+  if (missed.length) console.log(`${id}: ${missed.length} steps didn't go as written: ${missed.slice(0, 5).map((e) => `#${e.seq} ${e.reason}`).join("; ")}`);
 }
 
 

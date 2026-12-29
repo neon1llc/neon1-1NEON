@@ -8,6 +8,7 @@ import { AGREEMENT_EDITION, AGREEMENT_TEXT, sha256Hex, type AuditEvent, type Use
 import { createApp } from "../app.ts";
 import type { Config } from "../config.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "../services.ts";
+import { noteSignIn } from "../lib/signins.ts";
 import { claimSignup, sweepSignups } from "../routes/signup.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
@@ -134,6 +135,12 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
         status = r.status;
         const text = await r.text();
         try { reply = text ? JSON.parse(text) : undefined; } catch { reply = text; }
+        // Opening 1NEON where the case has a sign-in: the replay carries no code or passkey, so it's noted here as one is
+        if (email && status < 300 && path === "/me" && e.expect?.events?.some((x) => x.action === "member.signedin")) {
+          const uid = await repo.userIdForEmail(email);
+          const user = uid ? await repo.getUser(uid) : undefined;
+          if (user) await noteSignIn(repo, user);
+        }
         // A sign-up becomes an organization once its code is proved: do that here, as the person would
         if (signup && status < 300 && email) {
           const uid = await claimSignup({ repo, cfg }, email);
