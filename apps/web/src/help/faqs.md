@@ -11,7 +11,7 @@ The portal where we run your projects together: what you need, the work, the res
 It's read only until the pause ends, and the sign-in screen gives the end time when there is one. Nothing is lost, and account dates move back by the length of the pause. An automatic charge that came due waits for neon1, then shows a new day with the usual notice.
 
 ### Can I try it first?
-- Yes, without signing in: the [guided walkthrough](/1NEON/live) (about three minutes; the full story takes 20), the [sample project](/1NEON/example), and the [interactive demo](/1NEON/demo/), where changes stay in your browser.
+- Yes, without signing in: the [guided walkthrough](/1NEON/live) (about four minutes; the full story takes 20), the [sample project](/1NEON/example), and the [interactive demo](/1NEON/demo/), where changes stay in your browser.
 - Short walkthroughs cover [sign-up to client](/1NEON/live?play=free), [invitations](/1NEON/live?play=invite), [passkeys](/1NEON/live?play=passkey), [authenticator apps](/1NEON/live?play=authenticator), [texts](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), and [Neo's Project tab](/1NEON/live?play=trin).
 
 ### How do I get in?
