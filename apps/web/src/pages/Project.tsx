@@ -1202,7 +1202,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra, settling = false
     <div className={`item${settling && isFinished(item.status) ? " settling" : ""}`} id={`item-${item.id}`} onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === "opacity") onSettled?.(); }}>
       {/* A checkbox for checkable kinds, an empty cell otherwise */}
       {/* A step accepted with a signature stays ticked: the box shows it and no longer changes */}
-      {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span style={{ width: "1.125rem" }} />}
+      {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span className="item-lead" />}
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}
