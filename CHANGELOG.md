@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- A short link such as `/1NEON/#billing-details` opens that card in your own organization, after sign-in if needed, and carries no organization name.
 - Cards inside a project have their own links, and search opens them: Overview cards, each group on the NEON tabs, hours, and invoices.
 
 ## v0.31.0 - 2026-12-29
