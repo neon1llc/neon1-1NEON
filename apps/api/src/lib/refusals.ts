@@ -81,7 +81,7 @@ function words(kind: Kind, n: number, user: User | undefined, exists: boolean): 
     case "signin.failed":
       return name
         ? { org: `Signing in as ${name} failed ${times(n)}`, own: `Signing in to your account failed ${times(n)}` }
-        : { org: `Signing in failed ${times(n)} for addresses that can't sign in` };
+        : { org: `Signing in failed ${times(n)} with no account to put it to` };
     case "code.failed":
       return { org: `${name} entered a wrong confirmation code ${times(n)}`, own: `A wrong confirmation code was entered ${times(n)}` };
     case "request.denied":

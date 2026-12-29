@@ -2,7 +2,8 @@
 // and what never reaches a log or another organization.
 
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Hono, type Context } from "hono";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { CognitoAuth } from "./auth.ts";
 import { hold } from "./lib/hold.ts";
@@ -139,6 +140,12 @@ describe("failed sign-ins", () => {
     for (const t of await repo.listTenants()) expect(await trail(t.id)).toHaveLength(t.id === neon1 ? 1 : 0);
   });
 
+  it("at an address 1NEON didn't sign still reach the alarm, and are held against nobody", async () => {
+    step = async () => ({ next: { step: "code" }, wrong: true, refused: null });
+    expect(await (await answer()).json()).toEqual({ step: "code", wrong: true });
+    expect(counted).toEqual([{ metric: "SignInFailed", detail: { refused: "signin.failed" } }]);
+  });
+
   it("for neon1's own staff never show in a client's organization", async () => {
     step = async () => ({ next: { step: "failed" }, refused: OP });
     await answer();
@@ -261,25 +268,82 @@ describe("refused requests", () => {
 
 
 describe("what counts as a failed answer at Cognito", () => {
-  const auth = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "c", authDomain: "a.example", publicUrl: "https://example.invalid" });
-  const held = { req: { raw: new Request("https://example.invalid", { headers: { cookie: "__Secure-1neon_step=raj%40example.com|session" } }), header: (n: string) => (n.toLowerCase() === "cookie" ? "__Secure-1neon_step=raj%40example.com|session" : undefined) } } as never;
-  const says = (e: object) => vi.spyOn((auth as unknown as { idp: { send(): Promise<unknown> } }).idp, "send").mockRejectedValue(Object.assign(new Error("x"), e));
+  const auth = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "c", authDomain: "a.example", publicUrl: "https://example.invalid", originSecret: "test-secret" });
+  const idp = (auth as unknown as { idp: { send(): Promise<unknown> } }).idp;
+  const says = (e: object) => vi.spyOn(idp, "send").mockRejectedValue(Object.assign(new Error("x"), e));
+  const offers = (r: object) => vi.spyOn(idp, "send").mockResolvedValue(r as never);
+  afterEach(() => { vi.restoreAllMocks(); });
+  const WRONG = { name: "CodeMismatchException" };
+  const COOKIE = "__Secure-1neon_step";
 
-  it("is only an answer Cognito judged, not a made-up or expired session, or Cognito being busy or down", async () => {
-    says({ name: "CodeMismatchException" });
-    expect(await auth.answer(held, "code", "123456")).toEqual({ next: { step: "code" }, wrong: true, refused: "raj@example.com" });
+  /** One call as a browser holding this step cookie; gives the answer and the step cookie it was left with */
+  async function call<T>(cookie: string, act: (c: Context) => Promise<T>) {
+    const h = new Hono();
+    let out!: T;
+    h.get("/", async (c) => { out = await act(c); return c.text("ok"); });
+    const r = await h.request("/", { headers: { cookie: `${COOKIE}=${cookie}` } });
+    const set = r.headers.getSetCookie().find((s) => s.startsWith(`${COOKIE}=`));
+    return { out, cookie: set?.slice(COOKIE.length + 1).split(";")[0] ?? cookie };
+  }
+  const answer = async (cookie: string, kind: "code" | "passkey" = "code", value = "123456") => (await call(cookie, (c) => auth.answer(c, kind, value))).out;
+  async function begin(email: string) {
+    offers({ ChallengeName: "EMAIL_OTP", Session: "session" });
+    return (await call("", (c) => auth.start(c, email))).cookie;
+  }
+  // The cookie is written percent-encoded, so its own encoded address is encoded twice
+  const parts = (cookie: string) => decodeURIComponent(cookie).split("|");
+  const written = (p: string[]) => encodeURIComponent(p.join("|"));
+
+  it("is only an answer Cognito judged, not an expired session, or Cognito being busy or down", async () => {
+    const held = await begin("raj@example.com");
+    says(WRONG);
+    expect(await answer(held)).toEqual({ next: { step: "code" }, wrong: true, refused: "raj@example.com" });
     says({ name: "NotAuthorizedException", message: "Incorrect username or password." });
-    expect(await auth.answer(held, "code", "123456")).toMatchObject({ refused: "raj@example.com" });
+    expect(await answer(held)).toMatchObject({ refused: "raj@example.com" });
     for (const e of [{ name: "NotAuthorizedException", message: "Invalid session for the user, session is expired." }, { name: "ExpiredCodeException" }, { name: "TooManyRequestsException" }, { name: "InternalErrorException" }, { name: "TimeoutError" }]) {
       says(e);
-      expect(await auth.answer(held, "code", "123456")).toEqual({ next: { step: "failed" } });
+      expect(await answer(held)).toEqual({ next: { step: "failed" } });
     }
   });
 
+  // Cognito answers all of these as a wrong code, seen on dev 2026-12-29
+  it("is never held against an address the caller wrote into the cookie, or a session they made up", async () => {
+    const mine = parts(await begin("raj@example.com"));
+    const theirs = encodeURIComponent("victim@example.com");
+    says(WRONG);
+    const wrong = { next: { step: "code" }, wrong: true, refused: null };
+    expect(await answer(written([theirs, ...mine.slice(1)]))).toEqual(wrong);
+    expect(await answer(written([mine[0]!, "made-up", ...mine.slice(2)]))).toEqual(wrong);
+    expect(await answer(written([mine[0]!, mine[1]!, String(Number(mine[2]) + 9999), mine[3]!]))).toEqual(wrong);
+    expect(await answer(written(mine.slice(0, 3)))).toEqual(wrong);
+    expect(await answer(written([theirs, "session"]))).toEqual(wrong);
+  });
+
+  it("stops counting when the step runs out", async () => {
+    const held = await begin("raj@example.com");
+    says(WRONG);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 301_000);
+    expect(await answer(held)).toEqual({ next: { step: "code" }, wrong: true, refused: null });
+  });
+
+  it("keeps to what began here when a method is chosen, so choosing can't sign a cookie the caller wrote", async () => {
+    offers({ ChallengeName: "SELECT_CHALLENGE", AvailableChallenges: ["WEB_AUTHN", "EMAIL_OTP"], Session: "first" });
+    const held = (await call("", (c) => auth.start(c, "raj@example.com"))).cookie;
+    const choose = async (cookie: string) => {
+      offers({ ChallengeName: "EMAIL_OTP", Session: "second" });
+      const next = (await call(cookie, (c) => auth.choose(c, "code"))).cookie;
+      says(WRONG);
+      return answer(next);
+    };
+    expect(await choose(held)).toMatchObject({ refused: "raj@example.com" });
+    expect(await choose(written([encodeURIComponent("victim@example.com"), "first"]))).toEqual({ next: { step: "code" }, wrong: true, refused: null });
+  });
+
   it("is never a passkey answer that can't be read, which Cognito wasn't asked about", async () => {
+    const held = await begin("raj@example.com");
     const send = says({});
     send.mockClear();
-    expect(await auth.answer(held, "passkey", "x")).toEqual({ next: { step: "failed" } });
+    expect(await answer(held, "passkey", "x")).toEqual({ next: { step: "failed" } });
     expect(send).not.toHaveBeenCalled();
   });
 });

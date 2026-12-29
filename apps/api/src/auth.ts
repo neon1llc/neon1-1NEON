@@ -4,7 +4,9 @@
 // SPA never sees them.
 
 
+import { fromEdge } from "./lib/edge.ts";
 import { keepsSessions } from "./lib/keep.ts";
+import { hmac } from "./lib/reply.ts";
 import {
   CognitoIdentityProviderClient,
   InitiateAuthCommand,
@@ -31,6 +33,10 @@ export type SignInStep =
   | { step: "no_passkey" }
   | { step: "done" }
   | { step: "failed" };
+
+
+// How long a sign-in in progress is held
+const STEP_S = 300;
 
 
 // A finished sign-in, before the invite check
@@ -93,7 +99,7 @@ export class CognitoAuth {
   private idp = new CognitoIdentityProviderClient({});
 
   // Both verifiers are pinned to this pool and app client
-  constructor(private cfg: Required<Pick<Config, "userPoolId" | "clientId" | "authDomain" | "publicUrl">>) {
+  constructor(private cfg: Required<Pick<Config, "userPoolId" | "clientId" | "authDomain" | "publicUrl">> & Pick<Config, "originSecret">) {
     this.access = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "access", clientId: cfg.clientId });
     this.idt = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "id", clientId: cfg.clientId });
   }
@@ -212,22 +218,32 @@ export class CognitoAuth {
   // --- On-page sign-in: Cognito's session token waits in an HttpOnly cookie between steps ---
 
   // The email and Cognito session for the sign-in in progress; five minutes, like Cognito's own
-  private keep(c: Context, email: string, session?: string) {
-    if (session) setCookie(c, COOKIE.step, `${encodeURIComponent(email)}|${session}`, this.cookieOpts(300));
+  // The signature says 1NEON wrote it, for a sign-in begun here with this address. Cognito can't say so: it answers a
+  // made-up session, or another person's, as a wrong code. Signing in works without it; only the record of failures needs it
+  private async keep(c: Context, email: string, session: string | undefined, ours: boolean) {
+    if (!session) return;
+    const said = `${encodeURIComponent(email)}|${session}|${Math.floor(Date.now() / 1000) + STEP_S}`;
+    const signature = ours ? await this.stepSignature(said) : undefined;
+    setCookie(c, COOKIE.step, signature ? `${said}|${signature}` : said, this.cookieOpts(STEP_S));
   }
-  private held(c: Context) {
-    const [email, session] = (getCookie(c, COOKIE.step) ?? "").split("|");
-    return email && session ? { email: decodeURIComponent(email), session } : undefined;
+  private async held(c: Context) {
+    const [email, session, until, signature] = (getCookie(c, COOKIE.step) ?? "").split("|");
+    if (!email || !session) return undefined;
+    const ours = Number(until) > Date.now() / 1000 && fromEdge(signature, await this.stepSignature(`${email}|${session}|${until}`));
+    return { email: decodeURIComponent(email), session, ours };
+  }
+  private async stepSignature(said: string) {
+    return this.cfg.originSecret ? b64url(await hmac(this.cfg.originSecret, `1neon-step|${said}`)) : undefined;
   }
 
   // Turns Cognito's answer into the next step for the page, keeping its session for the step after
-  private async next(c: Context, email: string, method: Method, r: { ChallengeName?: string; Session?: string; ChallengeParameters?: Record<string, string>; AvailableChallenges?: string[]; AuthenticationResult?: AuthenticationResultType }): Promise<{ next: SignInStep; verified?: Verified }> {
+  private async next(c: Context, email: string, ours: boolean, method: Method, r: { ChallengeName?: string; Session?: string; ChallengeParameters?: Record<string, string>; AvailableChallenges?: string[]; AuthenticationResult?: AuthenticationResultType }): Promise<{ next: SignInStep; verified?: Verified }> {
     if (r.AuthenticationResult) {
       deleteCookie(c, COOKIE.step, { path: "/1NEON/api", secure: true });
       const v = await this.finish(c, method, r.AuthenticationResult.AccessToken, r.AuthenticationResult.IdToken, r.AuthenticationResult.RefreshToken);
       return v ? { next: { step: "done" }, verified: v } : { next: { step: "failed" } };
     }
-    this.keep(c, email, r.Session);
+    await this.keep(c, email, r.Session, ours);
     switch (r.ChallengeName) {
       case "EMAIL_OTP":
         return { next: { step: "code" } };
@@ -244,7 +260,7 @@ export class CognitoAuth {
           return { next: { step: "no_passkey" } };
         }
         // Only a code on offer: send it straight away, with the session in this answer (the cookie is only on the response)
-        if (methods.length === 1 && methods[0] === "code" && r.Session) return this.pick(c, email, r.Session, "code");
+        if (methods.length === 1 && methods[0] === "code" && r.Session) return this.pick(c, email, r.Session, "code", ours);
         return { next: { step: methods.length ? "choose" : "failed", methods } as SignInStep };
       }
       default:
@@ -259,31 +275,31 @@ export class CognitoAuth {
     // Confirming with a passkey asks Cognito for it straight away, skipping the choice
     const params: Record<string, string> = { USERNAME: email, ...(prefer === "passkey" ? { PREFERRED_CHALLENGE: "WEB_AUTHN" } : {}) };
     const r = await this.idp.send(new InitiateAuthCommand({ ClientId: this.cfg.clientId, AuthFlow: "USER_AUTH", AuthParameters: params }));
-    return this.next(c, email, prefer === "passkey" ? "passkey" : "code", r);
+    return this.next(c, email, true, prefer === "passkey" ? "passkey" : "code", r);
   }
 
   /** POST /auth/choose: pick a code by email or a passkey */
   async choose(c: Context, method: "code" | "passkey") {
-    const h = this.held(c);
+    const h = await this.held(c);
     if (!h) return { next: { step: "failed" } as SignInStep };
-    return this.pick(c, h.email, h.session, method);
+    return this.pick(c, h.email, h.session, method, h.ours);
   }
 
   // Answers Cognito's choice with a method, from a session in hand
-  private async pick(c: Context, email: string, session: string, method: "code" | "passkey") {
+  private async pick(c: Context, email: string, session: string, method: "code" | "passkey", ours: boolean) {
     const r = await this.idp.send(new RespondToAuthChallengeCommand({
       ClientId: this.cfg.clientId,
       ChallengeName: "SELECT_CHALLENGE",
       Session: session,
       ChallengeResponses: { USERNAME: email, ANSWER: method === "code" ? "EMAIL_OTP" : "WEB_AUTHN" },
     }));
-    return this.next(c, email, method === "passkey" ? "passkey" : "code", r);
+    return this.next(c, email, ours, method === "passkey" ? "passkey" : "code", r);
   }
 
   /** POST /auth/answer: the emailed code, an authenticator code, or the passkey's signed response. `refused` names the
-   * address whose answer was wrong, for the record of failed sign-ins; it never leaves the API */
+   * address whose answer was wrong, for the record of failed sign-ins, or null when 1NEON didn't sign it; it never leaves the API */
   async answer(c: Context, kind: "code" | "totp" | "passkey", value: string) {
-    const h = this.held(c);
+    const h = await this.held(c);
     if (!h) return { next: { step: "failed" } as SignInStep };
     const challenge = kind === "code" ? "EMAIL_OTP" : kind === "totp" ? "SOFTWARE_TOKEN_MFA" : "WEB_AUTHN";
     const field = kind === "code" ? "EMAIL_OTP_CODE" : kind === "totp" ? "SOFTWARE_TOKEN_MFA_CODE" : "CREDENTIAL";
@@ -304,17 +320,17 @@ export class CognitoAuth {
         Session: h.session,
         ChallengeResponses: { USERNAME: h.email, [field]: value },
       }));
-      const next = await this.next(c, h.email, kind, r);
+      const next = await this.next(c, h.email, h.ours, kind, r);
       if (kind === "passkey" && "verified" in next && next.verified) next.verified.credentialId = credentialId;
       return next;
     } catch (e) {
       // A wrong code keeps the step; anything else ends it
       const name = (e as { name?: string }).name;
-      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true, refused: h.email };
-      // Only an answer Cognito judged is a failed try. The address comes from a cookie the caller can write, and a made-up,
-      // borrowed, or expired session gets this same error, so without a live one nothing is held against the address
+      const refused = h.ours ? h.email : null;
+      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true, refused };
+      // Only an answer Cognito judged is a failed try, not a session that ran out
       const said = name === "NotAuthorizedException" && !/session/i.test((e as Error).message);
-      return { next: { step: "failed" } as SignInStep, ...(said ? { refused: h.email } : {}) };
+      return { next: { step: "failed" } as SignInStep, ...(said ? { refused } : {}) };
     }
   }
 

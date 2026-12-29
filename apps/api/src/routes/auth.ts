@@ -106,7 +106,7 @@ export function authRoutes(app: App, k: Kit) {
     const b = await body(c, SignInBody);
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
     const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
-    if ("refused" in r && r.refused) await refused.signIn(r.refused);
+    if ("refused" in r && r.refused !== undefined) await refused.signIn(r.refused ?? undefined);
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
     const verified = "verified" in r ? r.verified : undefined;
     const result = await admit(c, verified);
