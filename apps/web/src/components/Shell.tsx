@@ -3,7 +3,7 @@
 
 
 import { keeps } from "../lib/ui/prefs.js";
-import { useSectionPress } from "../lib/scrollmemory.ts";
+import { forgetScroll, useSectionPress } from "../lib/scrollmemory.ts";
 import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
@@ -172,6 +172,8 @@ function App() {
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
+    // However the sign-in ended (Sign out everywhere, another tab, or time), the next person here gets none of its places
+    if (state === "out") forgetScroll();
   }, [me.data, me.error]);
   // Signed out on this visit: a later check (the tab regaining focus, a refresh of the session) keeps the
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over

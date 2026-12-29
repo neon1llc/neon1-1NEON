@@ -274,6 +274,14 @@ it("bills an approved change once, and in parts up to its amount", async () => {
   const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: wrong.id, lines: [{ text: "Billed by mistake", qty: 1, unitCents: 40_000, ref: redo.id }] });
   expect((await call(OP, "POST", `${path}/invoices/${credit.json.id}/issue`, { version: credit.json.version })).status).toBe(200);
   expect((await bill("progress", 40_000, redo.id)).status).toBe(200);
+  // Voiding that credit would ask for the change on both invoices, until the second one is voided
+  const later = (await kind("invoice")).at(-1)!;
+  const voided = async (id: string) => call(OP, "POST", `${path}/invoices/${id}/void`, { version: (await kind("invoice")).find((i) => i.id === id)!.version, reason: "Not needed" });
+  const refused = await voided(credit.json.id);
+  expect(refused.status).toBe(409);
+  expect(refused.json.error).toBe("already_billed");
+  expect((await voided(later.id)).status).toBe(200);
+  expect((await voided(credit.json.id)).status).toBe(200);
   // Billed on a line typed by hand for the same amount, its numbers stay as approved too
   const typed = await change("Typed");
   expect((await bill("progress", 40_000)).status).toBe(200);
