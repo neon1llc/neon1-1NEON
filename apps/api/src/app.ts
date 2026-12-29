@@ -26,6 +26,7 @@ import { asClient } from "./lib/viewer.ts";
 import { ConflictError, StoreBusyError, type Row } from "./store/types.ts";
 import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
+import { declared } from "./lib/declared.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
 import { refusals } from "./lib/refusals.ts";
@@ -79,7 +80,8 @@ export type { Deps };
 /** Build the API. Order matters: errors, CSRF, public routes, identity, then tenant routes */
 export function createApp(d: Deps) {
   const { repo, cfg } = d;
-  const app = new Hono<Env>().basePath("/1NEON/api");
+  // Every route says who may use it, or the API does not start (lib/allowed.ts)
+  const app = declared(new Hono<Env>().basePath("/1NEON/api"));
 
   // Notifications ride on the audit trail: from here on, every table write queues the outbox rows for
   // its audit events in the same transaction (see lib/transactions.ts)

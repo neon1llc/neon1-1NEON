@@ -39,7 +39,7 @@ beforeEach(async () => {
       const email = c.req.header("x-test-user");
       return email ? { sub: `sub-${email}`, jti: `s-${email}` } : undefined;
     },
-    answer: () => step(), callback: () => callback(), logout: async () => "/1NEON/", accessToken: () => "t",
+    stepEmail: async () => undefined, answer: () => step(), callback: () => callback(), logout: async () => "/1NEON/", accessToken: () => "t",
   };
   app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), auth: auth as never, outbox: "worker", count: (metric, detail) => counted.push({ metric, detail: detail as Record<string, unknown> }) });
   for (const u of [s.raj, s.pradeep]) {

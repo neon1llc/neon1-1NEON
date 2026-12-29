@@ -76,12 +76,13 @@ describe("a plain sign-in", () => {
 });
 
 
-describe("the hosted sign-in", () => {
-  it("always asks again, so a signed-out browser can't ride Cognito's session back in", async () => {
+describe("the Google sign-in", () => {
+  it("goes straight to Google and always asks which account", async () => {
     const { auth } = build([]);
     const app = new Hono();
     app.get("/", (c) => auth.login(c));
     const res = await app.request("/");
-    expect(new URL(res.headers.get("location")!).searchParams.get("prompt")).toBe("login");
+    const q = new URL(res.headers.get("location")!).searchParams;
+    expect([q.get("prompt"), q.get("identity_provider")]).toEqual(["select_account", "Google"]);
   });
 });

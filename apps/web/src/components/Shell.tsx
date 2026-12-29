@@ -406,6 +406,8 @@ function SignIn() {
   }, [answering]);
   // Why the last try stopped, when that's known
   const [why, setWhy] = useState<"cancelled" | "offline">();
+  // 1NEON's own words when it refused for too many tries
+  const [tooMany, setTooMany] = useState("");
   // Whether the answer being waited on is a passkey's, when an emailed code is the other way in
   const [byPasskey, setByPasskey] = useState(false);
   // Dev sign-in: remember the demo email and refetch everything as that person
@@ -418,6 +420,7 @@ function SignIn() {
     setBusy(true);
     setUnsure(false);
     setWhy(undefined);
+    setTooMany("");
     setAnswering((body as { op?: string }).op === "answer");
     setByPasskey(false);
     // The last answer's complaint goes while the next one is checked
@@ -445,6 +448,9 @@ function SignIn() {
       if (e instanceof Unconfirmed) {
         setUnsure(true);
         void api("/me").then(() => qc.invalidateQueries(), () => undefined);
+      } else if (e instanceof HttpError && e.status === 429) {
+        // The step stays: a code already in hand still works once the wait is over
+        setTooMany(e.body.message);
       } else {
         clearStep(session());
         setWhy(!navigator.onLine ? "offline" : (e as Error).name === "NotAllowedError" ? "cancelled" : undefined);
@@ -517,7 +523,8 @@ function SignIn() {
         {problem === "not_invited" && <p role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
         {problem === "removed" && <p role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
         {unsure && <p role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
-        {problem === "failed" && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
+        {tooMany && <p role="alert">{tooMany}</p>}
+        {problem === "failed" && !tooMany && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
         {wait === "slow" && <p role="alert">This is taking longer than usual. <button data-content="" className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button data-content="" className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</p>}
         {at.wrong && <p role="alert">That code didn't match. Check it and try again.</p>}
         {/* The demo: no accounts, just pick who to be */}

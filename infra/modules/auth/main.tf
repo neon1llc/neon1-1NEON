@@ -1,5 +1,5 @@
-# infra/modules/auth/main.tf - Cognito user pool (Essentials): email codes, passkeys, optional
-# password, optional TOTP, Google when configured. Invite only. Managed Login on auth.neon1.tech.
+# infra/modules/auth/main.tf - Cognito user pool (Essentials): email codes and passkeys, Google
+# when configured. Invite only. auth.neon1.tech carries Google's round trip and token refreshes.
 
 
 # Inputs: hostnames, certificate, passkey domain, mail, the trigger, and optional Google
@@ -40,13 +40,15 @@ resource "aws_cognito_user_pool" "main" {
   # Email is the username, compared case-insensitively
   username_configuration { case_sensitive = false }
 
-  # Passwordless first: an email code or a passkey; a password stays optional
+  # An email code or a passkey. Cognito won't take this list without PASSWORD, so it is shut off elsewhere: nobody has
+  # one, nobody can set one (account_recovery_setting), and the API takes no sign-in made with one (routes/auth.ts)
   sign_in_policy { allowed_first_auth_factors = ["EMAIL_OTP", "WEB_AUTHN", "PASSWORD"] }
 
   # Passkeys belong to neon1.tech, not just the sign-in host
   web_authn_configuration {
     relying_party_id  = var.passkey_rp_id
-    user_verification = "preferred"
+    # A passkey counts as strong sign-in, so the device must check who holds it: face, fingerprint, or PIN
+    user_verification = "required"
   }
 
   # With code-first sign-in Cognito can't require MFA; the API requires strong sign-in for admin actions
@@ -56,7 +58,7 @@ resource "aws_cognito_user_pool" "main" {
   # Invite only: nobody signs themselves up
   admin_create_user_config { allow_admin_create_user_only = true }
 
-  # Passwords are optional; when used, length matters more than character rules
+  # Only for the throwaway password Cognito makes with each new account, which is never sent
   password_policy {
     minimum_length                   = 12
     require_lowercase                = false
@@ -67,10 +69,10 @@ resource "aws_cognito_user_pool" "main" {
     password_history_size            = 5
   }
 
-  # Recovery only through the verified email
+  # "Forgot password" is how someone would get a password; there are none to recover, so it is off
   account_recovery_setting {
     recovery_mechanism {
-      name     = "verified_email"
+      name     = "admin_only"
       priority = 1
     }
   }

@@ -1,6 +1,5 @@
 // apps/api/src/auth.ts - Sign-in, finished server side. Email codes and passkeys run on the 1NEON
-// page through Cognito's choice-based sign-in; Managed Login with authorization code + PKCE stays
-// for Google and as a fallback. Tokens live only in HttpOnly cookies scoped to the API path; the
+// page through Cognito's choice-based sign-in; authorization code + PKCE stays for Google. Tokens live only in HttpOnly cookies scoped to the API path; the
 // SPA never sees them.
 
 
@@ -167,8 +166,8 @@ export class CognitoAuth {
     return this.renewed.get(c.req.raw) ?? getCookie(c, COOKIE.access);
   }
 
-  /** GET /auth/login: start Managed Login with PKCE; `hint` pre-fills the email, `provider` skips straight to it */
-  async login(c: Context, hint?: string, provider?: string) {
+  /** GET /auth/login: go to Google through Cognito with PKCE; `hint` pre-fills the email */
+  async login(c: Context, hint?: string) {
     const verifier = randomString(48);
     const state = randomString(16);
     setCookie(c, COOKIE.flow, `${state}.${verifier}`, { ...this.cookieOpts(600), sameSite: "Lax" });
@@ -181,12 +180,11 @@ export class CognitoAuth {
       state,
       code_challenge: await sha256(verifier),
       code_challenge_method: "S256",
-      // Cognito's own session cookie outlives our sign-out, so always ask again. Google knows
-      // select_account, not login
-      prompt: provider ? "select_account" : "login",
+      identity_provider: "Google",
+      // Google's own sign-in outlives ours, so always ask which account
+      prompt: "select_account",
     });
     if (hint) q.set("login_hint", hint);
-    if (provider) q.set("identity_provider", provider);
     return c.redirect(`https://${this.cfg.authDomain}/oauth2/authorize?${q}`);
   }
 
@@ -225,6 +223,11 @@ export class CognitoAuth {
     const said = `${encodeURIComponent(email)}|${session}|${Math.floor(Date.now() / 1000) + STEP_S}`;
     const signature = ours ? await this.stepSignature(said) : undefined;
     setCookie(c, COOKIE.step, signature ? `${said}|${signature}` : said, this.cookieOpts(STEP_S));
+  }
+  /** The address the sign-in in progress is for, if 1NEON began it */
+  async stepEmail(c: Context) {
+    const h = await this.held(c);
+    return h?.ours ? h.email : undefined;
   }
   private async held(c: Context) {
     const [email, session, until, signature] = (getCookie(c, COOKIE.step) ?? "").split("|");

@@ -1,4 +1,4 @@
-// apps/api/src/routes/auth.ts - Sign-in through Cognito: Managed Login redirects, the on-page sign-in
+// apps/api/src/routes/auth.ts - Sign-in through Cognito: the Google redirect, the on-page sign-in
 // steps, and logout. Public routes; createApp registers them before the identity middleware.
 
 
@@ -16,6 +16,7 @@ import { forgetChecks } from "../lib/verify.ts";
 import { afterSignIn, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { limitSignIn } from "../lib/signinlimit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
@@ -25,7 +26,7 @@ import { claimSignup } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
 
 
-// Sign-in routes: the Managed Login redirect and callback, on-page sign-in steps, and logout
+// Sign-in routes: the Google redirect and callback, on-page sign-in steps, and logout
 export function authRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
   const { refreshEnrolled } = assurance(k);
@@ -78,17 +79,25 @@ export function authRoutes(app: App, k: Kit) {
     return unknownKey ? "unknown_passkey" : "ok";
   }
 
-  // Managed Login: Google goes straight to Google; anything else is the auth.neon1.tech fallback
+  // Google only. Cognito's own page also offers a password, which 1NEON doesn't, so nothing leads there
   app.get("/auth/login", async (c) => {
     // Local dev has no Cognito; the demo account buttons stand in for sign-in
     if (!d.auth) return c.redirect("/1NEON/");
-    const provider = c.req.query("provider") === "google" ? "Google" : undefined;
-    return d.auth.login(c, c.req.query("email"), provider);
+    if (c.req.query("provider") !== "google") return c.redirect("/1NEON/");
+    return d.auth.login(c, c.req.query("email"));
   });
 
   app.get("/auth/callback", async (c) => {
     if (!d.auth) return c.redirect("/1NEON/");
     const verified = await d.auth.callback(c);
+    // Cognito's own page can be opened without us, so an account that didn't come from Google is refused here
+    if (verified && !verified.google) {
+      if (verified.jti) await repo.endSession(verified.jti);
+      if (verified.refreshToken) await d.auth.revoke(verified.refreshToken).catch(() => undefined);
+      await d.auth.logout(c);
+      await refused.signIn(proved(verified));
+      return c.redirect("/1NEON/?signin=failed");
+    }
     const result = await admit(c, verified);
     // Without a proved address it's an old, cancelled, or made-up link, which anyone can open at will
     if (verified && result !== "ok" && result !== "unknown_passkey") await refused.signIn(proved(verified));
@@ -104,6 +113,10 @@ export function authRoutes(app: App, k: Kit) {
   app.post("/auth/step", async (c) => {
     if (!d.auth) fail(404, "not_found", "Sign-in runs through the demo accounts locally.");
     const b = await body(c, SignInBody);
+    // A passkey asked for by name mails nothing, so it counts only as a start
+    if (b.op === "start") await limitSignIn(repo, c, b.prefer ? ["start"] : ["start", "code"], b.email);
+    else if (b.op === "answer") await limitSignIn(repo, c, ["answer"], await d.auth.stepEmail(c));
+    else if (b.method === "code") await limitSignIn(repo, c, ["code"], await d.auth.stepEmail(c));
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
     const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
     if ("refused" in r && r.refused !== undefined) await refused.signIn(r.refused ?? undefined);
