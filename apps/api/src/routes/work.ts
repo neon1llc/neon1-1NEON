@@ -453,8 +453,10 @@ export function workRoutes(app: App, k: Kit) {
       repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "item.duplicated", target: copies[0]!.id, summary: lines.out }),
       ...(lines.in ? [repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "item.duplicated", target: copies[0]!.id, summary: lines.in })] : []),
     ];
-    if (ops.length > MOVE_WRITES) fail(400, "too_big", `That is more than one copy holds: ${set.length} ${set.length === 1 ? "item" : "items"}. Copy its sub-items in smaller groups.`);
-    await repo.table.write([...ops, ...claim(copies[0]!.id)]);
+    const claims = claim(copies[0]!.id);
+    // Each audit line brings a notice of its own into the same write (lib/transactions.ts)
+    if (ops.length + claims.length + (lines.in ? 2 : 1) > MOVE_WRITES) fail(400, "too_big", `That is more than one copy holds: ${set.length} ${set.length === 1 ? "item" : "items"}. Copy its sub-items in smaller groups.`);
+    await repo.table.write([...ops, ...claims]);
       return { item: copies[0]!, copied: copies.length, to: { id: to.id, key: to.key, name: to.name }, left: { labels: plan.lost } };
     });
     return c.json(answer, 201);

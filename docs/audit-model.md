@@ -38,7 +38,7 @@ A page is saved every few seconds while someone types, so `page.edited` keeps on
 `<noun>.<verb past tense>`, max 40 characters, as today. New ones this spec adds:
 
 - Access tier: `project.viewed`, `item.viewed`. Cataloged but not yet recorded: `page.viewed`, `view.switched`, `filter.applied`, `savedview.opened`, `search.run`, `report.viewed`, `calendar.viewed`.
-- Audit tier, reads: `file.opened` (its summary says opened or downloaded), `export.downloaded`, `export.file_taken`, `invoice.opened`, `agreement.opened`, `project.opened_sensitive`. Not yet recorded: `activity.viewed_person`.
+- Audit tier, reads: `file.opened` (its summary says opened or downloaded), `export.downloaded` (everything, or one file from Trash), `invoice.opened`, `agreement.opened`, `project.opened_sensitive`. Not yet recorded: `activity.viewed_person`.
 - Audit tier, account: `member.signedin` (exists), `member.signedout` (see Downloads and sign-outs), `signin.failed`, `code.failed`, and `request.denied` (counted, not per attempt: see Refusals).
 - Audit tier, changes that today have no event: filled in by the coverage test.
 
@@ -61,7 +61,7 @@ They stay out of the changes feed, the bell, email, and the inactivity clock. Ea
 
 ## Downloads and sign-outs
 
-- **A file** (`file.opened`): who, which file, and when, each time a link to it is given. Shown in the browser or downloaded, the person has it, so both are one action. A file from Trash, which only an admin can take, is `export.file_taken`.
+- **A file** (`file.opened`): who, which file, and when, each time a link to it is given. Shown in the browser or downloaded, the person has it, so both are one action. A file from Trash, which only an admin can take, is `export.downloaded` with the file as its target.
 - **The organization's data** (`export.downloaded`): recorded when the server hands over the history or the Trash, which nothing but **Download everything** and neon1 reads. One download makes several of these reads and may run for a while, so there is one record per sign-in and hour, with the session's hash. Each file in it has its own record too. If the record can't be saved, nothing is handed over.
 - **A sign-out** (`member.signedout`): signing out of this browser, of one device from the profile, or everywhere, in each organization the person joined, and for 90 days on their own account. The person is signed out first: a record that fails or is slow never holds it up. A sign-in that ends unused or expires isn't recorded: nobody did anything. Nor is `scripts/reset-sign-in.mjs`, which neon1 runs by hand.
 - **None of these notifies anyone.** Someone who asked to hear of sign-ins and file opens still hears of those only.

@@ -107,7 +107,7 @@ describe("export: files in trashed projects", () => {
     const r = await call(PRIYA, "GET", `/t/${s.acme.id}/export/trash/${p.id}/docs/${doc.id}/download`);
     expect(r.status).toBe(200);
     expect(r.json.url).toContain("/dev-files/");
-    expect((await repo.listAudit(s.acme.id, 5)).filter((e) => e.action === "export.file_taken")).toMatchObject([{ actorId: priya.id, target: doc.id, summary: `${priya.name} downloaded "form.pdf" from Trash` }]);
+    expect((await repo.listAudit(s.acme.id, 5)).filter((e) => e.action === "export.downloaded")).toMatchObject([{ actorId: priya.id, target: doc.id, summary: `${priya.name} downloaded "form.pdf" from Trash` }]);
     // The normal download still refuses: the project is gone as far as it's concerned
     expect((await call(PRIYA, "GET", `/t/${s.acme.id}/docs/${doc.id}/download?p=${p.id}`)).status).toBe(404);
   });
@@ -203,7 +203,7 @@ describe("export: its own record", () => {
 
   it("tells nobody by email, even someone who asked to hear of sign-ins and file opens", () => {
     const queued = (action: string) => outboxForAudit([repo.auditOp({ tenantId: s.acme.id, actorId: priya.id, action, target: "x", summary: "x" })]).length;
-    expect(["export.downloaded", "export.file_taken", "member.signedout", "file.opened"].map(queued)).toEqual([0, 0, 0, 1]);
+    expect(["export.downloaded", "member.signedout", "file.opened"].map(queued)).toEqual([0, 0, 1]);
   });
 
   it("records one when two reads collide", async () => {
