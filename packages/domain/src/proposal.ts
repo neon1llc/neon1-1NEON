@@ -5,8 +5,9 @@
 
 
 import { z } from "zod";
+import { approversOf } from "./access.ts";
 import { isPlaceholderSystem } from "./defaults.ts";
-import { id, isFinished, isoDate, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
+import { decisionsInForce, id, isFinished, isoDate, isVendor, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
 import { EXAMPLE_TITLE } from "./outline.ts";
 import { withUnit } from "./withunit.ts";
 import { untouchedStarters } from "./work.ts";
@@ -16,6 +17,8 @@ import { untouchedStarters } from "./work.ts";
 export const PROPOSAL_FIRST = 39;
 // Estimates are checked when a revision is issued and rechecked after this many days
 export const PRICE_CHECK_DAYS = 30;
+/** The furthest ahead neon1 may say its prices hold, in days */
+export const PRICE_HOLD_MAX_DAYS = 365;
 
 
 // --- The frozen copy -------------------------------------------------------------
@@ -34,6 +37,8 @@ export const SnapshotOption = z.object({
   body: z.string().max(20_000).default(""),
   status: z.string().max(24),
   fields: OptionFields,
+  // What it adds to, by name, when it's a further phase of work already approved
+  adds: z.string().max(200).optional(),
 });
 export type SnapshotOption = z.infer<typeof SnapshotOption>;
 
@@ -139,11 +144,14 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
   // In the order the project shows them (by rank), never storage order
   const of = (kind: string) => items.filter((i) => i.kind === kind).sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
   const byId = new Map(input.people.map((x) => [x.userId, x]));
-  const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
-  const lead = deciders[0] ?? input.people.find((x) => x.admin);
+  const deciders = approversOf(p.people).map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
+  // Addressed to whoever asked first, else the approver, else a client admin
+  const asker = items.filter((i) => i.kind === "request" && i.status !== "cancelled" && i.requestedBy).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((i) => byId.get(i.requestedBy!)).find(Boolean);
+  const lead = asker ?? deciders[0] ?? input.people.find((x) => x.admin);
   // Template requirements nobody kept or edited are suggestions, not what was asked
   const unused = new Set(untouchedStarters(p, items).map((i) => i.id));
   const options = of("option").filter((o) => o.status === "proposed" || o.status === "approved");
+  const base = (id: string | undefined) => (id ? items.find((i) => i.id === id && i.kind === "decision")?.title.replace(/^Approved: /, "") : undefined);
   const letters = optionLetters(options.map((o) => o.title));
   return ProposalSnapshot.parse({
     orgName: input.orgName,
@@ -160,12 +168,12 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
     }),
     requirements: of("requirement").filter((r) => r.status !== "cancelled" && !unused.has(r.id)).map((r) => ({ title: r.title, priority: RequirementFields.parse(r.fields).priority })),
     constraints: of("constraint").map((c) => ({ title: c.title, body: c.body })),
-    assets: of("asset").filter((a) => a.status !== "cancelled" && !isPlaceholderSystem(a)).map((a) => a.title),
+    assets: of("asset").filter((a) => a.status !== "cancelled" && !isPlaceholderSystem(a) && !isVendor(a)).map((a) => a.title),
     // An uploaded file finishes its request, so only what's still wanted is asked for
     files: of("file_request").filter((f) => !isFinished(f.status)).map((f) => f.title),
     options: options.map((o, i) => {
       const letter = letters[i]!;
-      return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields) };
+      return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields), adds: base(o.fields.adds as string | undefined) };
     }),
   });
 }
@@ -200,13 +208,15 @@ export const priceCheckDue = (p: Pick<ProposalFields, "checkBy">, today: string)
 
 /**
  * What changed since a revision was issued, in the options a client would approve: options edited
- * (a newer version), shared since, or taken back. Approval waits for the next revision when any of the
+ * (a newer version, or adding to an approval that was since replaced), shared since, or taken back. Approval waits for the next revision when any of the
  * option being approved changed
  */
-export function changedSince<T extends Pick<Item, "id" | "kind" | "status" | "version" | "title">>(p: Pick<ProposalFields, "snapshot">, items: T[]) {
+export function changedSince<T extends Pick<Item, "id" | "kind" | "status" | "version" | "title" | "fields">>(p: Pick<ProposalFields, "snapshot">, items: T[]) {
   const now = items.filter((i) => i.kind === "option" && (i.status === "proposed" || i.status === "approved"));
   const was = new Map(p.snapshot.options.map((o) => [o.id, o]));
-  const edited = now.filter((o) => was.has(o.id) && was.get(o.id)!.version !== o.version && !(o.status === "approved" && was.get(o.id)!.status !== "approved"));
+  const live = new Set(decisionsInForce(items).map((d) => d.id));
+  const moved = (o: T) => o.status === "proposed" && Boolean(o.fields.adds) && !live.has(String(o.fields.adds));
+  const edited = now.filter((o) => was.has(o.id) && (moved(o) || was.get(o.id)!.version !== o.version && !(o.status === "approved" && was.get(o.id)!.status !== "approved")));
   const added = now.filter((o) => !was.has(o.id));
   const removed = p.snapshot.options.filter((o) => !now.some((x) => x.id === o.id));
   return { edited, added, removed, any: edited.length + added.length + removed.length > 0 };

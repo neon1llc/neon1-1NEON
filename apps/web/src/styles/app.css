@@ -2461,7 +2461,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 }
 /* Wide enough for a whole email address, never wider than its card */
 form.agree-party { width: 100%; max-width: 26em; }
-.agree-party input, .agree-party textarea { margin-bottom: var(--sp-3); }
+.agree-party input, .agree-party textarea, .agree-party select { margin-bottom: var(--sp-3); }
 /* --- Home's greeting row, View menu, and card grid (Workspace.tsx, HomeViews.tsx, HomeGrid.tsx) --- */
 /* The greeting takes what's left of the row and wraps there, long names included; the View button keeps its
    size at the end of the row, level with the greeting's last line, on every screen */

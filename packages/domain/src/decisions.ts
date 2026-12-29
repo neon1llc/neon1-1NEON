@@ -1,10 +1,12 @@
 // packages/domain/src/decisions.ts - What waits on a client's decision, and when to remind them.
 // Reminders and any board state that means "waiting on you" read the same facts.
 
+import { approversOf, deciderIds, type OnProject } from "./access.ts";
 import { agreementCovers, AGREEMENT_EDITION } from "./agreement.ts";
 import { revisions, priceCheckDue } from "./proposal.ts";
 import { ChangeFields, changesTheDeal, PurchaseFields, currentDecision, type Item, type Project, type Tenant } from "./model.ts";
 import { isQuickFix } from "./defaults.ts";
+import { phases } from "./phases.ts";
 
 /** One decision only the client can make. `since` is when it became ready to decide */
 export interface ClientDecision {
@@ -58,16 +60,35 @@ export function signatureDecision(t: Pick<Tenant, "agreements">, waiting: Client
 // A membership as the decider rules read it
 interface Person { userId: string; access?: string; status: string; joinedAt?: string; invitedAt: string }
 
+// The organization's first admin to join
+const firstAdmin = <T extends Person>(joined: T[]) => joined.filter((m) => m.access === "admin").sort((a, b) => (a.joinedAt ?? a.invitedAt).localeCompare(b.joinedAt ?? b.invitedAt) || a.userId.localeCompare(b.userId))[0];
+
 /**
- * Who is asked to decide: every named decision maker who has joined. With none named, the client's first
+ * Who is asked to decide: everyone named to approve who has joined. With none named, the client's first
  * admin, who can decide or name someone. `members` are the client's own people, never neon1
  */
-export function askedToDecide(members: Person[], people: readonly { userId: string; role: string }[]) {
-  const named = new Set(people.filter((p) => p.role === "decision_maker").map((p) => p.userId));
+export function askedToDecide(members: Person[], people: readonly OnProject[]) {
+  const named = new Set(deciderIds(people));
   const joined = members.filter((m) => m.status === "joined");
   if (named.size) return { named: true, ids: joined.filter((m) => named.has(m.userId)).map((m) => m.userId) };
-  const first = joined.filter((m) => m.access === "admin").sort((a, b) => (a.joinedAt ?? a.invitedAt).localeCompare(b.joinedAt ?? b.invitedAt))[0];
+  const first = firstAdmin(joined);
   return { named: false, ids: first ? [first.userId] : [] };
+}
+
+/**
+ * The one person an invoice is addressed to and who is asked to pay it: the billing contact the client named, else the member
+ * whose address its invoices go to, else the project's approver (the decision maker first), else the client's first admin.
+ * Someone who left or never joined is passed over. `members` are the client's own people, never neon1. Everyone else sees that
+ * it's due and may still pay it (a billing contact, as in Xero, QuickBooks, and Stripe)
+ */
+export function askedToPay<T extends Person & { email: string }>(members: T[], people: readonly OnProject[], bill: { contactId?: string; payablesEmail?: string }): T | undefined {
+  const joined = members.filter((m) => m.status === "joined");
+  const byId = (id: string | undefined) => (id ? joined.find((m) => m.userId === id) : undefined);
+  const payables = bill.payablesEmail?.trim().toLowerCase();
+  return byId(bill.contactId)
+    ?? (payables ? joined.find((m) => m.email.toLowerCase() === payables) : undefined)
+    ?? approversOf(people).map((p) => byId(p.userId)).find(Boolean)
+    ?? firstAdmin(joined);
 }
 
 /** US federal holidays in a year, on the weekday they're observed (a Saturday's on Friday, a Sunday's on Monday) */
@@ -114,6 +135,8 @@ export function businessDaysBetween(from: string, to: string): number {
  * already, and the final invoice settles them all
  */
 export function changesOutsidePrice(items: Item[]): Item[] {
+  const all = phases(items);
+  if (all.length > 1) return all.flatMap((p) => changesOutsidePrice(p.items));
   const agreed = String(currentDecision(items).decision?.fields.approvedAt ?? "");
   const bills = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit");
   if (bills.some((i) => i.fields.type === "final")) return [];

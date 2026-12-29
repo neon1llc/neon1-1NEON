@@ -21,6 +21,7 @@ import type { Records } from "./payments.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
 import { alertNeon1 } from "./lib/alert.ts";
 import { offNow } from "./lib/off.ts";
+import { payers } from "./lib/clients.ts";
 import { TEST_INBOXES, testRun } from "./dev-guard.ts";
 import { payablesMail } from "./lib/payablesmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "./lib/chatmail.ts";
@@ -380,6 +381,12 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       review = { ...asked, mail: { org: tenant?.name ?? "1NEON", projectKey: key, proposal: quick ? issued.title.replace("Proposal", "Quote") : issued.title, before: all.find((r) => r.p.rev === issued.p.rev - 1)?.p.snapshot.options, after: issued.p.snapshot.options, quick, url: `${home}/projects/${key}/needs#options`, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` } };
     }
   }
+  // An invoice asks one person to pay (askedToPay); the others' notices say who that is
+  let payer: { userId: string; name: string; email: string } | undefined;
+  if ((e.action === "invoice.issued" || e.action === "invoice.reminded") && key && tenant && !isOwnOrg(tenant.slug)) {
+    const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.key === key);
+    payer = project && (await io(payers(repo, cfg, tenant, members)))(project);
+  }
   // A comment's notice carries the comment's own words. Everyone it reaches is a joined member, and every member may
   // read any comment in the portal (the comments route asks only for "read"); a draft invoice is hidden from clients,
   // so its comments stay out of their mail. The comment is the actor's nearest one to the event: written in the same
@@ -445,6 +452,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
         action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
         url: opens, button: invoiceUrl ? "See the invoice" : undefined,
+        askedOf: payer && payer.userId !== u.id && !operator ? payer.name || payer.email : undefined,
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence
         details: operator && tenant && isProspect(tenant) ? prospectFacts(tenant) : undefined, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications`, at: Number.isNaN(Date.parse(e.at)) ? undefined : new Date(e.at), changes: e.details,

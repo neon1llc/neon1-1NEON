@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -87,7 +87,7 @@ export function InvoicePage() {
   const reduces = f.appliesTo ? items.find((i) => i.id === f.appliesTo) : undefined;
   // The hours this invoice bills, entry by entry: the ones stamped with it once issued; on a draft
   // for an hourly estimate, the ones not billed yet, which issuing will stamp
-  const hourly = priceOf((currentDecision(items).decision?.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
+  const hourly = priceOf((phaseFor(it, items)?.decision.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
   const forHours = hourly && (f.type === "final" || f.type === "progress");
   const mine = (i: Item) => (it.status === "draft" ? forHours && !i.fields.invoiceId : i.fields.invoiceId === it.id);
   // Its hours line counts every hour so far and subtracts earlier invoices, so hours those invoices
@@ -119,9 +119,9 @@ export function InvoicePage() {
       {bankHeld > 0 && <p className="pp-state warn" role="status">{money(bankHeld)} paid on this invoice is disputed with the bank, which holds it until it decides.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing to pay meanwhile."}</p>}
       {takenBack > 0 && <p className="pp-state warn" role="status">The bank took back {money(takenBack)} paid on this invoice.</p>}
       {/* Charged to the saved card or bank account on its day, unless the client pays it another way first */}
-      {f.autopay?.status !== "charging" && it.status === "issued" && due > 0 && hasPayMethod(org) && awaitsAcceptance(detail.data!.project, items, f.type) && <p className="pp-state" role="status">Not charged automatically: the work isn't accepted. {me.operator ? "The client can pay it from here." : "You can pay it from here."}</p>}
+      {f.autopay?.status !== "charging" && it.status === "issued" && due > 0 && hasPayMethod(org) && awaitsAcceptance(detail.data!.project, items, f.type, it) && <p className="pp-state" role="status">Not charged automatically: the work isn't accepted. {me.operator ? "The client can pay it from here." : "You can pay it from here."}</p>}
       {f.autopay?.status === "scheduled" && f.autopay.held && it.status === "issued" && due > 0 && <p className="pp-state" role="status">Not charged while 1NEON was paused. {me.operator ? "Charge it from the project's invoices." : "neon1 sets a new day, with notice."}{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
-      {f.autopay?.status === "scheduled" && !f.autopay.held && it.status === "issued" && due > 0 && !awaitsAcceptance(detail.data!.project, items, f.type) && <p className="pp-state" role="status">{f.autopay.method} is charged {money(due)} on {longDate(f.autopay.on)}.{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
+      {f.autopay?.status === "scheduled" && !f.autopay.held && it.status === "issued" && due > 0 && !awaitsAcceptance(detail.data!.project, items, f.type, it) && <p className="pp-state" role="status">{f.autopay.method} is charged {money(due)} on {longDate(f.autopay.on)}.{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
       {f.autopay?.status === "charging" && it.status === "issued" && due > 0 && !chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">The charge to {f.autopay.method} isn't confirmed. It's checked, and tried again if it didn't go through.{!me.operator && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
       {chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">{money(due)} is being charged to {f.autopay!.method} now.</p>}
       {failed && !chargingNow(it, new Date().toISOString()) && <p className="pp-state warn" role="status">{failed.method === "card" ? <>The charge of {money(failed.amountCents)} on {longDate(failed.receivedAt)}</> : <>The bank payment of {money(failed.amountCents)} started on {longDate(failed.receivedAt)}</>} didn't go through{f.autopay?.last?.reason ? ` (${f.autopay.last.reason.toLowerCase()})` : ""}, so no money moved and {money(payable)} is still owed. {me.operator ? "The client can pay again, by bank or card, or another way." : "You can pay again, by bank or card, or one of the other ways below."}</p>}

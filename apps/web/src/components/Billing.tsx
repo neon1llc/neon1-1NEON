@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hoursWords.ts";
 import { Act } from "./Act.tsx";
@@ -389,8 +389,14 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
+  // Each phase in force has its own estimate; hours count toward one of them
+  const all = phases(items);
+  const stands = all.length > 1 ? all.filter((x) => hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)) : [];
+  const [picked, setPhase] = useState("");
+  const phase = all.length > 1 ? picked || (hourlyPhases(items).at(-1) ?? all.at(-1)!).decision.id : undefined;
   const terms = (currentDecision(items).decision?.fields.terms ?? {}) as Priced;
-  const at = hoursStanding(terms, items);
+  const at = stands.length ? undefined : hoursStanding(terms, items);
+  const hourly = Boolean(at) || stands.length > 0;
   // A closed or ended project has no revised option coming
   const outside = over ? [] : changesOutsidePrice(items);
   const burn = hoursBurn(terms, items);
@@ -405,14 +411,14 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
   const [free, setFree] = useState<"" | keyof typeof FREE_WORDS>("");
   const [busy, setBusy] = useState(false);
   const remove = useDeleteItem(path);
-  if (!at && !entries.length) return null;
+  if (!hourly && !entries.length) return null;
   const n = Number(hours);
   // Quarter hours, as the API takes them
   const ready = what.trim().length >= 3 && n > 0 && n <= 24 && Number.isInteger(n * 4);
   const add = async () => {
     setBusy(true);
     try {
-      await logHours(path, { what: what.trim(), date, hours: n, noCharge: free || undefined });
+      await logHours(path, { what: what.trim(), date, hours: n, noCharge: free || undefined, phase });
       setHours("");
       setWhat("");
       setFree("");
@@ -451,7 +457,16 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
             <b style={{ left: `${(at.price.hoursLow / at.price.hoursHigh) * 100}%` }} />
           </div>
         </div>
-      ) : <p className="small muted">{hoursRecordWords(terms, Boolean(currentDecision(items).decision))}</p>}
+      ) : stands.length ? stands.map((x) => {
+        const p = hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)!;
+        const b = burnLine(hoursBurn((x.decision.fields.terms ?? {}) as Priced, x.items)!);
+        return (
+          <p key={x.decision.id} className="small" style={{ margin: "0 0 var(--sp-1)" }}>
+            <b>{x.decision.title.replace(/^Approved: /, "")}: {hoursText(p.logged)} logged</b>{p.logged > 0 && <>, <b>{dollars(p.earnedCents)}</b> so far</>}. The estimate is {hoursRange(p.price)} ({dollars(p.price.lowCents)} to {dollars(p.price.highCents)}), and the total can't pass {dollars(p.price.highCents)} unless you approve a change first.
+            {b && <span className="warn-text"> {b}.</span>}
+          </p>
+        );
+      }) : <p className="small muted">{hoursRecordWords(terms, Boolean(currentDecision(items).decision))}</p>}
       {entries.length > 0 && (
         <table className="hours-table small">
           <thead><tr><th scope="col">Date</th><th scope="col">Work done</th><th scope="col" className="num">Hours</th><th scope="col"><span className="sr">Billing</span></th></tr></thead>
@@ -464,7 +479,7 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
                 <td className="nowrap">
                   {i.fields.invoiceId ? <span className="tag">{billedAs(i.fields.invoiceId)}</span>
                     : <span className="row-end">
-                      {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span> : !me.operator && at && <span className="muted">not billed yet</span>}
+                      {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span> : !me.operator && hourly && <span className="muted">not billed yet</span>}
                       {/* neon1 can delete any entry no invoice holds, a mistyped no-charge one too */}
                       {me.operator && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete the entry: ${i.title}`} run={() => void remove(i, "Hours entry")} />}
                     </span>}
@@ -476,11 +491,12 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
       )}
       {!entries.length && <p className="small muted">No hours logged yet.</p>}
       {/* neon1 logs its own hours; the client only reads them */}
-      {me.operator && at && (
+      {me.operator && hourly && (
         <form className="hours-add" onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void add(); }}>
           <div><label htmlFor="hours-date">Date</label><input id="hours-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
           <div><label htmlFor="hours-n">Hours</label><input id="hours-n" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} required /></div>
           <div><label htmlFor="hours-free">Charge</label><select id="hours-free" value={free} onChange={(e) => setFree(e.target.value as typeof free)}><option value="">Billable</option>{(Object.keys(FREE_WORDS) as (keyof typeof FREE_WORDS)[]).map((k) => <option key={k} value={k}>No charge: {FREE_WORDS[k]}</option>)}</select></div>
+          {all.length > 1 && <div><label htmlFor="hours-phase">Phase</label><select id="hours-phase" value={phase} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select></div>}
           <div className="grow"><label htmlFor="hours-what">Work done</label><input id="hours-what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} placeholder="e.g. Matched items across the POS and the web store" required /></div>
           <button className="btn btn-ghost" disabled={!ready || busy}>Log hours</button>
         </form>
@@ -614,9 +630,9 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
                 {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
-                {f.autopay?.status !== "charging" && inv.status === "issued" && due > 0 && hasPayMethod(org) && awaitsAcceptance(project, items, f.type) && <span className="muted">not charged automatically until the work is accepted</span>}
+                {f.autopay?.status !== "charging" && inv.status === "issued" && due > 0 && hasPayMethod(org) && awaitsAcceptance(project, items, f.type, inv) && <span className="muted">not charged automatically until the work is accepted</span>}
                 {f.autopay?.status === "scheduled" && f.autopay.held && inv.status === "issued" && <span className="muted">not charged on its day; {me.operator ? "charge it to set a new day" : "neon1 sets a new day, with notice"}</span>}
-                {f.autopay?.status === "scheduled" && !f.autopay.held && inv.status === "issued" && !awaitsAcceptance(project, items, f.type) && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
+                {f.autopay?.status === "scheduled" && !f.autopay.held && inv.status === "issued" && !awaitsAcceptance(project, items, f.type, inv) && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
                 {charging && <span>being charged to {f.autopay!.method} now</span>}
                 {f.autopay?.status === "charging" && !charging && inv.status === "issued" && <span>the charge to {f.autopay.method} isn't confirmed; it's checked, and tried again if it didn't go through</span>}
                 {f.autopay?.status === "off" && f.autopay.off?.why === "another_way" && inv.status === "issued" && <span className="muted">paying another way</span>}
@@ -632,7 +648,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {/* Before its day, the client can pay this one another way instead of the saved method */}
                 {(f.autopay?.status === "scheduled" || f.autopay?.status === "charging") && !charging && inv.status === "issued" && (!me.operator || own) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/off`, {}, `It won't be charged. Pay it by ${dateLabel(f.dueDate ?? f.autopay!.on)}.`)}>Pay another way</button>}
                 {/* neon1 charges the saved method now: an invoice from before it was saved, or after a declined card was replaced */}
-                {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && !awaitsAcceptance(project, items, f.type) && f.autopay?.off?.why !== "another_way" && !charging && (f.autopay?.held || !["scheduled", "started"].includes(f.autopay?.status ?? "")) && !(f.autopay?.status === "failed" && f.autopay.pm === org.payMethod.id) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, !f.autopay || f.autopay.status === "off" || f.autopay.held ? "Scheduled, and the client is told. The invoice shows the day." : "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}{(!f.autopay || f.autopay.status === "off" || f.autopay.held) && ` in ${AUTOPAY_NOTICE_DAYS} business days`}</button>}
+                {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && !awaitsAcceptance(project, items, f.type, inv) && f.autopay?.off?.why !== "another_way" && !charging && (f.autopay?.held || !["scheduled", "started"].includes(f.autopay?.status ?? "")) && !(f.autopay?.status === "failed" && f.autopay.pm === org.payMethod.id) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, !f.autopay || f.autopay.status === "off" || f.autopay.held ? "Scheduled, and the client is told. The invoice shows the day." : "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}{(!f.autopay || f.autopay.status === "off" || f.autopay.held) && ` in ${AUTOPAY_NOTICE_DAYS} business days`}</button>}
                 {/* The demo has no bank, so the visitor plays it: the transfer clears, or is refused */}
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, f.type === "credit" ? (own ? "Issued." : "Issued. The client is told.") : own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
@@ -754,8 +770,17 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   // What 1NEON suggests for this kind of invoice, from the decision in force or neon1's receipts
+  // With more than one phase in force, each is invoiced on its own
+  const all = phases(items);
+  const [phase, setPhase] = useState("");
+  // A credit's phase is its invoice's. Before one is chosen, the phase that money is owed back on
+  const reduced = type === "credit" ? items.find((i) => i.id === appliesTo) : undefined;
+  const d = type === "credit" ? (reduced ? phaseFor(reduced, items) : all.find((x) => refundCredit(x.decision, items)))?.decision ?? currentDecision(items).decision : all.find((x) => x.decision.id === phase)?.decision ?? currentDecision(items).decision;
+  const phased = all.length > 1 && type !== "reimbursement" && type !== "retainer" && type !== "credit";
+  // Agreed changes with an amount that no invoice bills yet, one press each, so the line stays tied to its change
+  const drafted = items.filter((i) => i.kind === "invoice" && i.status === "draft").flatMap((i) => InvoiceFields.parse(i.fields).lines);
+  const agreed = type === "final" || type === "progress" ? agreedOutside(all.find((x) => x.decision.id === d?.id)?.items ?? items).filter((c) => c.fields.amount && ![...lines, ...drafted].some((l) => l.ref === c.id)) : [];
   const suggest = (t: InvoiceType) => {
-    const d = currentDecision(items).decision;
     const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items, docs) : [];
     return out.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref }));
   };
@@ -763,14 +788,24 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   useEffect(() => {
     if (!open) return;
     // Money owed back comes filled in, and marked as a refund
-    const d = currentDecision(items).decision;
     const back = type === "credit" && d ? refundCredit(d, items) : undefined;
     setRefund(Boolean(back));
     if (back) setAppliesTo(back.appliesTo);
     const s = back ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : suggest(type);
     setLines(s.length ? s : [{ text: "", amount: "" }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, type]);
+  }, [open, type, type === "credit" ? "" : d?.id]);
+  // Another invoice to reduce: what 1NEON filled in for money owed back holds only on the invoice it was for
+  const reduce = (id: string) => {
+    setAppliesTo(id);
+    const on = items.find((i) => i.id === id), of = on && phaseFor(on, items)?.decision;
+    if (all.length < 2 || !of || of.id === d?.id) return;
+    const back = refundCredit(of, items);
+    // Lines neon1 typed stay
+    if (!refund && back?.appliesTo !== id) return;
+    setRefund(back?.appliesTo === id);
+    setLines(back?.appliesTo === id ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : [{ text: "", amount: "" }]);
+  };
   // A line with an amount but no words is named for the kind of invoice, so it's never dropped
   const typed: InvoiceLine[] = lines.flatMap((l) => {
     const cents = centsOf(l.amount, true);
@@ -783,7 +818,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     if (busy) return;
     setBusy(true);
     try {
-      await api(`${path}/invoices`, { method: "POST", body: { type, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" ? refund : undefined, termsDays: Number(terms), note: note.trim() } });
+      await api(`${path}/invoices`, { method: "POST", body: { type, decisionId: phased ? d?.id : undefined, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" ? refund : undefined, termsDays: Number(terms), note: note.trim() } });
       toast("Draft saved. Check it, then Issue.");
       setNote("");
       onClose();
@@ -802,10 +837,16 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
           <select id="inv-type" value={type} onChange={(e) => setType(e.target.value as InvoiceType)}>
             {(Object.keys(TYPE_WORDS) as InvoiceType[]).map((t) => <option key={t} value={t}>{TYPE_WORDS[t]}</option>)}
           </select>
+          {phased && (
+            <>
+              <label htmlFor="inv-phase">Phase</label>
+              <select id="inv-phase" value={d?.id} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select>
+            </>
+          )}
           {type === "credit" && (
             <>
               <label htmlFor="inv-applies">Reduces</label>
-              <select id="inv-applies" value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} required>
+              <select id="inv-applies" value={appliesTo} onChange={(e) => reduce(e.target.value)} required>
                 <option value="" hidden>Choose an invoice</option>
                 {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
               </select>
@@ -828,6 +869,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
           ))}
           <div className="inv-lines-foot">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines, { text: "", amount: "" }])}>Add a line</button>
+            {agreed.map((c) => <button key={c.id} type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines.filter((l) => l.text.trim() || l.amount.trim()), { text: c.title.slice(0, 200), amount: Number(c.fields.amount).toFixed(2), ref: c.id }])}>Add {c.title} ({dollars(Number(c.fields.amount) * 100)})</button>)}
             <span className="small">{unread ? <span className="warn-text">Type each amount as a number, like 200 or 1,250.50.</span> : <>Total <b>{money(total)}</b></>}</span>
           </div>
         </fieldset>

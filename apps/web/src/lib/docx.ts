@@ -81,6 +81,7 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
     const f = o.fields;
     const opt = o.code;
     out.push({ t: "head", code: o.code, title: o.title, recommended: f.recommended, opt, field: "title" });
+    if (o.adds) para(`Adds to: ${o.adds}, which stays in force. This price is on top of it.`, { opt, field: "adds" });
     body(o.body, opt);
     if (f.result) para(`Target result: ${f.result}`, { opt, field: "result" });
     para([f.hours && `neon1's time: ${f.hours}`, f.timeline && `Timeline: ${f.timeline}`, f.cost && `Price: ${f.cost}`, f.outsideCosts && `Paid directly by you: ${f.outsideCosts}`].filter(Boolean).join(" · "), { size: 18, opt, field: "meta" });

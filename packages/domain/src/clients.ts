@@ -155,7 +155,7 @@ export const TIMERS: Timer[] = [
   { id: "decision-reminders", group: "Decisions and requests", label: "Decision reminders", value: days(REMIND_BUSINESS_DAYS, "business days") },
   { id: "assessment-again", group: "Decisions and requests", label: "Ask for an assessment again after", value: `${ASSESSMENT_RESEND_DAYS} days` },
   { id: "call-again", group: "Decisions and requests", label: "Ask for a call again after", value: `${CALL_RESEND_DAYS} days` },
-  { id: "price-check", group: "Decisions and requests", label: "Estimates rechecked after", value: `${PRICE_CHECK_DAYS} days` },
+  { id: "price-check", group: "Decisions and requests", label: "Estimates rechecked after", value: `${PRICE_CHECK_DAYS} days, unless the proposal names a day` },
   { id: "review", group: "Agreement", label: "Review of handed-over work", value: `${REVIEW_BUSINESS_DAYS} business days`, stated: "Service agreement" },
   { id: "defects", group: "Agreement", label: "Defects fixed at no charge", value: `${DEFECT_DAYS} days`, stated: "Service agreement" },
   { id: "pay-notice", group: "Agreement", label: "Notice before pausing for an unpaid invoice", value: `${PAY_NOTICE_BUSINESS_DAYS} business days`, stated: "Service agreement" },
