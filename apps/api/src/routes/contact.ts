@@ -12,12 +12,13 @@ import type { App, Kit } from "../lib/kit.ts";
 import { network, viewerIp } from "../lib/edge.ts";
 import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { keepUntilSent } from "../outbox.ts";
+import { CONTACT_TO } from "../lib/contact.ts";
 import { Check, checkForm, refuse, sender, spamShare } from "../lib/verify.ts";
 import { HTTPException } from "hono/http-exception";
 
 
 // Where messages go, and how many are allowed per sender an hour and in all a day
-export const CONTACT_TO = "hello@neon1.tech";
+export { CONTACT_TO };
 export const PER_SENDER_HOURLY = 5;
 export const DAILY = 50;
 // Both counters expire a day after their first count; they only need to outlive the hour or day they cap

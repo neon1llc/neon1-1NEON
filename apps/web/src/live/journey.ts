@@ -6,7 +6,7 @@
 
 
 import { openDone, openTab } from "./tabs.ts";
-import { CONTACT_TO } from "../../../api/src/routes/contact.ts";
+import { CONTACT_TO } from "../../../api/src/lib/contact.ts";
 import { liveEngine } from "../lib/api.ts";
 import type { Show, Stage } from "./player.ts";
 import { MailWindow } from "./props.ts";
