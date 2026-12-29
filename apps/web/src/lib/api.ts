@@ -55,8 +55,13 @@ const engine = DEMO ? import("../demo/engine.ts") : undefined;
 
 /** Every request goes here: the network normally, the in-browser API in the demo */
 export async function send(url: string, init: RequestInit = {}): Promise<Response> {
-  // The load check's slow line (layout/whole-load.mjs): only its build has this
-  if (PREVIEW === "layout") await new Promise((done) => setTimeout(done, (window as { __slow?: number }).__slow ?? 0));
+  // The load check's slow line, and its reads that never answer or fail (layout/whole-load.mjs): only its build has this
+  if (PREVIEW === "layout") {
+    const line = window as { __slow?: number; __hang?: string; __fail?: string };
+    await new Promise((done) => setTimeout(done, line.__slow ?? 0));
+    if (line.__hang && url.includes(line.__hang)) await new Promise(() => {});
+    if (line.__fail && url.includes(line.__fail)) return new Response('{"error":"http","message":"sample"}', { status: 500 });
+  }
   return engine ? (await engine).demoFetch(url, init) : fetch(url, init);
 }
 
