@@ -976,7 +976,7 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
           setSavingReading(true);
           void onReading(n.value, on && on <= today ? on : today).then((saved) => { setSavingReading(false); if (saved) setValue((now) => (now === sent ? "" : now)); });
         }}>
-          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={m.unit ? `New reading, ${m.unit}` : "New reading"} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
+          <input aria-label={`${m.unit ? `New reading, ${m.unit},` : "New reading"} for ${item.title}`} inputMode="decimal" placeholder="New reading" value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
           <input type="date" aria-label={`Date of the reading for ${item.title}`} value={on} max={today} onChange={(e) => setOn(e.target.value)} />
           <button className="btn btn-ghost" disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
           {readingError && <span id={`reading-err-${item.id}`} className="small late" role="alert" style={{ flexBasis: "100%" }}>{readingError}</span>}
