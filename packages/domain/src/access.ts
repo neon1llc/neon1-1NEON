@@ -77,11 +77,37 @@ export const NEON1_SLUG = "neon1";
 export const isOwnOrg = (slug: string | undefined) => slug === NEON1_SLUG;
 
 
-/** Who may approve on one project: a named decision maker; with none named, an admin member of the client */
+/** One person on a project, as the approval rules read them */
+export interface OnProject { userId: string; role: string; approves?: boolean; approveUpTo?: number | null }
+
+/** Is this person named to approve? The decision maker always is; a sponsor, stakeholder, or tech contact is when marked
+ * so, and keeps their own role. Any one of them is enough (an Asana approval or a Jira approver list set to one) */
+export const isApprover = (p: OnProject) => p.role === "decision_maker" || (holdsLimit(p.role) && p.approves === true);
+
+/** The people named to approve on a project, each once, the decision maker first */
+export function approversOf<T extends OnProject>(people: readonly T[]): T[] {
+  const named = people.filter(isApprover);
+  const first = [...named.filter((p) => p.role === "decision_maker"), ...named.filter((p) => p.role !== "decision_maker")];
+  return first.filter((p, i) => first.findIndex((x) => x.userId === p.userId) === i);
+}
+
+/**
+ * Who keeps the right to approve when a project gets its first named approver: its sponsor, who could approve until then as
+ * one of the client's admins, unless the change says they don't. Naming a decision maker never takes the right from whoever
+ * pays for the work without a word; anyone else is marked by hand. `admins` are the client's own joined admins. Returns the list to store
+ */
+export function keepApprovers<T extends OnProject>(before: readonly OnProject[], after: readonly T[], admins: ReadonlySet<string>): T[] {
+  if (before.some(isApprover) || !after.some(isApprover)) return [...after];
+  const named = new Set(deciderIds(after));
+  return after.map((p) => (p.role === "sponsor" && p.approves === undefined && admins.has(p.userId) && !named.has(p.userId) ? { ...p, approves: true } : p));
+}
+
+
+/** Who may approve on one project: anyone named to; with nobody named, an admin member of the client */
 export function canApprove(
   actor: Actor,
   access: AccessLevel | undefined,
-  people: readonly { userId: string; role: string; approveUpTo?: number }[],
+  people: readonly OnProject[],
   ownOrg = false,
   amount?: number,
 ): Decision {
@@ -94,31 +120,31 @@ export function canApprove(
   return withinLimit(actor, people, amount) ? { ok: true } : main;
 }
 
-/** The roles that can hold a dollar limit: the client's sponsor, stakeholder, or tech contact. Never the decision maker
+/** The roles that can be marked to approve, or hold a dollar limit: the client's sponsor, stakeholder, or tech contact. Never the decision maker
  * (who approves anything), the observer, or neon1's engineer */
 export const holdsLimit = (role: string) => role === "sponsor" || role === "stakeholder" || role === "tech_contact";
 
 /** The dollar limit a person holds on this project, if any: only a sponsor, stakeholder, or tech contact can hold one, and never neon1 */
-export function limitOf(people: readonly { userId: string; role: string; approveUpTo?: number }[], userId: string): number | undefined {
+export function limitOf(people: readonly OnProject[], userId: string): number | undefined {
   const p = people.find((x) => x.userId === userId && holdsLimit(x.role) && x.approveUpTo);
-  return p?.approveUpTo;
+  return p?.approveUpTo ?? undefined;
 }
 
 /** Is `amount` (whole dollars) inside the limit this person holds? */
-export function withinLimit(actor: Actor, people: readonly { userId: string; role: string; approveUpTo?: number }[], amount?: number): boolean {
+export function withinLimit(actor: Actor, people: readonly OnProject[], amount?: number): boolean {
   if (actor.operator || !amount) return false;
   const limit = limitOf(people, actor.userId);
   return limit !== undefined && amount <= limit;
 }
 
-// Whether this person decides here: a named decision maker, or with none named, an admin of the organization
+// Whether this person decides here: anyone named to approve, or with nobody named, an admin of the organization
 function decider(
   actor: Actor,
   access: AccessLevel | undefined,
-  people: readonly { userId: string; role: string }[],
+  people: readonly OnProject[],
   ownOrg: boolean,
 ): Decision {
-  const deciders = people.filter((p) => p.role === "decision_maker").map((p) => p.userId);
+  const deciders = deciderIds(people);
   if (deciders.length) return deciders.includes(actor.userId) ? { ok: true } : { ok: false, reason: "not_decider" };
   // No one named: the organization's own admins decide; neon1 proposes, so the operator role alone never
   // approves, except in neon1's own organization, where it is the client
@@ -130,13 +156,13 @@ function decider(
 /** Who may decide a request (accept, decline, snooze, mark a duplicate): neon1, and whoever on the client's
  * side may approve on the project, so the client's own reviewer can turn one down (Jira Service
  * Management's customer approvers) */
-export function canTriage(actor: Actor, access: AccessLevel | undefined, people: readonly { userId: string; role: string }[], ownOrg = false): Decision {
+export function canTriage(actor: Actor, access: AccessLevel | undefined, people: readonly OnProject[], ownOrg = false): Decision {
   return actor.operator ? can(actor, "write", access) : canApprove(actor, access, people, ownOrg);
 }
 
 
 /**
- * Who may name or change a project's decision maker (owner policy, 2026-11-09): only an admin member
+ * Who may name or change who approves on a project (owner policy, 2026-11-09): only an admin member
  * of the client, in a confirmed session. Editors still edit the work and its other people, but an
  * approval commits the client to scope and cost, so whoever proposes can't appoint who approves.
  * neon1's operator role proposes and never delegates the client's authority, except in neon1's own
@@ -148,9 +174,9 @@ export function canNameDecider(actor: Actor, access: AccessLevel | undefined, ow
   return actor.strongSession ? { ok: true } : { ok: false, reason: "strong_auth_required" };
 }
 
-/** The decision makers in a project's people list, sorted, for comparing before and after */
-export function deciderIds(people: readonly { userId: string; role: string }[]): string[] {
-  return [...new Set(people.filter((p) => p.role === "decision_maker").map((p) => p.userId))].sort();
+/** Everyone named to approve in a project's people list, sorted, for comparing before and after */
+export function deciderIds(people: readonly OnProject[]): string[] {
+  return [...new Set(people.filter(isApprover).map((p) => p.userId))].sort();
 }
 
 
@@ -190,7 +216,7 @@ export interface ItemRefusal { status: 400 | 403; code: "immutable" | "neon1_onl
  * (the version, archive, and state rules are separate). Shared by the item routes and the
  * controls that call them, so the panel never offers a Delete or Save the API will refuse
  */
-export function itemRefusal(item: { kind: string; status: string }, operator: boolean, change: "edit" | "delete"): ItemRefusal | undefined {
+export function itemRefusal(item: { kind: string; status: string; fields?: Record<string, unknown> }, operator: boolean, change: "edit" | "delete"): ItemRefusal | undefined {
   const record = (message: string): ItemRefusal => ({ status: 400, code: "immutable", message });
   const neon1Only = (message: string): ItemRefusal => ({ status: 403, code: "neon1_only", message });
   if (item.kind === "decision") return record(change === "edit" ? "Decisions can't be edited. Approve a new option to change the decision." : "Decisions are kept as a permanent record.");
@@ -201,6 +227,9 @@ export function itemRefusal(item: { kind: string; status: string }, operator: bo
     // Payments and issued invoices are records; only neon1's own unissued draft may go
     if (item.kind === "payment" || (item.kind === "invoice" && item.status !== "draft")) return record("Issued invoices and payments are kept as a permanent record. Void it with a reason, or issue a credit.");
     if (item.kind === "invoice" && !operator) return neon1Only("Invoices are drafted by neon1.");
+    // What someone signed or initialed stays: cancel or close it instead
+    if (item.kind === "handoff" && item.fields?.accepted) return record("This step was accepted and signed, so it's kept as a record.");
+    if ((item.kind === "change" || item.kind === "purchase") && (item.fields?.agreed || (item.fields?.past as unknown[] | undefined)?.length)) return record(`This ${item.kind} was approved with initials, so it's kept as a record. Cancel it instead.`);
     if (item.status === "approved") return record("An approved option is part of a decision's record and stays.");
   }
   if (item.kind === "option" && !operator) return neon1Only("Options are proposed by neon1. Comment on the option to ask for a change.");

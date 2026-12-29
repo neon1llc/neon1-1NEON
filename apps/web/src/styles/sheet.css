@@ -43,6 +43,9 @@
 .doc-sheet.pp-faded { filter: grayscale(1); }
 
 /* On a phone the sheet is the full width of the screen, with no border */
+/* An invoice's comments sit under the sheet, on its edges */
+@media (min-width: 641px) { .doc-sheet ~ .invoice-comments { max-width: 860px; margin-inline: auto; } }
+
 @media (max-width: 640px) {
   .doc-sheet { --sh-title: var(--t-h2); max-width: none; margin: 0 calc(-1 * var(--gut, var(--sp-3))) var(--sp-5); padding: var(--sp-5) var(--sp-4); border-width: 1px 0; border-radius: 0; }
 }
@@ -76,12 +79,13 @@
 
 
 /* ---- Figures on mist: a value over its label ---- */
-.doc-sheet .sh-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: var(--sp-3) var(--sp-5); margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); font-variant-numeric: tabular-nums lining-nums; break-inside: avoid; }
-.doc-sheet .sh-figs > div { display: flex; flex-direction: column; gap: var(--sp-0); min-width: 0; }
+.doc-sheet .sh-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); font-variant-numeric: tabular-nums lining-nums; break-inside: avoid; }
+/* Value, label, and note share their rows with the figures beside them, so one value wrapping keeps the labels level */
+.doc-sheet .sh-figs > div { display: grid; grid-template-rows: subgrid; grid-row: span 3; align-content: start; gap: var(--sp-0); min-width: 0; }
 .doc-sheet .sh-figs dd:not(.sh-fig-note) { order: -1; }
 /* With room for one row, each figure is as wide as its own words, so a price range stays on one line */
 @container (min-width: 34rem) {
-  .doc-sheet .sh-figs { display: flex; flex-wrap: wrap; }
+  .doc-sheet .sh-figs { display: flex; flex-wrap: wrap; column-gap: var(--sp-5); }
   .doc-sheet .sh-figs > div { flex: 1 0 auto; max-width: 100%; }
 }
 .doc-sheet .sh-figs dt { color: var(--sh-muted); font-size: var(--t-label); line-height: 1.35; }
@@ -126,11 +130,15 @@
 .doc-sheet .sh-table :is(th, td):first-child { padding-left: 0; }
 .doc-sheet .sh-table :is(th, td):last-child { padding-right: 0; }
 .doc-sheet .sh-table .sh-num { text-align: right; white-space: nowrap; }
+/* The bars start a step clear of the number column before them */
+.doc-sheet .sh-table th.sh-pair-head, .doc-sheet .sh-table td.sh-pair-cell { padding-inline-start: var(--sp-5); }
 .doc-sheet .sh-table tbody tr.sh-total td, .doc-sheet .sh-table tbody tr.sh-total th { border-top: 1.5px solid var(--sh-ink); border-bottom: 0; font-weight: 700; }
 .doc-sheet .sh-table tfoot th { text-align: right; }
 .doc-sheet .sh-table tfoot tr.sh-strong :is(th, td) { border-bottom: 0; border-top: 1.5px solid var(--sh-ink); color: var(--sh-ink); font-weight: 700; }
 .doc-sheet .sh-table tfoot tr.sh-quiet :is(th, td) { color: var(--sh-muted); font-style: italic; }
 .doc-sheet .sh-table.narrow { max-width: 36rem; }
+/* Two sides of one agreement get the same width at every size */
+.doc-sheet .sh-table.halves { table-layout: fixed; overflow-wrap: anywhere; }
 .doc-sheet .sh-table td > p:last-child { margin-bottom: 0; }
 
 /* Four columns or more become a card for each row on a narrow sheet, so nothing scrolls sideways */
@@ -186,11 +194,11 @@
 .doc-sheet .sh-f-label { display: block; margin-top: var(--sp-0); color: var(--sh-muted); font: 500 var(--t-label) var(--mono); }
 
 /* Who approved what, and when: on mist, the last thing on the page */
-.doc-sheet .sh-accepted { margin: var(--sp-4) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); break-inside: avoid; }
+.doc-sheet .sh-accepted { margin: var(--sp-4) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); overflow-wrap: anywhere; break-inside: avoid; }
 .doc-sheet .sh-accepted > :last-child { margin-bottom: 0; }
 .doc-sheet .sh-accepted code { padding: 0 var(--sp-0); border-radius: var(--r-sm); background: #fff; font: var(--t-label) var(--mono); }
 .doc-sheet .sh-accepted .sign-name { font: italic var(--t-group)/1.2 Georgia, "Times New Roman", serif; }
-.doc-sheet .sh-fict { margin: 0 0 var(--sp-4); padding: var(--sp-1) var(--sp-3); border: 1px solid #b07800; background: #fff8e6; color: var(--sh-warn); font-size: var(--t-label); break-inside: avoid; }
+.doc-sheet .sh-fict { margin: 0 0 var(--sp-4); padding: var(--sp-1) var(--sp-4); outline: 1px solid #b07800; outline-offset: -1px; background: #fff8e6; color: var(--sh-warn); font-size: var(--t-label); break-inside: avoid; }
 
 
 /* ---- Needs, work lists, and the report's small parts ---- */
@@ -277,5 +285,5 @@
   .doc-sheet .sh-table.cards td { flex-wrap: wrap; }
 }
 @media screen and (max-width: 400px) {
-  .doc-sheet .sh-table:not(.cards) { display: block; overflow-x: auto; }
+  .doc-sheet .sh-table:not(.cards, .halves) { display: block; overflow-x: auto; }
 }

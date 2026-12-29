@@ -3,6 +3,7 @@
 // hand.
 
 
+import { VaultError, isSealed, type Vault } from "../lib/vault.ts";
 import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { chatShown, inChangesFeed, unshared } from "@1neon/domain";
 import { clientViewer } from "../lib/viewer.ts";
@@ -28,6 +29,8 @@ export const keys = {
   subject: (sub: string) => ({ PK: `SUB#${sub}`, SK: "USER" }),
   // One sign-in session, by the token family's origin_jti: how strongly it was signed in
   session: (jti: string) => ({ PK: `SESSION#${jti}`, SK: "META" }),
+  // When that session was last used, for ending one nobody uses (lib/idle.ts)
+  sessionSeen: (jti: string) => ({ PK: `SESSION#${jti}`, SK: "SEEN" }),
   // A person's authenticator app secret, kept apart from the profile so it never leaves the API
   totp: (uid: string) => ({ PK: `USER#${uid}`, SK: "TOTP" }),
   // An authenticator being set up: its own row, so starting (or abandoning) setup never touches the active one
@@ -102,6 +105,8 @@ export const keys = {
   comment: (tid: string, pid: string, iid: string, at: string, cid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `COMMENT#${iid}#${at}#${cid}` }),
   audit: (tid: string) => `T#${tid}#AUDIT`,
   access: (tid: string) => `T#${tid}#ACCESS`,
+  // Failed sign-ins and refused requests, apart from the trail so nobody can crowd it (lib/refusals.ts)
+  refusals: (tid: string) => `T#${tid}#REFUSED`,
   // The marker expires independently of the access event it suppresses
   accessSeen: (tid: string, uid: string, action: string, target: string) => ({
     PK: `T#${tid}`, SK: `ACCESSSEEN#${uid}#${action}#${target}`,
@@ -155,6 +160,7 @@ export interface Comment {
 
 /** An authenticator app: its secret, whether setup finished, the last code used, and lockout state */
 export interface TotpRecord {
+  // Sealed where there is a vault: read it with totpSecret
   secret: string;
   confirmed: boolean;
   lastCounter: number;
@@ -205,11 +211,12 @@ const unnoticed = (t: Tenant): Tenant => (t.prospect && (t.off || t.hold || t.su
 
 // Typed reads and writes over the table, grouped by record kind
 export class Repo {
-  constructor(readonly table: TableStore) {}
+  /** `vault` seals authenticator secrets (lib/vault.ts); local runs and most tests go without */
+  constructor(readonly table: TableStore, private vault?: Vault) {}
 
   /** The same store read as neon1 reads it, for the rule that decides what a client sees */
   get raw(): Repo {
-    const repo = new Repo(this.table);
+    const repo = new Repo(this.table, this.vault);
     repo.unfiltered = true;
     return repo;
   }
@@ -225,7 +232,7 @@ export class Repo {
   // One organization by ID
   async getBillDetails(tid: string): Promise<BillingDetails> {
     const r = await this.table.get(keys.billDetails(tid).PK, "BILLDETAILS");
-    return { poNumber: String(r?.poNumber ?? ""), payablesEmail: String(r?.payablesEmail ?? ""), taxId: String(r?.taxId ?? "") };
+    return { poNumber: String(r?.poNumber ?? ""), payablesEmail: String(r?.payablesEmail ?? ""), taxId: String(r?.taxId ?? ""), contactId: String(r?.contactId ?? "") };
   }
 
   billDetailsOp(tid: string, d: BillingDetails): WriteOp {
@@ -353,11 +360,11 @@ export class Repo {
    * everywhere). `strong`: that proof is recent enough for admin actions; rows without an expiry (written
    * before the time limit) read as not strong, so this fails closed
    */
-  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; known: boolean; strong: boolean; provedAt?: string; keyAt?: string; unknownKey?: boolean }> {
+  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; idle?: true; known: boolean; strong: boolean; provedAt?: string; keyAt?: string; unknownKey?: boolean }> {
     const none = { ended: false, known: false, strong: false };
     if (!jti) return none;
     const row = await this.table.get(keys.session(jti).PK, "META");
-    if (row?.ended === true) return { ...none, ended: true };
+    if (row?.ended === true) return { ...none, ended: true, ...(row.idle === true ? { idle: true as const } : {}) };
     if (row?.userId !== userId) return none;
     if (row.strong !== true || typeof row.strongAt !== "string") return { ...none, known: true, ...(row.unknownKey === true ? { unknownKey: true } : {}) };
     // Only sessions with a proof pay for the second read
@@ -402,12 +409,31 @@ export class Repo {
 
   // Sign-out ends the session at once: its assurance goes, and its last access token (15 minutes) is refused.
   // The mark outlives the refresh token (30 days), since a device signed out from elsewhere still holds one
-  async endSession(jti: string) {
+  async endSession(jti: string, why?: "idle") {
     const ttl = Math.floor(Date.now() / 1000) + 31 * 24 * 3600;
-    await this.table.write([{ put: { ...keys.session(jti), ended: true, strong: false, ttl }, guard: { always: true } }]);
+    await this.table.write([{ put: { ...keys.session(jti), ended: true, ...(why === "idle" ? { idle: true } : {}), strong: false, ttl }, guard: { always: true } }]);
   }
 
   // The authenticator app record, if any
+  /** The secret itself, for checking a code. Throws VaultError when a sealed one can't be opened */
+  async totpSecret(uid: string, t: { secret: string }): Promise<string> {
+    if (!isSealed(t.secret)) return t.secret;
+    if (!this.vault) throw new VaultError();
+    return this.vault.open(uid, t.secret);
+  }
+
+  // As it is saved. A new secret waits until it can be sealed; one already saved in the clear stays usable meanwhile
+  private async sealed<T extends { secret: string }>(uid: string, t: T, isNew: boolean): Promise<T> {
+    if (!this.vault?.sealing || isSealed(t.secret)) return t;
+    try { return { ...t, secret: await this.vault.seal(uid, t.secret) }; } catch (e) { if (isNew) throw e; return t; }
+  }
+
+  /** Seal one saved before there was a vault. Losing a race leaves it for next time */
+  async sealTotp(uid: string, t: TotpRecord) {
+    if (!this.vault?.sealing || isSealed(t.secret)) return;
+    await this.saveTotp(uid, { ...t, version: t.version + 1 }, { version: t.version });
+  }
+
   async getTotp(uid: string): Promise<TotpRecord | undefined> {
     const row = await this.table.get(keys.totp(uid).PK, "TOTP");
     return row ? { secret: String(row.secret), confirmed: row.confirmed === true, lastCounter: Number(row.lastCounter ?? -1), fails: Number(row.fails ?? 0), lockedUntil: row.lockedUntil as string | undefined, addedAt: row.addedAt as string | undefined, version: Number(row.version ?? 0) } : undefined;
@@ -415,7 +441,7 @@ export class Repo {
 
   // Save it, guarded by version so two code checks can't both count
   async saveTotp(uid: string, t: TotpRecord, guard: Guard) {
-    await this.table.write([{ put: { ...keys.totp(uid), ...t }, guard }]);
+    await this.table.write([{ put: { ...keys.totp(uid), ...(await this.sealed(uid, t, false)) }, guard }]);
   }
 
   // Remove the authenticator app and any setup in progress, together
@@ -432,12 +458,12 @@ export class Repo {
 
   // Start or count a try on a setup; the TTL removes an abandoned one on its own
   async savePendingTotp(uid: string, p: PendingTotp, guard: Guard) {
-    await this.table.write([{ put: { ...keys.totpPending(uid), ...p, ttl: Math.ceil(Date.parse(p.expiresAt) / 1000) }, guard }]);
+    await this.table.write([{ put: { ...keys.totpPending(uid), ...(await this.sealed(uid, p, true)), ttl: Math.ceil(Date.parse(p.expiresAt) / 1000) }, guard }]);
   }
 
   // Finish setup: the new active record and the end of the pending one land together or not at all
   async activateTotp(uid: string, pending: PendingTotp, active: TotpRecord, guard: Guard) {
-    await this.table.write([{ put: { ...keys.totp(uid), ...active }, guard }, { delete: keys.totpPending(uid), guard: { version: pending.version } }]);
+    await this.table.write([{ put: { ...keys.totp(uid), ...(await this.sealed(uid, active, true)) }, guard }, { delete: keys.totpPending(uid), guard: { version: pending.version } }]);
   }
 
   // A record that a sign-in method changed; kept three years, never shown to other people
@@ -451,6 +477,11 @@ export class Repo {
   // A person's security events, oldest first
   async listSecurityEvents(uid: string) {
     return (await this.table.query(`USER#${uid}`, "SEC#")).map((r) => ({ action: String(r.action), summary: String(r.summary), at: String(r.at) }));
+  }
+
+  // The newest days' failed sign-ins and refusals on a person's own account
+  async listOwnRefusals(uid: string, limit: number) {
+    return (await this.table.query(`USER#${uid}`, "REFUSED#", { limit, reverse: true })).map((r) => ({ action: String(r.action), summary: String(r.summary), at: String(r.at) }));
   }
 
   // User and email claim land together, so an email maps to exactly one person
@@ -866,10 +897,15 @@ export class Repo {
 
   // Audit rows sort by time within the tenant and expire after three years. `at` is passed only for a
   // moment already fixed elsewhere (a proposal's issue time, the seeded examples); everything else is now
-  auditOp(e: Omit<AuditEvent, "id" | "at">, at = timeNow().toISOString()): WriteOp {
-    const id = newId();
+  // A page's entry keeps its `id` while its writer keeps typing (auditDropOp removes the earlier row)
+  auditOp(e: Omit<AuditEvent, "id" | "at">, at = timeNow().toISOString(), id: string = newId()): WriteOp {
     const ttl = Math.floor(Date.now() / 1000) + 3 * 365 * 24 * 3600;
     return { put: { PK: keys.audit(e.tenantId), SK: `${at}#${id}`, type: "audit", id, at, ttl, ...e }, guard: { always: true } };
+  }
+
+  // A page's open entry moves to the time of its latest change: this takes the earlier row away
+  auditDropOp(tid: string, at: string, id: string): WriteOp {
+    return { delete: { PK: keys.audit(tid), SK: `${at}#${id}` }, guard: { always: true } };
   }
 
   // Newest audit events first
@@ -991,6 +1027,11 @@ export class Repo {
     const all = (await this.table.query(keys.access(tid))).map((r) => entity<AuditEvent>(r)!);
     const viewer = this.viewer();
     return viewer ? all.filter(await seenEvents(this, viewer, tid, all)) : all;
+  }
+
+  /** An organization's failed sign-ins and refused requests, newest day first: one row a day per person and kind, 90 days */
+  async listRefusals(tid: string) {
+    return (await this.table.query(keys.refusals(tid), "", { reverse: true })).map((r) => entity<AuditEvent>(r)!);
   }
 
   // --- Organization chat ----------------------------------------------------

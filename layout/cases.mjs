@@ -111,6 +111,11 @@ export const CASES = [
     ["quote", P("DOZER-1", "/overview")],
     ["not-found", "/nowhere"],
   ]),
+  // Signed in with a passkey 1NEON didn't add
+  ...each(["viewer"], [
+    ["passkey-note", `${O}/workspace`, { passkey: true }],
+    ["passkey-note-me", "/me", { passkey: true }],
+  ]),
   ...each(["arranged"], [["home", `${O}/workspace`]]),
   ...each(["suspended"], [["home", `${O}/workspace`]]),
   ...each(["prospect"], [

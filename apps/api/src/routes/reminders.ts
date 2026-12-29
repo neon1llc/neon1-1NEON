@@ -4,7 +4,7 @@
 
 import { isDev, testActor } from "../dev-guard.ts";
 import {
-  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOwnOrg, isProspect, money, priceLine, priceOf, projectDecisions, signatureDecision, todayIn, undisputedOn, wants,
+  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, priceLine, priceOf, projectDecisions, signatureDecision, stagesFor, todayIn, undisputedOn, wants,
   type ClientDecision, type ProposalFields, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -39,7 +39,8 @@ export function inSendingHours(at: Date, timeZone: string | undefined) {
 async function waitingIn(repo: Kit["repo"], t: Tenant, today: string): Promise<Waiting[]> {
   const out: Waiting[] = [];
   for (const p of await repo.listProjects(t.id)) {
-    if (p.archived) continue;
+    // Nothing is waited for on a project that closed or ended
+    if (p.archived || isOver(p, stagesFor(t, p))) continue;
     for (const d of projectDecisions(p, await repo.listItems(t.id, p.id), today)) out.push({ ...d, people: p.people });
   }
   const sign = signatureDecision(t, out);
@@ -277,7 +278,7 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
           try {
             await repo.table.write([
               { put: { PK: `T#${t.id}`, SK: `REMIND#inv#${i.id}`, at: at.toISOString() }, guard: { create: true } },
-              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. Pay it from the invoice, or say which part you dispute` }),
+              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. It can be paid, or any part of it disputed, from the invoice` }),
             ]);
             sent++;
           } catch {

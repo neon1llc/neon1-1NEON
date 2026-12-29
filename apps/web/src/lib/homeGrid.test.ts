@@ -2,7 +2,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { compact, flow, levelRow, move, reconcile, settleCards, settleHeight, sizeAt, snap } from "./homeGrid.ts";
+import { atLeast, compact, flow, levelRow, move, reconcile, settleCards, settleHeight, sizeAt, snap } from "./homeGrid.ts";
 
 const S = [{ key: "S", w: 3, h: 4 }, { key: "M", w: 6, h: 7 }, { key: "L", w: 6, h: 11 }];
 
@@ -18,6 +18,12 @@ describe("home grid", () => {
   });
   it("keeps a moved card inside the grid", () => {
     expect(move([{ id: "a", x: 0, y: 0, w: 6, h: 2 }], "a", { x: 10 }, 12)[0]!.x).toBe(6);
+  });
+  it("widens one card to the width it needs, packing what it lands on below", () => {
+    const cells = [{ id: "a", x: 0, y: 0, w: 8, h: 2 }, { id: "b", x: 8, y: 0, w: 4, h: 3 }];
+    expect(atLeast(cells, "b", 382, 812, 16, 12)[1]).toEqual({ id: "b", x: 6, y: 2, w: 6, h: 3 });
+    expect(atLeast(cells, "b", 382, 1200, 16, 12)).toBe(cells);
+    expect(atLeast(cells, "b", 382, 0, 16, 12)).toBe(cells);
   });
   it("snaps a free size to the nearest preset", () => {
     expect(snap(4.2, 5, S).key).toBe("S");

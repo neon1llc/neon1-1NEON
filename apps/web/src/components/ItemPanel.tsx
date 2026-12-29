@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { isRelatable, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { phases, latestPhase, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -25,7 +25,8 @@ import "../work/planning.css";
 import { gate } from "./Reads.tsx";
 import { useDeleteItem } from "./deleteItem.ts";
 import { useOrg, useSession } from "./Shell.tsx";
-import { ago, Avatar, ConflictDialog, dateLabel, DateInput, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
+import { ago, Avatar, ConflictDialog, dateLabel, DateInput, Dialog, Money, useAsk, useToast } from "./ui.tsx";
+import { History } from "./History.tsx";
 import { Act } from "./Act.tsx";
 export { useDeleteItem };
 import { useWrite } from "./Write.tsx";
@@ -85,9 +86,9 @@ interface Comment {
 /** The fields the panel edits, as form values (no owner, date, deliverable, or part is an empty string). `f` holds a
  * kind's own fields as text: an option's cost, timeline, hours, outside costs, result, scores, and recommendation; a measure's unit,
  * starting point, and target */
-type Draft = { title: string; body: string; status: string; assigneeId: string; dueDate: string; priority: string; startDate: string; labelIds: string[]; deliverableId: string; partId: string; f: Record<string, string> };
+type Draft = { title: string; body: string; status: string; assigneeId: string; requestedBy: string; dueDate: string; priority: string; startDate: string; labelIds: string[]; deliverableId: string; partId: string; f: Record<string, string> };
 const draftOf = (i: Item): Draft => ({
-  title: i.title, body: i.body, status: i.status, assigneeId: i.assigneeId ?? "", dueDate: i.dueDate ?? "", priority: i.priority ?? "none", startDate: i.startDate ?? "", labelIds: i.labelIds ?? [],
+  title: i.title, body: i.body, status: i.status, assigneeId: i.assigneeId ?? "", requestedBy: i.requestedBy ?? "", dueDate: i.dueDate ?? "", priority: i.priority ?? "none", startDate: i.startDate ?? "", labelIds: i.labelIds ?? [],
   deliverableId: i.deliverableId ?? "", partId: i.partId ?? "", f: kindFields(i),
 });
 
@@ -103,7 +104,7 @@ export function waitsOn(i: Item) {
 function kindFields(i: Item): Record<string, string> {
   if (i.kind === "option") {
     const o = OptionFields.parse(i.fields);
-    return { cost: o.cost, timeline: o.timeline, hours: o.hours, outsideCosts: o.outsideCosts, result: o.result, ifEndedEarly: o.ifEndedEarly ?? "", costScore: String(o.costScore), qualityScore: String(o.qualityScore), effortScore: String(o.effortScore), recommended: o.recommended ? "yes" : "", purchases: linesOf(o.purchases),
+    return { cost: o.cost, timeline: o.timeline, hours: o.hours, outsideCosts: o.outsideCosts, result: o.result, ifEndedEarly: o.ifEndedEarly ?? "", costScore: String(o.costScore), qualityScore: String(o.qualityScore), effortScore: String(o.effortScore), recommended: o.recommended ? "yes" : "", adds: o.adds ?? "", purchases: linesOf(o.purchases),
       // How it's priced: an hourly estimate with its rate and range of hours (the default for a new option), fixed for a small job, or as written
       pricing: o.pricing ?? (o.cost ? "" : "estimate"), rateCents: o.rateCents === undefined ? "" : String(o.rateCents / 100), hoursLow: o.hoursLow === undefined ? "" : String(o.hoursLow), hoursHigh: o.hoursHigh === undefined ? "" : String(o.hoursHigh), depositPercent: o.depositPercent === undefined ? "" : String(o.depositPercent), basis: basisOf(o.basis), why: o.why };
   }
@@ -115,13 +116,13 @@ function kindFields(i: Item): Record<string, string> {
     const m = MetricFields.parse(i.fields);
     return { unit: m.unit, baseline: m.baseline === undefined ? "" : String(m.baseline), target: m.target === undefined ? "" : String(m.target), limit: m.limit ?? "" };
   }
-  if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? ""), amount: i.fields.amount === undefined ? "" : String(i.fields.amount) };
+  if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? ""), amount: i.fields.amount === undefined ? "" : String(i.fields.amount), phase: String(i.fields.phase ?? "") };
   if (i.kind === "care") return { hours: i.fields.hours === undefined ? "" : String(i.fields.hours), renews: String(i.fields.renews ?? "") };
   if (i.kind === "risk") {
     const r = i.fields as Record<string, unknown>;
     return { likelihood: String(r.likelihood ?? "medium"), impact: String(r.impact ?? "medium"), mitigation: String(r.mitigation ?? "") };
   }
-  if (takesWait(i.kind)) return { waitingOn: typeof i.fields.waitingOn === "string" ? i.fields.waitingOn : "", ...(i.kind === "asset" ? { heldBy: String(i.fields.heldBy ?? "") } : {}) };
+  if (takesWait(i.kind)) return { waitingOn: typeof i.fields.waitingOn === "string" ? i.fields.waitingOn : "", ...(i.kind === "asset" ? { heldBy: String(i.fields.heldBy ?? ""), vendor: isVendor(i) ? "yes" : "" } : {}) };
   return {};
 }
 
@@ -129,10 +130,11 @@ function kindFields(i: Item): Record<string, string> {
 function typed(key: string, v: string): unknown {
   if (key.endsWith("Score")) return Number(v);
   if (key === "recommended") return v === "yes";
+  if (key === "vendor") return v === "yes" || null;
   if (key === "purchases") return parseLines(v);
   if (key === "basis") return parseBasis(v);
   // A blank kind of price or number clears it (the API takes null as "remove this field")
-  if (key === "pricing") return v || null;
+  if (key === "pricing" || key === "adds" || key === "phase") return v || null;
   if (key === "rateCents") { const n = optionalNumber(v); return n.ok && n.value !== undefined ? Math.round(n.value * 100) : null; }
   if (key === "hoursLow" || key === "hoursHigh") { const n = optionalNumber(v); return n.ok && n.value !== undefined ? n.value : null; }
   // The deposit share: a whole percent from 0 to 100; blank goes back to the usual 30
@@ -152,6 +154,11 @@ function typed(key: string, v: string): unknown {
 const NUMBER_FIELDS = ["rateCents", "hoursLow", "hoursHigh", "depositPercent", "hours", "amount", "baseline", "target"];
 /** Why a changed field can't be saved as typed, if it can't */
 export function fieldsProblem(f: Record<string, string>, was: Record<string, string>, kind: ItemKind): string | undefined {
+  // Only a price this save writes: one already stored never blocks another edit
+  if (kind === "option" && (f.cost !== was.cost || f.pricing !== was.pricing)) {
+    const bad = priceTextProblem({ pricing: (f.pricing || undefined) as "fixed" | "estimate" | undefined, cost: f.cost });
+    if (bad) return bad;
+  }
   for (const k of NUMBER_FIELDS) {
     if (k === "hours" && kind !== "care") continue;
     const v = f[k];
@@ -174,6 +181,7 @@ export function changesFrom(draft: Draft, from: Item): Record<string, unknown> {
   if (draft.body !== was.body) out.body = draft.body;
   if (draft.status !== was.status) out.status = draft.status;
   if (draft.assigneeId !== was.assigneeId) out.assigneeId = draft.assigneeId || null;
+  if (draft.requestedBy !== was.requestedBy) out.requestedBy = draft.requestedBy || null;
   if (draft.dueDate !== was.dueDate) out.dueDate = draft.dueDate || null;
   if (draft.priority !== was.priority) out.priority = draft.priority;
   if (draft.startDate !== was.startDate) out.startDate = draft.startDate || null;
@@ -350,6 +358,9 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const save = (version: number) => runSave(async () => {
     await queue.current;
     const sent = draftNow.current;
+    // New numbers on something already approved end that approval: say so before saving, never after
+    const ends = endsApproval(baseNow.current, (changesFrom(sent, baseNow.current).fields ?? {}) as Record<string, unknown>);
+    if (ends && !await ask({ title: `This ends ${ends.name}'s approval`, body: `${ends.name} approved the numbers as they were on ${dateLabel(ends.at)}. That approval stays on record. The new numbers need new initials.`, yes: "Save and ask again" })) return;
     try {
       const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version: Math.max(version, baseNow.current.version), ...changesFrom(sent, baseNow.current) } });
       setConflict(undefined);
@@ -395,7 +406,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       refresh();
     });
   };
-  const setProp = (field: "status" | "assigneeId" | "dueDate" | "priority" | "startDate" | "deliverableId" | "partId", value: string) => setNow({ [field]: value });
+  const setProp = (field: "status" | "assigneeId" | "requestedBy" | "dueDate" | "priority" | "startDate" | "deliverableId" | "partId", value: string) => setNow({ [field]: value });
   // Delete after the are-you-sure, against the version the panel opened with
   const remove = async () => {
     if (await deleteItem(base, label)) onClose();
@@ -513,6 +524,15 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             </select>
           </Fact>
         ) : <FactText label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>{owner ? owner.name || owner.email : "No one yet"}</FactText>}
+        {/* Who the request came from, whose name the proposal is prepared for: neon1 sets it on one it wrote down for them */}
+        {item.kind === "request" && (canWrite && me.operator && (!item.requestedBy || item.requestNamedBy) ? (
+          <Fact label="Asked by" empty={!draft.requestedBy}>
+            <select value={draft.requestedBy} onChange={(e) => setProp("requestedBy", e.target.value)}>
+              <option value="">Not named</option>
+              {active.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
+            </select>
+          </Fact>
+        ) : draft.requestedBy ? <FactText label="Asked by">{members.data?.find((m) => m.userId === draft.requestedBy)?.name || "Former member"}</FactText> : null)}
         {(!askOnly || draft.dueDate) && <DateFact label="Due" value={draft.dueDate} editable={canWrite && !askOnly} onChange={(v) => setProp("dueDate", v)} />}
         {planned && !askOnly && (item.kind === "request" && !planning ? (
           <details className="n1-fold n1-more pl-sched"><summary>Scheduling</summary>{scheduling}</details>
@@ -546,7 +566,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         ) : null;
       })()}
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
-      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} />}
+      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : latestPhase(project.data.items)} phases={item.kind === "change" && me.operator && project.data ? phases(project.data.items).map((x) => ({ id: x.items.some((i) => i.id === item.id) ? String(item.fields.phase ?? "") : x.decision.id, title: x.decision.title.replace(/^Approved: /, "") })) : []} />}
       {item.status === "approved" && <p className="small muted">Approved, so its terms are locked in the decision record. A different plan is a new option.</p>}
       {planned && projectItems && (
         <>
@@ -577,10 +597,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {looksSecret(note) && <p className="small warn-text" role="status">{SECRET_HINT}</p>}
       {/* What happened to it and who did it, newest first, worded like Home's recent activity */}
       {(thread.data?.history.length ?? 0) > 0 && (
-        <details className="history n1-fold n1-more">
-          <summary>History</summary>
-          <ul className="feed">{thread.data!.history.map((h) => <li key={h.id}><span>{h.summary} <small className="by">{nameOf(h.actorId)}</small><Changes e={h} /></span><time>{ago(h.at)}</time></li>)}</ul>
-        </details>
+        <History events={thread.data!.history} />
       )}
       {mover.picker}
       {labels && projectItems && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={pid} labels={labels} items={projectItems} />}
@@ -615,6 +632,7 @@ function conflictRows(draft: Draft, base: Item, theirs: Item, person: (uid: stri
   if ("body" in mine) rows.push({ label: "Details", mine: draft.body, theirs: t.body });
   if ("status" in mine) rows.push({ label: "Status", mine: statusWord(base.kind, draft.status), theirs: statusWord(base.kind, t.status) });
   if ("assigneeId" in mine) rows.push({ label: "Owner", mine: person(draft.assigneeId), theirs: person(t.assigneeId) });
+  if ("requestedBy" in mine) rows.push({ label: "Asked by", mine: person(draft.requestedBy), theirs: person(t.requestedBy) });
   if ("dueDate" in mine) rows.push({ label: "Due", mine: draft.dueDate, theirs: t.dueDate });
   if ("priority" in mine) rows.push({ label: "Priority", mine: PRIORITY_WORDS[draft.priority] ?? draft.priority, theirs: PRIORITY_WORDS[t.priority] ?? t.priority });
   if ("startDate" in mine) rows.push({ label: "Start", mine: draft.startDate, theirs: t.startDate });
@@ -637,7 +655,7 @@ const SCORE_CHOICES: Record<string, string[]> = {
 
 
 /** The editors for a kind's own fields; kinds without any show nothing */
-function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void }) {
+function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void; approved?: Item; phases?: { id: string; title: string }[] }) {
   const set = (k: string, v: string) => onChange({ ...f, [k]: v });
   // An estimate's numbers as they stand in the form, to preview the line the client will read
   const estimate = f.pricing === "estimate";
@@ -695,6 +713,8 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
         <span className="small muted">One per line: name | estimate | client or neon1 | why | example. neon1 buys only with the client's initials, paid back at cost.</span>
       </label>
       <label className="check"><input type="checkbox" checked={f.recommended === "yes"} onChange={(e) => set("recommended", e.target.checked ? "yes" : "")} /> Recommended</label>
+      {/* Work already approved: this is either instead of it, or its next phase */}
+      {(approved || f.adds) && <label className="check" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={Boolean(f.adds)} onChange={(e) => set("adds", e.target.checked ? approved?.id ?? "" : "")} /> Adds to what's approved, as its own phase. Left off, approving it replaces the current decision.</label>}
       <label style={{ gridColumn: "1 / -1" }}>Why this one, or when to pick it<textarea rows={2} value={f.why ?? ""} onChange={(e) => set("why", e.target.value)} maxLength={400} placeholder="e.g. It fixes the cause without changing how your team works day to day." /></label>
       {/* The three ratings read as one group, on one line at every width */}
       <fieldset className="ratings">
@@ -727,6 +747,12 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
   );
   if (kind === "asset") return (
     <div className="props">
+      <label style={{ gridColumn: "1 / -1" }}>Kind
+        <select value={f.vendor ?? ""} onChange={(e) => set("vendor", e.target.value)}>
+          <option value="">System or account</option>
+          <option value="yes">Vendor</option>
+        </select>
+      </label>
       <label style={{ gridColumn: "1 / -1" }}>Held by<input value={f.heldBy ?? ""} onChange={(e) => set("heldBy", e.target.value)} placeholder="Someone outside the list, a role, or a shared address" maxLength={120} /></label>
     </div>
   );
@@ -735,6 +761,8 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
       <label>Effect on time<input value={f.time ?? ""} onChange={(e) => set("time", e.target.value)} placeholder="e.g. one more week" maxLength={120} /></label>
       <label>Effect on cost<input value={f.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="e.g. about 6 hours" maxLength={120} /></label>
       <label>Added cost in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 3000" /></label>
+      {/* Which approved phase's price it is added to */}
+      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Phase<select value={f.phase} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
     </div>
   );
   if (kind === "care") return (

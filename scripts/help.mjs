@@ -24,16 +24,18 @@ const out = join(dirname(fileURLToPath(import.meta.url)), "../apps/web/src/help"
 // Corpus pages the FAQs link to by file, as the portal's own pages
 const PAGES = { "../policies/terms.md": "/1NEON/terms", "../policies/privacy.md": "/1NEON/privacy", "../policies/cookies.md": "/1NEON/cookies" };
 
-// A corpus page's body without its front matter
-const body = (text, from) => {
-  const b = text.startsWith("# ") ? text : text.replace(/^---\n[\s\S]*?\n---\n+/, "");
-  if (!b.startsWith("# ")) throw new Error(`${from} has no title`);
-  return b;
-};
-
-/** The FAQs: front matter off, links to neon1.tech made links within the site */
-function faqs(text) {
-  const md = body(text, "the FAQs").replace(/\]\(https:\/\/neon1\.tech\//g, "](/").replace(/\]\((\.\.\/[^)#]+)(#[^)]*)?\)/g, (all, file, hash = "") => {
+/** The FAQs: the export's title and body, links to neon1.tech made links within the site. The page has its own heading
+ * and intro, so the export's summary and summary box, which would say it twice, are left out */
+function faqs(text, { title, summary, shortHtml }) {
+  const head = `# ${title}\n\n${summary}\n\n`;
+  if (!text.startsWith(head)) throw new Error("the FAQs: the export no longer starts with its title and summary");
+  let rest = text.slice(head.length);
+  if (shortHtml?.length) {
+    const box = /^\*\*.+\*\*\n\n(?:- .*\n)+\n/.exec(rest);
+    if (!box) throw new Error("the FAQs: the export no longer writes its summary box as a label and a list");
+    rest = rest.slice(box[0].length);
+  }
+  const md = `# ${title}\n\n${rest}`.replace(/\]\(https:\/\/neon1\.tech\//g, "](/").replace(/\]\((\.\.\/[^)#]+)(#[^)]*)?\)/g, (all, file, hash = "") => {
     if (!PAGES[file]) throw new Error(`the FAQs link to ${file}, which has no page in the portal`);
     return `](${PAGES[file]}${hash})`;
   });
@@ -44,7 +46,7 @@ function faqs(text) {
 /** Page help: a section per page with its key, purpose, how-tos, tour, and what differs on a free account */
 function guides(text) {
   const pages = {}, free = {};
-  for (const part of body(text, "page help").split(/^## /m).slice(1)) {
+  for (const part of text.split(/^## /m).slice(1)) {
     const [head, ...subs] = part.split(/^### /m);
     const lines = head.trim().split("\n");
     const title = lines[0].trim();
@@ -89,10 +91,11 @@ try {
   const document = (id) => {
     const entry = manifest.files.find((f) => f.id === id);
     if (!entry) throw new Error(`${id} is not in the corpus export`);
-    return exported(entry.file);
+    return { text: exported(entry.file), data: JSON.parse(exported(entry.json)) };
   };
-  const md = faqs(document("faq-1neon-help"));
-  const help = guides(document("1neon-page-help"));
+  const faq = document("faq-1neon-help");
+  const md = faqs(faq.text, { ...faq.data.data, shortHtml: faq.data.shortHtml });
+  const help = guides(document("1neon-page-help").text);
   writeFileSync(join(out, "faqs.md"), md);
   writeFileSync(join(out, "guides.json"), `${JSON.stringify(help, null, 1)}\n`);
   console.log(`help from neon1-corpus ${ref} (${commit}): FAQs, and page help for ${Object.keys(help.pages).length} pages`);

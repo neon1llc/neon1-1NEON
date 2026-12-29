@@ -7,6 +7,7 @@
 // (closed): the events that come back every week or month.
 
 
+import { CloseAll } from "../lib/portal/close-all.tsx";
 import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -103,7 +104,8 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
   // The folds: what's late, what's passed this month, what's ahead, and what repeats
   const overdue = thisMonth ? [...data.overdue, ...data.entries.filter((e) => e.overdue)] : [];
   const past = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) < today);
-  const ahead = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) >= today);
+  // What's finished is no longer upcoming; another month's fold lists everything dated in it
+  const ahead = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) >= today && !(thisMonth && e.done));
   // Jump: a year back to two years ahead, plus the viewed month if arrows took us outside that range
   const jumps = [...new Set([...Array.from({ length: 37 }, (_, i) => shiftMonth(currentMonth, i - 12)), shown])].sort();
   const go = (m: string) => setMonth(m === currentMonth ? undefined : m);
@@ -174,7 +176,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
           {overdue.length > 0 && <Fold name="Overdue" count={overdue.length} open late><Entries base={base} list={overdue} /></Fold>}
           {past.length > 0 && <Fold name="Past" count={past.length}><Entries base={base} list={past} /></Fold>}
           <Fold name={thisMonth ? "Upcoming" : `In ${monthName(shown, "short")}`} count={ahead.length} open>
-            {ahead.length ? <Entries base={base} list={ahead} /> : <p className="muted small">Nothing else dated this month.</p>}
+            {ahead.length ? <Entries base={base} list={ahead} /> : <p className="muted small">Nothing else coming up this month.</p>}
           </Fold>
           <Fold name="Repeated" count={data.repeating.length}>
             {data.repeating.length ? (
@@ -189,6 +191,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
               </ul>
             ) : <p className="muted small">Nothing repeats yet. Set a care plan call or check-in to repeat when you add it.</p>}
           </Fold>
+          <CloseAll />
         </div>
       )}
     </section>

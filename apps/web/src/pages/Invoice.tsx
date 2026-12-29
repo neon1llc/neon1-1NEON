@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -87,7 +87,7 @@ export function InvoicePage() {
   const reduces = f.appliesTo ? items.find((i) => i.id === f.appliesTo) : undefined;
   // The hours this invoice bills, entry by entry: the ones stamped with it once issued; on a draft
   // for an hourly estimate, the ones not billed yet, which issuing will stamp
-  const hourly = priceOf((currentDecision(items).decision?.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
+  const hourly = priceOf((phaseFor(it, items)?.decision.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
   const forHours = hourly && (f.type === "final" || f.type === "progress");
   const mine = (i: Item) => (it.status === "draft" ? forHours && !i.fields.invoiceId : i.fields.invoiceId === it.id);
   // Its hours line counts every hour so far and subtracts earlier invoices, so hours those invoices
@@ -97,12 +97,15 @@ export function InvoicePage() {
     .filter((i) => i.kind === "time" && (mine(i) || (forHours && before.has(String(i.fields.invoiceId)))))
     .sort((a, b) => String(a.fields.date).localeCompare(String(b.fields.date)) || a.createdAt.localeCompare(b.createdAt));
   const carried = hours.some((h) => !mine(h));
+  // Its purchase lines: the footnote speaks of a receipt only when every one of them does
+  const bought = f.lines.filter((l) => items.find((i) => i.id === l.ref)?.kind === "purchase");
   // The amount due and its date lead, at the title's size. Paid says so, with the day; overdue says so in words; void is plain
   const lastPaid = payments.map((p) => p.receivedAt).sort().at(-1);
   const amount = state === "void" ? <p className="sh-amount void">Void</p>
     : f.type === "credit" ? <p className="sh-amount">{money(total)}<small>Credit{reduces ? `, reduces ${String(reduces.fields.number)}` : ""}</small></p>
     : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
+    : state === "credited" ? <p className="sh-amount">Nothing due<small>Credited, nothing is owed</small></p>
     : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
   return (
     <>
@@ -116,9 +119,9 @@ export function InvoicePage() {
       {bankHeld > 0 && <p className="pp-state warn" role="status">{money(bankHeld)} paid on this invoice is disputed with the bank, which holds it until it decides.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing to pay meanwhile."}</p>}
       {takenBack > 0 && <p className="pp-state warn" role="status">The bank took back {money(takenBack)} paid on this invoice.</p>}
       {/* Charged to the saved card or bank account on its day, unless the client pays it another way first */}
-      {f.autopay?.status !== "charging" && it.status === "issued" && due > 0 && hasPayMethod(org) && awaitsAcceptance(detail.data!.project, items, f.type) && <p className="pp-state" role="status">Not charged automatically: the work isn't accepted. {me.operator ? "The client can pay it from here." : "You can pay it from here."}</p>}
+      {f.autopay?.status !== "charging" && it.status === "issued" && due > 0 && hasPayMethod(org) && awaitsAcceptance(detail.data!.project, items, f.type, it) && <p className="pp-state" role="status">Not charged automatically: the work isn't accepted. {me.operator ? "The client can pay it from here." : "You can pay it from here."}</p>}
       {f.autopay?.status === "scheduled" && f.autopay.held && it.status === "issued" && due > 0 && <p className="pp-state" role="status">Not charged while 1NEON was paused. {me.operator ? "Charge it from the project's invoices." : "neon1 sets a new day, with notice."}{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
-      {f.autopay?.status === "scheduled" && !f.autopay.held && it.status === "issued" && due > 0 && !awaitsAcceptance(detail.data!.project, items, f.type) && <p className="pp-state" role="status">{f.autopay.method} is charged {money(due)} on {longDate(f.autopay.on)}.{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
+      {f.autopay?.status === "scheduled" && !f.autopay.held && it.status === "issued" && due > 0 && !awaitsAcceptance(detail.data!.project, items, f.type, it) && <p className="pp-state" role="status">{f.autopay.method} is charged {money(due)} on {longDate(f.autopay.on)}.{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
       {f.autopay?.status === "charging" && it.status === "issued" && due > 0 && !chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">The charge to {f.autopay.method} isn't confirmed. It's checked, and tried again if it didn't go through.{!me.operator && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
       {chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">{money(due)} is being charged to {f.autopay!.method} now.</p>}
       {failed && !chargingNow(it, new Date().toISOString()) && <p className="pp-state warn" role="status">{failed.method === "card" ? <>The charge of {money(failed.amountCents)} on {longDate(failed.receivedAt)}</> : <>The bank payment of {money(failed.amountCents)} started on {longDate(failed.receivedAt)}</>} didn't go through{f.autopay?.last?.reason ? ` (${f.autopay.last.reason.toLowerCase()})` : ""}, so no money moved and {money(payable)} is still owed. {me.operator ? "The client can pay again, by bank or card, or another way." : "You can pay again, by bank or card, or one of the other ways below."}</p>}
@@ -130,7 +133,7 @@ export function InvoicePage() {
         kind={f.type === "credit" ? "Credit" : "Invoice"} who={`For ${f.billTo?.org ?? org.name}`}
         title={`${f.type === "credit" ? "Credit" : "Invoice"} ${f.number ?? "(draft)"}`}
         amount={amount}
-        line={[[f.type === "credit" ? (f.refund ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" || (f.dueDate && (state === "open" || state === "overdue" || state === "partly_paid") && !(fig.held > 0 && fig.balance === 0)) ? undefined : f.dueDate && (f.autopay || state === "clearing" || state === "bank_dispute" || (fig.held > 0 && state !== "paid" && state !== "void")) ? `Due ${longDate(f.dueDate)}` : f.termsDays ? (f.dueDate ? `Payment terms: ${f.termsDays} days` : `Due in ${f.termsDays} days`) : "Due on receipt"]]}
+        line={[[f.type === "credit" ? (f.refund ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" || (f.dueDate && (state === "open" || state === "overdue" || state === "partly_paid") && !(fig.held > 0 && fig.balance === 0)) ? undefined : f.dueDate && (f.autopay || state === "clearing" || state === "bank_dispute" || (fig.held > 0 && state !== "paid" && state !== "credited" && state !== "void")) ? `Due ${longDate(f.dueDate)}` : f.termsDays ? (f.dueDate ? `Payment terms: ${f.termsDays} days` : `Due in ${f.termsDays} days`) : "Due on receipt"]]}
         foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample" : undefined }}
         address={false}
       >
@@ -198,7 +201,7 @@ export function InvoicePage() {
             <p className="sh-note">Put {f.number} in the memo or the note.</p>
           </Part>
         )}
-        <p className="sh-note">Under neon1's service agreement.{f.lines.some((l) => items.find((i) => i.id === l.ref)?.kind === "purchase") ? " Purchases are billed at cost, as the receipt shows, with no markup." : ""}{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
+        <p className="sh-note">Under neon1's service agreement.{bought.length ? ` Purchases are billed at cost,${bought.every((l) => l.text.includes("receipt in Files")) ? " as the receipt shows," : ""} with no markup.` : ""}{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
       </Sheet>
       <InvoiceComments projectId={pid!} invoiceId={it.id} />
     </>

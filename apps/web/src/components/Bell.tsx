@@ -1,5 +1,5 @@
-// apps/web/src/components/Bell.tsx - Notifications: a bell in the top bar that breathes while
-// something is unread, and one list, newest first, of what others did lately (and copies of what you
+// apps/web/src/components/Bell.tsx - Notifications: a bell in the top bar that breathes when
+// something new arrives and stays tinted while it is unread, and one list, newest first, of what others did lately (and copies of what you
 // signed), each a link to exactly what it's about and tagged with its kind (Files, Billing, Comments). Unread ones are bold with a filled dot. Opening one
 // reads that one only; "Mark all read" reads the rest. Choices for email and text live in the profile.
 
@@ -111,8 +111,10 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
   return (
     // Tabbing past the list closes it, so it never covers what has focus
     <div className="bell" ref={box} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && setOpen(false)}>
-      <button className={`icon-btn bell-btn${unread ? " breathing" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="true"
+      <button className="icon-btn bell-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="true"
         aria-label={unread ? `Notifications, ${unread > 9 ? `9+ (${unread})` : unread} unread` : "Notifications"} title="Notifications" data-tour="notifications">
+        {/* Keyed by the newest note, so each arrival breathes again and reading one doesn't */}
+        {unread > 0 && <span key={q.data?.events[0]?.id} className="bell-glow" aria-hidden="true" />}
         <BellIcon size={18} aria-hidden="true" />
         {unread > 0 && <span className="bell-count" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
       </button>
@@ -156,8 +158,8 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
                       // Each one opens what it's about; with nowhere left to go, an unread one can still be marked read
                       return (
                         <li key={e.id} className={`lvl-${e.level}${e.unread ? " new" : ""}`}>
-                          {href ? <Link to={href} className="note" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
-                            : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note">{body}</span>}
+                          {href ? <Link to={href} className="note" data-ctl="" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
+                            : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note" data-ctl="">{body}</span>}
                         </li>
                       );
                     })}

@@ -101,7 +101,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
             {l.who === "you" ? l.text : <Reply text={l.text} />}
             {l.topUp && <p className="neo-note"><Link to="/me#credits">Add credit</Link></p>}
             {/* Where it came from, numbered as the answer cites them */}
-            {l.sources && l.sources.length > 0 && <Reply text={l.sources.map((x, n) => `${n + 1}. [${x.title.replace(/[[\]]/g, "")}](${x.href})`).join("\n")} />}
+            {l.sources && l.sources.length > 0 && <div className="trin-sources"><Reply text={l.sources.map((x, n) => `${n + 1}. [${x.title.replace(/[[\]]/g, "")}](${x.href})`).join("\n")} /></div>}
           </div>
         ))}
         {busy && <div className="n1chat-msg n1chat-bot n1chat-typing n1chat-in" aria-label="Neo is thinking"><span /><span /><span /></div>}

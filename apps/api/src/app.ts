@@ -26,8 +26,12 @@ import { asClient } from "./lib/viewer.ts";
 import { ConflictError, StoreBusyError, type Row } from "./store/types.ts";
 import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
+import { declared } from "./lib/declared.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
+import { refusals } from "./lib/refusals.ts";
+import { AWAY, idle, lastUsed } from "./lib/idle.ts";
+import { VaultError } from "./lib/vault.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { devMailRoutes } from "./devmail.ts";
@@ -56,6 +60,7 @@ import { factorRoutes } from "./routes/factors.ts";
 import { editRoutes, itemRoutes } from "./routes/items.ts";
 import { memberRoutes } from "./routes/members.ts";
 import { meRoutes } from "./routes/me.ts";
+import { mydataRoutes } from "./routes/mydata.ts";
 import { securityRoutes } from "./routes/security.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
 import { orgRoutes } from "./routes/orgs.ts";
@@ -78,7 +83,8 @@ export type { Deps };
 /** Build the API. Order matters: errors, CSRF, public routes, identity, then tenant routes */
 export function createApp(d: Deps) {
   const { repo, cfg } = d;
-  const app = new Hono<Env>().basePath("/1NEON/api");
+  // Every route says who may use it, or the API does not start (lib/allowed.ts)
+  const app = declared(new Hono<Env>().basePath("/1NEON/api"));
 
   // Notifications ride on the audit trail: from here on, every table write queues the outbox rows for
   // its audit events in the same transaction (see lib/transactions.ts)
@@ -97,8 +103,12 @@ export function createApp(d: Deps) {
   // Known errors keep their status. A version conflict returns the newer record only when the public
   // conflict policy allows that kind of record, and only its schema's fields; anything else (sign-in
   // and security rows above all) answers without it
-  app.onError((err, c) => {
-    if (err instanceof HTTPException) return err.getResponse();
+  const refused = refusals(k);
+  app.onError(async (err, c) => {
+    if (err instanceof HTTPException) {
+      await refused.answered(c, err);
+      return err.getResponse();
+    }
     if (err instanceof ConflictError) {
       // Lost a race for a prospect quota's last place (lib/guards.ts): nothing was saved, and trying
       // again counts afresh
@@ -108,6 +118,8 @@ export function createApp(d: Deps) {
       const current = publicConflict(err.current, viewerOf(c));
       return c.json(current === undefined ? { error: "conflict", message: err.message } : { error: "conflict", message: err.message, current }, 409);
     }
+    // An authenticator that can't be checked right now is not a wrong code, and never "no authenticator"
+    if (err instanceof VaultError) return c.json({ error: "authenticator_unavailable", message: "Authenticator codes can't be checked right now. Confirm another way, or try again in a few minutes." }, 503);
     // A busy table wrote nothing; say so plainly instead of calling it a conflict
     if (err instanceof StoreBusyError || BUSY_ERRORS.has((err as Error).name)) {
       console.error(JSON.stringify({ level: "warn", message: "store busy", reason: err instanceof StoreBusyError ? err.reason : (err as Error).name }));
@@ -134,7 +146,7 @@ export function createApp(d: Deps) {
 
   // CSRF: every state-changing call must carry a custom header (plus SameSite=Strict cookies)
   app.use("*", async (c, next) => {
-    if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && c.req.header("x-1neon") !== "1") {
+    if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !["1", AWAY].includes(c.req.header("x-1neon") ?? "")) {
       fail(403, "csrf", "Missing request header.");
     }
     await next();
@@ -171,6 +183,12 @@ export function createApp(d: Deps) {
   // --- Identity: every route below needs a signed-in, invited person ------
 
   app.use("*", async (c, next) => {
+    // The read-only page check sees what super sees; what it may read and that it changes nothing is settled below
+    // the routes, in its table and services (inspect.ts)
+    if (d.inspector) {
+      c.set("who", { user: d.inspector, actor: { userId: d.inspector.id, operator: true, strongSession: true } });
+      return next();
+    }
     const found = await resolveUser(c);
     if (!found) fail(401, "signed_out", "Sign in to continue.");
     const { user, jti, sub } = found;
@@ -181,10 +199,19 @@ export function createApp(d: Deps) {
     // seeded flag stands in, unless the caller names a dev session (the browser demo does, to show
     // "Confirm it's you" for real)
     const local = cfg.devAuth && !jti;
-    const session = local ? undefined : await repo.sessionState(jti, user.id);
+    const [session, used] = await Promise.all([local ? undefined : repo.sessionState(jti, user.id), cfg.devAuth || !jti ? undefined : lastUsed(repo, jti)]);
     // Signed out: a copied access cookie stops here too, not when the token runs out. And only a session
     // 1NEON started counts: a token got from Cognito any other way has no record here
+    // Answered, not thrown, so a just-renewed cookie goes along and the next request hears the same reason
+    const unused = () => c.json({ error: "signed_out_idle", message: "You were signed out because 1NEON hadn't been used for a while. Sign in to continue." }, 401);
+    if (session?.idle) return unused();
     if (session?.ended || (!cfg.devAuth && !session?.known)) fail(401, "signed_out", "Sign in to continue.");
+    if (!cfg.devAuth && jti && (await idle(repo, c, jti, used))) {
+      await repo.endSession(jti, "idle");
+      // Cognito's token goes too, and the cookies stay: without them the next request couldn't say why
+      await d.auth?.endRenewal(c);
+      return unused();
+    }
     const strongSession = local ? user.strongAuth || operator : session!.strong;
     // The operator can open every organization, so their session must have proved a passkey or
     // authenticator, or a texted code. Until then: their own account pages, where one is added
@@ -227,6 +254,7 @@ export function createApp(d: Deps) {
   meRoutes(app, k);
   factorRoutes(app, k);
   securityRoutes(app, k);
+  mydataRoutes(app, k);
 
   // --- The operator's chat inbox: every organization that wrote ---
   chatInboxRoutes(app, k);
@@ -264,7 +292,11 @@ export function createApp(d: Deps) {
     const [tenant, member] = await Promise.all([repo.getTenant(tid), repo.getMember(tid, user.id)]);
     const access = member && member.status !== "deactivated" ? member.access : undefined;
     // neon1 enters any organization, except one whose admins removed neon1's access
-    if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
+    if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) {
+      // Someone just removed can have the page open, asking again every few seconds; that isn't an outsider
+      if (!member) c.set("outside", { tenantId: tenant?.id });
+      fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
+    }
     // Turned off, the organization or this one account: nobody but neon1 opens it
     if (!actor.operator) {
       // Archived ahead of its purge: shut to everyone but super, who can restore it (routes/archive.ts)
@@ -323,7 +355,7 @@ export { e164 };
 
 
 // AWS SDK error names that mean "throttled or temporarily unavailable", not a failed guard
-const BUSY_ERRORS = new Set(["ProvisionedThroughputExceededException", "ThrottlingException", "RequestLimitExceeded", "TransactionInProgressException", "InternalServerError"]);
+const BUSY_ERRORS = new Set(["ProvisionedThroughputExceededException", "ThrottlingException", "RequestLimitExceeded", "TransactionInProgressException", "TransactionConflictException", "InternalServerError"]);
 
 
 // The public conflict policy: the only record kinds whose newer copy may go back to the browser, each

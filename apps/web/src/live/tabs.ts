@@ -3,7 +3,7 @@
 // (components/NeonPath.tsx), one tap from anywhere in the project.
 
 
-import type { Stage } from "./player.ts";
+import type { Stage } from "@neon1llc/portal/walkthrough";
 
 
 /** Overview, or a layer by its name on the path (Needs, Execute, Observe, Normalize) */

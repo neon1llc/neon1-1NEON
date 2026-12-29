@@ -70,6 +70,8 @@ resource "aws_sesv2_configuration_set" "main" {
   reputation_options { reputation_metrics_enabled = true }
   suppression_options { suppressed_reasons = ["BOUNCE", "COMPLAINT"] }
   sending_options { sending_enabled = true }
+  # AWS reports an empty delivery_options no one set, and every plan offered to remove it
+  lifecycle { ignore_changes = [delivery_options] }
 }
 
 
@@ -78,7 +80,7 @@ output "identity_arn" { value = aws_sesv2_email_identity.notify.arn }
 output "configuration_set" { value = aws_sesv2_configuration_set.main.configuration_set_name }
 output "from" { value = "1NEON <noreply@${var.domain}>" }
 # Cognito's sign-in and confirmation codes read as security mail at a glance
-output "from_security" { value = "1NEON Security <security@${var.domain}>" }
+output "from_security" { value = "neon1 Security <security@${var.domain}>" }
 
 
 # Cognito sends sign-in codes from this identity on the pool's behalf

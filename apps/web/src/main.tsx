@@ -6,7 +6,7 @@ import "./lib/zod-config.ts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, createHashRouter, Navigate, redirect, RouterProvider } from "react-router";
+import { createBrowserRouter, createHashRouter, Navigate, Outlet, redirect, RouterProvider, useLocation, useNavigationType } from "react-router";
 import { RouteError } from "./components/Reads.tsx";
 import { AskProvider, ToastProvider } from "./components/ui.tsx";
 import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/Shell.tsx";
@@ -20,7 +20,7 @@ import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { siteFrame } from "./components/SiteFrame.tsx";
 import { setCache, setNavigate } from "./lib/nav.ts";
-import { keyFirstEntry } from "./lib/scrollmemory.ts";
+import { keyFirstEntry, useEntryScroll } from "./lib/scrollmemory.ts";
 import { takeInviteEmail } from "./lib/invite.ts";
 import { firstReads, meRead } from "./lib/homeReads.ts";
 import { offline } from "./lib/reads.ts";
@@ -63,8 +63,12 @@ keyFirstEntry();
 // to the history, so the browser's Back leaves the walkthrough for the page that linked to it, rather
 // than stepping back through pages the story visited (which also pulled the page out from under it)
 if (LIVE) {
-  const replace = history.replaceState.bind(history);
-  history.pushState = (data: unknown, unused: string, url?: string | URL | null) => replace(data, unused, url);
+  // A panel's own entry (preferences, privacy) stays a real one: replaced instead, closing it would step back off the walkthrough
+  const push = history.pushState.bind(history), replace = history.replaceState.bind(history);
+  history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
+    const panel = data && typeof data === "object" && ("n1s" in data || "amp" in data);
+    (panel ? push : replace)(data, unused, url);
+  };
 }
 
 
@@ -83,6 +87,17 @@ const page = <K extends string>(load: () => Promise<Record<K, () => React.ReactN
 // One page serves the four legal documents
 const legal = (doc: "privacy" | "terms" | "cookies" | "agreement") => () =>
   import("./pages/Legal.tsx").then(({ Legal }) => ({ Component: () => <Legal doc={doc} /> }));
+
+
+// One scroll memory for every page, signed in or not: Back, Forward, and reload return to where each history entry was
+// left, and a new page opens at its top. A project counts as one page, whatever its tab
+function ScrollPlace() {
+  const loc = useLocation();
+  const parts = loc.pathname.split("/");
+  const section = parts.slice(0, parts[3] === "projects" && parts[4] && parts[4] !== "new" ? 5 : 4).join("/");
+  useEntryScroll(loc.key, section, loc.hash, useNavigationType());
+  return <Outlet />;
+}
 
 
 // Routes. /o/:slug is one organization, /all is the operator's view across them (Projects, Clients, Settings), /me is the profile.
@@ -140,7 +155,7 @@ const routes = [
 // A branch preview is one file, so its pages live in the address's fragment
 // While the first page's module loads there is nothing to draw yet, so the router's own fallback is the empty one (it warns otherwise)
 window.__n1app = true;
-const held = routes.map((r) => ({ ...r, HydrateFallback: () => null }));
+const held = [{ element: <ScrollPlace />, HydrateFallback: () => null, children: routes.map((r) => ({ ...r, HydrateFallback: () => null })) }];
 const router = PREVIEW ? createHashRouter(held) : createBrowserRouter(held, { basename: BASE_PATH });
 
 
@@ -292,14 +307,8 @@ void settled(queries).then(() => {
 
 // /1NEON/live: the controls above the portal and the card that introduces the walkthrough
 if (LIVE) {
-  void Promise.all([import("./live/player.ts"), import("./live/story.ts"), import("./live/LiveBar.tsx")]).then(([{ Player, PLAY }, { FULL }, { LiveBar }]) => {
+  void Promise.all([import("./live/where.ts"), import("./live/play.tsx")]).then(([{ PLAY }, { play }]) => {
     if (PLAY.show === "trin") void mountChat();
-    const player = new Player(FULL);
-    // The controls live outside #root, so they stay reachable while the portal underneath is inert
-    const host = document.body.appendChild(document.createElement("div"));
-    host.className = "live-layer";
-    createRoot(host).render(<LiveBar player={player} />);
-    // Nothing plays until the visitor presses Start on the card (or the bar, or Space): people read
-    // at their own speed, and a page that moves by itself is hard to trust
+    play();
   });
 }

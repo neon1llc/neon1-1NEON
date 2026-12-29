@@ -2,7 +2,8 @@
 // tenant-scoped lookups and guards that several features share.
 
 
-import { canNameDecider, deciderIds, dollars, holdsLimit, isOwnOrg, fileState, type PersonInput, type Project } from "@1neon/domain";
+import { canNameDecider, deciderIds, dollars, holdsLimit, keepApprovers, isOwnOrg, fileState, type OnProject, type PersonInput, type Project, type User } from "@1neon/domain";
+import { clientMembers } from "./clients.ts";
 import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
 import type { Config } from "../config.ts";
@@ -16,6 +17,7 @@ import type { Guard } from "@neon1llc/signup-guard";
 import type { Replies } from "./reply.ts";
 import type { Payments, Records } from "../payments.ts";
 import type { Verifier } from "./verify.ts";
+import type { RefusalMetric } from "./refusals.ts";
 import { actorId, check, fail, who, type Env } from "./http.ts";
 import { heldUntil, heldWords } from "./hold.ts";
 import { PASSKEY_ASK, hasPasskey } from "./passkeys.ts";
@@ -41,6 +43,8 @@ export interface Deps {
   // Optional: reply-by-email for project messages (lib/reply.ts)
   replies?: Replies;
   auth?: CognitoAuth;
+  // Set only in the inspector's own app (inspect.ts), whose table and services can't change anything: every request is theirs
+  inspector?: User;
   // "worker": a scheduled worker sends queued messages (production). "inline" (the default): sent
   // right after the change, for local runs, tests, and the browser demo
   outbox?: "inline" | "worker";
@@ -60,6 +64,8 @@ export interface Deps {
   // Optional: the form checks that look outside (a mail domain, a website, a place). Without it, only the
   // checks that need nothing from outside run: the browser demo, local runs, and most tests
   vetting?: Vetting;
+  // Optional: counts a refusal for the spike alarms (lib/refusals.ts). Without it nothing is measured, only recorded
+  count?: (metric: RefusalMetric, detail: object) => void;
   // Who may not sign up or be invited (lib/guard.ts)
   guard?: Guard;
 }
@@ -84,10 +90,30 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
   }
 
   /**
-   * A change to who decides needs a confirmed client admin (canNameDecider), and the operator is never
-   * named. Returns "old → new" names for the audit record, or undefined when the decision makers stay
+   * The people a save sends, with who may approve settled: someone already marked to approve stays so while they keep the
+   * role and the save says nothing, and naming a project's first approver leaves the right with its sponsor when they had it as an
+   * admin of the client (keepApprovers)
    */
-  async function deciderChange(c: Context<Env>, before: Project["people"], after: readonly { userId: string; role: string }[]) {
+  async function settledApprovers<T extends PersonInput>(tid: string, before: Project["people"], sent: T[]): Promise<T[]> {
+    if (sent.some((x) => x.approves && !holdsLimit(x.role) && x.role !== "decision_maker")) fail(400, "invalid", "Only a sponsor, stakeholder, or tech contact can be marked to approve.");
+    const carried = sent.map((x) => {
+      const was = before.find((b) => b.userId === x.userId && b.role === x.role);
+      return x.approves === undefined && was?.approves ? { ...x, approves: true } : x;
+    });
+    return keepApprovers(before, carried, await clientAdmins(tid)).map(({ approves, ...x }) => ({ ...x, ...(approves && holdsLimit(x.role) ? { approves: true } : {}) }) as T);
+  }
+
+  /** The client's own joined admins, never neon1 (in neon1's own organization, its admins) */
+  async function clientAdmins(tid: string) {
+    const t = await repo.getTenant(tid);
+    return new Set(t ? (await clientMembers(repo, cfg, t)).filter((m) => m.access === "admin").map((m) => m.userId) : []);
+  }
+
+  /**
+   * A change to who decides needs a confirmed client admin (canNameDecider), and the operator is never
+   * named. Returns "old → new" names for the audit record, or undefined when the approvers stay
+   */
+  async function deciderChange(c: Context<Env>, before: Project["people"], after: readonly OnProject[]) {
     const was = deciderIds(before);
     const now_ = deciderIds(after);
     if (was.join() === now_.join()) return undefined;
@@ -96,7 +122,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     await unheld(c);
     const users = new Map((await Promise.all([...new Set([...was, ...now_])].map((id) => repo.getUser(id)))).filter((u) => u).map((u) => [u!.id, u!]));
     // A client's decider can't be neon1, which proposes; in neon1's own organization it can
-    if (!own && now_.some((id) => cfg.operatorEmails.includes(users.get(id)?.email ?? ""))) fail(400, "operator_decider", "neon1 proposes the options, so it can't be this organization's decision maker. Name someone from the organization.");
+    if (!own && now_.some((id) => cfg.operatorEmails.includes(users.get(id)?.email ?? ""))) fail(400, "operator_decider", "neon1 proposes the options, so it can't approve them here. Name someone from the organization.");
     const list = (ids: string[]) => ids.map((id) => users.get(id)?.name || users.get(id)?.email || id).join(", ") || "nobody";
     return `${list(was)} → ${list(now_)}`;
   }
@@ -130,6 +156,8 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     for (const x of sent) {
       const was = before.find((b) => b.userId === x.userId);
       const sameRole = was?.role === x.role;
+      // Someone who may approve anything needs no limit; the change to who approves is its own line
+      if (x.approves) { stored.push({ userId: x.userId, role: x.role, approves: true }); continue; }
       // Keeping what they have: a sent limit that matches, nothing sent, or a role that no longer carries one
       const next = x.approveUpTo === undefined ? (sameRole ? was?.approveUpTo : undefined) : x.approveUpTo ?? undefined;
       const changed = next !== was?.approveUpTo;
@@ -202,7 +230,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     if (until) fail(403, "held", heldWords(until, user.timeZone));
   }
 
-  return { d, repo, cfg, drainNow, project, deciderChange, limitChange, activeMembers, audit, allDocs, approving };
+  return { d, repo, cfg, drainNow, project, settledApprovers, clientAdmins, deciderChange, limitChange, activeMembers, audit, allDocs, approving };
 }
 
 

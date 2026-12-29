@@ -80,7 +80,7 @@ small { font-size: var(--t-label); }
    row is one height, and --ctl-h-sm for the same things inside a row or a card. --hit is what a finger needs, and on a touch
    screen all three are that (npm run layout fails on two heights in one row). --r-in rounds a part set inside a --r-sm box */
 :root { --r-in: calc(var(--r-sm) - var(--ctl-track)); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
+.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
   border-radius: var(--r-sm); padding: var(--sp-1) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); transition: box-shadow .2s, background .2s, color .2s; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -92,7 +92,7 @@ small { font-size: var(--t-label); }
 .chip:hover, .chip[aria-pressed="true"] { color: var(--accent); border-color: var(--line-strong); }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration-line: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .linkish:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-@media (pointer: coarse) { .linkish, button.link { min-height: 24px; } } /* a finger's tap target */
+@media (pointer: coarse) { .linkish, button.link { min-height: var(--tap); } } /* a finger's tap target */
 /* Form fields */
 .field-label { display: block; font: var(--t-note)/1.4 var(--sans); color: var(--muted); }
 label.field { display: grid; gap: var(--sp-1); font-size: var(--t-note); color: var(--muted); }
@@ -160,7 +160,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side.can-down .menu-footer { box-shadow: 0 calc(-1 * var(--sp-1)) var(--sp-3) calc(-1 * var(--sp-0)) var(--edge-shade); }
 .shell:not(.mini) .side:not(.open) { transform: translateX(-100%); }
 /* The mini rail's rows shrink with the screen's height (see "Menu rows" at the end) */
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: var(--row); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
+.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { min-height: var(--row); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
 .shell.mini .side:not(.open) .nav { gap: 0; margin-top: var(--sp-0); }
 .shell.mini .side:not(.open) .nav .sep { margin: var(--sp-0) 0; }
 .scrim { position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 1; transition: opacity .2s ease; }
@@ -179,10 +179,10 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
    reflowed every row and made the close stutter (the rail's own sizes return once it has gone) */
 @media (max-width: 640px) {
   .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: var(--menu-row); padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { min-height: var(--menu-row); padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
 }
 /* Every entry is one row: a 28px box, then its label; collapsed, labels stay readable to screen readers only */
-.side .brand, .side .org-mini, .nav a, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--menu-row); padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
+.side .brand, .side .org-mini, .nav a, .nav button, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--menu-row); padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
   color: var(--text); text-decoration: none; font: var(--t-note) var(--sans); background: none; border: 0; cursor: pointer; width: 100%; text-align: left; white-space: nowrap; }
 .side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .side .brand { color: var(--accent); font: 700 var(--t-note) var(--mono); letter-spacing: .08em; margin-bottom: var(--sp-1); }
@@ -198,7 +198,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side .badge { font-size: var(--t-label); }
 .side .av-box { border: 0; }
 .side .av-box .av { width: var(--box) !important; height: var(--box) !important; border: 0; }
-.nav a:hover, .side .org-mini:hover, .site-link:hover, .who-link:hover, .side .brand:hover { background: var(--accent-soft); }
+.nav a:hover, .nav button:hover, .side .org-mini:hover, .site-link:hover, .who-link:hover, .side .brand:hover { background: var(--accent-soft); }
 .nav a.active, .who-link.active { background: var(--accent-soft); font-weight: 600; }
 .nav a.active .ico { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .nav { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-0); }
@@ -234,7 +234,7 @@ a.org { text-decoration: none; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--frame-line); }
 .crumb { font: var(--t-label) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
-.crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--sp-5); min-height: var(--sp-5); color: var(--muted); text-decoration: none; }
+.crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); color: var(--muted); text-decoration: none; }
 .crumb a:hover { color: var(--accent); }
 /* The trail (Shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
 .crumb .trail-up, .crumb .trail-short { display: none; }
@@ -247,6 +247,7 @@ a.org { text-decoration: none; }
   .top .trail-up { padding-inline: var(--sp-1); }
 }
 .top .spacer { flex: 1; }
+.help-btn[hidden] { display: none; } /* it is a row in the menu (lib/barfit.ts) */
 .kbd { font: var(--t-label) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-xs); padding: 0 var(--sp-1); color: var(--muted); }
 /* The All clients banner, then page titles and section headings */
 .readonly-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-5); font: var(--t-label) var(--mono); color: #3B2600; background: repeating-linear-gradient(-45deg, #FFE1A8, #FFE1A8 12px, #FFD98F 12px, #FFD98F 24px); border-bottom: 1px solid #E0B25A; }
@@ -272,15 +273,13 @@ a.org { text-decoration: none; }
 /* A card's content sits on its padding: nothing adds space past the last line, so the bottom inset matches the top.
    A note under a card's buttons is its own line, one step below them (docs/DESIGN.md, Cards) */
 .card > :nth-last-child(1 of :not(:is(ul, ol, div, p):empty)) { margin-bottom: 0; } /* an empty list left at the end does not count */
-/* Rows in a card line up with its text; on the page they keep a little room for the hover tint */
-.card :is(.rows > .row, .rp, .files-head) { padding-inline: 0; }
 .field .helper, .form div > .helper { display: block; }
 .card > .actions + .helper { display: block; margin-top: var(--sp-3); }
 a.card { text-decoration: none; display: block; }
 a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--lift-2); }
 .hub h3 { font-size: var(--t-item); margin-bottom: var(--sp-2); display: flex; justify-content: space-between; }
 .hub p { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--t-note); }
-/* Row lists: a title, a mono subtitle, and trailing details */
+/* Row lists: a title, a mono subtitle, and trailing details. No side padding, so a row starts on its heading's line */
 .rows { border-top: 1px solid var(--line); }
 /* A setting or fact in a card: its name at the start, its value or control at the end */
 .fact-line { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
@@ -296,8 +295,14 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 .rows-people > .row { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .item-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); }
 .item-list > .item { grid-column: 1 / -1; grid-template-columns: subgrid; }
-.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
-a.row:hover { background: var(--accent-soft); }
+/* A list with nothing to tick starts its titles on the heading's edge */
+.item-list:not(:has(> .item > .item-check)) { grid-template-columns: 0 minmax(0, 1fr) auto; column-gap: 0; }
+.item-list:not(:has(> .item > .item-check)) > .item { column-gap: 0; }
+.item-list:not(:has(> .item > .item-check)) > .item > .item-lead { width: 0; }
+.item-list:not(:has(> .item > .item-check)) > .item > .item-meta { margin-inline-start: var(--sp-3); }
+.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+/* The tint reaches past the words on both sides, so they stay on the line */
+a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1)) 0 var(--accent-soft), var(--sp-1) 0 var(--accent-soft); }
 .row .t { font-weight: 500; }
 .row .s { font: var(--t-label) var(--mono); color: var(--muted); }
 /* Main and side columns, and empty states */
@@ -311,6 +316,9 @@ a.row:hover { background: var(--accent-soft); }
 .problem.compact { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--t-note); margin: var(--sp-1) 0; }
 .problem.compact p { margin-bottom: var(--sp-2); }
 /* Data still on screen after a refresh failed */
+.passkey-note { justify-content: space-between; }
+.passkey-note p { margin: 0; }
+.passkey-note .icon-act { flex: none; }
 .notice.stale, .notice.newer { justify-content: space-between; flex-wrap: wrap; }
 
 /* Avatars and status */
@@ -403,9 +411,10 @@ a.row:hover { background: var(--accent-soft); }
 .badge { font: 700 var(--t-label) var(--mono); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border-radius: var(--r-xs); display: inline-grid; place-items: center; color: var(--badge-ink); }
 /* Item groups and rows inside a layer tab */
 .kind-group { margin-bottom: var(--sp-5); }
-.item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
+.item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 /* Holds the checkbox column in a row that has none */
 .item-lead { width: calc(18px * var(--k, 1)); }
+.item.invoice-row { grid-template-columns: minmax(0, 1fr) auto; }
 .item .title { font-weight: 500; }
 .item .body { color: var(--muted); font-size: var(--t-note); white-space: pre-wrap; margin-top: var(--sp-0); }
 /* Centered on the first line of the name beside it, however many lines follow */
@@ -425,7 +434,8 @@ a.row:hover { background: var(--accent-soft); }
 .meter { display: grid; grid-template-columns: 64px 1fr; gap: var(--sp-2); align-items: center; font: var(--t-label) var(--mono); color: var(--muted); margin: var(--sp-1) 0; }
 .meter span.bar { display: flex; gap: var(--sp-0); }
 .meter span.bar i { flex: 1; height: calc(6px * var(--k, 1)); border-radius: var(--r-xs); background: var(--line); }
-.decision { border-left: 3px solid var(--accent); padding: var(--sp-3) var(--sp-4); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-bottom: var(--sp-4); }
+/* The bar is a 1px border with a 2px shade inside it, so the words start where a card's do, on the padding's own step */
+.decision { border-left: 1px solid var(--accent); box-shadow: inset 2px 0 0 var(--accent); padding: var(--sp-3) var(--pad-card, var(--sp-4)); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-bottom: var(--sp-4); }
 /* Measure cards with progress bars */
 .scores { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .metric .range { font: var(--t-label) var(--mono); color: var(--muted); }
@@ -452,7 +462,8 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .diff b { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 /* Toasts and inline notices */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); }
-.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 10%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
+.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 10%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
+.signin .notice { padding-inline: var(--sp-3); } /* the sign-in panel has no cards to line up with */
 .md-table :is(th, td) { min-width: 9rem; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .md-summary { margin-inline: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-card); }
 .md-summary > :first-child { margin-top: 0; }
@@ -466,25 +477,18 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .own-links { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-3); font-size: var(--t-label); }
 .who { display: flex; align-items: center; gap: var(--sp-2); }
 
-/* Sign-in: the neon1.tech hero */
+/* Sign-in: the one login box every neon1 login shares comes with the site's frame (neon1-site docs/DESIGN.md "The login box"). Here is only what 1NEON
+   brings to it: its word, its demo people, and sign-up's two columns */
 /* Focus rings on the dark sign-in surface use the neon, so they stand out from the near-black */
-.signin { position: relative; flex: 1; display: grid; place-items: center; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
-/* The panel is glass like the site's hero: the shared lens shows the rain through it, lightly
-   tinted so the form stays readable */
-.signin .panel { position: relative; z-index: 2; width: min(420px, calc(100% - 32px)); text-align: center; padding: var(--sp-6) var(--sp-5); background: rgba(13, 2, 8, .6); border: 1px solid rgba(0, 255, 65, .16); box-shadow: var(--lift-float); }
-/* The panel centers in the room between the site's bar and footer (components/SiteFrame.tsx), with 1NEON's own pages under it */
-.signin { padding: var(--sp-5) 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.signin { position: relative; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
 /* Under a walkthrough's or the demo's bar, and over the sample project's own, the site's bar stays away */
 body:has(.live-bar) n1-frame::part(bar), n1-frame:has(> .example)::part(bar) { display: none; }
-body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--demo-h))); box-sizing: border-box; }
-/* Wordmark: 1NEON folds out to "1portal Needs Execute Observe Normalize". The box keeps the short
-   form's height so nothing below moves, and reaches 12px into the panel's padding on each side.
-   Open, the type shrinks until the rings, all 35 mono characters (.62em each with the spacing), and
-   the four .3em word gaps fit on one line */
-.signin .word { --big: clamp(40px, 8vw, 60px); --fit: min(var(--big), calc((min(420px, 100vw - 32px) - 32px) / 24.6));
-  height: calc(var(--big) * 1.3); margin: 0 calc(-1 * var(--sp-3)) var(--sp-5); display: flex; align-items: center; justify-content: center;
-  font: 600 var(--big) var(--mono); white-space: nowrap; cursor: default; border-radius: var(--r-xs); }
-.signin .word .wm { display: inline-flex; align-items: flex-start; line-height: 1.2; font-size: var(--big); letter-spacing: .02em; transition: font-size .6s ease; }
+body:has(.live-bar) n1-frame { --frame-top: var(--live-top, var(--demo-h)); }
+body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
+/* Wordmark: 1NEON folds out to "1portal Needs Execute Observe Normalize", in the logo's place and at its height, so nothing below moves.
+   Open, the type shrinks until the rings, all 35 mono characters (.62em each with the spacing), and the four .3em word gaps fit on one line */
+.signin .word { container-type: inline-size; font: 600 var(--t-body) var(--mono); white-space: nowrap; cursor: default; border-radius: var(--r-xs); }
+.signin .word .wm { --big: min(calc(3.25 * var(--site-rem)), 15cqi); --fit: min(var(--big), calc((100cqi - 2 * var(--box-in, 1rem)) / 24.6)); display: inline-flex; align-items: flex-start; line-height: 1.2; font-size: var(--big); letter-spacing: .02em; transition: font-size .6s ease; }
 .signin .word.open .wm { font-size: var(--fit); }
 /* The rings sit left of the word at about a letter and a half wide, scaling with it */
 .signin .word .rings { flex: none; width: 1.1em; height: 1.1em; margin: .05em .3em 0 0; stroke-width: 5; }
@@ -497,65 +501,30 @@ body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--de
 /* Open, a small gap between the words, so it reads as words and not one long run */
 .signin .word .seg + .seg { transition: margin-left .6s ease; }
 .signin .word.open .seg + .seg { margin-left: .3em; }
-.signin input { background: rgba(255, 255, 255, .04); color: var(--m-ink, #EDF1ED); border-color: rgb(237 241 237 / .45); text-align: center; }
-.signin .btn-primary { background: var(--neon); border-color: var(--neon); color: var(--void); width: 100%; box-shadow: 0 0 18px rgba(108, 255, 168, .3); }
-.signin .fine { font-size: var(--t-label); color: var(--m-muted, #CBD1CC); margin: var(--sp-4) 0 0; }
-/* Each sign-in step's lines sit at one even gap */
-.signin form.stack { display: grid; gap: var(--sp-3); }
-.signin form.stack > * { margin: 0; }
-/* The email, with remember me opening under it, at its right edge, once the address looks real */
-.signin .email-row { display: grid; justify-items: end; }
-.signin .email-row input[type="email"] { width: 100%; }
-.signin form .email-row label.remember { display: inline-flex; align-items: center; gap: var(--sp-2); max-height: 0; overflow: hidden; opacity: 0; margin-top: 0; padding-right: var(--sp-0);
-  font: var(--t-label)/1 var(--mono); color: var(--m-muted, #CBD1CC); cursor: pointer; transition: max-height .35s ease, opacity .35s ease, margin-top .35s ease; }
-.signin form .email-row.ok label.remember { max-height: 28px; opacity: 1; margin-top: var(--sp-2); }
-/* A square neon checkbox, drawn the same in every browser */
-.signin .remember input { appearance: none; -webkit-appearance: none; width: calc(15px * var(--k, 1)); height: calc(15px * var(--k, 1)); min-height: 0; margin: 0; padding: 0; flex: none;
-  border: 1px solid rgba(108, 255, 168, .55); border-radius: var(--r-xs); background: transparent; display: grid; place-items: center; cursor: pointer; }
-.signin .remember input:checked { background: var(--neon); border-color: var(--neon); }
-.signin .remember input:checked::after { content: ""; width: calc(4px * var(--k, 1)); height: calc(8px * var(--k, 1)); border: solid var(--void); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
-.signin .remember input:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
-/* Waiting on an answered sign-in. The note shares the remember me row, from its left edge */
-.signin .signing-note { margin: 0; min-height: 20px; justify-self: start; text-align: left; font: var(--t-label) var(--mono); color: var(--m-muted, #CBD1CC); }
-.signin.awake .signing-note, :root:not([data-effects="matrix"]) .signin .signing-note { color: var(--muted); }
-.signin .email-row > input { grid-column: 1; grid-row: 1; }
-.signin .email-row > .remember { grid-column: 1; grid-row: 2; }
-.signin .email-row > .signing-note { grid-column: 1; grid-row: 2; min-height: 0; margin-top: var(--sp-2); align-self: center; }
-/* The mark drops to its unfinished look, then each layer takes its color from the core out, again and again */
-.signin .panel.signing .word .rings circle { animation: ring-wait .3s ease forwards, ring-fill 2s ease-in-out .3s infinite; }
-.signin .panel.signing .word .rings circle:nth-child(1) { --on: var(--l1); }
-.signin .panel.signing .word .rings circle:nth-child(2) { --on: var(--l2); animation-delay: 0s, .55s; }
-.signin .panel.signing .word .rings circle:nth-child(3) { --on: var(--l3); animation-delay: 0s, .8s; }
-.signin .panel.signing .word .rings circle:nth-child(4) { --on: var(--l4); animation-delay: 0s, 1.05s; }
+/* Lost signal, in the sign-in's place: the same word at the same size, glitching */
+.signin .lost .word { --big: calc(3.25 * var(--site-rem)); font-size: var(--big); line-height: 1.2; color: var(--neon); }
+:root:not([data-effects="matrix"]) .signin .lost .word { color: var(--accent); }
+/* Folded back to 1NEON, the rings pulse once, core to outer ring, as bright's letters do. Shell.tsx's PULSE is this length */
+.signin :not(.signing) > .word.pulse .rings circle { animation: ring-play 1.6s ease-out both; }
+.signin :not(.signing) > .word.pulse .rings circle:nth-child(2) { animation-delay: .15s; }
+.signin :not(.signing) > .word.pulse .rings circle:nth-child(3) { animation-delay: .3s; }
+.signin :not(.signing) > .word.pulse .rings circle:nth-child(4) { animation-delay: .45s; }
+@keyframes ring-play { 0%, 100% { opacity: 1; } 20% { opacity: .15; } }
+/* Waiting on an answered sign-in: the mark drops to its unfinished look, then each layer takes its color from the core out, again and again */
+.signin .signing .word .rings circle { animation: ring-wait .3s ease forwards, ring-fill 2s ease-in-out .3s infinite; }
+.signin .signing .word .rings circle:nth-child(1) { --on: var(--l1); }
+.signin .signing .word .rings circle:nth-child(2) { --on: var(--l2); animation-delay: 0s, .55s; }
+.signin .signing .word .rings circle:nth-child(3) { --on: var(--l3); animation-delay: 0s, .8s; }
+.signin .signing .word .rings circle:nth-child(4) { --on: var(--l4); animation-delay: 0s, 1.05s; }
 @keyframes ring-wait { to { stroke: var(--line); } }
 @keyframes ring-fill { 0%, 100% { stroke: var(--line); } 25%, 65% { stroke: var(--on); } }
-@media (prefers-reduced-motion: reduce) { .signin .panel.signing .word .rings circle { animation: none; } }
-.signin .fine a { color: var(--m-muted, #CBD1CC); }
-.signin:not(.awake) .fine a.out, .signin:not(.awake) .fine a.out:hover { color: var(--neon); font-weight: 600; text-decoration: none; }
-.signin.awake .fine a.out, .signin.awake .fine a.out:hover { color: var(--accent); font-weight: 600; text-decoration: none; }
-/* Who the portal is for, the visible email label, what Continue leads to, and the ways in without an
-   account. Text colors are the shared matrix tokens (--m-muted 12:1, --m-ink 17:1 on the void), and stay above 5.5:1
-   with green rain lit behind the glass */
-.signin .signin-h { margin: var(--sp-1) 0 0; font: 600 var(--t-item) var(--mono); letter-spacing: .04em; color: var(--m-ink, #EDF1ED); }
-.signin .signin-lead { margin: var(--sp-1) 0 var(--sp-4); font-size: var(--t-note); color: var(--m-muted, #CBD1CC); }
-.signin .field-label { display: block; font: var(--t-note) var(--mono); color: var(--m-muted, #CBD1CC); margin: 0 0 calc(-1 * var(--sp-1)); }
-.signin form.stack > .next-hint { margin: calc(-1 * var(--sp-0)) 0 0; }
-.signin .signin-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid rgba(0, 255, 65, .16); font-size: var(--t-label); }
-.signin .signin-more :is(a, button) { color: var(--m-muted, #CBD1CC); }
-.signin .signin-more :is(a, button):hover { color: var(--neon); }
-/* Create account's limits: their own line under the lead, in the quieter text */
-.signin .signin-limits { display: block; margin-top: var(--sp-1); font-size: var(--t-label); color: var(--m-muted, #CBD1CC); }
-.signin.awake .signin-limits { color: var(--muted); }
-/* Sign-in steps: stacked buttons, and a wide, spaced-out code field */
-.signin .steps-col { display: grid; gap: var(--sp-2); }
-.signin .steps-col .btn { width: 100%; margin: 0; }
-.signin .btn-ghost { color: var(--neon); border-color: var(--neon); }
-.signin input.code { font: 600 var(--t-group) var(--mono); letter-spacing: .3em; }
-.signin .linkish { color: var(--m-muted, #CBD1CC); }
-.signin .fine .linkish { min-height: 24px; } /* a 24px tap target */
-.signin .dev { margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
-.signin .dev button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--r-md); padding: var(--sp-2); cursor: pointer; font: var(--t-ctl) var(--sans); }
-.signin .dev button:hover { border-color: var(--neon); }
+@media (prefers-reduced-motion: reduce) { .signin .signing .word .rings circle { animation: none; } }
+.signin .linkish { color: inherit; }
+/* Create account's limits: their own line under the lead */
+.signin .signin-limits { display: block; font-size: .875em; }
+.signin .dev { width: min(420px, calc(100% - 32px)); margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
+.signin :is(.dev, .demo-pick) button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+.signin :is(.dev, .demo-pick) button:hover { border-color: var(--neon); }
 /* Page entrance: a short fade from blur, off for reduced motion. No fill afterwards: a leftover
    filter would pin the fixed menu to the page instead of the screen */
 .wake { animation: wake .35s ease-out backwards; }
@@ -564,7 +533,7 @@ body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--de
 /* Workflow stages: one row each on wide screens; phones get a small card per stage */
 .stages { border-top: 1px solid var(--line); }
 .stage { display: grid; grid-template-columns: minmax(0, 1.2fr) 150px minmax(0, 2fr) 80px auto; grid-template-areas: "name layer exit limit ctl";
-  gap: var(--sp-2); align-items: start; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
+  gap: var(--sp-2); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 /* Off: muted by color, so the text stays readable */
 .stage select { width: 100%; }
 .stage.off :is(input, select, textarea) { color: var(--muted); }
@@ -573,7 +542,7 @@ body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--de
 .stage > :nth-child(4) { grid-area: limit; }
 .stage .ctl .btn { min-width: var(--ctl-h-sm); }
 @media (max-width: 760px) {
-  .stage { grid-template-columns: minmax(0, 1fr) 80px; grid-template-areas: "name name" "exit exit" "layer limit" "ctl ctl"; gap: var(--sp-2); padding: var(--sp-3) 0; }
+  .stage { grid-template-columns: minmax(0, 1fr) 80px; grid-template-areas: "name name" "exit exit" "layer limit" "ctl ctl"; gap: var(--sp-2); }
 }
 
 /* Files: where uploads go, the drop area, layer filters, and file rows */
@@ -619,7 +588,7 @@ body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--de
 }
 
 /* Plain labels in forms and dialogs */
-form label:not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog:not(.n1-settings) label:not(.agree-opt) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+form label:not(.add-date):not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog:not(.n1-settings) label:not(.agree-opt) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--muted); }
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
@@ -630,12 +599,6 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
 
 /* The glitch itself (.glitch) comes from neon1.tech's /shared/neon1.css */
 
-/* Lost signal: the sign-in screen's look, with a plain heading and one retry */
-.signin .lost { display: grid; gap: var(--sp-3); }
-.signin .lost .word { margin: 0 0 var(--sp-2); height: auto; font: 600 clamp(40px, 8vw, 60px) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgba(108, 255, 168, .55), 0 0 24px rgba(108, 255, 168, .35); }
-.signin .lost-title { margin: 0; font: 600 var(--t-item) var(--mono); color: var(--m-ink, #EDF1ED); }
-.signin .lost .fine { margin: 0; }
-.signin .lost .fine a { color: var(--m-muted, #CBD1CC); }
 
 /* Neo sits bottom-right inside the portal (n1chat-right), clear of the side rail; the public screens put it back bottom left (below) */
 /* On a phone with the Mini menu the icon rail stays on screen, and the panel opens beside it instead of under it */
@@ -671,14 +634,18 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
   /* At Controls 50 the bar is under 44px tall: each tab keeps a 44px touch target, centered on it */
   .tabbar a, .tabbar button { position: relative; }
   .tabbar a::after, .tabbar button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
-  .tabbar a.active { color: var(--accent); background: var(--accent-soft); }
+  .tabbar a.active { color: color-mix(in srgb, var(--accent) 85%, var(--text)); background: var(--accent-soft); }
   /* Menu is always the last column, under the right thumb, however few places the bar has (Home alone, or all of them) */
   .tabbar .menu-btn { grid-column: -2; }
   .page-title { font-size: var(--t-group); }
+  /* The sample project's title heads whole sections, so it stays above theirs */
+  .example .page-title { font-size: var(--t-h2); }
   .search-btn { padding: 0; width: var(--ctl-h); justify-content: center; }
   /* The tab bar has Menu under the thumb, so the top bar drops its own; the page name stays on one line */
   .top .menu-btn { display: none; }
   .top .crumb { display: block; line-height: var(--hit); min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .top .crumb + .spacer { display: none; } /* the name takes all the free room */
+  .top .crumb[data-tight] { visibility: hidden; } /* room for half a word at most; the menu has the same way back */
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 /* Dialog content carries the padding, so a tap on the backdrop (the dialog element) can close it */
@@ -771,7 +738,7 @@ dialog.palette .dlg { padding: 0; }
 .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) > :first-child { border-top: 0; }
 .card > :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist):last-child > :last-child { border-bottom: 0; padding-bottom: 0; }
 /* A linked part of a page (#security, #options) lands clear of the sticky top bar */
-.card[id], section[id], .item[id], .decision[id] { scroll-margin-top: 90px; }
+.card[id], section[id], .item[id], .decision[id], [id^="card-"] { scroll-margin-top: 90px; }
 .todo, .checklist, .feed { list-style: none; margin: 0; padding: 0; }
 /* Lists of rows share one grid: each row is a subgrid of its list, so icons, titles, and actions are columns
    down the list instead of each row sizing its own (Needs you, security factors, people, items, Projects) */
@@ -817,7 +784,7 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .feed .by { display: block; margin-top: var(--sp-0); font-size: var(--t-label); color: var(--muted); }
 
 /* --- Project: next step, score words, deep-link flash, people editor --- */
-.next-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center; margin: var(--sp-1) 0 var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); }
+.next-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center; margin: var(--sp-1) 0 var(--sp-2); padding: var(--sp-3) var(--pad-card, var(--sp-4)); border: 1px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); }
 .next-step .eyebrow { grid-column: 1 / -1; margin: 0; color: var(--accent); }
 .next-step p { margin: 0; }
 .next-step .handover-note { grid-column: 1 / -1; margin: var(--sp-1) 0 0; }
@@ -833,7 +800,7 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .tabs { scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
 .tabs::-webkit-scrollbar { display: none; }
 @media (min-width: 760px) { .tabs { mask-image: none; } }
-.pcard .name { min-height: 24px; align-content: center; } /* still a full target with the card's menu open beside it */
+.pcard .name { min-height: var(--tap); align-content: center; } /* still a full target with the card's menu open beside it */
 .pcard .name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 /* The card's "..." menu (Move to) sits at the end of its first line and takes no height of its own; it rides above the name's link layer */
 .pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc(-1 * var(--sp-2)); margin-inline-start: auto; }
@@ -891,7 +858,7 @@ td > .act-slot { vertical-align: middle; }
 
 /* --- Item rows open a side panel --- */
 .item { grid-template-columns: auto minmax(0, 1fr) auto; }
-.item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: var(--sp-5); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: max(var(--tap), var(--sp-5)); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .item-open:hover, .item-open:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 .item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 /* A paragraph shown as a two-line teaser */
@@ -904,15 +871,18 @@ td > .act-slot { vertical-align: middle; }
 .item:is(:hover, :focus-within) .item-delete { visibility: visible; }
 .item.settling { opacity: .7; translate: 0 var(--sp-1); transition: opacity var(--t-base) var(--ease), translate var(--t-base) var(--ease); }
 @media (pointer: coarse) { .item-delete { display: none; } }
-/* An item's facts (date, status, owner) flow with Delete on a wide screen. On a phone they sit under the title, which takes the row beside Delete */
+/* An item's facts (date, status, owner) flow with Delete in a wide list. In a narrow one (a phone, or half a page) they sit under the title, which
+   takes the row beside Delete, so no title is squeezed into a few words a line */
 .item-facts { display: contents; }
-@media (max-width: 520px) {
+.item-list { container: items / inline-size; }
+@container items (max-width: 44rem) {
   .item:has(.item-facts:not(:empty)) { row-gap: 0; }
   /* A purchase's receipt button and its status picker keep the standard gap between them */
   .item:has(.file-ask, .purchase-meta):has(.item-facts:not(:empty)) { row-gap: var(--sp-2); }
   .item:has(.item-facts:not(:empty)) > .item-meta { display: contents; }
   .item-facts:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); grid-column: 2 / -1; grid-row: 2; }
-  .item:has(.item-facts:not(:empty)) > .item-meta > :not(.item-facts) { grid-column: 3; grid-row: 1; }
+  /* Delete spans both rows, so its height never pushes the facts away from the title */
+  .item:has(.item-facts:not(:empty)) > .item-meta > :not(.item-facts) { grid-column: 3; grid-row: 1 / span 2; }
 }
 dialog.item-panel { max-width: 520px; width: 100%; }
 dialog.item-panel .dlg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
@@ -928,7 +898,7 @@ dialog.item-panel .dlg { display: grid; grid-template-columns: minmax(0, 1fr); g
 .comment-box { display: flex; align-items: flex-end; gap: var(--sp-2); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--field-line); border-radius: var(--r-sm); }
 .comment-box textarea { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; }
 .comment-box .btn { flex: none; }
-details.history summary { cursor: pointer; font: var(--t-label) var(--mono); color: var(--muted); padding: var(--sp-1) 0; }
+details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: border-box; cursor: pointer; font: var(--t-label) var(--mono); color: var(--muted); padding: var(--sp-1) 0; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: calc(-1 * var(--sp-1)); }
 .panel-head .eyebrow { margin: 0; }
 .props input, .props select { width: 100%; min-width: 0; }
@@ -963,7 +933,7 @@ details.history summary { cursor: pointer; font: var(--t-label) var(--mono); col
 /* On a phone the title and its main action share the first line, and the view switch spans the second */
 @media (max-width: 640px) {
   .page-head > :is(.switch, .board-how) { order: 3; flex: 1 0 100%; }
-  .page-head .switch button { flex: 1; }
+  .page-head .switch button { flex: 1 1 auto; white-space: normal; }
 }
 /* How a board is drawn: its columns, and its zoom (BoardZoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
 .board-how { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
@@ -1000,6 +970,7 @@ details.history summary { cursor: pointer; font: var(--t-label) var(--mono); col
 .ptr-facts { display: contents; }
 @media (hover: hover) { .ptr:not(.head):hover { background: var(--accent-soft); } }
 .ptr.head { font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
+@media (max-width: 900px) { .ptr.head { letter-spacing: .03em; } } /* a column's name fits its column on a phone held sideways */
 .ptr .s { display: block; font: var(--t-label) var(--mono); color: var(--muted); }
 .ptr .t { display: block; font-weight: 500; }
 /* The list while it loads: the same rows, still and pale (ListWait.tsx) */
@@ -1025,6 +996,8 @@ details.history summary { cursor: pointer; font: var(--t-label) var(--mono); col
      behind its fade, and nothing said it was there */
   .filters { flex-wrap: wrap; row-gap: var(--sp-2); }
   .filters > * { flex: none; max-width: 100%; }
+  /* Clear stands level with the first line of filters, not between two */
+  .filter-clear { align-self: flex-start; }
 }
 .pp-who > .s, .pp-id > .s { grid-column: 2; grid-row: 2; }
 .pp-role select { width: 100%; }
@@ -1036,7 +1009,7 @@ details.history summary { cursor: pointer; font: var(--t-label) var(--mono); col
 .timeline { --tl-name: clamp(calc(var(--sp-7) * 3), 30%, calc(var(--sp-7) * 8)); position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
 .tl-legend span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .tl-key.bar { background: var(--l2); }
-.tl-key.diamond { width: calc(9px * var(--k, 1)); height: calc(9px * var(--k, 1)); border-radius: 0; transform: rotate(45deg); background: var(--text); }
+.tl-key.diamond { width: calc(9px * var(--k, 1)); height: calc(9px * var(--k, 1)); border-radius: 0; transform: rotate(45deg); background: var(--text); margin-inline: calc(9px * var(--k, 1) * (1.4142 - 1) / 2); } /* the turned square's points, so its gap matches the other marks' */
 .tl-key.late { background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); }
 .tl-key.now { width: 2px; height: calc(14px * var(--k, 1)); border-radius: 0; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); }
 .tl-row { position: relative; display: grid; grid-template-columns: var(--tl-name) minmax(360px, 1fr) 32px; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
@@ -1083,7 +1056,8 @@ details.history summary { cursor: pointer; font: var(--t-label) var(--mono); col
 .strip .day.past .num { color: var(--muted); }
 .strip .day.today { border-color: var(--accent); background: var(--accent-soft); }
 .strip .day.today .num { color: var(--accent); font-weight: 700; }
-.strip .num { font: var(--t-label) var(--mono); color: var(--muted); }
+.strip { container-type: inline-size; }
+.strip .num { font: min(var(--t-label), 6.5cqi) var(--mono); color: var(--muted); }
 .strip .marks { display: flex; gap: var(--sp-0); flex-wrap: wrap; justify-content: center; align-items: center; }
 .strip .marks b { font: var(--t-label) var(--mono); color: var(--muted); }
 .mark { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
@@ -1161,10 +1135,10 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 .page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: rise .32s cubic-bezier(.3, .7, .2, 1) backwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 /* The first screen of a slow visit (components/Arrive.tsx): one short fade that starts where the page can already be read */
-.at-once { animation: none; }
-.wake.at-once { animation: wake-late .2s ease-out; }
+.wake[data-late], .page-in[data-late] { animation: none; }
+.wake[data-late] { animation: wake-late .2s ease-out; }
 @keyframes wake-late { from { opacity: .4; } }
-@media (prefers-reduced-motion: reduce) { .wake.at-once { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wake[data-late] { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
   .page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
@@ -1204,10 +1178,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .demo-pick .demo-tab-only { display: block; font-size: var(--t-label); }
 /* The demo's picker: each person with what they can do */
 .demo-pick { display: grid; gap: var(--sp-2); }
-.signin .demo-pick { margin-top: 0; gap: var(--sp-2); }
-.demo-pick .eyebrow { margin: 0; }
-.demo-pick button { display: grid; gap: var(--sp-0); text-align: left; }
-.signin .demo-pick button { font-size: var(--t-ctl); }
+.demo-pick button { display: grid; gap: var(--sp-0); font-size: var(--t-item); text-align: left; }
 .demo-pick button b { font-weight: 600; }
 .demo-pick button span { font-size: var(--t-ctl); opacity: .75; }
 
@@ -1223,11 +1194,9 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .example-picker a[aria-current="page"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
 @media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
-/* 1NEON's own public pages, under the sign-in and at the end of each of them */
-.pub-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-5) var(--sp-4); margin-top: var(--sp-5); font-size: var(--t-label); }
-.pub-links a { position: relative; color: var(--muted); }
-.signin:not(.awake) .pub-links a { color: var(--m-muted, #CBD1CC); }
-.pub-links a::after { content: ""; position: absolute; inset: -12px -8px; }
+/* No menu rail here, so the mark stands on the page's own edge; the narrowest phones show the mark alone, which keeps the buttons in one row */
+.example .top .top-brand { margin-left: calc(-1 * var(--sp-1)); }
+@media (max-width: 345px) { .example .top .top-brand .lbl { display: none; } }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
 .toc-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
@@ -1268,13 +1237,15 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The narrowest phones (320px): the two buttons tighten so they fit beside the title without a sideways scroll */
 @media (max-width: 360px) { .example .top-acts .btn { padding-left: var(--sp-2); padding-right: var(--sp-2); } }
 
-/* --- Notifications: the bell breathes softly while something's new; its list drops below it --- */
+/* --- Notifications: the bell breathes softly when something new arrives; its list drops below it --- */
 .bell { position: relative; }
-/* The tint is a layer of its own that only fades, so a page left open repaints nothing */
+/* The tint is a layer of its own that only fades. It breathes for about 7 seconds when something new arrives (Bell.tsx redraws it then), and rests as a
+   steady tint, its ring gone: an endless fade keeps the whole page drawing 60 frames a second for as long as it stays open */
 .bell-btn { position: relative; isolation: isolate; }
-.bell-btn.breathing::before { content: ""; position: absolute; z-index: -1; inset: -1px; border: 1px solid var(--accent); border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out infinite; }
-.bell-btn.breathing:hover::before { display: none; } /* the button has the same tint then, and two would add up */
+.bell-glow { position: absolute; z-index: -1; inset: -1px; border: 1px solid transparent; border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out 2.5, bell-ring .7s ease 7s backwards; }
+.bell-btn:hover .bell-glow { visibility: hidden; } /* the button has the same tint then, and two would add up */
 @keyframes breathe { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes bell-ring { from { border-color: var(--accent); } }
 .bell-count { position: absolute; top: -4px; right: -4px; min-width: calc(17px * var(--k, 1)); height: calc(17px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--t-label)/1 var(--mono); display: inline-grid; place-items: center; }
 .bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }
 .bell-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
@@ -1300,7 +1271,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   body:has(.demo-bar):has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + var(--demo-h, 0px) + 8px); }
   body:has(.shell.mini) .bell-list { left: calc(var(--rail) + var(--gut) + env(safe-area-inset-left)); }
 }
-@media (prefers-reduced-motion: reduce) { .bell-btn.breathing::before { border-color: transparent; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bell-glow { animation: none; } }
 /* The profile's notification choices: one row per kind for email; texts in their own block below */
 .notify { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 .notify-table { width: 100%; border-collapse: collapse; }
@@ -1309,7 +1280,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .notify-table td, .notify-table thead th + th { text-align: center; width: 72px; white-space: nowrap; }
 .notify-table tbody th > span { display: block; margin: var(--sp-0) 0; }
 .notify-table tbody th .tag { margin-left: var(--sp-1); }
-.notify-table input { width: var(--sp-5); height: var(--sp-5); min-height: 0; accent-color: var(--accent); }
+.notify-table input { width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); min-height: 0; accent-color: var(--accent); }
 .notify-table input:disabled { opacity: .4; cursor: not-allowed; }
 /* On a phone the labels wrap, so both switches stay on screen */
 @media (max-width: 640px) {
@@ -1320,7 +1291,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* On touch the box is a step larger than on a desktop and its label is the 44px target, so a tap lands without
    the box outweighing the text beside it (iOS and Material keep a small box in a large hit area the same way) */
 @media (pointer: coarse) {
-  input[type="checkbox"]:not(.sr), input[type="radio"]:not(.sr) { width: 24px; height: 24px; }
+  input[type="checkbox"]:not(.sr), input[type="radio"]:not(.sr) { width: var(--tap); height: var(--tap); }
 }
 
 /* The yes to texts: a checkbox with the carrier wording beside it */
@@ -1350,9 +1321,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .side { --sep: calc(12px * var(--ctl-k)); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
-.side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link),
-.side.open :is(.brand, .nav a, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
+.side :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link),
+.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link),
+.side.open :is(.brand, .nav a, .nav button, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
 .side .brand { margin-bottom: 0; }
 .side .nav, .shell.mini .side:not(.open) .nav { gap: 0; margin-top: 0; }
 .side .nav .sep, .side:not(.open) .nav .sep, .shell.mini .side:not(.open) .nav .sep { padding: 0; margin: 0; border: 0; }
@@ -1379,7 +1350,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    the top bar, page, and tab bar themselves in Default, which pad their contents past it. The same on
    the right edge, where the other side's inset is */
 :root { --inl: 0px; }
-@media (max-width: 900px) { :root { --gut: 16px; } }
+@media (max-width: 900px) { :root { --side: 16px; --gut: 16px; } }
+/* A public page stands between the site's bar and footer, so it keeps the site's phone margin */
+@media (max-width: 900px) { :root:has(.shell.example, .pub-page) { --side: 24px; --gut: 24px; } }
 /* The page's column (--wrap) sits in the middle of the window, as on neon1.tech, and the menu's rail stands in its left margin. Everything that runs
    the page's width (the top bar, the content, the read-only bar) pads itself to that column */
 :root, .main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
@@ -1466,7 +1439,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The foot holds to the box's bottom, so the profile link never scrolls away; a day's heading is the menu's small section label */
 .bell-list .bell-foot { position: sticky; bottom: 0; background: var(--panel); }
 .bell-day { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
-.bell-pay { display: inline-grid; place-items: center; width: calc(24px * var(--k, 1)); height: calc(24px * var(--k, 1)); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
+.bell-pay { display: inline-grid; place-items: center; width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
 /* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
 @media (max-width: 640px) { body:has(.bell-list) .n1chat-launch { visibility: hidden; } }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--t-label); padding: 0 var(--sp-1); }
@@ -1512,6 +1485,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .ag-group .linkish { text-align: left; color: inherit; }
 .ag-group .linkish:hover { color: var(--accent); }
 .agenda { gap: var(--sp-1); }
+/* The close-all arrow takes this gap back by itself, but measures it only when a dropdown moves; this follows the text size too */
+.agenda > .n1-closeall { margin-block-start: calc(-1 * var(--sp-1)) !important; }
+.agenda > .n1-closeall[data-on] { margin-block-start: calc(var(--sp-4) - var(--sp-1)) !important; }
 :root { interpolate-size: allow-keywords; }
 /* A highlight eases in and out (Smooth motion): whatever a pointer rests on or a finger presses shifts its background,
    text, and border over --t-hover, quick but seen. Low weight (:where), so a control with its own transition keeps it;
@@ -1548,9 +1524,11 @@ body:has(.shell.example) { scroll-behavior: smooth; }
      hangs in the date column, so the details sit one gap under the title on every row */
   .cal .ag-group li > time { margin-bottom: -1lh; }
 }
+/* A link, a small button, or a fold's title that stands alone on its line is at least a 24px target too (WCAG 2.5.8) */
+:where(.rev-line, .ct-name, .invoice-head) > a, :where(.guide-chat, .wk-clear), summary { min-height: max(var(--tap), var(--sp-5)); align-content: center; }
 /* Each line's link or button is at least a 24px target */
-.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: var(--sp-5); line-height: inherit; }
-.lane h3 a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); line-height: inherit; }
+.lane h3 a { display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); }
 /* At 320px with enlarged text spacing the bar's three controls still fit */
 .cal-day-head .btn { white-space: nowrap; }
 
@@ -1582,11 +1560,11 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 @media print {
-  .invoice-comments { display: none; }
+  .content.invoice-comments { display: none; }
   html, body { background: #fff; color: #000; }
   html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
   html, body { background: #fff; }
-  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
+  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .passkey-note, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
   .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
   /* An open dialog sits above every rule but this one */
@@ -1609,7 +1587,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .revision { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
 .revision.faded, .revision.faded b { color: var(--muted); font-weight: 400; }
 /* The strip above the options: which revision, where it stands, and its actions */
-.proposal-strip { display: grid; gap: var(--sp-1); margin: 0 0 var(--sp-3); padding: var(--sp-3) var(--sp-3); }
+.proposal-strip { display: grid; gap: var(--sp-1); margin: 0 0 var(--sp-3); padding-block: var(--sp-3); }
 .proposal-strip.faded { background: var(--frame); }
 .proposal-strip .acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
 .terms-list dd { margin: 0; }
@@ -1694,7 +1672,7 @@ html.body-scrolls body { position: fixed; inset: 0; box-sizing: border-box; over
 html.body-scrolls .top { background: var(--bg); backdrop-filter: none; }
 html.body-scrolls:has(.signin) { background: var(--void); }
 html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 60%, var(--bg)); }
-.row-menu-btn { display: grid; place-items: center; flex: none; min-width: var(--sp-5); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .4; cursor: pointer; transition: opacity .15s ease; }
+.row-menu-btn { display: grid; place-items: center; flex: none; min-width: max(var(--tap), var(--sp-5)); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .4; cursor: pointer; transition: opacity .15s ease; }
 .ptr:hover .row-menu-btn, .tl-row:hover .row-menu-btn, .row-menu-btn:focus-visible, .row-menu.open .row-menu-btn { opacity: 1; }
 .row-menu-btn:hover, .row-menu.open .row-menu-btn { background: var(--accent-soft); color: var(--text); }
 .row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--t-ctl) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
@@ -1754,61 +1732,42 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 }
 
 /* Revised terms on their option card: what they change from the approved option */
-.notice.revised-terms { display: block; margin: 0 0 var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+.notice.revised-terms { display: block; margin: 0 0 var(--sp-2); }
 
 
 /* Sign-up and prospects */
-/* The box and its words on one center line: the words' line box is exactly the box's height */
-.signin label.agree { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-label); line-height: 15px; color: var(--m-muted, #CBD1CC); cursor: pointer; }
-.signin label.agree > span { display: block; }
-/* The dropdown matches the fields beside it: the same glass, border, and text, its arrow kept; "Choose one"
-   reads as a placeholder until something is picked, and the open list is dark too */
-.signin .signup-form select { width: 100%; background-color: rgba(255, 255, 255, .04); color: var(--m-ink, #EDF1ED); border-color: rgb(237 241 237 / .45); }
-.signin .signup-form select.unpicked { color: var(--m-muted, #CBD1CC); }
-.signin .signup-form select option { background-color: #0D0208; color: var(--m-ink, #EDF1ED); }
-
-.signin label.agree a { color: var(--m-ink, #EDF1ED); }
-.signin .check:empty { display: none; }
-/* "Where can I see your business?": the two fields as one group, spaced like the rest of the form */
-/* Sign-up's optional fields say so after their label, quietly */
-.signin .opt { margin-left: var(--sp-1); font-size: var(--t-label); color: var(--m-muted, #CBD1CC); }
-.signin .signup-form .f { display: grid; gap: var(--sp-2); min-width: 0; }
-.signin .signup-form .f > * { margin: 0; }
-.signin .signup-form .face-hint { margin: calc(-1 * var(--sp-1)) 0 0; }
-/* On a phone the agreement and the button sit right under what's needed; the optional fields wait behind
-   their own button, after it */
+/* Its fields, buttons, and spacing are the shared login box's; here is only how the form is arranged and what no other login has */
+.signin .signup-form :is(.su-col, .f-place) { display: grid; gap: calc(1 * var(--site-rem)); align-content: start; min-width: 0; }
+/* City and state share a row, the state with room for "Outside the US" and its arrow; on a narrow box the pair stacks */
+.signin .signup-form .su-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: calc(1 * var(--site-rem)) var(--sp-3); }
+/* "Choose one" reads as a placeholder until something is picked */
+.signin .signup-form select.unpicked { color: var(--muted); }
+.signin .signup-form .su-terms, .signin .field-error { font-size: calc(.9375 * var(--site-rem) * var(--box-k, 1)); }
+.signin .signup-form .su-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--sp-2); line-height: 1.45; text-align: left; cursor: pointer; }
+.signin .signup-form .su-terms input { width: 1.125em; height: 1.125em; min-height: 0; margin: .15em 0 0; accent-color: var(--accent); }
+.signin .signup-form .check:empty, .signin .signup-form .hp { grid-area: 1 / 1; }
+.signin .signup-form .check:empty { display: none; }
+/* On a phone the agreement and the button sit right under what's needed; the optional fields wait behind their own button, after it, past a faint line */
+.signin .signup-form .su-opt { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
 @media (max-width: 759px) {
-  .signin .signup-form :is(.su-more, .su-opt, .face-hint) { order: 1; }
-  .signin .signup-form :is(.su-end3, .su-end4) { order: 2; }
-  .signin .signup-form :is(.su-opt, .face-hint):not(.open) { display: none; }
+  .signin .signup-form :is(.su-more, .su-opt) { order: 1; }
+  .signin .signup-form .su-end3 { order: 2; }
+  .signin .signup-form .su-opt:not(.open) { display: none; }
 }
+/* A tablet or desktop sets what's needed (left) beside what's optional (right), so the whole form shows without scrolling. The terms sit under what's needed */
 @media (min-width: 760px) {
+  .signin .signing-up { --wide: 51rem; }
+  .signin .signup-form { --cols: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-6); }
+  .signin .signup-form .su-need { grid-area: 1 / 1; }
+  .signin .signup-form .su-terms { grid-area: 2 / 1; align-self: end; }
+  .signin .signup-form .su-opt { grid-area: 1 / 2 / span 2; border-top: 0; padding-top: 0; }
+  .signin .signup-form .full { grid-column: 1 / -1; }
+  .signin .signup-form .su-end2 { justify-self: center; max-width: 24rem; }
   .signin .signup-form .su-more { display: none; }
-}
-/* The state list needs room for "Outside the US" and its arrow, so on a narrow card the pair stacks */
-.signin .signup-form .su-pair .f { display: grid; gap: var(--sp-2); min-width: 0; }
-/* Sign-up on a phone: the optional group starts under the same faint line the wide layout runs between the columns,
-   turned across, so what's needed and what's optional read as two groups */
-.signin .signup-form .su-opt { border-top: 1px solid rgba(0, 255, 65, .16); padding-top: var(--sp-4); margin-top: var(--sp-1); }
-/* A required field's green asterisk, after its label */
-/* Sign-up, wide: a tablet or desktop sets what's needed (left) beside what's optional (right), past a
-   faint line in the same neon as the rule above the links under sign-in, so the whole form shows without
-   scrolling. The terms sit level with the note on the optional side, and the line runs down past both.
-   Narrower than this, phones included, it stays the single column that scrolls */
-@media (min-width: 760px) {
-  .signin .panel.signing-up { width: min(820px, calc(100% - 48px)); padding-top: var(--sp-5); padding-bottom: var(--sp-5); }
-  .signin .panel.signing-up .word { margin-bottom: var(--sp-2); }
-  .signin .panel.signing-up .signin-lead { margin-bottom: var(--sp-3); }
-  .signin .signup-form .su-opt { grid-area: opt; padding-left: var(--sp-5); padding-top: 0; margin-top: 0; border-top: 0; border-left: 1px solid rgba(0, 255, 65, .16); }
-  /* The note stretches to the row's height so the line above carries on through it, unbroken */
-  .signin .signup-form .face-hint { grid-area: hint; align-self: stretch; display: flex; align-items: center; margin: calc(-1 * var(--sp-3)) 0 0; padding: var(--sp-3) 0 0 var(--sp-5);
-    line-height: 15px; border-left: 1px solid rgba(0, 255, 65, .16); }
-  .signin .signup-form .btn-primary.full { justify-self: center; width: min(360px, 100%); }
 }
 /* A field's message, and the field itself, in amber: the neon green already means "fine" and red clashes
    with the palette; amber reads as "needs a look" and measures 10.9:1 on the void */
-.signin .field-error { color: #FFB86B; }
-.signin .signup-form [aria-invalid="true"] { border-color: rgba(255, 184, 107, .75); }
+.signin .field-error { margin: 0; text-align: left; color: #FFB86B; }
 /* The note on a new account's workspace stays calm: the notice look, in the accent instead of amber */
 .prospect-note { border-color: var(--line-strong); background: var(--accent-soft); }
 /* The free account's note is followed by one card when the place-and-link question is asked */
@@ -2037,39 +1996,14 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 
 /* The sign-in over a light landing: a white panel */
 .signin.awake { color: var(--text); --focus: var(--accent); }
-.signin.awake .panel { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--glass-r); box-shadow: var(--lift-float); }
-.signin.awake .signin-h, .signin.awake .lost-title { color: var(--text); }
-.signin.awake .signin-lead, .signin.awake .field-label { color: var(--muted); }
-.signin.awake .fine, .signin.awake .fine a, .signin.awake .linkish { color: var(--muted); }
-/* A field's message stays amber on the day look too, not muted like other fine print */
 .signin.awake .field-error { color: var(--amber); }
-.signin.awake input { background: var(--bg); color: var(--text); border-color: var(--line-strong); }
-.signin.awake .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
-.signin.awake .btn-ghost { color: var(--accent); border-color: var(--accent); }
-.signin.awake .signin-more { border-top-color: var(--line); }
-.signin.awake .signin-more :is(a, button) { color: var(--muted); }
-.signin.awake .signin-more :is(a, button):hover { color: var(--accent); }
-.signin.awake .remember input:checked { background: var(--accent); border-color: var(--accent); }
-.signin.awake .remember input:checked::after { border-color: #fff; }
 .signin.awake .word .init { color: var(--accent); text-shadow: none; }
 .signin.awake .word .rest { color: var(--muted); }
-.signin.awake .dev button { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
-.signin.awake { --req-color: var(--red); }
-.signin.awake label.agree { color: var(--text); }
-.signin.awake label.agree a { color: var(--accent); text-decoration-line: underline; text-underline-offset: 2px; }
-.signin.awake .opt { color: var(--muted); }
+.signin.awake :is(.dev, .demo-pick) button { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
 
-/* Even spacing in the panel: the same gap above and below the links under the form, and a calmer top and bottom to match */
-.signin .panel { padding-top: var(--sp-5); }
-.signin .word { margin-bottom: var(--sp-4); }
-/* The line under the policies sits halfway between them and the link: the space above the link (policies to link) matches the space below it (link to the box's edge) */
-.signin .signin-more { padding-top: var(--sp-2); }
-.signin .panel:has(> .signin-more:last-child) { padding-bottom: var(--sp-4); }
 
 /* ---- Public screens, second pass ---- */
-/* Awake dropdowns on sign-up: the same fill, border, and text as the other fields, a dark green arrow, and a light list */
-.signin.awake .signup-form select { background-color: var(--bg); color: var(--text); border-color: var(--line-strong); }
-.signin.awake .signup-form select option { background-color: var(--panel); color: var(--text); }
+/* Awake dropdowns on sign-up: a dark green arrow, and a light list */
 @supports (appearance: base-select) {
   .signin.awake select::picker-icon { background: var(--accent); }
   .signin.awake ::picker(select) { background: var(--panel); color: var(--text); border-color: var(--line-strong); box-shadow: var(--shadow-pop); }
@@ -2087,8 +2021,8 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 /* The neon flicker also takes the 1NEON mark and word, and, a little softer, the green parts: headings, asterisks, dropdown arrows */
 :root.flick-on .signin :is(.word .rings, .word .wm) { animation: neon-on 2.23s linear both; --lo: .08; }
 :root.flick-off .signin :is(.word .rings, .word .wm) { animation: neon-off .5s ease-out both; --lo: .08; }
-:root.flick-on .signin :is(.signin-h, .req, .btn-primary), :root.flick-on .pub-page :is(h1, h2, a) { animation: soft-on 2.23s linear both; --lo-soft: .5; }
-:root.flick-off .signin :is(.signin-h, .req, .btn-primary), :root.flick-off .pub-page :is(h1, h2, a) { animation: soft-off .5s ease-out both; --lo-soft: .5; }
+:root.flick-on .signin :is(.n1-name, .req, .n1-go), :root.flick-on .pub-page :is(h1, h2, a) { animation: soft-on 2.23s linear both; --lo-soft: .5; }
+:root.flick-off .signin :is(.n1-name, .req, .n1-go), :root.flick-off .pub-page :is(h1, h2, a) { animation: soft-off .5s ease-out both; --lo-soft: .5; }
 @supports (appearance: base-select) {
   :root.flick-on .signin select::picker-icon { animation: soft-on 2.23s linear both; --lo-soft: .5; }
   :root.flick-off .signin select::picker-icon { animation: soft-off .5s ease-out both; --lo-soft: .5; }
@@ -2175,7 +2109,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .side-head .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin: 0; flex: 1; }
 .menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: 0 calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
 .side .menu-footer .site-end { width: auto; min-width: 0; margin: 0; }
-.side:not(.open) .menu-footer .site-end { min-width: var(--hit); }
+.side:not(.open) :is(.side-head .brand, .menu-footer .site-end) { min-width: var(--hit); }
 .shell.mini .side:not(.open) .menu-footer .site-end { width: 100%; }
 .menu-theme-switch { --so: calc(28px * var(--ctl-k)); position: relative; flex: none; width: calc(var(--so) * 13 / 7); height: var(--so); margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
 /* Icons centered on the track by half their own height (the scale snap had turned a -7px margin into -8.5px,
@@ -2357,7 +2291,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 }
 
 /* Home's calendar with nothing dated keeps its month but not the height of a busy one; a day is still a 24px target (WCAG 2.5.8) */
-.strip.month.sparse .day { min-height: 24px; padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
+.strip.month.sparse .day { min-height: var(--tap); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
 .strip.month.sparse { margin-bottom: var(--sp-2); }
 
 /* Text fields at 16px on touch screens: iPhone browsers zoom the page in when a field under 16px takes focus */
@@ -2372,14 +2306,32 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .n1chat-msg.talk-private { border: 1px dashed var(--muted); }
 .talk-edit { width: 100%; }
 .talk-acts { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-1); }
-.talk-edit-btn { margin-left: var(--sp-2); padding: 0; background: none; border: 0; }
+/* The line under a message: a button that wraps starts where the words do */
+.talk-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); }
+.talk-edit-btn { padding: 0; background: none; border: 0; text-align: start; scroll-margin-block: var(--sp-2); }
+@media (pointer: coarse), (max-width: 700px) {
+  /* Each keeps its own 44px, so two side by side never share a press */
+  .n1chat .talk-edit-btn { min-inline-size: var(--hit); }
+  .n1chat .talk-row { min-height: var(--hit); align-content: center; }
+}
+/* neon1's box names who it writes to: where that would not fit beside the recipient and Send, it takes the line, and they go under it */
+.n1chat-extra .n1chat-form:has(.talk-to) { flex-wrap: wrap; justify-content: flex-end; }
+.n1chat-extra .n1chat-form:has(.talk-to) .n1chat-input { flex: 1 1 11em; }
+/* Neo's sources are a list of links, one to a row: under a finger each row is 44px */
+.trin-sources { margin-top: var(--sp-2); }
+@media (pointer: coarse) {
+  .trin-sources li { min-height: var(--hit); align-content: center; }
+  .trin-sources a { position: relative; display: inline-block; vertical-align: top; }
+  .trin-sources a::after { content: ""; position: absolute; inset: 50% 0 auto; height: max(100%, var(--hit)); translate: 0 -50%; }
+}
 .talk-history summary { cursor: pointer; font-size: var(--t-label); color: var(--muted); }
 .talk-history p { margin: var(--sp-1) 0 0; opacity: .75; }
 .talk-row { display: grid; gap: var(--sp-0); width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--soft); padding: var(--sp-2) 0; color: inherit; cursor: pointer; font: inherit; }
 .talk-row-name { display: flex; align-items: center; gap: var(--sp-2); }
 .talk-row.new .talk-row-name { font-weight: 700; }
 .talk-row-text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk-row small { color: var(--muted); }
+/* Sized from the row, not from Controls, so the time and the tag never outgrow the name */
+.talk-row small { color: var(--muted); font-size: .9em; }
 /* super's inbox: find an organization, and the divider before those with no messages yet */
 .talk-find { width: 100%; margin: var(--sp-2) 0; }
 .talk-sep { margin: var(--sp-3) 0 0; color: var(--muted); font-size: var(--t-label); text-transform: lowercase; }
@@ -2396,6 +2348,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .settings-head { align-items: center; gap: var(--sp-3); }
 .settings-head > [role=status] { margin-left: auto; }
 .settings-row > .actions { margin: 0; justify-content: flex-start; }
+/* Two cards side by side share a height; the shorter one's rows stay together at its top */
+.settings-rows { align-content: start; }
 @media (max-width: 760px) {
   .settings { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
   .settings-nav a { flex: none; white-space: nowrap; border: 1px solid var(--line); }
@@ -2404,7 +2358,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* On phones the Mini rail is the 272px drawer clipped to its first 53px. Its rows are cut to the rail's own width as well, so
    iOS can't show a row's wide highlight past the rail (it did while a native picker was open), and the mark sits in the rail's middle (all widths) */
 @media (max-width: 640px) {
-  .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
+  .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
   /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
      rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
   .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
@@ -2421,16 +2375,15 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .props label.check, .check-row label.check { min-height: var(--hit); }
   .theme-sw { position: relative; }
   .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
-  .signin .signin-more :is(a, button), .signin .fine a { display: inline-flex; align-items: center; min-height: var(--hit); }
-  .signin .signin-more { gap: 0 var(--sp-4); }
 }
 
 
 /* A task's tick box sits in a label, so on a touch screen the label is the 44px target and the box keeps its place */
 .item-check { display: contents; }
 @media (pointer: coarse) {
-  .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit); min-height: var(--hit); margin: 0 calc(-1 * var(--sp-3)); cursor: pointer; }
+  .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit); min-height: var(--hit); margin: 0 calc((24px - var(--hit)) / 2); cursor: pointer; }
   .item .item-check input[type="checkbox"] { margin-top: 0; }
+  .item-lead { width: 24px; } /* a touch checkbox's width, so titles in every list start on one column */
   /* Real controls reach 44px: chips, the List and Timeline switch, tabs, selects and date fields, summaries, and the plain text buttons and links that stand alone in a row */
   .chip { min-height: var(--hit); }
   /* A segment's press layer reaches over the track, so the two together make the 44px target */
@@ -2445,7 +2398,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   summary { padding-block: var(--sp-3); }
   .item-open { min-height: var(--hit); display: flex; align-items: center; }
   /* On a work card the title keeps its line and a clear layer takes the 44px, so a one-line title leaves no gap above its facts */
-  .wk-card .item-open { min-height: var(--sp-5); position: relative; }
+  .wk-card .item-open { min-height: max(var(--tap), var(--sp-5)); position: relative; }
   a.name { display: inline-flex; align-items: center; min-height: var(--hit); }
   .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }
   .site-link.site-end { min-width: var(--hit); }
@@ -2543,7 +2496,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 }
 /* Wide enough for a whole email address, never wider than its card */
 form.agree-party { width: 100%; max-width: 26em; }
-.agree-party input, .agree-party textarea { margin-bottom: var(--sp-3); }
+.agree-party input, .agree-party textarea, .agree-party select { margin-bottom: var(--sp-3); }
 /* --- Home's greeting row, View menu, and card grid (Workspace.tsx, HomeViews.tsx, HomeGrid.tsx) --- */
 /* The greeting takes what's left of the row and wraps there, long names included; the View button keeps its
    size at the end of the row, level with the greeting's last line, on every screen */
@@ -2612,7 +2565,7 @@ form.agree-party { width: 100%; max-width: 26em; }
 .quick .q-t { display: grid; min-width: 0; }
 @media (max-width: 520px) { .quick.v-B ul { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .numbers .stats a { border-left: 0; border-top: 1px solid var(--line); }
-.stats.delivery > span { display: grid; justify-items: center; align-content: center; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); color: var(--muted); font-size: var(--t-label); text-align: center; border-left: 1px solid var(--line); }
+.stats.delivery > span { display: grid; justify-items: center; align-content: start; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); color: var(--muted); font-size: var(--t-label); text-align: center; border-left: 1px solid var(--line); }
 .stats.delivery > span:first-child { border-left: 0; }
 .stats.delivery b { color: var(--accent); font: 600 var(--t-item) var(--mono); }
 .numbers .stats.delivery > span { border-left: 0; border-top: 1px solid var(--line); }
@@ -2689,7 +2642,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-mentions li .helper { grid-column: 2; font-size: var(--t-label); }
 /* Phones: names without icons, so all five are named and fit without scrolling */
 @media (max-width: 520px) {
-  .lens-bar a { padding: 0 var(--sp-2); }
+  .lens-bar a { padding: 0 min(var(--sp-2), 2.5vw); font-size: min(var(--t-ctl), 4.7vw); }
 }
 
 
@@ -2719,15 +2672,15 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
   --mark-in: calc((var(--rail-w) - var(--mark-ink)) / 2);
   --name-gap: calc(12px * var(--ctl-k));
   --so: calc(28px * var(--ctl-k)); --act-gap: calc(16px * var(--ctl-k));
-  --menu-w: max(208px, round(calc(232px * var(--ctl-k)), 2px)); /* words stop shrinking at 12px, so the menu stops where they still fit */
+  --menu-w: max(216px, round(calc(232px * var(--ctl-k)), 2px)); /* words stop shrinking at 12px, so the menu stops where they still fit */
 }
 /* On touch the round controls never go under 28px, and stand a whole target apart, middle to middle */
 @media (max-width: 640px), (pointer: coarse) { .side { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); --act-gap: max(calc(var(--hit) - var(--so)), calc(12px * var(--ctl-k))); --menu-w: max(232px, round(calc(232px * var(--ctl-k)), 2px)); } }
 @media (max-width: 640px) { .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); } }
-.side :is(.brand, .org-mini, .nav a, .site-link, .who-link) { gap: var(--name-gap); padding-inline: 0 var(--rail-in); }
-.side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
+.side :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { gap: var(--name-gap); padding-inline: 0 var(--rail-in); }
+.side :is(.org-mini, .nav a, .nav button, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
 .side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }
-.side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
+.side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { padding-inline: 0; }
 .side .org-mini, .side.open .org-full { margin: var(--edge) 0 0; flex: none; } /* never squeezed when the menu scrolls */
 .side.open .org-full { display: flex; align-items: center; height: var(--row); }
 .side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); } /* its border is inside the edge */
@@ -2742,7 +2695,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .side .menu-theme-switch { --so: inherit; margin: 0; }
 .side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; } /* no letters show past the rail while the drawer slides */
 
-.side.measuring :is(.nav a, .org-full, .org-mini) { transition: none !important; }
+.side.measuring :is(.nav a, .nav button, .org-full, .org-mini) { transition: none !important; }
 
 /* A round icon button that says its name before it acts (components/RollButton.tsx): the first press rolls the name out to the left,
    the icon keeps its place, and the second press does it. As tall as the light or dark switch */
@@ -2758,11 +2711,12 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 @media (prefers-reduced-motion: reduce) { .roll-btn, .roll-name { transition: none; } }
 /* Open to its name, a button takes the room of the word neon1; the mark and the other button's place on the row stay */
 .side .menu-footer .site-end .lbl { transition: opacity var(--t-base) var(--ease); }
+.side.open .menu-footer:has(.roll-btn.armed) { gap: calc(var(--edge) * 1.5); }
 .side .menu-footer:has(.roll-btn.armed) .site-end { flex: 0 0 calc(var(--rail-in) + var(--box)); gap: 0; padding: 0; }
 .side .menu-footer:has(.roll-btn.armed) .site-end .lbl { width: 0; opacity: 0; overflow: hidden; }
 
 /* The shortest tab name still gives a 24px target */
-.n1chat-tab { min-width: 24px; }
+.n1chat-tab { min-width: var(--tap); }
 /* A tab's tag sits close to its own name, so three tabs fit beside the window's buttons */
 .n1chat .n1chat-tab { flex: none; gap: 0; }
 .n1chat .n1chat-tablist { gap: var(--sp-3); }
@@ -2774,7 +2728,8 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .neon-path .np-stages i { flex: 1; height: var(--sp-0); border-radius: var(--r-pill); background: var(--line); }
 /* Later phases: an outlined letter until the project gets there */
 .neon-path .np-ahead .np-badge { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.neon-path .np-now .np-name { color: var(--accent); }
+/* On its own tint the accent alone falls just short of 4.5 to 1 in Ember */
+.neon-path .np-now .np-name { color: color-mix(in srgb, var(--accent) 85%, var(--text)); }
 .neon-path .np-now .np-sub { color: var(--text); }
 .neon-path .np-now .np-since { color: var(--muted); }
 /* The phase on screen */
@@ -2782,7 +2737,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* Where four phases share less room than their names and counts need, the counts go first */
 /* A narrow bar keeps the letter, the name, and the ticks; the stage and count move under the bar's current phase */
 @media (max-width: 760px) {
-  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-2) var(--sp-4); text-align: center; }
+  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-1) var(--sp-4); text-align: center; }
   .neon-path :is(.np-sub, .np-count) { display: none; }
 }
 .decision .basis { margin-top: var(--sp-2); }
@@ -2800,12 +2755,11 @@ p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; g
 /* Where four lines of words don't fit, the current phase keeps its own */
 /* The narrowest phones, where the menu's rail also takes its share */
 @media (max-width: 380px) {
-  .top .crumb:not(:has(.trail-up)) { visibility: hidden; } /* room for half a word at most; the menu has the same way back */
-  .crumb .trail-short, .trail-word { display: none; } /* the back arrow keeps its 44px and its name for screen readers */
+  .trail-word { display: none; } /* the back arrow keeps its 44px and its name for screen readers */
 }
 .kickoff .settled { color: var(--muted); }
 .progress.over i { background: var(--red); }
-.add-pair .add-date { display: flex; align-items: center; gap: var(--sp-2); }
+.add-pair .add-date { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font: var(--t-label) var(--mono); }
 .kind-group > .item-list + .btn { margin-top: var(--sp-3); }
 .decisions-earlier > summary { font-size: var(--t-ctl); color: var(--accent); padding: var(--sp-1) 0; }
 .kinds-late > summary { font-size: var(--t-ctl); color: var(--accent); padding: var(--sp-1) 0; }
@@ -2848,7 +2802,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
    with one title-to-meta gap; the actions end the row (on a phone a row with a long list of them may take a trailing
    row of their own). The row's padding is the same above and below, so a control never touches a separator.
    The body's lines are the row grid's own, so the lead centers on line one whatever the lines below hold */
-.rp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
+.rp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .rp > .rp-body > :first-child { grid-row: 1; }
 /* The name keeps its line, so every row has one rhythm; a clear layer takes the 44px */
 @media (pointer: coarse) { .file .rp-t.item-open { position: relative; } .file .rp-t.item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: var(--hit); translate: 0 -50%; } }
@@ -2857,7 +2811,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .clients-asks ul { list-style: none; margin: 0; padding: 0; }
 .clients-asks li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
 .clients-asks li > span:first-child { display: grid; gap: var(--sp-0); }
-.clients-ask-acts { display: flex; gap: var(--sp-2); flex: none; }
+.clients-ask-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); flex: none; }
 @media (max-width: 640px) {
   .clients-asks li { flex-direction: column; align-items: stretch; }
 }
@@ -2875,6 +2829,9 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 /* Zoomed or with wider text spacing, long addresses and labels wrap instead of pushing the page sideways */
 .lead { overflow-wrap: anywhere; }
 .example .top-acts { flex-wrap: wrap; justify-content: flex-end; }
+/* The bar grows when large Controls put its buttons on two rows */
+.example .top { height: auto; min-height: var(--top-h); }
+.example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
 .zoom { flex: 0 1 auto; min-width: 0; }
 .zoom select { min-width: 0; max-width: 100%; }
 .wk-disp > .zoom { flex: 0 1 auto; min-width: 0; }

@@ -42,25 +42,31 @@ env:
   FUNCTION_PREFIX: 1neon-dev
 
 jobs:
-  dev:
+  # Everything that runs package code: it can't reach AWS, so a bad package can't either
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Quiet until the dev deploy role exists (neon1-aws-core github/dev.tf)
     if: vars.AWS_DEV_DEPLOY_ROLE_ARN != ''
     permissions:
       contents: read
-      id-token: write
       packages: read
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
     steps:
       # A call names the branch to build; a push or manual run builds the one it ran on
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-          fetch-depth: 0
           persist-credentials: false
+      # The branch can move before the next job starts, so that job takes this commit by name
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
           cache: npm
 
       # The shared AI credit package is private to the org's packages
@@ -73,6 +79,35 @@ jobs:
         env:
           VITE_LAB: "1"
           MACHINE_SIGNIN: "1"
+      - name: Stage the build
+        run: mkdir staged && cp -r apps/api/dist staged/api && cp -r apps/web/dist staged/web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dev-build
+          path: staged
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  # Ships that build with the dev role. No npm here
+  dev:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Full history, to see whether this commit has what dev runs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dev-build
+          path: staged
 
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
@@ -120,7 +155,7 @@ jobs:
 
       # API first, as in production
       - name: Ship Lambda functions
-        working-directory: apps/api/dist
+        working-directory: staged/api
         run: |
           for fn in api auth-triggers; do
             name="$FUNCTION_PREFIX-${fn/auth-triggers/auth-trigger}"
@@ -131,7 +166,7 @@ jobs:
           done
 
       - name: Upload the web app
-        working-directory: apps/web/dist
+        working-directory: staged/web
         run: |
           # Asset names carry a hash of their content, so a size match means the same file; without
           # --size-only every build's new timestamps upload all of them again (S3 bills each upload)

@@ -41,6 +41,7 @@ jobs:
   # Full history, so a secret in any commit stops the release. The image is pinned by digest
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +54,11 @@ jobs:
   # uploaded, and the release job ships that artifact rather than rebuilding it
   gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # The shared @neon1llc packages install from GitHub Packages
+      packages: read
     steps:
       # Actions are pinned to commit SHAs; the checkout keeps no token
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,6 +69,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
           cache: npm
 
       # Exact lockfile install, then typecheck, tests (including the API and domain contract tests),
@@ -105,6 +112,15 @@ jobs:
           cp -r apps/web/dist release/web
           printf '{"commit":"%s","lock":"sha256:%s"}\n' "$GITHUB_SHA" "$(sha256sum package-lock.json | cut -d' ' -f1)" > release/identity.json
           cat release/identity.json
+      # The checksum of every file that ships, for the sign job, kept with the run longer than the files themselves
+      - continue-on-error: true
+        run: (cd release && find . -type f -print0 | sort -z | xargs -0 sha256sum) > release-files.sha256
+      - continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files-${{ github.sha }}
+          path: release-files.sha256
+          retention-days: 90
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ github.sha }}
@@ -112,11 +128,34 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # A signed record of which commit and workflow built these files, in GitHub's public attestation log. Only this job can
+  # sign, and it runs no code from the repository or its packages. Nothing waits on it: an outage there leaves the files
+  # unsigned, nothing more
+  sign:
+    needs: gate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files-${{ github.sha }}
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release-files.sha256
+      - if: failure()
+        run: echo "::warning::The build record was not signed. The release goes on without it"
+
   # Whether these exact inputs already passed the walkthroughs in CI (scripts/walkthroughs-proof.mjs): a release commit that
   # only moves the changelog, the API, the docs or the release number is the dev commit that passed, so it needn't play them
   # again. Any other difference, an error, or a changed live site runs the whole suite
   proof:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       # The shared @neon1llc packages install from GitHub Packages
@@ -145,7 +184,7 @@ jobs:
   walkthrough-shard:
     needs: proof
     if: needs.proof.outputs.skip != 'true'
-    name: walkthroughs (shard ${{ matrix.shard }} of 3)
+    name: walkthroughs (shard ${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     # Playwright's own image carries Chromium and its system libraries, so no step installs them from the
@@ -153,11 +192,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.proof.outputs.playwright }}-noble
       options: --init --ipc=host
-    # Each shard plays a third of the walkthroughs on its own machine, so the slowest third sets the time
+    # Each shard plays a sixth of the walkthroughs on its own machine, so the slowest sixth sets the time
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       # Actions are pinned to commit SHAs; the checkout keeps no token
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -167,6 +206,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
           cache: npm
 
       # The web build; Chromium comes with the container image
@@ -176,7 +216,7 @@ jobs:
       - run: npm run build --workspace @1neon/web
       - run: npm run walkthroughs
         env:
-          SHARD: ${{ matrix.shard }}/3
+          SHARD: ${{ matrix.shard }}/6
 
       # A failed run leaves a screenshot of where it stopped
       - if: failure()
@@ -187,11 +227,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # One result for the three shards, under the name branch rules and the release jobs already wait on
+  # One result for the six shards, under the name branch rules and the release jobs already wait on
   walkthroughs:
     needs: [proof, walkthrough-shard]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       # The shards passed, or were skipped on a proof from an earlier run of the same inputs
       - run: |
@@ -232,6 +273,7 @@ jobs:
     # Same reading of the results as the dev job: a skipped shard (proven earlier) must not skip the release
     if: ${{ !cancelled() && needs.secrets.result == 'success' && needs.gate.result == 'success' && needs.walkthroughs.result == 'success' && vars.AWS_DEPLOY_ROLE_ARN != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       # write only to push the release tag once the release is verified live
       contents: write
@@ -311,7 +353,11 @@ jobs:
         id: plan
         if: env.superseded != 'yes' && env.SKIP_TERRAFORM != 'true'
         working-directory: infra/envs/prod
+        env:
+          # The account comes from the role this repository is configured with, never from the credentials in hand
+          ROLE_ARN: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
         run: |
+          TF_VAR_expected_account_id=$(cut -d: -f5 <<<"$ROLE_ARN"); export TF_VAR_expected_account_id
           terraform init -input=false
           set +e
           terraform plan -input=false -no-color -detailed-exitcode -out=tfplan

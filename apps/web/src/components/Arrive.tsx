@@ -17,5 +17,5 @@ export const arrived = () => { first = false; };
 export function Arrive({ className, style, children }: { className: string; style?: CSSProperties; children: ReactNode }) {
   // Kept from the first draw: taking the class away later would play the fade then
   const [late] = useState(() => first && performance.now() > LATE_MS);
-  return <div className={late ? `${className} at-once` : className} style={style}>{children}</div>;
+  return <div className={className} data-late={late || undefined} style={style}>{children}</div>;
 }

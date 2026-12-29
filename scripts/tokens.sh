@@ -23,10 +23,14 @@ MAP=(
   "ui:src/gear.js:apps/web/src/lib/ui/gear.js"
   "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"
   "ui:src/settings.js:apps/web/src/lib/ui/settings.js"
+  "ui:src/scroll.js:apps/web/src/lib/ui/scroll.js"
+  "ui:src/scroll.d.ts:apps/web/src/lib/ui/scroll.d.ts"
+  "ui:src/scroll-react.ts:apps/web/src/lib/ui/scroll-react.ts"
   "portal:src/frame.tsx:apps/web/src/lib/portal/frame.tsx"
   "portal:src/slot.tsx:apps/web/src/lib/portal/slot.tsx"
   "portal:src/menukeys.ts:apps/web/src/lib/portal/menukeys.ts"
   "portal:src/keys.ts:apps/web/src/lib/portal/keys.ts"
+  "portal:src/close-all.tsx:apps/web/src/lib/portal/close-all.tsx"
   "portal:src/passkey.ts:apps/web/src/lib/portal/passkey.ts"
 )
 mode="${1:-check}"
@@ -39,7 +43,8 @@ unpack() { # package name -> folder with package/ unpacked
   if [ -z "$tarball" ]; then
     ver="$(node -p "require('$root/tokens/package.json').devDependencies['@neon1llc/$name']")"
     export NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN:-$(gh auth token)}"
-    (cd "$tmp/$name" && npm pack "@neon1llc/$name@$ver" --userconfig "$root/.npmrc" --silent >/dev/null)
+    { cat "$root/.npmrc"; echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}'; } >"$tmp/npmrc"
+    (cd "$tmp/$name" && npm pack "@neon1llc/$name@$ver" --userconfig "$tmp/npmrc" --silent >/dev/null)
     tarball="$(ls "$tmp/$name"/*.tgz)"
   fi
   tar -xzf "$tarball" -C "$tmp/$name"

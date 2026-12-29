@@ -8,10 +8,11 @@
   const r1 = (n) => Math.round(n * 10) / 10;
   const seen = (el) => el.checkVisibility({ visibilityProperty: false });
 
-  // Where an element is by its place in the page, never by its classes or ids, which change with state and with React
+  // Where an element is by its place in the page, never by its classes or ids, which change with state and with React.
+  // Neo, the preferences window, and the page join the body in whichever order they load, so there each kind counts its own
   const pathOf = (el) => {
     const out = [];
-    for (let n = el; n && n !== document.documentElement; n = n.parentElement) out.unshift(`${n.tagName.toLowerCase()}:${[...n.parentElement.children].indexOf(n)}`);
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) out.unshift(`${n.tagName.toLowerCase()}:${[...n.parentElement.children].filter((e) => n.parentElement !== document.body || e.tagName === n.tagName).indexOf(n)}`);
     return out.join(">");
   };
 
@@ -33,6 +34,9 @@
 
   /** Finite animations still running: the page has not settled (or one never ends) */
   const running = () => document.getAnimations().filter((a) => timed(a) && !infinite(a) && a.playState === "running").map((a) => `${a.animationName ?? a.transitionProperty ?? "anim"} on ${(a.effect?.target?.tagName ?? "").toLowerCase()}.${String(a.effect?.target?.className ?? "").split(" ").slice(0, 2).join(".")} (${Math.round(a.effect?.getComputedTiming().duration ?? 0)}ms)`);
+
+  /** Ends the finite animations written to last longer than two seconds (the bell's glow takes 7.7), so a screen is compared at rest */
+  const rest = () => { for (const a of document.getAnimations()) if (timed(a) && !infinite(a) && a.playState === "running" && a.effect.getComputedTiming().endTime > 2000) a.finish(); };
 
   // What holds the page: a lock that is still on with nothing open is a page nobody can use
   function locks() {
@@ -86,7 +90,7 @@
   }
 
   window.__chaos = {
-    running,
+    running, rest,
     // Whether the focus is somewhere a person can see it
     focused: () => { const a = document.activeElement; return !a || a === document.body || a === document.documentElement ? "" : `${a.tagName.toLowerCase()}${a.className ? `.${String(a.className).split(" ")[0]}` : ""}`; },
     openNow: () => ({ dialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.className || "dialog"), side: !!document.querySelector("aside.side.open"), expanded: [...document.querySelectorAll("[aria-expanded=true]")].filter((e) => e.checkVisibility()).length }),

@@ -13,6 +13,7 @@ import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
 import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
+import { owePasses } from "./passforget.ts";
 import { RECENT_MS, revokeRecentPasskeys } from "./passkeys.ts";
 
 
@@ -30,6 +31,15 @@ const quietly = async (what: string, run: () => Promise<unknown>) => {
 /** The "This wasn't me" link for an email; the token rides in the fragment, which no server sees */
 export async function notMeLink(k: Kit, uid: string) {
   return `${k.cfg.publicUrl}/1NEON/not-me#${await notMeToken(k.repo, uid)}`;
+}
+
+
+/** Organizations hear of a real sign-in only, never of someone coming back on a session they already had */
+export async function noteSignIn(repo: Kit["repo"], user: User) {
+  for (const m of await repo.membershipsOf(user.id)) {
+    if (m.status !== "joined") continue;
+    await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.signedin", target: user.id, summary: `${user.name || user.email} signed in` })]);
+  }
 }
 
 
@@ -52,6 +62,7 @@ export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | 
     }
     if (unfamiliar) await alerted(k.repo, user.id, device.id);
   });
+  await quietly("sign-in notice", () => noteSignIn(k.repo, user));
   if (k.d.pass && keepsSessions(c)) await quietly("pass", async () => {
     const value = await k.d.pass!.remember(user.email, jti && /^[A-Za-z0-9_-]{16,128}$/.test(jti) ? jti : newId("si").padEnd(16, "0"), getCookie(c, PASS_COOKIE));
     if (value) setCookie(c, PASS_COOKIE, value, { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: 90 * 24 * 3600 });
@@ -70,12 +81,13 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
  * failure is thrown, so nobody is told they're signed out when they may not be
  */
 export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
+  const forget = await owePasses(k, user);
   // Both the rows written at sign-in and the older links from Cognito identity to person
   const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
   const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
-  await quietly("pass forget", async () => k.d.pass?.forget(user.email));
+  await forget();
   await quietly("sign-out record", () => k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS));
 }
 

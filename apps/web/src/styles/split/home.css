@@ -14,7 +14,7 @@
   .todo-pn { flex: 1 1 0; }
 }
 @media (max-width: 640px) {
-  .todo-due { flex: 0 0 100%; }
+  .todo-due { flex: 0 0 100%; min-width: 0; white-space: normal; }
 }
 @media (max-width: 640px) {
   .todo-due::first-letter { text-transform: uppercase; }
@@ -122,6 +122,8 @@
 .vm-row[aria-pressed="true"] { opacity: 1; border-inline-color: var(--accent); background: var(--accent-soft); box-shadow: 0 3px 4px -3px var(--line-strong); }
 .vm-row:is(:hover, :focus-visible) :is(.vm-t, .vm-tick) { opacity: 1; }
 .vm-row:hover { background: var(--accent-soft); }
+/* The panel scrolls and its rows reach its edges: the focus ring is drawn inside the row */
+.vm-row:focus-visible { outline-offset: -2px; }
 .vm-row + .vm-row { margin-top: var(--sp-0); }
 .vm-tick { display: grid; place-items: center; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); color: var(--accent); }
 .vm-t { min-width: 0; overflow-wrap: anywhere; }
@@ -179,7 +181,7 @@
 .cpill.general { --k: var(--k-general); }
 /* In a card's header, after the title and on its line (HomeGrid draws them there) */
 .head-counts { cursor: default; }
-.head-counts .cpill { height: var(--sp-5); min-width: var(--sp-5); }
+.head-counts .cpill { height: max(var(--tap), var(--sp-5)); min-width: max(var(--tap), var(--sp-5)); }
 .head-counts-at { display: contents; }
 /* Arrange mode: a hand to pick a card up; held, it lifts and closes the hand */
 .hg-bar { position: sticky; top: calc(var(--topbar, 64px) + var(--sp-2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); font: var(--t-label) var(--mono); color: var(--accent); }

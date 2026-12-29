@@ -73,7 +73,7 @@ export function samples(): Sample[] {
 
   // 1NEON Billing: invoices and payments
   add("1neon-billing-invoice", "billing", noticeEmail({ ...client, by: "neon1", byEmail: "hello@neon1.tech", action: "invoice.issued", summary: "FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026", ...project, important: true, button: "See the invoice" }));
-  add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "neon1", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. Pay it from the invoice, or say which part you dispute", ...project, important: true, button: "See the invoice" }));
+  add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "neon1", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. It can be paid, or any part of it disputed, from the invoice", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-payment", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.failed", summary: "FLOW-1: the bank payment of $1,200.00 on INV-0007 didn't go through. $1,200.00 is still owed", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-received", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.received", summary: "FLOW-1: $1,200.00 received on INV-0007, paid in full", ...project, important: true, button: "See the invoice" }));
 
@@ -83,7 +83,7 @@ export function samples(): Sample[] {
   // 1NEON: invitations
   add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "neon1", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com" }));
 
-  // 1NEON Security: codes and sign-in method changes
+  // neon1 Security: codes and sign-in method changes
   add("1neon-security-signin-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/1NEON/", at }));
   add("1neon-security-gate-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/", at, gate: true }));
   add("1neon-security-approve-code", "security", approveCodeEmail({ code: "771204", portal: "https://dev.neon1.tech/1NEON/", at }));

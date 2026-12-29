@@ -9,6 +9,8 @@
     <meta name="referrer" content="strict-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
+    <!-- These pages have their own dark mode. A browser that darkens every site (DuckDuckGo's forced dark mode is Dark Reader) would repaint them, and the CSP stops it halfway: dark fields and pale words on a light page. This is Dark Reader's own off switch -->
+    <meta name="darkreader-lock" />
     <meta name="description" content="1NEON: the neon1 client project portal." />
     <title>1NEON · neon1</title>
     <!-- The 1NEON rings, with no ground. A tab sits in the browser's own bar, so they follow the browser's light or dark, not the app's mode:
@@ -32,6 +34,8 @@
       <noscript><p>1NEON needs JavaScript. Turn it on and reload, or email <a href="mailto:hello@neon1.tech">hello@neon1.tech</a>.</p></noscript>
       <p id="boot-failed" hidden>1NEON didn't finish loading. <a href="/1NEON/">Reload</a>, or email <a href="mailto:hello@neon1.tech">hello@neon1.tech</a> if it keeps happening.</p>
     </div>
+    <!-- Where the Preferences window goes once it loads (src/lib/preferences.ts) -->
+    <div id="preferences-window"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

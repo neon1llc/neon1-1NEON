@@ -648,3 +648,185 @@ describe("refunds with sales tax or typed by hand", () => {
     });
   }
 });
+
+
+describe("a grown quick fix whose revised proposal is approved after its charge day", () => {
+  it("shows a new day first, with the usual notice", async () => {
+    const m = await saveMethod();
+    const { path } = await quickFix();
+    const d = await call(OP, "POST", `${path}/invoices`, { type: "final" });
+    const issued = await call(OP, "POST", `${path}/invoices/${d.json.id}/issue`, { version: d.json.version });
+    const pid = path.split("/").at(-1)!, i = (await repo.getItem(s.acme.id, pid, issued.json.id))!;
+    // Issued a few days ago, with its day gone by
+    const was = new Date(Date.now() - 6 * 864e5).toISOString();
+    await repo.table.write([repo.itemOp({ ...i, createdAt: was, fields: { ...i.fields, issuedAt: was, autopay: { on: plusDays(today(), -5), method: "card", pm: m.id, status: "scheduled", tries: 0 } }, version: i.version + 1 }, { version: i.version })]);
+    const p = (await call(OP, "GET", path)).json.project;
+    expect((await call(OP, "POST", `${path}/grow`, { version: p.version, type: "tech_support", note: "" })).status).toBeLessThan(300);
+    const o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "More work", status: "proposed", fields: { pricing: "fixed", cost: "$400 fixed", depositPercent: 0 } })).json as Item;
+    await call(OP, "POST", `${path}/proposals`, {});
+    const cur = (await itemsOf(path)).find((x) => x.id === o.id)!;
+    expect((await call(s.raj.email, "POST", `${path}/items/${o.id}/approve`, { version: cur.version, reason: "It grew", signature: SIGN })).status).toBe(201);
+    const taken = pay.charges.length;
+    await sweepOn(today());
+    expect(pay.charges).toHaveLength(taken);
+    expect(((await invoices(path)).find((x) => x.id === i.id)!.fields.autopay as { on: string }).on > today()).toBe(true);
+  });
+});
+
+describe("a charge Stripe refuses outright", () => {
+  const refuse = (status: number) => { pay.charge = async () => { throw Object.assign(new Error("refused"), { status }); }; };
+  const state = async (path: string) => InvoiceFields.parse((await invoices(path))[0]!.fields).autopay!;
+
+  it("stops after the second time, and neon1 is told", async () => {
+    await saveMethod();
+    const { path } = await projectInvoice();
+    const on = (await state(path)).on;
+    refuse(400);
+    await sweepOn(on);
+    expect(await state(path)).toMatchObject({ status: "scheduled", refusals: 1 });
+    await sweepOn(on);
+    expect(await state(path)).toMatchObject({ status: "failed", refusals: 2 });
+    expect((await repo.listAudit(s.acme.id)).filter((e) => e.action === "payment.failed")).toHaveLength(1);
+    expect((deps.mailer as MemoryMailer).sent.filter((m) => m.subject.includes("Charge refused by Stripe"))).toHaveLength(1);
+  });
+
+  it("keeps waiting when it's neon1's own key, and says so", async () => {
+    await saveMethod();
+    const { path } = await projectInvoice();
+    const on = (await state(path)).on;
+    refuse(401);
+    for (let n = 0; n < 3; n++) await sweepOn(on);
+    expect(await state(path)).toMatchObject({ status: "scheduled" });
+    expect((deps.mailer as MemoryMailer).sent.some((m) => m.subject.includes("Stripe refuses 1NEON's key"))).toBe(true);
+  });
+});
+
+describe("credits, free accounts, and money on its way", () => {
+  const pending = async (invoice: Item, path: string) => {
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${invoice.id}/pay`, {})).status).toBe(200);
+    const session = pay.sessions.at(-1)!;
+    const event = (type: string, status: string) => hook(type, { object: "checkout.session", id: session.id, payment_status: status, amount_total: session.amountCents, payment_intent: "pi_bank", metadata: session.metadata });
+    expect((await event("checkout.session.completed", "unpaid")).status).toBe(200);
+    return () => event("checkout.session.async_payment_succeeded", "paid");
+  };
+  const credit = async (path: string, invoice: Item, unitCents: number, ref?: string) => (await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: invoice.id, refund: false, lines: [{ text: "Discount", unitCents, ref }] })).json as Item;
+
+  it("won't credit what a bank payment is about to pay, and will once it clears", async () => {
+    const { path, invoice } = await projectInvoice();
+    const clear = await pending(invoice, path);
+    const c = await credit(path, invoice, 20_000);
+    const issue = () => call(OP, "POST", `${path}/invoices/${c.id}/issue`, { version: c.version });
+    expect((await issue()).json.error).toBe("money_moving");
+    expect((await clear()).status).toBe(200);
+    expect((await issue()).status).toBe(200);
+  });
+
+  it("a discount never carries an earlier credit's reference", async () => {
+    const { path, invoice } = await projectInvoice();
+    const first = await credit(path, invoice, 1_000);
+    const second = await credit(path, invoice, 2_000, first.id);
+    expect(InvoiceFields.parse(second.fields).lines[0]!.ref).toBeUndefined();
+    const edited = await call(OP, "PATCH", `${path}/invoices/${second.id}`, { version: second.version, lines: [{ text: "Discount", unitCents: 3_000, ref: invoice.id }] });
+    expect(InvoiceFields.parse(edited.json.fields).lines[0]!.ref).toBeUndefined();
+  });
+
+  it("a free account gets no invoice or quote it has no way to pay", async () => {
+    const free = `/t/${s.calder.id}`;
+    const fix = await call(OP, "POST", `${free}/projects`, { name: "Free", template: "quick_fix" });
+    expect((await call(OP, "POST", `${free}/projects/${fix.json.id}/quote`, { title: "Fix", pricing: "fixed", priceCents: 10_000 })).json.error).toBe("promote_first");
+    const p = await call(OP, "POST", `${free}/projects`, { name: "Free too", template: "blank" });
+    const at = `${free}/projects/${p.json.id}`;
+    const d = await call(OP, "POST", `${at}/invoices`, { type: "final", lines: [{ text: "Work", unitCents: 1_000 }] });
+    expect((await call(OP, "POST", `${at}/invoices/${d.json.id}/issue`, { version: d.json.version })).json.error).toBe("promote_first");
+  });
+
+  it("an organization isn't archived while money is on its way, and money for one deleted is told to neon1", async () => {
+    const { path, invoice } = await projectInvoice();
+    const clear = await pending(invoice, path);
+    const t = (await repo.getTenant(s.acme.id))!;
+    expect((await call(OP, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 3 })).status).toBe(409);
+    // Gone some other way, with its receipt left
+    await repo.table.write([{ delete: { PK: `T#${t.id}#P#${invoice.projectId}`, SK: `ITEM#${invoice.id}` } }, { put: { PK: "DELETED", SK: t.id, name: t.name }, guard: { always: true } }]);
+    expect((await clear()).status).toBe(200);
+    const told = () => (deps.mailer as MemoryMailer).sent.filter((m) => m.subject.includes("Payment for deleted records"));
+    expect(told()).toHaveLength(1);
+    // Another environment's organization isn't this one's news
+    await repo.table.write([{ delete: { PK: "DELETED", SK: t.id } }]);
+    await clear();
+    expect(told()).toHaveLength(1);
+  });
+});
+
+
+describe("money in a deleted project, and on a client's card", () => {
+  const accepted = async () => {
+    await saveMethod();
+    const { path, step } = await quickFix();
+    expect((await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN })).status).toBe(200);
+    expect(pay.holds.size).toBe(1);
+    return path;
+  };
+  const settleSeed = async () => {
+    for (const p of await repo.listProjects(s.acme.id)) for (const i of await repo.listItems(s.acme.id, p.id))
+      if (i.kind === "invoice" && i.status === "issued") await repo.saveItem({ ...i, status: "void", version: i.version + 1 }, { version: i.version });
+  };
+  const trash = async (path: string) => {
+    const p = (await repo.getProject(s.acme.id, path.split("/").at(-1)!))!;
+    await repo.saveProject({ ...p, deletedAt: new Date().toISOString(), version: p.version + 1 }, { version: p.version });
+  };
+  const downgrade = () => call(OP, "POST", `/orgs/${s.acme.id}/downgrade`, {});
+
+  it("a hold on a card waits for neon1 before a downgrade, and a deleted project's invoices hold nothing up", async () => {
+    await settleSeed();
+    const path = await accepted();
+    expect((await downgrade()).json).toMatchObject({ error: "money_moving" });
+    await trash(path);
+    expect((await downgrade()).status).toBe(200);
+  });
+
+  it("archiving lets go of a hold left in a deleted project, which nobody could open to do it", async () => {
+    const path = await accepted(), t = (await repo.getTenant(s.acme.id))!;
+    const archive = () => call(OP, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 3 });
+    expect((await archive()).json).toMatchObject({ error: "money_moving" });
+    await trash(path);
+    expect((await archive()).status).toBe(201);
+    expect(pay.released).toHaveLength(1);
+  });
+
+  it("a hold whose last day has passed holds nothing up, even on a void invoice that still says held", async () => {
+    await settleSeed();
+    const path = await accepted(), i = (await invoices(path))[0]!, f = InvoiceFields.parse(i.fields);
+    const say = async (until: string) => { const on = (await repo.getItem(s.acme.id, i.projectId, i.id))!; await repo.saveItem({ ...on, status: "void", fields: { ...on.fields, hold: { ...f.hold!, until } }, version: on.version + 1 }, { version: on.version }); };
+    await say(plusDays(today(), 2));
+    expect((await downgrade()).json.message).toMatch(/Wait until/);
+    await say(plusDays(today(), -1));
+    expect((await downgrade()).status).toBe(200);
+  });
+
+  it("archiving a deleted project's invoice whose charge went through unheard records it first", async () => {
+    const path = await accepted(), i = (await invoices(path))[0]!, t = (await repo.getTenant(s.acme.id))!, held = InvoiceFields.parse(i.fields).hold!;
+    expect((await call(OP, "POST", `${path}/invoices/${i.id}/issue`, { version: i.version })).status).toBe(200);
+    // As it stood when Stripe's answer was lost
+    const on = (await repo.getItem(s.acme.id, i.projectId, i.id))!, f = InvoiceFields.parse(on.fields);
+    for (const x of await repo.listItems(s.acme.id, i.projectId)) if (x.kind === "payment") await repo.table.write([{ delete: { PK: `T#${s.acme.id}#P#${i.projectId}`, SK: `ITEM#${x.id}` } }]);
+    await repo.saveItem({ ...on, status: "issued", fields: { ...on.fields, hold: held, autopay: { ...f.autopay!, asked: { key: "lost", customer: "cus_x" }, status: "charging", since: new Date(Date.now() - 864e5).toISOString() } }, version: on.version + 1 }, { version: on.version });
+    await trash(path);
+    const r = await call(OP, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 3 });
+    expect(r.json.error).toBe("charge_found");
+    expect(pay.released).toHaveLength(0);
+    expect((await repo.listItems(s.acme.id, i.projectId)).filter((x) => x.kind === "payment")).toHaveLength(1);
+  });
+});
+
+describe("a discount drafted before discounts stopped naming other credits", () => {
+  it("is new money off once issued", async () => {
+    const { path, invoice } = await projectInvoice();
+    const make = async () => (await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: invoice.id, refund: false, lines: [{ text: "Discount", unitCents: 1_000 }] })).json as Item;
+    const first = await make(), old = await make();
+    const f = InvoiceFields.parse(old.fields);
+    await repo.saveItem({ ...old, fields: { ...f, lines: [{ ...f.lines[0]!, ref: first.id }] }, version: old.version + 1 }, { version: old.version });
+    const issued = await call(OP, "POST", `${path}/invoices/${old.id}/issue`, { version: old.version + 1 });
+    expect(issued.status).toBe(200);
+    expect(InvoiceFields.parse(issued.json.fields).lines[0]!.ref).toBeUndefined();
+  });
+});

@@ -3,6 +3,7 @@
 // src/help/faqs.md; parsing, anchors, and search are in lib/faq.ts.
 
 
+import { CloseAll } from "../lib/portal/close-all.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router";
 import { Markdown, marked } from "../components/Markdown.tsx";
@@ -90,6 +91,7 @@ export function Faqs() {
               <CopyLink item={i} />
             </details>
           ))}
+          <CloseAll />
         </section>
       ))}
       <PublicLinks />

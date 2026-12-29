@@ -4,7 +4,7 @@
 // Knowledge Center's Field Guide (neon1-site docs/design/documents.md): screen and paper are the same sheet.
 
 
-import { bindNumbers, withUnit } from "../lib/reportText.ts";
+import { bindNumbers, figure, readerDate } from "../lib/reportText.ts";
 import { useEffect, type ReactNode } from "react";
 import logo from "../assets/neon1-logo-v6-horizontal.svg?raw";
 import { cssText, usePageRule } from "../lib/pagerule.ts";
@@ -12,10 +12,10 @@ import "../styles/sheet.css";
 
 
 /** A date in the project's local calendar, without shifting date-only values */
-export const longDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: iso.length === 10 ? "UTC" : undefined });
+export const longDate = (iso: string) => readerDate(iso, "long");
 
 /** A short date used beside a line of a report */
-export const shortDate = (iso?: string) => iso ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : undefined;
+export const shortDate = (iso?: string) => iso ? readerDate(iso) : undefined;
 
 // The site's horizontal logo, as the Knowledge Center's letterhead draws it: its green becomes the sheet's color
 const LOGO = logo.replace(/<title>[^<]*<\/title>/, "").replace(/#246F38/gi, "currentColor").replace("<svg ", '<svg role="img" aria-label="neon1" ');
@@ -128,9 +128,6 @@ export function Rows({ rows }: { rows: { text: ReactNode; meta?: string }[] }) {
 /** A panel in the mist, for what the reader has to do */
 export const Panel = ({ children }: { children: ReactNode }) => <div className="sh-panel">{children}</div>;
 
-
-/** A measure's number with its unit, or a dash */
-const figure = withUnit;
 
 /**
  * Measures as an open table: where each started, where it is, its target, and a pair of bars drawn to one scale when the two values

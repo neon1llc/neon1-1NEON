@@ -44,4 +44,9 @@ describe("private chat", () => {
     const go = source.slice(source.indexOf("const go = async"), source.indexOf("if (block) return"));
     expect(go).not.toMatch(/setHow\(/);
   });
+
+  it("asks when the API says a private message still waits, however many public ones came since", () => {
+    expect(aimFor([all], true, true)).toEqual({ choose: true });
+    expect(aimFor([], false, true)).toEqual({ choose: true });
+  });
 });

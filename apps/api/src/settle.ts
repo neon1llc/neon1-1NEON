@@ -40,6 +40,7 @@ export async function settle(k: K, e: PaymentEvent) {
       return leftOut(e, invoice, hand);
     });
     if (made && hand === "beside") await tellBeside(k, e);
+    if (status === "succeeded" && !made) await tellGone(k, e);
     return;
   }
   // A card or bank account saved: on Checkout's return, or later once a bank account is verified
@@ -64,9 +65,11 @@ export async function settle(k: K, e: PaymentEvent) {
   }
   const { tenantId, projectId, invoiceId } = s.metadata;
   if (!tenantId || !projectId || !invoiceId) return;
+  let gone = false;
   const beside = await settling(async () => {
     const invoice = await repo.getItem(tenantId, projectId, invoiceId);
-    if (!invoice || invoice.kind !== "invoice") return;
+    if (!invoice) { gone = true; return; }
+    if (invoice.kind !== "invoice") return;
     const p = await repo.getProject(tenantId, projectId);
     if (!p || s.amountTotal <= 0) return;
     // The payment's ID comes from the session, so each event finds what the earlier ones recorded
@@ -86,6 +89,24 @@ export async function settle(k: K, e: PaymentEvent) {
     return hand === "beside";
   });
   if (beside) await tellBeside(k, e);
+  if (gone && stateOf(e) === "paid" && /(completed|succeeded)$/.test(e.type)) await tellGone(k, e);
+}
+
+/** Money arrived for an organization deleted, or reset, since: there is no invoice to record it on, so neon1 hears of it. One
+ * this environment never had (another's, on the same Stripe account) isn't its news */
+async function tellGone(k: K, e: PaymentEvent) {
+  const { tenantId, projectId, invoiceId } = (e.session ?? e.intent!).metadata, id = e.session?.id ?? e.intent!.id;
+  if (!tenantId || await k.repo.getItem(tenantId, projectId!, invoiceId!)) return;
+  const receipt = (await k.repo.table.query("DELETED", tenantId))[0] ?? (await k.repo.table.query("ARCHIVE", `${tenantId}#`))[0];
+  if (!receipt) return;
+  const amount = money(e.session?.amountTotal ?? e.intent!.amount), title = "Payment for deleted records";
+  const said = `Stripe took ${amount} for an invoice whose records 1NEON has since deleted, so it isn't recorded. Return it in Stripe, or keep a note of it.`;
+  const mail = factMail({ kicker: "payment", title, sub: String(receipt.name ?? tenantId), preheader: said, figure: { kind: "amount", value: amount, note: "Received after deletion", tone: "warn" }, intro: [said], facts: [{ k: "Stripe", v: id }, { k: "Organization", v: tenantId }], why: "You run 1NEON." });
+  try {
+    await alertNeon1(k.d, { dedupeKey: `payment-gone:${id}`, testRun: receipt.test === true, severity: "important", title, text: said, source: "payment-missed", to: k.cfg.operatorEmails, mail: { subject: subjectOf(title, amount), text: mail.text, html: mail.html, as: "alerts" } }, AbortSignal.timeout(SEND_MS));
+  } catch (x) {
+    console.error(JSON.stringify({ level: "error", message: "payment alert failed", tenant: tenantId, payment: id, error: String(x).slice(0, 200) }));
+  }
 }
 
 /**

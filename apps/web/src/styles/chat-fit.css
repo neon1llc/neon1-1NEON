@@ -17,6 +17,11 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
     width: auto; height: auto;
   }
 
+  /* At the largest Content size on the smallest phone the notes under the box are taller than what is left, so the window scrolls as one */
+  body:has(.shell) .n1chat { overflow: hidden auto; overscroll-behavior: contain; }
+  body:has(.shell) .n1chat-tools { gap: var(--sp-1); }
+  body:has(.shell) .n1chat-log { flex-shrink: 0; flex-basis: 0; min-height: 6rem; }
+
   /* While someone types, it ends above the keyboard with a tighter gap all around, and the rows under the box make room for the
      conversation. It stays under the top bar unless that would leave it shorter than 260px */
   html.kb-open body:has(.shell) {
@@ -28,6 +33,13 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
     top: var(--at); bottom: auto; height: calc(var(--chat-end) - var(--at));
   }
   html.kb-open body:has(.shell) .n1chat :is(.n1chat-human, .n1chat-bug) { display: none; }
+  /* The conversation gives up a line first, so the window doesn't scroll its own buttons against its top edge */
+  html.kb-open body:has(.shell) .n1chat-log { min-height: 4rem; }
+}
+
+/* The smallest phone at large Controls stacks new over close, so both stay in the window */
+@media (max-width: 359px) {
+  body:has(.shell) .n1chat-tools { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
 }
 
 /* The note row carries the AI credit balance at its end (AiNote.tsx): the same small, muted text, wrapping under the note on a narrow window */

@@ -8,11 +8,18 @@ modules/
   data/           single DynamoDB table (PITR, TTL, deletion protection)
   storage/        client documents bucket, optional GuardDuty malware scanning
   mail/           SES on notify.neon1.tech (DKIM, MAIL FROM, DMARC)
-  auth/           Cognito Essentials: email codes, passkeys, optional password and TOTP, Google
+  auth/           Cognito Essentials: email codes, passkeys, Google
   api/            HTTP API, API and pre sign-up Lambda functions, least-privilege roles
   observability/  alarms to email, monthly budget
-envs/prod/        state at s3://neon1-tfstate/1neon/prod/terraform.tfstate
+  records/        locked copies of signed and billing records
+  audit-copy/     the audit trail's second copy, in a locked bucket the API can't reach
+  sms/            toll-free number and opt-out list
+  machine-auth/   dev only: automation signs in as a test identity
+envs/dev/         dev.neon1.tech/1NEON; state at s3://neon1-tfstate/1neon/dev/terraform.tfstate
+envs/prod/        neon1.tech/1NEON; state at s3://neon1-tfstate/1neon/prod/terraform.tfstate
 ```
+
+Each environment's values are in its `terraform.tfvars`, and `variables.tf` says what each one does. `scripts/check-infra.sh` runs the checks CI runs, with no AWS access.
 
 ## First-time setup
 
@@ -24,6 +31,8 @@ envs/prod/        state at s3://neon1-tfstate/1neon/prod/terraform.tfstate
 
 ## Optional switches
 
+Set these in `envs/prod/terraform.tfvars`.
+
 - `google_client_id`, with the secret in SSM SecureString `/1neon/prod/google_client_secret`, turns on Google sign-in.
 - `malware_scan = true` turns on GuardDuty scanning for the documents bucket. Turn it on before the first client upload.
 
@@ -33,7 +42,8 @@ envs/prod/        state at s3://neon1-tfstate/1neon/prod/terraform.tfstate
 - Production Terraform is on by default and needs `AWS_TERRAFORM_ROLE_ARN`; a release without it fails rather than quietly shipping only the app. To ship the app alone on purpose, run the workflow by hand with `skip_terraform` checked, or set the repository variable `SKIP_PRODUCTION_TERRAFORM` to `true`. The release job as a whole stays off until `AWS_DEPLOY_ROLE_ARN` exists, while the gates still run.
 - Gmail's Copy code button and code card can't be turned on from the email, and Google publishes no rule for them. In tests (November 2026), plain messages from notify.neon1.tech that passed DKIM, SPF, and DMARC got neither, including 6-digit codes laid out like a retailer's email that did get both. Sender trust is the likely difference, unproven. Gmail's verified checkmark needs BIMI with a paid mark certificate, which isn't known to add the button. Sending codes from our own function to put the code in the subject didn't help either.
 - Cognito can't require MFA in a pool whose first factor is an email code, so the API requires a passkey or authenticator app for admin actions instead.
-- Text notices come from the `sms` module: a toll-free number and its opt-out list (AWS handles STOP and HELP replies). US carriers deliver nothing from a number until its toll-free registration is approved. `texts_live` controls whether the portal offers texts: while false, the API gets no sending number and the profile says texts aren't available. It defaults to `true` in dev and `false` in prod. People confirm their number with a texted code before any notice goes to it.
-- Notifications and invitations are queued in the table and sent by the API function on a once-a-minute EventBridge schedule (`modules/api`), which also finishes file uploads whose malware scan completed. The same schedule starts a second run for the passes over every organization (charges, reminders, suspensions); one cut short keeps its place in the table (`apps/api/src/lib/pass.ts`). The `outbox-age` and `outbox-failed` alarms cover a stuck queue and messages that gave up. Each pass keeps to one deadline taken from the function's remaining time; a large notice that runs out of time resumes on the next pass, skipping recipients already accepted. Delivery is at least once: a message the provider accepted can be sent again if its receipt wasn't saved, and the worker logs those resends as possible duplicates. `split_passes` turns the second run on. It's off by default: turn it on after the code is live, and off before any rollback to code older than the `pass` event field.
-- The authenticator app's secret keys are created by the API and stored in the table (encrypted at rest), not in Cognito; the privacy policy says so.
+- Text notices come from the `sms` module: a toll-free number and its opt-out list (AWS handles STOP and HELP replies). US carriers deliver nothing from a number until its toll-free registration is approved. `texts_live` controls whether the portal offers texts: while false, the API gets no sending number and the profile says texts aren't available. It's `true` in dev and `false` in production. People confirm their number with a texted code before any notice goes to it.
+- Notifications and invitations are queued in the table and sent by the API function on a once-a-minute EventBridge schedule (`modules/api`), which also finishes file uploads whose malware scan completed. The same schedule starts a second run for the passes over every organization (charges, reminders, suspensions); one cut short keeps its place in the table (`apps/api/src/lib/pass.ts`). The `outbox-age` and `outbox-failed` alarms cover a stuck queue and messages that gave up. Each pass keeps to one deadline taken from the function's remaining time; a large notice that runs out of time resumes on the next pass, skipping recipients already accepted. Delivery is at least once: a message the provider accepted can be sent again if its receipt wasn't saved, and the worker logs those resends as possible duplicates. `split_passes` turns the second run on. It's on in dev and production: turn it off, and let that deploy finish, before any rollback to code older than the `pass` event field.
+- The audit copy's bucket is locked, so an apply that removes it fails while it holds entries. To go back, restore the app and leave the Terraform as it is (`skip_terraform`).
+- The authenticator app's secret keys are created by the API and stored in the table (encrypted at rest), not in Cognito; the privacy policy says so. With `seal_totp` on they are also sealed with a key from Parameter Store before they are saved. Turn it on in a later apply than the release that first opens sealed ones, and never go back to code before that release (`ROLLBACK_BLOCKED` in `release-control.yml` already refuses it).
 - `malware_scan` is on in production, so the documents bucket refuses reads of any object until GuardDuty tags it clean.

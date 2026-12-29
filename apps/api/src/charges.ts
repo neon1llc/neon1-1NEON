@@ -6,19 +6,22 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, isQuickFix, chargesOnAcceptance, creditedLines, finalLines, lineCents, overBilled, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
-  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, isQuickFix, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { takePass, type PassOpts } from "./lib/pass.ts";
 import { outboxOp } from "./outbox.ts";
+import { alertNeon1 } from "./lib/alert.ts";
+import { factMail, subjectOf } from "./lib/factmail.ts";
 import { offNow } from "./lib/off.ts";
+import { payers } from "./lib/clients.ts";
 import { activePause, pauseSpans } from "./lib/pause.ts";
 import { fail, now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { ChargeResult, PaymentPage, SavedMethod } from "./payments.ts";
 import { inSendingHours } from "./routes/reminders.ts";
-import { currentDecision, replayKey } from "./routes/items.ts";
+import { ONE_PHASE, replayKey } from "./routes/items.ts";
 import { ConflictError, StoreBusyError, type WriteOp } from "./store/types.ts";
 
 
@@ -93,6 +96,11 @@ export function notWhileCharging(invoice: Item) {
 }
 
 
+/** A discount is new money off. A line that names an earlier credit would only pass that one on, so it stops naming it */
+export const asDiscount = <L extends { ref?: string | undefined }>(lines: L[], items: Item[]): L[] =>
+  lines.map((l) => (items.some((i) => i.id === l.ref && i.kind === "invoice") ? { ...l, ref: undefined } : l));
+
+
 /**
  * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
  * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
@@ -108,12 +116,16 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // The invoice a credit is on, read before the items its balance comes from (see writePayment)
   const on = f.type === "credit" && f.appliesTo ? await repo.getItem(p.tenantId, p.id, f.appliesTo) : undefined;
   const items = await repo.listItems(p.tenantId, p.id);
+  // A draft from before discounts stopped naming other credits
+  if (f.type === "credit" && !f.refund) f.lines = asDiscount(f.lines, items);
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
   // final); once one is issued, the same ask is never issued again
   const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
   const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
   // Unless that much is still left to bill: another invoice for it was voided, or the work grew by the same amount
-  const decision = f.type === "final" ? currentDecision(items) : undefined;
+  // The phase it bills: the project's one decision, or with a further phase added, the one this invoice is for
+  const forPhase = phaseFor(it, items);
+  const decision = f.type === "final" ? forPhase?.decision : undefined;
   const stillOwed = decision && finalLines(decision as never, items).reduce((n, l) => n + lineCents(l), 0) >= f.lines.reduce((n, l) => n + lineCents(l), 0);
   if (twin && !stillOwed) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
   // A credit issued can't take its invoice below nothing, with the credits already issued counted
@@ -121,12 +133,18 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     // Its invoice can have been voided since the credit was drafted
     if (on?.status === "void") fail(409, "not_open", `${String(on.fields.number)} is void, so there is nothing to credit. Delete this draft.`);
     if (on) notWhileCharging(on);
+    // The bank payment on its way would leave the client having paid more than the invoice asks
+    const onWay = on && !opts.answers ? clearingOn(on, items) : 0;
+    if (on && onWay > 0 && Math.abs(invoiceTotal(f)) > payableOn(on, items)) fail(409, "money_moving", `A bank payment of ${money(onWay)} is on its way for ${String(on.fields.number)}, so ${payableOn(on, items) > 0 ? `only ${money(payableOn(on, items))} can be credited now` : "it can't be credited now"}. Once it clears, issue this credit and send the money back.`);
     if (on && Math.abs(invoiceTotal(f)) > creditRoomOn(on, items, true)) fail(409, "over_credit", `${String(on.fields.number)} has ${money(creditRoomOn(on, items, true))} left to credit. This credit is more than that.`);
   }
+  // A free account can't pay online or save a card, so an invoice there couldn't be settled from it
+  if (f.type !== "credit" && isProspect(t)) fail(409, "promote_first", `${t.name} is a free account, which can't pay an invoice. Make it a client in Clients, then issue this.`);
+  if (mixesPhases(f, items)) fail(409, "one_phase", ONE_PHASE);
   if (f.sourceHours) {
     const billed = f.sourceHours.some((source) => items.some((item) => item.id === source.id && Boolean(item.fields.invoiceId)));
     const changed = f.sourceHours.some((source) => !items.some((item) => item.id === source.id && item.version === source.version));
-    const decisionNow = currentDecision(items);
+    const decisionNow = forPhase?.decision;
     const currentCents = decisionNow ? finalLines(decisionNow as never, items).reduce((n, line) => n + lineCents(line), 0) : -1;
     if (!billed && (changed || currentCents !== f.sourceCents)) fail(409, "stale_estimate", "The hours or estimate changed since this invoice was drafted. Delete it and make a new invoice.");
   }
@@ -134,6 +152,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // made, can leave less to bill than it asks for
   const over = overBilled(f, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString());
   if (over) fail(409, "already_billed", `${over.by ? `${String(over.by.fields.number)} was issued for this work too, and this` : "This"} draft asks for more than is left to bill. Delete it and make a new one, with anything extra on its own line.`);
+  const twice = changeBilledTwice(f, items.filter((i) => i.id !== it.id));
+  if (twice) fail(409, "already_billed", `${String(twice.by.fields.number)} already bills "${String((twice.change as Item).title)}". Take that line off this draft, then issue it.`);
   // A credit on a voided invoice comes off the invoice that bills that work again
   if (f.type !== "credit" && creditedLines(f.lines, items).length) fail(409, "credited", "Part of this was credited on an invoice voided since. Delete this draft and make a new one, which takes the credit off.");
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
@@ -144,15 +164,13 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const first = revisions(items)[0];
   const base = first ? proposalNumber(first.p.number) : p.key;
   const seq = items.filter((i) => i.kind === "invoice" && i.fields.number).length + 1;
-  // Addressed to the project's decision maker, else a client admin
-  const members = (await repo.listMembers(p.tenantId)).filter((m) => m.status === "joined");
-  const dm = p.people.find((x) => x.role === "decision_maker");
-  const to = members.find((m) => m.userId === dm?.userId) ?? members.find((m) => m.access === "admin" && !cfg.operatorEmails.includes(m.email));
   // Billed to the party that signed the agreement: its legal name and address as given then
   const party = (t.agreements ?? []).filter((a) => a.party).at(-1)?.party;
   const bill = await repo.getBillDetails(p.tenantId);
+  // Addressed to the one person asked to pay it
+  const to = (await payers(repo, cfg, t))(p);
   const ts = now();
-  const method = awaitsAcceptance(p, items, f.type) ? undefined : chargeable(t, f.type, invoiceTotal(f), today);
+  const method = awaitsAcceptance(p, items, f.type, it) ? undefined : chargeable(t, f.type, invoiceTotal(f), today);
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
   const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
   const issued = InvoiceFields.parse({
@@ -163,13 +181,13 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const next: Item = { ...it, title: `${issued.type === "credit" ? "Credit" : "Invoice"} ${issued.number}`, status: "issued", fields: issued, version: it.version + 1, updatedAt: ts, updatedBy: by };
   // Hours this invoice bills are a record from here on: each is marked with the invoice, and stays
   // as logged (an invoice for the work bills every hour logged so far, less what was asked before)
-  const agreed = currentDecision(items);
+  const agreed = forPhase?.decision;
   const billsHours = (issued.type === "final" || issued.type === "progress") && Boolean(agreed) && priceOf((agreed!.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
   // Only hours logged by the draft's last edit: hours logged since aren't in its lines, so the next invoice bills them
   // Hours a voided invoice billed are free again, also when voiding couldn't unmark every one
   const gone = new Set(items.filter((i) => i.kind === "invoice" && i.status === "void").map((i) => i.id));
   const unbilled = (h: Item) => !h.fields.invoiceId || gone.has(String(h.fields.invoiceId));
-  const hours = billsHours ? items.filter((i) => i.kind === "time" && unbilled(i) && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
+  const hours = billsHours ? forPhase!.items.filter((i) => i.kind === "time" && unbilled(i) && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
   const stamp = (h: Item): Item | undefined => (unbilled(h) ? { ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: by } : undefined);
   // A credit moves its invoice on, as a payment does, and settles it when nothing is left owing
   const after = [...items.filter((i) => i.id !== it.id), next];
@@ -199,7 +217,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // Settled by this credit: what is held on the card for it isn't needed
   if (touched?.status === "paid") await freeHold(k, touched);
   // Not charged before acceptance, so a card hold from an earlier acceptance isn't kept either
-  if (awaitsAcceptance(p, items, f.type)) return freeHold(k, next);
+  if (awaitsAcceptance(p, items, f.type, next)) return freeHold(k, next);
   return next;
 }
 
@@ -371,7 +389,7 @@ export async function onlyPage(k: K, invoice: Item, id: string, items: Item[]) {
  */
 export async function nothingMoving(k: K, invoice: Item, items: Item[], today: string) {
   const number = String(invoice.fields.number ?? "A draft invoice");
-  if (heldOn(invoice)) fail(409, "money_moving", `${number} holds money on the client's card. Issue it, or delete the draft, first.`);
+  refuseHeld(invoice, today);
   if (invoice.status !== "issued") return;
   if (items.some((i) => i.kind === "payment" && i.status === "pending" && i.fields.invoiceId === invoice.id)) fail(409, "money_moving", `A bank payment is on its way for ${number}. Wait until it clears.`);
   await nothingLost(k, invoice, today, true);
@@ -472,10 +490,10 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     return "skipped";
   }
   // A quick fix whose work isn't accepted (a handover step added since, say) waits
-  if (awaitsAcceptance(p, items, f.type)) return "waiting";
-  // Accepted only after its day had passed: it shows a new day first, with the usual notice
-  const accepted = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.fields.accepted as { at?: string } | undefined)?.at ?? "").sort().at(-1);
-  if (chargesOnAcceptance(p, items, f.type) && accepted && todayIn(t.timeZone, new Date(accepted)) > ap.on) {
+  if (awaitsAcceptance(p, items, f.type, invoice)) return "waiting";
+  // Accepted, or its revised proposal approved, only after its day had passed: it shows a new day first, with the usual notice
+  const released = releasedAt(p, items, f.type, invoice);
+  if (released && todayIn(t.timeZone, new Date(released)) > ap.on) {
     const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
     await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, dueDate: on, autopay: { ...ap, on } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_set", target: invoice.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
     return "waiting";
@@ -556,9 +574,17 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     // settle; without one, a pass after CHARGE_MINUTES looks up what became of it. A request Stripe refused outright took
     // nothing (an earlier try of the same key was looked up above): the next pass asks afresh
     const status = (e as { status?: number }).status ?? 0;
-    if (status >= 400 && status < 500 && status !== 409 && status !== 429) await after({ status: "scheduled", tries: tries - 1, since: undefined, asked: undefined, run: (ap.run ?? 0) + 1 }).catch(() => undefined);
+    const refused = status >= 400 && status < 500 && status !== 409 && status !== 429;
+    // 401 and 403 are neon1's own key, not the client's card: the charge waits, and neon1 is told
+    const ours = status === 401 || status === 403;
+    const refusals = refused && !ours ? (ap.refusals ?? 0) + 1 : ap.refusals;
+    // Refused outright twice, it won't work a third time: the invoice is paid another way
+    const over = refused && !ours && refusals! >= 2;
+    if (refused) await after({ status: over ? "failed" : "scheduled", tries: tries - 1, since: undefined, asked: undefined, run: (ap.run ?? 0) + 1, refusals, ...(over ? { last: { at: ts, reason: failureWords(undefined) } } : {}) }).catch(() => undefined);
+    if (over) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(undefined)}. Pay it from the invoice another way` })]);
+    if (ours || over) await tellRefused(k, t, p, String(f.number), amount, ours);
     console.error(JSON.stringify({ level: "error", message: "autopay charge failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
-    return "error";
+    return over ? "failed" : "error";
   }
   if (!r.intent) {
     // Refused before Stripe made an intent: record it on the invoice alone
@@ -571,6 +597,18 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const status = r.status === "held" ? "failed" : r.status;
   await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent, status, amountCents: amount, kind: m.kind, code: r.code }, today);
   return r.status === "succeeded" ? "charged" : r.status === "processing" ? "started" : "failed";
+}
+
+
+/** Tell neon1 that Stripe refused a charge outright: its own key (once a day), or a saved method that can't be charged at all */
+async function tellRefused(k: K, t: Tenant, p: Project, number: string, cents: number, key: boolean) {
+  const url = `${k.cfg.publicUrl}/1NEON/o/${t.slug}/projects/${p.key}/execute`;
+  const title = key ? "Stripe refuses 1NEON's key" : "Charge refused by Stripe";
+  const text = key ? `Stripe refused 1NEON's key, so the charge of ${money(cents)} on ${number} (${t.name}) didn't run. It's tried again each hour. Check the key's permissions in Stripe.`
+    : `Stripe refused the charge of ${money(cents)} on ${number} (${t.name}) twice, so 1NEON stopped trying. The saved payment method may have been removed at Stripe. Ask them to save it again or pay from the invoice.`;
+  const mail = factMail({ kicker: "follow up", title, sub: t.name, preheader: text, intro: [text], facts: [], action: { label: "Open the invoice", url }, why: "You run 1NEON." });
+  await alertNeon1(k.d, { dedupeKey: key ? `stripe-key:${now().slice(0, 10)}` : `charge-refused:${t.id}:${number}`, testRun: Boolean(t.test), severity: "important", title, text, source: "payments", url, to: k.cfg.operatorEmails, mail: { subject: subjectOf(title, t.name), text: mail.text, html: mail.html, as: "alerts" } })
+    .catch((e) => console.error(JSON.stringify({ level: "error", message: "charge refusal alert failed", tenant: t.id, error: String(e).slice(0, 200) })));
 }
 
 
@@ -703,6 +741,14 @@ export async function releaseHold(k: K, draft: Item) {
     console.error(JSON.stringify({ level: "error", message: "hold release failed", invoice: draft.id, error: String(e).slice(0, 200) }));
     return false;
   }
+}
+
+/** Refuse while an invoice holds money on a card. Past its last day the hold has lapsed, whatever the invoice still says */
+export function refuseHeld(invoice: Item, today: string) {
+  const hold = heldOn(invoice);
+  if (!hold || hold.until < today) return;
+  const number = String(invoice.fields.number ?? "A draft invoice");
+  fail(409, "money_moving", `${number} holds money on the client's card. ${invoice.status === "draft" ? "Issue it, or delete the draft, first." : `Wait until it's charged or let go, by ${longDay(hold.until)}.`}`);
 }
 
 /** What an invoice still holds on a card, if anything */

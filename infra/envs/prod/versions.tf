@@ -4,7 +4,7 @@
 
 # State lives in the shared bucket with native S3 locking
 terraform {
-  required_version = ">= 1.10"
+  required_version = ">= 1.11"
 
   required_providers {
     aws = {
@@ -33,7 +33,8 @@ terraform {
 
 # CloudFront, ACM for Cognito's custom domain, and everything else: one region
 provider "aws" {
-  region = "us-east-1"
+  region              = "us-east-1"
+  allowed_account_ids = [var.expected_account_id]
 
   default_tags {
     tags = {

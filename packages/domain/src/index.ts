@@ -3,6 +3,7 @@
 
 
 export * from "./model.ts";
+export * from "./phases.ts";
 export * from "./audit.ts";
 export * from "./defaults.ts";
 export * from "./workflows.ts";
@@ -14,6 +15,7 @@ export * from "./api.ts";
 export * from "./notify.ts";
 export * from "./notify-prefs.ts";
 export * from "./plain.ts";
+export * from "./shown.ts";
 export * from "./suspend-text.ts";
 export * from "./timing.ts";
 export * from "./ai.ts";
@@ -26,8 +28,10 @@ export * from "./billing.ts";
 export * from "./autopay.ts";
 export * from "./history.ts";
 export * from "./prospect.ts";
+export * from "./filetypes.ts";
 export * from "./forms.ts";
 export * from "./outline.ts";
+export * from "./withunit.ts";
 export * from "./requests.ts";
 export * from "./chat.ts";
 export * from "./decisions.ts";

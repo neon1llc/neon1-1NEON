@@ -185,7 +185,7 @@ function UploadStatus({ busy, left, retry, cancel }: Pick<ReturnType<typeof useU
   if (!left.length) return null;
   return (
     <span className="small warn-text" role="status">
-      {left.length === 1 ? `${left[0]!.file.name} didn't upload.` : `${left.length} files didn't upload.`}{" "}
+      {left.length === 1 ? `${left[0]!.file.name} didn't upload${left[0]!.error ? `: ${left[0]!.error.replace(/\.$/, "")}` : ""}.` : `${left.length} files didn't upload.`}{" "}
       <Act icon={RotateCw} label="Retry" run={() => void retry()} />
     </span>
   );

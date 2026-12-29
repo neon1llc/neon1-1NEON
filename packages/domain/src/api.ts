@@ -171,6 +171,8 @@ export const CreateItemInput = z.object({
   // after a lost reply, or after part of a batch failed) returns the item already made instead of a
   // second one (EP-04). Scoped to the person and project on the server
   requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
+  // Who asked, on a request neon1 writes down for them; anyone else's request is their own
+  requestedBy: id.optional(),
 }).superRefine((i, ctx) => {
   const problem = datesProblem(i.startDate, i.dueDate);
   if (problem) ctx.addIssue({ code: "custom", path: ["startDate"], message: problem });
@@ -194,6 +196,7 @@ export const UpdateItemInput = z.object({
   partId: id.nullable().optional(),
   estimateHours: Hours.nullable().optional(),
   loggedHours: Hours.nullable().optional(),
+  requestedBy: id.nullable().optional(),
   fields: z.record(z.string(), z.unknown()).optional(),
 }).superRefine((i, ctx) => {
   // Both sent in this edit; an edit of one is checked against the other as stored, by the route
@@ -265,7 +268,8 @@ export const UpdateViewInput = z.object({
 export const ApproveInput = z.object({ version: z.number().int(), conditions: z.string().max(2000).default(""), reason: z.string().trim().max(1000).default(""), initials: z.string().trim().max(8).optional(), signature: SignInput });
 
 // neon1 issues the next revision of a project's proposal, saying what changed
-export const IssueInput = z.object({ note: z.string().trim().max(1000).default("") });
+// `goodUntil`: the last day its prices can be approved; left out, PRICE_CHECK_DAYS from today
+export const IssueInput = z.object({ note: z.string().trim().max(1000).default(""), goodUntil: z.string().date().optional() });
 
 // A quick fix's quote, written and issued in one step by neon1: what the fix is, and its price, either
 // fixed or hours at a rate (never billed past the high end). Nothing is asked up front. The option it
@@ -347,8 +351,17 @@ export const BillingDetailsInput = z.object({
   poNumber: z.string().trim().max(60).default(""),
   payablesEmail: z.union([z.literal(""), z.string().trim().max(254).email()]).default(""),
   taxId: z.string().trim().max(40).default(""),
+  // The member asked to pay invoices and named on them. Empty: the project's decision maker, else the first admin; left out: unchanged
+  contactId: z.string().max(64).optional(),
 });
 export type BillingDetails = z.infer<typeof BillingDetailsInput>;
+// A change names only what the person changed
+export const BillingDetailsChange = z.object({
+  poNumber: BillingDetailsInput.shape.poNumber.removeDefault().optional(),
+  payablesEmail: BillingDetailsInput.shape.payablesEmail.removeDefault().optional(),
+  taxId: BillingDetailsInput.shape.taxId.removeDefault().optional(),
+  contactId: BillingDetailsInput.shape.contactId,
+});
 export const IssueInvoiceInput = z.object({ version: z.number().int() });
 export const VoidInvoiceInput = z.object({ version: z.number().int(), reason: z.string().trim().min(3).max(500) });
 

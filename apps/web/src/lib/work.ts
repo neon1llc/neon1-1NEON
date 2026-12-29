@@ -293,5 +293,5 @@ export function dayAfter(iso: string): string {
 export const statusChoices = (kind: string, status: string): string[] => (status === "approved" ? ["approved"] : [...(STATUSES[kind as ItemKind] ?? WORK_STATUSES)]);
 
 /** Log hours on a project's estimate (a time item): the one write behind Hours and the palette's Log hours */
-export const logHours = (path: string, entry: { what: string; date: string; hours: number; noCharge?: string }) =>
-  api(`${path}/items`, { method: "POST", body: { kind: "time", title: entry.what, fields: { date: entry.date, hours: entry.hours, ...(entry.noCharge ? { noCharge: entry.noCharge } : {}) } } });
+export const logHours = (path: string, entry: { what: string; date: string; hours: number; noCharge?: string; phase?: string }) =>
+  api(`${path}/items`, { method: "POST", body: { kind: "time", title: entry.what, fields: { date: entry.date, hours: entry.hours, ...(entry.noCharge ? { noCharge: entry.noCharge } : {}), ...(entry.phase ? { phase: entry.phase } : {}) } } });

@@ -4,7 +4,7 @@
 
 
 import { liveEngine } from "../lib/api.ts";
-import type { Show, Stage, Target } from "./player.ts";
+import type { Show, Stage, Target } from "@neon1llc/portal/walkthrough";
 import { opening } from "./opening.ts";
 import { fakePasskeys, MailWindow, Phone } from "./props.ts";
 import { PREVIEW } from "./preview.ts";
@@ -232,7 +232,7 @@ const passkey: Show = {
         pretendPasskeys();
         await s.say("Next time she signs in, she can use the passkey instead of an emailed code");
         await profile(s);
-        await s.click("#session button", 1400);
+        await s.click({ sel: "#session button", text: "Sign out" }, 1400);
         await s.type("#email", OWNER, 300);
         await s.click({ sel: "form button", text: "Continue" }, 900);
         await s.click({ sel: "button", text: "Use my passkey" }, 900);
@@ -424,7 +424,7 @@ const calendar: Show = {
   title: "Plan around time off",
   blurb: "Leave, office days, and a monthly call on Home's calendar",
   intro: { text: [`Home's calendar shows project dates beside the team's own: days off, office days, and regular calls. Watch ${owner}, ${S.owner.role} (a made-up company), add two days away and a monthly check-in.`] },
-  length: "about a minute and a half",
+  length: "about two minutes",
   end: "On the calendar, where neon1 and the team plan around it.",
   sections: [
     opening("calendar-in", `${owner} opens 1NEON to add her days off`, "I'm away for two days, and neon1 wants a monthly check-in. Let me put both on the calendar."),

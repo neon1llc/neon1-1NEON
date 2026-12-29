@@ -80,7 +80,7 @@ locals {
     outbox-age = {
       namespace = "1NEON", metric = "OutboxOldestAgeSec", stat = "Maximum", threshold = 900, missing = "breaching"
       dims      = { Env = var.env }
-      what      = "A notification or invitation has waited over 15 minutes, or the outbox worker isn't running."
+      what      = "A notification, invitation, or contact form message has waited over 15 minutes, or the outbox worker isn't running."
     }
     outbox-failed = {
       namespace = "1NEON", metric = "OutboxFailed", stat = "Sum", threshold = 1
@@ -99,6 +99,25 @@ locals {
       namespace = "1NEON", metric = "MoneyErrors-${var.env}", stat = "Sum", threshold = 1
       dims      = {}
       what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment check, or record copy."
+    }
+    # The API counts each one (apps/api/src/inspect.ts), so one nobody at neon1 opened is noticed at once
+    page-check-opened = {
+      namespace = "1NEON", metric = "InspectionOpened", stat = "Sum", threshold = 1
+      dims      = { Env = var.env }
+      what      = "A read-only page check was opened on 1NEON. If neon1 didn't open it, end it with n1 inspect close and find who can invoke the API function."
+    }
+    # The API counts these as they happen (apps/api/src/lib/refusals.ts). One person who mistypes gets five tries at a code,
+    # so ten in five minutes is more than one person having trouble. A page left open after access ends asks about 50
+    # times in five minutes, so refused requests start above that
+    signin-failures = {
+      namespace = "1NEON", metric = "SignInFailed", stat = "Sum", threshold = 10
+      dims      = { Env = var.env }
+      what      = "Ten or more failed sign-ins or wrong codes on 1NEON in five minutes. Search the API's log group for SignInFailed to see which accounts."
+    }
+    denied-requests = {
+      namespace = "1NEON", metric = "RequestDenied", stat = "Sum", threshold = 60
+      dims      = { Env = var.env }
+      what      = "Sixty or more requests on 1NEON in five minutes that the account isn't allowed. Search the API's log group for RequestDenied to see who and where."
     }
   }
 }

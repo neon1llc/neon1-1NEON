@@ -1,13 +1,5 @@
 # 1NEON help
 
-Short answers about using the 1NEON client portal.
-
-**Summary**
-
-- 1NEON is where we plan your projects, do the work, and hand it over.
-- Tap ? at the top right of any page for help with that page.
-- You can try the walkthrough, sample project, and demo without signing in.
-
 Signed in? Tap **?** at the top right of any page for help with that page.
 
 ## Getting started
@@ -19,7 +11,7 @@ The portal where we run your projects together: what you need, the work, the res
 It's read only until the pause ends, and the sign-in screen gives the end time when there is one. Nothing is lost, and account dates move back by the length of the pause. An automatic charge that came due waits for neon1, then shows a new day with the usual notice.
 
 ### Can I try it first?
-- Yes, without signing in: the [guided walkthrough](/1NEON/live) (about three minutes; the full story takes 20), the [sample project](/1NEON/example), and the [interactive demo](/1NEON/demo/), where changes stay in your browser.
+- Yes, without signing in: the [guided walkthrough](/1NEON/live) (about four minutes; the full story takes 20), the [sample project](/1NEON/example), and the [interactive demo](/1NEON/demo/), where changes stay in your browser.
 - Short walkthroughs cover [sign-up to client](/1NEON/live?play=free), [invitations](/1NEON/live?play=invite), [passkeys](/1NEON/live?play=passkey), [authenticator apps](/1NEON/live?play=authenticator), [texts](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), and [Neo's Project tab](/1NEON/live?play=trin).
 
 ### How do I get in?
@@ -30,6 +22,9 @@ Check spam or promotions, wait a minute, then choose **Send a new code**. A code
 
 ### How do I see where I'm signed in?
 Open your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before.
+
+### Why was I signed out?
+1NEON signs you out after 14 days without use, or after 4 hours if **remember me** is off. A page left open doesn't count as use. Either way, a sign-in lasts 30 days at most.
 
 ### What do I do first in a new account?
 Outline up to three projects, then ask for an assessment under **Next step** on Home. **Get to know 1NEON** links to a sample project, a walkthrough, the demo, and these FAQs. [Watch it](/1NEON/live?play=free).
@@ -134,10 +129,13 @@ Comment on an option, or mark up the Word download and upload it to **Files**. W
 You do, in your organization's name, unless you agree neon1 does. Expected purchases appear under **Purchases** in Execute once you approve. Mark each bought and **Attach the receipt**. neon1 buys only with initials from the decision maker, or someone whose limit covers it, and is paid back at cost, with the receipt. [Watch it](/1NEON/live?play=build).
 
 ### What if we need something new after approving?
-Add it as a request. If it changes the agreed scope, it waits for the next revision with its own price, so no work or cost is added without a written change.
+Add it as a request. If it changes the agreed scope, it waits for the next revision with its own price, so no work or cost is added without a written change. A next phase can add to what you approved: each phase keeps its own price, deposit, and signature.
+
+### What if a change is edited after I approve it?
+If its time or cost moves, your approval ends and neon1 asks you again. You're told what you had approved, and that approval stays on record. Rewording it keeps your approval, with the words you approved shown.
 
 ### Who can approve?
-The project's named decision maker, or, if none, an admin of your organization. An admin names them under **People** on the overview. The decision maker can also let someone on the project (a sponsor, stakeholder, or tech contact) approve changes and purchases up to a dollar amount, set beside their name. Options and the handover stay with the decision maker. Each change is recorded. [Watch it](/1NEON/live?play=decide).
+The project's named decision maker, or, if nobody is named, an admin of your organization. An admin names them under **People** on the overview, and can tick **Approver** for a sponsor, stakeholder, or tech contact too. Any one of them is enough. The decision maker can also let someone on the project (a sponsor, stakeholder, or tech contact) approve changes and purchases up to a dollar amount, set beside their name. Options and the handover need an approver. Each change is recorded. [Watch it](/1NEON/live?play=decide).
 
 ### Can I change my mind after approving an option?
 - Yes, until you accept the handover.
@@ -149,6 +147,9 @@ The project's named decision maker, or, if none, an admin of your organization. 
 
 ### What does approving an option commit us to?
 That your organization agreed to the option as shown: its scope, cost, timeline, and conditions. Both sides can rely on it, alongside your signed agreement with neon1, which governs the paid work.
+
+### Something went wrong after the project closed. What do I do?
+Open the project and choose **Report a problem**. neon1 is told, and reopens the project if there's work to do.
 
 ### How do I accept a handover step?
 - On **Normalize**, steps are ticked as they're done.
@@ -169,7 +170,7 @@ It keeps one file for the page, named for it. Save again and the same file is up
 Every file is virus-checked before anyone can download it and stays private to your organization.
 
 ### What can I upload?
-A free account holds up to 10 files, 25 MB each and 50 MB in all. A client account takes any file up to 100 MB. What not to upload is in the [terms of use](/1NEON/terms).
+A free account holds up to 10 files, 25 MB each and 50 MB in all. A client account takes files up to 100 MB: documents, pictures, audio, video, data files, and archives. Put anything else in a zip file. What not to upload is in the [terms of use](/1NEON/terms).
 
 ## People and access
 
@@ -188,18 +189,23 @@ Once texts are on. Add your mobile number on your profile, agree to texts, save,
 - You won't be asked again for 12 hours in that sign-in. [Watch it](/1NEON/live?play=passkey).
 - Approvals, signatures, and payment changes need one from the last 10 minutes: your passkey, or an emailed code if you have none.
 - Lost it?
-- Use your authenticator app or a text code to remove it, or email [security@neon1.tech](mailto:security@neon1.tech).
+- Use your authenticator app to remove it, or a text code if you set one up. Or email [security@neon1.tech](mailto:security@neon1.tech).
 
 ### Can I use an authenticator app?
 Yes. On your profile, choose **Set up** next to Authenticator app, scan the code with Google Authenticator, Microsoft Authenticator, 1Password, Authy, or similar, and type the 6-digit code. [Watch it](/1NEON/live?play=authenticator).
 
 ### What's a passkey?
-A sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. Add one under Two-step verification on your profile. [Watch it](/1NEON/live?play=passkey).
+A sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. A security key needs a PIN set on it first. Add one under Two-step verification on your profile. [Watch it](/1NEON/live?play=passkey).
 
 ## Your account
 
 ### How do I change my name or the look?
 Open your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. Settings, at the top of the menu, sets theme, light or dark, size, and motion. [Watch it](/1NEON/live?play=profile).
+### Can I get a copy of my data, or delete my account?
+- On your profile, under **Account**, **Download** saves your profile, devices, sign-ins, messages, and activity as one JSON file.
+- **Ask neon1** beside Delete your account sends the request. neon1 answers by email within 30 days and says what goes and what has to stay. Your organization keeps its projects.
+- An admin gets the organization's data from Settings, with **Download everything**.
+
 ### I lost my phone or my authenticator app.
 - You can still sign in with an emailed code.
 - Admin actions wait, and if you have a passkey, so do approvals, signatures, and payment changes.
@@ -242,6 +248,9 @@ The high end is the most you pay for the approved work. Hours past it are listed
 - A disputed amount isn't charged.
 - If a charge fails, it's tried once more three business days later, and then you pay the invoice another way. 1NEON never sees your card or bank details.
 - If a payment page closes, open the invoice again to see what's owed.
+
+### Who is asked to pay an invoice?
+One person: the **Billing contact** an admin chooses under **Settings**, **Billing details**. With none chosen, it's the member whose email gets your invoices, then the project's decision maker, then your first admin. Everyone else sees that the invoice is due and who has it, and can still pay it.
 
 ### Can invoices go to our accounts-payable team, with a PO number?
 Yes. An admin fills in **Billing details** under **Settings**. New invoices show the PO number, and the address you give gets a copy of each invoice and of any voiding, and word when a charge is scheduled or fails. A member's address gets their usual notices instead. A tax ID you add shows on invoices only to your admins and neon1.
@@ -287,7 +296,7 @@ Email [hello@neon1.tech](mailto:hello@neon1.tech) with what happened and when. F
 It's kept as the record of the work unless your organization asks neon1 to delete it. Your organization can stop using 1NEON any time and download everything from Settings first. [Privacy in 1NEON](/knowledge/policies/privacy-1neon/) lists how long backups and audit records last.
 
 ### How does Neo help inside 1NEON?
-- Neo answers about neon1 from its published pages, and inside your organization in 1NEON it also answers from your work.
+- Neo answers about neon1 from its published pages, and where the **Project** tab is turned on, it also answers from your organization's work.
 - Open the round button at the bottom right, choose **Project**, and ask about your organization's work (what's stuck, what was decided, what to do next) or how to do something in 1NEON.
 - It answers from your projects, their items, and your pages, and from this FAQ and the 1NEON guide, leans on the project you have open, and links each answer to where it found it.
 - Files, comments, chat, proposals, invoices, and any project flagged for sensitive data stay out of it, and it says where to look instead.

@@ -40,7 +40,7 @@ export function optionHistory(option: Rec, items: Rec[]): Moment[] {
   for (const d of mine) {
     const f = d.fields;
     const sig = f.signature as { typedName?: string } | undefined;
-    out.push({ at: String(f.approvedAt ?? d.createdAt), text: `Approved${f.code ? ` as ${String(f.code)}` : ""} by ${who(f)}${sig?.typedName ? `, signed "${sig.typedName}"` : ""}${f.reason ? `. Why: ${String(f.reason)}` : ""}`, tone: "approved" });
+    out.push({ at: String(f.approvedAt ?? d.createdAt), text: `Approved${f.code ? ` as ${String(f.code)}` : ""} by ${who(f)}${f.adds ? ", added to what was already approved" : ""}${sig?.typedName ? `, signed "${sig.typedName}"` : ""}${f.reason ? `. Why: ${String(f.reason)}` : ""}`, tone: "approved" });
     for (const later of decisions.filter((x) => Array.isArray(x.fields.supersedes) && (x.fields.supersedes as string[]).includes(d.id) && x.fields.optionId !== option.id)) {
       const title = (later.fields.terms as { title?: string } | undefined)?.title ?? later.title.replace(/^Approved: /, "");
       out.push({ at: String(later.fields.approvedAt ?? later.createdAt), text: `Replaced by ${later.fields.code ? `${String(later.fields.code)} ` : ""}${title}${later.fields.reason ? `. Why: ${String(later.fields.reason)}` : ""}`, tone: "replaced" });

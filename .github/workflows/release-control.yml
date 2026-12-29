@@ -65,11 +65,13 @@ jobs:
           REQUIRED_CHECKS: ci-secrets ci-app ci-terraform
           PROMOTE_CHECKS: ci-layout
           DEPLOY_WORKFLOW: deploy.yml
-          KEEP_PATHS: "infra"
+          # Today's checks read these, and releases from before v0.31.0 don't have them all
+          KEEP_PATHS: "infra .trivyignore"
           CHECKS_FROM_RELEASE: "1"
-          # v0.29.1 and earlier delete free accounts that signed, were billed, or are on hold
-          ROLLBACK_BLOCKED: v0.29.1
-          ROLLBACK_BLOCKED_WHY: it can delete free accounts that signed, were billed, or are on hold
+          # The worker in v0.31 and earlier, patches included, deletes contact messages and account deletion requests
+          # that are still waiting to be sent. v0.29.1 and earlier also delete free accounts that signed or were billed
+          ROLLBACK_BLOCKED: v0.31.999
+          ROLLBACK_BLOCKED_WHY: it deletes contact messages and account deletion requests that are still waiting to be sent
         run: |
           cp .github/release-control.sh "$RUNNER_TEMP/release-control.sh"
           bash "$RUNNER_TEMP/release-control.sh"

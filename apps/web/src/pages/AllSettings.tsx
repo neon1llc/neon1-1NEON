@@ -84,7 +84,7 @@ export function AllSettings() {
                   <p className="small">Every organization reads only for everyone but you.</p>
                   <label className="field">
                     <span>Message <small className="muted">optional</small></span>
-                    <textarea rows={2} maxLength={400} value={note} placeholder="1NEON is read only for now. Nothing is lost, and everything opens again shortly." onChange={(e) => setNote(e.target.value)} />
+                    <textarea rows={3} maxLength={400} value={note} placeholder="1NEON is read only for now. Nothing is lost, and everything opens again shortly." onChange={(e) => setNote(e.target.value)} />
                   </label>
                   <label className="field">
                     <span>Ends <small className="muted">optional</small></span>

@@ -32,7 +32,7 @@ import { HomeGrid, type Counts, type Tile } from "../components/HomeGrid.tsx";
 import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx";
 import { HomeWait, keepBoxes, keptBoxes, measureBoxes, firstRowBoxes } from "../components/HomeWait.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
-import { compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
+import { atLeast, compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { dayName, dueSummary, groupNeeds } from "../lib/needs.ts";
 import { caughtUp, lateElsewhere, projectNews } from "../lib/attention.ts";
@@ -166,7 +166,7 @@ export function WorkspacePage() {
   // Setup steps, each ticked off by the real state; the card goes once all are done
   const steps = [
     { done: me.user.tour === "done", label: "Take the 1-minute tour", act: <Act icon={Play} label="Start" run={help.welcomeTour} /> },
-    ...(canWrite ? [{ done: !c || c.projects > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
+    ...(canWrite ? [{ done: !c || c.projects + (c.archived ?? 0) > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
     ...(canAdmin ? [{ done: !c || c.people > 1, label: "Invite your team", act: <Link to={`${base}/people`}>Invite</Link> }] : []),
     ...(canAdmin ? [{ done: Boolean(me.factors?.any), label: "Add a second step for admin actions", act: <Link to="/me#security">Add</Link> }] : []),
   ];
@@ -292,11 +292,14 @@ export function WorkspacePage() {
   }, []);
   const topH = bp === "wide" ? 64 : 60, gapPx = bp === "wide" ? 16 : 12;
   const capRows = Math.max(6, Math.floor((winH - topH * (bp === "wide" ? 1 : 2) - 32 + gapPx) / (24 + gapPx)));
-  const cellsNow = () => compact(reconcile(layout[bp], visible.map((x) => {
+  const placed = () => compact(reconcile(layout[bp], visible.map((x) => {
     const s = x.sizes[bp][0]!;
     const h = need(x.id);
     return { id: x.id, w: s.w, h: h === undefined ? s.h : Math.min(h, tallest(x)) };
   }), COLS[bp]).map((c) => ({ ...c, h: Math.min(c.h, capRows) })));
+  // A finger needs 44px of each of the calendar's seven days (382px of card: the days, their gaps, the insets), so on a
+  // touch screen a calendar placed narrower than that is drawn wider. Arranging shows the sizes as saved
+  const cellsNow = () => (bp === "wide" && !arranging && matchMedia("(pointer: coarse)").matches ? atLeast(placed(), "coming", 382, wrap.current?.clientWidth ?? 0, gapPx, COLS[bp]) : placed());
   // A saved size that is one of the card's presets fits its content; any other was dragged by hand and is kept
   const isFree = (x: Card) => { const c = layout[bp]?.find((k) => k.id === x.id); return Boolean(c) && !presetOf(c!, x.sizes[bp]); };
 
@@ -306,9 +309,9 @@ export function WorkspacePage() {
     else if (x?.off) change((l) => ({ ...l, shown: show ? [...new Set([...(l.shown ?? []), id])] : (l.shown ?? []).filter((h) => h !== id) }));
     else change((l) => ({ ...l, hidden: show ? l.hidden.filter((h) => h !== id) : [...new Set([...l.hidden, id])] }));
   };
-  // A link to a hidden card (#next-step from a notification) shows it again
+  // A link to a hidden card (#card-pace from search, #next-step from a notification) shows it again
   useEffect(() => {
-    const id = ({ "#next-step": "next", "#coming-up": "coming", "#activity": "activity", "#insights": "pace", "#away": "away" } as Record<string, string>)[hash];
+    const id = hash.startsWith("#card-") ? hash.slice(6) : ({ "#next-step": "next", "#coming-up": "coming", "#activity": "activity", "#insights": "pace", "#away": "away" } as Record<string, string>)[hash];
     const x = id ? offered.find((y) => y.id === id) : undefined;
     if (x && !isShown(x)) setShown(x.id, true);
   }, [hash]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -456,7 +459,9 @@ export function WorkspacePage() {
     return (
       <section className={`card glance v-${view}`} data-tour="glance">
         <h2 className="section-h">Projects at a glance <small><Link to={`${base}/projects`}>All projects</Link></small></h2>
-        {glance.length === 0 && <p className="muted small">No projects yet.{canWrite && <> <Link to={`${base}/projects/new`}>Start one</Link></>}</p>}
+        {glance.length === 0 && (c?.archived
+          ? <p className="muted small">All projects are archived. <Link to={`${base}/projects`}>See them on Projects</Link></p>
+          : <p className="muted small">No projects yet.{canWrite && <> <Link to={`${base}/projects/new`}>Start one</Link></>}</p>)}
         <ul>
           {glance.map((g) => {
             const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;
@@ -580,7 +585,7 @@ export function WorkspacePage() {
           {written.map((u) => (
             <li key={u.projectKey}>
               <Link to={`${base}/projects/${u.projectKey}`}><span className="s">{u.projectKey}</span> {u.projectName}</Link>
-              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}{u.closed && <span className="muted small">Closed </span>}<time>{ago(u.at)}</time></span>
+              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}{u.closed && <span className="muted small">Closed </span>}{(!u.closed || u.closedAt) && <time>{ago(u.closed ? u.closedAt : u.at)}</time>}</span>
               <p>{u.title}</p>
               {u.body && <p className="muted small snip">{gist(u.body, 400)}</p>}
             </li>

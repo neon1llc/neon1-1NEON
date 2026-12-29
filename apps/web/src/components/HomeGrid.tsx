@@ -314,7 +314,13 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
     onChange(next);
     const n = next.find((x) => x.id === t.id)!;
     say(`${t.title}: column ${n.x + 1}, row ${n.y + 1}`);
+    follow(e.currentTarget as HTMLElement);
   };
+  // A card moved by key stays in sight: once it has glided to its place, the page goes to it if it left the window
+  const follow = (el: HTMLElement) => requestAnimationFrame(() => requestAnimationFrame(() => void Promise.allSettled(el.getAnimations().map((a) => a.finished)).then(() => {
+    const r = el.getBoundingClientRect();
+    if (document.activeElement === el && (r.top < 80 || r.bottom > innerHeight - 80)) el.scrollIntoView({ block: "center" });
+  })));
 
   const setSize = (t: Tile, k: Size) => {
     onChange(compact(move(cells, t.id, { w: k.w, h: k.h }, cols)));
@@ -356,7 +362,7 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
         const cur = presetOf(c, sizesOf(t)) ?? viewFor(c, sizesOf(t));
         const open = cfg === t.id;
         return (
-          <div key={t.id} className={`tile${held ? " held" : ""}${pressing === t.id ? " pressing" : ""}${t.fit ? " fit" : ""}${fixed?.even ? " even" : ""}`} data-id={t.id} data-size={view}
+          <div key={t.id} id={`card-${t.id}`} className={`tile${held ? " held" : ""}${pressing === t.id ? " pressing" : ""}${t.fit ? " fit" : ""}${fixed?.even ? " even" : ""}`} data-id={t.id} data-size={view}
             style={{ width: w, height: h, transform: `translate(${x}px, ${y}px)` }}
             tabIndex={arranging ? 0 : undefined} role={arranging ? "group" : undefined}
             aria-label={arranging ? `${t.title}. Hold to move, or use the arrow keys` : undefined}

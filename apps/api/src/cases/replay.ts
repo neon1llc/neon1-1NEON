@@ -4,10 +4,11 @@
 // Works on any Repo: the memory table for CI and reports, the dev table for seeding (seed-dev.ts).
 
 
-import type { AuditEvent, User } from "@1neon/domain";
+import { AGREEMENT_EDITION, AGREEMENT_TEXT, sha256Hex, type AuditEvent, type User } from "@1neon/domain";
 import { createApp } from "../app.ts";
 import type { Config } from "../config.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "../services.ts";
+import { noteSignIn } from "../lib/signins.ts";
 import { claimSignup, sweepSignups } from "../routes/signup.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
@@ -108,7 +109,9 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
       try {
         await freshVersions(e.call.body, bound, versions, repo);
         path = fill(e.call.path, bound, versions);
-        body = e.call.body === undefined ? undefined : fill(e.call.body, bound, versions);
+        // A log written under an earlier agreement signs whichever edition is current, as a person reading it that day would
+        const sent = path.endsWith("/agreement/sign") && (e.expect?.status ?? 200) < 300 ? { ...(e.call.body as object), edition: AGREEMENT_EDITION, hash: await sha256Hex(AGREEMENT_TEXT) } : e.call.body;
+        body = sent === undefined ? undefined : fill(sent, bound, versions);
       } catch (err) {
         results.push({ ...base, call: `${e.call.method} ${e.call.path}`, verdict: "gap", reason: (err as Error).message });
         continue;
@@ -132,6 +135,12 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
         status = r.status;
         const text = await r.text();
         try { reply = text ? JSON.parse(text) : undefined; } catch { reply = text; }
+        // Opening 1NEON where the case has a sign-in: the replay carries no code or passkey, so it's noted here as one is
+        if (email && status < 300 && path === "/me" && e.expect?.events?.some((x) => x.action === "member.signedin")) {
+          const uid = await repo.userIdForEmail(email);
+          const user = uid ? await repo.getUser(uid) : undefined;
+          if (user) await noteSignIn(repo, user);
+        }
         // A sign-up becomes an organization once its code is proved: do that here, as the person would
         if (signup && status < 300 && email) {
           const uid = await claimSignup({ repo, cfg }, email);

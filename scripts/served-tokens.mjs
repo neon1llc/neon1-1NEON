@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // scripts/served-tokens.mjs - Every custom property the portal's CSS reads without a fallback is defined somewhere it will
-// be at run time: in the portal's own source, or in the shared stylesheets the site serves. The portal loads those from the
+// be at run time: in the portal's own source, in a package's stylesheet it imports, or in the shared stylesheets the site
+// serves. Imported stylesheets are held to the same rule, so run this after `npm ci`. The portal loads those from the
 // site, not from its pinned package, so a portal pinned ahead of the site reads tokens that are not there yet.
 //
 // Usage: node scripts/served-tokens.mjs [--site https://dev.neon1.tech]
@@ -8,16 +9,24 @@
 
 
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 
 const { values: A } = parseArgs({ options: { site: { type: "string", default: process.env.SITE_ORIGIN || "https://dev.neon1.tech" } } });
-const SHARED = ["/shared/neon1.css", "/shared/chat.css"];   // linked by apps/web/index.html, and by main.tsx with Neo
+// Linked by apps/web/index.html, by the signed-out pages' frame (its sheet is inside the script), and by main.tsx with Neo
+const SHARED = ["/shared/neon1.css", "/shared/site-frame.js", "/shared/chat.css"];
 const ROOT = new URL("../apps/web/", import.meta.url).pathname;
 
-const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" || e.name === "dist" ? [] : e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" || /^dist/.test(e.name) ? [] : e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
 const own = files(ROOT).filter((f) => /\.(css|tsx?|jsx?|html)$/.test(f) && !/\.test\./.test(f));
+// Package stylesheets the portal's code imports, such as the walkthrough player's
+const resolve = createRequire(join(ROOT, "package.json")).resolve;
+const imported = [...new Set(own.filter((f) => /\.[jt]sx?$/.test(f)).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/^\s*import\s+["'](@?[a-z0-9][^"']*\.css)["']/gm)].map((m) => m[1])))];
+for (const name of imported) {
+  try { own.push(resolve(name)); } catch (e) { console.error(`served-tokens: ${name} is imported but can't be found (${e.code}). Run npm ci first`); process.exit(1); }
+}
 
 // Defined: "--name:" in any stylesheet, or a name the portal's code sets by hand (setProperty, a style object, @property)
 const defined = new Set();
@@ -27,8 +36,8 @@ for (const f of own) define(readFileSync(f, "utf8"));
 for (const name of ["--neo-fill"]) defined.add(name);
 for (const path of SHARED) {
   const res = await fetch(A.site + path).catch((e) => ({ ok: false, status: e.message }));
-  // The token sheet must be readable. Neo's sheet sits behind dev's sign-in, and the portal reads nothing from it without a fallback
-  if (!res.ok && path !== SHARED[0]) continue;
+  // The token sheet and the frame must be readable. Neo's sheet sits behind dev's sign-in, and the portal reads nothing from it without a fallback
+  if (!res.ok && path === "/shared/chat.css") continue;
   if (!res.ok) { console.error(`served-tokens: could not read ${A.site}${path} (${res.status})`); process.exit(2); }
   define(await res.text());
 }
@@ -41,7 +50,7 @@ for (const f of own.filter((x) => x.endsWith(".css"))) {
     if (defined.has(m[1])) continue;
     const line = text.slice(0, m.index).split("\n").length;
     if (!missing.has(m[1])) missing.set(m[1], []);
-    missing.get(m[1]).push(`${f.slice(ROOT.length)}:${line}`);
+    missing.get(m[1]).push(`${f.startsWith(ROOT) ? f.slice(ROOT.length) : f.replace(/^.*node_modules\//, "")}:${line}`);
   }
 }
 if (!missing.size) { console.log(`served-tokens: every token the portal reads is defined (site ${A.site})`); process.exit(0); }

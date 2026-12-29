@@ -4,20 +4,21 @@
 // they are never edited or deleted, and each gets a locked copy.
 
 
-import {
+import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, toSendBack, bankHeldOn, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
+  balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
-import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
+import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
+import { asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
-import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
+import { currentDecision, draftInvoice, ONE_PHASE, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
 
 
@@ -160,15 +161,20 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const p = await project(c);
     const input = await body(c, CreateInvoiceInput);
     const items = await repo.listItems(p.tenantId, p.id);
-    const decision = input.decisionId ? items.find((i) => i.id === input.decisionId && i.kind === "decision") : currentDecision(items);
+    // Which phase it bills: the one named, the one its lines are for, else the latest approved. A credit's is its invoice's
+    const ask = { fields: { type: input.type, lines: input.lines, appliesTo: input.appliesTo } };
+    const decision = input.decisionId && input.type !== "credit" ? items.find((i) => i.id === input.decisionId && i.kind === "decision") : phaseFor(ask, items)?.decision ?? currentDecision(items);
+    const phased = decisionsInForce(items).length > 1 && ["deposit", "final", "progress", "credit"].includes(input.type);
     if (input.decisionId && !decision) fail(400, "invalid", "That decision isn't in this project.");
     if (input.type === "credit") {
       const target = items.find((i) => i.id === input.appliesTo && i.kind === "invoice");
       if (!target || target.status === "draft" || target.status === "void" || target.fields.type === "credit") fail(400, "invalid", "A credit reduces one issued invoice. Choose which.");
     }
-    const suggested = input.type === "deposit" ? (decision ? depositLines(decision, undefined, items) : []) : input.type === "final" || input.type === "progress" ? (decision ? finalLines(decision, items) : []) : input.type === "reimbursement" ? reimbursementLines(items) : [];
+    const suggested = input.type === "deposit" ? (decision ? depositLines(decision, undefined, items) : []) : input.type === "final" || input.type === "progress" ? (decision ? finalLines(decision, items) : []) : input.type === "reimbursement" ? reimbursementLines(items, await repo.listDocs(p.tenantId, p.id)) : [];
     const back = input.type === "credit" && input.refund && decision ? refundCredit(decision, items) : undefined;
     let lines = input.lines ?? (input.type === "credit" ? back?.lines ?? [] : suggested);
+    if (input.type === "credit" && input.refund === false) lines = asDiscount(lines, items);
+    if (mixesPhases({ type: input.type, phase: phased ? decision?.id : undefined, appliesTo: input.appliesTo, lines }, items)) fail(400, "one_phase", ONE_PHASE);
     if (!lines.length) fail(400, "no_lines", "There's nothing to bill yet. Add a line with what it's for and the amount.");
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
     if (input.type === "credit") {
@@ -192,7 +198,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const taxCents = input.type === "credit" && target ? creditTax(target, sum(), items) : undefined;
     const ts = now();
     const estimateSource = input.lines === undefined && decision && (input.type === "final" || input.type === "progress") && priceOf(decision.fields.terms as never)?.kind === "estimate";
-    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, ...(taxCents ? { taxCents } : {}), termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined, ...(estimateSource ? { sourceHours: items.filter((i) => i.kind === "time" && !i.fields.invoiceId && Date.parse(i.createdAt) <= Date.parse(ts)).map((i) => ({ id: i.id, version: i.version })), sourceCents: lines.reduce((n, l) => n + lineCents(l), 0) } : {}) })!;
+    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, ...(phased ? { phase: decision!.id } : {}), ...(taxCents ? { taxCents } : {}), termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined, ...(estimateSource ? { sourceHours: phaseItems(decision!, items).filter((i) => i.kind === "time" && !i.fields.invoiceId && Date.parse(i.createdAt) <= Date.parse(ts)).map((i) => ({ id: i.id, version: i.version })), sourceCents: lines.reduce((n, l) => n + lineCents(l), 0) } : {}) })!;
     await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` })]);
     return c.json(draft, 201);
   });
@@ -214,11 +220,15 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const input = await body(c, UpdateInvoiceInput);
     if (input.version !== it.version) fail(409, "conflict", "This draft changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
+    if (input.lines && f.type === "credit" && !f.refund) input.lines = asDiscount(input.lines, await repo.listItems(p.tenantId, p.id));
     // A credit's tax always comes from its invoice, whatever the edit sends
     const taxCents = f.type === "credit" && (input.lines || input.taxCents !== undefined) ? await creditTaxFor(p, it, input.lines ?? f.lines) : input.taxCents ?? f.taxCents;
+    if (input.lines && mixesPhases({ ...f, lines: input.lines }, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
     const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
-    await repo.table.write([repo.itemOp(next, { version: it.version })]);
+    // neon1's working copy, so the entry is neon1's alone (neon1Only); a save that changed nothing records none
+    const record = changeRecord(`${p.key}: edited the ${it.title.toLowerCase()} draft`, invoiceChanges(f, fields));
+    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.updated", target: it.id, ...record })] : [])]);
     return c.json(next);
   });
 
@@ -261,6 +271,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A later invoice that takes this credit off would keep the discount
     const carried = it.fields.type === "credit" && items.find((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && InvoiceFields.parse(i.fields).lines.some((l) => l.ref === it.id));
     if (carried) fail(409, "carried", `${String(carried.fields.number)} already takes this credit off. Void it first.`);
+    // Credited in full, a change can be billed again elsewhere. Bringing this invoice back would ask for it twice
+    const again = on && on.status !== "void" && changeBilledTwice(InvoiceFields.parse(on.fields), items.filter((i) => i.id !== on.id && i.id !== it.id));
+    if (again) fail(409, "already_billed", `${String(again.by.fields.number)} bills "${String((again.change as Item).title)}" again, so this credit stays. Void that invoice first.`);
     // A payment received, or a bank transfer on its way, ties money to it; one the bank refused doesn't
     if (it.fields.sent) fail(409, "money_sent", "Money was sent back for this credit, so it stays on record.");
     const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed");
@@ -396,7 +409,14 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     need(c, "write");
     billingOwner(c);
     const t = c.get("tenant");
-    const input = await body(c, BillingDetailsInput);
+    const sent = await body(c, BillingDetailsChange);
+    // What isn't sent stays as it is now, so a page opened before a colleague's change doesn't undo it
+    const was = await repo.getBillDetails(t.id);
+    const input: BillingDetails = { ...was, ...defined(sent) };
+    if (input.contactId && input.contactId !== was.contactId) {
+      const m = (await clientMembers(repo, cfg, t)).some((x) => x.userId === input.contactId);
+      if (!m) fail(400, "not_member", "Choose someone who has joined this organization.");
+    }
     // The log says they changed, never what they hold
     await repo.table.write([repo.billDetailsOp(t.id, input), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "billing.details", target: t.id, summary: `${who(c).user.name || who(c).user.email} updated the billing details` })]);
     return c.json(input);
@@ -530,7 +550,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (f.autopay?.status === "failed" && f.autopay.pm === m.id) fail(409, "tried", "The charge and its retry didn't go through. It's paid another way, or with a new card or bank account.");
     // Charged now only once the invoice has shown its day. Otherwise it shows one first, with the usual notice
     if (f.autopay?.status === "scheduled" && f.autopay.on > today) fail(409, "scheduled", `It's charged on ${longDay(f.autopay.on)}.`);
-    if (awaitsAcceptance(p, await repo.listItems(p.tenantId, p.id), f.type)) fail(409, "not_accepted", "The client hasn't accepted this work, so it isn't charged automatically. They can pay it from the invoice.");
+    if (awaitsAcceptance(p, await repo.listItems(p.tenantId, p.id), f.type, it)) fail(409, "not_accepted", "The client hasn't accepted this work, so it isn't charged automatically. They can pay it from the invoice.");
     // Check the original day even when the hourly pass hasn't marked the hold yet
     const resumed = resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to);
     if (!f.autopay || f.autopay.status === "off" || f.autopay.off?.why === "removed" || heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)) {

@@ -93,6 +93,23 @@ describe("identity", () => {
 });
 
 
+// What clients see beside neon1's work
+describe("neon1's own name", () => {
+  it("reaches every organization that had the old one, and leaves a client's person alone", async () => {
+    const uid = (await repo.userIdForEmail(OP))!;
+    const before = await repo.membershipsOf(uid);
+    expect(before.length).toBeGreaterThan(0);
+    const me = await call(OP, "GET", "/me");
+    const saved = await call(OP, "PATCH", "/me", { version: me.json.user.version, name: "neon1" });
+    expect(saved.status).toBe(200);
+    expect((await repo.membershipsOf(uid)).map((m) => m.name)).toEqual(before.map((m) => (m.name === me.json.user.name ? "neon1" : m.name)));
+    expect((await repo.membershipsOf(uid)).some((m) => m.name === "neon1")).toBe(true);
+    const tomas = await call("tomas@harborlineoutfitters.example", "GET", "/me");
+    expect(tomas.json.user.name).not.toBe("neon1");
+  });
+});
+
+
 // A sample person has the default look until they choose another
 describe("theme", () => {
   it("reads a stored legacy \"system\" theme as awake", async () => {
@@ -391,6 +408,22 @@ describe("approvals", () => {
     const options = full.json.items.filter((i: { kind: string }) => i.kind === "option");
     return { p, options, path: `/t/${s.acme.id}/projects/${p.id}` };
   }
+
+  it("takes one total as a fixed price, and leaves an option saved before the rule readable and editable", async () => {
+    const { options, path } = await flow1();
+    const two = { pricing: "fixed", cost: "$240 set-up, then $85 a month" };
+    const made = await call(OP, "POST", `${path}/items`, { kind: "option", title: "D. Two prices", fields: two });
+    expect([made.status, made.json.error]).toEqual([400, "one_price"]);
+    const ok = await call(OP, "POST", `${path}/items`, { kind: "option", title: "D. One price", fields: { pricing: "fixed", cost: "$240 fixed + $85/month" } });
+    expect(ok.status).toBe(201);
+    expect((await call(OP, "PATCH", `${path}/items/${ok.json.id}`, { version: 1, fields: two })).status).toBe(400);
+    // Saved before the rule: another field changes, the price can't stay wrong in a new way
+    const o = (await repo.getItem(options[0].tenantId, options[0].projectId, options[0].id))!;
+    await repo.table.write([repo.itemOp({ ...o, fields: { ...o.fields, ...two }, version: o.version + 1 }, { version: o.version })]);
+    const edited = await call(OP, "PATCH", `${path}/items/${o.id}`, { version: o.version + 1, fields: { timeline: "Two weeks" } });
+    expect([edited.status, edited.json.fields?.cost]).toEqual([200, two.cost]);
+    expect((await call(OP, "PATCH", `${path}/items/${o.id}`, { version: o.version + 2, fields: { cost: "$300 set-up, then $85 a month" } })).status).toBe(400);
+  });
 
   it("lets only the named decision maker approve", async () => {
     const { options, path } = await flow1();

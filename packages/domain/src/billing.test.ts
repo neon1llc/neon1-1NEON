@@ -5,7 +5,7 @@
 import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount, workPrice } from "./billing.ts";
+import { priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, creditTax, linesLeftOn, taxWithin, workAccount, workPrice } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -55,6 +55,15 @@ describe("invoices", () => {
     expect(balanceOf(i, [i, p1, { ...cr, status: "void" }])).toBe(6_000);
     expect(invoiceState(i, [i, p1, cr, pay("p2", "i1", 5_000)], "2026-11-30")).toBe("paid");
     expect(invoiceState({ ...i, status: "void" }, [], "2026-11-12")).toBe("void");
+  });
+
+  it("never calls an invoice paid when a credit cleared it and no money arrived", () => {
+    const i = inv("i1", "issued", { type: "reimbursement", lines: [{ text: "x", qty: 1, unitCents: 10_000 }], dueDate: "2026-11-20" });
+    const cr = inv("c1", "issued", { type: "credit", appliesTo: "i1", lines: [{ text: "not owed", qty: 1, unitCents: 10_000 }] });
+    expect(invoiceState(i, [i, cr], "2026-11-30")).toBe("credited");
+    // Part paid and the rest credited is settled with money
+    const part = { ...cr, fields: { ...cr.fields, lines: [{ text: "discount", qty: 1, unitCents: 6_000 }] } };
+    expect(invoiceState(i, [i, pay("p1", "i1", 4_000), part], "2026-11-30")).toBe("paid");
   });
 
   it("counts a bank payment only once it clears, and shows one on its way or refused", () => {
@@ -107,6 +116,7 @@ describe("suggested lines", () => {
     expect(priceMeaning(p)).toContain("$175 an hour");
     expect(priceMeaning(p, false)).not.toMatch(/an hour|\$175/);
     expect(priceMeaning(p, false)).toContain("can't pass $4,200");
+    for (const x of [p, { kind: "fixed" as const, totalCents: 100, depositPercent: 0 }]) expect(priceMeaning(x)).toContain("Any sales tax that applies is added on the invoice.");
     expect(paymentPlan(p)[0]).toBe("$1,750.00 deposit (50% of the low end), due before work begins and credited to later invoices");
     // The written cost and hours follow the numbers, whatever was typed
     expect(alignPrice({ ...est, cost: "about four grand", hours: "a while" })).toMatchObject({ cost: "$3,500 to $4,200 estimate", hours: "20 to 24 hours" });
@@ -192,8 +202,10 @@ describe("suggested lines", () => {
     const bought = rec("b1", "purchase", "bought", { buyer: "neon1", actual: "$189.99" }, "Label printer");
     const theirs = rec("b2", "purchase", "bought", { buyer: "client", actual: "$50" }, "Cables");
     const notYet = rec("b3", "purchase", "open", { buyer: "neon1", actual: "" }, "Router");
-    const lines = reimbursementLines([bought, theirs, notYet]);
+    const lines = reimbursementLines([bought, theirs, notYet], [{ itemId: "b1", uploaded: true }]);
     expect(lines).toEqual([{ text: "Label printer (at cost, receipt in Files)", qty: 1, unitCents: 18_999, ref: "b1" }]);
+    // No file on the purchase, or one that never arrived: the line doesn't say there's a receipt
+    for (const docs of [[], [{ itemId: "b2", uploaded: true }], [{ itemId: "b1", uploaded: false }]]) expect(reimbursementLines([bought], docs)[0]?.text).toBe("Label printer (at cost)");
     expect(reimbursementLines([bought, inv("i9", "issued", { type: "reimbursement", lines })])).toEqual([]);
   });
 });
@@ -242,6 +254,42 @@ describe("quick fix quotes", () => {
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursLow: 6, hoursHigh: 5 }).success).toBe(false);
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursHigh: 25 }).success).toBe(false);
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursHigh: 5 }).success).toBe(true);
+  });
+});
+
+
+// The hours list names an invoice only when the invoice charges the hours marked with it
+describe("chargesMarkedHours", () => {
+  const terms = { pricing: "estimate", rateCents: 16_000, hoursLow: 60, hoursHigh: 90 };
+  const agreed = rec("d1", "decision", "done", { terms });
+  const hours = (on: string, n: number) => rec(`h${on}${n}`, "time", "done", { hours: n, invoiceId: on });
+  const bill = (id: string, ...lines: { qty: number; unitCents: number }[]) => inv(id, "issued", { type: "progress", lines: lines.map((l) => ({ text: "Work", ...l })) });
+  const says = (on: ReturnType<typeof bill>, marked: number) => chargesMarkedHours(on, [agreed, on, hours(on.id, marked)]);
+
+  it("is true when the lines list those hours, or charge for them after what was asked before", () => {
+    expect(says(bill("a", { qty: 40, unitCents: 16_000 }, { qty: 1, unitCents: -288_000 }), 40)).toBe(true);
+    expect(says(bill("b", { qty: 60, unitCents: 16_000 }, { qty: 1, unitCents: -320_000 }), 40)).toBe(true);
+    expect(says(bill("c", { qty: 1, unitCents: 1_200_000 }), 75)).toBe(true);
+  });
+
+  it("is false when more hours were marked than the invoice asks for", () => {
+    expect(says(bill("a", { qty: 75, unitCents: 16_000 }), 238)).toBe(false);
+    expect(says(bill("b", { qty: 1, unitCents: 232_000 }), 244)).toBe(false);
+  });
+});
+
+
+// A fixed price is read from the first amount in its text, so the text has to hold one total
+describe("priceTextProblem", () => {
+  it("refuses a fixed price with more than one amount", () => {
+    for (const cost of ["$240 set-up, then $85 a month", "$240 set-up, $780 for the desktop, then $85 a month", "$9,500 for stage 1. Stage 2 is $5,700.", "$85/month + $240 set-up"]) expect(priceTextProblem({ pricing: "fixed", cost })).toMatch(/one fixed total/);
+    expect(priceTextProblem({ cost: "$880 fixed (8 hours at $110)" })).toMatch(/one fixed total/);
+  });
+
+  it("allows one total, a repeating charge added after it, and prices that aren't fixed", () => {
+    for (const cost of ["$4,800 fixed", "", "$6,500 fixed + ~$15/mo", "$0 setup + $240 per month"]) expect(priceTextProblem({ pricing: "fixed", cost })).toBeUndefined();
+    expect(priceTextProblem({ cost: "$600 setup, then $2,340 a year" })).toBeUndefined();
+    expect(priceTextProblem({ pricing: "estimate", cost: "$3,500 to $4,200 estimate" })).toBeUndefined();
   });
 });
 
@@ -480,6 +528,19 @@ describe("workPrice", () => {
     expect(workPrice([fixed, voided, credit, final(line(680_000, "d1"), line(-50_000, "i3"))])?.final).toBe(630_000);
   });
 
+  it("keeps an earlier phase that was invoiced to its end, and counts one the new price takes off only once", () => {
+    const first = rec("d0", "decision", "approved", { approvedAt: "2026-10-01T15:00:00.000Z", terms: { pricing: "fixed", cost: "$1,300 fixed" } });
+    const second = { ...fixed, fields: { ...fixed.fields, supersedes: ["d0"] } };
+    const phase = (ref?: string) => inv("i0", "paid", { type: "final", issuedAt: "2026-11-15T15:00:00.000Z", lines: [line(130_000, ref)] });
+    // Mid-way through the second phase, then once it's invoiced to its end
+    expect(workPrice([first, second, phase(), deposit])).toEqual({ agreed: 810_000, final: 810_000 });
+    expect(workPrice([first, second, phase(), deposit, final(line(480_000))])).toEqual({ agreed: 810_000, final: 810_000 });
+    // Billing takes a line that names the first decision off the new price
+    expect(workPrice([first, second, phase("d0")])).toEqual({ agreed: 680_000, final: 680_000 });
+    // A deposit on an option the client then changed isn't a finished phase
+    expect(workPrice([first, second, inv("i0", "paid", { type: "deposit", issuedAt: "2026-11-15T15:00:00.000Z", lines: [line(40_000)] })])?.agreed).toBe(680_000);
+  });
+
   it("leaves out purchases passed on, a care plan's retainer, sales tax, drafts, and voided bills", () => {
     const items = [
       fixed, deposit, rec("p1", "purchase", "done", { buyer: "neon1", amount: 120 }),
@@ -495,5 +556,34 @@ describe("workPrice", () => {
     expect(workPrice([hourly, hours, change("c1", { amount: 300 })])).toEqual({ agreed: 150_000, final: 150_000 });
     expect(workPrice([hourly, hours, inv("i2", "paid", { type: "final", lines: [line(110_000, "d1")] })])?.final).toBe(110_000);
     expect(workPrice([fixed, deposit], true)?.final).toBe(200_000);
+  });
+});
+
+
+describe("the tax on a run of partial credits", () => {
+  it("adds up to the invoice's own tax, to the cent, however it's split and whichever way it's entered", () => {
+    let seed = 7;
+    const int = (low: number, high: number) => { seed = (seed * 48_271) % 2_147_483_647; return low + (seed % (high - low + 1)); };
+    for (let run = 0; run < 400; run++) {
+      const lines = int(3, 90_000), taxCents = Math.round((lines * int(1, 1_100)) / 10_000);
+      const bill = inv("b", "issued", { type: "final", number: "INV-1", taxCents, lines: [{ text: "Work", qty: 1, unitCents: lines }] });
+      const items = [bill];
+      for (let n = 0; n < 60 && linesLeftOn(bill, items) > 0; n++) {
+        const left = linesLeftOn(bill, items);
+        let cents = n > 5 ? left : int(1, left), tax: number;
+        if (int(0, 1)) tax = creditTax(bill, cents, items);
+        else {
+          // Tax included, as a dispute is answered
+          const whole = n > 5 ? left + taxCents - items.slice(1).reduce((sum, i) => sum + Number(i.fields.taxCents), 0) : cents;
+          tax = taxWithin(bill, whole, items);
+          cents = whole - tax;
+        }
+        expect(tax).toBeGreaterThanOrEqual(0);
+        expect(Math.abs(tax - (cents * taxCents) / lines), `run ${run}`).toBeLessThanOrEqual(items.length + 1);
+        if (cents) items.push(inv(`c${n}`, "issued", { type: "credit", appliesTo: "b", taxCents: tax, lines: [{ text: "Off", qty: 1, unitCents: -cents }] }));
+        else break;
+      }
+      expect(items.slice(1).reduce((n, i) => n + Number(i.fields.taxCents), 0), `run ${run}: ${JSON.stringify(items.map((i) => i.fields))}`).toBe(taxCents);
+    }
   });
 });

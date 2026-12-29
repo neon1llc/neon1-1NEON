@@ -18,7 +18,7 @@ import { Repo } from "./store/repo.ts";
 const operator = "billing@example.invalid";
 const SIGN = { typedName: "Priya Raman", consent: true };
 // Refusals the rules call for. Anything else, a server error above all, fails the history
-const REFUSED = new Set(["no_lines", "invalid", "over_credit", "already_given", "already_billed", "credited", "under_billed", "duplicate", "stale_estimate", "not_open", "not_issued", "has_payments", "carried", "too_much", "already_recorded", "clearing", "disputed", "already_disputed", "not_disputable", "no_dispute", "payment_found", "immutable"]);
+const REFUSED = new Set(["no_lines", "invalid", "over_credit", "already_given", "already_billed", "credited", "under_billed", "duplicate", "stale_estimate", "not_open", "not_issued", "has_payments", "carried", "too_much", "already_recorded", "clearing", "disputed", "already_disputed", "not_disputable", "no_dispute", "payment_found", "immutable", "money_moving"]);
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-01T15:00:00Z") }); });
 afterEach(() => { vi.useRealTimers(); });
@@ -223,7 +223,10 @@ async function history(number: number) {
       expect(fig.held + fig.balance, where).toBe(owed);
       // One that earlier credits took to nothing asks for no payment, so none settles it
       if (book.total) expect(i.status, where).toBe(owed === 0 ? "paid" : "issued");
-      expect(invoiceState(i, theirs, "2027-03-01") === "paid", where).toBe(owed === 0);
+      // Nothing owed reads paid, or credited when a credit took it off and no money arrived
+      const state = invoiceState(i, theirs, "2027-03-01");
+      expect(state === "paid" || state === "credited", where).toBe(owed === 0);
+      if (owed === 0) expect(state === "credited", where).toBe(book.paid === 0 && off > 0);
       // Never paid past its total, and never credited past it: in all, or in lines
       const got = theirs.filter((x) => x.kind === "payment" && x.status === "done" && x.fields.invoiceId === i.id).reduce((n, x) => n + PaymentFields.parse(x.fields).amountCents, 0);
       expect(got, where).toBe(book.paid);
@@ -240,6 +243,12 @@ async function history(number: number) {
   const finish = async () => {
     for (const d of (await read()).filter((i) => i.kind === "invoice" && i.status === "draft")) await must(operator, "DELETE", `/items/${d.id}?version=${d.version}`);
     log.push("finish");
+    // A refund waits for a bank payment on its way, so each one lands first
+    for (const t of transfers.splice(0)) {
+      await hook(t.session, "checkout.session.async_payment_succeeded", "paid", t.amount);
+      books.get(t.on)!.pending -= t.amount;
+      books.get(t.on)!.paid += t.amount;
+    }
     await issue(await draft({ type: "final" }));
     for (let n = 0; n < 20; n++) {
       const items = await read(), back = refundCredit(currentDecision(items).decision!, items);

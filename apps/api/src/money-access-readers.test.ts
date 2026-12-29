@@ -66,7 +66,12 @@ async function fixture(free: boolean) {
     const posted = await request(operator, path + "/items/" + item.id + "/comments", { body: draftMark + "-comment" });
     expect(posted.status).toBe(201);
   }
+  // A free account's invoice is one issued while it was a client
+  const org = (await repo.getTenant(tenant.id))!;
+  const client = { ...org, prospect: undefined, version: org.version + 1 };
+  await repo.saveTenant(client, org.version);
   expect((await request(operator, path + "/invoices/" + publicBill.id + "/issue", { version: publicBill.version })).status).toBe(200);
+  await repo.saveTenant({ ...org, version: client.version + 1 }, client.version);
   expect((await request(operator, path + "/items/" + publicBill.id + "/comments", { body: "Published discussion" })).status).toBe(201);
 
   // Include an older attachment on an option as well as an ordinary file and an infected one

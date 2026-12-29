@@ -185,7 +185,7 @@ describe("the menu's mark rows", () => {
   // Measured in a browser at every Controls size by layout/menu-fit.mjs; here, that no part has gone back to a margin of its own
   it("take their places from the menu's shared lines", () => {
     expect(css).toContain(".side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }");
-    expect(css).toContain(".side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
+    expect(css).toContain(".side :is(.org-mini, .nav a, .nav button, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
     expect(css).toContain(".side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); }");
     expect(css).toMatch(/\.side :is\(\.head-acts, \.foot-acts\) \{[^}]*margin-inline-end: var\(--mark-in\); \}/);
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/setProperty\("--(?!row-cut")/);
@@ -278,7 +278,7 @@ describe("the end of a portal page", () => {
 
 describe("the one row pattern", () => {
   it("puts a row's lead on line one and its details under the title, with equal padding above and below", () => {
-    expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) var\(--sp-1\);/);
+    expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) 0;/);
     expect(css).toContain(".rp > .rp-body { display: contents; }");
     expect(css).toContain(".rp > .rp-acts:not(:has(.act)) { display: none; }");
     expect(readFileSync(join(__dirname, "../components/Files.tsx"), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
@@ -317,7 +317,7 @@ describe("the open dropdown list", () => {
 
 describe("Home's calendar days on touch", () => {
   it("are 44px tall on a coarse pointer and take half the gap each side, while a sparse month stays 24px for a mouse", () => {
-    expect(css).toContain(".strip.month.sparse .day { min-height: 24px;");
+    expect(css).toContain(".strip.month.sparse .day { min-height: var(--tap);");
     expect(css).toContain("  .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }");
     expect(css).toContain('  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2); }');
   });
@@ -358,5 +358,17 @@ describe("Home's wait", () => {
     expect(wait).toContain("height: Math.max(fold, ...tiles.map((t) => t.h))");
     expect(wait).toMatch(/TYPICAL: Record<"wide" \| "tablet" \| "phone"/);
     expect(wait).toMatch(/wide: \{[^}]+\},\s*tablet: \{[^}]+\},\s*phone: \{/);
+  });
+});
+
+describe("the sign-in page", () => {
+  it("keeps a browser that forces Dark Reader off the page", () => {
+    expect(readFileSync(join(import.meta.dirname, "../../index.html"), "utf8")).toContain('<meta name="darkreader-lock" />');
+  });
+  it("pulses the rings for exactly as long as Shell waits for them", () => {
+    const shell = readFileSync(join(import.meta.dirname, "../components/Shell.tsx"), "utf8");
+    const pulse = Number(/PULSE = (\d+)/.exec(shell)?.[1]);
+    const run = Number(/ring-play ([\d.]+)s/.exec(css)?.[1]), last = Number(/word\.pulse \.rings circle:nth-child\(4\) \{ animation-delay: ([\d.]+)s/.exec(css)?.[1]);
+    expect(pulse).toBe(Math.round((run + last) * 1000));
   });
 });

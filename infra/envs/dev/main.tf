@@ -3,8 +3,8 @@
 # Cognito pool on auth-dev.neon1.tech, texts to the allow-listed test number only, no malware scanning, and a one-day lock on test records.
 # Mail goes out from production's notify.neon1.tech identity through a dev configuration set.
 #
-# Apply order (by hand, AWS_PROFILE=neon1): neon1-aws-core site-dev (portal=false), github
-# (for neon1-boundary-1neon-dev), this stack, then site-dev again with portal on.
+# Apply order (by hand, AWS_PROFILE=neon1): neon1-aws-core edge-dev (portal=false), github
+# (for neon1-boundary-1neon-dev), this stack, then edge-dev again with portal on.
 
 
 # One name prefix and the dev hostnames
@@ -15,7 +15,7 @@ locals {
   boundary    = "neon1-boundary-1neon-dev"
   mail_from   = "\"[DEV] 1NEON\" <noreply@notify.${var.domain}>"
   # Cognito's codes, as the API's security notices are named
-  security_from = "\"[DEV] 1NEON Security\" <security@notify.${var.domain}>"
+  security_from = "\"[DEV] neon1 Security\" <security@notify.${var.domain}>"
 
   # No GuardDuty scan in dev (nothing there comes from a client); the bucket and the API must agree
   malware_scan = false
@@ -26,7 +26,7 @@ locals {
 data "aws_caller_identity" "current" {}
 
 
-# The dev distribution (neon1-aws-core site-dev); its ARN scopes the app bucket policy
+# The dev distribution (neon1-aws-core edge-dev); its ARN scopes the app bucket policy
 data "aws_ssm_parameter" "site_dev" {
   name = "/neon1-site/dev/distribution_arn"
 }
@@ -73,6 +73,18 @@ module "records" {
 }
 
 
+# The audit trail's second copy, where the API can't reach it. Held a day here, and gone in a week
+module "audit_copy" {
+  source     = "../../modules/audit-copy"
+  name       = local.name
+  bucket     = "neon1-1neon-audit-dev"
+  stream_arn = module.data.stream_arn
+  boundary   = local.boundary
+  lock_days  = 1
+  keep_days  = 7
+}
+
+
 # Mail: production's verified identity, a dev configuration set so dev sending is counted apart
 resource "aws_sesv2_configuration_set" "dev" {
   configuration_set_name = local.name
@@ -97,7 +109,7 @@ module "sms" {
 }
 
 
-# dev.neon1.tech's sign-in gate (neon1-aws-core site-dev, applied after this stack's pool)
+# dev.neon1.tech's sign-in gate (neon1-aws-core edge-dev, applied after this stack's pool)
 data "aws_ssm_parameter" "gate_client_id" {
   name = "/neon1-site/dev/gate_client_id"
 }
@@ -123,6 +135,7 @@ module "api" {
   records_bucket          = module.records.bucket
   records_bucket_arn      = module.records.bucket_arn
   split_passes            = var.split_passes
+  seal_totp               = true
   public_url              = local.public_url
   gate_client_id          = data.aws_ssm_parameter.gate_client_id.value
   bright_client_id        = data.aws_ssm_parameter.bright_client_id.value
@@ -158,7 +171,9 @@ module "api" {
   # Prospect sign-up, tried here first with Cloudflare's invisible always-pass test key
   signup             = true
   turnstile_site_key = "1x00000000000000000000BB"
-  # dev.neon1.tech sends the secret once site-dev/ is applied after this stack
+  # Cloudflare's published test secret, which passes every check and protects nothing
+  turnstile_secret_placeholder = "1x0000000000000000000000000000000AA"
+  # dev.neon1.tech sends the secret once edge-dev/ is applied after this stack
   origin_lock = true
 }
 
@@ -210,7 +225,7 @@ module "machine_auth" {
 
 # Reads on an on-demand table never throttle, so a loop that reads it whole only shows on the bill (about $19 on
 # 2026-12-22). About 2 million read units an hour; a normal hour is under 100 thousand. It has no action of its
-# own: neon1-admin's watch reads every firing alarm and pages the owner
+# own: neon1-aws-core's dev-guard watches it by name, and neon1-admin only lists it
 resource "aws_cloudwatch_metric_alarm" "table_reads" {
   alarm_name          = "${local.name}-table-reads"
   alarm_description   = "The dev table is being read at over 2 million read units an hour, about $0.25 an hour. Something is reading it whole in a loop."
@@ -225,8 +240,27 @@ resource "aws_cloudwatch_metric_alarm" "table_reads" {
   treat_missing_data  = "notBreaching"
 }
 
+# The two refusal alarms production has in modules/observability, so a change to the counting shows here first
+resource "aws_cloudwatch_metric_alarm" "refusals" {
+  for_each = {
+    signin-failures = { metric = "SignInFailed", threshold = 10, what = "Ten or more failed sign-ins or wrong codes on dev in five minutes." }
+    denied-requests = { metric = "RequestDenied", threshold = 60, what = "Sixty or more requests on dev in five minutes that the account isn't allowed." }
+  }
+  alarm_name          = "${local.name}-${each.key}"
+  alarm_description   = each.value.what
+  namespace           = "1NEON"
+  metric_name         = each.value.metric
+  statistic           = "Sum"
+  dimensions          = { Env = "dev" }
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = each.value.threshold
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+}
 
-# --- Values site-dev reads ---
+
+# --- Values edge-dev reads ---
 
 
 # The bucket and API domains, published for the site's dev stack to route to

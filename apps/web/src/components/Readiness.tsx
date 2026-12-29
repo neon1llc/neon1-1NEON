@@ -15,7 +15,7 @@ import { Act } from "./Act.tsx";
 
 
 // Home's Next step answer (routes/requests.ts), for when this project was sent for assessment
-type Asked = { projects: { key: string; sentAt?: string }[]; assessment?: { projects: string[] } };
+export type Asked = { projects: { key: string; sentAt?: string }[]; assessment?: { projects: string[] } };
 
 
 /** The readiness card. `onEditBasics` opens the Overview's own edit form for the parts written there */
@@ -66,7 +66,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
     <>
       <li className={r.steps.assess ? "done" : ""}>
         {tick(r.steps.assess)}
-        <span><b>Assessment</b> <span className="small muted">{sentAt ? `Sent ${dateLabel(sentAt)}. The reply comes by email.` : moved && !r.steps.options ? "Under way with neon1." : r.steps.assess ? "Done." : <>{prospect ? "Free: a" : "A"} written read of what's here, plausible approaches, and the first questions to settle. Ask for it under <Link to={`/o/${slug}/workspace`}>Next step</Link> on Home.</>}</span></span>
+        <span><b>Assessment</b> <span className="small muted">{r.steps.options ? "Done." : sentAt ? `Sent ${dateLabel(sentAt)}. The reply comes by email.` : moved ? "Under way with neon1." : r.steps.assess ? "Done." : <>{prospect ? "Free: a" : "A"} written read of what's here, plausible approaches, and the first questions to settle. Ask for it under <Link to={`/o/${slug}/workspace`}>Next step</Link> on Home.</>}</span></span>
       </li>
       <li className={r.steps.options ? "done" : ""}>
         {tick(r.steps.options)}
@@ -80,7 +80,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
   );
 
   if (asking) return (
-    <section className="card readiness" aria-labelledby="ready-h" data-tour="readiness">
+    <section className="card readiness" id="card-readiness" aria-labelledby="ready-h" data-tour="readiness">
       <h2 className="section-h" id="ready-h">Outline <small>{n} of {OUTLINE_PARTS.length}</small></h2>
       <p className="small muted">All optional. Add what you know.</p>
       {parts}
@@ -95,7 +95,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
   );
 
   return (
-    <section className="card readiness" aria-labelledby="ready-h" data-tour="readiness">
+    <section className="card readiness" id="card-readiness" aria-labelledby="ready-h" data-tour="readiness">
       <h2 className="section-h" id="ready-h">Ready for Execute <small>{r.percent}%</small></h2>
       <span className="ready-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={r.percent} aria-label="Ready for Execute"><i style={{ width: `${r.percent}%` }} /></span>
       <ol className="ready-steps">

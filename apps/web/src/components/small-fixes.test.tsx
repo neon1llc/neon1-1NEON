@@ -42,3 +42,43 @@ describe("AI credit", () => {
     expect(source("./AiCredit.tsx")).toContain("return error ? <AiCreditFailed");
   });
 });
+
+describe("words that follow the records", () => {
+  const project = source("../pages/Project.tsx");
+
+  it("reads one hour and one handover step in the singular", () => {
+    expect(source("./Engagement.tsx")).toContain('f.data.hours === 1 ? "hour" : "hours"');
+    expect(project).toContain('steps.length === 1 ? "When the step is done');
+  });
+
+  it("asks nothing for a cancelled step or change", () => {
+    expect(project).toContain("if (!decider || isFinished(item.status)) return null;");
+    expect(source("./Engagement.tsx")).toContain("{!agreed && !dropped && !decider && <p");
+  });
+
+  it("offers a viewer no update to post, and calls a project handed over only when it was", () => {
+    expect(project).toContain('{canWrite && !ended && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>');
+    expect(project).toContain('{handedOver ? "Handed over" : "Closed"}');
+  });
+
+  it("drops finished entries from Upcoming, and options already out say no reply is coming", () => {
+    expect(source("./ComingUp.tsx")).toContain("!(thisMonth && e.done)");
+    expect(source("./Readiness.tsx")).toContain('{r.steps.options ? "Done." : sentAt ?');
+  });
+});
+
+
+describe("billing forms", () => {
+  const billing = source("./Billing.tsx");
+
+  it("picks neither Discount nor Refund for neon1, and can't save until one is", () => {
+    expect(billing).toContain("useState<boolean>()");
+    expect(billing).toContain("(Boolean(appliesTo) && refund !== undefined)");
+  });
+
+  it("never changes a payment's amount under someone entering it", () => {
+    const form = billing.slice(billing.indexOf("function RecordPayment"), billing.indexOf("function NewInvoice"));
+    expect(form.match(/setAmount\(/g)).toHaveLength(1);
+    expect(form).toMatch(/setAmount\(\(left \/ 100\)\.toFixed\(2\)\); \}, \[invoice\?\.id\]\)/);
+  });
+});
