@@ -25,8 +25,9 @@ if (!["dev", "prod"].includes(o.env) || !(limit === Infinity || (Number.isIntege
 }
 
 // New accounts in a rehearsal pool must never be linked into the live tables
-if (o.pool && !(o.table && o["bright-table"])) {
-  console.error("--pool needs --table and --bright-table too, so a rehearsal can't write to the live tables.");
+const live = /^(1neon|bright)-(dev|prod)$/;
+if (o.pool && [o.table, o["bright-table"]].some((t) => !t || live.test(t))) {
+  console.error("--pool needs --table and --bright-table too, and neither may be a live table.");
   process.exit(2);
 }
 

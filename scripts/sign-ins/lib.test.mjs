@@ -94,6 +94,20 @@ test("a record that another live account owns is not handed over", async () => {
   assert.match(p.check[0].why, /another account/);
 });
 
+test("nor when the email itself has no account, by email or by Google", async () => {
+  for (const live of [{ email: "moved@x.test", sub: "s-old" }, { email: "a@x.test", sub: "s-old", external: true }]) {
+    const p = await plan(memory({ learners: [learner("s-old", "a@x.test")], accounts: [live] }).store);
+    assert.deepEqual([p.missing.length, p.unlinked.length, p.check.length], [0, 0, 1]);
+  }
+});
+
+test("someone back through Google gets an email account and keeps their session", async () => {
+  const m = memory({ people: { "a@x.test": "ua" }, accounts: [{ email: "a@x.test", sub: "g", external: true }] });
+  await rebuild(m.store, await plan(m.store));
+  assert.equal(m.rows.has("SESSION#s1|META"), false);
+  assert.equal(m.pool.length, 2);
+});
+
 test("two people in bright with one email are left for someone to look at", async () => {
   const m = memory({ learners: [learner("p1", "a@x.test"), learner("p2", "a@x.test")] });
   const p = await plan(m.store);

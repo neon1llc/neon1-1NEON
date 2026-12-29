@@ -63,6 +63,7 @@ export async function plan(store) {
 
   // An account made by "Continue with Google" is Google's, not the email account this script makes
   const byEmail = new Map(accounts.filter((a) => !a.external).map((a) => [a.email, a.sub]));
+  const google = new Set(accounts.filter((a) => a.external).map((a) => a.email));
   const subs = new Set(accounts.map((a) => a.sub));
   const missing = [], unlinked = [];
   for (const { email, uid, learners: rows } of [...everyone.values()].sort((a, b) => a.email.localeCompare(b.email))) {
@@ -70,12 +71,11 @@ export async function plan(store) {
     if (rows.length > 1) { check.push({ email, why: `${rows.length} people in bright share it` }); continue; }
     const person = { email, uid, learner: rows[0] };
     const sub = byEmail.get(email);
-    if (!sub) { missing.push(person); continue; }
-    if (!person.learner || await opensBright(store, person.learner, sub)) continue;
-    // Repair only a record whose own account is gone. One that still has a live account belongs to that account
-    const theirs = accountOf(person.learner);
-    if (theirs !== sub && subs.has(theirs)) check.push({ email, why: "bright ties their record to another account that still exists" });
-    else unlinked.push({ ...person, sub });
+    // A record whose own account still exists belongs to that account, whatever email it has now
+    const theirs = person.learner && accountOf(person.learner);
+    if (theirs && theirs !== sub && subs.has(theirs)) check.push({ email, why: "bright ties their record to another account that still exists" });
+    else if (!sub) missing.push({ ...person, google: google.has(email) });
+    else if (person.learner && !(await opensBright(store, person.learner, sub))) unlinked.push({ ...person, sub });
   }
   const extra = [...byEmail.keys()].filter((email) => !everyone.has(email)).length;
   return { missing, unlinked, check, extra, people: everyone.size, accounts: byEmail.size };
@@ -90,7 +90,8 @@ export async function rebuild(store, { missing, unlinked }, { limit = Infinity, 
   }
   for (const p of missing.slice(0, Math.max(0, limit - linked))) {
     // First, while there is no account: the passkeys are gone with the old one, and a stop after this loses nothing
-    if (p.uid) await forgetProofs(store, p.uid);
+    // Someone already back through Google keeps the session they have
+    if (p.uid && !p.google) await forgetProofs(store, p.uid);
     const sub = await store.create(p.email);
     if (p.learner) await linkBright(store, p.learner, p.email, sub);
     if (++made % 50 === 0) say(`${made} of ${missing.length} made`);
