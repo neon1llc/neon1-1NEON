@@ -56,7 +56,7 @@ export interface OrgResponse {
 
 /** GET /t/:tid/workspace */
 export interface Workspace {
-  counts: { projects: number; deciding: number; building: number; people: number; invited: number; documents: number };
+  counts: { projects: number; archived?: number; deciding: number; building: number; people: number; invited: number; documents: number };
   waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "review" | "answer" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[];
   // How many actions wait in all; `waiting` is a preview of them unless ?waiting=all was asked
   waitingTotal?: number;
@@ -64,7 +64,7 @@ export interface Workspace {
   assigned?: { rows: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[]; total: number; projects: string[] };
   // Each event with who did it, by name (blank for the system)
   activity: (AuditEvent & { by?: string })[];
-  updates?: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[];
+  updates?: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; closedAt?: string; at: string; by: string }[];
   // Each live project's standing: stage, health, work done, overdue and blocked counts, and its next date
   glance?: { key: string; name: string; stage: string; layer: Layer; closed: boolean; health: Project["health"]; targetDate?: string; done: number; total: number; overdue: number; blocked: number; next?: { title: string; date: string; itemId: string; kind: string } }[];
   // Leave on the organization's calendar in the next seven days

@@ -2,7 +2,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { assignedDueSoon, assignedForEmail, daysToNextBusinessDay } from "./assigned.ts";
+import { asksFileOf, assignedDueSoon, assignedForEmail, daysToNextBusinessDay, onlyWatched } from "./assigned.ts";
 
 
 const row = (title: string, over: Record<string, unknown> = {}) => ({ kind: "task", status: "open", assigneeId: "me", title, ...over });
@@ -40,5 +40,23 @@ describe("the next business day", () => {
     expect(daysToNextBusinessDay("2026-12-22")).toBe(1);
     expect(daysToNextBusinessDay("2026-12-25")).toBe(3);
     expect(assignedForEmail([row("mon", { dueDate: "2026-12-28" }), row("tue", { dueDate: "2026-12-29" })], "me", "2026-12-25").map((i) => i.title)).toEqual(["mon"]);
+  });
+});
+
+describe("asksFileOf", () => {
+  it("asks the named person, or everyone when no one is named", () => {
+    const file = (over: Record<string, unknown> = {}) => row("export", { kind: "file_request", ...over });
+    expect(asksFileOf(file(), "me")).toBe(true);
+    expect(asksFileOf(file(), "you")).toBe(false);
+    expect(asksFileOf(file({ assigneeId: undefined }), "you")).toBe(true);
+    expect(asksFileOf(file({ status: "done" }), "me")).toBe(false);
+  });
+});
+
+describe("onlyWatched", () => {
+  it("asks about a risk only once its review is near", () => {
+    const risk = (dueDate?: string) => onlyWatched(row("outage", { kind: "risk", dueDate }), today);
+    expect([risk(), risk("2026-12-30"), risk("2026-12-29"), risk("2026-12-01")]).toEqual([true, true, false, false]);
+    expect(onlyWatched(row("task"), today)).toBe(false);
   });
 });

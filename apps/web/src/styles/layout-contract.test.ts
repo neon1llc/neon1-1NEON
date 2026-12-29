@@ -317,7 +317,7 @@ describe("the open dropdown list", () => {
 
 describe("Home's calendar days on touch", () => {
   it("are 44px tall on a coarse pointer and take half the gap each side, while a sparse month stays 24px for a mouse", () => {
-    expect(css).toContain(".strip.month.sparse .day { min-height: 24px;");
+    expect(css).toContain(".strip.month.sparse .day { min-height: var(--tap);");
     expect(css).toContain("  .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }");
     expect(css).toContain('  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2); }');
   });

@@ -49,8 +49,8 @@ export function KickoffCard({ project, items, base, closed }: { project: Project
 
 
 /** Hours used this month against the hours each open care plan includes */
-export function CareHours({ items, today }: { items: Item[]; today: string }) {
-  const plans = careBurn(items, today);
+export function CareHours({ items, today, timeZone }: { items: Item[]; today: string; timeZone?: string }) {
+  const plans = careBurn(items, today, timeZone);
   if (!plans.length) return null;
   return (
     <div className="card care-hours">
@@ -109,7 +109,7 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
           <button className="btn btn-ghost" disabled={!initials.trim()}>Approve with initials</button>
         </form>
       )}
-      {!agreed && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}
+      {!agreed && !dropped && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}
     </>
   );
 }
@@ -118,5 +118,5 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
 /** A care plan's hours as one short phrase for its row, when it includes any */
 export function careTag(item: Item) {
   const f = CareFields.safeParse(item.fields);
-  return f.success && f.data.hours ? `${hours(f.data.hours)} hours a month` : undefined;
+  return f.success && f.data.hours ? `${hours(f.data.hours)} ${f.data.hours === 1 ? "hour" : "hours"} a month` : undefined;
 }
