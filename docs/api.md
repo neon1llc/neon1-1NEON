@@ -107,8 +107,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/docs` | Members (their own, where it changes something) | none detected | none detected |
 | DELETE | `/t/:tid/docs/:did` | Members (their own, where it changes something) | none detected | doc.deleted |
 | PATCH | `/t/:tid/docs/:did` | Members (their own, where it changes something) | none detected | doc.moved, doc.deleted |
-| POST | `/t/:tid/docs/:did/done` | Members (their own, where it changes something) | none detected | file.opened, doc.moved, doc.deleted |
-| GET | `/t/:tid/docs/:did/download` | Members | - | file.opened, doc.moved, doc.deleted |
+| POST | `/t/:tid/docs/:did/done` | Members (their own, where it changes something) | none detected | doc.moved, doc.deleted |
+| GET | `/t/:tid/docs/:did/download` | Members | - | doc.moved, doc.deleted |
 | POST | `/t/:tid/events` | Editors and admins | none detected | calendar.created, calendar.updated, calendar.deleted |
 | DELETE | `/t/:tid/events/:eid` | Editors and admins | none detected | calendar.deleted |
 | PATCH | `/t/:tid/events/:eid` | Editors and admins | none detected | calendar.updated, calendar.deleted |

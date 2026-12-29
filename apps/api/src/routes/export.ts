@@ -1,13 +1,14 @@
 // apps/api/src/routes/export.ts - Reads for the admin's "Download everything" export only, so it can
 // hold everything the organization has: Trash (which every other route treats as gone) and its files,
 // and the full history (every comment, the chat, and the whole audit trail where Activity shows the latest).
-// Read only, admins only.
+// Changes nothing, admins only. Each download is on the audit trail.
 
 
 import { chatShown, chatVisibleTo, noticeSummary } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { recordExport, recordFile } from "../lib/read-access.ts";
 import { downloadLink } from "./docs.ts";
 
 
@@ -34,6 +35,7 @@ export function exportRoutes(app: App, k: Kit) {
       // Invoice drafts are neon1's working copies, hidden from clients here as on a live project
       return { project, items: items.sort(byRank), docs, labels, relations, deliverables, parts, pages };
     }));
+    await recordExport(c, repo);
     return c.json({ projects });
   });
 
@@ -50,6 +52,7 @@ export function exportRoutes(app: App, k: Kit) {
       // As the chat shows it to this admin: another person's private messages, reports, and earlier versions stay out
       repo.listAllChat(t.id).then((x) => x.filter((m) => chatVisibleTo(m, user.id, operator)).map((m) => chatShown(m, operator))),
     ]);
+    await recordExport(c, repo);
     return c.json({ comments, audit, access, chat });
   });
 
@@ -59,6 +62,8 @@ export function exportRoutes(app: App, k: Kit) {
     const p = await trashed(c);
     const x = await repo.getDoc(p.tenantId, p.id, c.req.param("did")!);
     if (!x) fail(404, "not_found", "That file no longer exists.");
-    return c.json(await downloadLink(k, x));
+    const link = await downloadLink(k, x);
+    await recordFile(c, repo, x, link.inline);
+    return c.json(link);
   });
 }

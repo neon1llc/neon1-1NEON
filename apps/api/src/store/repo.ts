@@ -348,6 +348,12 @@ export class Repo {
     ];
   }
 
+  /** Whose session this is, while it hasn't ended */
+  async sessionOwner(jti: string): Promise<string | undefined> {
+    const row = await this.table.get(keys.session(jti).PK, "META");
+    return row && row.ended !== true && typeof row.userId === "string" ? row.userId : undefined;
+  }
+
   // The session row itself, for keeping its expiry when a factor change re-stamps it
   async getSession(jti: string) {
     const row = await this.table.get(keys.session(jti).PK, "META");
@@ -984,13 +990,24 @@ export class Repo {
   }
 
   /** Atomically suppress repeated reads of the same target by the same person for five minutes. */
-  async recordAccess(e: Omit<AuditEvent, "id" | "at" | "tier">) {
-    const marker = keys.accessSeen(e.tenantId, e.actorId, e.action, e.target);
+  recordAccess(e: Omit<AuditEvent, "id" | "at" | "tier">) {
+    return this.recordOnce(e, this.accessOp(e), e.target, 300);
+  }
+
+  /** One record of a person's download of an organization's data for each sign-in and hour, since one download makes several
+   * reads. It goes in the audit trail */
+  recordExport(e: Omit<AuditEvent, "id" | "at" | "tier">) {
+    return this.recordOnce(e, this.auditOp({ ...e, tier: "audit" }), e.session ?? e.target, 3600);
+  }
+
+  /** Save a read's record with a marker that keeps the same one (`which`) from being saved again for `seconds` */
+  private async recordOnce(e: Pick<AuditEvent, "tenantId" | "actorId" | "action">, op: WriteOp, which: string, seconds: number) {
+    const marker = keys.accessSeen(e.tenantId, e.actorId, e.action, which);
     if (await this.table.get(marker.PK, marker.SK)) return;
     try {
       await this.table.write([
-        { put: { ...marker, ttl: Math.floor(Date.now() / 1000) + 300 }, guard: { create: true } },
-        this.accessOp(e),
+        { put: { ...marker, ttl: Math.floor(Date.now() / 1000) + seconds }, guard: { create: true } },
+        op,
       ]);
     } catch (err) {
       // A concurrent read already recorded this target

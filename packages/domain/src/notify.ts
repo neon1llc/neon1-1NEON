@@ -46,7 +46,7 @@ export const NOTIFY_GROUPS: NotifyGroup[] = [
   { id: "comments", label: "Comments", hint: "Someone comments on an item", level: "normal", email: false, match: (a) => a === "comment.created" || a === "comment.drafted" },
   // Hours reaching their lines is an activity line for everyone on the project; the decision maker's own notice (hours.warned) is billing
   { id: "updates", label: "Updates and items", hint: "Status updates, requests, tasks, measures, calendar events, and other items", level: "normal", email: false, match: (a) => /^[a-z_]+\.(created|updated|deleted)$/.test(a) || a === "project.updated" || a === "hours.near" || a === "hours.at" },
-  { id: "signins", label: "Sign-ins and file opens", hint: "Someone in the organization signs in or opens a file", level: "info", email: false, match: (a) => a === "member.signedin" || a === "file.opened" },
+  { id: "signins", label: "Sign-ins and downloads", hint: "Someone in the organization signs in or out, opens a file, or downloads the organization's data", level: "info", email: false, match: (a) => ["member.signedin", "member.signedout", "file.opened", "export.downloaded"].includes(a) },
   // Not an audit event: the outline pass (apps/api/src/routes/nudges.ts) asks for it by its id
   { id: "outline", label: "Outline tips", hint: "A project's outline is unfinished and nothing has gone to neon1: tips about 3 and 7 days after the last change", level: "info", email: false, free: true, emailOnly: true, match: (a) => a === "outline.tips" },
 ];

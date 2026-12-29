@@ -34,12 +34,26 @@ export async function notMeLink(k: Kit, uid: string) {
 }
 
 
-/** Organizations hear of a real sign-in only, never of someone coming back on a session they already had */
-export async function noteSignIn(repo: Kit["repo"], user: User) {
+/** Add a sign-in or sign-out to the trail of each organization the person has joined */
+async function noteInOrgs(repo: Kit["repo"], user: User, event: { action: "member.signedin" | "member.signedout" }, did: string) {
   for (const m of await repo.membershipsOf(user.id)) {
     if (m.status !== "joined") continue;
-    await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.signedin", target: user.id, summary: `${user.name || user.email} signed in` })]);
+    await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, ...event, target: user.id, summary: `${user.name || user.email} ${did}` })]);
   }
+}
+
+/** Organizations hear of a real sign-in only, never of someone coming back on a session they already had */
+export const noteSignIn = (repo: Kit["repo"], user: User) => noteInOrgs(repo, user, { action: "member.signedin" }, "signed in");
+
+/** Someone signed out of this browser: on their own account, and in their organizations. A session that ends by itself, unused
+ * or expired, isn't a sign-out. Never blocks the sign-out */
+export async function noteSignOut(k: Kit, uid: string) {
+  await quietly("sign-out record", async () => {
+    const user = await k.repo.getUser(uid);
+    if (!user) return;
+    await k.repo.securityEvent(uid, "signout", "Signed out", SIGNIN_KEEP_DAYS);
+    await noteInOrgs(k.repo, user, { action: "member.signedout" }, "signed out");
+  });
 }
 
 
@@ -88,7 +102,10 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
   await forget();
-  await quietly("sign-out record", () => k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS));
+  await quietly("sign-out record", async () => {
+    await k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS);
+    await noteInOrgs(k.repo, user, { action: "member.signedout" }, "was signed out everywhere");
+  });
 }
 
 /**
