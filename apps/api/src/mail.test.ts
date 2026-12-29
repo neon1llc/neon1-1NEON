@@ -21,7 +21,7 @@ describe("mail sender", () => {
     const prod = readFileSync(new URL("../../../infra/envs/prod/main.tf", import.meta.url), "utf8");
     const dev = readFileSync(new URL("../../../infra/envs/dev/main.tf", import.meta.url), "utf8");
     expect(tf).toContain(`output "from_security" { value = "${SENDERS.security.name} <${SENDERS.security.local}@\${var.domain}>" }`);
-    // Production sends its sign-in codes as "1NEON Security", like dev, while the API's own mail keeps its senders
+    // Production sends its sign-in codes as "neon1 Security", like dev, while the API's own mail keeps its senders
     expect(prod).toContain("mail_from                      = module.mail.from_security\n");
     expect(prod).toContain("mail_from             = module.mail.from\n");
     // Dev marks the name and nothing else
@@ -74,7 +74,7 @@ describe("who mail is from", () => {
     expect(fromHeader("feedback", d)).toBe('"neon1 Feedback" <feedback@notify.neon1.tech>');
     expect(fromHeader("alerts", d)).toBe('"neon1 Alerts" <alerts@notify.neon1.tech>');
     expect(fromHeader("billing", d)).toBe('"1NEON Billing" <billing@notify.neon1.tech>');
-    expect(fromHeader("security", d)).toBe('"1NEON Security" <security@notify.neon1.tech>');
+    expect(fromHeader("security", d)).toBe('"neon1 Security" <security@notify.neon1.tech>');
   });
   it("puts [DEV] first in the sender's display name in dev", async () => {
     const { fromHeader } = await import("./mail.ts");
