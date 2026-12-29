@@ -58,8 +58,9 @@ export function useStrip<T extends HTMLElement>(selection?: string, views?: Save
     const reveal = () => {
       const pick = el.querySelector<HTMLElement>(".wk-tab.on, .wk-layouts > [aria-pressed=true]");
       if (pick && el.clientWidth) {
-        const x = pick.getBoundingClientRect().left - el.getBoundingClientRect().left;
-        if (x < 0 || x + pick.offsetWidth > el.clientWidth) el.scrollLeft += x + (pick.offsetWidth - el.clientWidth) / 2;
+        // The same place however the strip got here: at its start when the pick fits there, else with the pick in the middle
+        const x = el.scrollLeft + pick.getBoundingClientRect().left - el.getBoundingClientRect().left;
+        el.scrollLeft = x + pick.offsetWidth > el.clientWidth ? x + (pick.offsetWidth - el.clientWidth) / 2 : 0;
       }
       edges();
     };
