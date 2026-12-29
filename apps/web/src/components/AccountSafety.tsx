@@ -1,4 +1,4 @@
-// apps/web/src/components/AccountSafety.tsx - Your devices and recent account activity, on the profile.
+// apps/web/src/components/AccountSafety.tsx - Your devices, recent account activity, and your own data, on the profile.
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +7,7 @@ import { useLocation } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { lessMotion } from "../lib/motion.ts";
+import { saveFile } from "../lib/save-file.ts";
 import { useAsk, useToast } from "./ui.tsx";
 
 
@@ -15,6 +16,8 @@ interface Safety {
   activity: { action: string; summary: string; at: string }[];
   passkeys: { id: string; name: string; added?: string }[] | null;
   held: string | null;
+  // When neon1 was asked to delete the account, while that request stands
+  deletionAsked?: string | null;
 }
 
 export const useSafety = () => useQuery({ queryKey: ["safety"], queryFn: () => api<Safety>("/me/security") });
@@ -114,6 +117,52 @@ export function AccountSafety({ zone }: { zone?: string }) {
             ))}
           </ul>
           {!all && data.activity.length > activity.length && <div className="actions"><button data-content="" className="linkish small" type="button" onClick={() => setAll(true)}>Show all</button></div>}
+        </div>
+      )}
+    </>
+  );
+}
+
+
+/** A copy of your own data, and asking neon1 to delete the account: two rows of the profile's Account card */
+export function YourData({ zone, neon1 }: { zone?: string; neon1: boolean }) {
+  const { data } = useSafety();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const ask = useAsk();
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const mine = await api<{ madeAt: string }>("/me/export");
+      saveFile(new Blob([JSON.stringify(mine, null, 2)], { type: "application/json" }), `1neon-my-data-${mine.madeAt.slice(0, 10)}.json`);
+      void qc.invalidateQueries({ queryKey: ["safety"] });
+    } catch (e) {
+      toast(problem(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const askDeletion = async () => {
+    if (!(await ask({ title: "Ask neon1 to delete your account?", body: "neon1 answers by email within 30 days and says what goes and what has to stay. Your organization keeps its projects.", yes: "Ask neon1", danger: true }))) return;
+    try {
+      await api("/me/deletion-request", { method: "POST", body: {} });
+      toast("Asked. neon1 will email you.");
+    } catch (e) {
+      toast(problem(e));
+    }
+    void qc.invalidateQueries({ queryKey: ["safety"] });
+  };
+  return (
+    <>
+      <div className="settings-row">
+        <span><b>Your data</b><br /><span className="muted">Your profile, sign-ins, messages, and activity in one JSON file.</span></span>
+        <span className="actions"><button className="btn btn-ghost btn-sm" type="button" disabled={busy} onClick={() => void download()}>{busy ? "Preparing…" : "Download"}</button></span>
+      </div>
+      {!neon1 && (
+        <div className="settings-row">
+          <span><b>Delete your account</b><br /><span className="muted">{data?.deletionAsked ? `Asked ${when(data.deletionAsked, zone)}. neon1 will email you.` : "neon1 does this by hand and answers within 30 days."}</span></span>
+          {!data?.deletionAsked && <span className="actions"><button className="btn btn-ghost btn-sm" type="button" onClick={() => void askDeletion()}>Ask neon1</button></span>}
         </div>
       )}
     </>

@@ -11,6 +11,7 @@ import { fail, who } from "../lib/http.ts";
 import { owePasses } from "../lib/passforget.ts";
 import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { deletionAsked } from "./mydata.ts";
 import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
 
 
@@ -38,6 +39,7 @@ export function securityRoutes(app: App, k: Kit) {
       devices: devices.map((x) => ({ ...x, current: x.id === here })),
       activity,
       passkeys: passkeys ?? null,
+      deletionAsked: deletionAsked(events) ?? null,
       held: (await heldUntil(repo, user.id, jti)) ?? null,
     });
   });

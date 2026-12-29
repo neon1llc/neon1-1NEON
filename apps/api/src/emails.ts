@@ -123,6 +123,21 @@ export function factorRemovedEmail(opts: { url: string; what: string; how: "remo
 }
 
 
+/** The person's own record that they asked neon1 to delete their account, and how to take it back */
+export function deletionAskedEmail(opts: { email: string; at?: Date; zone?: string }) {
+  const mail = factMail({
+    kicker: "account",
+    title: "You asked to delete your account",
+    preheader: "neon1 will answer by email within 30 days. Nothing is deleted yet.",
+    intro: ["neon1 will answer by email within 30 days, saying what goes, what has to stay, and for how long. Nothing is deleted until then."],
+    facts: [{ k: "Account", v: opts.email }, { k: "Asked", v: when(opts.at ?? new Date(), opts.zone) }],
+    ask: { lead: "Changed your mind, or wasn't you?", text: "Reply to this email." },
+    why: "Sent because this was asked from your 1NEON profile.",
+  });
+  return { subject: subjectOf("You asked to delete your account", "1NEON", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
+}
+
+
 /** A sign-in from a browser this account hasn't used, with one way to shut everything */
 export function newDeviceEmail(opts: { email: string; device: string; place: string; notMe: string; at?: Date; zone?: string; others?: number }) {
   const at = opts.at ?? new Date();

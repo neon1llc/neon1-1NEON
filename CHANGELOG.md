@@ -5,6 +5,10 @@
 ## Unreleased
 
 ### Added
+- Your profile has **Your data**: a download of your profile, devices, sign-in history, messages, and activity, and a way to ask neon1 to delete your account. neon1 answers by email; nothing is deleted by itself.
+- A sign-in nobody uses ends: after 14 days with **remember me**, or 4 hours without it. An open page nobody touches doesn't count as use.
+- Every API route says who may use it, in one table (`apps/api/src/lib/allowed.ts`). A route without a line stops the API from starting, and `docs/api.md` is written from the same table.
+- The audit trail has a second copy in its own bucket, which the API can't read, change, or delete. Entries are locked for 90 days and kept a year. `scripts/check-audit-copy.mjs` compares a day of the table with it.
 - Pages and invoices have a History fold that says who changed what, and when. A page's edits, renames, and an invoice draft's edits are now recorded; draft edits stay with neon1.
 - A short link such as `/1NEON/#billing-details` opens that card in your own organization, after sign-in if needed, and carries no organization name.
 - Cards inside a project have their own links, and search opens them: Overview cards, each group on the NEON tabs, hours, and invoices.
@@ -13,6 +17,10 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- Sign-in tries are limited by address and by network, codes and passkeys alike, and the screen says how long to wait.
+- Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN.
+- Authenticator secrets are sealed with a key of their own before they're stored. Turn it on in an environment (`seal_totp`) only once every running copy of the API can read a sealed one.
+- Files a client's people add can be documents, pictures, data, media, and archives, not programs or scripts.
 - The walkthroughs run on the player shared with bright (`@neon1llc/portal/walkthrough`): thoughts sit in a box under the person's name, and the view keeps each step, what it is about, and its result in sight. The walkthrough check now fails on a step a visitor couldn't see.
 - The notification bell breathes for about seven seconds when something new arrives, then holds a steady tint while it is unread. Before, it never stopped, which kept an open page drawing 60 frames a second.
 - Terraform: the API module is split into files by purpose, each environment's values are in its `terraform.tfvars`, and CI lints it (`scripts/check-infra.sh`). Plans are the same as before.

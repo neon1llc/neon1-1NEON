@@ -40,6 +40,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/me/credits` | Anyone signed in, for their own account | - | none detected |
 | POST | `/me/credits/checkout` | Anyone signed in, for their own account | none detected | none detected |
 | GET | `/me/credits/quote` | Anyone signed in, for their own account | - | none detected |
+| POST | `/me/deletion-request` | Anyone signed in, for their own account | note | none detected |
+| GET | `/me/export` | Anyone signed in, for their own account | - | none detected |
 | POST | `/me/passkey/finish` | Anyone signed in, for their own account | credential, z.unknown()) | none detected |
 | POST | `/me/passkey/start` | Anyone signed in, for their own account | credential, z.unknown()) | none detected |
 | DELETE | `/me/passkeys/:id` | Anyone signed in, for their own account | none detected | none detected |

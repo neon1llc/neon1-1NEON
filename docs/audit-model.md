@@ -59,6 +59,18 @@ Failed sign-ins (`signin.failed`), wrong confirmation codes (`code.failed`), and
 
 They stay out of the changes feed, the bell, email, and the inactivity clock. Each refusal also counts at once in the metrics `SignInFailed` (which includes codes) and `RequestDenied`. The alarms `signin-failures` (10 in five minutes) and `denied-requests` (60) watch them.
 
+## The locked copy
+
+Each new audit entry and account security entry is also copied, within about a minute, to a bucket of its own (`infra/modules/audit-copy`, from the table's stream). The API's role has no access to that bucket. Object Lock keeps each copy from being changed or deleted for 90 days, and it is removed after a year (dev: one day and a week).
+
+A copy holds IDs, the action, the time, and a digest of the whole entry, never its words, so a name or a file's name lives only in the table and goes with it. `node scripts/check-audit-copy.mjs <table> <bucket> [day]` works each digest out again and lists entries that are missing, changed, or gone from the table. `page.edited` moves as someone writes, so its latest copy is the one compared.
+
+## A person's own data
+
+**Your data** on the profile (`GET /me/export`, `routes/mydata.ts`) gives a person what they wrote, uploaded, and did, in the organizations they can open today. It holds nothing they couldn't already read. An organization closed to them is named only. The download is recorded on their account, and ten a day are allowed.
+
+**Delete your account** (`POST /me/deletion-request`) emails neon1 and the person, and is recorded on their account. It deletes nothing: neon1 checks what the organization's records need first.
+
 ## Storage and cost
 
 An event is about 300 bytes. At today's size (a few orgs, under 20 people) access events are a few thousand a month: well under a cent in DynamoDB storage and writes. At 50 active people doing 500 views a day, batched to about 60 writes per person per day, that is about 90,000 writes and 7.5 MB a day, roughly $0.11 a month in writes and under $0.20 a month in storage at the 90-day cap. Logging everything is affordable at any size 1NEON will see before v2.

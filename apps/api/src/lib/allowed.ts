@@ -68,6 +68,8 @@ export const ROUTES: Record<string, Line> = {
   "DELETE /me/security/devices/:id": "self",
   "POST /me/security/signout-all": "self",
   "DELETE /me/passkeys/:id": "self",
+  "GET /me/export": "self",
+  "POST /me/deletion-request": "self",
   "GET /me/ai-credit": "self",
   "GET /me/credits": "self",
   "GET /me/credits/quote": "self",

@@ -24,7 +24,7 @@ import { ReportBug } from "../components/BugReport.tsx";
 import { askToConfirm, TotpSetup } from "../components/Confirm.tsx";
 import { chosenLessMotion, deviceLessMotion, setLessMotion } from "../lib/motion.ts";
 import { useSignOut } from "../lib/signout.ts";
-import { AccountSafety, Passkeys } from "../components/AccountSafety.tsx";
+import { AccountSafety, Passkeys, YourData } from "../components/AccountSafety.tsx";
 import { Act } from "../components/Act.tsx";
 import "../styles/split/settings.css";
 
@@ -473,6 +473,8 @@ export function MePage() {
           </div>
         </div>
         <div className="card small settings-rows" id="session">
+          <h2 className="card-h">Account</h2>
+          <YourData zone={draft.timeZone} neon1={me.operator} />
           <div className="settings-row">
             <span><b>Sign out</b><br /><span className="muted">Ends this session on this device.</span></span>
             <span className="actions"><button className="btn btn-ghost btn-sm" type="button" onClick={() => void signOut()}>Sign out</button></span>
