@@ -99,9 +99,9 @@ export function memberView<T extends Pick<Member, "userId" | "suspended" | "off"
 
 
 /** What someone still hears while they, or their organization, are turned off: agreements, invoices, and payments,
- * the organization's access, and `own` account, never activity they can't open */
+ * the organization's access, its deletion, reset, or return, and `own` account, never activity they can't open */
 export const reachesOff = (action: string, own: boolean) =>
-  groupOf(action).id === "billing" || action.startsWith("access.") || (accountNotice(action) && own);
+  groupOf(action).id === "billing" || action.startsWith("access.") || /^org\.(archived|reset|restored)$/.test(action) || (accountNotice(action) && own);
 
 /** neon1's working copy, not yet the client's to see: a draft invoice before it's issued, a draft option before it's shared */
 export const unshared = (item: { kind: string; status: string; neverShared?: boolean | undefined }) =>

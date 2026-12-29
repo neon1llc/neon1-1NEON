@@ -363,7 +363,7 @@ export function noticeEmail(o: NoticeOpts) {
   if (credit) {
     title = `Credit ${credit[1]}`;
     figure = { kind: "amount", value: credit[2]!, note: credit[3] ? `Comes off ${credit[3]}` : "Credit" };
-    action = { label: "See the credit", url: o.url };
+    action = { label: o.button && o.button !== "See the invoice" ? o.button : "See the credit", url: o.url };
   } else if (money && o.action === "payment.failed") {
     title = `The payment for ${money.number} failed`;
     figure = { kind: "amount", value: money.amount, note: "Still owed", tone: "warn" };
@@ -371,7 +371,7 @@ export function noticeEmail(o: NoticeOpts) {
     const again = /didn't go through\. (.*?)\.? It's tried again on (.+?), or you can pay another way/.exec(o.summary);
     if (again) intro = [`${again[1]}. It's tried again on ${again[2]}. To stop that, choose Pay another way on the invoice before then.`];
     else if (money.bank) intro = ["The bank payment didn't go through."];
-    action = { label: "Pay another way", url: o.url };
+    action = { label: o.button && o.button !== "See the invoice" ? o.button : "Pay another way", url: o.url };
   } else if (money && o.action === "payment.received") {
     title = "Payment received";
     figure = { kind: "amount", value: money.amount, note: `For ${money.number}` };
@@ -383,7 +383,7 @@ export function noticeEmail(o: NoticeOpts) {
     if (money.charge && !late && !chargedNow) intro = [`To pay another way, choose it on the invoice before ${money.due}.`];
     // One person is asked to pay; anyone else hears that it's due and who has it
     if (o.askedOf && !money.charge) intro = [`${o.askedOf} is asked to pay it.`];
-    action = { label: "See the invoice", url: o.url };
+    action = { label: o.button ?? "See the invoice", url: o.url };
   } else if (o.action === "hours.warned") {
     // "FLOW-1: 12 of 15 hours: 80% of the high end": the count is the figure, the share its note
     const h = /(\d[\d.]*) of (\d[\d.]*) hours: (.+)$/.exec(o.summary);

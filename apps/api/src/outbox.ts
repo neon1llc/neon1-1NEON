@@ -382,7 +382,21 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const io = <T>(p: Promise<T>) => beforeDeadline(p, clock.deadline);
   // A project already moved on by the time this is sent: the later move's notice says where it is
   if (e.action === "project.moved" && (await io(repo.listAudit(e.tenantId, 50))).some((x) => x.action === "project.moved" && x.target === e.target && x.at > e.at)) return [];
-  const [members, tenant, actor] = await io(Promise.all([repo.listMembers(e.tenantId), repo.getTenant(e.tenantId), repo.getUser(e.actorId)]));
+  const [joined, tenant, actor] = await io(Promise.all([repo.listMembers(e.tenantId), repo.getTenant(e.tenantId), repo.getUser(e.actorId)]));
+  // An organization already restored, or archived again since, isn't said to be going on the old date. A test
+  // organization that ran out of time goes quietly
+  if (e.action === "org.archived" && (tenant?.archive?.at !== e.at || (tenant.test && e.actorId === "system"))) return [];
+  // A reset can take away the memberships it tells of, so its archive says whose they were (routes/archive.ts).
+  // One already undone has no archive, and nothing to tell
+  const cleared = new Set<string>();
+  let members = joined;
+  if (e.action === "org.reset") {
+    const archive = (await io(repo.table.query("ARCHIVE", `${e.tenantId}#`))).find((a) => a.clearedAt === e.at);
+    if (!archive) return [];
+    const gone = ((archive.people ?? []) as Pick<Member, "userId" | "access" | "off">[]).filter((p) => !joined.some((m) => m.userId === p.userId));
+    for (const p of gone) cleared.add(p.userId);
+    members = [...joined, ...gone.map((p) => ({ ...p, status: "joined" }) as Member)];
+  }
   // Stripe's own events (a payment started, received, or failed) have no person behind them
   const by = e.actorId === "stripe" ? "The payment page (Stripe)" : actor?.name || actor?.email || "Someone";
   // A notice about an invoice or a payment opens that invoice, so its lines and Pay are one tap away.
@@ -410,7 +424,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const path = `/t/${await shortCode(e.id)}`;
   const who = e.actorId === "stripe" || e.actorId === "system" ? undefined : actor?.name || undefined;
   // The card or bank account is hidden before the text is made: a text drops the dots hideMethod looks for
-  const text = (pays: boolean) => textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary: pays ? summary : hideMethod(summary), by: who, link: `${cfg.publicUrl}/1NEON${path}` });
+  const text = (pays: boolean, link = `${cfg.publicUrl}/1NEON${path}`) => textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary: pays ? summary : hideMethod(summary), by: who, link });
   // The one who acted hears only of what they signed (a copy for their records), or, in neon1's own
   // organization, the billing a client would hear of
   const selfToo = actorHears(e.action, isOwnOrg(tenant?.slug ?? ""));
@@ -477,6 +491,11 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
     if (!cfg.operatorEmails.includes(u.email.toLowerCase()) && !(await clientSees())) continue;
     if (accountNotice(e.action) && m.userId !== e.target && m.access !== "admin") continue;
     if ((offNow(tenant?.off) || offNow(m.off)) && !cfg.operatorEmails.includes(u.email.toLowerCase()) && !reachesOff(e.action, m.userId === e.target)) continue;
+    // Shut out of the organization (deleted, reset, or turned off), they have nothing to open there: a bill's email says
+    // what is owed, and neon1 answers for the rest
+    const contact = `${cfg.publicUrl}/#contact`;
+    const shut = !cfg.operatorEmails.includes(u.email.toLowerCase())
+      && (e.action === "org.archived" || cleared.has(u.id) || offNow(tenant?.off) || offNow(m.off));
     // A notice for one person (work assigned to them) reaches only them
     if (e.to && m.userId !== e.to) continue;
     // Options reach the client when the proposal is issued, in one email, not one per edit
@@ -502,7 +521,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
         action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
-        url: opens, button: invoiceUrl ? "See the invoice" : undefined,
+        ...(shut ? { url: contact, button: "Contact neon1" } : { url: opens, button: invoiceUrl ? "See the invoice" : undefined }),
         askedOf: payer && payer.userId !== u.id && !operator ? payer.name || payer.email : undefined,
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence
@@ -521,7 +540,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         send: async (signal) => {
           if (!(await smsSendAllowed(repo, u.id, u.smsPhone!, cfg.smsAllowedDestinations))) throw Object.assign(new Error("text budget reached"), { name: "TextBudget" });
           await repo.table.write([{ put: { PK: `SHORT#${path.slice(3)}`, SK: "SHORT", path: opens.slice(`${cfg.publicUrl}/1NEON`.length), ttl: Math.floor(Date.now() / 1000) + SHORT_S }, guard: { always: true } }]);
-          await texter.send(u.smsPhone!, text(m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase())), signal);
+          await texter.send(u.smsPhone!, text(m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase()), shut ? contact : undefined), signal);
         },
         optedOut: () => markOptedOut(repo, u),
       });
