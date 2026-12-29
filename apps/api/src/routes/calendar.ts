@@ -6,6 +6,7 @@
 
 import { CalEvent, CreateCalEventInput, clockDay, isFinished, UpdateCalEventInput, changeRecord, dayWords, asShown, isOver, RECORD_KINDS, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now } from "../lib/http.ts";
+import { Named, once } from "../lib/once.ts";
 import type { App, Kit } from "../lib/kit.ts";
 
 
@@ -94,11 +95,15 @@ export function calendarRoutes(app: App, k: Kit) {
     sane(input);
     if (input.personId) await activeMembers(t.id, [input.personId]);
     if (input.projectId && !(await repo.getProject(t.id, input.projectId))) fail(400, "invalid", "That project doesn't exist.");
+    const { requestId } = await body(c, Named);
+    const made = await once(repo, t.id, actorId(c), requestId, (id) => repo.getCalEvent(t.id, id), async (claim) => {
     const at = now();
     const ev = CalEvent.parse({ ...input, tenantId: t.id, id: newId("e"), version: 1, createdAt: at, updatedAt: at, updatedBy: actorId(c) });
     const names = await namesOf(t.id);
-    await repo.table.write([repo.calEventOp(ev, { create: true }), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "calendar.created", target: ev.id, summary: `Added ${KIND_WORD[ev.kind]} "${ev.title}" to the calendar: ${describe(ev, names)}`.slice(0, 300) })]);
-    return c.json(ev, 201);
+    await repo.table.write([repo.calEventOp(ev, { create: true }), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "calendar.created", target: ev.id, summary: `Added ${KIND_WORD[ev.kind]} "${ev.title}" to the calendar: ${describe(ev, names)}`.slice(0, 300) }), ...claim(ev.id)]);
+      return ev;
+    });
+    return c.json(made, 201);
   });
 
   // Change one, guarded by the version the person last saw; null clears an optional field
