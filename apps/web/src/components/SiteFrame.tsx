@@ -42,7 +42,7 @@ export function SiteFrame({ landing = false, children }: { landing?: boolean; ch
     comes with the frame (neon1-site scripts/site-frame/login.css) */
 export function PublicLinks() {
   return (
-    <nav className="n1-links clear-of-neo" aria-label="1NEON public pages" data-landing-quiet="">
+    <nav className="n1-links" aria-label="1NEON public pages" data-landing-quiet="">
       <Link to="/faqs" viewTransition>FAQs</Link>
       <Link to="/example" viewTransition>Sample project</Link>
       <Link to="/agreement" viewTransition>Service agreement</Link>
