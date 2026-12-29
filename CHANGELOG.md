@@ -2,14 +2,16 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## v0.32.2 - Unreleased
+
+### Fixed
+- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
+- Going back to a section you already opened shows it at once, without waiting for its refresh.
+
 ## v0.32.1 - 2026-12-29
 
 ### Fixed
 - Sign out and Preferences at the foot of the menu keep their name and icon when pressed. With the pointer still on one, it had turned into a solid block, in every theme.
-## Unreleased
-
-### Fixed
-- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 
 ## v0.32.0 - 2026-12-29
 
