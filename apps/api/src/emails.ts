@@ -184,7 +184,7 @@ const LABELS: Record<string, string> = {
   "prospect.signedup": "Free account created", "prospect.kept": "Free account kept", "prospect.promoted": "Became a client",
   "prospect.suspended": "Free account suspended", "prospect.resumed": "Free account resumed", "prospect.held": "Free account held", "prospect.released": "Free account released", "prospect.downgraded": "Became a potential",
   "access.suspended": "Organization suspended", "access.recommissioned": "Organization recommissioned", "account.suspended": "Account suspended", "account.recommissioned": "Account recommissioned",
-  "recommission.requested": "Recommission requested", "org.kept": "Kept active", "org.unkept": "Back on the activity clock",
+  "recommission.requested": "Recommission requested", "org.archived": "Organization deleted", "org.reset": "Organization reset", "org.restored": "Organization restored", "org.kept": "Kept active", "org.unkept": "Back on the activity clock",
   "member.invited": "Person invited", "member.joined": "Person joined", "member.updated": "Access changed", "member.signedin": "Signed in", "file.opened": "File opened",
   "doc.uploaded": "File uploaded", "doc.moved": "File moved", "doc.deleted": "File removed",
   "decision.approved": "Decision approved", "decision.changed": "Decision changed", "option.quoted": "Quote issued",

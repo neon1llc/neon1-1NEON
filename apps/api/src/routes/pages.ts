@@ -239,8 +239,13 @@ export function pageRoutes(app: App, k: Kit) {
           fail(409, "busy", "Too many changes at once. Yours are kept and will be sent again.");
         }
       }
-      const vector = input.vector ? b64(input.vector) : undefined;
-      return c.json({ update: enc(Y.encodeStateAsUpdate(doc, vector)), version: next.version, updatedAt: next.updatedAt, here: here(next, u.id) });
+      let update: string;
+      try {
+        update = enc(Y.encodeStateAsUpdate(doc, input.vector ? b64(input.vector) : undefined));
+      } catch {
+        fail(400, "invalid", "This page's place couldn't be read. Reload the page.");
+      }
+      return c.json({ update, version: next.version, updatedAt: next.updatedAt, here: here(next, u.id) });
     }
     fail(409, "busy", "Too many changes at once. Yours are kept and will be sent again.");
   });

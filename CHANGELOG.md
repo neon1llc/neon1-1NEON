@@ -36,6 +36,9 @@
 
 ### Fixed
 - An address neon1 blocked gets no emailed code from the contact, feedback, and bug report forms. They refused its message, but only after the code went out.
+- An organization's people get an email when it's deleted, with the day its records go, and when it's reset or restored. Before, they were shut out with no word.
+- Someone who joins within a minute of being invited no longer gets a second email saying they were invited.
+- The read-only page check opens written pages without an error, and no longer has the tour prompt over every page.
 - A run of partial credits ends at exactly the invoice's tax. Rounding could leave a cent that nothing could clear.
 - A discount line that names an earlier credit is new money off, instead of passing the earlier one on.
 - A credit is refused when a bank payment on its way would leave the client having paid more than the invoice asks.
