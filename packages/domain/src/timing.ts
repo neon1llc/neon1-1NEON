@@ -38,6 +38,16 @@ export function mondayOf(date: string): string {
 }
 
 
+export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A calendar date (YYYY-MM-DD) as "Nov 3, 2026"; anything else as given */
+export function dayWords(d: string | undefined | null): string {
+  if (!d) return "none";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
+  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d;
+}
+
+
 /** The last day of the month or quarter that contains today in `timeZone` */
 export function periodEnd(period: "month" | "quarter", now = new Date(), timeZone: string = DEFAULT_TIME_ZONE): string {
   const [y, m] = todayIn(timeZone, now).split("-").map(Number) as [number, number];

@@ -8,11 +8,12 @@
 import {
   ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
   DuplicateItemInput, MoveItemInput, TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  MOVE_WRITES, canTriage, duplicateLines, duplicateProblem, duplicatedItems, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project, unshared } from "@1neon/domain";
+  MOVE_WRITES, canTriage, clockDay, changeRecord, dateChange, datesHeld, deliverableChanges, isClosed, unrecorded, stagesFor, duplicateLines, duplicateProblem, duplicatedItems, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project, unshared } from "@1neon/domain";
 import type { Context } from "hono";
 import { actorId, body, byRank, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { WriteOp } from "../store/types.ts";
+import { signed } from "../lib/signed.ts";
 import { itemQuota } from "../lib/guards.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
@@ -188,7 +189,8 @@ export function workRoutes(app: App, k: Kit) {
     if (!d) fail(404, "not_found", "That deliverable no longer exists.");
     const input = await body(c, UpdateDeliverableInput);
     const next: Deliverable = { ...d, name: input.name ?? d.name, summary: input.summary ?? d.summary, dueDate: input.dueDate === undefined ? d.dueDate : (input.dueDate ?? undefined), version: d.version + 1, updatedAt: now(), updatedBy: actorId(c) };
-    await repo.table.write([repo.deliverableOp(next, { version: input.version }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "deliverable.updated", target: d.id, summary: `${p.key}: changed deliverable "${d.name}"${d.name === next.name ? "" : ` to "${next.name}"`}` })]);
+    const record = changeRecord(`${p.key}: changed deliverable "${d.name}"`, deliverableChanges(d, next));
+    await repo.table.write([repo.deliverableOp(next, { version: input.version }), ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "deliverable.updated", target: d.id, ...record })] : [])]);
     return c.json(next);
   });
 
@@ -273,6 +275,20 @@ export function workRoutes(app: App, k: Kit) {
     const [items, list, parts] = await Promise.all([repo.listItems(p.tenantId, p.id), repo.listDeliverables(p.tenantId, p.id), repo.listParts(p.tenantId, p.id)]);
     const sums = Object.fromEntries([...rollups(items)].filter(([, r]) => r.total || r.estimateHours || r.loggedHours));
     return c.json({ items: sums, deliverables: Object.fromEntries(list.map((d) => [d.id, deliverableProgress(d, items)])), parts: Object.fromEntries(parts.map((s) => [s.id, partProgress(s, items)])) });
+  });
+
+  // --- Dates -----------------------------------------------------------------------
+
+  // Which dates have moved since the work was approved, by how much, and who moved them, from the edits already on record
+  app.get("/t/:tid/projects/:pid/dates", async (c) => {
+    need(c, "read");
+    const p = await project(c);
+    const [items, outcomes] = await Promise.all([repo.listItems(p.tenantId, p.id), repo.listDeliverables(p.tenantId, p.id)]);
+    const dated = new Set([p.id, ...outcomes.map((d) => d.id)]);
+    const org = c.get("tenant"), tz = org.timeZone;
+    let cut: string | undefined;
+    const edits = await repo.listAuditMatching(p.tenantId, 2000, (e) => Boolean(dateChange(e)) || unrecorded(e), { changes: true, targets: dated, onCut: (at) => { cut = at; } });
+    return c.json(datesHeld(p, outcomes, items, await signed(repo, p.tenantId, edits), { today: clockDay(p, todayIn(tz), tz), closed: Boolean(p.ended) || isClosed(stagesFor(org, p), p.stageId), timeZone: tz, readFrom: cut }));
   });
 
   // --- Request triage -------------------------------------------------------------

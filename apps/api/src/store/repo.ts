@@ -921,7 +921,7 @@ export class Repo {
 
   /** Read newest matches once per page. Feeds may return fewer rows after 2,000 evaluations
    * or the requested limit, whichever is larger. Exact callers continue to the end as needed. */
-  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean; changes?: boolean; targets?: ReadonlySet<string> } = {}) {
+  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean; changes?: boolean; targets?: ReadonlySet<string>; onCut?: (at: string) => void } = {}) {
     const found: AuditEvent[] = [];
     if (limit <= 0) return found;
     // Hidden entries are passed over before the limit counts, within the same read budget
@@ -945,6 +945,8 @@ export class Repo {
       }
       after = page.next;
     } while (after !== undefined && evaluated < budget);
+    // A key starts with its time, so where the reading stopped is the day it covers from
+    if (after !== undefined) opts.onCut?.(after.split("#")[0]!);
     return found;
   }
 

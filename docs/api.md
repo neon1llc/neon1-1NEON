@@ -134,6 +134,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/projects/:pid` | Members | - | project.opened_sensitive, project.updated |
 | PATCH | `/t/:tid/projects/:pid` | Editors and admins | none detected | project.updated, project.limit_changed, project.decider_changed |
 | GET | `/t/:tid/projects/:pid/contract` | Members | - | none detected |
+| GET | `/t/:tid/projects/:pid/dates` | Members | - | request.triaged, item.archived, item.restored |
 | GET | `/t/:tid/projects/:pid/deliverables` | Members | - | deliverable.created, deliverable.updated, deliverable.deleted, part.created |
 | POST | `/t/:tid/projects/:pid/deliverables` | neon1 | none detected | deliverable.created, deliverable.updated, deliverable.deleted, part.created, part.updated |
 | DELETE | `/t/:tid/projects/:pid/deliverables/:did` | neon1 | none detected | deliverable.deleted, part.created, part.updated, part.deleted |
@@ -179,8 +180,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/move` | Editors and admins | none detected | project.moved, project.updated |
 | GET | `/t/:tid/projects/:pid/parts` | Members | - | part.created, part.updated, part.deleted |
 | POST | `/t/:tid/projects/:pid/parts` | neon1 | none detected | part.created, part.updated, part.deleted |
-| DELETE | `/t/:tid/projects/:pid/parts/:sid` | neon1 | none detected | part.deleted, request.triaged, item.archived |
-| PATCH | `/t/:tid/projects/:pid/parts/:sid` | neon1 | none detected | part.updated, part.deleted, request.triaged |
+| DELETE | `/t/:tid/projects/:pid/parts/:sid` | neon1 | none detected | part.deleted, request.triaged |
+| PATCH | `/t/:tid/projects/:pid/parts/:sid` | neon1 | none detected | part.updated, part.deleted |
 | POST | `/t/:tid/projects/:pid/pause` | neon1 | none detected | invoice.disputed |
 | POST | `/t/:tid/projects/:pid/pay-notice` | neon1 | none detected | none detected |
 | GET | `/t/:tid/projects/:pid/progress` | Members | - | request.triaged, item.archived, item.restored |
