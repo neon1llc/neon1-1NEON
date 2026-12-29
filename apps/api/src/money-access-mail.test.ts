@@ -56,6 +56,11 @@ it.each(["open", "off", "expired", "organization", "removed", "invited"])("check
   // Billing notices remain available during a turn-off (reachesOff). A member must not get a second copy
   expect(copies).toHaveLength(1);
   if (state === "open" || state === "organization") expect(copies[0]?.text).toContain("Maintenance");
+  // Turned off, the invoice's page refuses them, so the email opens neon1's contact section
+  if (state === "off") {
+    expect(copies[0]?.text).toContain("https://example.invalid/#contact");
+    expect(copies[0]?.html).not.toContain("See the invoice");
+  }
 });
 
 

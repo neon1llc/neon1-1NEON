@@ -484,9 +484,10 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
     if (!cfg.operatorEmails.includes(u.email.toLowerCase()) && !(await clientSees())) continue;
     if (accountNotice(e.action) && m.userId !== e.target && m.access !== "admin") continue;
     if ((offNow(tenant?.off) || offNow(m.off)) && !cfg.operatorEmails.includes(u.email.toLowerCase()) && !reachesOff(e.action, m.userId === e.target)) continue;
-    // Told of their organization's deletion, reset, or return while shut out of it, they have nothing to open there
+    // Shut out of the organization (deleted, reset, or turned off), they have nothing to open there: a bill's email says
+    // what is owed, and neon1 answers for the rest
     const contact = `${cfg.publicUrl}/#contact`;
-    const shut = !cfg.operatorEmails.includes(u.email.toLowerCase()) && /^org\.(archived|reset|restored)$/.test(e.action)
+    const shut = !cfg.operatorEmails.includes(u.email.toLowerCase())
       && (e.action === "org.archived" || cleared.has(u.id) || offNow(tenant?.off) || offNow(m.off));
     // A notice for one person (work assigned to them) reaches only them
     if (e.to && m.userId !== e.to) continue;
