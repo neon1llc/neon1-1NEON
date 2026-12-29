@@ -8,10 +8,11 @@
   const r1 = (n) => Math.round(n * 10) / 10;
   const seen = (el) => el.checkVisibility({ visibilityProperty: false });
 
-  // Where an element is by its place in the page, never by its classes or ids, which change with state and with React
+  // Where an element is by its place in the page, never by its classes or ids, which change with state and with React.
+  // Neo, the preferences window, and the page join the body in whichever order they load, so there each kind counts its own
   const pathOf = (el) => {
     const out = [];
-    for (let n = el; n && n !== document.documentElement; n = n.parentElement) out.unshift(`${n.tagName.toLowerCase()}:${[...n.parentElement.children].indexOf(n)}`);
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) out.unshift(`${n.tagName.toLowerCase()}:${[...n.parentElement.children].filter((e) => n.parentElement !== document.body || e.tagName === n.tagName).indexOf(n)}`);
     return out.join(">");
   };
 

@@ -41,6 +41,7 @@ import { sinkMailer } from "../devmail.ts";
 import { handleInboundSms, type InboundSms } from "../sms-inbound.ts";
 import { e164 } from "../sms.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { closeInspection, openInspection, withInspector } from "../inspect.ts";
 import { useClockStore } from "../lib/time.ts";
 
 
@@ -182,7 +183,7 @@ const app = createApp(deps);
 
 
 // API Gateway HTTP API (payload 2.0) events in, responses out
-const http = handle(app);
+const http = handle(withInspector(app, deps) as unknown as typeof app);
 
 
 /**
@@ -221,6 +222,13 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
       console.log(JSON.stringify({ level: "info", message: "chat reply by email", posted: result.posted, ...(result.posted ? {} : { reason: result.reason }) }));
       return result;
     });
+  }
+  // Opening or ending a read-only page check (inspect.ts). A direct invoke like the one above, so AWS decides who may
+  if ((event as { source?: string }).source === "neon1-inspect") {
+    const e = event as { op?: string; minutes?: number };
+    if (e.op === "open") return openInspection(repo.table, cfg.env, e.minutes);
+    if (e.op === "close") return closeInspection(repo.table);
+    throw new Error("bad neon1-inspect event");
   }
   if ((event as { source?: string }).source === "aws.events") {
     // The rule has two targets, each its own run of this function with its own time, so slow mail never holds up a charge.

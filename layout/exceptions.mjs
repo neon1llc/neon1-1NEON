@@ -55,6 +55,7 @@ export const EXCEPTIONS = [
   { rule: "touch-target", at: "div.legal", why: "neon1.tech's footer small print, spaced so no two targets meet (WCAG 2.5.8)" },
   { rule: "touch-target", at: "a.n1-logo", why: "neon1.tech's own site bar" },
   { rule: "center-vertical", at: "button.page-item-open", why: "A page's item link sits on its sentence's baseline" },
+  { rule: "stack-gap", at: "div.option-acts", why: "Options side by side keep their assessments and buttons on shared lines, so a shorter card has room above its own" },
   { rule: "stack-gap", at: "main.signin", why: "The panel centers in the room above the footer, so what is left over is not a gap" },
 ];
 
