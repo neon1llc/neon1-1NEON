@@ -5,7 +5,6 @@
 import { keeps } from "../lib/ui/prefs.js";
 import { shortLink } from "../lib/spots.ts";
 import { forgetScroll, useSectionPress } from "../lib/scrollmemory.ts";
-import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
@@ -28,7 +27,7 @@ import { Arrive } from "./Arrive.tsx";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
-import { cleanCode, clearStep, loadStep, saveStep, session } from "../lib/signin.ts";
+import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
 import type { Me, OrgResponse, OrgSummary } from "../lib/types.ts";
 import { limitedProspect, prospectEverywhere } from "../lib/prospect.ts";

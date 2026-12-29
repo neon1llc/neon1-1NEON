@@ -3,6 +3,7 @@
 
 import { api, HttpError, Unconfirmed } from "./api.ts";
 import { passkeyAssertion } from "./portal/passkey.ts";
+import { UNKNOWN_PASSKEY } from "./signin.ts";
 
 
 /** A reason the passkey check could not run or finish, worded for the person */
@@ -14,10 +15,6 @@ export class StepUpError extends Error {
 
 // Said when no saved passkey works here
 export const NO_PASSKEY = "No passkey works on this site yet. Add one on your profile, or use a code.";
-
-
-// The passkey signed in, but 1NEON never saw it being added
-export const UNKNOWN_PASSKEY = "1NEON doesn't recognize that passkey. Use another one or a code, or email security@neon1.tech.";
 
 
 // The browser gives the same answer for a closed prompt and for a key that can't check who holds it, so this covers both
