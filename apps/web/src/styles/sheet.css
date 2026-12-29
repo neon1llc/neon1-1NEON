@@ -43,6 +43,9 @@
 .doc-sheet.pp-faded { filter: grayscale(1); }
 
 /* On a phone the sheet is the full width of the screen, with no border */
+/* An invoice's comments sit under the sheet, on its edges */
+@media (min-width: 641px) { .doc-sheet ~ .invoice-comments { max-width: 860px; margin-inline: auto; } }
+
 @media (max-width: 640px) {
   .doc-sheet { --sh-title: var(--t-h2); max-width: none; margin: 0 calc(-1 * var(--gut, var(--sp-3))) var(--sp-5); padding: var(--sp-5) var(--sp-4); border-width: 1px 0; border-radius: 0; }
 }
