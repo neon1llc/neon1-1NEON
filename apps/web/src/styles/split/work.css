@@ -32,7 +32,7 @@
 .options > article.option > .option-acts { grid-row: 4; margin-top: 0; }
 .options > article.option > .option-story { grid-row: 5; }
 /* A decision a later approval replaced: still readable as agreed, visibly not the current one */
-.decision.superseded { border-left-color: var(--line-strong); background: transparent; }
+.decision.superseded { border-left-color: var(--line-strong); box-shadow: inset 2px 0 0 var(--line-strong); background: transparent; }
 .metric .val { font: 600 var(--fs-xl) var(--mono); color: var(--accent); }
 .drop-strip.over, .drop-strip:has(.drop-pick:hover) { border-color: var(--accent); background: var(--accent-soft); }
 .drop-pick:disabled { cursor: progress; }
@@ -44,7 +44,7 @@
 .file-kind { display: inline-grid; place-items: center; width: var(--sp-7); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-xs); color: var(--muted); font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; }
 .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 /* File and Actions headings over the rows, on the same columns */
-.files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+.files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) 0; font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 /* An action's dialog (components/MemberActs.tsx): who it's for, what happens, its choices, then the buttons */
 .act-dlg .dlg { display: grid; gap: var(--sp-3); }
 .act-dlg .dlg > .card-top:first-child { margin-bottom: var(--sp-1); }

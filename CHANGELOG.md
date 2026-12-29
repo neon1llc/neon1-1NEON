@@ -11,6 +11,7 @@
 - An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
 
 ### Fixed
+- Lists start on their heading's line, stacked cards, notices, and the next step start their words on one column, and the timeline key's gaps match.
 - Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
 - A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
 - Another site's page can't ask for a form's challenge in a visitor's name.
