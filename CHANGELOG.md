@@ -20,6 +20,7 @@
 - A contact form message is saved before it is emailed and removed once the email is taken, so a mail outage delays it instead of losing it. Before rolling back past this, check that no `OUTBOX` row starting `M#` is waiting: older code would remove it unsent.
 - On an iPhone, going Back to 1NEON from another page returns to where you left it. It had opened at the top.
 - On a phone, a request's decision ("Duplicate of ...") shows all its words in the work list and on cards instead of cutting off the end.
+- In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
 
 ## v0.31.0 - 2026-12-29
 
@@ -56,7 +57,6 @@
 - Sign-in codes and security notices come from "neon1 Security", since bright uses the same codes. The address is unchanged.
 
 ### Fixed
-- In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
 - On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
 - Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 - A proposal's expected purchases no longer end in two periods.
