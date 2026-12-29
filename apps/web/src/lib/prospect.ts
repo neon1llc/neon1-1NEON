@@ -12,7 +12,7 @@ import { isProspect, isSuspended, PROSPECT_LIMITS } from "@1neon/domain/src/pros
 export const BOOK_A_CALL = "https://calendly.com/book-neon1/initial";
 
 
-/** Why "Request assessment" is off, in the words shown beside it; undefined when nothing stops it. A note that has a problem
+/** Why "Request a first read" is off, in the words shown beside it; undefined when nothing stops it. A note that has a problem
  * says so under its own box, so this only points there */
 export function askBlocker(o: { chosen: number; several: boolean; note: string; noteProblem?: string }): string | undefined {
   const noNote = !o.note.trim();

@@ -531,7 +531,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
         {/* One line on this step, always there, so screen readers announce it as it changes */}
         <p className="n1-lead" role="status">
           {PICKER ? "A working copy of 1NEON with made-up clients. Everything you do stays in this browser."
-            : registering ? <>Free. Outline a project, chat with neon1, and ask for an assessment.
+            : registering ? <>Free. Outline a project, chat with neon1, and ask for a first read.
               {/* Before anything is typed: the project limit and how long it's kept (Pradeep: the other limits show in use) */}
               <span className="signin-limits">Up to {PROSPECT_LIMITS.projects} projects, kept {PROSPECT_FINAL_DAYS + PROSPECT_GRACE_DAYS} days after your last change.</span></>
             : wait ? "Signing you in…"

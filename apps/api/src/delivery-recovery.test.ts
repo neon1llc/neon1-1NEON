@@ -105,7 +105,7 @@ describe("the payables copy", () => {
 });
 
 
-describe("an assessment request", () => {
+describe("a first read request", () => {
   const sweep = (ms: number) => sweepRequests({ repo, d: { mailer } as never, cfg }, { at: new Date(Date.now() + ms) });
   const row = () => table.get(`T#${s.acme.id}`, "REQUEST#assessment");
   const mails = () => mailer.sent.filter((m) => m.to === "hello@neon1.tech");

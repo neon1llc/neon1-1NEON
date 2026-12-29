@@ -714,7 +714,7 @@ function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kin
       </label>
       <label className="check"><input type="checkbox" checked={f.recommended === "yes"} onChange={(e) => set("recommended", e.target.checked ? "yes" : "")} /> Recommended</label>
       {/* Work already approved: this is either instead of it, or its next phase */}
-      {(approved || f.adds) && <label className="check" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={Boolean(f.adds)} onChange={(e) => set("adds", e.target.checked ? approved?.id ?? "" : "")} /> Adds to what's approved, as its own phase. Left off, approving it replaces the current decision.</label>}
+      {(approved || f.adds) && <label className="check" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={Boolean(f.adds)} onChange={(e) => set("adds", e.target.checked ? approved?.id ?? "" : "")} /> Adds to what's approved, as its own piece of work. Left off, approving it replaces the current decision.</label>}
       <label style={{ gridColumn: "1 / -1" }}>Why this one, or when to pick it<textarea rows={2} value={f.why ?? ""} onChange={(e) => set("why", e.target.value)} maxLength={400} placeholder="e.g. It fixes the cause without changing how your team works day to day." /></label>
       {/* The three ratings read as one group, on one line at every width */}
       <fieldset className="ratings">
@@ -762,7 +762,7 @@ function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kin
       <label>Effect on cost<input value={f.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="e.g. about 6 hours" maxLength={120} /></label>
       <label>Added cost in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 3000" /></label>
       {/* Which approved phase's price it is added to */}
-      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Phase<select value={f.phase} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
+      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Piece of work<select value={f.phase} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
     </div>
   );
   if (kind === "care") return (

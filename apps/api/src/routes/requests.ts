@@ -1,8 +1,8 @@
-// apps/api/src/routes/requests.ts - Asking neon1 for the next step from inside 1NEON: an assessment of
+// apps/api/src/routes/requests.ts - Asking neon1 for the next step from inside 1NEON: a first read of
 // the projects outlined here, or a call to talk it through. Any member who can write may ask, a new
 // (prospect) account included.
 //
-// An assessment request is a saved draft, not a one-shot email. Saving it (one to three projects and a
+// A first read request is a saved draft, not a one-shot email. Saving it (one to three projects and a
 // note in the person's own words) locks it on Home and starts a 30-minute clock; Edit unlocks it, and each
 // save starts the clock again. When 30 minutes pass with no change, the scheduled pass (sweepRequests)
 // emails neon1 what's there, with the person as Reply-To, never within an hour of the last email. So an
@@ -27,9 +27,9 @@ import { replayExempt } from "../replay.ts";
 
 
 // What can be asked for, as the email and the activity name it
-export const REQUEST_KINDS = { assessment: "an assessment", call: "a call" } as const;
+export const REQUEST_KINDS = { assessment: "a first read", call: "a call" } as const;
 export type RequestKind = keyof typeof REQUEST_KINDS;
-/** How long an assessment request waits after its last change before it's emailed: long enough to come
+/** How long a first read request waits after its last change before it's emailed: long enough to come
  * back and add the thing just remembered. Zero (the in-browser demo) sends on save */
 export const SEND_AFTER_MS = 30 * 60 * 1000;
 /** The least time between two emails to neon1 from one organization's assessment request */
@@ -45,14 +45,14 @@ export const REQUEST_PROJECTS = 3;
 // Requests waiting for their hour, one row per organization, read by the scheduled pass
 const PENDING = "REQUEST#PENDING";
 
-// An assessment request: the client's note and the projects it covers
+// A first read request: the client's note and the projects it covers
 const AssessmentBody = z.object({
   // Their own words: what to keep in mind as neon1 looks
   note: z.string().trim().max(2000),
   // The project keys it's for
   projects: z.array(z.string().max(20)).min(1).max(REQUEST_PROJECTS),
 });
-// The older one-call shape: an assessment saves the same way; a call goes at once
+// The older one-call shape: a first read saves the same way; a call goes at once
 const RequestBody = z.object({
   kind: z.enum(["assessment", "call"]),
   note: z.string().trim().max(2000).default(""),
@@ -61,7 +61,7 @@ const RequestBody = z.object({
   projects: z.array(z.string().max(20)).max(REQUEST_PROJECTS).default([]),
 });
 
-/** One project as Next step shows it: its outline, when it was last sent for assessment, and whether it's
+/** One project as Next step shows it: its outline, when it was last sent for a first read, and whether it's
  * past assessing (it has options, or a client's project neon1 has moved on) */
 export interface RequestProject { key: string; name: string; outline: Outline; sentAt?: string; decided?: boolean }
 
@@ -99,7 +99,7 @@ const rowOf = (tid: string, a: Assessment) => {
 };
 
 
-/** Every open project with its outline, newest first, and when each was last sent for assessment */
+/** Every open project with its outline, newest first, and when each was last sent for a first read */
 async function projectsOf(repo: Kit["repo"], t: Tenant, history: Record<string, string>): Promise<{ list: RequestProject[]; byKey: Map<string, Project> }> {
   const first = (p: Project) => { const lanes = stagesFor(t, p); return (lanes.find((x) => !x.hidden) ?? lanes[0])?.id; };
   const live = (await repo.listProjects(t.id)).filter((p) => !p.archived && !isOver(p, stagesFor(t, p)));
@@ -141,7 +141,7 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
     await repo.table.write([
       done,
       { put: rowOf(tid, { ...row, state: row.sentAt ? "sent" : undefined, dueAt: undefined, version: (row.version ?? 0) + 1 }), guard: sameAs(row) },
-      repo.auditOp({ tenantId: tid, actorId: "system", action: "request.cancelled", target: tid, summary: "An assessment request wasn't sent: its projects are gone or past assessing" }),
+      repo.auditOp({ tenantId: tid, actorId: "system", action: "request.cancelled", target: tid, summary: "A first read request wasn't sent: its projects are gone or past assessing" }),
     ]).catch(ignoreConflict);
     return "cancelled";
   }
@@ -160,7 +160,7 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
   }
   const updated = Boolean(row.sentAt);
   const mail = requestEmail({ kind: "assessment", what: REQUEST_KINDS.assessment, updated, note: row.note ?? "", who: user.name, email: user.email, org: t.name, ref: t.clientId, free: isProspect(t), place: t.place, link: t.link, projects: chosen.map(projectLine).join("\n"), url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace`, at: new Date(row.editedAt ?? at) });
-  if (!went) await alertNeon1(d, { testRun: testRun(cfg, t, user.email), severity: "important", title: `Assessment request: ${t.name}`, text: `${user.name || "Someone"} ${updated ? "updated a request to assess" : "asked for an assessment of"} ${chosen.map((p) => `${p.key} ${p.name}`).join(", ")}.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } }).catch(async (e) => {
+  if (!went) await alertNeon1(d, { testRun: testRun(cfg, t, user.email), severity: "important", title: `First read request: ${t.name}`, text: `${user.name || "Someone"} ${updated ? "updated a request for a first read of" : "asked for a first read of"} ${chosen.map((p) => `${p.key} ${p.name}`).join(", ")}.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } }).catch(async (e) => {
     // Nothing went, so the next pass may try again
     await repo.table.write([{ delete: sending }]);
     throw e;
@@ -168,7 +168,7 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
   const iso = went ?? at.toISOString();
   if (!went) await repo.table.write([{ put: { ...claim, sent: iso }, guard: { always: true } }]).catch((e) => console.error(JSON.stringify({ level: "error", message: "assessment request's send not marked", tenant: tid, error: String(e).slice(0, 200) })));
   for (const p of chosen) history[p.key] = iso;
-  const audit = repo.auditOp({ tenantId: tid, actorId: row.by ?? "system", action: "request.assessment", target: tid, summary: `${updated ? "Updated the assessment request" : "Asked neon1 for an assessment"} (${chosen.map((p) => p.key).join(", ")})${row.note ? `: ${row.note.slice(0, 140)}` : ""}` });
+  const audit = repo.auditOp({ tenantId: tid, actorId: row.by ?? "system", action: "request.assessment", target: tid, summary: `${updated ? "Updated the first read request" : "Asked neon1 for a first read"} (${chosen.map((p) => p.key).join(", ")})${row.note ? `: ${row.note.slice(0, 140)}` : ""}` });
   try {
     await repo.table.write([done, { put: rowOf(tid, { ...row, state: "sent", sentAt: iso, dueAt: undefined, history, version: (row.version ?? 0) + 1 }), guard: sameAs(row) }, audit]);
   } catch (e) {
@@ -213,13 +213,13 @@ export async function sweepRequests(k: Pick<Kit, "repo" | "d" | "cfg">, opts: { 
 }
 
 
-// Request routes: what was sent to neon1, sending one, and the assessment request
+// Request routes: what was sent to neon1, sending one, and the first read request
 export function requestRoutes(app: App, k: Kit) {
   const { repo, d, cfg } = k;
   const wait = cfg.requestDelayMs ?? SEND_AFTER_MS;
   const assessmentOf = async (tid: string) => ((await repo.table.get(`T#${tid}`, "REQUEST#assessment")) ?? {}) as Assessment;
 
-  // What Next step needs: the assessment request as it stands, when a call was last asked, and every
+  // What Next step needs: the first read request as it stands, when a call was last asked, and every
   // open project with its outline
   app.get("/t/:tid/requests", async (c) => {
     need(c, "read");
@@ -236,7 +236,7 @@ export function requestRoutes(app: App, k: Kit) {
     });
   });
 
-  // Save the assessment request: lock it and start (or restart) its hour
+  // Save the first read request: lock it and start (or restart) its hour
   const save = async (c: Context, input: z.infer<typeof AssessmentBody>) => {
     const t = c.get("tenant") as Tenant;
     const { user } = who(c as never);
@@ -246,7 +246,7 @@ export function requestRoutes(app: App, k: Kit) {
     const keys = [...new Set(input.projects.map((x) => x.trim().toUpperCase()))];
     const prior = await assessmentOf(t.id);
     const { list } = await projectsOf(repo, t, prior.history ?? {});
-    for (const key of keys) if (!list.some((p) => p.key === key && !p.decided)) fail(400, "projects", `${key} isn't a project waiting for an assessment here.`);
+    for (const key of keys) if (!list.some((p) => p.key === key && !p.decided)) fail(400, "projects", `${key} isn't a project waiting for a first read here.`);
     const hour = Math.floor(at.getTime() / 3_600_000);
     if (!(process.env.MACHINE_SIGNIN === "1" && (await replayExempt(k, c, t))) && (await repo.table.increment("COUNTER", `REQSAVE#${t.id}#${hour}`, 1, hour * 3600 + 7200)) > SAVES_HOURLY) {
       fail(429, "too_many", "That's a lot of changes this hour. What's saved is kept. Try again soon.");
@@ -261,7 +261,7 @@ export function requestRoutes(app: App, k: Kit) {
         await repo.table.write([
           { put: rowOf(t.id, next), guard: sameAs(row) },
           { put: { PK: PENDING, SK: t.id, dueAt, version: next.version }, guard: { always: true as const } },
-          repo.auditOp({ tenantId: t.id, actorId: actorId(c as never), action: "request.saved", target: t.id, summary: `Saved an assessment request (${keys.join(", ")}). It goes to neon1 30 minutes after the last change` }),
+          repo.auditOp({ tenantId: t.id, actorId: actorId(c as never), action: "request.saved", target: t.id, summary: `Saved a first read request (${keys.join(", ")}). It goes to neon1 30 minutes after the last change` }),
         ]);
         break;
       } catch (e) {
@@ -290,17 +290,17 @@ export function requestRoutes(app: App, k: Kit) {
     await repo.table.write([
       { put: rowOf(t.id, next), guard: sameAs(prior) },
       { delete: { PK: PENDING, SK: t.id } },
-      repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "request.withdrawn", target: t.id, summary: "Withdrew an assessment request before it went to neon1" }),
+      repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "request.withdrawn", target: t.id, summary: "Withdrew a first read request before it went to neon1" }),
     ]);
     return c.json({ ok: true });
   });
 
-  // A call goes at once, once a week; an assessment sent this way saves like the PUT above
+  // A call goes at once, once a week; a first read sent this way saves like the PUT above
   app.post("/t/:tid/requests", async (c) => {
     need(c, "write");
     const input = await body(c, RequestBody);
     if (input.kind === "assessment") {
-      if (!input.projects.length) fail(400, "projects", "Choose at least one project to assess.");
+      if (!input.projects.length) fail(400, "projects", "Choose at least one project for the first read.");
       return c.json(await save(c, { note: input.note, projects: input.projects }));
     }
     const t = c.get("tenant");

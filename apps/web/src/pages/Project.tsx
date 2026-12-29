@@ -481,8 +481,8 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   } else if (stage?.exit && !drives && !me.operator) {
     // A client reads what neon1 is doing, in their words; a free account's outline waits on their own request
     const ask = prospect ? assessmentAt({ key: p.key, first: stage.id === (lanes.find((s) => !s.hidden) ?? lanes[0])?.id, options: options.some((o) => o.status !== "draft"), projects: asked.data?.projects, saved: asked.data?.assessment?.projects }) : undefined;
-    text = ask === "outline" && mayWrite && !asked.isLoading ? <>This is your outline. Add what you can, then request an assessment from Home.</>
-      : <>{ask === "sent" ? "neon1 has your assessment request, and the reply comes by email. " : ask === "requested" ? "You've requested an assessment. " : ""}Nothing needs you right now.{!prospect && <> {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>}<Behind project={p} items={items} /></>;
+    text = ask === "outline" && mayWrite && !asked.isLoading ? <>This is your outline. Add what you can, then request a first read from Home.</>
+      : <>{ask === "sent" ? "neon1 has your first read request, and the reply comes by email. " : ask === "requested" ? "You've requested a first read. " : ""}Nothing needs you right now.{!prospect && <> {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>}<Behind project={p} items={items} /></>;
   } else if (stage?.exit) {
     text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> When it is, move it to <b>{nextName}</b>.</> : ""}</>;
     if (drives && !gated) move = ahead;
@@ -1800,7 +1800,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                   {/* One quote has nothing to be recommended over, so a quick fix doesn't say it */}
                   {f.recommended && !quick && <span className="tag rec">recommended</span>}
                   {replacedOpt(o) ? <span className="tag" title="Approved once, then the decision changed to another option">replaced</span> : <span className={`tag${o.status === "approved" ? " client" : ""}`}>{STATUS_WORDS[o.status]?.toLowerCase() ?? o.status}</span>}
-                  {f.adds && <span className="tag" title="What's already approved stays in force">adds a phase</span>}
+                  {f.adds && <span className="tag" title="What's already approved stays in force">adds to the work</span>}
                   {code && <span className="opt-code" title="This option's ID in the issued proposal">{code}</span>}
                 </span>
                 <DeleteItem item={o} path={path} label="Option" />
@@ -1835,7 +1835,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               </div>}
               {/* The decision maker approves a proposed option of the issued revision; editors move drafts along */}
               <div className="option-acts">
-                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided && !addsPhase(o) ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && live.some((d) => d.fields.optionId === f.revises) ? "Approve the revised terms" : addsPhase(o) ? "Approve this phase" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
+                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided && !addsPhase(o) ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && live.some((d) => d.fields.optionId === f.revises) ? "Approve the revised terms" : addsPhase(o) ? "Approve this addition" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
                 {o.status === "proposed" && decider && !why && !finished && needsMethod && <span className="small muted">Save a card or bank account above first.</span>}
                 {o.status === "proposed" && decider && why && !finished && <span className="small muted">Approval waits: {why}.</span>}
                 {/* A replaced option can be chosen again, once neon1 confirms it in a fresh revision */}

@@ -210,7 +210,7 @@ function readyPath(s: Scenario) {
   const asked = "2026-11-01";
   return [
     { step: "Outline", note: "All six parts written", r: readinessOf(project, written) },
-    { step: "Assessment", note: "Sent, and answered by email, with a call after", r: readinessOf(project, written, asked) },
+    { step: "First read", note: "Sent, and answered by email, with a call after", r: readinessOf(project, written, asked) },
     { step: "Options", note: `${s.options.length === 1 ? "One option" : `${["", "", "Two options", "Three options"][s.options.length]}`} written up under Needs`, r: readinessOf(project, [...written, option("proposed")], asked) },
     { step: "Decision", note: `${s.owner.first} approved one with a signature`, r: readinessOf(project, [...written, option("approved")], asked) },
   ];
@@ -225,7 +225,7 @@ function ReadySection({ s }: { s: Scenario }) {
     <section id="ready" className="example-layer" aria-labelledby="ready-h">
       <p className="eyebrow">Before step 1</p>
       <h2 id="ready-h" className="example-h">Ready for Execute <small className="ready-pct">{path[3]!.r.percent}%</small></h2>
-      <p className="muted">Every project gets ready first: an outline, an assessment, options, and one signed decision. In a real project this meter sits on the Overview.</p>
+      <p className="muted">Every project gets ready first: an outline, a first read, options, and one signed decision. In a real project this meter sits on the Overview.</p>
       <div className="card ready-example">
         <ol className="ready-path">
           {path.map((x) => (
@@ -239,7 +239,7 @@ function ReadySection({ s }: { s: Scenario }) {
         <span className="ready-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={100} aria-label="Ready for Execute"><i style={{ width: "100%" }} /></span>
         <details className="small muted n1-fold n1-more">
           <summary>How the percent counts</summary>
-          <p>Ten points per outline part, ten for the assessment, ten for options, twenty for the decision. Only a decision reaches 100%.</p>
+          <p>Ten points per outline part, ten for the first read, ten for options, twenty for the decision. Only a decision reaches 100%.</p>
         </details>
       </div>
       <div className="example-cards">

@@ -17,6 +17,9 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.
+- Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
+- Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
 - Sign-in and security emails call it your neon1 account, the one sign-in that also opens bright. A 1NEON account is what you have in 1NEON.
 - The contact form takes Tutoring as a topic.
 - Three alarms on throttling are gone: neon1-aws-core watches refused calls for every function at once, and the table can't realistically refuse any.

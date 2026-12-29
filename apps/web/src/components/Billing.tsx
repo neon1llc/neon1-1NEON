@@ -496,7 +496,7 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
           <div><label htmlFor="hours-date">Date</label><input id="hours-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
           <div><label htmlFor="hours-n">Hours</label><input id="hours-n" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} required /></div>
           <div><label htmlFor="hours-free">Charge</label><select id="hours-free" value={free} onChange={(e) => setFree(e.target.value as typeof free)}><option value="">Billable</option>{(Object.keys(FREE_WORDS) as (keyof typeof FREE_WORDS)[]).map((k) => <option key={k} value={k}>No charge: {FREE_WORDS[k]}</option>)}</select></div>
-          {all.length > 1 && <div><label htmlFor="hours-phase">Phase</label><select id="hours-phase" value={phase} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select></div>}
+          {all.length > 1 && <div><label htmlFor="hours-phase">Piece of work</label><select id="hours-phase" value={phase} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select></div>}
           <div className="grow"><label htmlFor="hours-what">Work done</label><input id="hours-what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} placeholder="e.g. Matched stock counts" required /></div>
           <button className="btn btn-ghost" disabled={!ready || busy}>Log hours</button>
         </form>
@@ -855,7 +855,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
           </select>
           {phased && (
             <>
-              <label htmlFor="inv-phase">Phase</label>
+              <label htmlFor="inv-phase">Piece of work</label>
               <select id="inv-phase" value={d?.id} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select>
             </>
           )}

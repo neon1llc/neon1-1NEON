@@ -103,7 +103,7 @@ export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[]
     // An approval that ended has its own sentence in the entry, in whole words
     if (k === "agreed" || k === "past") continue;
     // A phase is kept by its ID, which says nothing to a reader
-    if (k === "phase" && JSON.stringify(before.fields?.[k]) !== JSON.stringify(after.fields?.[k])) { out.push("moved to another phase"); continue; }
+    if (k === "phase" && JSON.stringify(before.fields?.[k]) !== JSON.stringify(after.fields?.[k])) { out.push("moved to another piece of work"); continue; }
     const a = before.fields?.[k], b = after.fields?.[k];
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     if (k === "health") out.push(`health ${HEALTH[String(a)] ?? value(a)} → ${HEALTH[String(b)] ?? value(b)}`);

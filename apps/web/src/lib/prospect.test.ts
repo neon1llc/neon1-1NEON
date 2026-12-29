@@ -89,7 +89,7 @@ describe("sign-up form", () => {
 });
 
 
-describe("why Request assessment is off", () => {
+describe("why Request a first read is off", () => {
   it("names what's missing, and nothing once it's ready", () => {
     expect(askBlocker({ chosen: 1, several: false, note: "", noteProblem: undefined })).toBe("Add a note to enable this.");
     expect(askBlocker({ chosen: 0, several: true, note: "  ", noteProblem: undefined })).toBe("Add a note and choose a project to enable this.");
