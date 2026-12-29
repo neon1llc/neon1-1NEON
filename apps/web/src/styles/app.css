@@ -1248,6 +1248,8 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .pub-links a { position: relative; color: var(--muted); }
 .signin:not(.awake) .pub-links a { color: var(--m-muted, #CBD1CC); }
 .pub-links a::after { content: ""; position: absolute; inset: -12px -8px; }
+/* Signed out on a phone, Neo stands at the bottom left: the links keep out of its column, and the same on the other side, so they stay centered */
+@media (max-width: 640px) { .pub-links { padding-inline: calc(round(48px * var(--ctl-k, 1), 2px) + var(--sp-5)); } }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
 .toc-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
