@@ -88,7 +88,7 @@ export function MarkupReview({ doc, rev, all, path, onClose }: { doc: DocumentRe
       if (opt.status === "approved") {
         const copy = all.find((i) => i.kind === "option" && i.fields.revises === opt.id && i.status !== "approved" && i.status !== "declined");
         if (copy) await api(`${path}/items/${copy.id}`, { method: "PATCH", body: { version: copy.version, ...(title ? { title } : {}), ...(body !== undefined ? { body } : {}), fields } });
-        else await api(`${path}/items`, { method: "POST", body: { kind: "option", status: "draft", title: title ?? `${opt.title} (revised)`.slice(0, 160), body: body ?? opt.body, fields: { ...OptionFields.parse(opt.fields), ...fields, revises: opt.id } } });
+        else await api(`${path}/items`, { method: "POST", body: { kind: "option", status: "draft", title: title ?? `${opt.title} (revised)`.slice(0, 160), body: body ?? opt.body, fields: { ...OptionFields.parse(opt.fields), ...fields, adds: undefined, revises: opt.id } } });
         toast(`Revised terms for ${u.code} ${copy ? "updated" : "drafted"}. Check them, share them, then issue r${rev.p.rev + 1}.`);
       } else {
         await api(`${path}/items/${opt.id}`, { method: "PATCH", body: { version: opt.version, ...(title ? { title } : {}), ...(body !== undefined ? { body } : {}), fields } });

@@ -85,6 +85,7 @@ export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[]
   if (before.title !== after.title) out.push(`renamed ${quote(before.title)} → ${quote(after.title)}`);
   if (before.status !== after.status) out.push(`status ${STATUS[before.status] ?? before.status} → ${STATUS[after.status] ?? after.status}`);
   if ((before.assigneeId ?? "") !== (after.assigneeId ?? "")) out.push(after.assigneeId ? `assigned to ${nameOf(after.assigneeId)}${before.assigneeId ? ` (was ${nameOf(before.assigneeId)})` : ""}` : `unassigned from ${nameOf(before.assigneeId!)}`);
+  if ((before.requestedBy ?? "") !== (after.requestedBy ?? "")) out.push(after.requestedBy ? `asked by ${nameOf(after.requestedBy)}` : "who asked cleared");
   if ((before.dueDate ?? "") !== (after.dueDate ?? "")) out.push(after.dueDate ? `due ${dayWords(before.dueDate)} → ${dayWords(after.dueDate)}` : `due date ${dayWords(before.dueDate)} cleared`);
   if ((before.priority ?? "none") !== (after.priority ?? "none")) out.push(`priority ${before.priority ?? "none"} → ${after.priority ?? "none"}`);
   if ((before.startDate ?? "") !== (after.startDate ?? "")) out.push(after.startDate ? `starts ${dayWords(after.startDate)}` : "start date cleared");
@@ -98,6 +99,10 @@ export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[]
   // Kind-specific fields, by name; a list (a measure's readings) says what was added or removed
   const keys = new Set([...Object.keys(before.fields ?? {}), ...Object.keys(after.fields ?? {})]);
   for (const k of keys) {
+    // An approval that ended has its own sentence in the entry, in whole words
+    if (k === "agreed" || k === "past") continue;
+    // A phase is kept by its ID, which says nothing to a reader
+    if (k === "phase" && JSON.stringify(before.fields?.[k]) !== JSON.stringify(after.fields?.[k])) { out.push("moved to another phase"); continue; }
     const a = before.fields?.[k], b = after.fields?.[k];
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     if (k === "health") out.push(`health ${HEALTH[String(a)] ?? value(a)} → ${HEALTH[String(b)] ?? value(b)}`);

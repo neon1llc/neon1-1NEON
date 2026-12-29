@@ -3,7 +3,7 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { todayIn, type Health, clientMayArchive, isClosed, isOver, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
+import { approversOf, todayIn, type Health, clientMayArchive, isClosed, isOver, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
@@ -94,7 +94,7 @@ export function Projects() {
     const on = waitingOn(p, lane, closed);
     if (on && on !== "paused" && lane?.at === 0 && drafts.has(p.key)) return "draft";
     if (on !== "client") return on;
-    return nameOf(p.people.find((x) => x.role === "decision_maker")?.userId) ?? (isOwnOrg(summary.slug) ? "neon1" : org.name);
+    return nameOf(approversOf(p.people)[0]?.userId) ?? (isOwnOrg(summary.slug) ? "neon1" : org.name);
   };
   const laneOf = (p: Project) => { const lanes = stagesFor(org, p); const at = lanes.findIndex((s) => s.id === p.stageId); return at < 0 ? undefined : { ...lanes[at]!, at }; };
   const PHASE_AT = { needs: 0, execution: 1, observation: 2, next: 3 } as const;

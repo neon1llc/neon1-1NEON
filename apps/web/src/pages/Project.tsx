@@ -3,13 +3,13 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { FileList, UploadButton } from "../components/Files.tsx";
-import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
+import { guideFor, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
 import { PlanGlance } from "../plan/PlanGlance.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
@@ -29,7 +29,7 @@ import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type A
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoffSteps, handoverSummary, unownedSystems, withUnit } from "../lib/handover.ts";
 import { isWork, riskRating } from "../lib/statusReport.ts";
-import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
+import { ApprovalHistory, careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
 import { ContractStates } from "../components/Contract.tsx";
 import { measureUsed, numberProblem, optionalNumber } from "../lib/measures.ts";
 import { adminFix, adminWords } from "../lib/approver.ts";
@@ -211,11 +211,11 @@ export function ProjectPage() {
       <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === here?.id)} stageId={bench ? "open" : here?.id ?? p.stageId} since={stageSince(p.stageEnteredAt)} closed={closed} ended={!!p.ended} progress={prog}
         slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
       {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
-      {(lens === "overview" || lens === "steps") && (!p.archived || closed) && (!p.ended || closed) && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
+      {(lens === "overview" || lens === "steps") && (!p.archived || closed) && (!p.ended || closed) && <NextStep project={p} items={items} payer={detail.data?.payer} stage={lanes[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
-      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={isClosed(stagesFor(org, p), p.stageId) ? undefined : <AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
+      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={isClosed(stagesFor(org, p), p.stageId) ? undefined : <AddItem kind="request" template={p.template} path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
       {lens === "plan" && <Suspense fallback={<ProjectWait kind="plan" />}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
@@ -290,7 +290,7 @@ function Behind({ project: p, items }: { project: Project; items: Item[] }) {
 
 
 // What the project needs next, and who it's waiting on
-function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
+function NextStep({ project: p, items, payer, stage, base }: { project: Project; items: Item[]; payer?: string; stage?: Stage; base: string }) {
   const { org, access, canWrite: mayWrite, prospect } = useOrg();
   // An archived project takes no changes until it is unarchived
   const canWrite = mayWrite && !p.archived;
@@ -330,6 +330,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // A closed project leads with the short version of its handover, the line a client forwards on
   if (closed) {
     const h = handoverSummary(items, names);
+    const mayReopen = canWrite && (me.operator || clientMayReopen({ slug: org.slug, prospect }));
     const [doneSteps, allSteps] = h.handoff;
     // Closing alone hands nothing over: neon1 recorded a handover, or the client accepted one
     const handedOver = Boolean(p.handover) || handoffSteps(items).some((i) => i.fields.accepted);
@@ -345,8 +346,9 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
             {allSteps > 0 && <><dt>Handover checklist</dt><dd>{doneSteps} of {allSteps} done.</dd></>}
           </dl>
         )}
-        <p>{h.empty ? "This project is closed. " : ""}{canWrite ? `Reopen it to pick the work back up in ${back ? layerName(back.layer) : "an earlier phase"}.` : h.empty ? "Nothing more is planned." : `The full ${handedOver ? "handover" : "record"} is under Normalize.`}</p>
-        {canWrite && back && <button className="btn btn-ghost btn-sm" onClick={() => void moveTo(back, "reopened in")}>Reopen</button>}
+        <p>{h.empty ? "This project is closed. " : ""}{mayReopen ? `Reopen it to pick the work back up in ${back ? layerName(back.layer) : "an earlier phase"}.` : h.empty ? "Nothing more is planned." : `The full ${handedOver ? "handover" : "record"} is under Normalize.`}</p>
+        {mayReopen && back && <button className="btn btn-ghost btn-sm" onClick={() => void moveTo(back, "reopened in")}>Reopen</button>}
+        {!me.operator && !mayReopen && !prospect && !p.archived && <AddItem kind="incident" template={p.template} path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "incident").map((i) => i.title)} addLabel="Report a problem" />}
       </div>
     );
   }
@@ -354,12 +356,13 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // agreement (the decision nothing later replaced), never simply the first approved option (AUTH-P06)
   const approved = currentDecision(items).option;
   const options = items.filter((i) => i.kind === "option");
-  const proposed = approved ? [] : options.filter((i) => i.status === "proposed");
+  // A further phase, marked as adding to what's approved, waits for a choice of its own
+  const proposed = options.filter((i) => i.status === "proposed" && (!approved || (Boolean(i.fields.adds) && !replacedBy(i, items).length)));
   const files = items.filter((i) => asksFileOf(i, me.user.id));
   const mine = items.filter((i) => i.assigneeId === me.user.id && !isFinished(i.status) && !onlyWatched(i, todayIn(org.timeZone)));
   const handover = handoffSteps(items);
   const unsigned = handover.filter((i) => !i.fields.accepted);
-  const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
+  const deciders = approversOf(p.people).map((x) => names.get(x.userId) ?? "the decision maker");
   const approver = deciders.length ? deciders.join(" or ") : adminWords({ name: org.name, own: isOwnOrg(org.slug), operator: me.operator, members: members.data });
   const fix = adminFix(org.name, me.operator);
   // Changes and purchases waiting on the decision maker's initials
@@ -383,7 +386,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const proposeAt = lanes.findIndex((s) => stepOf(s) === "propose");
   const catchUp: { to: Stage; why: string } | undefined = (() => {
     if (closed || at < 0) return undefined;
-    if (approved && decideAt >= 0 && at <= decideAt) {
+    if (approved && !proposed.length && decideAt >= 0 && at <= decideAt) {
       const to = shown(decideAt + 1);
       return to ? { to, why: `${approved.title} is approved${issuedBills ? `, ${issuedBills} ${issuedBills === 1 ? "invoice is" : "invoices are"} issued` : ""}${logged ? ", hours are logged" : ""}` } : undefined;
     }
@@ -404,8 +407,9 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // The issued revision: options are approved from it, unchanged and within its price check
   const cur = revisions(items).at(-1);
   const fresh = cur && !priceCheckDue(cur.p, todayIn(org.timeZone));
-  const ready = proposed.filter((o) => cur?.p.snapshot.options.some((x) => x.id === o.id && x.version === o.version));
-  const unissued = !approved && proposed.length > 0 && (!cur || changedSince(cur.p, items).any);
+  const ready = proposed.filter((o) => cur?.p.snapshot.options.some((x) => x.id === o.id && x.version === o.version) && !(o.fields.adds && changedSince(cur!.p, items).edited.some((x) => x.id === o.id)));
+  // A further phase needs only its own options in the issued revision; the agreed one no longer changes
+  const unissued = proposed.length > 0 && (!cur || (approved ? !ready.length : changedSince(cur.p, items).any));
   // Money first once anything is billed: the client's open invoices, neon1's drafts to check and issue
   const today = todayIn(org.timeZone);
   const reviewBy = p.handover && !handover.length && !p.ended ? contractStates(p, items, today, org.timeZone).reviewDue : undefined;
@@ -413,12 +417,14 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const owed = items.filter((i) => i.kind === "invoice" && undisputedOn(i, items) > 0 && !chargingNow(i, new Date().toISOString()));
   const drafts = items.filter((i) => i.kind === "invoice" && i.status === "draft");
   const overdue = owed.filter((i) => invoiceState(i, items, today) === "overdue");
-  if (!me.operator && owed.length) {
+  // One person is asked to pay (askedToPay); anyone else reads that it's due and who has it
+  const withOther = payer && payer !== me.user.id ? names.get(payer) ?? "your billing contact" : undefined;
+  if (!me.operator && owed.length && !(withOther && (mayInitial || proposed.length || mine.length || files.length))) {
     const refused = owed.find((i) => failedOn(i, items));
     const first = refused ?? overdue[0] ?? owed[0]!;
     const f = InvoiceFields.parse(first.fields);
-    text = <>{refused ? <>The {failedOn(refused, items)!.method === "card" ? "charge" : "bank payment"} on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}</>;
-    action = { to: `${base}/execute#billing`, label: "See and pay" };
+    text = <>{refused ? <>The {failedOn(refused, items)!.method === "card" ? "charge" : "bank payment"} on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}{withOther ? ` ${withOther} is asked to pay it.` : ""}</>;
+    action = { to: `${base}/execute#billing`, label: withOther ? "See the invoice" : "See and pay" };
   } else if (me.operator && drafts.length) {
     text = <>{drafts.length === 1 ? `A ${String(drafts[0]!.fields.type)} invoice is` : `${drafts.length} invoices are`} drafted. Check {drafts.length === 1 ? "it" : "them"}, then issue.</>;
     action = { to: `${base}/execute#billing`, label: "Check invoices" };
@@ -721,7 +727,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {!editing && <PageBrief project={p} base={base} />}
         {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
         {!editing && !isBench(p) && !p.archived && !ended && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
-        {!editing && decision && <DecisionCard d={decision} names={names} />}
+        {!editing && decision && decisionsInForce(items).map((d) => <DecisionCard key={d.id} d={d} names={names} />)}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(currentLane(stagesFor(org, p), p.stageId, known(org))?.layer ?? "needs")} />}
       </section>
       {/* Side column: health, dates, flags, people, measures, project files, and archiving */}
@@ -781,7 +787,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Project roles, with a fallback for people who left the organization */}
         <section className="card" id="people">
           <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
-          {!isBench(p) && !p.archived && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">{mayName ? "No decision maker yet. You can approve options, or name a decision maker under People."
+          {!isBench(p) && !p.archived && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some(isApprover) && <p className="notice small">{mayName ? "No decision maker yet. You can approve options, or name a decision maker under People."
             : admin ? `No decision maker yet. ${admin.charAt(0).toUpperCase()}${admin.slice(1)} can approve options.`
             : `No decision maker yet, and nobody can approve options. ${adminFix(org.name, me.operator)}`}</p>}
           {p.people.length === 0 ? (took.length === 0 ? <p className="muted small">No roles named yet.</p> : <>
@@ -802,7 +808,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
                 <div className="row" key={id}>
                   <Avatar id={id} name={names.get(id) ?? "?"} />
                   <span>{names.get(id) ?? (members.data ? "Former member" : "Name not loaded")}</span>
-                  <span className="s">{p.people.filter((x) => x.userId === id).map((x, n) => n ? ROLE_SHORT[x.role].toLowerCase() : ROLE_SHORT[x.role]).join(", ")}</span>
+                  <span className="s">{p.people.filter((x) => x.userId === id).map((x, n) => (n ? ROLE_SHORT[x.role].toLowerCase() : ROLE_SHORT[x.role]) + (x.approves ? ", approver" : "")).join(", ")}</span>
                 </div>
               ))}
             </div>
@@ -867,7 +873,7 @@ const ROLE_SHORT: Record<Project["people"][number]["role"], string> = {
 };
 // Project roles in plain words
 const ROLE_NAMES: Record<Project["people"][number]["role"], string> = {
-  decision_maker: "Decision maker (approves options)",
+  decision_maker: "Decision maker",
   sponsor: "Sponsor",
   lead_engineer: "Engineer",
   tech_contact: "Tech contact",
@@ -906,35 +912,44 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
     }
   }, [open, dirty, people, version, base.version]);
   const active = members.data?.filter((m) => m.status !== "deactivated") ?? [];
+  // Naming the first approver leaves the right with a sponsor who had it as an admin: their box comes on, to untick if that's meant
+  const admins = new Set(active.filter((m) => m.status === "joined" && m.access === "admin" && !m.neon1).map((m) => m.userId));
+  const change = (next: Project["people"]) => setDraft(keepApprovers(draft, next, admins));
   const name = (uid: string) => active.find((m) => m.userId === uid)?.name || active.find((m) => m.userId === uid)?.email || "Former member";
   const addable = active.filter((m) => !draft.some((d) => d.userId === m.userId));
   return (
     <Dialog open={open} onClose={onClose} label="People on this project" settingsHeader protectDraft>
       {dirty && version > base.version && <p className="notice newer" role="status">Someone changed this project while you edited. Your list is kept. Save asks which to keep.</p>}
-      {!mayName && <p className="small muted">Only an admin of this organization can name or change the decision maker.</p>}
+      {!mayName && <p className="small muted">Only an admin of this organization can change who approves.</p>}
       <fieldset><legend>Project roles</legend>
       <div className="people-edit">
         {draft.map((d, i) => {
-          // Without the right to name, a decision maker's row stays as it is, and nobody else can become one
-          const locked = !mayName && d.role === "decision_maker";
+          // Without the right to name, an approver's row stays as it is, and nobody else can become one
+          const locked = !mayName && isApprover(d);
           return (
             <div key={d.userId} className="pe-row">
               <span>{name(d.userId)}</span>
-              <select aria-label={`Role for ${name(d.userId)}`} value={d.role} disabled={locked} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof d.role, ...(holdsLimit(e.target.value) ? {} : { approveUpTo: undefined }) } : x)))}>
+              <select aria-label={`Role for ${name(d.userId)}`} value={d.role} disabled={locked} onChange={(e) => change(draft.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof d.role, ...(holdsLimit(e.target.value) ? {} : { approves: undefined, approveUpTo: undefined }) } : x)))}>
                 {ProjectRole.options.map((r) => <option key={r} value={r} disabled={!mayName && r === "decision_maker" && d.role !== r}>{ROLE_NAMES[r]}</option>)}
               </select>
-              {holdsLimit(d.role) && (mayLimit || d.approveUpTo) && (
-                <label className="pe-limit">Approves up to $
-                  <input inputMode="numeric" defaultValue={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
-                    onChange={(e) => { const n = Math.round(Number(e.target.value.replace(/[$,\s]/g, ""))); setDraft(draft.map((x, j) => (j === i ? { ...x, approveUpTo: n > 0 ? Math.min(n, 10_000_000) : undefined } : x))); }} />
-                </label>
-              )}
               <button className="btn btn-ghost btn-sm" disabled={locked} onClick={() => setDraft(draft.filter((_, j) => j !== i))} aria-label={`Remove ${name(d.userId)}`}>Remove</button>
+              {holdsLimit(d.role) && (mayName || mayLimit || d.approves || d.approveUpTo) && <div className="pe-more">
+                {holdsLimit(d.role) && (mayName || d.approves) && (
+                  <label className="check"><input type="checkbox" checked={Boolean(d.approves)} disabled={!mayName} aria-label={`${name(d.userId)} approves options, changes, and purchases`}
+                    onChange={(e) => change(draft.map((x, j) => (j === i ? { ...x, approves: e.target.checked, approveUpTo: undefined } : x)))} /> Approver</label>
+                )}
+                {holdsLimit(d.role) && !d.approves && (mayLimit || d.approveUpTo) && (
+                  <label className="pe-limit">Approves up to $
+                    <input inputMode="numeric" defaultValue={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
+                      onChange={(e) => { const n = Math.round(Number(e.target.value.replace(/[$,\s]/g, ""))); setDraft(draft.map((x, j) => (j === i ? { ...x, approveUpTo: n > 0 ? Math.min(n, 10_000_000) : undefined } : x))); }} />
+                  </label>
+                )}
+              </div>}
             </div>
           );
         })}
         {addable.length > 0 && (
-          <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setDraft([...draft, { userId: e.target.value, role: mayName && !draft.some((x) => x.role === "decision_maker") ? "decision_maker" : "stakeholder" }])}>
+          <select aria-label="Add a person" value="" onChange={(e) => e.target.value && change([...draft, { userId: e.target.value, role: mayName && !draft.some(isApprover) ? "decision_maker" : "stakeholder" }])}>
             <option value="" hidden>+ Add someone…</option>
             {addable.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
           </select>
@@ -942,7 +957,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
       </div>
       </fieldset>
       <div className="actions">
-        <button className="btn btn-primary" onClick={() => onSave(draft.map((x) => ({ ...x, approveUpTo: x.approveUpTo ?? (base.people.find((b) => b.userId === x.userId)?.approveUpTo ? null : undefined) })) as unknown as Project["people"], base.version)}>Save</button>
+        <button className="btn btn-primary" onClick={() => onSave(draft.map((x) => ({ ...x, ...(holdsLimit(x.role) ? { approves: Boolean(x.approves) } : {}), approveUpTo: x.approveUpTo ?? (base.people.find((b) => b.userId === x.userId)?.approveUpTo ? null : undefined) })) as unknown as Project["people"], base.version)}>Save</button>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
       </div>
     </Dialog>
@@ -1070,6 +1085,9 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   const stageNow = currentLane(lanes, project.stageId, known(org))?.id ?? project.stageId;
   const finished = LAYERS.indexOf(layer) < phaseAt(lanes, stageNow, isClosed(lanes, stageNow));
   const folded = finished ? KINDS_IN(layer).filter((k) => k !== "request" && !items.some((i) => i.kind === k)) : [];
+  // With more than one approved phase, a change says which one its cost is added to
+  const inForce = phases(items);
+  const phaseName = (i: Item) => inForce.length > 1 ? inForce.find((x) => x.items.some((y) => y.id === i.id))?.decision.title.replace(/^Approved: /, "") : undefined;
   const group = (kind: ItemKind) => {
     const list = items.filter((i) => i.kind === kind);
     const { open: openItems, done: doneItems } = partitionProjectItems(list, settling);
@@ -1079,8 +1097,9 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     const extraFor = (i: Item) => kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
                 : kind === "discovery" && (!i.body.trim() || answers.has(i.id)) && canWrite ? <Answer id={i.id} question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" }).then((ok) => { if (ok) answers.delete(i.id); })} />
                 : kind === "handoff" ? <Accept item={i} path={path} project={project} />
-                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
+                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} phase={phaseName(i)} />
                 : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
+                : isVendor(i) ? <span className="tag">vendor</span>
                 : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
                 : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
                 : undefined;
@@ -1105,7 +1124,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{!CHECKABLE.has(kind) ? list.length : countable.length ? `${doneCount}/${countable.length}` : 0}</small>{CHECKABLE.has(kind) && countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
         {/* Anyone may add a request or report an incident; options come from neon1; everything else from editors */}
         {/* A quick fix has one quote, written in its own form, so it has no Add option */}
-        {kind !== "update" && (intake || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
+        {kind !== "update" && (intake || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} template={project.template} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
         {/* Options compare side by side, measures show as cards, everything else as rows */}
         {kind === "option" ? (
           <Options items={list} all={items} docs={docs} path={path} project={project} />
@@ -1261,7 +1280,7 @@ function hashText(s: string): string {
 const SCOPE = [["yes", "Yes, it changes it"], ["no", "No"], ["unsure", "Not sure"]] as const;
 
 // Add an item of one kind
-function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
+function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: ItemKind; template?: string; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
   const { org } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -1278,7 +1297,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
   const [change, setChange] = useState({ time: "", cost: "" });
   const [care, setCare] = useState({ hours: "", renews: "" });
   const careBad = kind === "care" && care.hours.trim() && !(Number(care.hours) > 0) ? "Use a number of hours, such as 4." : "";
-  const guide = GUIDE[kind];
+  const guide = guideFor(kind, template);
   const label = KIND_LABEL[kind][0];
   // One add at a time: a double click or a second Enter can't create the item twice
   const [adding, runAdd] = useSubmit();
@@ -1338,11 +1357,11 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
   // On an empty group, starters show even while closed, so the common answers are one tap away
   if (!open) {
     // A named button stands alone where the page has one thing to ask for
-    if (addLabel) return <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>{addLabel}</button>;
+    if (addLabel) return <button type="button" className={kind === "incident" ? "btn btn-ghost btn-sm" : "btn btn-primary"} onClick={() => setOpen(true)}>{addLabel}</button>;
     return (
       <div className="add-row">
         <Act icon={Plus} label={`Add ${label.toLowerCase()}`} run={() => setOpen(true)} />
-        {guide && kind !== "request" && !taken.length && <Starters kind={kind} taken={taken} onPick={(s) => { setTitle(s); setOpen(true); }} />}
+        {guide && kind !== "request" && !taken.length && <Starters kind={kind} template={template} taken={taken} onPick={(s) => { setTitle(s); setOpen(true); }} />}
       </div>
     );
   }
@@ -1380,7 +1399,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
       {guide && <p className="small muted hint">{guide.hint}</p>}
       {/* The title wraps as it grows; Enter adds the item, as a one-line field would */}
       <textarea rows={1} className="title-line" aria-label={`${label} title`} placeholder={guide ? `e.g. ${guide.title}` : label} value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (title.trim() && kind !== "risk") submit(); } }} maxLength={160} required autoFocus />
-      {guide && !title && <Starters kind={kind} taken={taken} onPick={setTitle} />}
+      {guide && !title && <Starters kind={kind} template={template} taken={taken} onPick={setTitle} />}
       {/* Requirements: how much it matters, as three chips */}
       {kind === "requirement" && (
         <div className="line"><span className="small muted">This is a</span><Pick label="Priority" options={PRIORITY} value={priority} onChange={setPriority} /></div>
@@ -1503,6 +1522,7 @@ function DecisionCard({ d, names, superseded }: { d: Item; names?: Map<string, s
   return (
     <div className={`decision${superseded ? " superseded" : ""}`} id={`item-${d.id}`}>
       <b>{d.title}</b>
+      {Boolean(d.fields.adds) && <span className="tag" style={{ marginLeft: "var(--sp-2)" }}>added to the earlier approval</span>}
       {superseded && <span className="tag" style={{ marginLeft: "var(--sp-2)" }}>replaced by a later decision</span>}
       {/* The decision's code is for the record, so it sits in the tooltip rather than the line */}
       <div className="small muted" title={f.code ? `Decision ${f.code}` : undefined}>by {by} · {ago(String(f.approvedAt))}{f.code ? "" : ` · option version ${String(f.optionVersion)}`}{f.signature ? ` · signed "${f.signature.typedName}"` : ""}{f.initials ? ` · initialed ${f.initials} for items neon1 buys` : ""}</div>
@@ -1534,6 +1554,10 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   const refresh = useRefresh(org.id);
   const [issuing, setIssuing] = useState(false);
   const [note, setNote] = useState("");
+  const issueDay = todayIn(org.timeZone);
+  // The last day its prices can be approved: a month from today unless neon1 says otherwise
+  const usual = plusDays(issueDay, PRICE_CHECK_DAYS);
+  const [goodUntil, setGoodUntil] = useState(usual);
   const [busy, run] = useSubmit();
   const revs = revisions(all);
   const cur = revs.at(-1);
@@ -1548,10 +1572,11 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   const word = quick ? "Quote" : "Proposal";
   const issue = () => run(async () => {
     try {
-      const r = await api<Item>(`${path}/proposals`, { method: "POST", body: { note } });
+      const r = await api<Item>(`${path}/proposals`, { method: "POST", body: { note, goodUntil: goodUntil || undefined } });
       toast(`Issued ${r.title.replace(/-r/, " r")}`);
       setIssuing(false);
       setNote("");
+      setGoodUntil(usual);
     } catch (e) {
       toast(problem(e));
     }
@@ -1603,7 +1628,11 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
         {revs.length > 1 && <span className="small muted">Earlier: {revs.slice(0, -1).map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="faded-link" to={`${base}/proposal?r=${r.p.rev}`} {...NEW_TAB}>r{r.p.rev}</Link></span>)}</span>}
       </div>
       <Dialog open={issuing} onClose={() => setIssuing(false)} label="Issue the proposal" title={cur ? `Issue revision ${cur.p.rev + 1}?` : "Issue the proposal?"} settingsHeader protectDraft>
-        <p className="small muted">This freezes the proposal as it is now, gives every option an ID, and tells the client. Prices are marked checked today and due a recheck in 30 days. Earlier revisions stay readable.</p>
+        <p className="small muted">This freezes the proposal as it is now, gives every option an ID, and tells the client. Earlier revisions stay readable.</p>
+        <fieldset><legend>Prices</legend>
+          <label htmlFor="iss-good">Good until</label>
+          <input id="iss-good" type="date" value={goodUntil} min={issueDay} max={plusDays(issueDay, PRICE_HOLD_MAX_DAYS)} onChange={(e) => setGoodUntil(e.target.value)} />
+        </fieldset>
         <fieldset><legend>Issue note</legend>
           <label htmlFor="iss-note">What changed (optional)</label>
           <textarea id="iss-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={cur ? "e.g. prices rechecked. Option B adds a scanner" : "e.g. first issue"} />
@@ -1626,7 +1655,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   // Only the named decision maker (or, with none named, a client admin) sees Approve
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
-  const deciders = project.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
+  const deciders = approversOf(project.people).map((x) => names.get(x.userId) ?? "the decision maker");
   const approver = deciders.length ? deciders.join(" or ") : adminWords({ name: org.name, own: isOwnOrg(org.slug), operator: me.operator, members: members.data });
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -1668,10 +1697,19 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // the decision: the one in force is replaced and stays on record. Once the handover is accepted the
   // work is finished, and its decision stays
   const decided = items.some((o) => o.status === "approved");
-  const inForce = currentDecision(all).decision;
+  const live = decisionsInForce(all);
   const finished = all.some((i) => i.kind === "handoff" && Boolean(i.fields.accepted));
   // An option an earlier change replaced: approved once, no longer the decision in force
-  const replacedOpt = (o: Item) => o.status === "approved" && Boolean(inForce) && inForce?.fields.optionId !== o.id;
+  const isLive = (o: Item) => live.some((d) => d.fields.optionId === o.id);
+  const replacedOpt = (o: Item) => o.status === "approved" && live.length > 0 && !isLive(o);
+  const nameOf = (d: Item) => `${d.fields.code ? `${String(d.fields.code)} ` : ""}${d.title.replace(/^Approved: /, "")}`;
+  // What approving the option on screen replaces: nothing when it adds a phase to what's approved
+  const replaces = approving ? replacedBy(approving, all) : [];
+  const inForce = replaces.at(-1);
+  const adding = Boolean(approving) && live.length > 0 && !inForce;
+  // What it was issued as adding to has since been replaced or revised
+  const baseGone = (o: Item) => Boolean(o.fields.adds) && live.length > 0 && !live.some((d) => d.id === o.fields.adds);
+  const addsPhase = (o: Item) => Boolean(o.fields.adds) && !replacedBy(o, all).length;
   // Move an option between draft, proposed, and declined
   const setStatus = async (o: Item, status: string) => {
     try {
@@ -1691,7 +1729,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     revising.add(o.id);
     const f = OptionFields.parse(o.fields);
     try {
-      const copy = await api<Item>(`${path}/items`, { method: "POST", body: { kind: "option", title: o.title.endsWith("(revised)") ? o.title : `${o.title} (revised)`.slice(0, 160), body: o.body, status: "draft", fields: { ...f, recommended: f.recommended, revises: o.id } } });
+      const copy = await api<Item>(`${path}/items`, { method: "POST", body: { kind: "option", title: o.title.endsWith("(revised)") ? o.title : `${o.title} (revised)`.slice(0, 160), body: o.body, status: "draft", fields: { ...f, recommended: f.recommended, revises: o.id, adds: undefined } } });
       toast("Revision started. Edit the terms, share it, then issue the next revision for approval.");
       refresh();
       setOpenId(copy.id);
@@ -1740,7 +1778,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     const snap = inRev(o);
     if (!cur) return quick ? "neon1 issues the quote before it can be approved" : "neon1 issues the proposal before an option can be approved";
     if (!snap) return `not in ${word} ${proposalRef(cur.p.number, cur.p.rev)} yet. neon1 adds it in the next revision`;
-    if (snap.version !== o.version) return `changed since r${cur.p.rev}. neon1 issues the next revision`;
+    if (snap.version !== o.version || baseGone(o)) return `changed since r${cur.p.rev}. neon1 issues the next revision`;
     if (stale) return "prices may have changed. Ask neon1 to refresh";
     return undefined;
   };
@@ -1750,6 +1788,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     const snap = inRev(o);
     if (!cur || !snap || snap.version !== o.version) return "neon1 confirms it in the next revision of the proposal";
     if (stale) return "prices may have changed. Ask neon1 to refresh";
+    if (o.fields.adds && live.length && !addsTo(o, all)) return "what it added to was replaced, so ask neon1 for a new option";
     return undefined;
   };
   const a = approving && OptionFields.parse(approving.fields);
@@ -1759,7 +1798,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // force (it counts toward the new option), the hours logged so far, and the deposit asked now. The
   // same rules the API applies, so the dialog never promises a figure the invoice won't show
   const change = approving && a && inForce ? (() => {
-    const next = { id: "next", title: approving.title, fields: { terms: a, supersedes: [inForce.id], code: aCode } };
+    const next = { id: "next", title: approving.title, fields: { terms: a, supersedes: replaces.map((d) => d.id), code: aCode, ...(replaces.length < live.length && inForce.fields.adds ? { adds: inForce.fields.adds } : {}) } };
     const ids = lineage(next, all);
     const pool = all.filter((i) => !(i.kind === "invoice" && i.status === "draft" && i.fields.type === "deposit" && InvoiceFields.parse(i.fields).lines.some((l) => ids.has(l.ref ?? ""))));
     const price = priceOf(a);
@@ -1767,7 +1806,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     const deposit = depositLines(next, undefined, pool).reduce((n, l) => n + lineCents(l), 0);
     const ceiling = price?.kind === "fixed" ? price.totalCents : price?.highCents;
     const was = inForce.fields as { code?: string; approvedAt?: string; approverName?: string };
-    return { was: `${was.code ? `${was.code} ` : ""}${inForce.title.replace(/^Approved: /, "")}`, when: String(was.approvedAt ?? "").slice(0, 10), by: was.approverName, price, invoiced, deposit, hours: hoursLogged(all), over: ceiling !== undefined && invoiced > ceiling };
+    return { was: replaces.map(nameOf).join(" and "), many: replaces.length > 1, when: String(was.approvedAt ?? "").slice(0, 10), by: was.approverName, price, invoiced, deposit, hours: hoursLogged(phaseItems(next, all)), over: ceiling !== undefined && invoiced > ceiling };
   })() : undefined;
   return (
     <>
@@ -1792,6 +1831,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                   {/* One quote has nothing to be recommended over, so a quick fix doesn't say it */}
                   {f.recommended && !quick && <span className="tag rec">recommended</span>}
                   {replacedOpt(o) ? <span className="tag" title="Approved once, then the decision changed to another option">replaced</span> : <span className={`tag${o.status === "approved" ? " client" : ""}`}>{STATUS_WORDS[o.status]?.toLowerCase() ?? o.status}</span>}
+                  {f.adds && <span className="tag" title="What's already approved stays in force">adds a phase</span>}
                   {code && <span className="opt-code" title="This option's ID in the issued proposal">{code}</span>}
                 </span>
                 <DeleteItem item={o} path={path} label="Option" />
@@ -1826,7 +1866,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               </div>}
               {/* The decision maker approves a proposed option of the issued revision; editors move drafts along */}
               <div className="option-acts">
-                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && inForce?.fields.optionId === f.revises ? "Approve the revised terms" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
+                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided && !addsPhase(o) ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && live.some((d) => d.fields.optionId === f.revises) ? "Approve the revised terms" : addsPhase(o) ? "Approve this phase" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
                 {o.status === "proposed" && decider && !why && !finished && needsMethod && <span className="small muted">Save a card or bank account above first.</span>}
                 {o.status === "proposed" && decider && why && !finished && <span className="small muted">Approval waits: {why}.</span>}
                 {/* A replaced option can be chosen again, once neon1 confirms it in a fresh revision */}
@@ -1837,7 +1877,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                 {canWrite && me.operator && o.status === "proposed" && <button className="btn btn-ghost" onClick={() => void setStatus(o, "draft")}>Back to draft</button>}
                 {/* Terms change after approval (a smaller deposit, a new date): a revised copy goes out in the
                     next revision, and the client approves it in place of this one */}
-                {canWrite && me.operator && inForce?.fields.optionId === o.id && !finished && !revisedBy(o) && <button className="btn btn-ghost" onClick={() => void revise(o)}>Revise terms</button>}
+                {canWrite && me.operator && isLive(o) && !finished && !revisedBy(o) && <button className="btn btn-ghost" onClick={() => void revise(o)}>Revise terms</button>}
                 {revisedBy(o) && <span className="small muted">Revised terms: <button data-content="" type="button" className="linkish" onClick={() => setOpenId(revisedBy(o)!.id)}>{revisedBy(o)!.title}</button> ({STATUS_WORDS[revisedBy(o)!.status]?.toLowerCase() ?? revisedBy(o)!.status})</span>}
               </div>
               <OptionStory option={o} all={all} quick={quick} />
@@ -1867,10 +1907,17 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
             {a.result && <><dt>Result to check</dt><dd>{a.result}</dd></>}
           </dl>
         )}
+        {/* A further phase says what stays in force beside it */}
+        {adding && (
+          <div className="change-box">
+            <p style={{ margin: "0 0 var(--sp-1)" }}><b>This adds to {live.map(nameOf).join(" and ")}</b>, which {live.length > 1 ? "stay" : "stays"} in force.</p>
+            <p className="small" style={{ margin: 0 }}>Its price is on top of what you already approved, and it's invoiced on its own.</p>
+          </div>
+        )}
         {/* A change says what it replaces and what happens to the money before anyone signs */}
         {change && (
           <div className="change-box">
-            <p style={{ margin: "0 0 var(--sp-1)" }}><b>This replaces {change.was}</b>{change.when ? `, approved ${dateLabel(change.when)}` : ""}{change.by ? ` by ${change.by}` : ""}. That decision stays on record, marked replaced.</p>
+            <p style={{ margin: "0 0 var(--sp-1)" }}><b>This replaces {change.was}</b>{change.when ? `, approved ${dateLabel(change.when)}` : ""}{change.by ? ` by ${change.by}` : ""}. {change.many ? "Those decisions stay" : "That decision stays"} on record, marked replaced.</p>
             <ul className="small">
               <li>{change.invoiced > 0 ? `${dollars(change.invoiced)} already invoiced for it counts toward this option. Nothing is billed twice.` : "Nothing has been invoiced for it yet."}</li>
               {change.price?.kind === "estimate" && change.hours > 0 && <li>{hoursText(change.hours)} already logged count toward this option's hours, and its high end still caps the total.</li>}
@@ -2146,6 +2193,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
           {needsReceipt && <span className="tag warn">receipt missing</span>}
           {ready.map((d) => <span key={d.id} className="tag client">{d.name}</span>)}
         </div>
+        <ApprovalHistory item={item} />
         {waitsOnAgreement && decider && (
           <form className="line" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void agree(); }}>
             <label className="small" htmlFor={`ini-${item.id}`}>Your initials to agree neon1 buys it, paid back at cost:</label>

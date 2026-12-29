@@ -18,8 +18,9 @@ export interface KindGuide {
 }
 
 
-// One entry per kind people add by hand; starters already on the project are hidden
-export const GUIDE: Partial<Record<ItemKind, KindGuide>> = {
+// One entry per kind people add by hand, worded to suit any work; a type of work overrides what
+// would read wrong for it (guideFor)
+const GUIDE: Partial<Record<ItemKind, KindGuide>> = {
   discovery: {
     hint: "A question for the people who do the work, answered in their words.",
     title: "Where does the work get stuck or wait?",
@@ -35,55 +36,115 @@ export const GUIDE: Partial<Record<ItemKind, KindGuide>> = {
   },
   asset: {
     hint: "A system, account, vendor, or data source the work touches. Never put passwords here.",
-    title: "Practice-management system",
+    title: "Accounting software",
     body: "Who owns it, and who has admin access",
     starters: ["Email and shared inbox", "Shared drive or file server", "Accounting software", "Website and domain", "Cloud account (AWS, Azure, Google)", "Phone system"],
   },
   requirement: {
     hint: "Something the result must do, written as who can do what.",
-    title: "Front desk can see which intakes are missing documents",
+    title: "Staff can see which requests are waiting on them",
     body: "How we'll check it's met",
     starters: ["Nothing is typed in twice", "Works on a phone", "Data stays in our own account", "Staff can use it after a short walkthrough", "Old records come along", "We can export everything"],
   },
   option: {
     hint: "One way to solve it, with its cost and how long it takes.",
-    title: "Small intake portal on AWS",
+    title: "One shared form in place of email",
     body: "What it is, and what you give up",
     starters: [],
   },
   file_request: {
     hint: "A file you need from the client, e.g. a form, a report, or an export.",
-    title: "A blank copy of the current intake form",
+    title: "A blank copy of the current form",
     body: "Where to find it, if that helps",
     starters: ["A blank copy of the current form", "Last month's report", "A sample export (with names removed)", "The current vendor contract"],
   },
   constraint: {
     hint: "Something the work has to live with, or assumes. It's printed in the proposal.",
-    title: "Landlord signs off before any drilling outside",
+    title: "No changes during the busiest week of the month",
     body: "What it means for the work or the dates",
-    starters: ["Work happens after hours", "Landlord approval before exterior work", "Internet needed for remote viewing", "We pause the date when access or shipping is outside our control"],
+    starters: ["No changes during busy hours", "We use the tools already in place", "We pause the date when access or shipping is outside our control"],
   },
   task: { hint: "One piece of work someone can finish.", title: "Set up the upload page", body: "Done when…", starters: [] },
   milestone: { hint: "A point everyone can see, e.g. a launch or a sign-off.", title: "Staff trial starts", body: "", starters: ["Kickoff", "First working version", "Staff trial", "Go live"] },
   risk: { hint: "Something that could stop the agreed result: how likely, how bad, and what we're doing about it. The due date is the next review.", title: "The vendor may miss the cutover window", body: "What would trigger it", starters: [] },
   change: { hint: "A change to what was agreed: what, why, and what it does to cost or dates.", title: "Add text-message reminders", body: "Why it's needed", starters: [] },
-  purchase: { hint: "Something to buy for the work. You buy it unless you initial that neon1 buys it and is paid back at cost.", title: "Document scanner for the front desk", body: "Why it's needed, and an example model or link", starters: [] },
-  signoff: { hint: "An outside approval, such as a landlord, the building, or a licensed trade. Give it an owner and a due date.", title: "Landlord approves the outdoor camera mount", body: "Who gives it, and what it holds up", starters: ["Landlord approval", "Building management approval", "Licensed electrician signs off"] },
+  purchase: { hint: "Something to buy for the work. You buy it unless you initial that neon1 buys it and is paid back at cost.", title: "A software license for one more person", body: "Why it's needed, and an example model or link", starters: [] },
+  signoff: { hint: "An outside approval, such as a vendor, a legal or security review, or a building. Give it an owner and a due date.", title: "The vendor approves the account transfer", body: "Who gives it, and what it holds up", starters: ["Vendor approval", "Legal review", "Security review"] },
   metric: { hint: "A number that shows it worked, with where it is now and where it should be.", title: "Hours a week on scheduling", body: "", starters: ["Hours a week on this work", "Mistakes per month", "Monthly cost", "Time to answer a customer"] },
   check: { hint: "Something to test before calling it done.", title: "Backups restored once as a test", body: "", starters: ["Backups restored once as a test", "Works on a phone", "Admin access confirmed", "Alerts reach the right person"] },
   incident: { hint: "Something that broke: what people saw, and when.", title: "Upload page down for 20 minutes", body: "What people saw, when, and what fixed it", starters: [] },
   handoff: { hint: "A step before it's fully yours.", title: "Admin access transferred", body: "", starters: [] },
   runbook: { hint: "Written steps for a job that comes up again.", title: "Add a new staff member", body: "The steps, in order", starters: ["Add a new staff member", "Remove someone who left", "Restore from backup", "Renew the domain"] },
-  training: { hint: "Who learns what, and how.", title: "Front desk walkthrough", body: "Who, and how long", starters: ["Front desk walkthrough", "Admin walkthrough", "Short how-to video"] },
+  training: { hint: "Who learns what, and how.", title: "Staff walkthrough", body: "Who, and how long", starters: ["Staff walkthrough", "Admin walkthrough", "Short how-to video"] },
   care: { hint: "Ongoing care after launch.", title: "Monthly updates and backup check", body: "", starters: ["Monthly updates and backup check", "Quarterly access review", "Yearly cost review"] },
   retro: { hint: "What went well, or what to do differently.", title: "Getting the sample form early saved a week", body: "", starters: [] },
 };
 
 
+// What one type of work words differently; anything left out comes from the base above
+type Overrides = Partial<Record<ItemKind, Partial<KindGuide>>>;
+
+// Apps, automation, cloud, and rebuilds
+const SOFTWARE: Overrides = {
+  option: { title: "Small web portal in the cloud" },
+  requirement: { title: "Staff can export every record to a spreadsheet" },
+  file_request: { title: "A data export from the current system", starters: ["A data export (with names removed)", "A sample report", "API documentation for the current system", "The current vendor contract"] },
+  constraint: { title: "The payment provider's API limits requests per minute", starters: ["An API limits how fast data can move", "No changes during busy hours", "Existing data has to come along", "We pause the date when access or shipping is outside our control"] },
+  purchase: { title: "A paid plan for the email sending service" },
+  signoff: { title: "The app store approves the release", starters: ["App store review", "Security or legal review", "Payment provider approval"] },
+};
+
+const SECURITY: Overrides = {
+  asset: { title: "Admin accounts" },
+  requirement: { title: "Only current staff can sign in" },
+  file_request: { title: "The current security policy", starters: ["The current security policy", "A list of who has access", "A security questionnaire you were sent"] },
+  constraint: { title: "Testing happens only in agreed hours", starters: ["Testing happens only in agreed hours", "Only systems you own or have permission for get tested", "We pause the date when access or shipping is outside our control"] },
+  signoff: { title: "Legal approves the security policy", starters: ["Legal review", "Leadership approves the policy", "A vendor sends its security report"] },
+  training: { title: "How to spot phishing", starters: ["How to spot phishing", "Admin walkthrough", "Short how-to video"] },
+};
+
+const SUPPORT: Overrides = {
+  asset: { title: "Office printer", starters: ["Computers and phones", "Email accounts", "Wi-Fi and router", "Printers and scanners"] },
+  requirement: { title: "Everyone can print from their own computer" },
+  file_request: { title: "A screenshot of the error message", starters: ["A screenshot of the error message", "A photo of the device and its label"] },
+  constraint: { title: "The computer is needed during work hours" },
+  purchase: { title: "A replacement laptop charger" },
+};
+
+// Physical installs, where the property and the licensed trades have a say
+const NETWORK: Overrides = {
+  asset: { title: "Internet connection and router" },
+  constraint: { title: "Landlord signs off before any drilling outside", starters: ["Work happens after hours", "Landlord approval before exterior work", "Internet needed for remote viewing", "We pause the date when access or shipping is outside our control"] },
+  purchase: { title: "A network switch for the equipment closet" },
+  signoff: { title: "Landlord approves the outdoor camera mount", starters: ["Landlord approval", "Building management approval", "Licensed electrician signs off"] },
+};
+
+// By template ID; blank, quick fix, and unknown types use the base alone
+const BY_TEMPLATE = new Map<string, Overrides>([
+  ["custom_software", SOFTWARE],
+  ["workflow_automation", SOFTWARE],
+  ["cloud_devops_ai", SOFTWARE],
+  ["modernization", SOFTWARE],
+  ["cloud_migration", SOFTWARE],
+  ["ai_assistant", SOFTWARE],
+  ["security_readiness", SECURITY],
+  ["tech_support", SUPPORT],
+  ["personal_tech", SUPPORT],
+  ["network_systems", NETWORK],
+]);
+
+
+/** The guide for one kind of item on a project of this template, if the kind has one */
+export function guideFor(kind: ItemKind, template?: string): KindGuide | undefined {
+  const base = GUIDE[kind];
+  return base && { ...base, ...BY_TEMPLATE.get(template ?? "")?.[kind] };
+}
+
+
 /** Starter chips not yet on the project; a tap hands the text back */
-export function Starters({ kind, taken, onPick }: { kind: ItemKind; taken: string[]; onPick: (s: string) => void }) {
+export function Starters({ kind, template, taken, onPick }: { kind: ItemKind; template?: string; taken: string[]; onPick: (s: string) => void }) {
   const seen = new Set(taken.map((t) => t.trim().toLowerCase()));
-  const left = (GUIDE[kind]?.starters ?? []).filter((s) => !seen.has(s.toLowerCase()));
+  const left = (guideFor(kind, template)?.starters ?? []).filter((s) => !seen.has(s.toLowerCase()));
   if (!left.length) return null;
   return (
     <div className="chips starters" aria-label="Suggestions">
