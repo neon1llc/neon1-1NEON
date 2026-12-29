@@ -45,7 +45,7 @@ export const OFF_TOKEN = [
 
 /** Findings that are the design: the rule, part of the address, and why */
 export const EXCEPTIONS = [
-  { rule: "grid-hole", at: "div#session", why: "Sign out is one row and the last card, so it keeps its own height beside Help" },
+  { rule: "grid-hole", at: "div#session", why: "Account is the last card, so it keeps its own height beside Help" },
   { rule: "center-vertical", at: "button.day", why: "A calendar day keeps its number at the top, with marks under it" },
   { rule: "center-horizontal", at: "button.cp-prop", why: "The icon's drawing starts 2px inside its box; a value ending in a wide letter like w reaches its own edge" },
   { rule: "center-horizontal", at: "button.day", why: "The number is centered; a lone 1 or 4 has more room on one side of its own drawing" },
