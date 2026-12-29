@@ -13,6 +13,7 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- Terraform: the API module is split into files by purpose, each environment's values are in its `terraform.tfvars`, and CI lints it (`scripts/check-infra.sh`). Plans are the same as before.
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
