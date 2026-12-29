@@ -386,7 +386,7 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   const proposeAt = lanes.findIndex((s) => stepOf(s) === "propose");
   const catchUp: { to: Stage; why: string } | undefined = (() => {
     if (closed || at < 0) return undefined;
-    if (approved && decideAt >= 0 && at <= decideAt) {
+    if (approved && !proposed.length && decideAt >= 0 && at <= decideAt) {
       const to = shown(decideAt + 1);
       return to ? { to, why: `${approved.title} is approved${issuedBills ? `, ${issuedBills} ${issuedBills === 1 ? "invoice is" : "invoices are"} issued` : ""}${logged ? ", hours are logged" : ""}` } : undefined;
     }
@@ -408,7 +408,8 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   const cur = revisions(items).at(-1);
   const fresh = cur && !priceCheckDue(cur.p, todayIn(org.timeZone));
   const ready = proposed.filter((o) => cur?.p.snapshot.options.some((x) => x.id === o.id && x.version === o.version));
-  const unissued = !approved && proposed.length > 0 && (!cur || changedSince(cur.p, items).any);
+  // A further phase needs only its own options in the issued revision; the agreed one no longer changes
+  const unissued = proposed.length > 0 && (!cur || (approved ? !ready.length : changedSince(cur.p, items).any));
   // Money first once anything is billed: the client's open invoices, neon1's drafts to check and issue
   const today = todayIn(org.timeZone);
   const reviewBy = p.handover && !handover.length && !p.ended ? contractStates(p, items, today, org.timeZone).reviewDue : undefined;
@@ -872,7 +873,7 @@ const ROLE_SHORT: Record<Project["people"][number]["role"], string> = {
 };
 // Project roles in plain words
 const ROLE_NAMES: Record<Project["people"][number]["role"], string> = {
-  decision_maker: "Decision maker (approves options)",
+  decision_maker: "Decision maker",
   sponsor: "Sponsor",
   lead_engineer: "Engineer",
   tech_contact: "Tech contact",
@@ -931,17 +932,19 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
               <select aria-label={`Role for ${name(d.userId)}`} value={d.role} disabled={locked} onChange={(e) => change(draft.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof d.role, ...(holdsLimit(e.target.value) ? {} : { approves: undefined, approveUpTo: undefined }) } : x)))}>
                 {ProjectRole.options.map((r) => <option key={r} value={r} disabled={!mayName && r === "decision_maker" && d.role !== r}>{ROLE_NAMES[r]}</option>)}
               </select>
-              {holdsLimit(d.role) && (mayName || d.approves) && (
-                <label className="check"><input type="checkbox" checked={Boolean(d.approves)} disabled={!mayName} aria-label={`${name(d.userId)} approves options, changes, and purchases`}
-                  onChange={(e) => change(draft.map((x, j) => (j === i ? { ...x, approves: e.target.checked, approveUpTo: undefined } : x)))} /> Approver</label>
-              )}
-              {holdsLimit(d.role) && !d.approves && (mayLimit || d.approveUpTo) && (
-                <label className="pe-limit">Approves up to $
-                  <input inputMode="numeric" defaultValue={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
-                    onChange={(e) => { const n = Math.round(Number(e.target.value.replace(/[$,\s]/g, ""))); setDraft(draft.map((x, j) => (j === i ? { ...x, approveUpTo: n > 0 ? Math.min(n, 10_000_000) : undefined } : x))); }} />
-                </label>
-              )}
               <button className="btn btn-ghost btn-sm" disabled={locked} onClick={() => setDraft(draft.filter((_, j) => j !== i))} aria-label={`Remove ${name(d.userId)}`}>Remove</button>
+              {holdsLimit(d.role) && (mayName || mayLimit || d.approves || d.approveUpTo) && <div className="pe-more">
+                {holdsLimit(d.role) && (mayName || d.approves) && (
+                  <label className="check"><input type="checkbox" checked={Boolean(d.approves)} disabled={!mayName} aria-label={`${name(d.userId)} approves options, changes, and purchases`}
+                    onChange={(e) => change(draft.map((x, j) => (j === i ? { ...x, approves: e.target.checked, approveUpTo: undefined } : x)))} /> Approver</label>
+                )}
+                {holdsLimit(d.role) && !d.approves && (mayLimit || d.approveUpTo) && (
+                  <label className="pe-limit">Approves up to $
+                    <input inputMode="numeric" defaultValue={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
+                      onChange={(e) => { const n = Math.round(Number(e.target.value.replace(/[$,\s]/g, ""))); setDraft(draft.map((x, j) => (j === i ? { ...x, approveUpTo: n > 0 ? Math.min(n, 10_000_000) : undefined } : x))); }} />
+                  </label>
+                )}
+              </div>}
             </div>
           );
         })}
@@ -1822,7 +1825,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                   {/* One quote has nothing to be recommended over, so a quick fix doesn't say it */}
                   {f.recommended && !quick && <span className="tag rec">recommended</span>}
                   {replacedOpt(o) ? <span className="tag" title="Approved once, then the decision changed to another option">replaced</span> : <span className={`tag${o.status === "approved" ? " client" : ""}`}>{STATUS_WORDS[o.status]?.toLowerCase() ?? o.status}</span>}
-                  {f.adds && <span className="tag" title="What's already approved stays in force">adds to what's approved</span>}
+                  {f.adds && <span className="tag" title="What's already approved stays in force">adds a phase</span>}
                   {code && <span className="opt-code" title="This option's ID in the issued proposal">{code}</span>}
                 </span>
                 <DeleteItem item={o} path={path} label="Option" />
