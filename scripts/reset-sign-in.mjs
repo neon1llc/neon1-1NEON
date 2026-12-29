@@ -11,9 +11,10 @@
 //   AWS_PROFILE=neon1 node scripts/reset-sign-in.mjs EMAIL --env dev|prod         says what it would do
 //   AWS_PROFILE=neon1 node scripts/reset-sign-in.mjs EMAIL --env dev|prod --yes   does it
 
-import { AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminDeleteUserCommand, CognitoIdentityProviderClient, ListUserPoolsCommand } from "@aws-sdk/client-cognito-identity-provider";
+import * as cognito from "@aws-sdk/client-cognito-identity-provider";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import * as dynamo from "@aws-sdk/lib-dynamodb";
+import { adapter, findPool, forgetProofs, linkBright, proofs } from "./sign-ins/lib.mjs";
 
 const [email, ...rest] = process.argv.slice(2);
 const env = rest[rest.indexOf("--env") + 1];
@@ -22,39 +23,21 @@ if (!email?.includes("@") || !rest.includes("--env") || !["dev", "prod"].include
   process.exit(2);
 }
 
-const TableName = `1neon-${env}`;
-const idp = new CognitoIdentityProviderClient({ region: "us-east-1" });
-const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
-const get = async (PK, SK) => (await db.send(new GetCommand({ TableName, Key: { PK, SK }, ConsistentRead: true }))).Item;
-const list = async (PK, prefix) => (await db.send(new QueryCommand({ TableName, KeyConditionExpression: "PK = :pk AND begins_with(SK, :p)", ExpressionAttributeValues: { ":pk": PK, ":p": prefix } }))).Items ?? [];
+const sdk = { ...cognito, ...dynamo };
+const idp = new cognito.CognitoIdentityProviderClient({ region: "us-east-1" });
+const db = dynamo.DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
+const store = adapter({ idp, db, sdk, pool: await findPool(idp, sdk, `1neon-${env}`), table: `1neon-${env}`, bright: `bright-${env}` });
 
-const uid = (await get(`EMAIL#${email.toLowerCase()}`, "USER"))?.userId;
-// The person in bright, by the same email (neon1-bright apps/api/src/records.ts owns these rows)
-const bright = { TableName: `bright-${env}` };
-const learner = (await db.send(new QueryCommand({ ...bright, IndexName: "gsi1", KeyConditionExpression: "gsi1pk = :e AND gsi1sk = :p", ExpressionAttributeValues: { ":e": `EMAIL#${email.toLowerCase()}`, ":p": "PERSON" } }))
-  .catch((e) => { if (e.name === "ResourceNotFoundException") return {}; throw e; })).Items?.[0];
+const uid = (await store.get(`EMAIL#${email.toLowerCase()}`, "USER"))?.userId;
+// The person in bright, by the same email
+const learner = await store.learner(email.toLowerCase());
 if (!uid && !learner) throw new Error("No 1NEON or bright account has that email.");
-const pool = (await idp.send(new ListUserPoolsCommand({ MaxResults: 60 }))).UserPools?.find((p) => p.Name === `1neon-${env}`);
-if (!pool) throw new Error(`No user pool named 1neon-${env}.`);
-const PK = `USER#${uid}`;
-const passkeys = uid ? [...(await list(PK, "PASSKEY#")), ...(await list(PK, "PASSKEYS"))] : [];
-const sessions = uid ? await list(PK, "SESSIONREF#") : [];
+const { passkeys, sessions } = uid ? await proofs(store, uid) : { passkeys: [], sessions: [] };
 console.log(`${env}: recreate the sign-in for ${email}, forget ${passkeys.length} passkey records, end ${sessions.length} sessions${learner ? ", and keep their place in bright" : ""}.`);
 if (!rest.includes("--yes")) process.exit(0);
 
-await idp.send(new AdminDeleteUserCommand({ UserPoolId: pool.Id, Username: email })).catch((e) => { if (e.name !== "UserNotFoundException") throw e; });
-const made = await idp.send(new AdminCreateUserCommand({ UserPoolId: pool.Id, Username: email, MessageAction: "SUPPRESS", UserAttributes: [{ Name: "email", Value: email }, { Name: "email_verified", Value: "true" }] }));
-if (learner) {
-  const sub = made.User.Attributes.find((a) => a.Name === "sub").Value, id = learner.pk.slice("PERSON#".length);
-  await db.send(new PutCommand({ ...bright, Item: { pk: `PERSON#${sub}`, sk: "LOGIN", personId: id } }));
-  await db.send(new UpdateCommand({ ...bright, Key: { pk: learner.pk, sk: "PROFILE" }, UpdateExpression: "SET signIn = :s", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":s": sub } }));
-  // Pointers from earlier sign-ins lead nowhere now. `login` itself stays: it is what their credits are kept under
-  for (const old of [learner.login, learner.signIn]) if (old && old !== sub) await db.send(new DeleteCommand({ ...bright, Key: { pk: `PERSON#${old}`, sk: "LOGIN" } }));
-  await idp.send(new AdminAddUserToGroupCommand({ UserPoolId: pool.Id, Username: email, GroupName: "bright" }));
-}
-const ttl = Math.floor(Date.now() / 1000) + 31 * 24 * 3600;
-for (const r of sessions) await db.send(new PutCommand({ TableName, Item: { PK: `SESSION#${r.SK.slice("SESSIONREF#".length)}`, SK: "META", ended: true, strong: false, ttl } }));
-for (const r of passkeys) await db.send(new DeleteCommand({ TableName, Key: { PK: r.PK, SK: r.SK } }));
-const profile = uid && await get(PK, "PROFILE");
-if (profile) await db.send(new PutCommand({ TableName, Item: { ...profile, passkey: false, strongAuth: false, version: profile.version + 1, updatedAt: new Date().toISOString() } }));
+await store.deleteAccount(email);
+const sub = await store.create(email);
+if (learner) await linkBright(store, learner, email, sub);
+if (uid) await forgetProofs(store, uid);
 console.log("Done. They can sign in by emailed code and add a passkey.");

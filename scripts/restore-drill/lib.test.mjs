@@ -114,12 +114,45 @@ function world({ thenRows, nowRows, objects = defaultObjects(), restoreWith } = 
       if (versionId) return b.versions.find((x) => x.key === key && x.versionId === versionId).body;
       return b.current.get(key).body;
     },
+    async putVersioning({ bucket }) { writes.push(["putVersioning", bucket]); buckets.get(bucket).versioned = true; },
+    async putEvents({ bucket }) { writes.push(["putEvents", bucket]); buckets.get(bucket).events = true; },
+    async fileTags({ bucket }) { return bucket === SOURCES.bucket ? { scan: "clean" } : s3.loseTags ? {} : { scan: "clean" }; },
     async deleteObjects({ bucket, objects }) { writes.push(["deleteObjects", bucket]); for (const o of objects) buckets.get(bucket).current.delete(o.key); },
     async deleteBucket({ bucket }) { writes.push(["deleteBucket", bucket]); buckets.delete(bucket); },
     async listBuckets() { return [...buckets.keys()]; },
   };
 
-  return { aws: { ddb, s3 }, writes, tables, buckets };
+  // AWS Backup: a job is RUNNING once, then done. A backup of the bucket holds its files as they are at T
+  const vaults = new Map();
+  const jobs = new Map();
+  const job = (id, last) => { const j = jobs.get(id); j.asked = (j.asked ?? 0) + 1; return j.asked > 1 ? { ...j, ...last } : { state: "RUNNING" }; };
+  const backup = {
+    fail: undefined,
+    async createVault({ vault }) { writes.push(["createVault", vault]); vaults.set(vault, []); },
+    async start({ vault, arn }) { writes.push(["start", vault]); const id = `b${jobs.size}`; jobs.set(id, { point: arn, bytes: 10 }); vaults.get(vault).push(arn); return id; },
+    async job({ id }) { return job(id, { state: "COMPLETED" }); },
+    async restore({ type, metadata }) {
+      const id = `r${jobs.size}`;
+      jobs.set(id, {});
+      const target = metadata.targetTableName ?? metadata.DestinationBucketName;
+      writes.push(["restore", target]);
+      if (type === "DynamoDB") put(target, then.map((i) => structuredClone(i)), { status: "CREATING" });
+      else {
+        assert.ok(buckets.get(target).versioned, "AWS Backup refuses a bucket without versioning");
+        const source = buckets.get(TO.copy);
+        assert.ok(source.versioned && source.events, "AWS Backup refuses a source without versioning and events");
+        for (const [key, o] of source.current) buckets.get(target).current.set(key, o);
+      }
+      return id;
+    },
+    async restoreJob({ id }) { return job(id, backup.fail ? { state: "FAILED", message: backup.fail } : { state: "COMPLETED" }); },
+    async listPoints({ vault }) { return vaults.get(vault) ?? null; },
+    async deletePoint({ vault, point }) { writes.push(["deletePoint", vault]); vaults.set(vault, vaults.get(vault).filter((p) => p !== point)); },
+    async deleteVault({ vault }) { writes.push(["deleteVault", vault]); assert.equal(vaults.get(vault).length, 0); vaults.delete(vault); },
+    async listVaults() { return [...vaults.keys()]; },
+  };
+
+  return { aws: { ddb, s3, backup }, writes, tables, buckets, vaults };
 }
 
 function defaultThen() {
@@ -187,7 +220,7 @@ describe("names", () => {
   });
 
   it("makes drill names only from a stamp", () => {
-    assert.deepEqual(targetsFor(STAMP), { table: "1neon-dev-drill-20261222t2330z", bucket: "neon1-1neon-docs-dev-drill-20261222t2330z" });
+    assert.deepEqual(targetsFor(STAMP), { table: "1neon-dev-drill-20261222t2330z", bucket: "neon1-1neon-docs-dev-drill-20261222t2330z", copy: "neon1-1neon-docs-dev-drill-20261222t2330z-src" });
     assert.throws(() => targetsFor("x; rm"), DrillError);
     assert.ok(TO.bucket.length <= 63);
   });
@@ -439,7 +472,7 @@ describe("teardown", () => {
   it("finds drill resources a stopped run left behind", async () => {
     const w = world();
     await runDrill(w.aws, { ...quiet, keep: true });
-    assert.deepEqual(await leftovers(w.aws), { tables: [TO.table], buckets: [TO.bucket] });
+    assert.deepEqual(await leftovers(w.aws), { tables: [TO.table], buckets: [TO.bucket], vaults: [] });
   });
 });
 
@@ -457,4 +490,47 @@ it("useEnv points the drill at production and back, with writes still held to dr
     useEnv("dev");
   }
   assert.equal(SOURCES.table, "1neon-dev");
+});
+
+
+// --- From an AWS Backup ---------------------------------------------------------------
+
+describe("runDrill from a backup", () => {
+  const fromBackup = { ...quiet, at: undefined, from: "backup", clock: () => T.getTime() };
+
+  it("backs up, restores, passes its checks, and leaves nothing behind", async () => {
+    const w = world();
+    const r = await runDrill(w.aws, fromBackup);
+    assert.equal(r.error, undefined);
+    assert.ok(r.ok, JSON.stringify(r.checks, null, 2));
+    assert.deepEqual(r.teardown, { table: "deleted", bucket: "deleted", copy: "deleted", vault: "deleted" });
+    assert.deepEqual(Object.keys(r.seconds).sort(), ["bucketBackup", "bucketRestore", "sourceCopy", "tableBackup", "tableRestore", "total"]);
+    assert.ok(!w.tables.has(TO.table) && !w.buckets.has(TO.bucket) && !w.buckets.has(TO.copy) && w.vaults.size === 0);
+    onlyDrillWrites(w.writes);
+  });
+
+  it("stops with AWS's reason when a restore fails, and still cleans up", async () => {
+    const w = world();
+    w.aws.backup.fail = "no permission";
+    const r = await runDrill(w.aws, fromBackup);
+    assert.ok(!r.ok);
+    assert.match(r.error, /FAILED: no permission/);
+    assert.equal(w.vaults.size, 0);
+  });
+
+  it("fails when files come back without their tags", async () => {
+    const w = world();
+    w.aws.s3.loseTags = true;
+    const r = await runDrill(w.aws, fromBackup);
+    assert.ok(!r.ok && r.checks.some((c) => c.name === "sampled objects keep their tags" && !c.ok));
+  });
+
+  it("refuses to restore over a source, and refuses production", async () => {
+    const g = guard(world().aws);
+    assert.throws(() => g.backup.restore({ metadata: { targetTableName: SOURCES.table } }), DrillError);
+    assert.throws(() => g.backup.restore({ metadata: { DestinationBucketName: SOURCES.bucket } }), DrillError);
+    assert.throws(() => g.backup.deleteVault({ vault: "neon1-backup" }), DrillError);
+    useEnv("prod");
+    try { await assert.rejects(runDrill(world().aws, fromBackup), DrillError); } finally { useEnv("dev"); }
+  });
 });

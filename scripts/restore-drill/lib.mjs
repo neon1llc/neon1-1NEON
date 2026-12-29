@@ -2,6 +2,9 @@
 // checks, and teardown. It talks to AWS only through the adapter it is given (scripts/restore-drill.mjs builds the
 // real one from the AWS SDK; the tests pass fakes), and every write goes through guard(), which refuses any name
 // that isn't a drill name. So the dev table and bucket are only ever read.
+//
+// It restores from point-in-time recovery, or with from: "backup" from an AWS Backup it takes first, into a vault of
+// its own (named like the drill table), so the path a lost table or bucket would need is rehearsed too.
 
 import { createHash } from "node:crypto";
 
@@ -28,7 +31,7 @@ export function useEnv(env) {
 }
 
 function drillPattern() {
-  return new RegExp(`^(${escape(SOURCES.table)}|${escape(SOURCES.bucket)})-drill-(\\d{8}t\\d{4}z)$`);
+  return new RegExp(`^(${escape(SOURCES.table)}|${escape(SOURCES.bucket)})-drill-(\\d{8}t\\d{4}z)(-src)?$`);
 }
 
 /** The stamp for a time: yyyymmdd, t, hhmm, z, in UTC */
@@ -40,7 +43,8 @@ export function stampOf(at) {
 /** The throwaway table and bucket for one drill */
 export function targetsFor(stamp) {
   if (!STAMP.test(stamp)) throw new DrillError(`stamp must look like 20261222t2330z, not ${stamp}`);
-  return { table: `${SOURCES.table}-drill-${stamp}`, bucket: `${SOURCES.bucket}-drill-${stamp}` };
+  const bucket = `${SOURCES.bucket}-drill-${stamp}`;
+  return { table: `${SOURCES.table}-drill-${stamp}`, bucket, copy: `${bucket}-src` };
 }
 
 /** True only for a name targetsFor() makes */
@@ -64,7 +68,12 @@ const WRITES = {
   ddb: { restore: (a) => a.target, tag: (a) => tableOfArn(a.arn), deleteTable: (a) => a.name },
   s3: {
     createBucket: (a) => a.bucket, putPublicAccessBlock: (a) => a.bucket, putEncryption: (a) => a.bucket,
-    putTags: (a) => a.bucket, copy: (a) => a.dstBucket, deleteObjects: (a) => a.bucket, deleteBucket: (a) => a.bucket,
+    putTags: (a) => a.bucket, putVersioning: (a) => a.bucket, putEvents: (a) => a.bucket, copy: (a) => a.dstBucket, deleteObjects: (a) => a.bucket, deleteBucket: (a) => a.bucket,
+  },
+  // A drill's vault is named like its table; a restore is judged by the table or bucket it would write
+  backup: {
+    createVault: (a) => a.vault, start: (a) => a.vault, restore: (a) => a.metadata?.targetTableName ?? a.metadata?.DestinationBucketName,
+    deletePoint: (a) => a.vault, deleteVault: (a) => a.vault,
   },
 };
 
@@ -84,7 +93,7 @@ export function guard(aws) {
       };
     },
   });
-  return { ddb: wrap("ddb"), s3: wrap("s3") };
+  return { ddb: wrap("ddb"), s3: wrap("s3"), ...(aws.backup ? { backup: wrap("backup") } : {}) };
 }
 
 function tableOfArn(arn) {
@@ -180,6 +189,9 @@ export function options(raw = {}) {
     maxObjects: raw.maxObjects ?? 5000,
     liveRows: raw.liveRows ?? 2000,
     keep: Boolean(raw.keep),
+    from: raw.from ?? "pitr",
+    files: raw.files ?? 300,
+    role: raw.role ?? "neon1-backup",
     waitMs: raw.waitMs ?? 60 * 60_000,
     pollMs: raw.pollMs ?? 20_000,
     sleep: raw.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))),
@@ -190,6 +202,10 @@ export function options(raw = {}) {
   if (!Number.isInteger(o.sample) || o.sample < 1 || o.sample > 1000) throw new DrillError("--sample must be 1 to 1000");
   if (!Number.isInteger(o.maxObjects) || o.maxObjects < 1) throw new DrillError("--max-objects must be a positive number");
   if (!Number.isInteger(o.liveRows) || o.liveRows < 1 || o.liveRows > 100_000) throw new DrillError("--live-rows must be 1 to 100000");
+  if (!["pitr", "backup"].includes(o.from)) throw new DrillError("--from must be pitr or backup");
+  if (o.from === "backup" && o.at) throw new DrillError("--at goes with --from pitr; a backup is taken now");
+  if (o.from === "backup" && o.prefix) throw new DrillError("--prefix goes with --from pitr; a backup holds the whole bucket");
+  if (!Number.isInteger(o.files) || o.files < 1) throw new DrillError("--files must be a positive number");
   targetsFor(o.stamp);
   return o;
 }
@@ -202,12 +218,14 @@ export async function runDrill(rawAws, raw) {
   const o = options(raw);
   const aws = guard(rawAws);
   const to = targetsFor(o.stamp);
-  const report = { stamp: o.stamp, source: { ...SOURCES }, target: to, checks: [], notes: [], seconds: {}, ok: false };
+  const report = { stamp: o.stamp, from: o.from, source: { ...SOURCES }, target: to, checks: [], notes: [], seconds: {}, ok: false };
   const started = o.clock();
   const secondsSince = (t0) => Math.round((o.clock() - t0) / 1000);
   const check = (name, ok, detail) => { report.checks.push({ name, ok, ...detail }); o.log(`${ok ? "pass" : "FAIL"} ${name}${detail?.say ? `: ${detail.say}` : ""}`); };
   assertSource("table", SOURCES.table);
   assertSource("bucket", SOURCES.bucket);
+  // Production's own daily backups prove this path; taking another would add client data to a second vault
+  if (o.from === "backup" && SOURCES.table !== "1neon-dev") throw new DrillError("--from backup runs on dev only");
 
   // A drill with this stamp already standing is left alone: stop before making or deleting anything
   const tableThere = await aws.ddb.describeTable({ name: to.table }).then(() => true, (e) => (e?.name === "ResourceNotFoundException" ? false : Promise.reject(e)));
@@ -222,30 +240,29 @@ export async function runDrill(rawAws, raw) {
     // 1. The restore point: inside the table's recovery window, and the same moment for the bucket
     const pitr = await aws.ddb.describeBackups({ name: SOURCES.table });
     if (pitr.status !== "ENABLED") throw new DrillError(`point-in-time recovery is ${pitr.status} on ${SOURCES.table}`);
-    const at = o.at ?? new Date(pitr.latest);
-    if (at < new Date(pitr.earliest) || at > new Date(pitr.latest)) {
+    const at = o.from === "backup" ? new Date(o.clock()) : o.at ?? new Date(pitr.latest);
+    if (o.from === "pitr" && (at < new Date(pitr.earliest) || at > new Date(pitr.latest))) {
       throw new DrillError(`${at.toISOString()} is outside the recovery window, ${new Date(pitr.earliest).toISOString()} to ${new Date(pitr.latest).toISOString()}`);
     }
     report.at = at.toISOString();
     o.log(`restore point ${report.at}`);
 
     // 2. The S3 plan first: it's cheap, and a bucket too big to copy stops the drill before anything is made
-    const versions = [];
-    const markers = [];
-    for (let token; ;) {
-      const page = await aws.s3.listVersions({ bucket: SOURCES.bucket, prefix: o.prefix, token });
-      versions.push(...page.versions);
-      markers.push(...page.markers);
-      if (!(token = page.next)) break;
-    }
+    const { versions, markers } = await listAll(aws, o.prefix);
     const { picked, ties } = pickVersionsAt(versions, markers, at);
     if (picked.length > o.maxObjects) throw new DrillError(`${picked.length} objects at the restore point, over --max-objects ${o.maxObjects}`);
     const tooBig = picked.filter((p) => p.size > 5 * 1024 ** 3);
     if (tooBig.length) throw new DrillError(`${tooBig.length} objects are over 5 GB, which one copy can't move`);
     if (ties.length) report.notes.push(`${ties.length} keys had a version and a delete marker in the same second; the version was kept`);
 
-    // 3. The table restore, tagged once it exists
     const source = await aws.ddb.describeTable({ name: SOURCES.table });
+    if (o.from === "backup") {
+      await fromBackup(aws, { o, to, at, source, picked, check, report, secondsSince });
+      report.ok = report.checks.length > 0 && report.checks.every((c) => c.ok);
+      return report;
+    }
+
+    // 3. The table restore, tagged once it exists
     const restoreStart = o.clock();
     await aws.ddb.restore({ source: SOURCES.table, target: to.table, at });
     o.log(`restoring ${SOURCES.table} into ${to.table}`);
@@ -255,10 +272,7 @@ export async function runDrill(rawAws, raw) {
 
     // 4. The bucket: private, encrypted, tagged, then each picked version copied in
     const copyStart = o.clock();
-    await aws.s3.createBucket({ bucket: to.bucket, region: SOURCES.region });
-    await aws.s3.putPublicAccessBlock({ bucket: to.bucket });
-    await aws.s3.putEncryption({ bucket: to.bucket });
-    await aws.s3.putTags({ bucket: to.bucket, tags: TAGS });
+    await makeBucket(aws, to.bucket);
     for (const p of picked) await aws.s3.copy({ srcBucket: SOURCES.bucket, key: p.key, versionId: p.versionId, dstBucket: to.bucket });
     report.seconds.bucketCopy = secondsSince(copyStart);
     o.log(`copied ${picked.length} objects into ${to.bucket} in ${report.seconds.bucketCopy}s`);
@@ -278,10 +292,93 @@ export async function runDrill(rawAws, raw) {
     if (o.keep) {
       report.notes.push(`kept ${to.table} and ${to.bucket}; run teardown --stamp ${o.stamp} --yes when done`);
     } else {
-      report.teardown = await teardown(rawAws, { stamp: o.stamp, log: o.log });
+      report.teardown = await teardown(o.from === "backup" ? rawAws : { ddb: rawAws.ddb, s3: rawAws.s3 }, { stamp: o.stamp, log: o.log, sleep: o.sleep });
     }
   }
   return report;
+}
+
+/** A private, encrypted, tagged bucket for the drill's copy */
+async function makeBucket(aws, bucket) {
+  await aws.s3.createBucket({ bucket, region: SOURCES.region });
+  await aws.s3.putPublicAccessBlock({ bucket });
+  await aws.s3.putEncryption({ bucket });
+  await aws.s3.putTags({ bucket, tags: TAGS });
+}
+
+/** Every version and delete marker in the source bucket */
+async function listAll(aws, prefix) {
+  const versions = [];
+  const markers = [];
+  for (let token; ;) {
+    const page = await aws.s3.listVersions({ bucket: SOURCES.bucket, prefix, token });
+    versions.push(...page.versions);
+    markers.push(...page.markers);
+    if (!(token = page.next)) break;
+  }
+  return { versions, markers };
+}
+
+/**
+ * The path a lost table or bucket would take: back both up with AWS Backup into the drill's vault, restore both from
+ * there, and run the same checks. The backup is on demand, because a drill can't delete one from a locked vault.
+ * AWS Backup needs a bucket's events turned on, which would change dev's own bucket, so it backs up the drill's copy
+ * of some of its files (--files) instead.
+ */
+async function fromBackup(aws, { o, to, at, source, picked: all, check, report, secondsSince }) {
+  const picked = spread(all, o.files);
+  const vault = to.table;
+  await aws.backup.createVault({ vault, tags: TAGS });
+  const what = { table: source.arn, bucket: `arn:aws:s3:::${to.copy}` };
+  const timed = async (name, work) => { const t0 = o.clock(); const out = await work(); report.seconds[name] = secondsSince(t0); o.log(`${name} took ${report.seconds[name]}s`); return out; };
+
+  await makeBucket(aws, to.copy);
+  await aws.s3.putVersioning({ bucket: to.copy });
+  await aws.s3.putEvents({ bucket: to.copy });
+  await timed("sourceCopy", async () => { for (const p of picked) await aws.s3.copy({ srcBucket: SOURCES.bucket, key: p.key, versionId: p.versionId, dstBucket: to.copy }); });
+  report.files = { backedUp: picked.length, inSource: all.length, bytes: picked.reduce((n, p) => n + p.size, 0) };
+
+  // Both at once, as the daily plan does
+  const [table, bucket] = await Promise.all(Object.entries(what).map(([kind, arn]) => timed(`${kind}Backup`, async () => {
+    const id = await aws.backup.start({ vault, arn, role: o.role });
+    return waitJob(() => aws.backup.job({ id }), `backup of the ${kind}`, o);
+  })));
+  report.backupBytes = { table: table.bytes, bucket: bucket.bytes };
+
+  // The bucket exists first, versioned, because AWS Backup restores only into a versioned one
+  await makeBucket(aws, to.bucket);
+  await aws.s3.putVersioning({ bucket: to.bucket });
+  const [restored] = await Promise.all([
+    timed("tableRestore", async () => {
+      const id = await aws.backup.restore({ point: table.point, type: "DynamoDB", role: o.role, metadata: { targetTableName: to.table } });
+      await waitJob(() => aws.backup.restoreJob({ id }), "restore of the table", o);
+      const d = await waitActive(aws, to.table, o);
+      await aws.ddb.tag({ arn: d.arn, tags: TAGS });
+      return d;
+    }),
+    timed("bucketRestore", async () => {
+      const id = await aws.backup.restore({ point: bucket.point, type: "S3", role: o.role, metadata: { DestinationBucketName: to.bucket, NewBucket: "false", Encrypted: "true", EncryptionType: "original", RestoreACLs: "false" } });
+      await waitJob(() => aws.backup.restoreJob({ id }), "restore of the bucket", o);
+    }),
+  ]);
+
+  await checkSchema(source, restored, check);
+  await checkSettings(aws, to.table, report);
+  await checkRows(aws, to.table, at, o, check, report);
+  await rehearseRestoreDoc(aws, to.table, at, report);
+  await checkObjects(aws, to.bucket, picked, o, check);
+}
+
+/** Poll an AWS Backup job to its end; anything but COMPLETED stops the drill with AWS's own reason */
+async function waitJob(read, what, o) {
+  const until = Date.now() + o.waitMs;
+  for (;;) {
+    const j = await read();
+    if (j.state === "COMPLETED") return j;
+    if (["FAILED", "ABORTED", "EXPIRED", "PARTIAL"].includes(j.state)) throw new DrillError(`the ${what} ended ${j.state}: ${j.message ?? "no reason given"}`);
+    if (Date.now() > until) throw new DrillError(`the ${what} was still ${j.state} after ${Math.round(o.waitMs / 60_000)} minutes`);
+    await o.sleep(o.pollMs);
+  }
 }
 
 /** What a run would do, from reads alone: the restore point, its window, and the objects it would copy */
@@ -291,14 +388,7 @@ export async function planDrill(rawAws, raw) {
   const pitr = await aws.ddb.describeBackups({ name: SOURCES.table });
   const at = o.at ?? (pitr.latest ? new Date(pitr.latest) : o.now);
   const inWindow = pitr.status === "ENABLED" && at >= new Date(pitr.earliest) && at <= new Date(pitr.latest);
-  const versions = [];
-  const markers = [];
-  for (let token; ;) {
-    const page = await aws.s3.listVersions({ bucket: SOURCES.bucket, prefix: o.prefix, token });
-    versions.push(...page.versions);
-    markers.push(...page.markers);
-    if (!(token = page.next)) break;
-  }
+  const { versions, markers } = await listAll(aws, o.prefix);
   const { picked, ties } = pickVersionsAt(versions, markers, at);
   const bytes = picked.reduce((n, p) => n + (p.size ?? 0), 0);
   return {
@@ -417,30 +507,36 @@ async function checkObjects(aws, bucket, picked, o, check) {
   }
   const missing = picked.filter((p) => !got.has(p.key));
   const sized = picked.filter((p) => got.has(p.key) && got.get(p.key) !== p.size);
-  const extra = [...got.keys()].filter((k) => !picked.some((p) => p.key === k));
+  const known = new Set(picked.map((p) => p.key));
+  const extra = [...got.keys()].filter((k) => !known.has(k));
   check("bucket holds the objects of the restore point", !missing.length && !sized.length && !extra.length, {
-    say: `${got.size} of ${picked.length} objects, ${missing.length} missing, ${sized.length} wrong size, ${extra.length} extra`,
+    say: `${got.size} objects for ${picked.length} expected, ${missing.length} missing, ${sized.length} wrong size, ${extra.length} extra`,
   });
   let differ = 0;
+  let untagged = 0;
   const sample = spread(picked, o.sample);
   for (const p of sample) {
     if (!got.has(p.key)) continue;
     const [a, b] = await Promise.all([aws.s3.read({ bucket: SOURCES.bucket, key: p.key, versionId: p.versionId }), aws.s3.read({ bucket, key: p.key })]);
     if (sha(a) !== sha(b)) differ += 1;
+    // The bucket policy lets nobody download a file without its scan tag, so a restore that drops tags locks them all
+    const [x, y] = await Promise.all([aws.s3.fileTags({ bucket: SOURCES.bucket, key: p.key, versionId: p.versionId }), aws.s3.fileTags({ bucket, key: p.key })]);
+    if (canonical(x) !== canonical(y)) untagged += 1;
   }
   check("sampled objects match their versions byte for byte", differ === 0, { say: `${sample.length - differ} of ${sample.length} match` });
+  check("sampled objects keep their tags", untagged === 0, { say: `${sample.length - untagged} of ${sample.length} match` });
 }
 
 function sha(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-/** Every row of a table, or the first `limit` in scan order */
 /** The n entries with the lowest rank */
 function lowest(list, n) {
   return list.sort((x, y) => (x.rank < y.rank ? -1 : x.rank > y.rank ? 1 : 0)).slice(0, n);
 }
 
+/** Every row of a table, or the first `limit` in scan order */
 async function scanAll(aws, name, limit) {
   const items = [];
   for (let start; ;) {
@@ -460,10 +556,26 @@ async function scanAll(aws, name, limit) {
  * stopped before tagging leaves none); a drill-named resource tagged otherwise is left and reported. A resource
  * already gone counts as done.
  */
-export async function teardown(rawAws, { stamp, log = () => {} }) {
+export async function teardown(rawAws, { stamp, log = () => {}, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const aws = guard(rawAws);
   const to = targetsFor(stamp);
   const out = { table: "kept", bucket: "kept" };
+
+  // The backups go first: until its last one is gone, the vault stays, and a stopped run may still be writing one
+  if (aws.backup) {
+    try {
+      const points = await aws.backup.listPoints({ vault: to.table });
+      if (points === null) out.vault = "absent";
+      else {
+        for (const point of points) await aws.backup.deletePoint({ vault: to.table, point });
+        // Deleting a backup finishes a little later, so the vault is tried a few times
+        for (let left = 30; (await aws.backup.listPoints({ vault: to.table }))?.length && left > 0; left--) await sleep(10_000);
+        await aws.backup.deleteVault({ vault: to.table });
+        out.vault = "deleted";
+      }
+    } catch (e) { out.vault = `failed: ${e?.message ?? e}`; }
+    log(`teardown vault ${to.table}: ${out.vault}`);
+  }
 
   try {
     const d = await aws.ddb.describeTable({ name: to.table }).catch((e) => (e?.name === "ResourceNotFoundException" ? undefined : Promise.reject(e)));
@@ -475,22 +587,25 @@ export async function teardown(rawAws, { stamp, log = () => {} }) {
   } catch (e) { out.table = `failed: ${e?.message ?? e}`; }
   log(`teardown ${to.table}: ${out.table}`);
 
-  try {
-    const tags = await aws.s3.getTags({ bucket: to.bucket }).catch((e) => (e?.name === "NoSuchBucket" ? null : Promise.reject(e)));
-    if (tags === null) out.bucket = "absent";
-    else if (!ours(tags)) out.bucket = "refused: tagged, but not Drill=restore";
-    else {
-      for (let token; ;) {
-        const page = await aws.s3.listVersions({ bucket: to.bucket, prefix: "", token });
-        const all = [...page.versions, ...page.markers].map((v) => ({ key: v.key, versionId: v.versionId }));
-        for (let i = 0; i < all.length; i += 1000) await aws.s3.deleteObjects({ bucket: to.bucket, objects: all.slice(i, i + 1000) });
-        if (!(token = page.next)) break;
+  // The second bucket exists only when the drill took its own backup
+  for (const [kind, bucket] of Object.entries({ bucket: to.bucket, ...(aws.backup ? { copy: to.copy } : {}) })) {
+    try {
+      const tags = await aws.s3.getTags({ bucket }).catch((e) => (e?.name === "NoSuchBucket" ? null : Promise.reject(e)));
+      if (tags === null) out[kind] = "absent";
+      else if (!ours(tags)) out[kind] = "refused: tagged, but not Drill=restore";
+      else {
+        for (let token; ;) {
+          const page = await aws.s3.listVersions({ bucket, prefix: "", token });
+          const all = [...page.versions, ...page.markers].map((v) => ({ key: v.key, versionId: v.versionId }));
+          for (let i = 0; i < all.length; i += 1000) await aws.s3.deleteObjects({ bucket, objects: all.slice(i, i + 1000) });
+          if (!(token = page.next)) break;
+        }
+        await aws.s3.deleteBucket({ bucket });
+        out[kind] = "deleted";
       }
-      await aws.s3.deleteBucket({ bucket: to.bucket });
-      out.bucket = "deleted";
-    }
-  } catch (e) { out.bucket = `failed: ${e?.message ?? e}`; }
-  log(`teardown ${to.bucket}: ${out.bucket}`);
+    } catch (e) { out[kind] = `failed: ${e?.message ?? e}`; }
+    log(`teardown ${bucket}: ${out[kind]}`);
+  }
   return out;
 }
 
@@ -502,7 +617,8 @@ function ours(tags) {
 export async function leftovers(aws) {
   const tables = (await aws.ddb.listTables({ prefix: `${SOURCES.table}-drill-` })).filter(isDrillName);
   const buckets = (await aws.s3.listBuckets()).filter(isDrillName);
-  return { tables, buckets };
+  const vaults = aws.backup ? (await aws.backup.listVaults()).filter(isDrillName) : [];
+  return { tables, buckets, vaults };
 }
 
 
