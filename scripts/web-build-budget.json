@@ -1,8 +1,8 @@
 {
   "allowancePercent": 10,
-  "entryBytes": 513139,
-  "firstLoadGzipBytes": 256354,
-  "firstLoadAllowancePercent": 3,
+  "entryBytes": 160320,
+  "firstLoadGzipBytes": 259890,
+  "firstLoadAllowancePercent": 2,
   "baselineBytes": {
     "BillDetails": 1440,
     "user": 1173,
@@ -40,7 +40,7 @@
     "Faqs": 35763,
     "FilterBar": 11184,
     "ids": 459,
-    "index": 1513554,
+    "index": 886961,
     "InvitePeople": 3751,
     "Invoice": 18441,
     "PayMethod": 4449,
@@ -63,7 +63,7 @@
     "player": 23838,
     "plural": 383,
     "plus": 187,
-    "Pop": 688,
+    "Pop": 770,
     "Project": 145805,
     "ItemPanel": 47240,
     "deleteItem": 8733,
@@ -83,7 +83,7 @@
     "statusReport": 4870,
     "story": 40702,
     "TimelineLayout": 7048,
-    "Updates": 6252,
+    "Updates": 6912,
     "where": 51687,
     "Workspace": 76138,
     "WorkView": 43647,
@@ -100,9 +100,13 @@
     "schemas": 185027,
     "AiCredit": 6074,
     "aicredit": 924,
-    "settings": 19510
+    "settings": 19510,
+    "vendor": 356268,
+    "guides": 21028
   },
   "notes": {
+    "dev 2026-12-28 approved price": "statusReport grew from 4,544 to 4,870 bytes: agreed changes and credits count in the approved price, and only its own bills and payments are set against it.",
+    "dev 2026-12-28 Home under 2.5 s": "First load is now everything Home downloads before it shows, its page styles included (5,224 gzip bytes that were not counted before): 265,669 on dev counted this way, 259,890 now, with a 2% allowance. React, the router, and the query library are the vendor chunk, ahead of the entry, so entryBytes falls from 533,437 to 160,320 and index counts the entry and the editor's libraries alone. The help sheet's words (guides) left the entry and come after the first screen. Pop and Updates take a few helpers Rollup moved. Measure the time itself with scripts/perf-home.cjs.",
     "AiCredit": "A failed read says so and can be tried again, with or without the top-up form.",
     "dev 2026-12-22 page stylesheets": "Page-only rules moved from app.css into styles/split, loaded by the pages that use them (entry stylesheet 258,502 -> 185,937 bytes). SignUp carries its stylesheet preload list, 28 bytes over the old cap.",
     "dev 2026-12-21 lighter entry": "The entry fell from 944,676 to 786,913 bytes: driver.js loads with the first tour, search (Palette and cmdk) when first opened, and file upload, the Word helpers, and Home's new-account cards with the pages that use them. entryBytes caps the one script every visit downloads; index also counts the editor's libraries.",

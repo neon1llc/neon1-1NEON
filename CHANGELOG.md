@@ -14,6 +14,8 @@
 - The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
 - An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
 
+- Home opens about a second sooner on a slow phone: on an emulated Pixel 7 on Slow 4G its main content shows at about 2.4 s, down from 3.3 s. Its data and page code start downloading as soon as the session answers, it is drawn once instead of several times, and the help sheet's words come after the first screen.
+- When 1NEON takes over a second to open, the first screen comes in with one short fade instead of two longer ones.
 ### Fixed
 - Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
 - A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.

@@ -1164,6 +1164,11 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
    finished rise leaves no transform behind (one would trap fixed children, like dialogs, inside it) */
 .page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: rise .32s cubic-bezier(.3, .7, .2, 1) backwards; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+/* The first screen of a slow visit (components/Arrive.tsx): one short fade that starts where the page can already be read */
+.at-once { animation: none; }
+.wake.at-once { animation: wake-late .2s ease-out; }
+@keyframes wake-late { from { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .wake.at-once { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
   .page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
