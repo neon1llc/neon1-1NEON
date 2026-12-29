@@ -424,7 +424,7 @@ const calendar: Show = {
   title: "Plan around time off",
   blurb: "Leave, office days, and a monthly call on Home's calendar",
   intro: { text: [`Home's calendar shows project dates beside the team's own: days off, office days, and regular calls. Watch ${owner}, ${S.owner.role} (a made-up company), add two days away and a monthly check-in.`] },
-  length: "about a minute and a half",
+  length: "about two minutes",
   end: "On the calendar, where neon1 and the team plan around it.",
   sections: [
     opening("calendar-in", `${owner} opens 1NEON to add her days off`, "I'm away for two days, and neon1 wants a monthly check-in. Let me put both on the calendar."),

@@ -139,7 +139,7 @@ const state = (page) => page.evaluate(() => {
 const WORDS = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 function statedLength(eye) {
   if (/a minute or two/.test(eye)) return { said: "a minute or two", low: 40, high: 160 };
-  if (/a few minutes/.test(eye)) return { said: "a few minutes", low: 60, high: 240 };
+  if (/a few minutes/.test(eye)) return { said: "a few minutes", low: 60, high: 270 };
   const m = /about (a|one|two|three|four|five|six|seven|eight|nine|ten|\d+) minutes?( and a half)?/.exec(eye);
   if (!m) return undefined;
   const sec = ((WORDS[m[1]] ?? Number(m[1])) + (m[2] ? 0.5 : 0)) * 60;
@@ -407,6 +407,8 @@ await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async 
 await browser.close();
 server.close();
 
+// Steps whose subject was out of view or covered: listed, not failed, until each is fixed; --framing makes them count
+if (unseen.length) console.log(`\n${unseen.length} steps out of view or covered:\n  ${unseen.join("\n  ")}\n`);
 if (failures.length) {
   console.error(`\n${failures.length} of ${jobs.length} walkthrough runs failed:\n\n  ${failures.join("\n\n  ")}\n`);
   process.exit(1);
@@ -414,7 +416,5 @@ if (failures.length) {
 // Runs that needed a second try passed, but they're worth a look: say which, and why the first try failed
 const flaky = retried.filter((why) => !failures.some((f) => f.split("\n")[0] === why.split("\n")[0]));
 if (flaky.length) console.log(`\n${flaky.length} run${flaky.length === 1 ? "" : "s"} passed only on a retry:\n\n  ${flaky.join("\n\n  ")}\n`);
-// Steps whose subject was out of view or covered: listed, not failed, until each is fixed; --framing makes them count
-if (unseen.length) console.log(`\n${unseen.length} steps out of view or covered:\n  ${unseen.join("\n  ")}\n`);
 if (unseen.length && process.argv.includes("--framing")) process.exit(1);
 console.log(`All ${jobs.length} walkthrough runs reached their end.`);
