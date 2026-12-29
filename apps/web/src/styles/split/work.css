@@ -602,7 +602,7 @@
   .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
   /* The arrow and the name share the first line (the name wraps inside its own room, never under the arrow); the tags start under the name */
   .ct-name { flex-wrap: wrap; }
-  .ct-name > .ct-fold { flex: none; }
+  .ct-name > .ct-fold { flex: none; width: var(--hit); height: var(--hit); }
   .ct-name > a { flex: 1 1 0; min-width: calc(100% - var(--hit) - var(--sp-2)); }
   .ct-name > a + * { margin-left: calc(var(--hit) + var(--sp-2)); }
 }
