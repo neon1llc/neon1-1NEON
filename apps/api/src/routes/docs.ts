@@ -136,7 +136,7 @@ export function docRoutes(app: App, k: Kit) {
             throw e;
           }
           // A copy that never became ready is done with now; the ready one waits for this one
-          if (have.key !== last) await d.storage.remove(have.key).catch((e) => console.error(JSON.stringify({ level: "error", message: "replaced upload not removed", key: have.key, error: (e as Error).name })));
+          if (have.key !== last) await d.storage.remove(have.key).catch((e) => console.error(JSON.stringify({ level: "error", message: "replaced upload not removed", file: have.id, error: (e as Error).name })));
           return c.json({ doc: next, upload: await d.storage.putUrl(next.key, next.contentType, next.size), updated: true }, 201);
         }
         // The first save: a record named by the page, so two saves at once make one file
