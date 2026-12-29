@@ -12,9 +12,12 @@
 - The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
 
 ### Changed
+- The walkthroughs run on the player shared with bright (`@neon1llc/portal/walkthrough`): thoughts sit in a box under the person's name, and the view keeps each step, what it is about, and its result in sight. The walkthrough check now fails on a step a visitor couldn't see.
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- In the walkthroughs, dialogs stand over the whole page instead of being cut off by a card or covered by the bars, the change of terms gives the reason it needs before she signs, and Noor's thoughts carry her own name.
+- A dialog's "Discard your changes?" keeps the same margins as the rest of the dialog.
 - The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
 - Signing out a device or everywhere, or pressing This wasn't me, while neon1's form check is down still makes your browsers prove your email on neon1's forms again. The request is kept and retried until the check is back.
 - A contact form message is saved before it is emailed and removed once the email is taken, so a mail outage delays it instead of losing it. Before rolling back past this, check that no `OUTBOX` row starting `M#` is waiting: older code would remove it unsent.
