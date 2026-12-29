@@ -381,7 +381,21 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const io = <T>(p: Promise<T>) => beforeDeadline(p, clock.deadline);
   // A project already moved on by the time this is sent: the later move's notice says where it is
   if (e.action === "project.moved" && (await io(repo.listAudit(e.tenantId, 50))).some((x) => x.action === "project.moved" && x.target === e.target && x.at > e.at)) return [];
-  const [members, tenant, actor] = await io(Promise.all([repo.listMembers(e.tenantId), repo.getTenant(e.tenantId), repo.getUser(e.actorId)]));
+  const [joined, tenant, actor] = await io(Promise.all([repo.listMembers(e.tenantId), repo.getTenant(e.tenantId), repo.getUser(e.actorId)]));
+  // An organization already restored, or archived again since, isn't said to be going on the old date. A test
+  // organization that ran out of time goes quietly
+  if (e.action === "org.archived" && (tenant?.archive?.at !== e.at || (tenant.test && e.actorId === "system"))) return [];
+  // A reset can take away the memberships it tells of, so its archive says whose they were (routes/archive.ts).
+  // One already undone has no archive, and nothing to tell
+  const cleared = new Set<string>();
+  let members = joined;
+  if (e.action === "org.reset") {
+    const archive = (await io(repo.table.query("ARCHIVE", `${e.tenantId}#`))).find((a) => a.clearedAt === e.at);
+    if (!archive) return [];
+    const gone = ((archive.people ?? []) as Pick<Member, "userId" | "access" | "off">[]).filter((p) => !joined.some((m) => m.userId === p.userId));
+    for (const p of gone) cleared.add(p.userId);
+    members = [...joined, ...gone.map((p) => ({ ...p, status: "joined" }) as Member)];
+  }
   // Stripe's own events (a payment started, received, or failed) have no person behind them
   const by = e.actorId === "stripe" ? "The payment page (Stripe)" : actor?.name || actor?.email || "Someone";
   // A notice about an invoice or a payment opens that invoice, so its lines and Pay are one tap away.
@@ -495,7 +509,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
         action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
-        url: opens, button: invoiceUrl ? "See the invoice" : undefined,
+        // Someone shut out has nothing left to open there
+        ...(!operator && (e.action === "org.archived" || cleared.has(u.id)) ? { url: `${cfg.publicUrl}/#contact`, button: "Contact neon1" } : { url: opens, button: invoiceUrl ? "See the invoice" : undefined }),
         askedOf: payer && payer.userId !== u.id && !operator ? payer.name || payer.email : undefined,
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence

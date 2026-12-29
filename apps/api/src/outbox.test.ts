@@ -178,6 +178,31 @@ describe("event notices", () => {
     expect(mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text).toContain("was restored from the archive");
   });
 
+  it("tells people a reset shut out, and a turned-off organization's people", async () => {
+    const app = appWith("worker");
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, off: { at: new Date().toISOString(), by: s.pradeep.id }, version: t.version + 1 } as typeof t, t.version);
+    const keep = { people: false, settings: false, files: false };
+    expect((await call(app, "POST", `/orgs/${t.id}/reset`, { confirm: t.name, request: "Asked by email", days: 14, keep }, OP)).status).toBe(201);
+    expect((await repo.listMembers(t.id)).some((m) => m.userId === s.raj.id)).toBe(false);
+    await pass();
+    const told = mailer.sent.filter((m) => m.to === s.raj.email);
+    expect(told).toHaveLength(1);
+    expect(told[0]!.text).toContain("was reset");
+    expect(told[0]!.text).toContain("https://example.invalid/#contact");
+  });
+
+  it("says nothing of a deletion already undone when the email is late", async () => {
+    const app = appWith("worker");
+    const t = (await repo.getTenant(s.acme.id))!;
+    const made = await call(app, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 14 }, OP);
+    expect((await call(app, "POST", `/archives/${t.id}/${made.json.stamp}/restore`, {}, OP)).status).toBe(200);
+    await pass();
+    const told = mailer.sent.filter((m) => m.to === s.raj.email);
+    expect(told).toHaveLength(1);
+    expect(told[0]!.text).toContain("was restored from the archive");
+  });
+
   it("doesn't send one person an accepted notice again when a row is replayed", async () => {
     const app = appWith("worker");
     const { p } = await flow();
