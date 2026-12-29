@@ -7,6 +7,8 @@ export const OFF_TOKEN = [
   { selector: ".content, .top, .readonly-bar, .toc-in", props: ["padding-left", "padding-right"] },
   // neon1.tech's shared stylesheet (shared/neon1.css) owns these and the site draws them the same way
   { selector: ".n1-logo, .n1-logo *", props: ["border-radius", "font-size"] },
+  // The room around the shared login and its row of links comes from the site's frame: it centers the group in the window, and the row ends at its words
+  { selector: "main.signin:has(> .n1-login), .n1-links", props: ["padding-top", "padding-bottom", "margin-bottom", "column-gap"] },
   { selector: ".n1-login, .n1-login *", props: ["border-radius", "font-size", "padding-top", "padding-bottom", "padding-left", "padding-right", "margin-top", "row-gap", "column-gap"] },
   { selector: ".legal, .legal *", props: ["padding-top", "padding-bottom", "margin-top", "margin-bottom", "row-gap", "column-gap"] },
   { selector: ".pi-name", props: ["border-radius"] },

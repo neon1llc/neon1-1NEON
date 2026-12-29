@@ -1709,7 +1709,8 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 .signin .signup-form .su-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: calc(1 * var(--site-rem)) var(--sp-3); }
 /* "Choose one" reads as a placeholder until something is picked */
 .signin .signup-form select.unpicked { color: var(--muted); }
-.signin .signup-form .su-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--sp-2); font-size: calc(.9375 * var(--site-rem) * var(--content-user, 1)); line-height: 1.45; text-align: left; cursor: pointer; }
+.signin .signup-form .su-terms, .signin .field-error { font-size: calc(.9375 * var(--site-rem) * var(--box-k, 1)); }
+.signin .signup-form .su-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--sp-2); line-height: 1.45; text-align: left; cursor: pointer; }
 .signin .signup-form .su-terms input { width: 1.125em; height: 1.125em; min-height: 0; margin: .15em 0 0; accent-color: var(--accent); }
 .signin .signup-form .check:empty, .signin .signup-form .hp { grid-area: 1 / 1; }
 .signin .signup-form .check:empty { display: none; }
@@ -1733,7 +1734,7 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 }
 /* A field's message, and the field itself, in amber: the neon green already means "fine" and red clashes
    with the palette; amber reads as "needs a look" and measures 10.9:1 on the void */
-.signin .field-error { margin: 0; font-size: calc(.9375 * var(--site-rem) * var(--content-user, 1)); text-align: left; color: #FFB86B; }
+.signin .field-error { margin: 0; text-align: left; color: #FFB86B; }
 /* The note on a new account's workspace stays calm: the notice look, in the accent instead of amber */
 .prospect-note { border-color: var(--line-strong); background: var(--accent-soft); }
 /* The free account's note is followed by one card when the place-and-link question is asked */
