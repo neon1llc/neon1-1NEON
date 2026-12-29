@@ -2,7 +2,8 @@
 // moved them. Read from the records every edit already leaves (changes.ts writes "due Nov 3, 2026 → Nov 10, 2026").
 
 import type { AuditEvent, Item, Project } from "./model.ts";
-import { dateIn, dayWords, MONTHS, plusDays } from "./timing.ts";
+import { dayWords, MONTHS } from "./day-words.ts";
+import { dateIn, plusDays } from "./timing.ts";
 import { deliverableProgress, type Deliverable } from "./work.ts";
 
 /** One move: the day it was made, by whom, and the date before and after */

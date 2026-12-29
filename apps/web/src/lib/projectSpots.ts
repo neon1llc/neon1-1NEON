@@ -33,7 +33,7 @@ export function projectSpots({ project, items, docs, over, canWrite, prospect }:
   if (project.summary || project.outcome || canWrite) spots.push(top("card-summary", "Summary", "done when outcome"));
   if (dueSoon(project, items, over).length) spots.push(top("card-due", "Due dates", "deadlines late"));
   // Shown for certain once the work is approved; before that only the record says whether a date has moved
-  if (items.some((i) => i.kind === "decision") && project.targetDate) spots.push(top("card-dates", "Have the dates held?", "deliverables moved late slipped finish"));
+  if (items.some((i) => i.kind === "decision") && project.targetDate) spots.push(top("card-dates", "Have the dates held?", "deliverables moved late slipped"));
   if (items.some((i) => i.kind === "update")) spots.push(top("card-updates", "Latest updates", "news"));
   if (items.some((i) => i.kind === "care" && CareFields.safeParse(i.fields).success)) spots.push(top("card-care", "Care hours", "plan month"));
 

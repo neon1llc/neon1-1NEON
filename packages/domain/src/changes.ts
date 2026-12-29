@@ -5,7 +5,7 @@
 
 import { invoiceTotal, lineCents, type InvoiceFields, type InvoiceLine } from "./billing.ts";
 import type { Item, Project } from "./model.ts";
-import { dayWords } from "./timing.ts";
+import { dayWords } from "./day-words.ts";
 import type { Deliverable } from "./work.ts";
 
 
