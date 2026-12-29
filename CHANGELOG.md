@@ -2,28 +2,11 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.32.0 - 2026-12-29
 
 ### Added
 - The audit trail says who downloaded the organization's data, who took a file from Trash, and who signed out. An organization's admins see them in the history they download.
 - Where the human check is on, a form sent by a script or a headless browser is asked for it. An ordinary browser sees no change.
-
-### Changed
-- The emails that say an organization was deleted, reset, or restored say what it means for the person reading and until when it can be undone, and give someone who can't open it a way to reach neon1.
-- Three alarms on throttling are gone: neon1-aws-core watches refused calls for every function at once, and the table can't realistically refuse any.
-- Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The outbound arrow, the round menu buttons, and Home's card packing come from the shared portal package instead of copies.
-- Preferences matches neon1.tech: every choice has its (i), and an iPhone keeps its place when the panel closes.
-- Sign-in and security emails call it your neon1 account, the one sign-in that also opens bright. A 1NEON account is what you have in 1NEON.
-- The contact form takes Tutoring as a topic.
-
-### Fixed
-- A new free account's Home no longer says you've outlined a project whose outline is still empty.
-- Pressing Save again on a slow connection, or retrying after a lost reply, no longer adds a second comment, calendar event, copied item, label, deliverable, part, or invoice draft.
-- In the walkthroughs, what a person is thinking also keeps off buttons, such as Continue and Sign in.
-
-## v0.32.0 - 2026-12-29
-
-### Added
 - Your profile has **Your data**: a download of your profile, devices, sign-in history, messages, and activity, and a way to ask neon1 to delete your account. neon1 answers by email; nothing is deleted by itself.
 - A sign-in nobody uses ends: after 14 days with **remember me**, or 4 hours without it. An open page nobody touches doesn't count as use.
 - Every API route says who may use it, in one table (`apps/api/src/lib/allowed.ts`). A route without a line stops the API from starting, and `docs/api.md` is written from the same table.
@@ -36,6 +19,11 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- The emails that say an organization was deleted, reset, or restored say what it means for the person reading and until when it can be undone, and give someone who can't open it a way to reach neon1.
+- Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The outbound arrow, the round menu buttons, and Home's card packing come from the shared portal package instead of copies.
+- Preferences matches neon1.tech: every choice has its (i), and an iPhone keeps its place when the panel closes.
+- Sign-in and security emails call it your neon1 account, the one sign-in that also opens bright. A 1NEON account is what you have in 1NEON.
+- The contact form takes Tutoring as a topic.
 - Sign-in tries are limited by address and by network, codes and passkeys alike, and the screen says how long to wait.
 - Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN. When one can't, the screen says what to do.
 - The API can seal authenticator secrets with a key of their own before they're stored. It is off until each environment turns on `seal_totp`, in a later apply than this release (`infra/README.md`).
@@ -54,6 +42,9 @@
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- A new free account's Home no longer says you've outlined a project whose outline is still empty.
+- Pressing Save again on a slow connection, or retrying after a lost reply, no longer adds a second comment, calendar event, copied item, label, deliverable, part, or invoice draft.
+- In the walkthroughs, what a person is thinking also keeps off buttons, such as Continue and Sign in.
 - An address neon1 blocked gets no emailed code from the contact, feedback, and bug report forms. They refused its message, but only after the code went out.
 - An organization's people get an email when it's deleted, with the day its records go, and when it's reset or restored. It reaches people a reset shut out, and a turned-off organization's people too. Before, they were shut out with no word.
 - Someone who joins within a minute of being invited no longer gets a second email saying they were invited.
