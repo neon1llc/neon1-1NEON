@@ -17,6 +17,8 @@
 - The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
 - Signing out a device or everywhere, or pressing This wasn't me, while neon1's form check is down still makes your browsers prove your email on neon1's forms again. The request is kept and retried until the check is back.
 - A contact form message is saved before it is emailed and removed once the email is taken, so a mail outage delays it instead of losing it. Before rolling back past this, check that no `OUTBOX` row starting `M#` is waiting: older code would remove it unsent.
+### Fixed
+- On an iPhone, going Back to 1NEON from another page returns to where you left it. It had opened at the top.
 
 ## v0.31.0 - 2026-12-29
 
