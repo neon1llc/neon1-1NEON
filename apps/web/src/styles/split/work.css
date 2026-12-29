@@ -429,6 +429,15 @@
 @media (max-width: 760px) {
   .neon-path .np-now .np-sub { display: block; max-width: 100%; }
 }
+/* Beside its count, a phase has no room for the lane and its date, so the date goes before it would be cut, and then the count */
+.neon-path:not(.slim) { container: path / inline-size; }
+@container path (max-width: 66rem) {
+  .np-since { display: none; }
+}
+@container path (max-width: 56rem) {
+  .neon-path .np-count { display: none; }
+  .neon-path .np-sub { white-space: normal; }
+}
 @media (max-width: 760px) {
   .neon-path .np-since { display: none; }
 }

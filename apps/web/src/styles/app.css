@@ -916,9 +916,11 @@ td > .act-slot { vertical-align: middle; }
 .item:is(:hover, :focus-within) .item-delete { visibility: visible; }
 .item.settling { opacity: .7; translate: 0 var(--sp-1); transition: opacity var(--t-base) var(--ease), translate var(--t-base) var(--ease); }
 @media (pointer: coarse) { .item-delete { display: none; } }
-/* An item's facts (date, status, owner) flow with Delete on a wide screen. On a phone they sit under the title, which takes the row beside Delete */
+/* An item's facts (date, status, owner) flow with Delete in a wide list. In a narrow one (a phone, or half a page) they sit under the title, which
+   takes the row beside Delete, so no title is squeezed into a few words a line */
 .item-facts { display: contents; }
-@media (max-width: 520px) {
+.item-list { container: items / inline-size; }
+@container items (max-width: 44rem) {
   .item:has(.item-facts:not(:empty)) { row-gap: 0; }
   /* A purchase's receipt button and its status picker keep the standard gap between them */
   .item:has(.file-ask, .purchase-meta):has(.item-facts:not(:empty)) { row-gap: var(--sp-2); }
