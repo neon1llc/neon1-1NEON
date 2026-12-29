@@ -136,9 +136,10 @@ resource "aws_cloudwatch_log_metric_filter" "this" {
 
 
 # The ones that can't wait for email. neon1-aws-core's topic sends them through neon1-notify as an email and a phone push; the
-# rest only email. A few on purpose: a phone that buzzes for everything gets ignored
+# rest only email. A few on purpose: a phone that buzzes for everything gets ignored. A page check is
+# one neon1 opens itself after releases, and it reads no client's organization, so it stays email
 locals {
-  phone           = ["http-5xx", "outbox-age", "money-errors", "page-check-opened"]
+  phone           = ["http-5xx", "outbox-age", "money-errors"]
   phone_topic_arn = "arn:aws:sns:us-east-1:${data.aws_caller_identity.current.account_id}:neon1-uptime"
 }
 

@@ -5,7 +5,7 @@
 ## Unreleased
 
 ### Changed
-- Four production alarms reach neon1's phone as well as its email: server errors, a stuck outbox, a failed charge or payment check, and a page check nobody at neon1 opened. The other seven stay email only.
+- Three production alarms reach neon1's phone as well as its email: server errors, a stuck outbox, and a failed charge or payment check. The other eight stay email only.
 
 ## v0.32.0 - 2026-12-29
 
