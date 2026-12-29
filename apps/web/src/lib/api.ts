@@ -27,6 +27,7 @@ export const clashed = (e: unknown): e is HttpError => e instanceof HttpError &&
 export { devUser } from "./devuser.ts";
 import { devUser } from "./devuser.ts";
 import { takeEarly } from "./early.ts";
+import { hold } from "./whole.ts";
 
 
 // True only in Vite's dev server; production builds drop the dev paths
@@ -54,6 +55,8 @@ const engine = DEMO ? import("../demo/engine.ts") : undefined;
 
 /** Every request goes here: the network normally, the in-browser API in the demo */
 export async function send(url: string, init: RequestInit = {}): Promise<Response> {
+  // The load check's slow line (layout/whole-load.mjs): only its build has this
+  if (PREVIEW === "layout") await new Promise((done) => setTimeout(done, (window as { __slow?: number }).__slow ?? 0));
   return engine ? (await engine).demoFetch(url, init) : fetch(url, init);
 }
 
@@ -122,7 +125,13 @@ if (typeof addEventListener === "function") for (const sign of ["pointerdown", "
 /** Whether a request now would come from the page alone, with nobody at it: that doesn't keep a sign-in going */
 const nobodyHere = () => Date.now() - here > AWAY_MS || (typeof document !== "undefined" && document.hidden);
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const answer = ask<T>(path, init);
+  // A read counts toward its page appearing whole (lib/whole.ts)
+  return (init.method ?? "GET") === "GET" ? hold(answer) : answer;
+}
+
+async function ask<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const headers: Record<string, string> = { "x-1neon": nobodyHere() ? "away" : "1" };
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (pickPerson && devUser.get()) headers["x-dev-user"] = devUser.get();

@@ -233,7 +233,7 @@ a.org { text-decoration: none; }
 /* Main area: a sticky, translucent top bar with breadcrumbs */
 .main { min-width: 0; display: flex; flex-direction: column; }
 .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--frame-line); }
-.crumb { font: var(--t-label) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.crumb { font: var(--t-label) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; min-height: max(var(--tap), var(--sp-5)); }
 .crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); color: var(--muted); text-decoration: none; }
 .crumb a:hover { color: var(--accent); }
 /* The trail (Shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
@@ -1136,6 +1136,8 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 /* The first screen of a slow visit (components/Arrive.tsx): one short fade that starts where the page can already be read */
 .wake[data-late], .page-in[data-late] { animation: none; }
+/* A page is seen once all of it is here (lib/whole.ts): unseen until then, holding the screen, and it fades in as the hold ends */
+.page-in[data-held] { opacity: 0; pointer-events: none; min-height: 100dvh; animation: none; }
 .wake[data-late] { animation: wake-late .2s ease-out; }
 @keyframes wake-late { from { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .wake[data-late] { animation: none; } }

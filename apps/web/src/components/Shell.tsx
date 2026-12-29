@@ -1317,7 +1317,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <Content data-type="app">
             <PasskeyNote unknown={me.unknownPasskey} />
             <Stale reads={[meRead, ...reads]} />
-            <Arrive className="page-in" key={section}>{children}</Arrive>
+            <Arrive className="page-in" key={section} whole>{children}</Arrive>
           </Content>
         </Crumbs.Provider>
       </div>
