@@ -375,7 +375,7 @@ export function Example() {
           <ThemeSwitch theme={look} onChange={setLook} />
         </span>
       </header>
-      <main className="content example-body" id="main">
+      <main className="content example-body" id="main" data-type="app">
         <p className="eyebrow">Sample project · {s.family} · every name, number, and file is made up</p>
         <h1 className="page-title">{s.org.name}: {s.project.name}</h1>
         <p className="lead">{s.blurb} See how it got ready, then follow it through the four layers, setbacks included.</p>

@@ -5,18 +5,15 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { read } from "../lib/reads.ts";
+import { statusRead } from "../lib/homeReads.ts";
 
-
-// The public status: any pause in force, and whether sign-up is open
-export interface Status { pause: { at: string; note: string; until?: string } | null; signup: "open" | "paused" }
 
 /** When a pause ends, in the reader's own time: "Dec 19, 9:00 AM" */
 export const endsAt = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 // Read the status, again every minute
 export function useStatus(enabled = true) {
-  return useQuery({ queryKey: ["status"], queryFn: () => read<Status>("/status", { signup: "string" }), refetchInterval: 60_000, staleTime: 30_000, enabled, retry: false });
+  return useQuery({ ...statusRead, refetchInterval: 60_000, enabled });
 }
 
 /** The sign-in page's line while paused: sign-in still works, changes wait */

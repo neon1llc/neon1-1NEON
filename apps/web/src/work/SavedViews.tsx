@@ -89,7 +89,7 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
         )}
         <button type="button" className={`wk-tab${current || inbox ? "" : " on"}`} aria-pressed={!current && !inbox} onClick={() => onOpen(undefined)}>All work</button>
         {views.map((v) => (
-          <span key={v.id} className={`wk-tab${current === v.id && !inbox ? " on" : ""}`}>
+          <span key={v.id} data-ctl="" className={`wk-tab${current === v.id && !inbox ? " on" : ""}`}>
             <button type="button" aria-pressed={current === v.id && !inbox} onClick={() => onOpen(v)}>{v.visibility === "shared" && <Users size={14} aria-hidden="true" />}{v.name}{v.visibility === "shared" && <span className="sr">, shared with the project</span>}</button>
             {canChange && <RowMenu label={`More for ${v.name}`} actions={[
               { label: "Rename", run: () => setRenaming(v) },

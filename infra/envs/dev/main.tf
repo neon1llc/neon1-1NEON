@@ -122,6 +122,7 @@ module "api" {
   docs_bucket_arn         = module.storage.bucket_arn
   records_bucket          = module.records.bucket
   records_bucket_arn      = module.records.bucket_arn
+  split_passes            = var.split_passes
   public_url              = local.public_url
   gate_client_id          = data.aws_ssm_parameter.gate_client_id.value
   bright_client_id        = data.aws_ssm_parameter.bright_client_id.value

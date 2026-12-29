@@ -19,9 +19,14 @@ export const qk = {
 };
 
 
+// The two reads the frame and most pages share, also started ahead of them (lib/homeReads.ts)
+export const projectsRead = (tid: string) => ({ queryKey: qk.projects(tid), queryFn: () => read<Project[]>(`/t/${tid}/projects`, "array") });
+export const membersRead = (tid: string) => ({ queryKey: qk.members(tid), queryFn: () => read<MemberRow[]>(`/t/${tid}/members`, "array") });
+
+
 /** Every project in the organization (archived included; pages filter) */
 export function useProjects(tid: string) {
-  return useQuery({ queryKey: qk.projects(tid), queryFn: () => read<Project[]>(`/t/${tid}/projects`, "array"), enabled: Boolean(tid) });
+  return useQuery({ ...projectsRead(tid), enabled: Boolean(tid) });
 }
 
 
@@ -37,7 +42,7 @@ export function useProject(tid: string, pid: string | undefined) {
 
 /** Members with profile details, for names, avatars, and the People table */
 export function useMembers(tid: string) {
-  return useQuery({ queryKey: qk.members(tid), queryFn: () => read<MemberRow[]>(`/t/${tid}/members`, "array") });
+  return useQuery(membersRead(tid));
 }
 
 

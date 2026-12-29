@@ -22,7 +22,7 @@ import type { Me, OrgResponse } from "../lib/types.ts";
 export function ProspectNote() {
   return (
     <p className="notice prospect-note" role="note">
-      <span>You're set up as a free account. <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> any time, or find other ways to reach neon1 on <Link to="/contact">Contact</Link>.</span>
+      <span>You're set up as a free account. <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> any time, or find other ways to reach neon1 on <Link to="/contact">Contact</Link>.</span>
     </p>
   );
 }
@@ -36,7 +36,7 @@ export function GuideCard({ me, prospect }: { me: Me; prospect: boolean }) {
     <section className="card guide-card" aria-labelledby="guide-h" data-tour="get-to-know">
       <h2 className="section-h" id="guide-h">Get to know 1NEON</h2>
       <ul className="guide-links">
-        <li><button type="button" className="linkish guide-chat" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button><span className="muted small">Ask anything, right here in the chat</span></li>
+        <li><button data-content="" type="button" className="linkish guide-chat" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button><span className="muted small">Ask anything, right here in the chat</span></li>
         <li><OutLink href={`${BASE_PATH}/example`}>A sample project</OutLink><span className="muted small">Three made-up clients, start to finish</span></li>
         {prospect
           ? <li><OutLink href="/1NEON/live?play=free">From sign-up to client</OutLink><span className="muted small">A six-minute walkthrough</span></li>
@@ -112,12 +112,12 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
     ? "An assessment is a written read of what's here, plausible approaches, and the first questions to settle."
     : "An assessment is a written read of what's here, plausible approaches, and the first questions to settle, before any options or prices.";
   // The chat with Pradeep opens in Neo's panel, wherever the person is (components/Neo.tsx listens)
-  const chat = <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>;
+  const chat = <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>;
   const call = !prospect
-    ? <span className="helper next-call">Rather talk it through? <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> or <Link to="/contact">contact neon1</Link></span>
+    ? <span className="helper next-call">Rather talk it through? <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> or <Link to="/contact">contact neon1</Link></span>
     : callAsked
       ? <span className="helper next-call" role="status">Call requested {dateLabel(callAsked.at)}. You can ask again from {dateLabel(callAsked.again)}. Or {chat}.</span>
-      : <span className="helper next-call">To talk first, <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask for an email</button>.</span>;
+      : <span className="helper next-call">To talk first, <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button data-content="" type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask for an email</button>.</span>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["requests", orgId] });
 
   const startEdit = () => {
@@ -360,7 +360,7 @@ export function KeepCard({ orgId, slug, canKeep: mayKeep }: { orgId: string; slu
     return (
       <section className="card keep-card" aria-labelledby="keep-h">
         <h2 className="section-h" id="keep-h">Your account</h2>
-        <p className="small" role="alert">{problem(keep.error)} <button type="button" className="linkish" onClick={() => void keep.refetch()}>Try again</button></p>
+        <p className="small" role="alert">{problem(keep.error)} <button data-content="" type="button" className="linkish" onClick={() => void keep.refetch()}>Try again</button></p>
       </section>
     );
   }

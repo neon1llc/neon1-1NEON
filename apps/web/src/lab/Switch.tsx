@@ -74,7 +74,7 @@ export function ArchiveDialog({ open, onClose, onArchive }: { open: boolean; onC
       <h2>Archive as</h2>
       <div className="actions">
         {REASONS.map((r) => <button key={r} type="button" className="btn btn-ghost" onClick={() => onArchive(r)}>{r}</button>)}
-        <button type="button" className="linkish" onClick={onClose}>Cancel</button>
+        <button data-content="" type="button" className="linkish" onClick={onClose}>Cancel</button>
       </div>
     </Dialog>
   );

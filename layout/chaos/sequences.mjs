@@ -49,13 +49,14 @@ export function kit(page, base, c, win, look) {
   };
   const lookOf = (on) => on.evaluate(() => `${document.documentElement.hasAttribute("data-effects") ? "matrix" : "sentinel"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
   t.lookNow = () => lookOf(page);
-  /** One change of look, as a person makes it: light or dark on the menu's switch, the theme in Settings (the gear in the open menu) */
+  /** One change of look, as a person makes it: light or dark on the menu's switch, the theme in Preferences (the sliders in the open menu) */
   t.flip = async (axis, on = page) => {
     const menuOpen = () => on.evaluate(() => !!document.querySelector("aside.side.open"));
     if (!(await menuOpen())) { await on.locator(TRIGGERS.menu).first().click(); await pause(700); }
     if (axis === "style") {
       const now = style(await lookOf(on)), to = LOOKS.map(style).find((x) => x !== now);
-      await on.locator(".head-settings:visible").first().click();
+      // The first press names the button, the second opens Preferences
+      const prefs = on.locator(".side.open .preferences"); await prefs.click(); await pause(500); await prefs.click();
       await on.locator("dialog.n1-settings[open]").waitFor();
       await on.locator(`dialog.n1-settings .n1-sw:has(input[value="${to}"])`).click(); await pause(250);
       await on.keyboard.press("Escape"); await on.locator("dialog.n1-settings[open]").waitFor({ state: "detached" }).catch(() => {}); await pause(400);

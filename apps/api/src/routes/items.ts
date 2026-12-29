@@ -14,7 +14,7 @@ import { ConflictError, StoreBusyError, type WriteOp } from "../store/types.ts";
 import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
 import { noteHoursBurn } from "../lib/hoursBurn.ts";
-import { holdQuickFix, releaseHold } from "../charges.ts";
+import { holdQuickFix, keep as keepCopy, releaseHold } from "../charges.ts";
 
 
 // Edit markers last two minutes; the editor's browser renews them while the form is open
@@ -53,10 +53,8 @@ export function itemRoutes(app: App, k: Kit) {
       ? [repo.auditOp({ tenantId: tid, actorId: by, action: `${item.kind}.assigned`, target: item.id, to: item.assigneeId, summary: `${key}: assigned you "${item.title}"` })]
       : [];
 
-  /** Keep a locked copy of a signed record; the table is the source, so a failed copy is logged, not fatal */
-  async function keep(key: string, record: unknown) {
-    try { await k.d.records?.put(key, record); } catch (e) { console.error(JSON.stringify({ level: "error", message: "record copy failed", key, error: String(e) })); }
-  }
+  /** Keep a locked copy of a signed record */
+  const keep = (key: string, record: unknown) => keepCopy(k, key, record);
 
   /** Logged hours change only in neon1's hands, and only until an issued invoice bills them */
   /** Role and kind rules for changing or removing an item: one table, shared with the controls (itemRefusal) */
