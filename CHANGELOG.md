@@ -13,6 +13,7 @@
 - A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 when one is opened in production.
 
 ### Changed
+- Organizations hear "Signed in" only when someone actually signs in, not when they come back on a session they already had.
 - Editing the time or cost of an approved change or purchase says first that it ends the approval, then tells whoever approved it. The approval that ended stays on record, and an approval shows the wording it was given for.
 - A proposal is prepared for the person who asked. On a request neon1 writes down for someone, it names them.
 - On a closed project the client has Report a problem. neon1 reopens it.
