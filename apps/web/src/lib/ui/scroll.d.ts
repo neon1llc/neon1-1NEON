@@ -8,6 +8,7 @@ export type FollowOptions<Spot> = {
   current?: () => boolean;
   also?: string;
   note?: boolean;
+  orTop?: boolean;
   read?: () => Spot;
   aim?: (spot: Spot) => number;
 };

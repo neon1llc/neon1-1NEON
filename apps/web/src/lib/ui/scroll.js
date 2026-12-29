@@ -9,6 +9,8 @@
 // (the site's home page keeps a section and the distance into it).
 
 const KEEP = 100;
+// How long a page stands still, short of its spot, before the spot counts as gone (`orTop`)
+const GONE_MS = 5000;
 
 // On iPhone browsers with a floating toolbar the body scrolls in place of the window (html.body-scrolls)
 const bodyScrolls = () => document.documentElement.classList.contains("body-scrolls");
@@ -72,9 +74,10 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
    * Follow the entry on screen: note its spot as the reader scrolls, and first put the page at `target` if one is given.
    * The target is held while late data makes the page taller, until it stands still or the reader moves.
    * `current` says whether this entry is still the one on screen, `also` names a second key to note the spot under,
-   * and `note: true` notes the spot at once. Returns the stop.
+   * `orTop: true` opens at the top instead when the page no longer reaches the spot, and `note: true` notes the spot
+   * at once. Returns the stop.
    */
-  const follow = (key, { target, current = () => true, also, note = false, read = scroller.top, aim = (spot) => spot } = {}) => {
+  const follow = (key, { target, current = () => true, also, note = false, orTop = false, read = scroller.top, aim = (spot) => spot } = {}) => {
     let restoring = false, frame = 0, timer = 0;
     const record = (event) => {
       // A list's own scrolling is not the page's; and once the address has moved on, this entry is no longer on screen
@@ -100,6 +103,8 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
         const to = aim(target);
         scroller.to(to);
         if (Math.abs(scroller.top() - to) < 2 && now - since > stillMs) { settle(); record(); return; }
+        // What was there is gone
+        if (orTop && now - since > GONE_MS && Math.abs(scroller.top() - to) >= 2) { scroller.to(0); settle(); record(); return; }
         // A page that never got tall enough keeps its saved spot for next time
         if (now - began > giveUpMs) { settle(); return; }
         frame = requestAnimationFrame(step);

@@ -3,6 +3,7 @@
 
 
 import { keeps } from "../lib/ui/prefs.js";
+import { useSectionPress } from "../lib/scrollmemory.ts";
 import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
@@ -749,9 +750,10 @@ export function useTopBar(node: ReactNode, deps: unknown[]) {
 
 /** One menu entry: its icon box and label line up with every other entry; picking it closes the full menu */
 function Item({ to, icon, label, sub, end, tour }: { to: string; icon: ReactNode; label: string; sub?: string; end?: boolean; tour?: string }) {
+  const press = useSectionPress();
   return (
     <MenuRow asChild icon={icon} title={sub ? `${label}: ${sub}` : label} label={<>{label}{/* A layer's plain subtitle rides on the same row, so every row keeps its height */}{sub && <small className="sub"><span className="sr">, </span>{sub}</small>}</>}>
-      <NavLink to={to} end={end} data-tour={tour} />
+      <NavLink to={to} end={end} data-tour={tour} onClick={press(to)} />
     </MenuRow>
   );
 }
@@ -1016,6 +1018,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   }, [cache]);
   useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
+  const press = useSectionPress();
   const loc = useLocation();
   // Each page (a project counts as one, whatever its tab) eases in when you arrive
   const parts = loc.pathname.split("/");
@@ -1283,16 +1286,16 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       <TabBar inert={behind}>
         {navOrg ? (
           <>
-            <NavLink to={`${base}/workspace`} data-tour="nav-home"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
-            <NavLink to={`${base}/projects`} data-tour="nav-projects"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
-            <NavLink to={`${base}/documents`} data-tour="nav-files"><FileIcon size={20} aria-hidden="true" /><span>Files</span></NavLink>
+            <NavLink to={`${base}/workspace`} onClick={press(`${base}/workspace`)} data-tour="nav-home"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
+            <NavLink to={`${base}/projects`} onClick={press(`${base}/projects`)} data-tour="nav-projects"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
+            <NavLink to={`${base}/documents`} onClick={press(`${base}/documents`)} data-tour="nav-files"><FileIcon size={20} aria-hidden="true" /><span>Files</span></NavLink>
           </>
         ) : all ? (
           // All clients: the same three places as its menu rows
           <>
-            <NavLink to="/all/workflow"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
-            <NavLink to="/all/clients"><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
-            <NavLink to="/all/settings"><SettingsIcon size={20} aria-hidden="true" /><span>Settings</span></NavLink>
+            <NavLink to="/all/workflow" onClick={press("/all/workflow")}><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
+            <NavLink to="/all/clients" onClick={press("/all/clients")}><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
+            <NavLink to="/all/settings" onClick={press("/all/settings")}><SettingsIcon size={20} aria-hidden="true" /><span>Settings</span></NavLink>
           </>
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>

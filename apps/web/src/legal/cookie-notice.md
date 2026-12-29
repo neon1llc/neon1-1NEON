@@ -90,6 +90,7 @@ The portal also saves, on your device only:
 | `work-layout:` and a project's ID (local storage) | The layout you last picked for that project's work | Until you clear it |
 | `lens:` and a project's ID (local storage) | The view you last opened that project on | Until you clear it |
 | `1neon.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes, or you sign out |
+| `1neon.views` (session storage) | The page you last had open in each section, so the menu reopens it where you left it | Until the tab closes, or you sign out |
 | `1neon.scroll` (session storage) | The older scroll record, kept per section; removed the next time the portal opens | Until then |
 | `1neon.recent.` and your and an organization's ID (local storage) | What you opened last, to list it on Home | Until you clear it |
 | `1neon.home.` and your and an organization's ID, also with `.unsent` (local storage) | How you arranged Home, and a change not yet saved to your account | Until you clear it |
