@@ -431,7 +431,8 @@ export type ProjectRole = z.infer<typeof ProjectRole>;
 /** A person on a project. A sponsor, stakeholder, or tech contact may carry `approveUpTo` (whole dollars): the decision
  * maker's own call to let them initial changes and agree purchases up to that amount. `limitBy` is the
  * name of whoever set it, kept so every approval under it shows whose authority it rests on */
-export const ProjectPerson = z.object({ userId: id, role: ProjectRole, approveUpTo: z.number().int().min(1).max(10_000_000).optional(), limitBy: z.string().max(80).optional() });
+// `approves`: may approve like the decision maker while keeping their own role (isApprover)
+export const ProjectPerson = z.object({ userId: id, role: ProjectRole, approves: z.boolean().optional(), approveUpTo: z.number().int().min(1).max(10_000_000).optional(), limitBy: z.string().max(80).optional() });
 export type ProjectPerson = z.infer<typeof ProjectPerson>;
 
 
@@ -525,6 +526,14 @@ export function isClosed(stages: readonly { id: string; step?: Step }[], stageId
   const end = stages.find((s) => stepOf(s) === "closed") ?? stages.at(-1);
   return stages.length > 1 && end?.id === stageId;
 }
+
+/** May a client reopen a closed project themselves? Only one of their own that neon1 never worked on (a free account's).
+ * Work neon1 delivered is reopened by neon1, and a client reports a problem on it instead (Zendesk's closed ticket, which
+ * takes a follow-up) */
+export const clientMayReopen = (t: { slug: string; prospect?: unknown }) => Boolean(t.prospect) || t.slug === "neon1";
+
+/** Is this entry under Systems and accounts a vendor? Vendors are kept there to know who holds what, but there is no access to give to one */
+export const isVendor = (i: { kind: string; fields: Record<string, unknown> }) => i.kind === "asset" && i.fields.vendor === true;
 
 /** May a client archive this project? Only before the work starts or after it closes: work under way runs
  * under an agreement, so neon1 shelves it */
@@ -645,6 +654,10 @@ export const Item = z.object({
   // The timing the person asked for in their own words ("this month"), kept apart from dueDate, which
   // holds the absolute date it was resolved to when the request was made
   requestedTiming: z.string().max(80).optional(),
+  // Requests only: the client's person who asked, set when it's made (neon1 names them on one it writes down for them)
+  requestedBy: id.optional(),
+  // Set when neon1 named who asked; unset, they wrote the request themselves and it stays theirs
+  requestNamedBy: id.optional(),
   /** Kind-specific fields, validated by `itemFields` below */
   fields: z.record(z.string(), z.unknown()).default({}),
   ...versioned,
@@ -713,6 +726,8 @@ export const OptionFields = z.object({
   // A revised copy of an approved option (its terms changed after approval, such as a smaller
   // deposit): the option it revises, which stays approved until the client approves this one instead
   revises: id.optional(),
+  // The next phase of the work: the decision in force it adds to, which stays in force when this is approved
+  adds: id.optional(),
   // A marked-up copy of the proposal this revision answers, when it came from one
   fromMarkup: id.optional(),
 });
@@ -757,6 +772,8 @@ export const DecisionFields = z.object({
   approverEmail: z.string().max(254).optional(),
   // Earlier decisions on the same project that this one replaces; they stay readable as they were
   supersedes: z.array(id).max(50).optional(),
+  // The decision this one was added to, when it's a further phase and not a replacement. Both are in force
+  adds: id.optional(),
   // When it replaces an earlier decision: why, in the decision maker's words, as they signed it
   reason: z.string().max(1000).optional(),
   // The issued revision the option was approved from, and its ID there (0039-r2-B)
@@ -796,7 +813,17 @@ export const UpdateFields = z.object({ health: Health });
 
 // Who agreed, by initials, that neon1 buys an item for the client and is paid back at cost
 // `limit` is set when the approval rests on a dollar limit the decision maker gave: the amount, and who gave it
-export const Agreement = z.object({ by: id, name: z.string().max(80), initials: z.string().trim().min(1).max(8), at: isoDate, limit: z.object({ upTo: z.number().int(), setBy: z.string().max(80) }).optional() });
+export const Agreement = z.object({ by: id, name: z.string().max(80), initials: z.string().trim().min(1).max(8), at: isoDate, limit: z.object({ upTo: z.number().int(), setBy: z.string().max(80) }).optional(),
+  // The wording and numbers the initials were given for, so an edit since then can always be read against them
+  covers: z.object({
+    title: z.string().max(200), body: z.string().max(20_000).optional(), time: z.string().max(120).optional(), cost: z.string().max(120).optional(), amount: z.number().int().optional(), phase: id.optional(),
+    estimate: z.string().max(80).optional(), buyer: z.enum(["client", "neon1"]).optional(),
+  }).optional() });
+export type Agreement = z.infer<typeof Agreement>;
+
+/** Approvals an edit ended: each stays on record with what it covered, when it ended, and who made the edit */
+export const PastAgreement = Agreement.extend({ endedAt: isoDate, endedBy: z.string().max(80) });
+export type PastAgreement = z.infer<typeof PastAgreement>;
 
 
 /** A purchase in Execute: estimated and actual cost, where it was bought, who buys it, and the agreement
@@ -815,6 +842,7 @@ export const PurchaseFields = z.object({
   // The option it came from (0039-r2-B), when it came from an approval
   from: z.string().max(24).optional(),
   agreed: Agreement.optional(),
+  past: z.array(PastAgreement).optional(),
 });
 
 
@@ -825,6 +853,8 @@ export const TimeFields = z.object({
   // Quarter hours, up to a full day
   hours: z.number().positive().max(24).refine((h) => Number.isInteger(h * 4), "Use quarter hours, such as 1.25 or 2.5."),
   invoiceId: id.optional(),
+  // The decision these hours are for, when more than one phase is in force; unset, the latest approved when logged
+  phase: id.optional(),
   // Hours that are never billed, and why: a defect fix the agreement makes free, warranty work, or goodwill.
   // They're on record but count toward neither the bill nor the estimate's cap
   noCharge: z.enum(["defect", "warranty", "goodwill"]).optional(),
@@ -851,7 +881,10 @@ export const ChangeFields = z.object({
   amount: z.number().int().min(1).max(10_000_000).optional(),
   // Who last set `amount`, stamped by the API: an approval never rests on a limit when the approver set the amount
   amountBy: id.optional(),
+  // The decision this change is to, when more than one phase is in force; unset, the latest approved when it was written
+  phase: id.optional(),
   agreed: Agreement.optional(),
+  past: z.array(PastAgreement).optional(),
 });
 export type ChangeFields = z.infer<typeof ChangeFields>;
 
@@ -860,6 +893,27 @@ export function approvalAmount(item: { kind: string; fields: Record<string, unkn
   if (item.kind === "change") return ChangeFields.safeParse(item.fields).data?.amount;
   if (item.kind === "purchase") return PurchaseFields.safeParse(item.fields).data?.amount;
   return undefined;
+}
+
+// The fields an approval covers by kind: a new value in any of them needs new initials
+const COVERED: Record<string, readonly string[]> = { change: ["time", "cost", "amount", "phase"], purchase: ["buyer", "amount", "estimate"] };
+
+/** What initials given to this change or purchase now would cover */
+export function coveredNow(item: { kind: string; title: string; body?: string; fields: Record<string, unknown> }): NonNullable<Agreement["covers"]> {
+  return { title: item.title, ...(item.body ? { body: item.body } : {}), ...Object.fromEntries((COVERED[item.kind] ?? []).filter((k) => item.fields[k] !== undefined && item.fields[k] !== "").map((k) => [k, item.fields[k]])) };
+}
+
+/** The approval on record that saving `fields` would end, if it would: its time, cost, amount, or buyer changes */
+export function endsApproval(item: { kind: string; fields: Record<string, unknown> }, fields: Record<string, unknown>): Agreement | undefined {
+  const agreed = Agreement.safeParse(item.fields.agreed);
+  const next = { ...item.fields, ...fields };
+  return agreed.success && (COVERED[item.kind] ?? []).some((k) => (item.fields[k] ?? "") !== (next[k] ?? "")) ? agreed.data : undefined;
+}
+
+/** The words an approval was given for, when the title or description was edited since. Undefined when they still match */
+export function approvedWords(item: { title: string; body?: string; fields: Record<string, unknown> }): { title: string; body?: string } | undefined {
+  const c = Agreement.safeParse(item.fields.agreed).data?.covers;
+  return c && (c.title !== item.title || (c.body ?? "") !== (item.body ?? "")) ? { title: c.title, body: c.body } : undefined;
 }
 
 /** Whether a change states an effect on the agreed time or cost, in words or as a dollar amount alone */
@@ -1026,6 +1080,23 @@ export function metricProgress(m: z.infer<typeof MetricFields>): number | undefi
 
 
 
+// Decisions no later one replaced, oldest approval first
+function unreplaced<T extends { id: string; kind: string; fields: Record<string, unknown> }>(items: T[]): T[] {
+  const decisions = items.filter((i) => i.kind === "decision");
+  const replaced = new Set(decisions.flatMap((d) => (Array.isArray(d.fields.supersedes) ? (d.fields.supersedes as string[]) : [])));
+  return decisions.filter((d) => !replaced.has(d.id)).sort((a, b) => String(a.fields.approvedAt ?? "").localeCompare(String(b.fields.approvedAt ?? "")));
+}
+
+/**
+ * Every decision in force, oldest approval first: the project's own, and each further phase added to it. Two that
+ * neither replace nor add to each other are an old ambiguity, where only the latest counts, as currentDecision says
+ */
+export function decisionsInForce<T extends { id: string; kind: string; fields: Record<string, unknown> }>(items: T[]): T[] {
+  const live = unreplaced(items);
+  const base = live.filter((d) => !d.fields.adds).at(-1);
+  return live.filter((d) => d === base || d.fields.adds);
+}
+
 /**
  * The project's current agreement (AUTH-P06): the decision no later decision supersedes. Approved
  * options and their decisions stay as history; this picks which one is in force, the same way for the
@@ -1035,11 +1106,9 @@ export function metricProgress(m: z.infer<typeof MetricFields>): number | undefi
  */
 export function currentDecision<T extends { id: string; kind: string; status: string; fields: Record<string, unknown>; updatedAt?: string }>(items: T[]):
   { decision?: T; option?: T; ambiguous: boolean; legacy: boolean } {
-  const decisions = items.filter((i) => i.kind === "decision");
-  const replaced = new Set(decisions.flatMap((d) => (Array.isArray(d.fields.supersedes) ? (d.fields.supersedes as string[]) : [])));
-  const live = decisions.filter((d) => !replaced.has(d.id)).sort((a, b) => String(a.fields.approvedAt ?? "").localeCompare(String(b.fields.approvedAt ?? "")));
+  const live = unreplaced(items);
   const decision = live.at(-1);
-  if (decision) return { decision, option: items.find((i) => i.id === decision.fields.optionId), ambiguous: live.length > 1, legacy: false };
+  if (decision) return { decision, option: items.find((i) => i.id === decision.fields.optionId), ambiguous: live.filter((d) => !d.fields.adds).length > 1, legacy: false };
   const approved = items.filter((i) => i.kind === "option" && i.status === "approved").sort((a, b) => String(a.updatedAt ?? "").localeCompare(String(b.updatedAt ?? "")));
   return { option: approved.at(-1), ambiguous: approved.length > 1, legacy: approved.length > 0 };
 }

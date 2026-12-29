@@ -5,7 +5,8 @@
 
 
 import { describe, expect, it } from "vitest";
-import { balanceOf, billedOn, clearingOn, depositLines, failedOn, finalLines, invoiceState, invoiceTotal, lineage, payableOn, priceOf, refundCredit } from "./billing.ts";
+import { balanceOf, billedOn, clearingOn, depositLines, failedOn, finalLines, invoiceState, invoiceTotal, payableOn, priceOf, refundCredit } from "./billing.ts";
+import { lineage } from "./phases.ts";
 
 
 // A stored record of a kind, with fields

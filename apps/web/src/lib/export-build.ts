@@ -119,9 +119,9 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
   const all = held.flatMap((h) => h.items.map((i) => ({ i, key: h.project.key })));
   const memberName = new Map(members.map((m) => [m.userId, m.name || m.email]));
   out.push(["decisions.csv", csv(all.filter(({ i }) => i.kind === "decision").map(({ i, key }) => {
-    const f = i.fields as { code?: string; approverName?: string; approvedAt?: string; reason?: string; signature?: { typedName?: string }; supersedes?: string[]; terms?: Record<string, unknown> };
-    return { project: key, option: i.title.replace(/^Approved: /, ""), code: f.code ?? "", approvedBy: f.approverName ?? "", approvedAt: f.approvedAt ?? i.createdAt, signedAs: f.signature?.typedName ?? "", reason: f.reason ?? "", replacesEarlier: f.supersedes?.length ? "yes" : "", price: (f.terms as { cost?: string } | undefined)?.cost ?? "", depositPercent: OptionFields.partial().safeParse(f.terms ?? {}).data?.depositPercent ?? "" };
-  }), ["project", "option", "code", "approvedBy", "approvedAt", "signedAs", "reason", "replacesEarlier", "price", "depositPercent"])]);
+    const f = i.fields as { code?: string; approverName?: string; approvedAt?: string; reason?: string; signature?: { typedName?: string }; supersedes?: string[]; adds?: string; terms?: Record<string, unknown> };
+    return { project: key, option: i.title.replace(/^Approved: /, ""), code: f.code ?? "", approvedBy: f.approverName ?? "", approvedAt: f.approvedAt ?? i.createdAt, signedAs: f.signature?.typedName ?? "", reason: f.reason ?? "", replacesEarlier: f.supersedes?.length ? "yes" : "", addsToEarlier: f.adds ? "yes" : "", price: (f.terms as { cost?: string } | undefined)?.cost ?? "", depositPercent: OptionFields.partial().safeParse(f.terms ?? {}).data?.depositPercent ?? "" };
+  }), ["project", "option", "code", "approvedBy", "approvedAt", "signedAs", "reason", "replacesEarlier", "addsToEarlier", "price", "depositPercent"])]);
   out.push(["invoices.csv", csv(all.filter(({ i }) => i.kind === "invoice" && i.status !== "draft").map(({ i, key }) => {
     const f = InvoiceFields.safeParse(i.fields).data;
     return { project: key, number: f?.number ?? "", type: f?.type ?? "", status: i.status, issuedAt: f?.issuedAt ?? "", dueDate: f?.dueDate ?? "", total: f ? dollars(invoiceTotal(f)) : "", lines: f?.lines.map((l) => `${l.text}: ${dollars(Math.round(l.qty * l.unitCents))}`).join("; ") ?? "", note: f?.note ?? "", voided: f?.voided ? `${f.voided.at} by ${f.voided.name}: ${f.voided.reason}` : "" };

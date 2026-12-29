@@ -1,7 +1,7 @@
 // apps/web/src/lib/handover.ts - The short version of a closed project's handover: what changed, the
 // measured result, and who owns what now, worked out from the project's own items so it can't drift.
 
-import { currentDecision, isPlaceholderSystem, metricReached, MetricFields } from "@1neon/domain";
+import { currentDecision, decisionsInForce, isPlaceholderSystem, isVendor, metricReached, MetricFields } from "@1neon/domain";
 import { withUnit } from "./withunit.ts";
 
 export { withUnit };
@@ -9,8 +9,8 @@ export { withUnit };
 /** Who holds a system when it isn't one person in the organization: a role, an outside party, a shared address */
 const heldBy = (i: HandoverItem) => (typeof i.fields.heldBy === "string" && i.fields.heldBy.trim() ? i.fields.heldBy.trim() : undefined);
 
-/** The systems a handover names: real ones, leaving out template placeholders nobody touched */
-const systemsOf = (items: HandoverItem[]) => items.filter((i) => i.kind === "asset" && i.status !== "cancelled" && !isPlaceholderSystem(i));
+/** The systems a handover names: real ones, leaving out template placeholders nobody touched, and vendors */
+const systemsOf = (items: HandoverItem[]) => items.filter((i) => i.kind === "asset" && i.status !== "cancelled" && !isPlaceholderSystem(i) && !isVendor(i));
 
 /** Systems with no owner named, by title: what to settle before a project closes */
 export const unownedSystems = (items: HandoverItem[]) => systemsOf(items).filter((i) => !i.assigneeId && !heldBy(i)).map((i) => i.title);
@@ -70,7 +70,8 @@ export function handoverSummary(items: HandoverItem[], names: Map<string, string
   // The current agreement: the decision nothing later replaced, by its terms as approved when it has them
   const { decision, option } = currentDecision(items);
   const terms = decision?.fields.terms as { title?: string } | undefined;
-  const agreed = terms?.title ?? option?.title;
+  const phased = decisionsInForce(items);
+  const agreed = phased.length > 1 ? phased.map((d) => (d.fields.terms as { title?: string } | undefined)?.title ?? "").filter(Boolean).join(". ") : terms?.title ?? option?.title;
   const changes = andMore(items.filter((i) => i.kind === "change" && i.status !== "cancelled" && (i.status === "done" || i.fields.agreed)).map((i) => i.title));
   // Measures with something to compare: a baseline or at least one reading
   const results = items.filter((i) => i.kind === "metric").flatMap((i) => {

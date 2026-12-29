@@ -225,7 +225,7 @@ export class Repo {
   // One organization by ID
   async getBillDetails(tid: string): Promise<BillingDetails> {
     const r = await this.table.get(keys.billDetails(tid).PK, "BILLDETAILS");
-    return { poNumber: String(r?.poNumber ?? ""), payablesEmail: String(r?.payablesEmail ?? ""), taxId: String(r?.taxId ?? "") };
+    return { poNumber: String(r?.poNumber ?? ""), payablesEmail: String(r?.payablesEmail ?? ""), taxId: String(r?.taxId ?? ""), contactId: String(r?.contactId ?? "") };
   }
 
   billDetailsOp(tid: string, d: BillingDetails): WriteOp {
