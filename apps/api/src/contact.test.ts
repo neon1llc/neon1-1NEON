@@ -1,7 +1,8 @@
 // apps/api/src/contact.test.ts - The public contact form: it mails neon1 only, honors the hidden
 // field, validates input, and caps messages per sender each hour.
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
+import { drainOutbox } from "./outbox.ts";
 import { CONTACT_TO, COUNTER_KEEP_S, PER_SENDER_HOURLY } from "./routes/contact.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -113,5 +114,59 @@ describe("contact form", () => {
   it("needs the custom header, like every other change", async () => {
     const r = await app.request("/1NEON/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(good) });
     expect(r.status).toBe(403);
+  });
+
+  const queued = () => table.query("OUTBOX", "M#");
+  // The worker's pass, run as of `ms` from now
+  const later = async (ms: number) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + ms });
+    try { return await drainOutbox({ repo: new Repo(table), mailer, cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true } }); }
+    finally { vi.useRealTimers(); }
+  };
+  it("saves the message before sending, and keeps nothing once the email is taken", async () => {
+    let during = 0;
+    const real = mailer.send.bind(mailer);
+    mailer.send = async (...args) => { during = (await queued()).length; return real(...args); };
+    const r = await send(good);
+    expect(await r.json()).toEqual({ ok: true });
+    expect(during).toBe(1);
+    expect(await queued()).toEqual([]);
+  });
+  it("keeps a message the mail service won't take, says so, and sends it later, once", async () => {
+    const real = mailer.send.bind(mailer);
+    mailer.send = async () => { throw new Error("mail down"); };
+    const r = await send(good);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ ok: true, queued: true });
+    const [row] = await queued();
+    expect(row).toMatchObject({ state: "pending" });
+    expect(row!.ttl).toBeUndefined();
+    mailer.send = real;
+    // Not while the request that saved it may still be sending
+    await later(0);
+    expect(mailer.sent).toHaveLength(0);
+    await later(2 * 60_000);
+    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent[0]).toMatchObject({ to: CONTACT_TO, replyTo: "tomas@example.com", as: "requests" });
+    expect(await queued()).toEqual([]);
+    await later(5 * 60_000);
+    expect(mailer.sent).toHaveLength(1);
+  });
+  it("never gives up on a message or lets it expire", async () => {
+    mailer.send = async () => { throw new Error("mail down"); };
+    await send(good);
+    for (let day = 1; day <= 10; day++) expect((await later(day * 24 * 60 * 60_000)).failed).toBe(0);
+    const [row] = await queued();
+    expect(row).toMatchObject({ state: "pending", attempts: 10 });
+    expect(row!.ttl).toBeUndefined();
+  });
+  it("still sends when the message can't be saved, and errors only when neither works", async () => {
+    const write = table.write.bind(table);
+    table.write = async () => { throw new Error("table down"); };
+    expect((await send(good)).status).toBe(200);
+    expect(mailer.sent).toHaveLength(1);
+    mailer.send = async () => { throw new Error("mail down"); };
+    expect((await send(good)).status).toBe(500);
+    table.write = write;
   });
 });
