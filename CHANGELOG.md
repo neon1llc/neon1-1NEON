@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Home, Settings, and profile cards have their own addresses, and search opens them. Opening a Home card that is switched off switches it on.
+
 ### Added
 - A next phase of work can add to what's approved instead of replacing it. Each phase keeps its own price, deposit, hours, changes, and signature.
 - More than one person can approve: under People, an admin ticks Approver for a sponsor, stakeholder, or tech contact, who keeps their role. Naming the first approver no longer takes the right from the project's sponsor when they had it as an admin.
