@@ -119,8 +119,9 @@ module "api" {
   texts_live            = var.texts_live
   # neon1's own alerts and their phone push go through the neon1-notify service, which holds the Pushover keys
   notify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-notify-prod"
-  # neon1-verify: told to pass a browser that just signed in, and the site forms' human check
-  verify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-prod"
+  # neon1-verify: told to pass a browser that just signed in, and the site forms' human check. One switch for both, so
+  # turning it off leaves no call to verify behind
+  verify_function_arn = var.human_check ? "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-prod" : ""
   human_check         = var.human_check
   # Project messages carry a Reply-To on neon1-notify's reply domain, signed with its secret
   reply_domain           = "r.neon1.tech"

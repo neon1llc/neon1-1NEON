@@ -74,6 +74,6 @@ variable "split_passes" {
 
 
 variable "human_check" {
-  description = "Use neon1-verify's human check on the site forms. Off puts the forms back on the form gate."
+  description = "Use neon1-verify: the human check on the site forms, and the pass at sign-in. Off calls it from nowhere."
   type        = bool
 }
