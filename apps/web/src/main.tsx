@@ -6,7 +6,7 @@ import "./lib/zod-config.ts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, createHashRouter, Navigate, redirect, RouterProvider } from "react-router";
+import { createBrowserRouter, createHashRouter, Navigate, Outlet, redirect, RouterProvider, useLocation, useNavigationType } from "react-router";
 import { RouteError } from "./components/Reads.tsx";
 import { AskProvider, ToastProvider } from "./components/ui.tsx";
 import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/Shell.tsx";
@@ -20,7 +20,7 @@ import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { siteFrame } from "./components/SiteFrame.tsx";
 import { setCache, setNavigate } from "./lib/nav.ts";
-import { keyFirstEntry } from "./lib/scrollmemory.ts";
+import { keyFirstEntry, useEntryScroll } from "./lib/scrollmemory.ts";
 import { takeInviteEmail } from "./lib/invite.ts";
 import { firstReads, meRead } from "./lib/homeReads.ts";
 import { offline } from "./lib/reads.ts";
@@ -89,6 +89,17 @@ const legal = (doc: "privacy" | "terms" | "cookies" | "agreement") => () =>
   import("./pages/Legal.tsx").then(({ Legal }) => ({ Component: () => <Legal doc={doc} /> }));
 
 
+// One scroll memory for every page, signed in or not: Back, Forward, and reload return to where each history entry was
+// left, and a new page opens at its top. A project counts as one page, whatever its tab
+function ScrollPlace() {
+  const loc = useLocation();
+  const parts = loc.pathname.split("/");
+  const section = parts.slice(0, parts[3] === "projects" && parts[4] && parts[4] !== "new" ? 5 : 4).join("/");
+  useEntryScroll(loc.key, section, loc.hash, useNavigationType());
+  return <Outlet />;
+}
+
+
 // Routes. /o/:slug is one organization, /all is the operator's view across them (Projects, Clients, Settings), /me is the profile.
 // A page that throws while rendering shows RouteError: inside the frame for signed-in pages, so the
 // menu still works, and on its own for anything above that
@@ -144,7 +155,7 @@ const routes = [
 // A branch preview is one file, so its pages live in the address's fragment
 // While the first page's module loads there is nothing to draw yet, so the router's own fallback is the empty one (it warns otherwise)
 window.__n1app = true;
-const held = routes.map((r) => ({ ...r, HydrateFallback: () => null }));
+const held = [{ element: <ScrollPlace />, HydrateFallback: () => null, children: routes.map((r) => ({ ...r, HydrateFallback: () => null })) }];
 const router = PREVIEW ? createHashRouter(held) : createBrowserRouter(held, { basename: BASE_PATH });
 
 

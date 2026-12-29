@@ -9,7 +9,7 @@ import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutE
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
 // Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
 import type { Action } from "@1neon/domain";
 import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/access.ts";
@@ -22,7 +22,6 @@ import { passkeyAssertion } from "../lib/portal/passkey.ts";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
-import { useEntryScroll } from "../lib/scrollmemory.ts";
 import { Arrive } from "./Arrive.tsx";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
@@ -1021,9 +1020,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Each page (a project counts as one, whatever its tab) eases in when you arrive
   const parts = loc.pathname.split("/");
   const section = parts.slice(0, parts[3] === "projects" && parts[4] && parts[4] !== "new" ? 5 : 4).join("/");
-  // Back, Forward, and reload return to where each history entry was left; a new page opens at its top
-  const how = useNavigationType();
-  useEntryScroll(loc.key, section, loc.hash, how);
   useLandOnHash();
   // The full menu closes after navigating, and on Escape
   useEffect(() => setOpen(false), [loc.pathname]);
