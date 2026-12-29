@@ -297,7 +297,7 @@ export class CognitoAuth {
   }
 
   /** POST /auth/answer: the emailed code, an authenticator code, or the passkey's signed response. `refused` names the
-   * address whose answer was wrong, for the record of failed sign-ins; it never leaves the API */
+   * address whose answer was wrong, for the record of failed sign-ins, or null when 1NEON didn't sign it; it never leaves the API */
   async answer(c: Context, kind: "code" | "totp" | "passkey", value: string) {
     const h = await this.held(c);
     if (!h) return { next: { step: "failed" } as SignInStep };
@@ -326,10 +326,11 @@ export class CognitoAuth {
     } catch (e) {
       // A wrong code keeps the step; anything else ends it
       const name = (e as { name?: string }).name;
-      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true, ...(h.ours ? { refused: h.email } : {}) };
-      // Only an answer Cognito judged is a failed try, not a session that ran out, and only against an address 1NEON signed
+      const refused = h.ours ? h.email : null;
+      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true, refused };
+      // Only an answer Cognito judged is a failed try, not a session that ran out
       const said = name === "NotAuthorizedException" && !/session/i.test((e as Error).message);
-      return { next: { step: "failed" } as SignInStep, ...(said && h.ours ? { refused: h.email } : {}) };
+      return { next: { step: "failed" } as SignInStep, ...(said ? { refused } : {}) };
     }
   }
 

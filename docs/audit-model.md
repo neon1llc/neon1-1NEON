@@ -46,13 +46,13 @@ Failed sign-ins (`signin.failed`), wrong confirmation codes (`code.failed`), and
 
 | Refusal | Organizations that see it | Own Recent activity |
 |---|---|---|
-| Failed sign-in, wrong code | Each one the person joined. For neon1's staff, and addresses that can't sign in, neon1's only | Yes |
+| Failed sign-in, wrong code | Each one the person joined. For neon1's staff, addresses that can't sign in, and addresses 1NEON didn't sign, neon1's only | Yes |
 | Refused inside an organization | That one | No |
 | Organization the person doesn't belong to | That one, without saying who | Yes |
 | Organization that doesn't exist, a page only neon1 has, or a change held after This wasn't me | neon1's | Yes |
 
 - Nobody proved who a failed sign-in was, so its actor is `system` and its target the account. A typed address is never stored or logged.
-- A failed sign-in counts only when Cognito judged the answer and 1NEON's own signature is on the page's sign-in cookie. The caller can write that cookie, and Cognito answers a made-up session as a wrong code, so an unsigned, changed, or expired one is held against nobody.
+- A failed sign-in counts only when Cognito judged the answer and 1NEON's own signature is on the page's sign-in cookie. The caller can write that cookie, and Cognito answers a made-up session as a wrong code, so an unsigned, changed, or expired one is held against nobody. It still counts, so guessing that way can't stay under the alarm.
 - Not counted: signed out, asked for a second step, an expired sign-in, a paused portal, a suspended or turned-off account, and an organization the person was just removed from. Those are ordinary answers.
 
 They stay out of the changes feed, the bell, email, and the inactivity clock. Each refusal also counts at once in the metrics `SignInFailed` (which includes codes) and `RequestDenied`. The alarms `signin-failures` (10 in five minutes) and `denied-requests` (60) watch them.

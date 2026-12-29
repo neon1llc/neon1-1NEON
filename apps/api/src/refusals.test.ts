@@ -140,6 +140,12 @@ describe("failed sign-ins", () => {
     for (const t of await repo.listTenants()) expect(await trail(t.id)).toHaveLength(t.id === neon1 ? 1 : 0);
   });
 
+  it("at an address 1NEON didn't sign still reach the alarm, and are held against nobody", async () => {
+    step = async () => ({ next: { step: "code" }, wrong: true, refused: null });
+    expect(await (await answer()).json()).toEqual({ step: "code", wrong: true });
+    expect(counted).toEqual([{ metric: "SignInFailed", detail: { refused: "signin.failed" } }]);
+  });
+
   it("for neon1's own staff never show in a client's organization", async () => {
     step = async () => ({ next: { step: "failed" }, refused: OP });
     await answer();
@@ -305,7 +311,7 @@ describe("what counts as a failed answer at Cognito", () => {
     const mine = parts(await begin("raj@example.com"));
     const theirs = encodeURIComponent("victim@example.com");
     says(WRONG);
-    const wrong = { next: { step: "code" }, wrong: true };
+    const wrong = { next: { step: "code" }, wrong: true, refused: null };
     expect(await answer(written([theirs, ...mine.slice(1)]))).toEqual(wrong);
     expect(await answer(written([mine[0]!, "made-up", ...mine.slice(2)]))).toEqual(wrong);
     expect(await answer(written([mine[0]!, mine[1]!, String(Number(mine[2]) + 9999), mine[3]!]))).toEqual(wrong);
@@ -317,7 +323,7 @@ describe("what counts as a failed answer at Cognito", () => {
     const held = await begin("raj@example.com");
     says(WRONG);
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + 301_000);
-    expect(await answer(held)).toEqual({ next: { step: "code" }, wrong: true });
+    expect(await answer(held)).toEqual({ next: { step: "code" }, wrong: true, refused: null });
   });
 
   it("keeps to what began here when a method is chosen, so choosing can't sign a cookie the caller wrote", async () => {
@@ -330,7 +336,7 @@ describe("what counts as a failed answer at Cognito", () => {
       return answer(next);
     };
     expect(await choose(held)).toMatchObject({ refused: "raj@example.com" });
-    expect(await choose(written([encodeURIComponent("victim@example.com"), "first"]))).toEqual({ next: { step: "code" }, wrong: true });
+    expect(await choose(written([encodeURIComponent("victim@example.com"), "first"]))).toEqual({ next: { step: "code" }, wrong: true, refused: null });
   });
 
   it("is never a passkey answer that can't be read, which Cognito wasn't asked about", async () => {
