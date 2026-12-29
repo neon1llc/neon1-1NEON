@@ -23,7 +23,8 @@ dialog.settings-dialog.sheet { max-height: 100%; }
 dialog.settings-dialog.sheet .settings-dialog-body { max-height: 100%; }
 
 .say-panel { overflow: hidden; margin: 0 0 var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
-.say-panel .n1-settings-head { padding-left: var(--sp-5); }
+/* The head starts on the line of what is under it */
+.say-panel .n1-settings-head { --pad-card: var(--sp-5); }
 /* Closed, the panel's own edge is the line under its head */
 .say-panel .n1-settings-head:last-child { border-bottom: 0; }
 .say-panel .n1-settings-body { display: block; padding: var(--sp-4) var(--sp-5); }
