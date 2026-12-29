@@ -1,4 +1,4 @@
-// apps/api/build.mjs - Bundles each Lambda handler into dist/<name>/index.mjs for Node 22 on arm64
+// apps/api/build.mjs - Bundles each Lambda handler into dist/<name>/index.mjs for Node 24 on arm64
 // (the Lambda runtime in infra/modules/api).
 
 
@@ -13,7 +13,7 @@ const version = (process.env.GITHUB_SHA ?? "dev").slice(0, 7);
 const machine = process.env.MACHINE_SIGNIN === "1" ? "1" : "";
 
 
-// Node 22 ESM for arm64, minified, with linked source maps the deploy leaves out of the zip
+// Node 24 ESM for arm64, minified, with linked source maps the deploy leaves out of the zip
 await Promise.all(
   handlers.map((name) =>
     build({

@@ -11,7 +11,7 @@ Fonts, colors, and the rain load from [neon1-site](https://github.com/neon1llc/n
 
 ## Run it locally
 
-Node 22.
+Node 24.
 
 ```bash
 npm install
