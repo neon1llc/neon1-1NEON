@@ -37,8 +37,19 @@ A page is saved every few seconds while someone types, so `page.edited` keeps on
 
 - Access tier: `project.viewed`, `item.viewed`, `page.viewed`, `view.switched` (details: from, to), `filter.applied`, `savedview.opened`, `search.run` (details: query), `report.viewed`, `calendar.viewed`.
 - Audit tier, reads: `file.opened` (exists), `file.downloaded`, `export.downloaded`, `invoice.opened`, `agreement.opened`, `project.opened_sensitive`, `members.listed`, `activity.viewed_person`.
-- Audit tier, account: `member.signedin` (exists), `member.signedout`, `signin.failed` (counted, not per attempt: one event per 15 minutes per person with a count).
+- Audit tier, account: `member.signedin` (exists), `member.signedout`, `signin.failed`, `code.failed`, and `request.denied` (counted, not per attempt: see Refusals).
 - Audit tier, changes that today have no event: filled in by the coverage test.
+
+## Refusals
+
+Failed sign-ins (`signin.failed`), wrong confirmation codes (`code.failed`), and requests an account isn't allowed (`request.denied`) are counted per person in 15-minute windows (`lib/refusals.ts`). About a minute after a window closes, the schedule writes one event with the count. Its time is the window's end.
+
+- A failed sign-in or wrong code goes to every organization the person joined, and to their own Recent activity. Nobody proved who a failed sign-in was, so its actor is `system` and its target the account.
+- neon1's own staff, and addresses with no account, go to neon1's organization only. A typed address is never stored or logged.
+- A request refused inside an organization goes there. One for an organization the person doesn't belong to goes to that organization without saying who, and to the person's own Recent activity. An organization that doesn't exist only reaches the latter.
+- Not counted: signed out, asked for a second step, a paused portal, a suspended or turned-off account. Those are ordinary answers.
+
+They stay out of the changes feed, the bell, email, and the inactivity clock. Each refusal also counts at once in the metrics `SignInFailed` (which includes codes) and `RequestDenied`. The alarms `signin-failures` (10 in five minutes) and `denied-requests` (20) watch them.
 
 ## Storage and cost
 

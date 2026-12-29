@@ -280,7 +280,8 @@ export class CognitoAuth {
     return this.next(c, email, method === "passkey" ? "passkey" : "code", r);
   }
 
-  /** POST /auth/answer: the emailed code, an authenticator code, or the passkey's signed response */
+  /** POST /auth/answer: the emailed code, an authenticator code, or the passkey's signed response. `refused` names the
+   * address whose answer was wrong, for the record of failed sign-ins; it never leaves the API */
   async answer(c: Context, kind: "code" | "totp" | "passkey", value: string) {
     const h = this.held(c);
     if (!h) return { next: { step: "failed" } as SignInStep };
@@ -291,8 +292,8 @@ export class CognitoAuth {
     let credentialId: string | undefined;
     if (kind === "passkey") {
       let parsed: { id?: unknown; rawId?: unknown };
-      try { parsed = JSON.parse(value) as typeof parsed; } catch { return { next: { step: "failed" } as SignInStep }; }
-      if (typeof parsed?.id !== "string" || (parsed.rawId !== undefined && parsed.rawId !== parsed.id)) return { next: { step: "failed" } as SignInStep };
+      try { parsed = JSON.parse(value) as typeof parsed; } catch { return { next: { step: "failed" } as SignInStep, refused: h.email }; }
+      if (typeof parsed?.id !== "string" || (parsed.rawId !== undefined && parsed.rawId !== parsed.id)) return { next: { step: "failed" } as SignInStep, refused: h.email };
       credentialId = parsed.id;
       value = JSON.stringify(parsed);
     }
@@ -309,8 +310,10 @@ export class CognitoAuth {
     } catch (e) {
       // A wrong code keeps the step; anything else ends it
       const name = (e as { name?: string }).name;
-      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true };
-      return { next: { step: "failed" } as SignInStep };
+      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true, refused: h.email };
+      // Cognito said no to this answer, rather than being busy or down
+      const said = (e as { $fault?: string }).$fault === "client" && name !== "TooManyRequestsException";
+      return { next: { step: "failed" } as SignInStep, ...(said ? { refused: h.email } : {}) };
     }
   }
 

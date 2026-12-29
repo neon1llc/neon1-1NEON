@@ -393,7 +393,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const tid = c.get("tenant").id;
     const visible = (a: { to?: string; action: string; target: string }) => !a.to && (op || !neon1Only(a.action)) && seesAccount(a, { operator: op, admin: c.get("access") === "admin", userId: actorId(c) });
     const matches = (a: Parameters<typeof visible>[0] & { actorId: string; target: string }) =>
-      visible(a) && (!person || a.actorId === person || (a.target === person && /^account\./.test(a.action)));
+      visible(a) && (!person || a.actorId === person || (a.target === person && /^(account\.|signin\.failed$)/.test(a.action)));
     const all = full
       ? (await Promise.all([
         ...(tier !== "access" ? [repo.listAuditMatching(tid, 100, matches, { exact: Boolean(person) })] : []),

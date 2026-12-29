@@ -225,6 +225,25 @@ resource "aws_cloudwatch_metric_alarm" "table_reads" {
   treat_missing_data  = "notBreaching"
 }
 
+# The two refusal alarms production has in modules/observability, so a change to the counting shows here first
+resource "aws_cloudwatch_metric_alarm" "refusals" {
+  for_each = {
+    signin-failures = { metric = "SignInFailed", threshold = 10, what = "Ten or more failed sign-ins or wrong codes on dev in five minutes." }
+    denied-requests = { metric = "RequestDenied", threshold = 20, what = "Twenty or more requests on dev in five minutes that the account isn't allowed." }
+  }
+  alarm_name          = "${local.name}-${each.key}"
+  alarm_description   = each.value.what
+  namespace           = "1NEON"
+  metric_name         = each.value.metric
+  statistic           = "Sum"
+  dimensions          = { Env = "dev" }
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = each.value.threshold
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+}
+
 
 # --- Values site-dev reads ---
 

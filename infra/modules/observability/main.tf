@@ -106,6 +106,18 @@ locals {
       dims      = { Env = var.env }
       what      = "A read-only page check was opened on 1NEON. If neon1 didn't open it, end it with n1 inspect close and find who can invoke the API function."
     }
+    # The API counts these as they happen (apps/api/src/lib/refusals.ts). One person who mistypes gets five tries at a code,
+    # so ten in five minutes is more than one person having trouble
+    signin-failures = {
+      namespace = "1NEON", metric = "SignInFailed", stat = "Sum", threshold = 10
+      dims      = { Env = var.env }
+      what      = "Ten or more failed sign-ins or wrong codes on 1NEON in five minutes. Search the API's log group for SignInFailed to see which accounts."
+    }
+    denied-requests = {
+      namespace = "1NEON", metric = "RequestDenied", stat = "Sum", threshold = 20
+      dims      = { Env = var.env }
+      what      = "Twenty or more requests on 1NEON in five minutes that the account isn't allowed. Search the API's log group for RequestDenied to see who and where."
+    }
   }
 }
 

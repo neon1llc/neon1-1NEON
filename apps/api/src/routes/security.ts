@@ -15,6 +15,9 @@ import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/sig
 
 
 const SHOWN = 20;
+// Failed tries can come from anyone, so they never crowd out what the account itself did
+const FAILED_SHOWN = 5;
+const FAILED = new Set(["signin.failed", "code.failed", "request.denied"]);
 
 
 export function securityRoutes(app: App, k: Kit) {
@@ -30,9 +33,11 @@ export function securityRoutes(app: App, k: Kit) {
       // A lookup that fails hides the list rather than showing an empty one
       Promise.resolve(d.directory.listPasskeys?.(tokenOf(c))).catch(() => undefined),
     ]);
+    let failed = 0;
+    const activity = events.reverse().filter((e) => !FAILED.has(e.action) || failed++ < FAILED_SHOWN).slice(0, SHOWN);
     return c.json({
       devices: devices.map((x) => ({ ...x, current: x.id === here })),
-      activity: events.slice(-SHOWN).reverse(),
+      activity,
       passkeys: passkeys ?? null,
       held: (await heldUntil(repo, user.id, jti)) ?? null,
     });

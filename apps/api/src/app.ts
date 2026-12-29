@@ -28,6 +28,7 @@ import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
+import { refusals } from "./lib/refusals.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { devMailRoutes } from "./devmail.ts";
@@ -97,8 +98,12 @@ export function createApp(d: Deps) {
   // Known errors keep their status. A version conflict returns the newer record only when the public
   // conflict policy allows that kind of record, and only its schema's fields; anything else (sign-in
   // and security rows above all) answers without it
-  app.onError((err, c) => {
-    if (err instanceof HTTPException) return err.getResponse();
+  const refused = refusals(k);
+  app.onError(async (err, c) => {
+    if (err instanceof HTTPException) {
+      await refused.answered(c, err);
+      return err.getResponse();
+    }
     if (err instanceof ConflictError) {
       // Lost a race for a prospect quota's last place (lib/guards.ts): nothing was saved, and trying
       // again counts afresh
@@ -270,7 +275,10 @@ export function createApp(d: Deps) {
     const [tenant, member] = await Promise.all([repo.getTenant(tid), repo.getMember(tid, user.id)]);
     const access = member && member.status !== "deactivated" ? member.access : undefined;
     // neon1 enters any organization, except one whose admins removed neon1's access
-    if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
+    if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) {
+      c.set("outside", { tenantId: tenant?.id });
+      fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
+    }
     // Turned off, the organization or this one account: nobody but neon1 opens it
     if (!actor.operator) {
       // Archived ahead of its purge: shut to everyone but super, who can restore it (routes/archive.ts)
