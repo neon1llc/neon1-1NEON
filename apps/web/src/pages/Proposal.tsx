@@ -5,7 +5,7 @@
 
 
 import { PageIndex } from "../components/PageIndex.tsx";
-import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, purchaseLine, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
@@ -246,7 +246,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
                 {f.purchases.length > 0 && (
                   <>
                     <Sub>Expected purchases</Sub>
-                    <Points>{f.purchases.map((x, i) => <li key={i}>{x.name}{x.estimate ? `, ${x.estimate}` : ""}{x.example ? ` (${x.example})` : ""}. {x.buyer === "neon1" ? "neon1 buys it, paid back at cost with the receipt." : "You buy it."}{x.why ? ` ${x.why}.` : ""}</li>)}</Points>
+                    <Points>{f.purchases.map((x, i) => <li key={i}>{purchaseLine(x)}</li>)}</Points>
                   </>
                 )}
               </div>
