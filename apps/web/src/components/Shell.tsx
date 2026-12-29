@@ -17,12 +17,13 @@ import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
-import { orgRead, startHomeReads } from "../lib/homeReads.ts";
+import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "../lib/portal/passkey.ts";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
 import { useEntryScroll } from "../lib/scrollmemory.ts";
+import { Arrive } from "./Arrive.tsx";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
@@ -81,8 +82,7 @@ function ConfirmWhenAsked({ me }: { me: Me }) {
 
 /** The signed-in person and their organizations; a 401 here means "show sign-in" */
 export function useMe() {
-  // A dropped connection (common on phones waking up) is retried a few times; an HTTP answer is final
-  return useQuery({ queryKey: ["me"], queryFn: () => read<Me>("/me", { user: "object", orgs: "array" }), retry: (n, e) => !(e instanceof HttpError) && n < 4, retryDelay: (n) => Math.min(800 * 2 ** n, 6000) });
+  return useQuery(meRead);
 }
 
 
@@ -164,7 +164,7 @@ function App() {
     if (!me.data || IN_DEMO) return;
     const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
-    if (home && !home.off) startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
+    if (home && !home.off) void startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
   }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
@@ -204,9 +204,9 @@ function App() {
   return (
     <MeCtx.Provider value={data}>
       <ClientView.Provider value={!data.operator}>
-        <div className="wake" style={{ height: "100%" }}>
+        <Arrive className="wake" style={{ height: "100%" }}>
           <Outlet />
-        </div>
+        </Arrive>
       </ClientView.Provider>
     </MeCtx.Provider>
   );
@@ -515,7 +515,7 @@ function SignIn() {
         {problem === "removed" && <p className="notice" role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
         {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
-        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
+        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button data-content="" className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button data-content="" className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
           <div className="dev demo-pick" aria-label="Demo people">
@@ -571,10 +571,10 @@ function SignIn() {
             {waitNote}
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
             {/* No email yet? Starting again with the same address sends a fresh code */}
-            {at.step === "code" && <button className="linkish fine" type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
+            {at.step === "code" && <button data-content="" className="linkish fine" type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
           </form>
         )}
-        {at.step !== "email" && <p className="fine"><button className="linkish" onClick={restart}>Use a different email</button></p>}
+        {at.step !== "email" && <p className="fine"><button data-content="" className="linkish" onClick={restart}>Use a different email</button></p>}
         {/* The demo, already one of them, offers the walkthrough in the same place */}
         {PICKER && (
           <nav className="signin-more" aria-label="Another way to see it">
@@ -586,7 +586,7 @@ function SignIn() {
         {!PICKER && (
           <nav className="signin-more" aria-label="Without an account">
             {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
-              <button className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
+              <button data-content="" className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
             )}
             <a href="/1NEON/demo/">Try it yourself</a>
             <a href="/1NEON/live">Watch the walkthrough</a>
@@ -645,7 +645,7 @@ export function OrgLayout() {
   // Opening on Home: its reads start now, beside the organization's, not after it
   const { pathname, search, hash } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
-  useEffect(() => { if (home) startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
+  useEffect(() => { if (home) void startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
   // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -900,6 +900,10 @@ function EscapeCancels({ cancel }: { cancel: () => void }) {
   return null;
 }
 
+// The side menu's rows wait for the first screen: closed, the menu is off the screen and out of reach, and its rows are a
+// tenth of what a slow phone draws. Once drawn they stay, on every page after
+let menuDrawn = false;
+
 function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  // The frame and its page are drawn: what waits for the first screen may start (lib/settled.ts)
   useEffect(onScreen, []);
   const me = useSession();
@@ -922,6 +926,16 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
   const inOrg = useContext(OrgCtx);
   const [open, setOpen] = useState(false);
+  const queries = useQueryClient();
+  const [menuIn, setMenuIn] = useState(menuDrawn);
+  const drawMenu = menuIn || open || mini;
+  useEffect(() => {
+    if (menuIn) return;
+    if (drawMenu) { menuDrawn = true; setMenuIn(true); return; }
+    let gone = false;
+    void settled(queries).then(() => { if (!gone) { menuDrawn = true; setMenuIn(true); } });
+    return () => { gone = true; };
+  }, [menuIn, drawMenu, queries]);
   const side = useRef<HTMLElement>(null);
   // The rows between the 1NEON row and the neon1 row scroll on their own; the two rows stay put
   const scroller = useRef<HTMLDivElement>(null);
@@ -1147,7 +1161,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     const ro = ico ? new ResizeObserver(measure) : undefined;
     if (ico) ro!.observe(ico);
     return () => ro?.disconnect();
-  }, [navOrg?.id, all]);
+  }, [navOrg?.id, all, drawMenu]);
   // A suspended person reads only, and the API refuses their questions, so Trin isn't offered
   const held = Boolean(useContext(OrgCtx)?.suspension) && !me.operator;
   const base = navOrg ? `/o/${navOrg.slug}` : "";
@@ -1178,14 +1192,14 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
               toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
           {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} /></span>}
         </>}
-        switcher={<>
+        switcher={drawMenu && <>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
         <button className="org-mini" type="button" onClick={() => setOpen(true)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
           <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
         </>}
-        foot={<>
+        foot={drawMenu && <>
         {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
@@ -1205,7 +1219,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </ul>
         </div>
         </>}
-        footer={<>
+        footer={drawMenu && <>
           <a className="site-link site-end" href="/" title="neon1.tech">
             {/* The site logo's mark (v5 set), drawn in the theme's accent inside a round border */}
             <span className="ico site-mark" aria-hidden="true">
@@ -1215,7 +1229,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </a>
         </>}
       >
-        {(navOrg || all) && <MenuList>
+        {drawMenu && (navOrg || all) && <MenuList>
           {navOrg ? (
             <>
               <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
@@ -1234,7 +1248,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           )}
         </MenuList>}
         {/* super is neon1, so All clients has no way to reach it */}
-        {!all && <MenuList className="contact-nav">
+        {drawMenu && !all && <MenuList className="contact-nav">
           <MenuSep>Account</MenuSep>
           <Item to="/contact" icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
         </MenuList>}
@@ -1260,9 +1274,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
         </Top>
         <Crumbs.Provider value={setTop}>
-          <Content>
+          <Content data-type="app">
             <Stale reads={[meRead, ...reads]} />
-            <div className="page-in" key={section}>{children}</div>
+            <Arrive className="page-in" key={section}>{children}</Arrive>
           </Content>
         </Crumbs.Provider>
       </div>

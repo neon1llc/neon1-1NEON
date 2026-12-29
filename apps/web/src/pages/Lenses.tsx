@@ -61,7 +61,7 @@ export function keepLens(pid: string, lens: Lens) {
 /** The view switch, the current one lit. NEON's phases open from the path above it (components/NeonPath.tsx), so it isn't listed here */
 export function LensBar({ base, current, pid }: { base: string; current: Lens; pid: string }) {
   return (
-    <nav className="lens-bar" aria-label="Look at this project as" data-tour="lenses">
+    <nav className="lens-bar" data-ctl="" aria-label="Look at this project as" data-tour="lenses">
       {LENSES.filter((l) => l.id !== "steps").map((l) => {
         const Icon = l.icon;
         return (

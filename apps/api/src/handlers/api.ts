@@ -277,7 +277,7 @@ async function sweepRun(end: number) {
   // Suspensions and turn-offs set to end are lifted, once an hour (routes/clients.ts)
   const lifts = await step("lifts", end, () => liftDue({ repo }, new Date(), opts));
   // Payments whose notice from Stripe never came are recorded, before anything is called overdue or charged
-  const missed = await step("missed", end, () => sweepMissedPayments(k));
+  const missed = await step("payment check", end, () => sweepMissedPayments(k));
   // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
   // Not after a pass over missed payments that failed: one of them could be for the same invoice
   const autopay = missed && !("error" in missed) ? await step("autopay", end, () => sweepAutopay(k, new Date(), opts)) : undefined;

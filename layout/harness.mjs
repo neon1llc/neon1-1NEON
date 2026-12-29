@@ -9,7 +9,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices, webkit } from "playwright";
 import { PEOPLE } from "./cases.mjs";
-import { scaleCss } from "../apps/web/desktop-scale.mjs";
+import { scaleCss } from "../scripts/desktop-scale.mjs";
 
 
 // The repo root and the layout build the checks serve

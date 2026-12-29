@@ -62,5 +62,8 @@ it("does only the half the event names", async () => {
 
 it("charges nothing when payments couldn't be recorded first, and goes on with the rest", async () => {
   failing.add("sweepMissedPayments");
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
   expect(await run({ pass: "sweeps" })).toEqual(PASSES.filter((n) => n !== "sweepAutopay"));
+  // The words production's money alarm looks for (infra/modules/observability)
+  expect(log.mock.calls.join()).toContain("payment check");
 });

@@ -70,7 +70,7 @@ function PathPage({ p, save, as, open }: { p: Project } & Pick<LabProps, "save" 
       <p className="lab-meta">
         <span className="tag">{p.workflow.name}</span>
         <span className="small muted">{p.archived ? `Archived: ${p.archived}` : stateName(now.state)}</span>
-        <button type="button" className="linkish small" onClick={() => setSwitching(true)}>Change workflow</button>
+        <button data-content="" type="button" className="linkish small" onClick={() => setSwitching(true)}>Change workflow</button>
       </p>
 
       {/* The one path: it shows progress and is the navigation */}
@@ -128,7 +128,7 @@ function PathPage({ p, save, as, open }: { p: Project } & Pick<LabProps, "save" 
       <div className="actions lab-foot">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAbout(true)}>About this project</button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => open("board")}>See it on the board</button>
-        <button type="button" className="linkish small" onClick={() => (p.archived ? save({ ...p, archived: undefined }) : setArchiving(true))}>{p.archived ? "Restore" : "Archive"}</button>
+        <button data-content="" type="button" className="linkish small" onClick={() => (p.archived ? save({ ...p, archived: undefined }) : setArchiving(true))}>{p.archived ? "Restore" : "Archive"}</button>
       </div>
 
       <Dialog open={about} onClose={() => setAbout(false)} label="About this project">

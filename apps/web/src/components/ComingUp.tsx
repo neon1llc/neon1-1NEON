@@ -61,7 +61,7 @@ const covers = (e: CalEntry, d: string) => e.date === d || (Boolean(e.endDate) &
 // A time is in the organization's time zone; its short name goes beside it, so nobody reads it in their own
 function useAt() {
   const { org } = useOrg();
-  const zone = new Intl.DateTimeFormat("en-US", { timeZone: org.timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value;
+  const zone = useMemo(() => new Intl.DateTimeFormat("en-US", { timeZone: org.timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value, [org.timeZone]);
   return (time: string) => (zone ? `${time} ${zone}` : time);
 }
 
@@ -182,7 +182,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
                 {data.repeating.map((r) => (
                   <li key={r.id}>
                     <time>{r.repeat === "weekly" ? new Date(r.date + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" }) : `${Number(r.date.slice(8))}${ordinal(Number(r.date.slice(8)))}`}</time>
-                    <button type="button" className="linkish" onClick={() => { go(nextIn(r, today).slice(0, 7)); setPicked(nextIn(r, today)); }}>{r.title}</button>
+                    <button data-content="" type="button" className="linkish" onClick={() => { go(nextIn(r, today).slice(0, 7)); setPicked(nextIn(r, today)); }}>{r.title}</button>
                     <span className="s">{REPEAT_WORD[r.repeat]}{r.time ? ` · ${at(r.time)}` : ""}{r.until ? ` · until ${short(r.until)}` : ""}</span>
                   </li>
                 ))}
@@ -244,7 +244,7 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
           </li>
         );
       })}
-      {list.length > limit && <li className="small"><button type="button" className="linkish" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `and ${list.length - limit} more`}</button></li>}
+      {list.length > limit && <li className="small"><button data-content="" type="button" className="linkish" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `and ${list.length - limit} more`}</button></li>}
     </ul>
   );
 }

@@ -179,7 +179,7 @@ function OpenPage({ tid, at, canWrite, mayOn, onBack, toFiles }: { tid: string; 
             {canWrite && <button type="button" className="icon-act" onClick={() => void save()} disabled={!editor || busy} aria-busy={busy} aria-label={busy ? "Saving to Files" : file ? "Update the file in Files" : "Save to Files"} title={file ? "Update the file in Files" : "Save to Files"}><FileUp size={16} aria-hidden="true" /></button>}
             {canWrite && at.id !== "main" && mayOn(meta?.updatedBy, "delete", "write") && <button type="button" className="icon-act del" onClick={() => void remove(name)} aria-label="Delete page" title="Delete page"><Trash2 size={16} aria-hidden="true" /></button>}
             {busy && <p className="helper doc-saved" role="status">Saving to Files…</p>}
-            {!busy && file && <p className="helper doc-saved"><button type="button" className="linkish" onClick={() => toFiles(file.id)}>Saved to Files</button>{` · ${ago(file.at)}`}</p>}
+            {!busy && file && <p className="helper doc-saved"><button data-content="" type="button" className="linkish" onClick={() => toFiles(file.id)}>Saved to Files</button>{` · ${ago(file.at)}`}</p>}
           </div>
         );
       }}

@@ -53,7 +53,7 @@ export function Act({ icon: Icon, label, run, tone, disabled, title, className, 
         setArmed(true);
         dispatchEvent(new CustomEvent(ARM, { detail: id }));
       }}>
-      <span className="act-l"><span>{label}</span></span><Icon size={15} aria-hidden="true" />
+      <span className="act-l"><span>{label}</span></span><Icon size={16} aria-hidden="true" />
     </button>
     </span>
   );

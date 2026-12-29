@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 
 
 const { values: A } = parseArgs({ options: { site: { type: "string", default: process.env.SITE_ORIGIN || "https://dev.neon1.tech" } } });
-const SHARED = ["/shared/neon1.css", "/shared/chat.css"];   // what apps/web/index.html links
+const SHARED = ["/shared/neon1.css", "/shared/chat.css"];   // linked by apps/web/index.html, and by main.tsx with Neo
 const ROOT = new URL("../apps/web/", import.meta.url).pathname;
 
 const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" || e.name === "dist" ? [] : e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));

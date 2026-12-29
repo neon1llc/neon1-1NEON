@@ -951,7 +951,7 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
   return (
     <div className="card metric" id={`item-${item.id}`}>
       <div className="card-head">
-        <button type="button" className="item-open small" onClick={() => setOpen(true)}>{item.title}</button>
+        <button data-content="" type="button" className="item-open small" onClick={() => setOpen(true)}>{item.title}</button>
         <DeleteItem item={item} path={path} label="Measure" />
       </div>
       <ItemPanel item={item} label="Measure" path={path} open={open} onClose={() => setOpen(false)} />
@@ -1204,7 +1204,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra, settling = false
       {/* A step accepted with a signature stays ticked: the box shows it and no longer changes */}
       {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span className="item-lead" />}
       <div>
-        <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
+        <button data-content="" type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}
         {item.body && <div className="body clamp"><Listed text={item.body} /></div>}
         {otherEditing && <div className="small" style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center", marginTop: "var(--sp-1)" }}><Avatar id={otherEditing.userId} name={otherEditing.name} editing size={18} /> {otherEditing.name} is editing</div>}
@@ -1579,9 +1579,9 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
       <MarkupList docs={docs} all={all} path={path} />
       {scopeAsks.length > 0 && <div className="small"><span className="tag warn">{scopeAsks.length} {scopeAsks.length === 1 ? "request changes" : "requests change"} the agreed scope</span> {mayIssue ? "Answer with the next revision." : "neon1 answers with the next revision."}</div>}
       <div className="acts">
-        <Link className="btn btn-ghost btn-sm" to={`${base}/proposal${cur ? "" : "?draft=1"}`} {...NEW_TAB}>{cur ? `Read the ${word.toLowerCase()}` : "Preview the draft"} <ExternalLink size={13} aria-hidden="true" /></Link>
+        <Link className="btn btn-ghost btn-sm" to={`${base}/proposal${cur ? "" : "?draft=1"}`} {...NEW_TAB}>{cur ? `Read the ${word.toLowerCase()}` : "Preview the draft"} <ExternalLink size={14} aria-hidden="true" /></Link>
         {cur && !quick && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void docx()}>Download Word</button>}
-        {!quick && cur && mayIssue && (changes?.any || scopeAsks.length > 0 || stale) && <Link className="btn btn-ghost btn-sm" to={`${base}/proposal?draft=1`} {...NEW_TAB}>Preview r{cur.p.rev + 1} <ExternalLink size={13} aria-hidden="true" /></Link>}
+        {!quick && cur && mayIssue && (changes?.any || scopeAsks.length > 0 || stale) && <Link className="btn btn-ghost btn-sm" to={`${base}/proposal?draft=1`} {...NEW_TAB}>Preview r{cur.p.rev + 1} <ExternalLink size={14} aria-hidden="true" /></Link>}
         {!quick && mayIssue && (!cur || changes?.any || stale || scopeAsks.length > 0 || cur.p.refreshAsked) && <button type="button" className="btn btn-primary btn-sm" onClick={() => setIssuing(true)}>{cur ? `Issue r${cur.p.rev + 1}` : "Issue the proposal"}</button>}
         {stale && decider && !cur!.p.refreshAsked && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void askRefresh()}>Ask neon1 to refresh</button>}
         {revs.length > 1 && <span className="small muted">Earlier: {revs.slice(0, -1).map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="faded-link" to={`${base}/proposal?r=${r.p.rev}`} {...NEW_TAB}>r{r.p.rev}</Link></span>)}</span>}
@@ -1781,7 +1781,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               </div>
               {/* Terms, assessment, and actions each start level across the options, however long one's terms run */}
               <div className="option-terms">
-              <h4 aria-level={2}><button type="button" className="item-open" onClick={() => setOpenId(o.id)}>{o.title}</button></h4>
+              <h4 aria-level={2}><button data-content="" type="button" className="item-open" onClick={() => setOpenId(o.id)}>{o.title}</button></h4>
               {/* The card shows the first paragraph; the panel and the proposal show every detail */}
               {o.body && <p className="small muted" style={{ marginTop: 0, whiteSpace: "pre-wrap" }}>{o.body.split(/\n\s*\n/)[0]}</p>}
               {/* Revised terms say what they change from the option they replace, so the client sees the difference at a glance */}
@@ -1821,7 +1821,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                 {/* Terms change after approval (a smaller deposit, a new date): a revised copy goes out in the
                     next revision, and the client approves it in place of this one */}
                 {canWrite && me.operator && inForce?.fields.optionId === o.id && !finished && !revisedBy(o) && <button className="btn btn-ghost" onClick={() => void revise(o)}>Revise terms</button>}
-                {revisedBy(o) && <span className="small muted">Revised terms: <button type="button" className="linkish" onClick={() => setOpenId(revisedBy(o)!.id)}>{revisedBy(o)!.title}</button> ({STATUS_WORDS[revisedBy(o)!.status]?.toLowerCase() ?? revisedBy(o)!.status})</span>}
+                {revisedBy(o) && <span className="small muted">Revised terms: <button data-content="" type="button" className="linkish" onClick={() => setOpenId(revisedBy(o)!.id)}>{revisedBy(o)!.title}</button> ({STATUS_WORDS[revisedBy(o)!.status]?.toLowerCase() ?? revisedBy(o)!.status})</span>}
               </div>
               <OptionStory option={o} all={all} quick={quick} />
             </article>
@@ -1898,7 +1898,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         )}
         {signed || oneScreen ? <SignBox id="approve-sign" value={sign} onChange={setSign} /> : <AgreementNeeded />}
         <p className="small muted">{inForce ? "Signing replaces the decision in force with this option's scope and price under your service agreement. 1NEON keeps both decisions, your reason, and your signature. None of it can be edited afterwards." : `Signing approves ${quick ? "this quote's" : "this option's"} scope and price under your service agreement. 1NEON keeps a copy of these terms with your signature, who signed and when. None of it can be edited afterwards.`} Invoices follow as the {word.toLowerCase()} says.</p>
-        {oneScreen && agreement.isError && <p className="small warn-text" role="alert">The service agreement didn't load, so this can't be signed yet. <button type="button" className="linkish" onClick={() => void agreement.refetch()}>Try again</button></p>}
+        {oneScreen && agreement.isError && <p className="small warn-text" role="alert">The service agreement didn't load, so this can't be signed yet. <button data-content="" type="button" className="linkish" onClick={() => void agreement.refetch()}>Try again</button></p>}
         <div className="actions">
           <button className="btn btn-primary" disabled={(!signed && !(oneScreen && agreeRead && agreeReady(agree) && agreement.data)) || !signReady(sign) || (Boolean(inForce) && reason.trim().length < 3)} onClick={() => void approve()}>{inForce ? `Sign and change to ${aCode ?? ""}` : quick ? (oneScreen ? "Sign both and approve the quote" : "Sign and approve the quote") : `Sign and approve ${aCode ?? ""}`}</button>
           <button className="btn btn-ghost" onClick={() => setApproving(undefined)}>Cancel</button>
@@ -1981,7 +1981,7 @@ function GrowFix({ all, path, project }: { all: Item[]; path: string; project: P
   });
   return (
     <div className="small muted grow-fix" style={{ margin: "0 0 var(--sp-3)" }}>
-      Bigger than a quick fix? <button type="button" className="linkish" onClick={() => setOpen(true)}>Grow into a project</button>
+      Bigger than a quick fix? <button data-content="" type="button" className="linkish" onClick={() => setOpen(true)}>Grow into a project</button>
       <Dialog open={open} onClose={() => setOpen(false)} label="Grow into a project">
         <h2>Grow {project.key} into a project?</h2>
         <p className="small muted">{project.key} keeps its quote, signature, hours, and history, and gets a full proposal with no hour cap. {decided ? "The approved quote holds until the client approves a revised one." : "The client approves the proposal you issue."}</p>
@@ -2052,7 +2052,7 @@ function QuoteForm({ path, cur, option }: { path: string; cur?: ReturnType<typeo
   if (!open) {
     return (
       <p className="small muted" id="quote" style={{ margin: "0 0 var(--sp-3)" }}>
-        The quote is issued and waiting on the client. <button type="button" className="linkish" onClick={() => setOpen(true)}>Change the quote</button>
+        The quote is issued and waiting on the client. <button data-content="" type="button" className="linkish" onClick={() => setOpen(true)}>Change the quote</button>
       </p>
     );
   }
@@ -2119,7 +2119,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
     <div className="item" id={`item-${item.id}`}>
       <span className="item-lead" />
       <div>
-        <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
+        <button data-content="" type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         <div className="purchase-meta">
           {f.estimate && <span className="muted">Estimate {f.estimate}</span>}
           {f.actual && <span>Paid {f.actual}{f.vendor ? ` at ${f.vendor}` : ""}</span>}

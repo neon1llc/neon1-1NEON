@@ -1,6 +1,6 @@
 /* apps/web/src/styles/split/public.css - Rules only the public pages use, split from app.css so sign-in and the frame don't wait for them. */
 
-.hub .big { font: 600 var(--fs-2xl) var(--mono); color: var(--accent); }
+.hub .big { font: 600 var(--t-h2) var(--mono); color: var(--accent); }
 /* --- FAQs --- */
 .faq-search { margin: var(--sp-2) 0 var(--sp-2); }
 .example .top-acts { display: flex; gap: var(--sp-2); align-items: center; }
@@ -24,10 +24,10 @@
   .example .top-acts { gap: var(--sp-1); }
 }
 .example-layer { margin-top: var(--sp-7); scroll-margin-top: 80px; }
-.example-h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-2xl); margin: 0 0 var(--sp-1); }
+.example-h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-h2); margin: 0 0 var(--sp-1); }
 .example-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
 .example-list { list-style: none; padding: 0; margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); }
-.example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
+.example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
 .example-list li.done::before, .example-list li.picked::before { background: var(--accent); border-color: var(--accent); }
 .example-list li.now::before { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 10px var(--accent); }
 .example-list li.set-aside { color: var(--muted); }
@@ -36,17 +36,17 @@
 .example-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-2); margin: var(--sp-5) 0 var(--sp-3); }
 /* "On this page", as the Knowledge Center has it: a bar that stays under the top bar, names the layer in view, and opens the list of layers */
 .example .toc-bar { position: sticky; top: calc(var(--top-h) + var(--demo-h, 0px)); z-index: 5; margin: var(--sp-4) calc(50% - 50vw) var(--sp-4); background: color-mix(in srgb, var(--panel) 94%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-pop); }
-.toc-in { max-width: 920px; margin: 0 auto; padding: 0 var(--gut, var(--sp-5)); }
+.toc-in { padding: 0 var(--col-end) 0 var(--col-start); }
 .toc-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .toc-bar[data-open] .toc-head .arr { transform: rotate(-90deg); }
 .toc-bar[data-open] .toc-body { grid-template-rows: 1fr; }
-.toc-body li a small { font: var(--fs-xs) var(--sans); color: var(--muted); }
-.toc-body li ol a, .toc-side li ol a { padding: var(--sp-1) 0; font-size: var(--fs-sm); }
+.toc-body li a small { font: var(--t-label) var(--sans); color: var(--muted); }
+.toc-body li ol a, .toc-side li ol a { padding: var(--sp-1) 0; font-size: var(--t-label); }
 @media (min-width: 1420px) {
   .example .toc-bar { display: none; }
 }
 @media (min-width: 1420px) {
-  .toc-side-title { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .toc-side-title { margin: 0 0 var(--sp-2); font: 600 var(--t-label) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
 }
 @media (min-width: 1420px) {
   .toc-side li > a small { display: none; }
@@ -54,16 +54,16 @@
 /* A piece of the work itself: its kind, a note, and the table, scrolling inside the card on a phone */
 .piece-kind { margin: var(--sp-1) 0 var(--sp-1); }
 .piece-scroll { margin-top: var(--sp-2); }
-.piece-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); min-width: 520px; }
+.piece-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--t-label); min-width: 520px; }
 .piece-table th.num { text-align: right; }
 .piece-diagram { width: 100%; height: auto; margin-top: var(--sp-2); }
 .piece-diagram .pd-fw { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .piece-diagram .pd-box { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
 .piece-diagram .pd-guest { stroke-dasharray: 5 4; }
 .piece-diagram .pd-l { stroke: var(--line-strong); stroke-width: 1.5; }
-.piece-diagram text { fill: var(--text, currentColor); font-size: var(--fs-xs); }
-.piece-diagram .pd-b { font-weight: 600; font-size: var(--fs-ui); }
-.piece-diagram .pd-s { fill: var(--muted); font-size: var(--fs-xs); }
+.piece-diagram text { fill: var(--text, currentColor); font-size: var(--t-label); }
+.piece-diagram .pd-b { font-weight: 600; font-size: var(--t-note); }
+.piece-diagram .pd-s { fill: var(--muted); font-size: var(--t-label); }
 .example-end { margin: var(--sp-7) 0 var(--sp-5); }
 @media (max-width: 640px) {
   .example .top-acts a[href="/"] { display: none; }
@@ -126,7 +126,7 @@
 .signin.awake .signup-form .su-opt, .signin.awake .signup-form .face-hint { border-color: var(--line); }
 .signin.awake .signup-form select.unpicked { color: var(--muted); }
 /* /1NEON/example: how the sample project got ready (pages/Example.tsx) */
-.ready-pct { font: 600 var(--fs-ui) var(--mono); color: var(--accent); margin-left: var(--sp-1); }
+.ready-pct { font: 600 var(--t-note) var(--mono); color: var(--accent); margin-left: var(--sp-1); }
 .ready-example { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
 .ready-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); }
 .ready-path .ready-pct { margin: 0; }

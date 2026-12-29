@@ -31,7 +31,7 @@ export function Refused({ message, email, name, check, spent }: { message: strin
       <p>{message}</p>
       {state === "sent" ? <p role="status">Sent. neon1 will reply by email.</p> : (
         <>
-          <p>If this is wrong, email <OutLink href="mailto:security@neon1.tech">security@neon1.tech</OutLink> or <button type="button" className="linkish" aria-expanded={open} onClick={() => setOpen(!open)}>ask for a review</button>.</p>
+          <p>If this is wrong, email <OutLink href="mailto:security@neon1.tech">security@neon1.tech</OutLink> or <button data-content="" type="button" className="linkish" aria-expanded={open} onClick={() => setOpen(!open)}>ask for a review</button>.</p>
           {open && (
             // Not a form of its own: it sits inside the sign-up form, so Enter is handled here
             <div className="stack" onKeyDown={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); void send(); } }}>

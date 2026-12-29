@@ -98,18 +98,19 @@ locals {
     money-errors = {
       namespace = "1NEON", metric = "MoneyErrors-${var.env}", stat = "Sum", threshold = 1
       dims      = {}
-      what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment, or record copy."
+      what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment check, or record copy."
     }
   }
 }
 
 
 # Each error line the API logs, counted. Lambda's JSON logs give console.error the level ERROR and put the API's own JSON
-# line in `message`, so its words are matched as text
+# line in `message`, so its words are matched as text. Stripe's list timing out now and then isn't counted: it is read again five minutes later,
+# nothing is charged meanwhile, and the API emails neon1 itself if that goes on (settle.ts)
 locals {
   log_metrics = {
     LoggedErrors = "{ $.level = \"ERROR\" }"
-    MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check failed*\" || $.message = \"*read Stripe's payments*\" || $.message = \"*record copy*\") }"
+    MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check*\" || $.message = \"*record copy*\") }"
   }
 }
 
