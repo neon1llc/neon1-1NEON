@@ -2733,7 +2733,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
 .side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }
 .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
-.shell.mini .side:not(.open) .side-head .brand { flex: 1 0 auto; } /* the whole rail is the logo's target, as each row's is */
 .side .org-mini, .side.open .org-full { margin: var(--edge) 0 0; flex: none; } /* never squeezed when the menu scrolls */
 .side.open .org-full { display: flex; align-items: center; height: var(--row); }
 .side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); } /* its border is inside the edge */
