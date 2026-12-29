@@ -80,7 +80,7 @@ describe("page history", () => {
       'FLOW-1: edited the page "Project page": changed 1 line',
       'FLOW-1: edited the page "Project page": added 2 lines',
     ]);
-    expect(h[0]!.details).toEqual(['now reads "Call notes, Tuesday"']);
+    expect(h[0]!.details).toEqual(['line now reads "Call notes, Tuesday"']);
     // Taking a line off the page takes its words out of history, and no feed ever held them
     await dana(["Call notes, Tuesday"]);
     h = await read();

@@ -1030,7 +1030,7 @@ export const Page = z.object({
   seen: z.record(z.string(), z.object({ name: z.string().max(80), at: isoDate })).default({}),
   // Each writer's open history entry: its ID, when it began and last grew, and the blocks it covers.
   // Kept by the API, never sent to a browser
-  log: z.record(z.string(), z.object({ id: z.string(), since: isoDate, at: isoDate, added: z.array(z.string()).max(100), changed: z.array(z.string()).max(100), removed: z.number().int().min(0) })).optional(),
+  log: z.record(z.string(), z.object({ id: z.string(), since: isoDate, at: isoDate, added: z.array(z.string()).max(100), changed: z.array(z.string()).max(100), removed: z.number().int().min(0), full: z.boolean().optional() })).optional(),
   ...versioned,
 });
 export type Page = z.infer<typeof Page>;

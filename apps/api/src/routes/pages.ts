@@ -229,7 +229,12 @@ export function pageRoutes(app: App, k: Kit) {
           const busy = e instanceof StoreBusyError || (e as Error).name === "TransactionConflictException";
           if (!(e instanceof ConflictError) && !busy) throw e;
           // Someone else saved first: merge again on top of theirs
-          if (i < TRIES - 1) continue;
+          if (i < TRIES - 1) {
+            await new Promise((done) => setTimeout(done, Math.random() * 50 * (i + 1)));
+            continue;
+          }
+          // Still busy is a 503, which a browser keeps retrying even after the page is left
+          if (busy) throw e;
           fail(409, "busy", "Too many changes at once. Yours are kept and will be sent again.");
         }
       }

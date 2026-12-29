@@ -186,40 +186,52 @@ export function invoiceChanges(before: InvoiceFields, after: InvoiceFields): str
 // --- Pages -----------------------------------------------------------------
 
 /** One writer's changes to a page since their entry began: the blocks they added or changed, by the
- * block's own ID in the shared document, and how many earlier ones they removed. No words are kept */
-export interface PageWork { added: string[]; changed: string[]; removed: number }
+ * block's own ID in the shared document, and how many earlier ones they removed. No words are kept.
+ * `full` marks a list that reached its limit, past which lines aren't told apart */
+export interface PageWork { added: string[]; changed: string[]; removed: number; full?: boolean | undefined }
+
+const PAGE_LINES = 100;
 
 
 /** Add one save to a writer's work. Only what this save changed counts, so what others typed meanwhile
  * isn't theirs; a line they added and then removed drops out. `before` and `after` map block ID to text */
 export function addPageWork(work: PageWork, before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>): PageWork {
   const added = new Set(work.added), changed = new Set(work.changed);
-  let removed = work.removed;
+  let { removed, full = false } = work;
+  const gone = [...before].filter(([id, text]) => text && !after.get(id));
   for (const [id, text] of after) {
     const was = before.get(id) ?? "";
     if (!text || was === text || added.has(id)) continue;
-    if (was) changed.add(id);
+    // The same words under a new ID were only restyled or moved (a heading, a list): nothing new
+    const moved = was ? -1 : gone.findIndex(([, t]) => t === text);
+    if (moved >= 0) {
+      const [[from]] = gone.splice(moved, 1) as [[string, string]];
+      if (added.delete(from)) added.add(id);
+      else if (changed.delete(from)) changed.add(id);
+    } else if (was) changed.add(id);
     else added.add(id);
   }
-  for (const [id, text] of before) {
-    if (!text || after.get(id) || added.delete(id)) continue;
+  for (const [id] of gone) {
+    if (added.delete(id)) continue;
     changed.delete(id);
-    removed++;
+    // Past the limit this may be a line they added that the list couldn't hold, so it isn't counted
+    if (!full) removed++;
   }
-  return { added: [...added].slice(-100), changed: [...changed].slice(-100), removed };
+  full ||= added.size > PAGE_LINES || changed.size > PAGE_LINES;
+  return { added: [...added].slice(0, PAGE_LINES), changed: [...changed].slice(0, PAGE_LINES), removed, ...(full ? { full } : {}) };
 }
 
 
 /** How much a writer changed, for the feeds: counts only, so no words outlive the page's own copy */
 export function pageCounts(work: PageWork): string[] {
-  const n = (count: number, verb: string) => (count ? [`${verb} ${count} ${count === 1 ? "line" : "lines"}`] : []);
+  const n = (count: number, verb: string) => (count ? [`${verb} ${count}${work.full && count === PAGE_LINES ? " or more" : ""} ${count === 1 ? "line" : "lines"}`] : []);
   return [...n(work.added.length, "added"), ...n(work.changed.length, "changed"), ...n(work.removed, "removed")];
 }
 
 
 /** The lines an entry touched, quoted as they read now; one that has since left the page isn't shown */
 export function pageQuotes(work: Pick<PageWork, "added" | "changed">, now: ReadonlyMap<string, string>): string[] {
-  const out = [["added", work.added] as const, ["now reads", work.changed] as const].flatMap(([verb, ids]) =>
-    ids.flatMap((id) => { const text = now.get(id); return text ? [`${verb} ${quote(text, 120)}`] : []; }));
+  // Someone else may have rewritten a line since, so the words are the line's, not credited to the writer
+  const out = [...work.added, ...work.changed].flatMap((id) => { const text = now.get(id); return text ? [`line now reads ${quote(text, 120)}`] : []; });
   return out.length > 8 ? [...out.slice(0, 8), `and ${out.length - 8} more lines`] : out;
 }

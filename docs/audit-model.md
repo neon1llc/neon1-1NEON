@@ -27,7 +27,7 @@ Rules:
 
 ## Edits to pages and invoice drafts
 
-A page is saved every few seconds while someone types, so `page.edited` keeps one entry per writer for each 30 minutes of their writing, and moves it forward as they go (the one entry that changes after it is written). The entry counts the lines they added, changed, and removed, and names those blocks by ID, read from the shared document on the server. It holds none of the page's words. The page's History quotes those lines as they read now, so text taken off a page, or a deleted page, can't be read back. The project's updates and Activity show the counts. `page.renamed` records a new title. Neither rings the bell or sends email.
+A page is saved every few seconds while someone types, so `page.edited` keeps one entry per writer for each 30 minutes of their writing, and moves it forward as they go (the one entry that changes after it is written). The entry counts the lines they added, changed, and removed, and names those blocks by ID, read from the shared document on the server. It holds none of the page's words. The page's History quotes those lines as they read now, so text taken off a page, or a deleted page, can't be read back. The project's updates and Activity show the counts. `page.renamed` records a new title. Neither rings the bell or sends email. Formatting alone (bold, a heading, a list) records nothing.
 
 `invoice.updated` records what a draft edit changed (total, lines, tax, terms, note). It is neon1's alone, like `invoice.drafted`: a client never reads it, before or after the invoice is issued.
 
