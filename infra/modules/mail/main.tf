@@ -70,6 +70,8 @@ resource "aws_sesv2_configuration_set" "main" {
   reputation_options { reputation_metrics_enabled = true }
   suppression_options { suppressed_reasons = ["BOUNCE", "COMPLAINT"] }
   sending_options { sending_enabled = true }
+  # AWS reports an empty delivery_options no one set, and every plan offered to remove it
+  lifecycle { ignore_changes = [delivery_options] }
 }
 
 

@@ -93,6 +93,23 @@ describe("identity", () => {
 });
 
 
+// What clients see beside neon1's work
+describe("neon1's own name", () => {
+  it("reaches every organization that had the old one, and leaves a client's person alone", async () => {
+    const uid = (await repo.userIdForEmail(OP))!;
+    const before = await repo.membershipsOf(uid);
+    expect(before.length).toBeGreaterThan(0);
+    const me = await call(OP, "GET", "/me");
+    const saved = await call(OP, "PATCH", "/me", { version: me.json.user.version, name: "neon1" });
+    expect(saved.status).toBe(200);
+    expect((await repo.membershipsOf(uid)).map((m) => m.name)).toEqual(before.map((m) => (m.name === me.json.user.name ? "neon1" : m.name)));
+    expect((await repo.membershipsOf(uid)).some((m) => m.name === "neon1")).toBe(true);
+    const tomas = await call("tomas@harborlineoutfitters.example", "GET", "/me");
+    expect(tomas.json.user.name).not.toBe("neon1");
+  });
+});
+
+
 // A sample person has the default look until they choose another
 describe("theme", () => {
   it("reads a stored legacy \"system\" theme as awake", async () => {
