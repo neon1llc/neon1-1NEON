@@ -1474,6 +1474,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .ag-group .linkish { text-align: left; color: inherit; }
 .ag-group .linkish:hover { color: var(--accent); }
 .agenda { gap: var(--sp-1); }
+/* The close-all arrow takes this gap back by itself, but measures it only when a dropdown moves; this follows the text size too */
+.agenda > .n1-closeall { margin-block-start: calc(-1 * var(--sp-1)) !important; }
+.agenda > .n1-closeall[data-on] { margin-block-start: calc(var(--sp-4) - var(--sp-1)) !important; }
 :root { interpolate-size: allow-keywords; }
 /* A highlight eases in and out (Smooth motion): whatever a pointer rests on or a finger presses shifts its background,
    text, and border over --t-hover, quick but seen. Low weight (:where), so a control with its own transition keeps it;

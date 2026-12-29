@@ -8,7 +8,8 @@ dialog.settings-dialog .settings-dialog-body { display: flex; flex-direction: co
 :is(dialog.settings-dialog, .say-panel) .n1-settings-head { display: flex; justify-content: space-between; gap: var(--sp-3); flex: 0 0 auto; padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--pad-card); border-bottom: 1px solid var(--line); font-size: var(--t-item); line-height: 1.25; }
 :is(dialog.settings-dialog, .say-panel) .n1-settings-head h2 { margin: 0; color: var(--text); font: inherit; font-weight: 650; }
 :is(dialog.settings-dialog, .say-panel) .n1-settings-x { border-radius: var(--r-pill); color: var(--text); cursor: pointer; }
-.n1-settings-x svg { --ink-h: 20px; }
+/* The shared Settings styles arrive later with a fixed 20px; here the cross follows the Controls size */
+:is(dialog.settings-dialog, .say-panel) .n1-settings-x svg { --ink-h: calc(20px * var(--ctl-k, 1)); }
 :is(dialog.settings-dialog, .say-panel) .n1-settings-x:is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent); }
 dialog.settings-dialog .n1-settings-body { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-4) var(--pad-card); }
 /* The body scrolls, so nothing in it is squeezed to fit (an item's title field was, on a short window) */
