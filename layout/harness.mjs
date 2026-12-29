@@ -146,7 +146,7 @@ export async function settle(page) {
     let was = "";
     for (let i = 0; i < 40; i++) {
       const now = `${document.body.innerText.length} ${document.documentElement.scrollHeight} ${document.body.scrollHeight} ${document.querySelectorAll("[aria-busy=true]").length}`;
-      if (now === was && !document.querySelector("[aria-busy=true]")) return;
+      if (now === was && !document.querySelector("[aria-busy=true], [data-held]")) return;
       was = now;
       await new Promise((r) => setTimeout(r, 120));
     }
