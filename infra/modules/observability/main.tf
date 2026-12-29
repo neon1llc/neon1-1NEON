@@ -42,6 +42,11 @@ locals {
       dims      = { FunctionName = var.api_function }
       what      = "The 1NEON API threw errors."
     }
+    api-throttles = {
+      namespace = "AWS/Lambda", metric = "Throttles", stat = "Sum", threshold = 1
+      dims      = { FunctionName = var.api_function }
+      what      = "The 1NEON API was throttled."
+    }
     trigger-errors = {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 10
       dims      = { FunctionName = var.trigger_function }
@@ -52,9 +57,17 @@ locals {
       dims      = { ApiId = var.api_id }
       what      = "The HTTP API returned server errors."
     }
-    # No alarm on refused calls: neon1-aws-core's neon1-functions-throttled watches every function at once,
-    # and none on the table's throttling: an on-demand table refuses only above thousands of units a second, and what the SDK's
-    # retries don't absorb is an API error, counted here
+    # ThrottledRequests is only published per operation; these two are published per table
+    table-read-throttles = {
+      namespace = "AWS/DynamoDB", metric = "ReadThrottleEvents", stat = "Sum", threshold = 1
+      dims      = { TableName = var.table_name }
+      what      = "DynamoDB throttled reads."
+    }
+    table-write-throttles = {
+      namespace = "AWS/DynamoDB", metric = "WriteThrottleEvents", stat = "Sum", threshold = 1
+      dims      = { TableName = var.table_name }
+      what      = "DynamoDB throttled writes."
+    }
     # Runaway reads cost money before they throttle (on demand never throttles them): about 2 million read
     # units an hour, where a normal hour is under 100 thousand
     table-reads = {
