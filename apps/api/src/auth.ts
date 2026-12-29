@@ -280,7 +280,8 @@ export class CognitoAuth {
     return this.next(c, email, method === "passkey" ? "passkey" : "code", r);
   }
 
-  /** POST /auth/answer: the emailed code, an authenticator code, or the passkey's signed response */
+  /** POST /auth/answer: the emailed code, an authenticator code, or the passkey's signed response. `refused` names the
+   * address whose answer was wrong, for the record of failed sign-ins; it never leaves the API */
   async answer(c: Context, kind: "code" | "totp" | "passkey", value: string) {
     const h = this.held(c);
     if (!h) return { next: { step: "failed" } as SignInStep };
@@ -309,8 +310,11 @@ export class CognitoAuth {
     } catch (e) {
       // A wrong code keeps the step; anything else ends it
       const name = (e as { name?: string }).name;
-      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true };
-      return { next: { step: "failed" } as SignInStep };
+      if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true, refused: h.email };
+      // Only an answer Cognito judged is a failed try. The address comes from a cookie the caller can write, and a made-up,
+      // borrowed, or expired session gets this same error, so without a live one nothing is held against the address
+      const said = name === "NotAuthorizedException" && !/session/i.test((e as Error).message);
+      return { next: { step: "failed" } as SignInStep, ...(said ? { refused: h.email } : {}) };
     }
   }
 

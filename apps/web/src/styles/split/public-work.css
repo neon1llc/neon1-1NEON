@@ -292,6 +292,11 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 @media (max-width: 640px) {
   .ctr > [role="cell"]:nth-child(7) { grid-area: 2 / 4 / 3 / 6; }
 }
+/* Where "active yesterday" would leave the card, it takes the next line */
+@container clients (max-width: 16em) {
+  .ctr > [role="cell"]:nth-child(7) { grid-area: 3 / 2 / 4 / 6; }
+  .ctr > .ct-detail { grid-row: 4 / 5; }
+}
 @media (max-width: 640px) {
   .ctr > [role="cell"]:nth-child(3) { display: none; }
 }

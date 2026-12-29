@@ -45,7 +45,7 @@ export function exportRoutes(app: App, k: Kit) {
     const all = [...(await repo.listProjects(t.id)), ...(await repo.listTrashedProjects(t.id))];
     const [comments, audit, access, chat] = await Promise.all([
       Promise.all(all.map((p) => repo.listProjectComments(t.id, p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),
-      repo.listAllAudit(t.id).then((x) => (operator ? x : x.map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
+      Promise.all([repo.listAllAudit(t.id), repo.listRefusals(t.id)]).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))).then((x) => (operator ? x : x.map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
       repo.listAllAccess(t.id),
       // As the chat shows it to this admin: another person's private messages, reports, and earlier versions stay out
       repo.listAllChat(t.id).then((x) => x.filter((m) => chatVisibleTo(m, user.id, operator)).map((m) => chatShown(m, operator))),

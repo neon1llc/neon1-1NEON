@@ -157,7 +157,7 @@ export function People() {
                   </span>
                 </span>
                 <span role="cell" className="pp-contact">
-                  <span className="s mono">{m.email}</span>
+                  <span className="s mono">{m.email.split("@")[0]}<wbr />@{m.email.split("@").slice(1).join("@")}</span>
                   {hasLinks && <span className="s"><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></span>}
                 </span>
                 {/* When they were last here; for someone invited, whether the email went out */}

@@ -136,10 +136,16 @@
   .bp-person > span { grid-column: 1 / -1; }
 }
 .setting-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
-.timer-list { display: grid; gap: 0; margin: 0 0 var(--sp-3); }
-.timer-list > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--soft); }
-.timer-list dd { display: grid; justify-items: end; margin: 0; text-align: end; }
-.timer-list dd a { display: inline-block; white-space: nowrap; }
+.timer-list { container: timers / inline-size; font-size: var(--t-body); display: grid; gap: 0; margin: 0 0 var(--sp-3); }
+.timer-list > div { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(60%); gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--soft); }
+.timer-list dt { min-width: 0; hyphens: auto; }
+.timer-list dd { display: grid; justify-items: end; margin: 0; min-width: 0; text-align: end; }
+.timer-list dd a { display: inline-block; }
+/* A narrow card puts the time under its name */
+@container timers (max-width: 15em) {
+  .timer-list > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .timer-list dd { justify-items: start; text-align: start; }
+}
 /* Touch: each source link reaches 44px without making its row taller */
 @media (pointer: coarse) {
   .timer-list dd a { position: relative; }
