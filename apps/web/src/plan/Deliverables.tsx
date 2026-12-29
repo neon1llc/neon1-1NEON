@@ -3,6 +3,7 @@
 // fold. Everyone on the project reads it; only neon1 adds, changes, and deletes. Late is said in words, not color alone.
 
 
+import { CloseAll } from "../lib/portal/close-all.tsx";
 import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import type { Item } from "@1neon/domain";
@@ -87,6 +88,7 @@ export function Deliverables({ rows, items, today, work, editable, onOpen, statu
           );
         })}
       </div>
+      {orderDeliverables(rows).filter((d) => itemsIn(items, d.id).length > 0).length > 1 && <CloseAll />}
       {rows.length > 0 && loose > 0 && <p className="small muted plan-loose">{work ? <Link className="tap-link" to={work}>{loose} open {loose === 1 ? "item isn't" : "items aren't"} in a deliverable</Link> : <>{loose} open {loose === 1 ? "item isn't" : "items aren't"} in a deliverable</>}.</p>}
     </section>
   );

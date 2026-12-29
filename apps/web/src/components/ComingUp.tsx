@@ -7,6 +7,7 @@
 // (closed): the events that come back every week or month.
 
 
+import { CloseAll } from "../lib/portal/close-all.tsx";
 import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -190,6 +191,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
               </ul>
             ) : <p className="muted small">Nothing repeats yet. Set a care plan call or check-in to repeat when you add it.</p>}
           </Fold>
+          <CloseAll />
         </div>
       )}
     </section>

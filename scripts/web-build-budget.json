@@ -85,7 +85,8 @@
     "TimelineLayout": 7048,
     "Updates": 6912,
     "where": 51687,
-    "Workspace": 76138,
+    "Workspace": 83795,
+    "close": 2106,
     "WorkView": 43647,
     "yjs": 86311,
     "secrets": 434,
@@ -105,6 +106,7 @@
     "guides": 21028
   },
   "notes": {
+    "dev 2026-12-29 close-all arrow": "The shared arrow under a group of dropdowns is its own chunk, close (2,106), loaded only by the screens that have a group. Workspace (83,795) is 43 bytes over its old cap with the one place the arrow is drawn there.",
     "dev 2026-12-28 approved price": "statusReport grew from 4,544 to 4,870 bytes: agreed changes and credits count in the approved price, and only its own bills and payments are set against it.",
     "dev 2026-12-28 Home under 2.5 s": "First load is now everything Home downloads before it shows, its page styles included (5,224 gzip bytes that were not counted before): 265,669 on dev counted this way, 259,890 now, with a 2% allowance. React, the router, and the query library are the vendor chunk, ahead of the entry, so entryBytes falls from 533,437 to 160,320 and index counts the entry and the editor's libraries alone. The help sheet's words (guides) left the entry and come after the first screen. Pop and Updates take a few helpers Rollup moved. Measure the time itself with scripts/perf-home.cjs.",
     "AiCredit": "A failed read says so and can be tried again, with or without the top-up form.",
