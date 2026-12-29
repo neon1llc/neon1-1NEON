@@ -11,3 +11,11 @@ export function partitionProjectItems(items: readonly Item[], settling: Readonly
     done: items.filter((item) => isFinished(item.status) && !settling.has(item.id)),
   };
 }
+
+
+/** What the finished fold holds: cancelled work was dropped, so it isn't counted as done */
+export function finishedLabel(items: readonly Pick<Item, "status">[]): string {
+  const cancelled = items.filter((i) => i.status === "cancelled").length;
+  const done = items.length - cancelled;
+  return [done ? `${done} done` : "", cancelled ? `${cancelled} cancelled` : ""].filter(Boolean).join(", ");
+}

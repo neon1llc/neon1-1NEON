@@ -2,6 +2,10 @@
 // values the API will store, so the form, the Review step, and the create call all use one reading.
 
 
+/** A measure someone used: it has a starting number, a target, or a reading. A template's untouched one has none */
+export const measureUsed = (m: { baseline?: number; target?: number; readings: readonly unknown[] }) => m.baseline !== undefined || m.target !== undefined || m.readings.length > 0;
+
+
 // The API's limits for a starter measure (CreateProjectInput.metrics in @1neon/domain)
 export const MEASURE_TITLE_MAX = 160;
 export const MEASURE_UNIT_MAX = 24;

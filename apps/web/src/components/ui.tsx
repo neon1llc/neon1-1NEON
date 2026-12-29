@@ -194,9 +194,10 @@ export function layerName(l: Layer) {
 // The plain meaning beside each branded layer name, wherever layers are a way to navigate
 const LAYER_HINTS: Record<Layer, string> = { needs: "What you need", execution: "Work in progress", observation: "Results", next: "The normal way you work" };
 
-/** A layer's plain subtitle: Needs is "What you need", Normalize is "The normal way you work" */
-export function layerHint(l: Layer) {
-  return LAYER_HINTS[l];
+/** A layer's plain subtitle: Needs is "What you need", Normalize is "The normal way you work".
+ * `over`: the project closed or ended, so nothing is in progress */
+export function layerHint(l: Layer, over = false) {
+  return over && l === "execution" ? "The work" : LAYER_HINTS[l];
 }
 
 

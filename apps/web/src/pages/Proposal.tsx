@@ -5,12 +5,13 @@
 
 
 import { PageIndex } from "../components/PageIndex.tsx";
-import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, dollars, hoursRange, hoursText, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
 import { Figures, longDate, Part, Points, Sheet, Sub } from "../components/Sheet.tsx";
 import { runIn } from "../lib/reportText.ts";
+import { timeFigure } from "../lib/timeFigure.ts";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
@@ -95,15 +96,6 @@ function acceptanceOf(d: Item): Acceptance | undefined {
 }
 
 
-// "2 weeks", "3 to 4 weeks", "a month": a timeline's size in days, when it is written as a number of days, weeks, or months
-const UNIT: Record<string, number> = { day: 1, week: 7, month: 30 };
-function span(text: string) {
-  const m = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(day|week|month)s?/i.exec(text);
-  if (!m) return undefined;
-  const unit = m[3]!.toLowerCase();
-  return { lo: Number(m[1]) * UNIT[unit]!, hi: Number(m[2] ?? m[1]) * UNIT[unit]!, n: [Number(m[1]), Number(m[2] ?? m[1])], unit, text };
-}
-
 /** The price across the options, the lowest to the highest, or the one price; undefined when none is written */
 function priceFigure(options: ProposalSnapshot["options"]) {
   const priced = options.map((o) => priceOf(o.fields));
@@ -116,18 +108,6 @@ function priceFigure(options: ProposalSnapshot["options"]) {
   const words = [...new Set(options.map((o) => o.fields.cost).filter(Boolean))];
   return words.length && words.length <= 2 ? words.join(" or ") : undefined;
 }
-
-/** The time to finish across the options, the shortest to the longest, or the one timeline */
-function timeFigure(options: ProposalSnapshot["options"]) {
-  const lines = [...new Set(options.map((o) => o.fields.timeline).filter(Boolean))];
-  if (lines.length <= 1) return lines[0];
-  const spans = lines.map((l) => span(l));
-  if (!spans.every(Boolean)) return undefined;
-  const short = spans.reduce((a, b) => (b!.lo < a!.lo ? b : a))!, long = spans.reduce((a, b) => (b!.hi > a!.hi ? b : a))!;
-  if (short === long) return short.text;
-  return short.unit === long.unit ? `${short.n[0]} to ${long.n[1]} ${long.unit}s` : `${short.text} to ${long.text}`;
-}
-
 
 /** The document itself, from a frozen snapshot (or the draft's); it reads top to bottom like the page */
 function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slug, base, quick = false }: { snapshot: ProposalSnapshot; rev?: ProposalFields; latestRev?: number; decided: Item[]; inForce?: string; timeZone?: string; slug: string; base: string; quick?: boolean }) {
@@ -155,6 +135,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
   };
   const prepared = s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName;
   const codes = s.options.map((o) => o.code).join(" / ");
+  const { today, learned } = discoveryOf(s);
   return (
     <>
       {/* Only on screen: the way back, print or save, and Word */}
@@ -182,20 +163,21 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           { label: "Wanted by", value: s.project.targetDate && longDate(s.project.targetDate) },
           { label: "Prices good until", value: rev && longDate(rev.checkBy) },
         ].filter((f) => f.value)} />
-        {rev?.note && <p className="sh-note"><b>What changed in r{rev.rev}:</b> {rev.note}</p>}
+        {rev?.note && <p className="sh-note"><b>{noteHead(rev.rev)}:</b> {rev.note}</p>}
 
         {(s.project.summary || s.requests.length > 0 || s.learned.length > 0) && <Part title="Discovery">
-          {s.project.summary && <><Sub>How it works today</Sub><p>{s.project.summary}</p></>}
+          {s.project.summary && <><Sub>What it is</Sub><p>{s.project.summary}</p></>}
+          {today && <><Sub>How it works today</Sub><p>{today}</p></>}
           {s.requests.length > 0 && (
             <>
               <Sub>What you asked for</Sub>
               <Points>{s.requests.map((r, i) => <li key={i}>{r.title}{r.body ? `. ${r.body}` : ""}</li>)}</Points>
             </>
           )}
-          {s.learned.length > 0 && (
+          {learned.length > 0 && (
             <>
               <Sub>What we learned</Sub>
-              <Points>{s.learned.map((q, i) => <li key={i}><b>{runIn(q.title)}</b> {q.body}</li>)}</Points>
+              <Points>{learned.map((q, i) => <li key={i}><b>{runIn(q.title)}</b> {q.body}</li>)}</Points>
             </>
           )}
         </Part>}

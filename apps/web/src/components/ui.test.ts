@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BUILT_IN_WORKFLOWS, DEFAULT_STAGES, ESTABLISHED, flowOf, stagesFor } from "@1neon/domain";
-import { currentLane, daysLate, layerProgress, shouldConfirmDraftClose, stageSince, worstFirst } from "./ui.tsx";
+import { currentLane, daysLate, layerHint, layerProgress, shouldConfirmDraftClose, stageSince, worstFirst } from "./ui.tsx";
 
 
 describe("days past a target", () => {
@@ -127,5 +127,14 @@ describe("the lane a project is in", () => {
     const here = currentLane(page, "handover")!;
     expect(again.indexOf(here)).toBe(-1);
     expect(again.findIndex((s) => s.id === here.id)).toBe(again.findIndex((s) => s.id === "handover"));
+  });
+});
+
+
+describe("layer hints", () => {
+  it("say nothing is in progress once a project closed or ended", () => {
+    expect(layerHint("execution")).toBe("Work in progress");
+    expect(layerHint("execution", true)).toBe("The work");
+    expect(layerHint("needs", true)).toBe("What you need");
   });
 });

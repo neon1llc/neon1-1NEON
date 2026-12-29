@@ -307,8 +307,8 @@
 .page-text ul[data-type="taskList"] { list-style: none; padding-left: var(--sp-1); }
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 /* The box is a 24px target inside the editor, level with the first line */
-.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: 1lh; font: inherit; }
-.page-text ul[data-type="taskList"] li > label > input { width: calc(24px * var(--k, 1)); height: calc(24px * var(--k, 1)); }
+.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); font: inherit; }
+.page-text ul[data-type="taskList"] li > label > input { width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 /* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
@@ -326,7 +326,7 @@
 /* The items a "#" finds, under the "#" (Linear's and Plane's mention menus) */
 .page-brief p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 /* A link standing on its own line under a list or card: a 24px target, 44px on touch */
-.tap-link { display: inline-flex; align-items: center; min-height: 24px; }
+.tap-link { display: inline-flex; align-items: center; min-height: var(--tap); }
 @media (pointer: coarse) {
   .tap-link { min-width: var(--hit); min-height: var(--hit); }
 }
@@ -563,7 +563,7 @@
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
 .alert-dots { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .alert-dot { white-space: nowrap; text-decoration: none; }
-.alert-dot { display: inline-grid; place-items: center; min-width: calc(24px * var(--k, 1)); height: calc(24px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--t-label) var(--mono); color: var(--badge-ink); }
+.alert-dot { display: inline-grid; place-items: center; min-width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--t-label) var(--mono); color: var(--badge-ink); }
 /* Under a finger each count is a link with a full-height press area */
 @media (pointer: coarse) {
   .alert-dots { row-gap: var(--sp-6); }

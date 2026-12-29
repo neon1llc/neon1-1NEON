@@ -90,3 +90,69 @@ describe("closing a project", () => {
     }
   });
 });
+
+
+describe("what a closed or ended project no longer asks", () => {
+  type Row = { projectKey: string; action: string };
+  const asks = async () => ((await call(s.raj.email, "GET", `/t/${s.acme.id}/workspace?waiting=all`)).json.waiting as Row[]).filter((w) => w.projectKey === "FLOW-1" && ["accept", "choose", "approve"].includes(w.action)).map((w) => w.action).sort();
+  const flow = async () => (await call(OP, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");
+  const ready = async () => {
+    expect((await call(OP, "POST", base, { kind: "handoff", title: "Hand over the list", status: "done" })).status).toBe(201);
+    // Acceptance is asked once every step is done
+    const pid = (await repo.listProjects(s.acme.id)).find((p) => p.key === "FLOW-1")!.id;
+    for (const i of (await repo.listItems(s.acme.id, pid)).filter((x) => x.kind === "handoff" && x.status !== "done")) expect((await call(OP, "PATCH", `${base}/${i.id}`, { version: i.version, status: "done" })).status).toBe(200);
+    expect((await call(OP, "POST", base, { kind: "change", title: "Add the web store", fields: { time: "2 days" } })).status).toBe(201);
+    expect(await asks()).toEqual(["accept", "approve", "choose"]);
+  };
+
+  it("asks for no acceptance, choice, or initials once closed, and dates the closing on its update", async () => {
+    await ready();
+    expect((await call(OP, "POST", base, { kind: "update", title: "Nearly there", fields: { health: "on_track" } })).status).toBe(201);
+    const p = await flow();
+    const closed = await call(OP, "POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "closed", reason: "Stopped here" });
+    expect(closed.status).toBe(200);
+    expect(await asks()).toEqual([]);
+    const updates = (await call(s.raj.email, "GET", `/t/${s.acme.id}/workspace`)).json.updates;
+    expect(updates.find((u: { projectKey: string }) => u.projectKey === "FLOW-1")).toMatchObject({ closed: true, closedAt: closed.json.stageEnteredAt });
+  });
+
+  it("asks for none of them after an ending either, nor offers it for an assessment", async () => {
+    await ready();
+    const offered = async () => ((await call(s.raj.email, "GET", `/t/${s.acme.id}/requests`)).json.projects as { key: string }[]).some((x) => x.key === "FLOW-1");
+    expect(await offered()).toBe(true);
+    const p = await flow();
+    expect((await call(OP, "POST", `/t/${s.acme.id}/projects/${p.id}/end`, { version: p.version, reason: "other", note: "Stopped here" })).status).toBe(200);
+    expect(await asks()).toEqual([]);
+    expect(await offered()).toBe(false);
+  });
+});
+
+
+describe("what never counts as overdue work", () => {
+  it("leaves a standing rule off the calendar, and shows a declined request as dropped", async () => {
+    const rule = await call(OP, "POST", base, { kind: "constraint", title: "No changes during stock count", dueDate: "2026-01-05" });
+    const asked = await call(OP, "POST", base, { kind: "request", title: "A second printer", dueDate: "2026-01-06" });
+    expect([rule.status, asked.status]).toEqual([201, 201]);
+    expect((await call(OP, "POST", `${base}/${asked.json.id}/triage`, { version: asked.json.version, state: "declined" })).status).toBe(200);
+    const cal = (await call(s.raj.email, "GET", `/t/${s.acme.id}/calendar?month=2026-01`)).json;
+    const all = [...cal.overdue, ...cal.entries] as { itemId?: string; done: boolean; overdue: boolean }[];
+    expect(all.some((e) => e.itemId === rule.json.id)).toBe(false);
+    expect(all.find((e) => e.itemId === asked.json.id)).toMatchObject({ done: true, overdue: false });
+    // The stored row keeps its own status
+    const pid = (await repo.listProjects(s.acme.id)).find((p) => p.key === "FLOW-1")!.id;
+    expect((await repo.getItem(s.acme.id, pid, asked.json.id))!.status).toBe("open");
+  });
+});
+
+
+describe("files asked for", () => {
+  it("wait on the person named, or on everyone at the client when no one is", async () => {
+    const id = async (email: string) => (await repo.listMembers(s.acme.id)).find((m) => m.email === email)!.userId;
+    const named = (await call(OP, "POST", base, { kind: "file_request", title: "The radio invoice", assigneeId: await id(EDITOR) })).json.id;
+    const open = (await call(OP, "POST", base, { kind: "file_request", title: "Any floor plan" })).json.id;
+    const asked = async (who: string) => ((await call(who, "GET", `/t/${s.acme.id}/workspace?waiting=all`)).json.waiting as { itemId: string }[]).map((w) => w.itemId);
+    expect(await asked(EDITOR)).toEqual(expect.arrayContaining([named, open]));
+    expect(await asked(s.raj.email)).toContain(open);
+    expect(await asked(s.raj.email)).not.toContain(named);
+  });
+});

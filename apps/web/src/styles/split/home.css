@@ -179,7 +179,7 @@
 .cpill.general { --k: var(--k-general); }
 /* In a card's header, after the title and on its line (HomeGrid draws them there) */
 .head-counts { cursor: default; }
-.head-counts .cpill { height: var(--sp-5); min-width: var(--sp-5); }
+.head-counts .cpill { height: max(var(--tap), var(--sp-5)); min-width: max(var(--tap), var(--sp-5)); }
 .head-counts-at { display: contents; }
 /* Arrange mode: a hand to pick a card up; held, it lifts and closes the hand */
 .hg-bar { position: sticky; top: calc(var(--topbar, 64px) + var(--sp-2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); font: var(--t-label) var(--mono); color: var(--accent); }

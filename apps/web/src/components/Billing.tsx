@@ -4,8 +4,9 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
+import { hoursRecordWords, pastHighWords } from "../lib/hoursWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type ReactNode, useRef } from "react";
@@ -383,14 +384,15 @@ export function PriceBasis({ terms, open = false }: { terms: Priced; open?: bool
 // Why hours are free, as the hours table says it
 const FREE_WORDS = { defect: "defect fix", warranty: "warranty", goodwill: "goodwill" } as const;
 
-export function Hours({ items, path, projectKey }: { items: Item[]; path: string; projectKey?: string }) {
+export function Hours({ items, path, projectKey, over }: { items: Item[]; path: string; projectKey?: string; over?: boolean }) {
   const { org } = useOrg();
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const terms = (currentDecision(items).decision?.fields.terms ?? {}) as Priced;
   const at = hoursStanding(terms, items);
-  const outside = changesOutsidePrice(items);
+  // A closed or ended project has no revised option coming
+  const outside = over ? [] : changesOutsidePrice(items);
   const burn = hoursBurn(terms, items);
   const warn = burn && burnLine(burn);
   // The way forward is the existing one: a revised option, written by neon1 in Needs and approved by the client
@@ -420,15 +422,19 @@ export function Hours({ items, path, projectKey }: { items: Item[]; path: string
     setBusy(false);
     refresh();
   };
-  const number = (id: unknown) => String(items.find((i) => i.id === id)?.fields.number ?? "an invoice");
+  // The invoice is named only when its lines charge the hours marked with it
+  const billedAs = (id: unknown) => {
+    const on = items.find((i) => i.id === id);
+    return on?.fields.number && chargesMarkedHours(on, items) ? `billed on ${String(on.fields.number)}` : "billed";
+  };
   return (
     <section className="kind-group" id="hours">
       <h2 className="section-h">Hours <small>{at ? `${Number(at.logged.toFixed(2))} of ${hoursRange(at.price)}` : hoursText(entries.reduce((s, i) => s + Number(i.fields.hours || 0), 0))}</small></h2>
       {at ? (
         <div className="hours-at">
           <p className="small" style={{ margin: 0 }}>
-            <b>{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first.
-            {at.over > 0 && <> {hoursText(at.over)} past the high end {at.over === 1 ? "is" : "are"} listed here and not billed.</>}
+            <b>{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first. {SALES_TAX_WORDS}
+            {at.over > 0 && <> {pastHighWords(at.over, hoursText(at.over), at.price.highCents, items)}</>}
             {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
           </p>
           {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
@@ -445,7 +451,7 @@ export function Hours({ items, path, projectKey }: { items: Item[]; path: string
             <b style={{ left: `${(at.price.hoursLow / at.price.hoursHigh) * 100}%` }} />
           </div>
         </div>
-      ) : <p className="small muted">This project has a fixed price, so these hours are a record of the work, not a bill.</p>}
+      ) : <p className="small muted">{hoursRecordWords(terms, Boolean(currentDecision(items).decision))}</p>}
       {entries.length > 0 && (
         <table className="hours-table small">
           <thead><tr><th scope="col">Date</th><th scope="col">Work done</th><th scope="col" className="num">Hours</th><th scope="col"><span className="sr">Billing</span></th></tr></thead>
@@ -456,7 +462,7 @@ export function Hours({ items, path, projectKey }: { items: Item[]; path: string
                 <td>{i.title}</td>
                 <td className="num">{Number(Number(i.fields.hours).toFixed(2))}</td>
                 <td className="nowrap">
-                  {i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
+                  {i.fields.invoiceId ? <span className="tag">{billedAs(i.fields.invoiceId)}</span>
                     : <span className="row-end">
                       {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span> : !me.operator && at && <span className="muted">not billed yet</span>}
                       {/* neon1 can delete any entry no invoice holds, a mistyped no-charge one too */}
@@ -500,7 +506,7 @@ const centsOf = (s: string, signed = false) => {
  * A project's invoices in Execute: every issued invoice with what's left to pay and Pay for the client;
  * for neon1, the drafts too, with issue, void, credit, and payments received by hand
  */
-export function Invoices({ items, path, project }: { items: Item[]; path: string; project: Project }) {
+export function Invoices({ items, docs, path, project }: { items: Item[]; docs: DocumentRecord[]; path: string; project: Project }) {
   const { org } = useOrg();
   const me = useSession();
   const toast = useToast();
@@ -604,7 +610,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {bankHeld > 0 && <span>{money(bankHeld)} disputed with the bank</span>}
                 {takenBack > 0 && <span>{money(takenBack)} taken back by the bank</span>}
                 {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
-                {f.dueDate && state !== "paid" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
+                {f.dueDate && state !== "paid" && state !== "credited" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
                 {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
@@ -641,7 +647,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
         );
       })}
       {me.operator && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button className="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>New invoice</button></div>}
-      <NewInvoice open={creating} onClose={() => setCreating(false)} path={path} items={items} issued={invoices.filter((i) => i.status === "issued" || i.status === "paid")} />
+      <NewInvoice open={creating} onClose={() => setCreating(false)} path={path} items={items} docs={docs} issued={invoices.filter((i) => i.status === "issued" || i.status === "paid")} />
       <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { void act(`${path}/invoices/${paying!.id}/payments`, body, "Payment recorded.").then((ok) => { if (ok) setPaying(undefined); }); }} />
       {payPage}
       <Dialog open={Boolean(sending)} onClose={() => setSending(undefined)} label="Record money sent">
@@ -737,7 +743,7 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
 
 /** neon1 drafts an invoice: 1NEON fills in the lines it would suggest for a deposit, the final balance,
  * or purchases at cost, and every line stays editable: change an amount, reword it, or add your own */
-function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onClose: () => void; path: string; items: Item[]; issued: Item[] }) {
+function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolean; onClose: () => void; path: string; items: Item[]; docs: DocumentRecord[]; issued: Item[] }) {
   const { org } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -751,7 +757,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
   // What 1NEON suggests for this kind of invoice, from the decision in force or neon1's receipts
   const suggest = (t: InvoiceType) => {
     const d = currentDecision(items).decision;
-    const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items) : [];
+    const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items, docs) : [];
     return out.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref }));
   };
   // Each time the form opens, or the kind changes, it starts from the suggestion (or one empty line)

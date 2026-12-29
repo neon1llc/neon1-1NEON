@@ -223,7 +223,10 @@ async function history(number: number) {
       expect(fig.held + fig.balance, where).toBe(owed);
       // One that earlier credits took to nothing asks for no payment, so none settles it
       if (book.total) expect(i.status, where).toBe(owed === 0 ? "paid" : "issued");
-      expect(invoiceState(i, theirs, "2027-03-01") === "paid", where).toBe(owed === 0);
+      // Nothing owed reads paid, or credited when a credit took it off and no money arrived
+      const state = invoiceState(i, theirs, "2027-03-01");
+      expect(state === "paid" || state === "credited", where).toBe(owed === 0);
+      if (owed === 0) expect(state === "credited", where).toBe(book.paid === 0 && off > 0);
       // Never paid past its total, and never credited past it: in all, or in lines
       const got = theirs.filter((x) => x.kind === "payment" && x.status === "done" && x.fields.invoiceId === i.id).reduce((n, x) => n + PaymentFields.parse(x.fields).amountCents, 0);
       expect(got, where).toBe(book.paid);
