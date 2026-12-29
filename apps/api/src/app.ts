@@ -329,7 +329,7 @@ export { e164 };
 
 
 // AWS SDK error names that mean "throttled or temporarily unavailable", not a failed guard
-const BUSY_ERRORS = new Set(["ProvisionedThroughputExceededException", "ThrottlingException", "RequestLimitExceeded", "TransactionInProgressException", "InternalServerError"]);
+const BUSY_ERRORS = new Set(["ProvisionedThroughputExceededException", "ThrottlingException", "RequestLimitExceeded", "TransactionInProgressException", "TransactionConflictException", "InternalServerError"]);
 
 
 // The public conflict policy: the only record kinds whose newer copy may go back to the browser, each

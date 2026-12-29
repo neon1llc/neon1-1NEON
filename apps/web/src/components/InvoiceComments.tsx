@@ -1,4 +1,4 @@
-// apps/web/src/components/InvoiceComments.tsx - Comments on an invoice stay with the invoice, including when the client opens its own page.
+// apps/web/src/components/InvoiceComments.tsx - Comments and history on an invoice stay with the invoice, including when the client opens its own page.
 
 
 import { useQuery } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import { Act } from "./Act.tsx";
 import { gate } from "./Reads.tsx";
 import { useOrg } from "./Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "./ui.tsx";
+import { History, type HistoryEvent } from "./History.tsx";
 
 
 // A comment as the API returns it
@@ -34,7 +35,7 @@ export function InvoiceComments({ projectId, invoiceId }: { projectId: string; i
   const path = `/t/${org.id}/projects/${projectId}/items/${invoiceId}/comments`;
   const thread = useQuery({
     queryKey: ["comments", invoiceId],
-    queryFn: () => read<{ comments: Comment[]; history: unknown[] }>(path, { comments: "array", history: "array" }),
+    queryFn: () => read<{ comments: Comment[]; history: HistoryEvent[] }>(path, { comments: "array", history: "array" }),
   });
   const send = () => runPost(async () => {
     const sent = note;
@@ -67,6 +68,7 @@ export function InvoiceComments({ projectId, invoiceId }: { projectId: string; i
         <button className={`btn btn-sm ${note.trim() ? "btn-primary" : "btn-ghost"}`} disabled={!note.trim() || posting}>{posting ? "Sending…" : "Send"}</button>
       </form>}
       {looksSecret(note) && <p className="small warn-text" role="status">{SECRET_HINT}</p>}
+      {!!thread.data?.history.length && <History events={thread.data.history} />}
     </section>
   );
 }
