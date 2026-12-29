@@ -458,7 +458,7 @@ export function MePage() {
         <div className="card small settings-rows" id="help">
           <h2 className="card-h">Help</h2>
           <div className="settings-row">
-            <span><b>Tutorial</b><br /><span className="muted">Each page also has its own guide under ?.</span></span>
+            <span><b>Tutorial</b><br /><span className="muted">Each page also has its own guide: Help for this page.</span></span>
             <span className="actions">
               <button className="btn btn-ghost btn-sm" type="button" onClick={help.welcomeTour}>Replay the tour</button>
               {me.user.guide === "hidden" && <button className="btn btn-ghost btn-sm" type="button" onClick={() => void showGuide()}>Show Get to know 1NEON on Home</button>}

@@ -44,6 +44,7 @@ import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { rowCut } from "../lib/rowcut.ts";
+import { useHelpInMenu } from "../lib/barfit.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
@@ -854,6 +855,8 @@ function anchorScroll(side: HTMLElement): number {
   return railScroll;
 }
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])";
+// The "?" in the top bar, and on its row where the menu holds it
+const HELP_MARK = <svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>;
 
 
 // The menu's switches use the same origin-wide family and mode as neon1.tech
@@ -911,6 +914,11 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The session query itself, for marking the frame when a background check of it fails
   const meRead = useMe();
   const help = useHelp();
+  // Where the bar has too little room for the page's name, "?" is a row in the menu instead (lib/barfit.ts)
+  const helpButton = useRef<HTMLButtonElement>(null);
+  const helpInMenu = useHelpInMenu(helpButton);
+  // Asked for from that row: help opens once the menu has closed, so closing help returns focus to what opened the menu
+  const helpAsked = useRef(false);
   // The person's choice: default opens the full menu from a button; mini also keeps the icon rail
   // on screen at every size. Either way the full menu opens over the page from the menu buttons
   // (the profile previews its pick here before it is saved: lib/preview.ts)
@@ -1120,6 +1128,11 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     const lost = !document.activeElement || document.activeElement === document.body || !!el?.contains(document.activeElement);
     // preventScroll: refocusing the opener must not drag the rail to it, away from the row the menu showed
     if (back?.isConnected && !back.closest("[inert]") && lost) back.focus({ preventScroll: true });
+    if (!helpAsked.current) return;
+    helpAsked.current = false;
+    // A menu opened another way (the rail's organization box) has no opener to go back to: a menu button shows
+    if (!document.activeElement || document.activeElement === document.body || el?.contains(document.activeElement)) [...document.querySelectorAll<HTMLElement>(".menu-btn")].find((e) => e.checkVisibility())?.focus({ preventScroll: true });
+    help.open();
   }, [open, behind]);
   // The rail keeps its scroll through everything that remounts the frame (the profile and Contact neon1
   // sit outside the organization's pages, so reaching them rebuilds it) and through the open menu,
@@ -1207,6 +1220,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </ul>
           <div className="gline" aria-hidden="true" />
           <ul className="nav">
+            {helpInMenu && <li><button type="button" className="help-row" title="Help for this page" onClick={() => {
+              // On the Mini rail there's no menu to close
+              if (!side.current?.classList.contains("open")) { help.open(); return; }
+              helpAsked.current = true;
+              shut();
+            }}><span className="ico" aria-hidden="true">{HELP_MARK}</span><span className="lbl">Help for this page</span></button></li>}
             <li><ReportBug kind="row" /></li>
             <li><ReportBug kind="feedbackRow" /></li>
           </ul>
@@ -1267,7 +1286,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             {" "}
             <span className="kbd hide-sm" aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span>
           </button>
-          <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
+          <button ref={helpButton} hidden={helpInMenu} className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page">{HELP_MARK}</button>
         </Top>
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">

@@ -160,7 +160,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side.can-down .menu-footer { box-shadow: 0 calc(-1 * var(--sp-1)) var(--sp-3) calc(-1 * var(--sp-0)) var(--edge-shade); }
 .shell:not(.mini) .side:not(.open) { transform: translateX(-100%); }
 /* The mini rail's rows shrink with the screen's height (see "Menu rows" at the end) */
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: var(--row); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
+.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { min-height: var(--row); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
 .shell.mini .side:not(.open) .nav { gap: 0; margin-top: var(--sp-0); }
 .shell.mini .side:not(.open) .nav .sep { margin: var(--sp-0) 0; }
 .scrim { position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 1; transition: opacity .2s ease; }
@@ -179,10 +179,10 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
    reflowed every row and made the close stutter (the rail's own sizes return once it has gone) */
 @media (max-width: 640px) {
   .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: var(--menu-row); padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { min-height: var(--menu-row); padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
 }
 /* Every entry is one row: a 28px box, then its label; collapsed, labels stay readable to screen readers only */
-.side .brand, .side .org-mini, .nav a, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--menu-row); padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
+.side .brand, .side .org-mini, .nav a, .nav button, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--menu-row); padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
   color: var(--text); text-decoration: none; font: var(--t-note) var(--sans); background: none; border: 0; cursor: pointer; width: 100%; text-align: left; white-space: nowrap; }
 .side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .side .brand { color: var(--accent); font: 700 var(--t-note) var(--mono); letter-spacing: .08em; margin-bottom: var(--sp-1); }
@@ -198,7 +198,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side .badge { font-size: var(--t-label); }
 .side .av-box { border: 0; }
 .side .av-box .av { width: var(--box) !important; height: var(--box) !important; border: 0; }
-.nav a:hover, .side .org-mini:hover, .site-link:hover, .who-link:hover, .side .brand:hover { background: var(--accent-soft); }
+.nav a:hover, .nav button:hover, .side .org-mini:hover, .site-link:hover, .who-link:hover, .side .brand:hover { background: var(--accent-soft); }
 .nav a.active, .who-link.active { background: var(--accent-soft); font-weight: 600; }
 .nav a.active .ico { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .nav { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-0); }
@@ -247,6 +247,7 @@ a.org { text-decoration: none; }
   .top .trail-up { padding-inline: var(--sp-1); }
 }
 .top .spacer { flex: 1; }
+.help-btn[hidden] { display: none; } /* it is a row in the menu (lib/barfit.ts) */
 .kbd { font: var(--t-label) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-xs); padding: 0 var(--sp-1); color: var(--muted); }
 /* The All clients banner, then page titles and section headings */
 .readonly-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-5); font: var(--t-label) var(--mono); color: #3B2600; background: repeating-linear-gradient(-45deg, #FFE1A8, #FFE1A8 12px, #FFD98F 12px, #FFD98F 24px); border-bottom: 1px solid #E0B25A; }
@@ -679,6 +680,8 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
   /* The tab bar has Menu under the thumb, so the top bar drops its own; the page name stays on one line */
   .top .menu-btn { display: none; }
   .top .crumb { display: block; line-height: var(--hit); min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .top .crumb + .spacer { display: none; } /* the name takes all the free room */
+  .top .crumb[data-tight] { visibility: hidden; } /* room for half a word at most; the menu has the same way back */
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 /* Dialog content carries the padding, so a tap on the backdrop (the dialog element) can close it */
@@ -1351,9 +1354,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .side { --sep: calc(12px * var(--ctl-k)); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
-.side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link),
-.side.open :is(.brand, .nav a, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
+.side :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link),
+.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link),
+.side.open :is(.brand, .nav a, .nav button, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
 .side .brand { margin-bottom: 0; }
 .side .nav, .shell.mini .side:not(.open) .nav { gap: 0; margin-top: 0; }
 .side .nav .sep, .side:not(.open) .nav .sep, .shell.mini .side:not(.open) .nav .sep { padding: 0; margin: 0; border: 0; }
@@ -2406,7 +2409,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* On phones the Mini rail is the 272px drawer clipped to its first 53px. Its rows are cut to the rail's own width as well, so
    iOS can't show a row's wide highlight past the rail (it did while a native picker was open), and the mark sits in the rail's middle (all widths) */
 @media (max-width: 640px) {
-  .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
+  .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
   /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
      rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
   .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
@@ -2726,10 +2729,10 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* On touch the round controls never go under 28px, and stand a whole target apart, middle to middle */
 @media (max-width: 640px), (pointer: coarse) { .side { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); --act-gap: max(calc(var(--hit) - var(--so)), calc(12px * var(--ctl-k))); --menu-w: max(232px, round(calc(232px * var(--ctl-k)), 2px)); } }
 @media (max-width: 640px) { .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); } }
-.side :is(.brand, .org-mini, .nav a, .site-link, .who-link) { gap: var(--name-gap); padding-inline: 0 var(--rail-in); }
-.side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
+.side :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { gap: var(--name-gap); padding-inline: 0 var(--rail-in); }
+.side :is(.org-mini, .nav a, .nav button, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
 .side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }
-.side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
+.side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { padding-inline: 0; }
 .side .org-mini, .side.open .org-full { margin: var(--edge) 0 0; flex: none; } /* never squeezed when the menu scrolls */
 .side.open .org-full { display: flex; align-items: center; height: var(--row); }
 .side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); } /* its border is inside the edge */
@@ -2744,7 +2747,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .side .menu-theme-switch { --so: inherit; margin: 0; }
 .side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; } /* no letters show past the rail while the drawer slides */
 
-.side.measuring :is(.nav a, .org-full, .org-mini) { transition: none !important; }
+.side.measuring :is(.nav a, .nav button, .org-full, .org-mini) { transition: none !important; }
 
 /* A round icon button that says its name before it acts (components/RollButton.tsx): the first press rolls the name out to the left,
    the icon keeps its place, and the second press does it. As tall as the light or dark switch */
@@ -2803,8 +2806,7 @@ p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; g
 /* Where four lines of words don't fit, the current phase keeps its own */
 /* The narrowest phones, where the menu's rail also takes its share */
 @media (max-width: 380px) {
-  .top .crumb:not(:has(.trail-up)) { visibility: hidden; } /* room for half a word at most; the menu has the same way back */
-  .crumb .trail-short, .trail-word { display: none; } /* the back arrow keeps its 44px and its name for screen readers */
+  .trail-word { display: none; } /* the back arrow keeps its 44px and its name for screen readers */
 }
 .kickoff .settled { color: var(--muted); }
 .progress.over i { background: var(--red); }

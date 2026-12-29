@@ -31,7 +31,7 @@ export const OFF_TOKEN = [
   // The open menu keeps every icon and name where the rail had it, measured from the rail's own width
   { selector: ".side :is(.head-acts, .foot-acts)", props: ["row-gap", "column-gap"] },
   { selector: ".side .org", props: ["padding-left", "padding-right"] },
-  { selector: ".side :is(.brand, .nav a, .site-link)", props: ["padding-right"] },
+  { selector: ".side :is(.brand, .nav a, .nav button, .site-link)", props: ["padding-right"] },
   { selector: ".top-brand", props: ["row-gap", "column-gap"] },
   // The walkthrough bar's own height, measured, keeps the page and its cards clear of it
   { selector: "#root, .live-card-back", props: ["padding-top", "padding-bottom"] },

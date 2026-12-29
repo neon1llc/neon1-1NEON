@@ -10,6 +10,7 @@
 - The menu is narrower, and its parts line up at every Controls size: the organization picker and the rows share both edges, and the logos, icons, and names share their columns.
 - Sign out and Preferences sit beside neon1 at the menu's foot. Each says its name on the first press and acts on the second.
 - What was called 1NEON settings is now Preferences, with a sliders icon. The cog is now the organization's Settings.
+- On a phone, where the top bar has too little room for the organization's name, "?" moves into the menu as Help for this page.
 
 - On a desktop, everything keeps at least 1.5 inches from the window's sides, the top bar included, and the page is a quarter smaller. Phones are unchanged.
 - The Controls and Content sizes move icons, badges, dots, progress bars, arrows, and avatars with the words beside them. A card's title always stays larger than the text under it.

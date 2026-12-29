@@ -4,6 +4,8 @@
 // and avatar share one middle, the collapsed rail's; the names share one start; the picker's name and arrow sit as far in as an icon does; and the
 // switch and the last row's buttons end as far from the right edge as the 1NEON mark starts from the left. It does so again with Sign out
 // and with Preferences opened to its name, checks nothing is cut or covered and that a menu which scrolls ends in the middle of a row, and presses each control's middle.
+// Last, a client's Home on a phone: the top bar leaves the organization's name its room, and Help is in one place, the bar or
+// the menu's row (lib/barfit.ts); the row opens it, and closing it leaves the keyboard on something that shows.
 // Usage: npm run layout:menu  (run npm run layout:build first)
 
 import { parseArgs } from "node:util";
@@ -133,8 +135,55 @@ await Promise.all([[900, 700], [1440, 900]].map(async ([width, height]) => {
   }
   await page.context().close();
 }));
+// The bar on a phone. A name's least room is six of the page's ems, or the whole name where that is shorter
+const NAME_EMS = 6;
+// Where even the bar without "?" can't give that: mark, pen, bell, and search leave about 40px. The name goes instead of
+// showing a letter of it. A window listed here that does have room fails too, so the list can't go stale
+const NO_ROOM = new Set(["320@150"]);
+for (const width of [320, 390]) {
+  const page = await person(browser, { opts: { viewport: { width, height: 844 }, isMobile: true, hasTouch: true }, touch: true }, "sentinel-light", rail.as);
+  await open(page, site.base, rail);
+  for (const size of [50, 100, 150]) {
+    const at = `${width}px Controls ${size} bar`, say = (what) => fails.push(`${at}: ${what}`);
+    await page.evaluate((size) => { document.documentElement.style.setProperty("--ctl-user", String(size / 100)); document.documentElement.setAttribute("data-ctl-scale", String(size)); }, size);
+    await page.waitForTimeout(500);
+    const m = await page.evaluate(() => {
+      const crumb = document.querySelector(".top .crumb"), help = document.querySelector(".top .help-btn");
+      const inBar = help.checkVisibility(), words = document.createRange();
+      words.selectNodeContents(crumb.querySelector(".trail-short"));
+      const natural = words.getBoundingClientRect().width, room = crumb.getBoundingClientRect().width, shown = crumb.checkVisibility({ visibilityProperty: true });
+      // The room the name would have with "?" back in the bar
+      const was = help.hidden; help.hidden = false; const beside = crumb.getBoundingClientRect().width; help.hidden = was;
+      return { inBar, rows: document.querySelectorAll(".side .help-row").length, natural, room, shown, beside, em: parseFloat(getComputedStyle(document.body).fontSize), over: document.querySelector(".top").scrollWidth - innerWidth };
+    });
+    const least = Math.min(m.natural, NAME_EMS * m.em);
+    if (NO_ROOM.has(`${width}@${size}`)) {
+      if (m.room >= least - 0.5) say(`the name has its room (${m.room.toFixed(1)}px): take this window off NO_ROOM`);
+      if (m.shown) say(`${m.room.toFixed(1)}px of the name shows`);
+    } else if (!m.shown || m.room < least - 0.5) say(`the name has ${m.shown ? m.room.toFixed(1) : "no"}px of the ${least.toFixed(1)} it needs`);
+    if (Number(m.inBar) + m.rows !== 1) say(`Help is in ${Number(m.inBar) + m.rows} places`);
+    if (!m.inBar && m.beside >= least + 0.5) say(`"?" left the bar with ${m.beside.toFixed(1)}px for the name beside it`);
+    if (m.over > 0) say(`the bar runs ${m.over}px past the window`);
+    if (args.verbose) console.log(at, `name ${m.natural.toFixed(1)}, room ${m.room.toFixed(1)} (${m.beside.toFixed(1)} beside "?"), least ${least.toFixed(1)}, "?" in the ${m.inBar ? "bar" : "menu"}`);
+    // Help opens from where it is, and closing it leaves focus on something that shows
+    if (m.inBar) await page.locator(".top .help-btn").click();
+    else {
+      await page.locator(".tabbar .menu-btn").click();
+      await page.locator(".side.open .help-row").click();
+    }
+    const sheet = page.locator("dialog.sheet[open]");
+    if (!(await sheet.waitFor({ timeout: 5000 }).then(() => true, () => false))) { say("Help did not open"); continue; }
+    if (await page.locator(".side.open").count()) say("the menu stayed open under Help");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached", timeout: 1000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    const back = await page.evaluate(() => { const e = document.activeElement; return e && e !== document.body && e.checkVisibility() && !e.closest("[inert]") && e.getBoundingClientRect().right > 0 ? "" : e?.className || "nothing"; });
+    if (back) say(`closing Help leaves focus on ${back}`);
+  }
+  await page.context().close();
+}
 function act(i) { return [".sign-out", ".preferences"][i]; }
 await browser.close(); site.close();
 for (const f of fails) console.log(f);
-console.log(`\n${fails.length ? "FAIL" : "PASS"}: ${fails.length} findings, ${WINDOWS.length + 2} windows, ${SIZES.length} sizes`);
+console.log(`\n${fails.length ? "FAIL" : "PASS"}: ${fails.length} findings, ${WINDOWS.length + 4} windows, ${SIZES.length} sizes`);
 process.exit(fails.length ? 1 : 0);

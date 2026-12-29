@@ -185,7 +185,7 @@ describe("the menu's mark rows", () => {
   // Measured in a browser at every Controls size by layout/menu-fit.mjs; here, that no part has gone back to a margin of its own
   it("take their places from the menu's shared lines", () => {
     expect(css).toContain(".side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }");
-    expect(css).toContain(".side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
+    expect(css).toContain(".side :is(.org-mini, .nav a, .nav button, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
     expect(css).toContain(".side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); }");
     expect(css).toMatch(/\.side :is\(\.head-acts, \.foot-acts\) \{[^}]*margin-inline-end: var\(--mark-in\); \}/);
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/setProperty\("--(?!row-cut")/);
