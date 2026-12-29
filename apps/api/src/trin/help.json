@@ -1,8 +1,8 @@
 {
- "ref": "453c856ef5da57fb898cbd1063e069cee2f1b2fc",
- "commit": "453c856ef5da57fb898cbd1063e069cee2f1b2fc",
- "digest": "sha256:80470cffd1e0d04c54bf1278a0ff858903cee0c45059233682d60d11d35cdeee",
- "chars": 96339,
+ "ref": "175bd2e22c6325b348fb251c124ea23d95deafd4",
+ "commit": "175bd2e22c6325b348fb251c124ea23d95deafd4",
+ "digest": "sha256:7c3c993af3eefd174880ce7ff9f91103d746bcd426d10ad0787342bdbd2037c4",
+ "chars": 96432,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -467,7 +467,7 @@
   {
    "title": "1NEON help: Do you use AI?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you use AI?\nYes. It helps with research, polish, review, and building, under a person's direction. A person makes the decisions and approves every release. [How neon1 uses AI](../policies/ai-use.md) has the detail."
+   "text": "Do you use AI?\nYes, in every piece of the work: research, design, writing, code, and tests. A person directs it, makes the decisions, and approves every release. Your confidential information stays out of AI services unless you approve one in writing. [How neon1 uses AI](../policies/ai-use.md) has the detail."
   },
   {
    "title": "1NEON help: What if a project needs a specialist?",
