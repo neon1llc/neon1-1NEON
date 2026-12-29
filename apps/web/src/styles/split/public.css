@@ -25,6 +25,7 @@
 }
 .example-layer { margin-top: var(--sp-7); scroll-margin-top: 80px; }
 .example-h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-h2); margin: 0 0 var(--sp-1); }
+@media (max-width: 640px) { .example-h { font-size: var(--t-group); } }
 .example-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
 .example-list { list-style: none; padding: 0; margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); }
 .example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
