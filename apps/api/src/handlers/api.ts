@@ -187,7 +187,7 @@ const http = handle(app);
 
 /**
  * One function, two callers: API Gateway requests, and the EventBridge schedule that runs the outbox
- * worker and the file sweep once a minute. A schedule event has source "aws.events"; nothing from the internet reaches
+ * worker and the timed passes once a minute. A schedule event has source "aws.events"; nothing from the internet reaches
  * this function except through API Gateway, so that shape can't be forged by a visitor
  */
 export const handler = async (event: Parameters<typeof http>[0] | { source?: string }, context: Parameters<typeof http>[1]) => {
@@ -223,56 +223,84 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     });
   }
   if ((event as { source?: string }).source === "aws.events") {
-    // One absolute end for the whole pass, from the time Lambda says is left (less room to log and
-    // return). The outbox gets up to seven seconds of it and the file sweep the rest
+    // The rule has two targets, each its own run of this function with its own time, so slow mail never holds up a charge.
+    // An event that names neither does both
+    const { pass } = event as { pass?: string };
+    // One absolute end for the run, from the time Lambda says is left (less room to log and return)
     const left = typeof context?.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 15_000;
     const end = Date.now() + Math.max(0, left - 2_000);
-    const result = await drainOutbox({ repo, mailer, texter, pusher, notifier, replies, cfg }, { deadline: Math.min(end - 2_000, Date.now() + 7_000) });
-    // Then files whose scan finished since the last pass become ready (or rejected) without a re-upload
-    const files = await beforeDeadline(sweepFiles({ repo, storage }, { deadline: end - 500 }), end).catch((e) => ({ watched: 0, settled: 0, error: (e as Error).name }));
-    // Bug reports waiting for their screenshots to scan go out, with the clean ones attached
-    const bugs = await beforeDeadline(sweepBugs({ repo, storage, mailer, notifier, cfg }, { deadline: end - 400 }), end).catch((e) => {
-      // The reason too (no report text or addresses are in these messages), so a held report that never goes out can be traced
-      console.error(JSON.stringify({ level: "error", message: "bug report sweep failed", error: (e as Error).name || "Error" }));
-      return { held: 0, sent: 0, error: (e as Error).name };
-    });
-    // Assessment requests half an hour past their last change (and an hour past the last email) go to neon1
-    const requests = await beforeDeadline(sweepRequests({ repo, d: deps, cfg }, { deadline: end - 350 }), end).catch((e) => ({ waiting: 0, sent: 0, error: (e as Error).name }));
-    // Sign-ups never confirmed lose their sign-in account after a day; quiet prospects get their emails
-    // (and, at the end, deletion) once a day. Neither may hold up the next pass
-    const signups = await beforeDeadline(sweepSignups({ repo, d: deps }, { deadline: end - 300 }), end).catch((e) => ({ removed: 0, error: (e as Error).name }));
-    const quiet = Date.now() < end - 1_000 ? await beforeDeadline(sweepQuietProspects({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Organizations nobody has opened in a long while get their reminders, then a suspension, once a day
-    const dormant = Date.now() < end - 1_000 ? await beforeDeadline(sweepDormant({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Suspensions and turn-offs set to end are lifted, once an hour (routes/clients.ts)
-    const lifts = Date.now() < end - 1_000 ? await beforeDeadline(liftDue({ repo }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Unfinished outlines get their tips once a day, after the check-ins so the two never land together
-    const nudges = Date.now() < end - 1_000 ? await beforeDeadline(sweepOutlineNudges({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Free-account deletions under way go on every minute until each is done and checked
-    // Archives whose days are up: a deleted organization starts its purge, a reset's copy goes (routes/archive.ts)
-    const archives = Date.now() < end - 1_000 ? await beforeDeadline(sweepArchives({ repo, d: deps, cfg }, { deadline: end - 600 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Machine-made test organizations past their time are archived, once an hour
-    const testOrgs = new Date().getUTCMinutes() === 7 && Date.now() < end - 1_000 ? await beforeDeadline(sweepTestOrgs({ repo, d: deps, cfg }, { deadline: end - 600 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    const purges = Date.now() < end - 1_000 ? await beforeDeadline(finishPurges({ repo, d: deps, cfg }, { deadline: end - 500 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // One line per pass in CloudWatch's embedded metric format: counts and queue age only, never
-    // addresses or bodies. Written to stdout directly, because the JSON log wrapper would hide the
-    // metric directive inside its message field
-    // Decisions waiting on a client get their reminders once an hour
-    const reminders = Date.now() < end - 1_000 ? await beforeDeadline(sweepDecisionReminders({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Payments whose notice from Stripe never came are recorded, before anything is called overdue or charged
-    const missed = Date.now() < end - 1_000 ? await beforeDeadline(sweepMissedPayments({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Overdue invoices get their one reminder, checked once an hour
-    const overdue = Date.now() < end - 1_000 ? await beforeDeadline(sweepOverdueInvoices({ repo }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Work due tomorrow or overdue gets its one email a day, checked once an hour
-    const workdue = Date.now() < end - 1_000 ? await beforeDeadline(sweepWorkDue({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
-    // Not after a pass over missed payments that failed: one of them could be for the same invoice
-    const autopay = Date.now() < end - 1_000 && missed && !("error" in missed) ? await beforeDeadline(sweepAutopay({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, testOrgs, purges, reminders, missed, overdue, workdue, autopay })}\n`);
-    return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, testOrgs, purges, reminders, missed, overdue, workdue, autopay };
+    return { ...(pass === "sweeps" ? {} : await queueRun(end)), ...(pass === "queue" ? {} : await sweepRun(end)) };
   }
   return http(event as Parameters<typeof http>[0], context);
 };
+
+
+/** Run one scheduled step inside the time left. A step that fails or runs out of it is logged, and never stops the next */
+async function step<T>(name: string, end: number, run: () => Promise<T>): Promise<T | { error: string } | undefined> {
+  if (Date.now() >= end - 1_000) return undefined;
+  return beforeDeadline(run(), end).catch((e) => {
+    // The name only: a message can carry an address
+    const error = (e as Error).name || "Error";
+    console.error(JSON.stringify({ level: "error", message: "scheduled step failed", step: name, error }));
+    return { error };
+  });
+}
+
+
+/** Each minute: what people are waiting on. The outbox gets up to seven seconds, and the rest share what is left */
+async function queueRun(end: number) {
+  const result = await drainOutbox({ repo, mailer, texter, pusher, notifier, replies, records: deps.records, cfg }, { deadline: Math.min(end - 2_000, Date.now() + 7_000) });
+  // Then files whose scan finished since the last pass become ready (or rejected) without a re-upload
+  const files = await step("files", end, () => sweepFiles({ repo, storage }, { deadline: end - 500 }));
+  // Bug reports waiting for their screenshots to scan go out, with the clean ones attached
+  const bugs = await step("bugs", end, () => sweepBugs({ repo, storage, mailer, notifier, cfg }, { deadline: end - 400 }));
+  // Assessment requests half an hour past their last change (and an hour past the last email) go to neon1
+  const requests = await step("requests", end, () => sweepRequests({ repo, d: deps, cfg }, { deadline: end - 350 }));
+  // Sign-ups never confirmed lose their sign-in account after a day
+  const signups = await step("signups", end, () => sweepSignups({ repo, d: deps }, { deadline: end - 300 }));
+  // Free-account deletions under way go on every minute until each is done and checked
+  const purges = await step("purges", end, () => finishPurges({ repo, d: deps, cfg }, { deadline: end - 500 }));
+  // One line per pass in CloudWatch's embedded metric format: counts and queue age only, never
+  // addresses or bodies. Written to stdout directly, because the JSON log wrapper would hide the
+  // metric directive inside its message field
+  process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, purges })}\n`);
+  return { ...result, files, bugs, requests, signups, purges };
+}
+
+
+/**
+ * Each minute: the passes over every organization, money first. Each is done once an hour or a day, and one cut short goes
+ * on from where it stopped the next minute (lib/pass.ts). `deadline` leaves the organization in hand time to finish
+ */
+async function sweepRun(end: number) {
+  const k = { repo, d: deps, cfg }, opts = { deadline: end - 4_000 };
+  // Suspensions and turn-offs set to end are lifted, once an hour (routes/clients.ts)
+  const lifts = await step("lifts", end, () => liftDue({ repo }, new Date(), opts));
+  // Payments whose notice from Stripe never came are recorded, before anything is called overdue or charged
+  const missed = await step("payment check", end, () => sweepMissedPayments(k));
+  // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
+  // Not after a pass over missed payments that failed: one of them could be for the same invoice
+  const autopay = missed && !("error" in missed) ? await step("autopay", end, () => sweepAutopay(k, new Date(), opts)) : undefined;
+  // Overdue invoices get their one reminder, checked once an hour
+  const overdue = await step("overdue", end, () => sweepOverdueInvoices({ repo }, new Date(), opts));
+  // Decisions waiting on a client get their reminders once an hour
+  const reminders = await step("reminders", end, () => sweepDecisionReminders(k, new Date(), opts));
+  // Work due tomorrow or overdue gets its one email a day, checked once an hour
+  const workdue = await step("workdue", end, () => sweepWorkDue(k, new Date(), opts));
+  // Quiet prospects get their emails (and, at the end, deletion) once a day
+  const quiet = await step("quiet", end, () => sweepQuietProspects(k, new Date(), opts));
+  // Organizations nobody has opened in a long while get their reminders, then a suspension, once a day
+  const dormant = await step("dormant", end, () => sweepDormant(k, new Date(), opts));
+  // Unfinished outlines get their tips once a day, after the check-ins so the two never land together
+  const nudges = await step("nudges", end, () => sweepOutlineNudges(k, new Date(), opts));
+  // Archives whose days are up: a deleted organization starts its purge, a reset's copy goes (routes/archive.ts)
+  const archives = await step("archives", end, () => sweepArchives(k, { deadline: end - 600 }));
+  // Machine-made test organizations past their time are archived, once an hour
+  const testOrgs = new Date().getUTCMinutes() === 7 ? await step("testOrgs", end, () => sweepTestOrgs(k, { deadline: end - 600 })) : undefined;
+  const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs };
+  console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
+  return result;
+}
 
 
 /** A pass's counts as embedded metrics: the oldest message's age and how many gave up this pass.

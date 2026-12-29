@@ -96,12 +96,16 @@ describe("deleting a client on request", () => {
     const tid = s.harbor.id;
     const at = new Date();
     await startPurge(kit(), tid, { at, request: { note: "asked by email", by: s.pradeep.id } });
+    // One of its locked copies is still waiting to be tried again
+    const late = { kind: "record" as const, tenantId: tid, key: `t/${tid}/billing/late.json`, record: { said: "yes" } };
+    await table.write([outboxOp("S#test#2", late)]);
     broken = true;
     await expect(finishPurge(kit(), tid, later(at))).rejects.toThrow();
     expect((await repo.listProjects(tid)).length).toBeGreaterThan(0);
     broken = false;
     expect(await finishPurge(kit(), tid, later(at))).toEqual({ deleted: true });
-    expect(copies.map((c) => c.key)).toEqual([`deleted/${tid}/records.json`]);
+    expect(copies.map((c) => c.key)).toEqual([`deleted/${tid}/records.json`, late.key]);
+    expect((await table.query("OUTBOX")).filter((r) => (r.payload as { kind: string }).kind === "record")).toEqual([]);
     expect(await repo.getTenant(tid)).toBeUndefined();
     expect(await table.get("DELETED", tid)).toMatchObject({ reason: "request", request: { note: "asked by email" } });
   });

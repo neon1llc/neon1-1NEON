@@ -21,6 +21,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { network, viewerIp } from "../lib/edge.ts";
 import type { Attachment } from "../lib/mime.ts";
 import { alertNeon1 } from "../lib/alert.ts";
+import { ConflictError } from "../store/types.ts";
 import { bugMail, bugSubject, type BugReport, type Shot } from "../lib/bugmail.ts";
 import type { Deps } from "../lib/kit.ts";
 import { COUNTER_KEEP_S, CONTACT_TO } from "./contact.ts";
@@ -88,6 +89,8 @@ const Report = z.object({
 
 // Reports waiting for their screenshots, and (one partition per report) the screenshots stored for each
 const PENDING = "BUGPENDING";
+// How long one run has a held report to itself while it sends it
+const SENDING_MS = 60_000;
 const SHOT = "BUGSHOT#";
 // A report waits at most this long for its screenshots to arrive and scan; past it, it goes with what is clean
 const WAIT_MS = 15 * 60_000;
@@ -179,7 +182,7 @@ export function bugRoutes(app: App, k: Kit) {
     const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString(), ...(mark ? { unchecked: true } : {}), ...(spam ? { spam: true } : {}) };
     if (m.images > 0) {
       // Held until the screenshots are in and scanned; the row lives two days at most, even if nothing ever arrives
-      await repo.table.write([{ put: { PK: PENDING, SK: ref, report, expect: m.images, ttl: Math.floor(Date.now() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
+      await repo.table.write([{ put: { PK: PENDING, SK: ref, report, expect: m.images, version: 1, ttl: Math.floor(Date.now() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
     } else {
       await deliver(d, report, [], []);
     }
@@ -237,8 +240,9 @@ async function deliver(d: Pick<Deps, "mailer" | "pusher" | "notifier" | "cfg">, 
 export async function sweepBugs(d: Pick<Deps, "repo" | "storage" | "mailer" | "pusher" | "notifier" | "cfg">, opts: { deadline?: number } = {}): Promise<{ held: number; sent: number }> {
   const rows = await d.repo.table.query(PENDING);
   let sent = 0;
-  for (const row of rows) {
+  for (let row of rows) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;
+    if (Number(row.sendingUntil ?? 0) > Date.now()) continue;
     // One report's failure never holds up the others: it is tried again on the next pass
     try {
       const report = row.report as BugReport;
@@ -265,7 +269,17 @@ export async function sweepBugs(d: Pick<Deps, "repo" | "storage" | "mailer" | "p
         }
       }
       if (shots.length < expect) notes.push(`${expect - shots.length} of ${expect} screenshots never arrived.`);
-      await deliver(d, report, files, notes);
+      // Two runs can overlap: the one that takes the report sends it
+      const save = async (sendingUntil: number) => {
+        const next = { ...row, sendingUntil, version: Number(row.version ?? 0) + 1 };
+        await d.repo.table.write([{ put: next, guard: row.version === undefined ? { always: true } : { version: Number(row.version) } }]);
+        row = next;
+      };
+      if (!(await save(Date.now() + SENDING_MS).then(() => true, (e) => { if (e instanceof ConflictError) return false; throw e; }))) continue;
+      await deliver(d, report, files, notes).catch(async (e) => {
+        await save(0).catch(() => undefined);
+        throw e;
+      });
       sent++;
       // Sent: nothing about the report stays in the table
       await d.repo.table.write([{ delete: { PK: PENDING, SK: report.ref } }, ...shots.map((s) => ({ delete: { PK: String(s.PK), SK: String(s.SK) } }))]);

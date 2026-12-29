@@ -96,11 +96,19 @@ describe("alertNeon1", () => {
     await expect(alertNeon1({ mailer, notifier: down }, { ...alert, testRun: true })).resolves.toBeUndefined();
   });
 
-  it("fails when the service could not send the email, so the caller retries", async () => {
-    const failing = { notify: async () => ({ delivered: { email: "error", push: "sent", sms: "skipped:not_routed" }, deduped: false }) };
-    await expect(alertNeon1({ mailer, notifier: failing }, alert)).rejects.toThrow("alert email not sent");
-    const refused = { notify: async () => ({ delivered: { email: "skipped:no_allowed_recipient", push: "sent", sms: "x" }, deduped: false }) };
-    await expect(alertNeon1({ mailer, notifier: refused }, alert)).rejects.toThrow("alert email not sent");
+  it("emails directly when the service is down, refuses, or can't send, and fails only when that fails too", async () => {
+    const answer = (email: string) => ({ notify: async () => ({ delivered: { email, push: "sent", sms: "x" }, deduped: false }) });
+    const down = { notify: async () => { throw new Error("notify failed"); } };
+    for (const service of [answer("error"), answer("skipped:no_allowed_recipient"), down]) await alertNeon1({ mailer, notifier: service }, alert);
+    expect(mailer.sent.map((m) => [m.to, m.replyTo])).toEqual(Array(3).fill(["hello@neon1.tech", "a@b.example"]));
+    const refusing = { send: async () => { throw new Error("mailer down"); } };
+    await expect(alertNeon1({ mailer: refusing, notifier: down }, alert)).rejects.toThrow("mailer down");
+  });
+
+  it("leaves a caller whose own time ran out to try again", async () => {
+    const slow = { notify: async (_n: unknown, signal?: AbortSignal) => { signal?.throwIfAborted(); return new Promise<never>(() => undefined); } };
+    await expect(alertNeon1({ mailer, notifier: slow }, alert, AbortSignal.abort(new Error("out of time")))).rejects.toThrow("out of time");
+    expect(mailer.sent).toHaveLength(0);
   });
 });
 
