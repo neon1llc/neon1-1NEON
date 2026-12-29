@@ -4,7 +4,7 @@
 // data-n1-settings-row inside the tag.
 //
 // Use:  <n1-settings product="site" noun="preferences" lowercase cookies></n1-settings>
-//       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…sliders…</button>      (gearSvg())
+//       <button class="n1-settings-btn" data-n1-settings-open aria-label="settings">…gear…</button>      (gearSvg())
 // Any element with data-n1-settings-open opens it. The cookie row's button fires "n1:settings-cookies" on the document;
 // the product listens and opens its own consent choices.
 //
@@ -22,13 +22,12 @@
 
 import { PAIRS, THEMES, SCALES, SCALE_MIN, SCALE_MAX, SCALE_STEP, CONTENTS, CONTENT_MIN, CONTENT_MAX, CONTENT_STEP } from "./pairs.js";
 import { createPrefs, watch } from "./prefs.js";
-import { storageBlocked } from "./privacy-state.js";
 
 import { gearSvg } from "./gear.js";
 export { gearSvg };
 
 const CSS = `
-@supports not (-webkit-touch-callout: none) { html.n1-settings-open { overflow: hidden; } }   /* an iPhone or iPad holds the page another way (holdPage below); the page keeps its scrollbar's room by padding (open() below gives back what the lock freed, and only that): a gutter reserved here would shift a short page that had no scrollbar */
+html.n1-settings-open { overflow: hidden; }   /* the page keeps its scrollbar's room by padding (open() below gives back what the lock freed, and only that): a gutter reserved here would shift a short page that had no scrollbar */
 .n1-settings { box-sizing: border-box; width: round(down, min(30rem, calc(100vw - var(--sp-4, 1rem) * 2)), 2px); max-height: round(down, min(92dvh, 44rem), 2px); margin: auto; padding: 0; border: 1px solid var(--line-strong, rgb(0 0 0 / .4)); border-radius: var(--r-lg, 12px); background: var(--panel, #fff); color: var(--text, #111); overflow: hidden; --lh-xs: 1rem; --lh-ui: 1.25rem; --lh-md: 1.25rem; font: var(--fs-ui, .875rem) / var(--lh-ui) var(--sans, system-ui, sans-serif); box-shadow: var(--lift-float, 0 12px 32px rgb(0 0 0 / .3)); opacity: 0; translate: 0 var(--sp-2, .5rem); scale: .98; transition: opacity var(--t-base, .3s) var(--ease-open, ease), translate var(--t-base, .3s) var(--ease-open, ease), scale var(--t-base, .3s) var(--ease-open, ease); }
 .n1-settings[open] { display: flex; flex-direction: column; }
 .n1-settings.n1-shown { opacity: 1; translate: 0 0; scale: 1; }
@@ -53,7 +52,6 @@ const CSS = `
 .n1-settings-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: var(--pad-card, 1rem); display: grid; align-content: start; gap: var(--sp-5, 1.5rem); }
 .n1-settings-body > :not(:first-child) { border-top: 1px solid var(--line, rgb(0 0 0 / .14)); padding-top: var(--sp-5, 1.5rem); }
 .n1-settings-body > [hidden] { display: none; }
-.n1-settings .n1-unsaved { margin: 0; text-wrap: pretty; }
 /* A short screen cuts a panel off: a shade at the cut shows there is more, and goes once the end is reached (Lea Verou's scrolling shadows) */
 .n1-settings-body { background: linear-gradient(transparent, var(--panel, #fff) 70%) bottom / 100% 3rem no-repeat local, radial-gradient(farthest-side at 50% 100%, light-dark(rgb(0 0 0 / .22), rgb(255 255 255 / .16)), transparent) bottom / 100% .75rem no-repeat scroll; }
 .n1-settings-body:has(+ .n1-settings-foot) { background: none; }   /* the foot's rule marks the cut, as the title's does */
@@ -163,36 +161,10 @@ const T = {
   aboutControls: "size of buttons, menus, and fields", aboutContent: "size of page text and pictures",
   aboutOnly: "keeps changes made here from following you to neon1's other apps",
   controls: "controls", content: "content", motion: "motion", full: "full", reduced: "reduced", cookies: "cookies", manage: "manage",
-  unsaved: "this browser blocks storage, so these settings can't be saved. They last until you leave this page",
 };
 let sheet = null;
-/* Keeps the page still behind an open panel on an iPhone or iPad. There, overflow: hidden on the page changes how tall Safari takes the
-   screen to be behind its toolbar, so a page at its end was drawn a toolbar's height off until the panel had closed, then jumped. The page
-   keeps its overflow, and a drag that nothing in the panel can use is stopped instead, as React Aria's usePreventScroll does.
-   Everywhere else the class on <html> does it. It listens only while a panel is open, so the page's own scrolling never waits for it */
-export const holdPage = (dialog) => {
-  if (!globalThis.CSS?.supports?.("-webkit-touch-callout", "none")) return;   // CSS here is the panel's own styles
-  const scrolls = (el) => { for (; el && el !== dialog; el = el.parentElement) if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true; return false; };
-  const stop = (e) => {
-    if (!e.cancelable || e.touches?.length > 1) return;
-    if (dialog.contains(e.target) && (e.target.closest?.("input[type=range]") || scrolls(e.target))) return;
-    e.preventDefault();
-  };
-  // On the document, and only while the panel is open: Safari doesn't count the dark area around a dialog as the dialog's own,
-  // so a drag there never waits for the dialog's listeners
-  const drags = ["touchmove", "wheel"], options = { passive: false, capture: true };
-  let held = false;
-  const sync = () => {
-    if (held === dialog.open) return;
-    held = dialog.open;
-    for (const drag of drags) document[held ? "addEventListener" : "removeEventListener"](drag, stop, options);
-  };
-  new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ["open"] });
-};
 /* The title line of a panel: the title, and the X that closes it */
 export const panelHead = (id, title, close) => `<div class="n1-settings-head ink-row"><h2 id="${id}">${title}</h2><button type="button" class="n1-settings-x ink-tap" aria-label="${close}"><svg class="ink-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
-/* Said first in a panel whose choices this browser won't keep */
-export const unsavedNote = (text) => `<p class="n1-unsaved" role="note">${text}</p>`;
 /* The bar at a panel's other end, for the one thing that applies to all of it */
 export const panelFoot = (html) => `<div class="n1-settings-foot">${html}</div>`;
 const INFO = '<svg class="ink-x" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.4v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".8" fill="currentColor"/></svg>';
@@ -311,7 +283,7 @@ export class N1Settings extends HTMLElement {
     this.product = this.getAttribute("product") || "site";
     this.label = this.getAttribute("label") || LABELS[this.product] || this.product;
     this.prefs ||= createPrefs({ product: this.product });
-    if (!this.prefs.__watched) watch(this.prefs);
+    if (!this.prefs.__watched) { watch(this.prefs); this.prefs.__watched = true; }
     this.extras = [...this.querySelectorAll("[data-n1-settings-row]")];
     this.id0 = `n1s${++uid}`;
     this.dialog = document.createElement("dialog");
@@ -324,7 +296,6 @@ export class N1Settings extends HTMLElement {
     this.dialog.tabIndex = -1;
     this.append(this.dialog);
     this.closeInfo = wireInfo(this.dialog);
-    holdPage(this.dialog);
     this.dialog.addEventListener("close", () => this.#closed());
     this.dialog.addEventListener("click", (e) => { if (e.target === this.dialog) this.close(); });
     this.dialog.addEventListener("change", (e) => this.#changed(e));
@@ -367,7 +338,6 @@ export class N1Settings extends HTMLElement {
     this.dialog.innerHTML = `
       ${panelHead(`${id}-t`, this.title(), t("close"))}
       <div class="n1-settings-body">
-        ${storageBlocked() && !navigator.cookieEnabled ? unsavedNote(sentence(T.unsaved)) : ""}
         ${this.hasAttribute("cookies") ? `<div class="n1-row"><span class="n1-label ink-row"><span>${t("cookies")}</span>${infoButton(`${id}-about-cookies`, `about ${t("cookies")}`)}</span>${about("cookies")}<button type="button" class="n1-btn" data-n1-cookies aria-label="${t("manage")} ${T.cookies}">${t("manage")}</button></div>` : ""}
         <fieldset><legend>${label("theme")}</legend>${about("theme")}<div class="n1-sw-grid">${sw}</div></fieldset>
         <fieldset><legend>${label("mode")}</legend>${about("mode")}${seg("mode", [["light", t("light")], ["dark", t("dark")], ["system", t("system")]])}</fieldset>

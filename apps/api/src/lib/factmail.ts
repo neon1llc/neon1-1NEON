@@ -1,16 +1,11 @@
-// email/fact-mail.ts - The one layout for every email a neon1 product sends. Top to bottom: the brand line, a
+// apps/api/src/lib/factmail.ts - The one layout for every email neon1 and 1NEON send. Top to bottom: the brand line, a
 // headline that says the whole news in one line, an optional sentence, one figure worth seeing (an amount, a date, how
 // far along, what changed, or a short list), what someone wrote, the few facts the rest has not said, one primary
 // action, and one or two lines of small print. The plain text carries the same parts in the same order, so a mail app
 // without HTML reads it as clearly. Inline styles carry the light look, since mail clients strip many style sheets; a
 // small style block adds dark mode and a stacked row on a narrow phone where the client keeps it, and where it doesn't,
 // the inline look is already readable.
-
-/** Text made safe inside HTML */
-export const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-
-// The picture of the mark, for Outlook on Windows, which can't draw the HTML one (markHtml)
-export const MARK = "https://neon1.tech/shared/mail/neon1-mark-v6-mid.png";
+import { MARK, esc } from "../mail.ts";
 
 // Mail colors: brand green, panel paper, ink, muted text and rule lines
 const BRAND = "#035704", PAPER = "#F2F4F2", INK = "#12241A", MUTED = "#56665c", LINE = "rgba(18,36,26,.14)";
@@ -46,7 +41,7 @@ export type Block = [label: string, text: string];
 
 /** One piece of mail: everything that varies */
 export interface FactMail {
-  kicker: string; // after "neon1 ·" at the top: the product or the kind of mail, such as "bright" or "free account alert"
+  kicker: string; // after "neon1 ·" at the top: the kind of mail, such as "free account alert"
   title: string; // the one-line statement of what happened
   sub?: string; // muted words after the title, such as the organization
   preheader: string; // the inbox preview line

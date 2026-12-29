@@ -555,8 +555,8 @@ export const STATUSES: Partial<Record<ItemKind, readonly string[]>> = {
   decision: [],
   // Revisions are issued and replaced only by the proposal routes
   proposal: [],
-  // To buy (open), bought, installed (done), returned, or no longer needed (cancelled)
-  purchase: ["open", "bought", "done", "returned", "cancelled"],
+  // To buy (open), bought, installed (done), or returned
+  purchase: ["open", "bought", "done", "returned"],
   // Invoices and payments change only through the billing routes
   invoice: [],
   payment: [],
@@ -1007,8 +1007,6 @@ export const DocumentRecord = z.object({
   pageId: id.optional(),
   // While a page's file is being replaced: the key of the last ready copy, kept until the new one is ready
   replaces: z.string().max(512).optional(),
-  // Uploads let go before they were ready. Their links can still take the file for a while, so they're removed again with it
-  dropped: z.array(z.string().max(512)).max(20).optional(),
   ...versioned,
 });
 export type DocumentRecord = z.infer<typeof DocumentRecord>;
@@ -1030,9 +1028,6 @@ export const Page = z.object({
   text: z.string().max(40_000).default(""),
   // Who had it open in the last few seconds, by user ID
   seen: z.record(z.string(), z.object({ name: z.string().max(80), at: isoDate })).default({}),
-  // Each writer's open history entry: its ID, when it began and last grew, and the blocks it covers.
-  // Kept by the API, never sent to a browser
-  log: z.record(z.string(), z.object({ id: z.string(), since: isoDate, at: isoDate, added: z.array(z.string()).max(100), changed: z.array(z.string()).max(100), removed: z.number().int().min(0), full: z.boolean().optional() })).optional(),
   ...versioned,
 });
 export type Page = z.infer<typeof Page>;
@@ -1064,8 +1059,6 @@ export const AuditEvent = z.object({
   tier: z.enum(["audit", "access"]).optional(),
   // Short hash that groups events from one signed-in session.
   session: z.string().max(64).optional(),
-  // A page edit's blocks, by ID; the page's history quotes what they read now
-  lines: z.object({ added: z.array(z.string()).max(100), changed: z.array(z.string()).max(100) }).optional(),
 });
 export type AuditEvent = z.infer<typeof AuditEvent>;
 

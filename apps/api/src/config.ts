@@ -69,9 +69,6 @@ export interface Config {
   /** Reply-by-email for project messages: neon1-notify's reply domain and the SSM SecureString with its signing secret */
   replyDomain?: string;
   replySecretParam?: string;
-  /** SSM SecureString holding the key authenticator secrets are sealed with, and whether to seal as well as open (TOTP_SEAL=on) */
-  totpKeyParam?: string;
-  totpSeal?: boolean;
   /** The key a deleted account's held number is identified with (Terraform PHONE_HOLD_KEY) */
   phoneHoldKey?: string;
   /** The neon1-notify function that sends neon1's own alerts; unset means they are sent directly */
@@ -134,8 +131,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pushoverUserParam: env.PUSHOVER_USER_PARAM || undefined,
     replyDomain: env.REPLY_DOMAIN || undefined,
     replySecretParam: env.REPLY_SECRET_PARAM || undefined,
-    totpKeyParam: env.TOTP_KEY_PARAM || undefined,
-    totpSeal: env.TOTP_SEAL?.trim().toLowerCase() === "on",
     // Local runs have no secret store, and hold only made-up numbers
     phoneHoldKey: env.PHONE_HOLD_KEY || ((env.APP_ENV ?? "local") === "local" ? "local-phone-hold" : undefined),
     notifyFunction: env.NOTIFY_FUNCTION || undefined,

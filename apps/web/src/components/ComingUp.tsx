@@ -14,7 +14,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { api, apiOnce } from "../lib/api.ts";
+import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { moveDay, tabDay } from "../lib/calendar-keys.ts";
 import { read } from "../lib/reads.ts";
@@ -330,7 +330,7 @@ function EventForm({ tid, day, ev, done }: { tid: string; day: string; ev?: CalE
       const payload = { title, kind: f.kind, date: f.date, endDate: opt(f.endDate), time: opt(f.time), repeat: f.repeat, until: f.repeat !== "none" ? opt(f.until) : ev ? null : undefined, personId: opt(f.personId), projectId: opt(f.projectId), notes: f.notes };
       try {
         if (ev) await api(`/t/${tid}/events/${ev.id}`, { method: "PATCH", body: { version: ev.version, ...payload } });
-        else await apiOnce(`/t/${tid}/events`, payload);
+        else await api(`/t/${tid}/events`, { method: "POST", body: payload });
         toast(ev ? `Saved "${title}".` : `Added "${title}" on ${short(f.date)}.`);
         void qc.invalidateQueries({ queryKey: ["calendar", tid] });
         refresh();

@@ -355,13 +355,6 @@ export const BillingDetailsInput = z.object({
   contactId: z.string().max(64).optional(),
 });
 export type BillingDetails = z.infer<typeof BillingDetailsInput>;
-// A change names only what the person changed
-export const BillingDetailsChange = z.object({
-  poNumber: BillingDetailsInput.shape.poNumber.removeDefault().optional(),
-  payablesEmail: BillingDetailsInput.shape.payablesEmail.removeDefault().optional(),
-  taxId: BillingDetailsInput.shape.taxId.removeDefault().optional(),
-  contactId: BillingDetailsInput.shape.contactId,
-});
 export const IssueInvoiceInput = z.object({ version: z.number().int() });
 export const VoidInvoiceInput = z.object({ version: z.number().int(), reason: z.string().trim().min(3).max(500) });
 

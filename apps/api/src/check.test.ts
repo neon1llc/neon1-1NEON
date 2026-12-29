@@ -1,6 +1,5 @@
 // apps/api/src/check.test.ts - The contact form with the human check on: what each answer from neon1-verify does,
 // and that the routes pass on only what they should. The service is a stand-in that records its calls.
-import { Guard, memoryStore } from "@neon1llc/signup-guard";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -13,8 +12,8 @@ let mailer: MemoryMailer;
 let calls: [string, Record<string, unknown>][];
 let answers: Record<string, VerifyAnswer>;
 
-function make(on = true, guard?: Guard) {
-  return createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true }, repo: new Repo(new MemoryTable()), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), guard, ...(on ? { verify: { run: async (op, input) => { calls.push([op, input]); return answers[op] ?? { ok: true }; } } } : {}) });
+function make(on = true) {
+  return createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true }, repo: new Repo(new MemoryTable()), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), ...(on ? { verify: { run: async (op, input) => { calls.push([op, input]); return answers[op] ?? { ok: true }; } } } : {}) });
 }
 beforeEach(() => {
   mailer = new MemoryMailer();
@@ -87,26 +86,6 @@ describe("contact form with the human check", () => {
     expect(calls[0]![1].action).toBe("code");
     expect(mailer.sent[0]).toMatchObject({ to: "tomas@example.com" });
   });
-
-  it("can't be skipped by writing the path another way", async () => {
-    answers["gate.verify"] = { ok: false, reason: "ask", challenge: { id: "x" } };
-    for (const path of ["/%63ontact", "/con%74act", "/contact/", "//contact", "/Contact"]) {
-      const r = await post(make(), path, good);
-      // Asked for the check, refused as unknown, or refused as needing a sign-in; never taken
-      expect([401, 404, 409], path).toContain(r.status);
-    }
-    expect(mailer.sent).toHaveLength(0);
-  });
-
-  it("tells the service the browser's name from the request, never from the page", async () => {
-    const claimed = { ...check, agent: "Mozilla/5.0" };
-    await post(make(), "/contact", { ...good, check: claimed }, { "user-agent": "curl/8.5.0" });
-    await post(make(), "/check/code", { email: good.email, check: claimed });
-    await make().request("/1NEON/api/check/challenge/contact", { headers: { "user-agent": "curl/8.5.0", "x-forwarded-for": "203.0.113.7" } });
-    const sent = (op: string) => calls.filter(([name]) => name === op).map(([, input]) => input.agent);
-    expect(sent("gate.verify")).toEqual(["curl/8.5.0", ""]);
-    expect(sent("gate.issue")).toEqual(["curl/8.5.0"]);
-  });
   it("answers the page with the ticket and never the code, and keeps the cookies off scripts", async () => {
     const started = await (await post(make(), "/check/code", { email: good.email, check })).text();
     expect(started).toContain('"ticket":"t"');
@@ -117,17 +96,6 @@ describe("contact form with the human check", () => {
     expect(cookies).toHaveLength(2);
     for (const cookie of cookies) expect(cookie).toMatch(/^__Host-neon1_(pass|clear)=.*Path=\/; HttpOnly; Secure; SameSite=Lax/);
     expect(await r.text()).not.toContain("d.tag");
-  });
-  it("sends no code to an address neon1 blocked, until it's allowed", async () => {
-    const guard = new Guard(memoryStore()), app = make(true, guard);
-    await guard.block(good.email, "owner");
-    const start = async () => (await post(app, "/check/code", { email: "Tomas+again@example.com", check })).json();
-    expect(await start()).toMatchObject({ ok: false, reason: "blocked" });
-    expect(mailer.sent).toHaveLength(0);
-    expect(calls.map(([op]) => op)).not.toContain("code.start");
-    await guard.unblock(good.email, "owner");
-    expect(await start()).toMatchObject({ ok: true, ticket: "t" });
-    expect(mailer.sent).toHaveLength(1);
   });
   it("refuses another site's page", async () => {
     expect((await post(make(), "/check/address", { email: good.email }, { origin: "https://example.com" })).status).toBe(403);

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { SiteFrame } from "../components/SiteFrame.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
-import { useDocumentScroll } from "../lib/portal/edge.ts";
+import { useDocumentScroll } from "../lib/edge.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import "../styles/split/public-work.css";
 import "../styles/split/public.css";

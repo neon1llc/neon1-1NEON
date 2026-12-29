@@ -4,7 +4,7 @@
 
 import { LogOut } from "lucide-react";
 import { useSignOut } from "../lib/signout.ts";
-import { RollButton } from "../lib/portal/roll-button.tsx";
+import { RollButton } from "./RollButton.tsx";
 
 
 export function SignOutButton() {

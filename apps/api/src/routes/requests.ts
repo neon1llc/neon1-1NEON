@@ -28,6 +28,7 @@ import { replayExempt } from "../replay.ts";
 
 // What can be asked for, as the email and the activity name it
 export const REQUEST_KINDS = { assessment: "an assessment", call: "a call" } as const;
+export type RequestKind = keyof typeof REQUEST_KINDS;
 /** How long an assessment request waits after its last change before it's emailed: long enough to come
  * back and add the thing just remembered. Zero (the in-browser demo) sends on save */
 export const SEND_AFTER_MS = 30 * 60 * 1000;

@@ -57,9 +57,9 @@ export class RealVetting implements Vetting {
     return a.length ? "ok" : "no_mail";
   }
 
-  // A throwaway mailbox by the shared list, the owner's own entries included (an allowed domain or address passes)
-  async disposable(email: string): Promise<boolean> {
-    return (await this.guard.check(email)) === "temporary";
+  // A throwaway mailbox by the shared list, the owner's own entries included (an allowed domain passes)
+  async disposable(domain: string): Promise<boolean> {
+    return (await this.guard.check(`x@${domain}`)) === "temporary";
   }
 
   async place(city: string, state: string): Promise<string | undefined> {

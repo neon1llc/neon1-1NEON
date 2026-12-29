@@ -15,7 +15,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
 import {
-  AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, dayWords, QUICK_FIX, SIGN_AUTHORITY, CalEvent, DEFAULT_STAGES, Deliverable, DocumentRecord, InvoiceFields, Item, Label, Page, Part, Relation, SavedView, alignPrice, normalizeRelation,
+  AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, QUICK_FIX, SIGN_AUTHORITY, CalEvent, DEFAULT_STAGES, Deliverable, DocumentRecord, InvoiceFields, Item, Label, Page, Part, Relation, SavedView, alignPrice, normalizeRelation,
   assessed, canonical, depositLines, finalLines, formatClientId, invoiceNumber, invoiceTotal, rankBetween, sha256Hex, signature,
   type RelationInput, type TriageState, type ChatBlock, type ChatMessage, type ChatThread, type HomeLayout, type Member, type Project, type Stage, type Tenant, type User,
 } from "@1neon/domain";
@@ -405,16 +405,6 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await message(morph, neon1, -3, "Yes, added. It shows the new monthly price and the date it starts.", 9);
   // A dated outcome is a deliverable (milestones are retired)
   await repo.table.write([repo.deliverableOp(Deliverable.parse({ tenantId: tid, projectId: morph.id, id: idAt(day(-30), "d"), name: "Pilot live for 50 customers", summary: "", dueDate: date(18), version: 1, createdAt: day(-30), updatedAt: day(-30), updatedBy: neon1.id }), { create: true })]);
-  // How its dates have held since the work was approved: one moved twice, one done late, one done on time, and one ahead
-  const outcome = async (n: number, name: string, due: number, items: [string, string, number][], moves: [number, User, number, number][] = []) => {
-    const did = idAt(day(-30, 9 + n), "d");
-    await repo.table.write([repo.deliverableOp(Deliverable.parse({ tenantId: tid, projectId: morph.id, id: did, name, summary: "", dueDate: date(due), version: 1 + moves.length, createdAt: day(-30), updatedAt: day(-30), updatedBy: neon1.id }), { create: true })]);
-    for (const [title, status, ago] of items) await item(morph, "task", title, { status, ago, deliverableId: did });
-    for (const [ago, by, from, to] of moves) await audit(day(ago), by.id, "deliverable.updated", did, `MORPH-1: changed deliverable "${name}": due ${dayWords(date(from))} → ${dayWords(date(to))}`, [`due ${dayWords(date(from))} → ${dayWords(date(to))}`]);
-  };
-  await outcome(1, "Sign-in for every customer", -16, [["Sign-in screens", "done", -18]]);
-  await outcome(2, "Plan changes without a call", -9, [["Plan change screen", "done", -5]]);
-  await outcome(3, "Card updates", 11, [["Card update screen", "doing", -4]], [[-20, felicity!, -3, 4], [-6, neon1, 4, 11]]);
   await item(morph, "update", "Waiting on database access", { ago: -3, body: "Screens are done. The write-back waits on a VPN account; the pilot date holds if access arrives this week.", fields: { health: "at_risk" } });
   const morphChange = await item(morph, "change", "Add Spanish to customer screens", { ago: -8, body: "Felicity asked for Spanish. Needs approval before work starts.", fields: { time: "About 1 more week", cost: "About 10 more hours" } });
   await item(morph, "risk", "Payment provider may reject card updates during launch", { status: "open", assigneeId: neil!.id, dueDate: date(5), ago: -8, fields: { likelihood: "high", impact: "high", mitigation: "Run the provider's test cards through the full update flow before the pilot, then keep the existing billing path available." } });

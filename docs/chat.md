@@ -10,8 +10,9 @@ One shared chat per organization. Every member and neon1's lead write in the sam
 | Routes | `apps/api/src/routes/chat.ts` |
 | Storage | `apps/api/src/store/repo.ts` (`getChat`, `chatMessages`, `chatOps`, `chatSeen`, `chatInbox`) |
 | Delivery | `apps/api/src/outbox.ts` (`chat-owner`, `chat-members`), `apps/api/src/lib/chatmail.ts` |
-| Conversation view | `apps/web/src/components/Talk.tsx`, drawn into the public Neo window below |
+| Conversation view | `apps/web/src/components/Talk.tsx`, drawn into either Neo panel below |
 | In the public Neo window | `apps/web/src/components/PublicTalk.tsx` and `apps/web/src/lib/publicNeo.ts`, using the tab hook in neon1-site's `shared/chat.js` |
+| In the signed-in Neo's panel | `apps/web/src/components/Neo.tsx` |
 
 ## Routes
 
@@ -24,8 +25,6 @@ Under `/1NEON/api`. All need a sign-in and the `x-1neon` header.
 | `POST /t/:tid/chat` | a member who can comment, or neon1 | Sends `{ text }`. A member may add `private: true`; neon1 may add `to` (a member's ID). |
 | `PATCH /t/:tid/chat/:mid` | the message's author | Edits it. The earlier text stays on the message. |
 | `GET /chat/inbox` | super only | Every organization's chat, most recent first, and every organization (`orgs`), so super can write first. |
-| `POST /t/:tid/chat/:mid/report` | a member who can comment, or neon1 | Reports another member's message. |
-| `POST`, `DELETE /t/:tid/chat/block/:uid` | neon1 | Mutes or bans a member, or lifts it. |
 
 A member of another organization gets 404. A free account passes the free-account allowlist for `POST` and `PATCH` (`packages/domain/src/prospect.ts`).
 
@@ -39,7 +38,7 @@ The same rows, with a flag. A member's private message has `privateWith` set to 
 
 ## How it looks, and what it follows
 
-There is no chat page and no menu entry. Chat is a second conversation inside Neo's floating panel (the public Neo window by default), opened from anywhere without leaving the page. The patterns, and what each one is used for:
+There is no chat page and no menu entry. Chat is a second conversation inside Neo's floating panel (the public Neo window by default, with the signed-in Neo's panel where that is on), opened from anywhere without leaving the page. The patterns, and what each one is used for:
 
 - **Neo's own widget (the first model).** The panel, launcher, log, message bubbles, composer, sizes, safe areas and phone behavior are Neo's, unchanged. The conversation with Pradeep is the same shell with a different log, so it needs nothing new to learn.
 - **Intercom Messenger.** One launcher for everything, with a switch between conversations inside the panel and a count on the launcher for what is new. Replies you have not seen are emailed after a short wait (here, two minutes).
@@ -56,8 +55,8 @@ A message saves the moment Send is pressed (Enter sends, Shift Enter adds a line
 ## Alerts
 
 - A member's message emails every operator address (sender "1NEON Reach") with the message in the mail. A burst alerts once, until neon1 opens the chat.
-- Where `NOTIFY_FUNCTION` names the neon1-notify service (dev and production), one call carries the email and a phone push that names the person and their organization, never the message, quiet outside the reply hours (the privacy policy's Pushover row says the same). For a message that isn't private, the email's Reply-To is a signed address on reply.neon1.tech: answering the email posts the reply into this chat as Pradeep (the service drops anything not signed, not from an operator, or failing SPF and DKIM; the API takes the post as a direct invoke, `source: "neon1-notify"`). Without the service, `PUSHOVER_TOKEN_PARAM` and `PUSHOVER_USER_PARAM` push "Chat: organization" the same way, and chat alerts have no reply by email. Project messages (Updates) do, in both environments.
-- A reply from neon1 emails each member it is for who hasn't opened the chat in the last two minutes and has not been emailed since they last looked. The reply is in the mail. Members are not emailed about each other's messages.
+- Where `NOTIFY_FUNCTION` names the neon1-notify service (dev), one call carries the email and a phone push that names the person and their organization, never the message, quiet outside the reply hours (the privacy policy's Pushover row says the same). The email's Reply-To is a signed address on reply.neon1.tech: answering the email posts the reply into this chat as Pradeep (the service drops anything not signed, not from an operator, or failing SPF and DKIM; the API takes the post as a direct invoke, `source: "neon1-notify"`). Without the service (production for now), `PUSHOVER_TOKEN_PARAM` and `PUSHOVER_USER_PARAM` push "Chat: organization" the same way, and chat alerts have no reply by email. Project messages (Updates) do, in both environments.
+- A reply from neon1 emails each member it is for who opened the chat more than two minutes ago and has not been emailed since they last looked. The reply is in the mail. Members are not emailed about each other's messages.
 - Delivery uses the existing outbox: durable, retried with backoff, one receipt per recipient and channel.
 
 ## Protection against abuse
@@ -89,4 +88,4 @@ Per person. A message is 1 to 2,000 characters, a free account's may carry one l
 
 ## Not here yet
 
-Attachments, Neo answering first, and a way for a member to turn the reply emails off.
+Attachments, Neo answering first, answering a chat alert by email in production, and a way for a member to turn the reply emails off.

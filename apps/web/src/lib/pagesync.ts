@@ -51,7 +51,7 @@ export interface PageMeta {
  * changes. Returns the Y.Doc (for the editor), whether it loaded, who else is here, and a problem
  * worth showing (a failed send keeps retrying underneath)
  */
-export function usePageSync(path: string, text: () => string | undefined) {
+export function usePageSync(path: string, text: () => string) {
   const doc = useMemo(() => new Y.Doc(), [path]);
   const [ready, setReady] = useState(false);
   const [here, setHere] = useState<Here[]>([]);
@@ -70,7 +70,7 @@ export function usePageSync(path: string, text: () => string | undefined) {
     setTrouble(undefined);
 
     // The plain copy; a page that can't give one still sends its changes
-    const plain = () => { try { return textRef.current()?.slice(0, 40_000); } catch { return undefined; } };
+    const plain = () => { try { return textRef.current().slice(0, 40_000); } catch { return undefined; } };
 
     // One round trip: send what's queued with this copy's state, apply what comes back
     async function sync() {

@@ -13,72 +13,26 @@ Status: spec, 2026-12-18. Extends the existing audit trail (`AuditEvent`, `repo.
 
 | Tier | What | Where | Kept | Who sees it |
 |---|---|---|---|---|
-| Audit | Every change: create, edit, move, status, comment, upload, delete, restore, approve, sign, pay, invite, role change, setting change, sign-in, sign-out, failed sign-in. Plus reads of sensitive things: a file opened or downloaded, the organization's data downloaded, an invoice or agreement opened, a project with a `pii`, `phi`, or `payment` flag opened, any super action inside a client org. | `T#<tid>#AUDIT`, as today | 3 years (unchanged) | Activity feed shows changes only (as today). Org admins and super see the full tier with a filter. |
+| Audit | Every change: create, edit, move, status, comment, upload, delete, restore, approve, sign, pay, invite, role change, setting change, sign-in, sign-out, failed sign-in, export. Plus reads of sensitive things: a file opened or downloaded, an export, an invoice or agreement opened, a project with a `pii`, `phi`, or `payment` flag opened, member list or another person's activity opened by an admin, any super action inside a client org. | `T#<tid>#AUDIT`, as today | 3 years (unchanged) | Activity feed shows changes only (as today). Org admins and super see the full tier with a filter. |
 | Access | Everything else a signed-in person does that changes nothing: page and project views, item opened, view or layout switched, filter or saved view applied, search run (query text kept), board scrolled to a lane is not logged. | `T#<tid>#ACCESS`, new partition | 90 days (TTL), like CloudTrail Event history | Never in the feed or the bell. Org admins and super see it under Activity, "Access" filter. Per-person view lists both tiers. |
-
-A deleted file's name stays only in its audit entries (uploaded, moved, opened, removed), for the same 3 years, or until the organization is deleted. In storage, the last copy and the name in its key go 90 days after the delete (`infra/modules/storage/main.tf`).
 
 Rules:
 
-1. **One write path.** Every mutating route writes its audit event in the same transaction as the change (most already do).
-2. **Reads are recorded by the server.** A successful project or item GET records the view, and a repeat of the same target by the same person within 5 minutes is dropped.
+1. **One write path.** Every mutating route writes its audit event in the same transaction as the change (most already do). A route test fails if a mutating route commits without an audit op (see Coverage).
+2. **Reads are batched.** The web app queues access events and sends them in one `POST /t/:tid/access` per navigation or every 30 seconds, whichever comes first, max 25 per call. The server stamps time, actor, and session, and drops a repeat of the same target by the same person within 5 minutes.
 3. **Sensitive reads are audit, not access.** The server decides, from the target, which tier a read goes to. The client never chooses.
 4. **Super inside a client org** (Pradeep acting as `super`) is always audit tier, reads included, so a client can see when neon1 looked.
 5. **Nothing secret in a log.** No file contents, codes, tokens, card or bank numbers, message bodies beyond 120 characters, or search text in a sensitive project. Search queries keep the words but not results.
 6. **Same shape.** Both tiers use `AuditEvent` with two optional fields added: `tier: "audit" | "access"` (absent means audit, so old rows stay valid) and `session` (short hash of the session id, to group one sitting).
 
-## Edits to pages and invoice drafts
-
-A page is saved every few seconds while someone types, so `page.edited` keeps one entry per writer for each 30 minutes of their writing, and moves it forward as they go (the one entry that changes after it is written). The entry counts the lines they added, changed, and removed, and names those blocks by ID, read from the shared document on the server. It holds none of the page's words. The page's History quotes those lines as they read now, so text taken off a page, or a deleted page, can't be read back. The project's updates and Activity show the counts. `page.renamed` records a new title. Neither rings the bell or sends email. Formatting alone (bold, a heading, a list) records nothing.
-
-`invoice.updated` records what a draft edit changed (total, lines, tax, terms, note). It is neon1's alone, like `invoice.drafted`: a client never reads it, before or after the invoice is issued.
-
 ## Action names
 
 `<noun>.<verb past tense>`, max 40 characters, as today. New ones this spec adds:
 
-- Access tier: `project.viewed`, `item.viewed`. Cataloged but not yet recorded: `page.viewed`, `view.switched`, `filter.applied`, `savedview.opened`, `search.run`, `report.viewed`, `calendar.viewed`.
-- Audit tier, reads: `file.opened` (its summary says opened or downloaded), `export.downloaded` (everything, or one file from Trash), `invoice.opened`, `agreement.opened`, `project.opened_sensitive`. Not yet recorded: `activity.viewed_person`.
-- Audit tier, account: `member.signedin` (exists), `member.signedout` (see Downloads and sign-outs), `signin.failed`, `code.failed`, and `request.denied` (counted, not per attempt: see Refusals).
+- Access tier: `project.viewed`, `item.viewed`, `page.viewed`, `view.switched` (details: from, to), `filter.applied`, `savedview.opened`, `search.run` (details: query), `report.viewed`, `calendar.viewed`.
+- Audit tier, reads: `file.opened` (exists), `file.downloaded`, `export.downloaded`, `invoice.opened`, `agreement.opened`, `project.opened_sensitive`, `members.listed`, `activity.viewed_person`.
+- Audit tier, account: `member.signedin` (exists), `member.signedout`, `signin.failed` (counted, not per attempt: one event per 15 minutes per person with a count).
 - Audit tier, changes that today have no event: filled in by the coverage test.
-
-## Refusals
-
-Failed sign-ins (`signin.failed`), wrong confirmation codes (`code.failed`), and requests an account isn't allowed (`request.denied`) are counted per person in 15-minute windows (`lib/refusals.ts`). About a minute after a window closes, the schedule adds it to that day's record: one row a day per person, kind, and organization, with the count so far. Anyone can cause a refusal, so records sit in their own partition (`T#<tid>#REFUSED`, 90 days), where they can't bury the trail or use up a feed's reads. Admins and super get the newest 20 with `tier=audit`, and all of them in the history export.
-
-| Refusal | Organizations that see it | Own Recent activity |
-|---|---|---|
-| Failed sign-in, wrong code | Each one the person joined. For neon1's staff, addresses that can't sign in, and addresses 1NEON didn't sign, neon1's only | Yes |
-| Refused inside an organization | That one | No |
-| Organization the person doesn't belong to | That one, without saying who | Yes |
-| Organization that doesn't exist, a page only neon1 has, or a change held after This wasn't me | neon1's | Yes |
-
-- Nobody proved who a failed sign-in was, so its actor is `system` and its target the account. A typed address is never stored or logged.
-- A failed sign-in counts only when Cognito judged the answer and 1NEON's own signature is on the page's sign-in cookie. The caller can write that cookie, and Cognito answers a made-up session as a wrong code, so an unsigned, changed, or expired one is held against nobody. It still counts, so guessing that way can't stay under the alarm.
-- Not counted: signed out, asked for a second step, an expired sign-in, a paused portal, a suspended or turned-off account, and an organization the person was just removed from. Those are ordinary answers.
-
-They stay out of the changes feed, the bell, email, and the inactivity clock. Each refusal also counts at once in the metrics `SignInFailed` (which includes codes) and `RequestDenied`. The alarms `signin-failures` (10 in five minutes) and `denied-requests` (60) watch them.
-
-## Downloads and sign-outs
-
-- **A file** (`file.opened`): who, which file, and when, each time a link to it is given. Shown in the browser or downloaded, the person has it, so both are one action. A file from Trash, which only an admin can take, is `export.downloaded` with the file as its target.
-- **The organization's data** (`export.downloaded`): recorded when the server hands over the history or the Trash, which nothing but **Download everything** and neon1 reads. One download makes several of these reads and may run for a while, so there is one record per sign-in and hour, with the session's hash. Each file in it has its own record too. If the record can't be saved, nothing is handed over.
-- **A sign-out** (`member.signedout`): signing out of this browser, of one device from the profile, or everywhere, in each organization the person joined, and for 90 days on their own account. The person is signed out first: a record that fails or is slow never holds it up. A sign-in that ends unused or expires isn't recorded: nobody did anything. Nor is `scripts/reset-sign-in.mjs`, which neon1 runs by hand.
-- **None of these notifies anyone.** Someone who asked to hear of sign-ins and file opens still hears of those only.
-- **Not recorded: the member list.** Every page loads it to show names, so a record would come with nearly every visit and tell an investigator nothing the project and item views don't. Everyone in an organization may read it.
-- **Not seen by the server:** a page, proposal, or report saved or printed in the browser from what was already loaded. Opening it is what's recorded, where that is.
-
-## The locked copy
-
-Each new audit entry and account security entry is also copied, within about a minute, to a bucket of its own (`infra/modules/audit-copy`, from the table's stream). The API's role has no access to that bucket. Object Lock keeps each copy from being changed or deleted for 90 days, and it is removed after a year (dev: one day and a week).
-
-A copy holds IDs, the action, the time, and a digest of the whole entry, never its words, so a name or a file's name lives only in the table and goes with it. `node scripts/check-audit-copy.mjs <table> <bucket> [day]` works each digest out again and lists entries that are missing, changed, or gone from the table. `page.edited` moves as someone writes, so its latest copy is the one compared.
-
-## A person's own data
-
-**Your data** on the profile (`GET /me/export`, `routes/mydata.ts`) gives a person what they wrote, uploaded, and did, in the organizations they can open today. It holds nothing they couldn't already read. An organization closed to them is named only. The download is recorded on their account, and ten a day are allowed.
-
-**Delete your account** (`POST /me/deletion-request`) emails neon1 and the person, and is recorded on their account. It deletes nothing: neon1 checks what the organization's records need first.
 
 ## Storage and cost
 
@@ -86,7 +40,7 @@ An event is about 300 bytes. At today's size (a few orgs, under 20 people) acces
 
 ## Coverage
 
-- `audit-names.test.ts`: every action the code records is in the catalog in `packages/domain/src/audit.ts`, and every emailed one has a title.
+- `audit-coverage.test.ts`: for every route that is not GET, call it with valid input on the memory table and assert the audit partition grew by at least one event with a known action name. The list of known actions lives in `packages/domain/src/audit.ts` (new), with each action's tier and whether the feed shows it.
 - The case replayer (docs/cases/README.md) compares each case's expected events with what the API actually wrote. A missing or different event is a gap.
 
 ## Surfaces (built later, by the gap work)

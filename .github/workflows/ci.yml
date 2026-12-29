@@ -58,7 +58,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node 24, matching the Lambda runtime, with the npm cache
+      # Node 22, matching the Lambda runtime, with the npm cache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -241,10 +241,10 @@ jobs:
         # One command a line; every line runs even when one before it fails
         include:
           - { name: desktop, run: "npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop,short" }
-          - name: desktop Safari, line
+          - name: desktop Safari, ink
             run: |
               npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop-webkit
-              npm run layout:line
+              node layout/ink.mjs
           - { name: sideways, run: "npm run layout -- --folds --looks sentinel-light --screens side-667,side-740,side-844,side-932" }
           - name: phones
             run: |
@@ -266,7 +266,6 @@ jobs:
             run: |
               npm run layout:sweep -- --part controls --screens iphone
               node layout/first-load.mjs
-              node layout/whole-load.mjs
               node layout/motion.mjs
               npm run layout:print
           - name: sizes

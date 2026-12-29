@@ -10,7 +10,7 @@
 // ARCHIVE#CLAIM / <tid>#<stamp> says whether a restore or a purge has it, so the two never overlap
 
 
-import { NEVER_QUIET, longDay, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
+import { NEVER_QUIET, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { alertNeon1 } from "../lib/alert.ts";
@@ -19,9 +19,9 @@ import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
-import { freeHold, heldOn, nothingLost, nothingMoving, settling } from "../charges.ts";
+import { nothingMoving, settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
-import { callOff, copyRecords, startPurge, uncountedJob } from "./prospects.ts";
+import { copyRecords, PURGE_PK, startPurge } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 
@@ -58,9 +58,6 @@ interface ArchiveRow {
   // Stored files whose records the reset cleared; removed at the purge unless restored
   files: string[];
   test: boolean;
-  // Who a reset shut out, and when it finished: its notice is sent after their memberships are gone (outbox.ts)
-  people?: { userId: string; access: string; off?: unknown }[];
-  clearedAt?: string;
   // The organization's own record as it was, for putting its settings back
   meta?: Row;
 }
@@ -106,26 +103,8 @@ function checked(t: Tenant, input: { confirm: string; request?: string; days: nu
 }
 
 
-/** Money on its way would arrive with no invoice to record it on. A test organization's isn't real */
-async function noMoneyMoving(k: ArchiveKit, t: Tenant, projects: { id: string; deletedAt?: string | undefined }[], at: Date) {
-  if (!t.test) for (const p of projects) {
-    const items: Item[] = await k.repo.listItems(t.id, p.id);
-    for (const i of items) if (i.kind === "invoice") {
-      // Nobody can open a deleted project to let go of a card, so it's let go here (a hold Stripe can't be asked about lapses by itself),
-      // unless Stripe may have charged it with the answer lost, which stops the archive as in any project
-      const today = todayIn(t.timeZone, at);
-      if (!p.deletedAt || !heldOn(i)) { await nothingMoving(k, i, items, today); continue; }
-      if (i.status === "issued") await nothingLost(k, i, today, true);
-      const freed = await freeHold(k, i);
-      await nothingMoving(k, { ...freed, fields: { ...freed.fields, hold: undefined } }, items, today);
-    }
-  }
-}
-
-
 /** Delete, first step: archive the whole organization. Its people are shut out at once */
 export async function archiveOrg(k: ArchiveKit, t: Tenant, by: string, input: { request?: string; days: number }, at = new Date()) {
-  await noMoneyMoving(k, t, await k.repo.listProjectsWithTrash(t.id), at);
   const ts = at.toISOString();
   const stamp = ts.replace(/[-:.]/g, "");
   const purgeOn = purgeOnOf(ts, input.days);
@@ -135,7 +114,7 @@ export async function archiveOrg(k: ArchiveKit, t: Tenant, by: string, input: { 
   await k.repo.table.write([
     k.repo.tenantOp(next, { version: t.version }),
     { put: { ...row }, guard: { create: true } },
-    k.repo.auditOp({ tenantId: t.id, actorId: by, action: "org.archived", target: t.id, summary: `${t.name} was archived, to be deleted ${longDay(purgeOn)}` }, ts),
+    k.repo.auditOp({ tenantId: t.id, actorId: by, action: "org.archived", target: t.id, summary: `${t.name} was archived, to be deleted ${purgeOn.slice(0, 10)}` }, ts),
   ]);
   return summary(row, false);
 }
@@ -150,14 +129,12 @@ async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep, projectIds: 
   for (const r of await repo.table.query(`T#${tid}`)) {
     const sk = r.SK;
     if (sk === "META") continue;
-    // A real organization's project and invoice numbers go on from where they were, so none is ever given twice
-    if (!t.test && sk.startsWith("COUNTER#")) continue;
     if (sk.startsWith("MEMBER#") && own(r)) continue;
     if (keep.people && /^(MEMBER#|MEMBERSHIP#REV|VIEW#|BELL#)/.test(sk)) continue;
     out.push(r);
   }
   // The audit trail and access log are a real organization's record; a test organization's go too
-  if (t.test) for (const pk of [keys.audit(tid), keys.access(tid), keys.refusals(tid)]) out.push(...(await repo.table.query(pk)));
+  if (t.test) for (const pk of [keys.audit(tid), keys.access(tid)]) out.push(...(await repo.table.query(pk)));
   for (const r of await repo.table.query(`T#${tid}#P#_`)) if (!(keep.files && r.SK.startsWith("DOC#"))) out.push(r);
   for (const pk of [`T#${tid}#TRIN`, keys.chat(tid).PK, ...projectIds.map((id) => `T#${tid}#P#${id}`)]) out.push(...(await repo.table.query(pk)));
   // Rows elsewhere that point into what goes: reply-by-email tokens, a waiting request, recommission asks
@@ -216,8 +193,12 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   const stamp = open?.stamp ?? ts.replace(/[-:.]/g, "");
   const purgeOn = open?.purgeOn ?? purgeOnOf(ts, input.days);
   const request = input.request?.trim() || undefined;
+  // Money on its way would arrive with no invoice to record it on. A test organization's isn't real
   const projects = await repo.listProjectsWithTrash(t.id);
-  await noMoneyMoving(k, t, projects, at);
+  if (!t.test) for (const p of projects) {
+    const items: Item[] = await repo.listItems(t.id, p.id);
+    for (const i of items) if (i.kind === "invoice") await nothingMoving(k, i, items, todayIn(t.timeZone, at));
+  }
   // A reset cut short may have cleared a project's own row before its contents: its copy still names it
   const copies = open ? await repo.table.query(rowsPk(t.id, stamp)) : [];
   const projectIds = [...new Set([...projects.map((p) => p.id), ...copies.map((c) => (c.row as Row).SK).filter((sk) => sk.startsWith("PROJ#")).map((sk) => sk.slice("PROJ#".length))])];
@@ -267,7 +248,7 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   }
   // Every copy, those of rows cleared before an interruption too
   const gone = (await repo.table.query(rowsPk(t.id, stamp))).map((c) => c.row as Row);
-  const done: ArchiveRow = { ...head, state: "cleared", version: (head.version ?? 0) + 2, rows: gone.length, files: [...new Set([...filesOf(gone)])], clearedAt: ts, people: t.test ? [] : gone.filter((r) => r.SK.startsWith("MEMBER#") && r.status === "joined").map((r) => ({ userId: String(r.userId), access: String(r.access), ...(r.off ? { off: r.off } : {}) })) };
+  const done: ArchiveRow = { ...head, state: "cleared", version: (head.version ?? 0) + 2, rows: gone.length, files: [...new Set([...filesOf(gone)])] };
   await settling(async () => {
     const fresh = (await repo.getTenant(t.id))!;
     const next: Tenant = {
@@ -282,7 +263,7 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
       repo.tenantOp(next, { version: fresh.version }),
       { put: { ...done }, guard: { always: true } },
       { put: { PK: `T#${t.id}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
-      repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${longDay(purgeOn)}` }, ts),
+      repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${purgeOn.slice(0, 10)}` }, ts),
     ]);
   });
   return summary(done, false);
@@ -549,10 +530,11 @@ export function archiveRoutes(app: App, k: Kit) {
     const kept = t.hold ? t.hold.kept : t.prospect?.keptUntil;
     const free = t.prospect && { ...t.prospect, keptUntil: input.on ? NEVER_QUIET : t.prospect.fromClient ? NEVER_QUIET : kept, notices: undefined, noticeAt: undefined, warnedAt: undefined };
     // A quiet deletion that has begun and removed nothing is called off, so lifting the hold can't finish it
-    const job = input.on ? await uncountedJob(k, t) : undefined;
-    if (job && free) free.deletingAt = undefined;
+    const job = input.on && t.prospect?.deletingAt ? await repo.table.get(PURGE_PK, t.id) : undefined;
+    const calledOff = job?.reason === "quiet" && !job.inventory;
+    if (calledOff && free) free.deletingAt = undefined;
     const next: Tenant = { ...t, ...(!input.on && t.hold ? { reopenedAt: ts } : {}), ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note!, ...(kept ? { kept } : {}) } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([...(job ? [callOff(job)] : []), repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
+    await repo.table.write([...(calledOff ? [{ delete: { PK: PURGE_PK, SK: t.id }, guard: { version: Number(job!.version) } }] : []), repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
     return c.json({ ok: true, hold: next.hold ?? null });
   });
 }

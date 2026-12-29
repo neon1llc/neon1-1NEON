@@ -13,7 +13,7 @@ import { PageIndex } from "../components/PageIndex.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
 import { Markdown } from "../components/Markdown.tsx";
 import { gate } from "../components/Reads.tsx";
-import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
+import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
 import { dateLabel, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
@@ -41,7 +41,7 @@ export function AgreementPage() {
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const qc = useQueryClient();
-  useTopBar(<Trail full={<>{org.name} · Service agreement</>} short={org.name} />, [org.name]);
+  useTopBar(<span>Service agreement</span>, []);
   const q = useQuery({ queryKey: ["agreement", org.id], queryFn: () => api<AgreementResponse>(`/t/${org.id}/agreement`) });
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
   const [busy, setBusy] = useState(false);

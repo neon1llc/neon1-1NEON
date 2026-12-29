@@ -80,7 +80,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
   );
 
   if (asking) return (
-    <section className="card readiness" id="card-readiness" aria-labelledby="ready-h" data-tour="readiness">
+    <section className="card readiness" aria-labelledby="ready-h" data-tour="readiness">
       <h2 className="section-h" id="ready-h">Outline <small>{n} of {OUTLINE_PARTS.length}</small></h2>
       <p className="small muted">All optional. Add what you know.</p>
       {parts}
@@ -95,7 +95,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
   );
 
   return (
-    <section className="card readiness" id="card-readiness" aria-labelledby="ready-h" data-tour="readiness">
+    <section className="card readiness" aria-labelledby="ready-h" data-tour="readiness">
       <h2 className="section-h" id="ready-h">Ready for Execute <small>{r.percent}%</small></h2>
       <span className="ready-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={r.percent} aria-label="Ready for Execute"><i style={{ width: `${r.percent}%` }} /></span>
       <ol className="ready-steps">

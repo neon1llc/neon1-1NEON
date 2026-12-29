@@ -6,10 +6,9 @@
 
 
 import { openDone, openTab } from "./tabs.ts";
-import { CONTACT_TO } from "../../../api/src/lib/contact.ts";
-import { devUser, liveEngine } from "../lib/api.ts";
-import { clearCache, refreshAll } from "../lib/nav.ts";
-import type { Show, Stage } from "@neon1llc/portal/walkthrough";
+import { CONTACT_TO } from "../../../api/src/routes/contact.ts";
+import { liveEngine } from "../lib/api.ts";
+import type { Show, Stage } from "./player.ts";
 import { MailWindow } from "./props.ts";
 import { PRADEEP } from "./seed.ts";
 
@@ -18,7 +17,7 @@ import { PRADEEP } from "./seed.ts";
 const engine = async () => (await liveEngine())!;
 
 // Noor, who isn't a client of anyone yet, and her business as she types it at sign-up
-export const NOOR = "noor@calderbuildingsupply.example";
+const NOOR = "noor@calderbuildingsupply.example";
 const SHOP = "Calder Building Supply";
 // The project she writes down, and the request inside it
 const PROJECT = {
@@ -52,11 +51,7 @@ async function read(s: Stage, mail: MailWindow, subject: string | RegExp) {
 
 /** Switch whose screen this is: the same portal, as the other person sees it in their own browser */
 async function become(s: Stage, email: string, path: string) {
-  await s.wait(0);
-  devUser.set(email);
-  clearCache();
-  await refreshAll();
-  await s.wait(300);
+  await s.signInAs(email);
   await s.open(path, 900);
 }
 

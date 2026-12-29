@@ -31,7 +31,7 @@ export function KickoffCard({ project, items, base, closed }: { project: Project
   if (!kickoffOpen(steps, items, closed)) return null;
   const done = steps.filter((s) => s.done).length;
   return (
-    <div className="in-motion"><section className="card kickoff" id="card-kickoff" aria-labelledby="kickoff-h">
+    <div className="in-motion"><section className="card kickoff" aria-labelledby="kickoff-h">
       <h2 id="kickoff-h" className="card-h">Kickoff <small>{done} of {steps.length} settled</small></h2>
       <ul className="im-list">
         {steps.map((s) => (
@@ -53,7 +53,7 @@ export function CareHours({ items, today, timeZone }: { items: Item[]; today: st
   const plans = careBurn(items, today, timeZone);
   if (!plans.length) return null;
   return (
-    <div className="card care-hours" id="card-care">
+    <div className="card care-hours">
       <h2 className="card-h">Care hours</h2>
       {plans.map((p) => (
         <div key={p.id} className="care-plan">
@@ -74,7 +74,7 @@ export function ApprovalHistory({ item }: { item: Item }) {
   if (!words && !past.length) return null;
   return (
     <div className="small muted">
-      {words && <details className="n1-fold n1-more"><summary>Wording edited since approval</summary><p>Approved as “{words.title}”{words.body ? `: ${words.body}` : ""}</p></details>}
+      {words && <details><summary>Wording edited since approval</summary><p>Approved as “{words.title}”{words.body ? `: ${words.body}` : ""}</p></details>}
       {past.map((a) => {
         const c = a.covers;
         const terms = [c?.time, c?.cost || c?.estimate || (c?.amount ? dollars(c.amount * 100) : "")].filter(Boolean).join(", ");

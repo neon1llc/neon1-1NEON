@@ -110,25 +110,3 @@ describe("approve up to a dollar limit", () => {
     expect((await call(s.raj.email, "PATCH", project, { version: p.version, people })).status).toBe(400);
   });
 });
-
-
-describe("what someone initialed or signed", () => {
-  it("can't be deleted, and an accepted step's words stay as signed", async () => {
-    const made = await change({ cost: "$300", amount: 300 });
-    const agreed = await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" });
-    expect(agreed.status).toBe(200);
-    expect((await call(OP, "DELETE", `${base}/${made.json.id}?version=${agreed.json.version}`)).json.error).toBe("immutable");
-    // Raising its price ends the approval, and what was initialed is still on record
-    const raised = await call(OP, "PATCH", `${base}/${made.json.id}`, { version: agreed.json.version, fields: { ...agreed.json.fields, cost: "$900", amount: 900 } });
-    expect(raised.json.fields.agreed).toBeUndefined();
-    expect((await call(OP, "DELETE", `${base}/${made.json.id}?version=${raised.json.version}`)).json.error).toBe("immutable");
-
-    const step = await call(OP, "POST", base, { kind: "handoff", title: "Runbook" });
-    const row = (await repo.getItem(s.acme.id, pid, step.json.id))!;
-    await repo.saveItem({ ...row, status: "done", fields: { ...row.fields, accepted: { at: new Date().toISOString(), by: s.raj.id, name: "Priya Raman" } }, version: row.version + 1 }, { version: row.version });
-    const at = `${base}/${row.id}`;
-    expect((await call(OP, "DELETE", `${at}?version=${row.version + 1}`)).json.error).toBe("immutable");
-    expect((await call(OP, "PATCH", at, { version: row.version + 1, title: "Something else" })).status).toBeGreaterThanOrEqual(400);
-    expect((await repo.getItem(s.acme.id, pid, row.id))!.title).toBe("Runbook");
-  });
-});

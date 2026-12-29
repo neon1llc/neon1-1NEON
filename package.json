@@ -1,12 +1,12 @@
 {
   "name": "1neon",
   "private": true,
-  "version": "0.32.0",
+  "version": "0.31.1",
   "description": "The neon1 client portal.",
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=22"
   },
   "workspaces": [
     "packages/*",
@@ -23,9 +23,8 @@
     "a11y:keys": "node a11y/keys.mjs",
     "a11y:flows": "node a11y/flows.mjs",
     "a11y:journeys": "node a11y/journeys.mjs",
-    "layout:line": "node layout/line.mjs",
+    "layout:ink": "node layout/ink.mjs",
     "layout:first-load": "node layout/first-load.mjs",
-    "layout:whole-load": "node layout/whole-load.mjs",
     "layout:siblings": "node layout/siblings.mjs --strict",
     "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
     "layout": "node layout/check.mjs",
@@ -48,7 +47,7 @@
     "cases:render": "tsx apps/api/src/cases/cli.ts render",
     "cases:seed": "tsx apps/api/src/cases/seed-dev.ts",
     "restore:drill": "node scripts/restore-drill.mjs",
-    "restore:drill:test": "node --test scripts/restore-drill/lib.test.mjs scripts/sign-ins/lib.test.mjs infra/modules/audit-copy/index.test.mjs"
+    "restore:drill:test": "node --test scripts/restore-drill/lib.test.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

@@ -5,7 +5,7 @@
 // and invoices stay with the billing routes: nothing here accepts work or holds up an invoice.
 
 
-import { ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, taxWithin, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project, deciderIds } from "@1neon/domain";
+import { ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, linesLeftOn, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project, deciderIds } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
@@ -228,7 +228,7 @@ export function contractRoutes(app: App, k: Kit) {
       if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
       const t = c.get("tenant");
       // Only issued credits reduce the principal available to this dispute
-      const disputeTax = taxWithin(it, input.creditCents, items.filter((i) => i.status !== "draft"));
+      const disputeTax = Math.max(Math.round((input.creditCents * f.taxCents) / invoiceTotal(f)), input.creditCents - linesLeftOn(it, items.filter((i) => i.status !== "draft")));
       const draft = draftInvoice(p, "credit", [{ text: `Dispute on ${f.number}: ${dispute.reason}`.slice(0, 200), qty: 1, unitCents: input.creditCents - disputeTax }], ts, u.id, { ...(disputeTax ? { taxCents: disputeTax } : {}), appliesTo: it.id, note: input.note })!;
       // The credit and the answer are one write: a failure leaves neither, and the dispute can be answered again
       await issueInvoice(k, t, p, draft, u.id, todayIn(t.timeZone, nowFor(c)), { answers: { version: it.version, with: answered } });

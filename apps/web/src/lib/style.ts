@@ -108,19 +108,8 @@ export function paintExtras(shown?: { sentinel: boolean; dark: boolean }) {
   root.setAttribute("data-content-scale", String(content));
 }
 
-/** While this browser has no saved choice, `look` (what the page shows, lib/themepaint.ts) stands in for one: Preferences shows it,
- *  and the first change saves it with whatever was changed, so moving a size slider never changes the theme */
-export function startFrom(look: () => string) {
-  const saved = prefs.get;
-  prefs.get = () => {
-    if (prefs.hasRecord()) return saved();
-    const shown = look();
-    return { ...saved(), theme: isSentinel(shown) ? "sentinel" : "matrix", mode: shown === "device" ? "system" : isDarkLook(shown) ? "dark" : "light" };
-  };
-}
-
 /** Once at startup: other tabs, a page restored by Back, a tab brought forward, and the device's own setting all redraw from the record */
-export function watchPrefs() { watch(prefs); Object.assign(prefs, { __watched: true }); } // the mark tells the Preferences dialog not to watch it again
+export function watchPrefs() { watch(prefs); }
 
 /** Call `cb` whenever the family or mode changes, in this tab or another; returns the unsubscribe */
 export function onLookChange(cb: () => void): () => void {

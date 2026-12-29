@@ -86,10 +86,10 @@ export const Check = z.object({
   monitoring: z.boolean().optional(),
 });
 
-/** Who is asking, as the service wants it: the viewer's address, the browser's name, and the two cookies */
+/** Who is asking, as the service wants it: the viewer's address and the two cookies */
 export function sender(c: Context) {
   const ip = viewerIp(c);
-  return { ...(ip === "unknown" ? {} : { ip }), agent: c.req.header("user-agent") ?? "", device: getCookie(c, PASS_COOKIE), clearance: getCookie(c, CLEAR_COOKIE) };
+  return { ...(ip === "unknown" ? {} : { ip }), device: getCookie(c, PASS_COOKIE), clearance: getCookie(c, CLEAR_COOKIE) };
 }
 
 /** Turn a refusal into the answer the page acts on. Never returns */

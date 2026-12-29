@@ -2,7 +2,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { rowCut } from "./portal/rowcut.ts";
+import { rowCut } from "./rowcut.ts";
 
 
 // Ten rows with a rule after the fourth, sixth, and eighth

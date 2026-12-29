@@ -32,7 +32,7 @@ export interface NotifyGroup {
 // In order of importance; the first group whose match accepts an action owns it
 export const NOTIFY_GROUPS: NotifyGroup[] = [
   { id: "files", label: "Files", hint: "A file is uploaded or removed", level: "critical", email: true, match: (a) => a.startsWith("doc.") },
-  { id: "access", label: "People and access", hint: "Someone is invited, joins, signs up, gets a different access level, or is suspended or recommissioned; the organization is deleted, reset, or restored", level: "critical", email: true, match: (a) => a === "member.invited" || a === "member.joined" || a === "member.updated" || a.startsWith("prospect.") || a.startsWith("access.") || a.startsWith("account.") || a.startsWith("recommission.") || a === "org.kept" || a === "org.unkept" || a === "org.archived" || a === "org.reset" || a === "org.restored" },
+  { id: "access", label: "People and access", hint: "Someone is invited, joins, signs up, gets a different access level, or is suspended or recommissioned", level: "critical", email: true, match: (a) => a === "member.invited" || a === "member.joined" || a === "member.updated" || a.startsWith("prospect.") || a.startsWith("access.") || a.startsWith("account.") || a.startsWith("recommission.") || a === "org.kept" || a === "org.unkept" },
   { id: "decisions", label: "Decisions and options", hint: "A proposal is issued, an option is approved or changed to another, a refresh is asked for, or a decision is waiting on you", level: "critical", email: true, match: (a) => a === "decision.approved" || a === "decision.changed" || a.startsWith("option.") || a === "proposal.issued" || a === "proposal.refresh_asked" || a === "purchase.agreed" || a === "purchase.asked" || a === "change.agreed" || a === "change.asked" || a.endsWith(".approval_ended") || a === "handoff.accepted" },
   { id: "billing", label: "Agreements, invoices, and payments", hint: "The service agreement is signed or its choices change, work is handed over, paused, or ended, notice to pay or of an ending is sent, neon1 is waiting on you, a card or bank account is saved or removed, an invoice is issued, voided, disputed, or overdue, hours near the estimate's high end, a payment starts, arrives, or fails, or money is sent back", level: "critical", email: true, match: (a) => a.startsWith("billing.") || a === "invoice.autopay_off" || a === "invoice.autopay_set" || a === "invoice.autopay_held" || a === "agreement.signed" || a === "agreement.choices" || a === "invoice.issued" || a === "invoice.voided" || a === "invoice.disputed" || a === "invoice.dispute_resolved" || a === "invoice.money_sent" || a === "invoice.reminded" || a === "hours.warned" || a.startsWith("payment.") || CONTRACT_NOTICES.has(a) },
   { id: "workflow", label: "Workflow and lanes", hint: "A project moves lane, or the lanes change", level: "critical", email: true, match: (a) => a === "project.moved" || a === "project.grown" || a === "org.stages" || a === "project.created" || a === "project.trashed" },
@@ -74,7 +74,7 @@ export const actorHears = (action: string, ownOrg: boolean) => RECEIPTS.has(acti
 /** Actions only neon1 hears about: its own working drafts (written, discussed, or dropped; only an unissued
  * invoice can be deleted), which a client sees once issued, and its
  * handling of prospects (sign-up, keeping, suspending), apart from a promotion to client */
-export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.updated" || action === "invoice.deleted" || action === "invoice.autopay_held" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.tagged" || action === "org.held" || action === "org.unheld" || action === "org.kept" || action === "org.unkept";
+export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "invoice.autopay_held" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.tagged" || action === "org.held" || action === "org.unheld" || action === "org.kept" || action === "org.unkept";
 
 /** The organization as its own people get it: without neon1's tags and the reason for a legal hold,
  * and the saved payment method only for those who can pay. Others are told just that one is saved */
@@ -99,9 +99,9 @@ export function memberView<T extends Pick<Member, "userId" | "suspended" | "off"
 
 
 /** What someone still hears while they, or their organization, are turned off: agreements, invoices, and payments,
- * the organization's access, its deletion, reset, or return, and `own` account, never activity they can't open */
+ * the organization's access, and `own` account, never activity they can't open */
 export const reachesOff = (action: string, own: boolean) =>
-  groupOf(action).id === "billing" || action.startsWith("access.") || /^org\.(archived|reset|restored)$/.test(action) || (accountNotice(action) && own);
+  groupOf(action).id === "billing" || action.startsWith("access.") || (accountNotice(action) && own);
 
 /** neon1's working copy, not yet the client's to see: a draft invoice before it's issued, a draft option before it's shared */
 export const unshared = (item: { kind: string; status: string; neverShared?: boolean | undefined }) =>

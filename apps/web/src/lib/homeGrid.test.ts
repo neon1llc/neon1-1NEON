@@ -2,7 +2,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { atLeast, compact, flow, levelRow, move, reconcile, settleCards, settleHeight, sizeAt, snap } from "./portal/card-grid.ts";
+import { atLeast, compact, flow, levelRow, move, reconcile, settleCards, settleHeight, sizeAt, snap } from "./homeGrid.ts";
 
 const S = [{ key: "S", w: 3, h: 4 }, { key: "M", w: 6, h: 7 }, { key: "L", w: 6, h: 11 }];
 
@@ -43,7 +43,7 @@ describe("home grid", () => {
   });
 });
 
-import { resizeTo, tidy, viewFor } from "./portal/card-grid.ts";
+import { resizeTo, tidy, viewFor } from "./homeGrid.ts";
 describe("free sizing", () => {
   const P = [{ key: "S", w: 3, h: 4 }, { key: "M", w: 6, h: 7 }, { key: "L", w: 6, h: 11 }];
   it("lands on a preset within about a cell of it", () => {

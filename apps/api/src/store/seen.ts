@@ -133,28 +133,17 @@ export async function seenComments(repo: Repo, viewer: Viewer, tid: string, pid:
   const items = await referencedItems(repo, viewer, tid, pid, ids);
   const gone = ids.some((id) => !items.has(id));
   // What an issued proposal carried was the client's to see, whatever became of the option
-  const issued = gone ? await once(viewer, `issued:${tid}`, async () => {
-    const first = new Map<string, string>();
-    for (const i of items.values()) if (i.kind === "proposal") {
-      const f = ProposalFields.parse(i.fields);
-      for (const o of f.snapshot.options) if (f.issuedAt < (first.get(o.id) ?? "~")) first.set(o.id, f.issuedAt);
-    }
-    return first;
-  }) : new Map<string, string>();
+  const issued = gone ? await once(viewer, `issued:${tid}`, async () =>
+    new Set([...items.values()].flatMap((i) => i.kind === "proposal" ? ProposalFields.parse(i.fields).snapshot.options.map((o) => o.id) : []))) : new Set<string>();
   // The client's own words stay theirs after the item goes; neon1's stay when the item was never a draft's to hide
-  const members = gone ? await once(viewer, `members:${tid}`, () =>
-    repo.raw.listMembers(tid).then((m) => new Set(m.filter((x) => !viewer.operators.includes(x.email.toLowerCase())).map((x) => x.userId)))) : new Set<string>();
-  // On an option that went, what neon1 wrote before the proposal carrying it was issued was said on a draft
-  const carried = (c: Comment) => issued.has(c.itemId) && (c.neon1 === false || c.at >= issued.get(c.itemId)!);
-  // Only the whole trail says what a missing item was, so it's read only when nothing cheaper settles it
-  const asks = comments.some((c) => !c.neon1 && c.itemId !== THREAD && !items.has(c.itemId) && !members.has(c.authorId) && !issued.has(c.itemId));
-  const deleted = asks ? await once(viewer, `deleted:${tid}`, () =>
-    allAudit(repo, viewer, tid).then((x) => new Set(x.filter((e) => e.action.endsWith(".deleted") && !/^(invoice|option)\./.test(e.action)).map((e) => e.target)))) : new Set<string>();
+  const [members, deleted] = gone ? await once(viewer, `gone:${tid}`, async () => Promise.all([
+    repo.raw.listMembers(tid).then((m) => new Set(m.filter((x) => !viewer.operators.includes(x.email.toLowerCase())).map((x) => x.userId))),
+    allAudit(repo, viewer, tid).then((x) => new Set(x.filter((e) => e.action.endsWith(".deleted") && !/^(invoice|option)\./.test(e.action)).map((e) => e.target))),
+  ])) : [new Set<string>(), new Set<string>()];
   // Comments from before the mark: the audit line written with one says when it went on a draft
   const times = comments.flatMap((c) => {
     const item = items.get(c.itemId);
-    if (c.neon1 !== undefined || c.itemId === THREAD) return [];
-    return (item ? (item.kind === "option" || item.kind === "invoice") && !before(item, c.at) : !members.has(c.authorId) && carried(c)) ? [Date.parse(c.at)] : [];
+    return c.neon1 === undefined && item && (item.kind === "option" || item.kind === "invoice") && !before(item, c.at) ? [Date.parse(c.at)] : [];
   });
   const history = !times.length ? [] : viewer.seen.has(`audit:${tid}`)
     ? await allAudit(repo, viewer, tid) : await repo.raw.auditNear(tid, times, DRAFT_WINDOW_MS);
@@ -165,7 +154,7 @@ export async function seenComments(repo: Repo, viewer: Viewer, tid: string, pid:
     if (c.itemId === THREAD) return true;
     const item = items.get(c.itemId);
     if (item) return !unshared(item) && (c.neon1 === false || (!before(item, c.at) && !onDraft(c)));
-    return members.has(c.authorId) || (carried(c) && (c.neon1 === false || !onDraft(c))) || deleted.has(c.itemId);
+    return members.has(c.authorId) || issued.has(c.itemId) || deleted.has(c.itemId);
   });
 }
 

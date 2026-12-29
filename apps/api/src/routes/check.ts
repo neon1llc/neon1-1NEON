@@ -1,7 +1,6 @@
 // apps/api/src/routes/check.ts - What the site's forms call for the human check: a challenge, the address check,
 // and the emailed code. Each route names its one operation and passes on only the fields it lists. All answer 404
 // when the service is off, which is how a page knows to send as before.
-import { MESSAGES } from "@neon1llc/signup-guard";
 import { z } from "zod";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -30,8 +29,8 @@ export function checkRoutes(app: App, k: Kit) {
     originCheck(c, k);
     const action = c.req.param("action");
     if (!["contact", "code", "bug", "feedback"].includes(action)) fail(404, "not_found", "No such form.");
-    const { ip, device, agent } = sender(c);
-    const r = await ask(service(), "gate.issue", { action, ip, device, agent });
+    const { ip, device } = sender(c);
+    const r = await ask(service(), "gate.issue", { action, ip, device });
     if (!r.ok) refuse(r);
     return c.json({ challenge: r.challenge });
   });
@@ -53,8 +52,6 @@ export function checkRoutes(app: App, k: Kit) {
     const who = sender(c);
     const gate = await ask(verify, "gate.verify", { ...m.check, ...who, action: "code" });
     if (!gate.ok || !gate.pass) refuse(gate);
-    // An address neon1 blocked gets no email, as the forms refuse it too. A list that can't be read lets it through
-    if ((await d.guard?.check(m.email).catch(() => undefined)) === "blocked") return c.json({ ok: false, message: MESSAGES.blocked, reason: "blocked" });
     const r = await ask(verify, "code.start", { pass: gate.pass, email: m.email, ip: who.ip, device: who.device });
     if (r.reason === "busy") refuse(r);
     if (r.known) return c.json({ ok: true, known: true });

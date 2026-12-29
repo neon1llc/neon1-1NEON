@@ -540,31 +540,9 @@ export function linesLeftOn(invoice: Rec, items: Rec[]): number {
   return Math.min(left, creditRoomOn(invoice, items));
 }
 
-/** What an invoice's credits have taken off so far, drafts too: how many, before tax, and the sales tax they carried */
-function creditedOn(invoice: Rec, items: Rec[]) {
-  const on = items.filter((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id && i.status !== "void");
-  return { count: on.length, lines: on.reduce((n, i) => n - beforeTax(i.fields), 0), tax: on.reduce((n, i) => n + Math.abs(InvoiceFields.parse(i.fields).taxCents), 0) };
-}
-
-/**
- * A credit's share of tax, with the cents that rounding left on earlier credits made up, so a run of partial credits ends
- * at exactly nothing. `due` is the tax on everything credited so far with this credit in it. Earlier credits further off
- * than rounding explains (from before credits carried tax) are left as they were
- */
-const evened = (share: number, due: number, on: { count: number; tax: number }) => (Math.abs(due - on.tax - share) <= on.count ? due - on.tax : share);
-
-/** The sales tax a credit of `cents` before tax carries: its share at the invoice's rate, never past what's left to credit */
+/** The sales tax a credit of `cents` carries: its share at the invoice's rate, never past what's left to credit */
 export function creditTax(invoice: Rec, cents: number, items: Rec[]): number {
-  const on = creditedOn(invoice, items);
-  return Math.max(0, Math.min(evened(taxOn(invoice, cents), taxOn(invoice, on.lines + cents), on), creditRoomOn(invoice, items) - cents));
-}
-
-/** The sales tax inside a credit of `cents`, tax included (a dispute's): what is left of the lines and of the tax both bound it */
-export function taxWithin(invoice: Rec, cents: number, items: Rec[]): number {
-  const on = creditedOn(invoice, items), f = InvoiceFields.parse(invoice.fields), total = invoiceTotal(f);
-  const part = (n: number) => (total ? Math.round((n * f.taxCents) / total) : 0);
-  const most = Math.max(0, Math.min(cents, f.taxCents - on.tax));
-  return Math.max(cents - linesLeftOn(invoice, items), Math.min(most, Math.max(0, evened(part(cents), part(on.lines + on.tax + cents), on))));
+  return Math.max(0, Math.min(taxOn(invoice, cents), creditRoomOn(invoice, items) - cents));
 }
 
 /**
@@ -769,18 +747,6 @@ export function workAccepted(items: Rec[]): boolean {
 /** On a quick fix only a deposit is charged automatically before the client accepts the work; the rest is paid by hand */
 export function awaitsAcceptance(p: Grown, items: Rec[], type: unknown, invoice?: Pick<Rec, "fields"> & { createdAt?: string }): boolean {
   return chargesOnAcceptance(p, items, type, invoice) && !workAccepted(items);
-}
-/**
- * When an invoice that waited under that rule was let go: the client accepted the work, or, on a quick fix grown into a
- * project, approved the revised proposal that replaced its quote. Undefined when it never waited, or still does
- */
-export function releasedAt(p: Grown, items: Rec[], type: unknown, invoice: Pick<Rec, "fields"> & { createdAt?: string }): string | undefined {
-  if (chargesOnAcceptance(p, items, type, invoice)) {
-    return workAccepted(items) ? items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.fields.accepted as { at?: string }).at ?? "").sort().at(-1) || undefined : undefined;
-  }
-  if (type === "deposit" || type === "credit" || !isQuickFix({ template: p.grew?.from })) return undefined;
-  const approved = String((phaseFor(invoice, items)?.decision?.fields as { approvedAt?: unknown } | undefined)?.approvedAt ?? "");
-  return approved > String(invoice.fields.issuedAt ?? "~") ? approved : undefined;
 }
 type Grown = { template?: string; grew?: { at: string; from?: string | undefined } | undefined };
 /** Whether an invoice falls under that rule. A quick fix grown into a project keeps it until a revised proposal replaces its quote;

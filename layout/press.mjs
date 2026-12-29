@@ -137,16 +137,7 @@ for (const screen of screens) {
           if (!SCREENS[screen].touch) { await page.mouse.move(0, 0); await page.waitForTimeout(250); } // a card under the pointer is lifted
           const { findings: out } = await page.evaluate((o) => window.__layout.run(o), { touchScreen: !!SCREENS[screen].touch, allow: OFF_TOKEN, rounding: ROUNDING });
           for (const f of out) add(f.rule, f.at, f.detail, `${where} pressed`);
-        } catch (e) {
-          stale = true;
-          // In a run of 800 presses, Safari's engine on a busy machine now and then stops answering for one. A press that
-          // times out is tried once more on a fresh page, and is a finding only if it fails there too
-          if (/Timeout \d+ms exceeded/.test(e.message) && !k.again) {
-            console.log(`press-again: ${where}: ${e.message.split("\n").slice(0, 12).join(" | ").slice(0, 900)}`);
-            k.again = true; seen.delete(once); list.push(k); continue;
-          }
-          add("press-failed", k.at, e.message.split("\n")[0], where);
-        }
+        } catch (e) { add("press-failed", k.at, e.message.split("\n")[0], where); stale = true; }
       }
     }
     for (const p of pages.values()) await p.context().close();

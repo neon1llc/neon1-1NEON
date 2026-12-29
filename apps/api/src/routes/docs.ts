@@ -9,7 +9,6 @@ import { settling } from "../charges.ts";
 import { settleFile, storedKeys, unwatchOp, watchOp } from "../files.ts";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { recordFile } from "../lib/read-access.ts";
 import { fileQuota } from "../lib/guards.ts";
 import { MemoryStorage } from "../local.ts";
 import { keys } from "../store/repo.ts";
@@ -128,7 +127,7 @@ export function docRoutes(app: App, k: Kit) {
         const rev = newId("r");
         if (have) {
           const last = fileState(have) === "ready" ? have.key : have.replaces;
-          const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, dropped: have.key !== last ? [...(have.dropped ?? []), have.key].slice(-20) : have.dropped, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
+          const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
           next.key = docKey(next, rev);
           try {
             await repo.table.write([repo.docOp(next, { version: have.version }), watchOp(next), ...quota]);
@@ -137,7 +136,7 @@ export function docRoutes(app: App, k: Kit) {
             throw e;
           }
           // A copy that never became ready is done with now; the ready one waits for this one
-          if (have.key !== last) await d.storage.remove(have.key).catch((e) => console.error(JSON.stringify({ level: "error", message: "replaced upload not removed", file: have.id, error: (e as Error).name })));
+          if (have.key !== last) await d.storage.remove(have.key).catch((e) => console.error(JSON.stringify({ level: "error", message: "replaced upload not removed", key: have.key, error: (e as Error).name })));
           return c.json({ doc: next, upload: await d.storage.putUrl(next.key, next.contentType, next.size), updated: true }, 201);
         }
         // The first save: a record named by the page, so two saves at once make one file
@@ -178,7 +177,7 @@ export function docRoutes(app: App, k: Kit) {
     const x = await doc(c);
     const link = await downloadLink(k, x, c.req.query("view") === "1");
     // A record of who opened which file, so an exposure can be bounded; it notifies nobody unless they chose sign-ins
-    await recordFile(c, repo, x, link.inline);
+    await repo.table.write([repo.auditOp({ tenantId: x.tenantId, actorId: actorId(c), action: "file.opened", target: x.id, summary: `${who(c).user.name || who(c).user.email} opened "${x.name}"` })]);
     return c.json(link);
   });
 

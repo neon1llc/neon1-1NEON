@@ -15,7 +15,7 @@ import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts
 import { loadPreferences } from "./lib/preferences.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
-import { keepEdgeStill } from "./lib/portal/edge.ts";
+import { keepEdgeStill } from "./lib/edge.ts";
 import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { siteFrame } from "./components/SiteFrame.tsx";
@@ -30,10 +30,10 @@ import "./styles/app.css";
 import "./styles/dialog.css";
 import "./styles/sentinel.css";
 import "./styles/pairs.css";
-import "./lib/portal/menu.css";
+import "./styles/menu-touch.css";
 import { NewDay } from "./lib/newday.tsx";
 import { keyboardSemantics } from "./lib/keys.ts";
-import { startInkCenter } from "./lib/portal/ink-center.ts";
+import { startInkCenter } from "./lib/inkcenter.ts";
 
 
 // iPhone browsers: the body scrolls and the page stays still, so nothing scrolls by under their bars
@@ -307,8 +307,14 @@ void settled(queries).then(() => {
 
 // /1NEON/live: the controls above the portal and the card that introduces the walkthrough
 if (LIVE) {
-  void Promise.all([import("./live/where.ts"), import("./live/play.tsx")]).then(([{ PLAY }, { play }]) => {
+  void Promise.all([import("./live/player.ts"), import("./live/story.ts"), import("./live/LiveBar.tsx")]).then(([{ Player, PLAY }, { FULL }, { LiveBar }]) => {
     if (PLAY.show === "trin") void mountChat();
-    play();
+    const player = new Player(FULL);
+    // The controls live outside #root, so they stay reachable while the portal underneath is inert
+    const host = document.body.appendChild(document.createElement("div"));
+    host.className = "live-layer";
+    createRoot(host).render(<LiveBar player={player} />);
+    // Nothing plays until the visitor presses Start on the card (or the bar, or Space): people read
+    // at their own speed, and a page that moves by itself is hard to trust
   });
 }

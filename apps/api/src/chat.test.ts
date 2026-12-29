@@ -439,25 +439,3 @@ describe("abuse protection", { timeout: 30_000 }, () => {
     for (let i = 0; i < 25; i++) expect((await post(OP, tid, "Same reply")).status).toBe(201);
   });
 });
-
-
-describe("a private question under a long public conversation", () => {
-  const send = (email: string, b: object) => { vi.setSystemTime(Date.now() + 3000); return as(email, chat(s.acme.id), "POST", b); };
-
-  it("is still waited on, for the one who hasn't answered, until they do", async () => {
-    expect((await send(TOMAS, { text: "Just between us", private: true })).status).toBe(201);
-    const thread = (await repo.getChat(s.acme.id))!;
-    // However much was said to everyone since, the thread itself remembers
-    expect(Object.values(thread.privates!)).toMatchObject([{ from: "member" }]);
-    expect((await open(OP, s.acme.id)).aside).toBe(true);
-    expect((await open(TOMAS, s.acme.id)).aside).toBeUndefined();
-    expect((await open(PRIYA, s.acme.id)).aside).toBeUndefined();
-    // Members never see who wrote privately
-    expect(JSON.stringify((await open(PRIYA, s.acme.id)).thread)).not.toContain("privates");
-    expect((await send(OP, { text: "Answered", to: Object.keys(thread.privates!)[0] })).status).toBe(201);
-    expect((await open(OP, s.acme.id)).aside).toBeUndefined();
-    expect((await open(TOMAS, s.acme.id)).aside).toBe(true);
-    fwd(31 * 864e5);
-    expect((await open(TOMAS, s.acme.id)).aside).toBeUndefined();
-  });
-});

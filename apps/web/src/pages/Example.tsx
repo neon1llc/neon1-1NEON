@@ -8,12 +8,12 @@ import { ScrollX } from "../components/ScrollX.tsx";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router";
 import { EXAMPLE_TITLE, OUTLINE_CARRIES, OUTLINE_PARTS, readinessOf, type Layer, type OutlinePart } from "@1neon/domain";
-import { OutLink } from "../lib/portal/out-link.tsx";
+import { OutLink } from "../components/OutLink.tsx";
 import { PublicLinks, SiteFrame } from "../components/SiteFrame.tsx";
 import { ThemeSwitch } from "../components/ThemeSwitch.tsx";
 import { Arr, LAYERS, layerHint, layerName, Rings } from "../components/ui.tsx";
 import { VLANS, type Table } from "../lib/artifacts.ts";
-import { useDocumentScroll } from "../lib/portal/edge.ts";
+import { useDocumentScroll } from "../lib/edge.ts";
 import { fade } from "../lib/motion.ts";
 import { CARE, moneyOf, SCENARIO_IDS, SCENARIOS, scenarioOf, summaryOf, targetText, type Piece, type Scenario, type ScenarioId } from "../lib/scenarios.ts";
 import { BOOK_A_CALL } from "../lib/prospect.ts";
@@ -395,7 +395,7 @@ export function Example() {
             <button type="button" className="toc-head" aria-expanded={tocOpen} aria-controls="toc-list" onClick={() => setTocOpen((o) => !o)}>
               <b>On this page</b>
               <span>{TOC.findIndex((t) => t.id === here) + 1} of {TOC.length} · <b>{TOC.find((t) => t.id === here)?.name}</b>{subName ? <> / {subName}</> : null}</span>
-              <Arr mixed />
+              <Arr />
             </button>
             <div className="toc-body" id="toc-list">
               {tocList(tocOpen)}
@@ -433,7 +433,7 @@ export function Example() {
         <section className="example-end card">
           <p>That's the whole loop. A real project follows the same steps with its own need, setbacks, and numbers.</p>
           <div className="actions">
-            <a className="btn btn-primary" href={`/1NEON/live${q(s.id)}`}>Watch it (about 4 minutes)</a>
+            <a className="btn btn-primary" href={`/1NEON/live${q(s.id)}`}>Watch it (about 3 minutes)</a>
             <OutLink className="btn btn-ghost" href={BOOK_A_CALL}>Book a call</OutLink>
           </div>
           <p className="small muted">Prefer to click around? <a href="/1NEON/demo/">Try the interactive demo</a>.</p>

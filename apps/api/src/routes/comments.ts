@@ -9,8 +9,6 @@ import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { asClient } from "../lib/viewer.ts";
 import { recordView } from "../lib/read-access.ts";
-import { signed } from "../lib/signed.ts";
-import { Named, once } from "../lib/once.ts";
 
 
 // Item comment routes: list, add and delete
@@ -36,7 +34,7 @@ export function commentRoutes(app: App, k: Kit) {
     const related = new Set([iid, ...items.filter((i) => i.kind === "decision" && i.fields.optionId === iid).map((i) => i.id)]);
     const history = await repo.listChanges(p.tenantId, 40, (e) =>
       !e.to && (who(c).actor.operator || !neon1Only(e.action)), related);
-    const response = c.json({ comments, history: await signed(repo, p.tenantId, who(c).actor.operator || c.get("access") === "admin" ? history : history.map((e) => ({ ...e, summary: hideMethod(e.summary) }))) });
+    const response = c.json({ comments, history: who(c).actor.operator || c.get("access") === "admin" ? history : history.map((e) => ({ ...e, summary: hideMethod(e.summary) })) });
     await recordView(c, repo, item.kind === "invoice" ? "invoice.opened" : "item.viewed", item.id);
     return response;
   });
@@ -47,16 +45,12 @@ export function commentRoutes(app: App, k: Kit) {
     const item = await visibleItem(c, p);
     const { body: text } = await body(c, z.object({ body: z.string().trim().min(1).max(4000) }));
     const u = who(c).user;
-    const { requestId } = await body(c, Named);
-    const made = await once(repo, p.tenantId, u.id, requestId, async (id) => (await repo.listComments(p.tenantId, p.id, item.id)).find((x) => x.id === id), async (claim) => {
     const comment = { tenantId: p.tenantId, projectId: p.id, itemId: item.id, id: newId("c"), at: now(), authorId: u.id, authorName: u.name || u.email, body: text, neon1: unshared(item) };
     // The comment and its audit event land in one transaction
     // On an unissued invoice or unshared option the event is neon1's alone, like the draft itself
     const action = unshared(item) ? "comment.drafted" : "comment.created";
-    await repo.table.write([repo.commentOp(comment), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action, target: item.id, summary: `${p.key}: ${u.name || u.email} commented on "${item.title}"` }), ...claim(comment.id)]);
-      return comment;
-    });
-    return c.json(made, 201);
+    await repo.table.write([repo.commentOp(comment), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action, target: item.id, summary: `${p.key}: ${u.name || u.email} commented on "${item.title}"` })]);
+    return c.json(comment, 201);
   });
 
   app.delete("/t/:tid/projects/:pid/items/:iid/comments/:cid", async (c) => {

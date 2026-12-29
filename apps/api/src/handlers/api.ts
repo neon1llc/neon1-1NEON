@@ -10,9 +10,6 @@ import { loadConfig, type Config } from "../config.ts";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
 import { LambdaVerifier } from "../lib/verify.ts";
-import { recordRefusals, type RefusalMetric } from "../lib/refusals.ts";
-import { sweepPassForgets } from "../lib/passforget.ts";
-import { sweepCreditRecords } from "../lib/credits.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
 import { sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
@@ -45,7 +42,6 @@ import { handleInboundSms, type InboundSms } from "../sms-inbound.ts";
 import { e164 } from "../sms.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { closeInspection, openInspection, withInspector } from "../inspect.ts";
-import { Vault } from "../lib/vault.ts";
 import { useClockStore } from "../lib/time.ts";
 
 
@@ -58,9 +54,7 @@ if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.ma
 
 
 // Production wiring: DynamoDB, Cognito, SES, and S3 behind the same interfaces tests use
-// The authenticator key is read when first needed, and again after a failure
-const vault = cfg.totpKeyParam ? new Vault(async () => (await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.totpKeyParam!], WithDecryption: true }))).Parameters?.[0]?.Value, cfg.totpSeal === true) : undefined;
-const repo = new Repo(new DynamoTable(cfg.table), vault);
+const repo = new Repo(new DynamoTable(cfg.table));
 // In dev (made-up sample data) mail reaches neon1 only; see dev-guard.ts. Dev builds also keep mail to test
 // aliases in the table for automation instead of sending it (devmail.ts); MACHINE_SIGNIN is a build literal
 const ses = new SesMailer(cfg.mailFrom, cfg.sesConfigSet, cfg.env === "dev");
@@ -159,7 +153,6 @@ const notifier = cfg.notifyFunction ? new LambdaNotifier(cfg.notifyFunction) : u
 const deps: Deps = {
   cfg,
   repo,
-  count: countRefusal,
   directory: guardDirectory(cfg, new CognitoDirectory(cfg.userPoolId)),
   mailer,
   storage,
@@ -170,7 +163,7 @@ const deps: Deps = {
   // The site forms' human check, where neon1-verify is set up and the switch is on
   verify: cfg.humanCheck && cfg.verifyFunction ? new LambdaVerifier(cfg.verifyFunction) : undefined,
   replies,
-  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl, originSecret: cfg.originSecret }),
+  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl }),
   // Messages wait in the outbox for the scheduled worker below, never inside a request
   outbox: "worker",
   payments,
@@ -275,15 +268,11 @@ async function queueRun(end: number) {
   const signups = await step("signups", end, () => sweepSignups({ repo, d: deps }, { deadline: end - 300 }));
   // Free-account deletions under way go on every minute until each is done and checked
   const purges = await step("purges", end, () => finishPurges({ repo, d: deps, cfg }, { deadline: end - 500 }));
-  // Failed sign-ins and refused requests counted in the last quarter hour go on the audit trail
-  const refusals = await step("refusals", end, () => recordRefusals({ repo, cfg }, { deadline: end - 500 }));
-  // Browser passes a sign-out couldn't forget while neon1-verify was down. Last, so nothing waits on a service that isn't answering
-  const passes = await step("passes", end, () => sweepPassForgets({ repo, d: deps }, { deadline: end - 7_000 }));
   // One line per pass in CloudWatch's embedded metric format: counts and queue age only, never
   // addresses or bodies. Written to stdout directly, because the JSON log wrapper would hide the
   // metric directive inside its message field
-  process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, purges, refusals, passes })}\n`);
-  return { ...result, files, bugs, requests, signups, purges, refusals, passes };
+  process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, purges })}\n`);
+  return { ...result, files, bugs, requests, signups, purges };
 }
 
 
@@ -316,20 +305,9 @@ async function sweepRun(end: number) {
   const archives = await step("archives", end, () => sweepArchives(k, { deadline: end - 600 }));
   // Machine-made test organizations past their time are archived, once an hour
   const testOrgs = new Date().getUTCMinutes() === 7 ? await step("testOrgs", end, () => sweepTestOrgs(k, { deadline: end - 600 })) : undefined;
-  // AI credit entries past seven years are ended, once an hour (lib/credits.ts)
-  const creditRecords = new Date().getUTCMinutes() === 23 ? await step("creditRecords", end, () => sweepCreditRecords(deps.credits, { deadline: end - 600 })) : undefined;
-  const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs, creditRecords };
+  const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs };
   console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
   return result;
-}
-
-
-/** One failed sign-in or refused request as an embedded metric, for the spike alarms. Straight to stdout, as above */
-function countRefusal(metric: RefusalMetric, detail: object) {
-  process.stdout.write(`${JSON.stringify({
-    _aws: { Timestamp: Date.now(), CloudWatchMetrics: [{ Namespace: "1NEON", Dimensions: [["Env"]], Metrics: [{ Name: metric, Unit: "Count" }] }] },
-    level: "warn", message: "refused", ...detail, Env: cfg.env, [metric]: 1,
-  })}\n`);
 }
 
 

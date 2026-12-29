@@ -35,9 +35,6 @@
   /** Finite animations still running: the page has not settled (or one never ends) */
   const running = () => document.getAnimations().filter((a) => timed(a) && !infinite(a) && a.playState === "running").map((a) => `${a.animationName ?? a.transitionProperty ?? "anim"} on ${(a.effect?.target?.tagName ?? "").toLowerCase()}.${String(a.effect?.target?.className ?? "").split(" ").slice(0, 2).join(".")} (${Math.round(a.effect?.getComputedTiming().duration ?? 0)}ms)`);
 
-  /** Ends the finite animations written to last longer than two seconds (the bell's glow takes 7.7), so a screen is compared at rest */
-  const rest = () => { for (const a of document.getAnimations()) if (timed(a) && !infinite(a) && a.playState === "running" && a.effect.getComputedTiming().endTime > 2000) a.finish(); };
-
   // What holds the page: a lock that is still on with nothing open is a page nobody can use
   function locks() {
     const out = [];
@@ -90,7 +87,7 @@
   }
 
   window.__chaos = {
-    running, rest,
+    running,
     // Whether the focus is somewhere a person can see it
     focused: () => { const a = document.activeElement; return !a || a === document.body || a === document.documentElement ? "" : `${a.tagName.toLowerCase()}${a.className ? `.${String(a.className).split(" ")[0]}` : ""}`; },
     openNow: () => ({ dialogs: [...document.querySelectorAll("dialog[open]")].map((d) => d.className || "dialog"), side: !!document.querySelector("aside.side.open"), expanded: [...document.querySelectorAll("[aria-expanded=true]")].filter((e) => e.checkVisibility()).length }),

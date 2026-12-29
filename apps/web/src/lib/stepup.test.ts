@@ -52,7 +52,7 @@ describe("stepUpMessage", () => {
   it("separates a cancelled prompt, a refusal, an unconfirmed write, and a dead connection", async () => {
     const { stepUpMessage } = await import("./stepup.ts");
     const { HttpError, Unconfirmed } = await import("./api.ts");
-    expect(stepUpMessage(new DOMException("no", "NotAllowedError"))).toMatch(/wasn't used.*set one on it first.*security@neon1\.tech/);
+    expect(stepUpMessage(new DOMException("no", "NotAllowedError"))).toMatch(/wasn't used/);
     expect(stepUpMessage(new HttpError(403, { error: "x", message: "That code didn't match." }))).toBe("That code didn't match.");
     expect(stepUpMessage(new Unconfirmed("POST", "/auth/step"))).toMatch(/Couldn't confirm.*before trying again/);
     expect(stepUpMessage(new TypeError("Failed to fetch"))).toMatch(/Couldn't reach 1NEON/);

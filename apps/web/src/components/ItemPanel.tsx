@@ -8,7 +8,7 @@ import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, DEMO, HttpError, clashed, apiOnce } from "../lib/api.ts";
+import { api, DEMO, HttpError, clashed } from "../lib/api.ts";
 import { problem, useMembers, useProject, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { useOpenItem } from "../lib/itemRoute.ts";
 import { read } from "../lib/reads.ts";
@@ -25,8 +25,7 @@ import "../work/planning.css";
 import { gate } from "./Reads.tsx";
 import { useDeleteItem } from "./deleteItem.ts";
 import { useOrg, useSession } from "./Shell.tsx";
-import { ago, Avatar, ConflictDialog, dateLabel, DateInput, Dialog, Money, useAsk, useToast } from "./ui.tsx";
-import { History } from "./History.tsx";
+import { ago, Avatar, ConflictDialog, dateLabel, DateInput, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
 import { Act } from "./Act.tsx";
 export { useDeleteItem };
 import { useWrite } from "./Write.tsx";
@@ -415,7 +414,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const comment = () => runPost(async () => {
     const sent = note;
     try {
-      await apiOnce(`${path}/items/${item.id}/comments`, { body: note });
+      await api(`${path}/items/${item.id}/comments`, { method: "POST", body: { body: note } });
       // Cleared only if the box still holds what was posted (EP-06)
       setNote((now) => (now === sent ? "" : now));
       void thread.refetch();
@@ -597,7 +596,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {looksSecret(note) && <p className="small warn-text" role="status">{SECRET_HINT}</p>}
       {/* What happened to it and who did it, newest first, worded like Home's recent activity */}
       {(thread.data?.history.length ?? 0) > 0 && (
-        <History events={thread.data!.history} />
+        <details className="history n1-fold n1-more">
+          <summary>History</summary>
+          <ul className="feed">{thread.data!.history.map((h) => <li key={h.id}><span>{h.summary} <small className="by">{nameOf(h.actorId)}</small><Changes e={h} /></span><time>{ago(h.at)}</time></li>)}</ul>
+        </details>
       )}
       {mover.picker}
       {labels && projectItems && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={pid} labels={labels} items={projectItems} />}

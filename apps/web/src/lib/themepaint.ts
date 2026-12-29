@@ -7,7 +7,7 @@
 
 import { dawn } from "./dawn.ts";
 import { lessMotion } from "./motion.ts";
-import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, startFrom, styleChoice, watchPaper, watchPrefs } from "./style.ts";
+import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, styleChoice, watchPaper, watchPrefs } from "./style.ts";
 
 
 // The device's dark and reduced-motion settings
@@ -42,7 +42,6 @@ let account: string | null = null;
 export function setAccountTheme(theme: string | null) { account = theme; }
 /** What the page should show now: the shared choice if there is one, else the account's theme, else the saved choice */
 export const shownTheme = (): string => (account === null ? readLook() : resolveTheme(account));
-startFrom(shownTheme);
 
 
 // Screens that keep a copy of the look in React state hear about every paint; `viaTransition` says the paint is inside a view

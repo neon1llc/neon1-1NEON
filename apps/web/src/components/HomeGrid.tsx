@@ -9,13 +9,13 @@
 import { EyeOff, Settings } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { compact, move, presetOf, resizeTo, settleCards, settleHeight, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "../lib/portal/card-grid.ts";
+import { compact, move, presetOf, resizeTo, settleCards, settleHeight, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "../lib/homeGrid.ts";
 
 
 /** What a card holds, by kind: urgent (red), suggested (amber), general (green) */
 export interface Counts { urgent: number; suggested: number; general: number }
 
-/** One card as the grid shows it: its body takes the preset its size shows (card-grid.ts viewFor) */
+/** One card as the grid shows it: its body takes the preset its size shows (homeGrid.ts viewFor) */
 // fit: the card hasn't been given a size, so it is as tall as its content, not stretched to whole grid rows
 // free: the size was dragged by hand to something no preset is, so it is kept exactly
 // words: what its counts are called; long: its head is crowded (the calendar's), so the words wait for a wider card
@@ -328,7 +328,7 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
   };
 
   const bottom = Math.max(0, ...shown.map((c) => c.y + c.h));
-  // Outside Arrange, cards settle by pixels: a card on a preset is as tall as its content (card-grid.ts
+  // Outside Arrange, cards settle by pixels: a card on a preset is as tall as its content (homeGrid.ts
   // settleHeight), a hand-dragged size is kept exactly, and each card starts one gap below the lowest card
   // above it in its columns. Arrange keeps whole rows, so moves and resizes snap
   const settled = !arranging && !hold && width

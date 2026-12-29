@@ -7,7 +7,7 @@ import { CalendarClock, FileText, Mail, MessageSquare, MessageSquareText, Phone,
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { answering, hourWord, WEEK } from "../lib/hours.ts";
-import { OutLink } from "../lib/portal/out-link.tsx";
+import { OutLink } from "../components/OutLink.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { BOOK_A_CALL } from "../lib/prospect.ts";
 import "../styles/split/settings.css";

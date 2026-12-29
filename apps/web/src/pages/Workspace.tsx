@@ -32,7 +32,7 @@ import { HomeGrid, type Counts, type Tile } from "../components/HomeGrid.tsx";
 import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx";
 import { HomeWait, keepBoxes, keptBoxes, measureBoxes, firstRowBoxes } from "../components/HomeWait.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
-import { atLeast, compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/portal/card-grid.ts";
+import { atLeast, compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { dayName, dueSummary, groupNeeds } from "../lib/needs.ts";
 import { caughtUp, lateElsewhere, projectNews } from "../lib/attention.ts";
@@ -92,8 +92,6 @@ interface Card extends Omit<Tile, "sizes"> {
   off?: boolean;
   // Repeats what another card already shows, so its counts don't make the View button say "!"
   mirror?: boolean;
-  // Holds one card over another now, so outside Arrange it is as tall as both: capped, only the last would shrink, down to its title
-  stacked?: boolean;
   // A card put away somewhere of its own (the profile, or this browser) says whether it shows and how to toggle
   shown?: boolean;
   toggle?: (show: boolean) => void;
@@ -229,7 +227,7 @@ export function WorkspacePage() {
     // A free account with drafts and nothing waiting leads with them, not with an empty list
     { id: "needs", title: "Needs you", group: "todo", when: !(prospect && ws.data && n === 0 && elsewhere.count === 0 && nextList.length > 0), words: ["late", "waiting", ""], counts: cnt(pressing, Math.max(0, n - pressing)),
       sizes: { wide: [sz("M", 6, 7), sz("S", 3, 4), sz("L", 6, 14), sz("W", 12, 7)], narrow: [sz("M", 4, 9), sz("S", 2, 5), sz("L", 4, 14)] }, body: (v) => needsYou(v) },
-    { id: "next", title: "Next step", group: "todo", stacked: prospect && nextList.length > 0, when: canWrite && !me.operator && (prospect || asked.isPending || nextList.length > 0 || Boolean(asked.data?.assessment)),
+    { id: "next", title: "Next step", group: "todo", when: canWrite && !me.operator && (prospect || asked.isPending || nextList.length > 0 || Boolean(asked.data?.assessment)),
       // A client has no outline to finish: the number is the projects that can be sent, not work to do
       words: ["", "to do", prospect ? "to read" : "eligible"], counts: cnt(0, !prospect ? 0 : nextList.length ? outlineTips : 1, !prospect ? nextList.length : asked.data?.assessment ? 1 : 0),
       sizes: { wide: [sz("L", 6, 11), sz("M", 6, 8), sz("W", 12, 8)], narrow: [sz("M", 4, 13), sz("L", 4, 18)] }, body: () => <NextStep orgId={org.id} slug={summary.slug} prospect={prospect} /> },
@@ -283,9 +281,8 @@ export function WorkspacePage() {
   const fitH = useRef<Record<string, number>>({});
   const need = (id: string) => fitH.current[`${bp}.${id}`];
   const tallest = (x: Card) => Math.max(...x.sizes[bp].map((s) => s.h));
-  // No card is taller than the section area (the window less the top bar and the phone tab bar), so a card's own scroll
-  // always fits on screen beside the page's. Two cards in one place (`stacked`) are the exception. A row is 24px plus the
-  // grid gap (.hg in app.css)
+  // No card is taller than the section area (the window less the top bar and the phone tab bar), so a card's
+  // own scroll always fits on screen beside the page's. A row is 24px plus the grid gap (.hg in app.css)
   const [winH, setWinH] = useState(() => window.visualViewport?.height ?? window.innerHeight);
   useEffect(() => {
     const vv = window.visualViewport;
@@ -299,10 +296,7 @@ export function WorkspacePage() {
     const s = x.sizes[bp][0]!;
     const h = need(x.id);
     return { id: x.id, w: s.w, h: h === undefined ? s.h : Math.min(h, tallest(x)) };
-  }), COLS[bp]).map((c) => {
-    const x = visible.find((v) => v.id === c.id)!, h = need(c.id);
-    return { ...c, h: x.stacked && h !== undefined && !arranging && !isFree(x) ? h : Math.min(c.h, capRows) };
-  }));
+  }), COLS[bp]).map((c) => ({ ...c, h: Math.min(c.h, capRows) })));
   // A finger needs 44px of each of the calendar's seven days (382px of card: the days, their gaps, the insets), so on a
   // touch screen a calendar placed narrower than that is drawn wider. Arranging shows the sizes as saved
   const cellsNow = () => (bp === "wide" && !arranging && matchMedia("(pointer: coarse)").matches ? atLeast(placed(), "coming", 382, wrap.current?.clientWidth ?? 0, gapPx, COLS[bp]) : placed());

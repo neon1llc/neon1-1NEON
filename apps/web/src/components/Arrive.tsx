@@ -3,8 +3,7 @@
 // shouldn't wait for two slow ones as well.
 
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { whenWhole } from "../lib/whole.ts";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 
 // Past this, the first screen is late (Nielsen's limit for a wait that breaks someone's train of thought)
@@ -14,12 +13,9 @@ let first = true;
 /** The first screen is in: everything after it fades in as designed (main.tsx says when) */
 export const arrived = () => { first = false; };
 
-/** A box that fades in as it is mounted, by the class it is given; a `whole` one once all of it is here (lib/whole.ts) */
-export function Arrive({ className, style, whole, children }: { className: string; style?: CSSProperties; whole?: boolean; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [held, setHeld] = useState(Boolean(whole));
-  useLayoutEffect(() => (held && box.current ? whenWhole(box.current, () => setHeld(false)) : undefined), [held]);
+/** A box that fades in as it is mounted, by the class it is given */
+export function Arrive({ className, style, children }: { className: string; style?: CSSProperties; children: ReactNode }) {
   // Kept from the first draw: taking the class away later would play the fade then
   const [late] = useState(() => first && performance.now() > LATE_MS);
-  return <div ref={box} className={className} data-late={late || undefined} data-held={held || undefined} style={style}>{children}</div>;
+  return <div className={className} data-late={late || undefined} style={style}>{children}</div>;
 }

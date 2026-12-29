@@ -172,14 +172,3 @@ describe("pages", () => {
     expect(kept[0]!.pageId).toBeUndefined();
   });
 });
-
-
-describe("a change sent without its words", () => {
-  it("takes the plain copy from the page itself, so a preview or search never goes stale or empty", async () => {
-    const doc = new Y.Doc(), root = doc.getXmlFragment("page");
-    const para = (words: string) => { const p = new Y.XmlElement("paragraph"); p.insert(0, [new Y.XmlText(words)]); root.push([p]); };
-    para("Two offices");
-    expect((await call("POST", `${base}/main/sync`, { update: b64(Y.encodeStateAsUpdate(doc)), vector: b64(Y.encodeStateVector(doc)) })).status).toBe(200);
-    expect((await call("GET", base)).json[0].preview).toContain("Two offices");
-  });
-});

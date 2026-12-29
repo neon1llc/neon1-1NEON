@@ -280,7 +280,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
       {/* Which projects use which: one default, then a different one for any type */}
       <div className="flow-scheme">
         <label>Default<select value={scheme.default ?? ESTABLISHED} disabled={!canAdmin} onChange={(e) => setScheme({ ...scheme, default: e.target.value })}>{flows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-        <details className="n1-fold n1-more" open={Object.keys(scheme.types).length > 0}>
+        <details open={Object.keys(scheme.types).length > 0}>
           <summary>By project type</summary>
           <div className="flow-types">
             {TYPES.map((t) => (

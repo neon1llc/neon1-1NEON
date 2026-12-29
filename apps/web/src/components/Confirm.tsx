@@ -128,7 +128,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     <Dialog open={open} onClose={() => setOpen(false)} label="Confirm it's you">
       <p className="eyebrow">One more step</p>
       <h2>Confirm it's you</h2>
-      <p className="muted">{approving ? (me.passkeyOnly ? "This step asks for your passkey." : "This step asks for a new code, even if you just signed in.") : "Inviting people, changing access or settings, and downloading everything need a second check."}</p>
+      <p className="muted">{approving ? (me.passkeyOnly ? "This step asks for your passkey." : "You signed in more than 10 minutes ago, so this step asks for a fresh code.") : "Inviting people, changing access or settings, and downloading everything need a second check."}</p>
       {!approving && !f?.passkey && !f?.totp && !f?.sms && (
         <p>Add a passkey, an authenticator app, or text codes on <Link to="/me" onClick={() => setOpen(false)}>your profile</Link> first. It takes a minute.</p>
       )}
@@ -154,7 +154,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
               <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
             </form>
           ))}
-        {approving && me.passkeyOnly && <p className="helper">Lost it, or it can't ask for your face, fingerprint, or PIN? Email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>}
+        {approving && me.passkeyOnly && <p className="helper">Lost it? Email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>}
         {approving && !me.passkeyOnly && (emailed === undefined
           ? <button className={`btn ${f?.passkey ? "btn-ghost" : "btn-primary"}`} disabled={busy} onClick={() => void sendEmail()}>Email me a code</button>
           : (

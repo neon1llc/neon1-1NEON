@@ -11,7 +11,6 @@ dist-layout/
 *.tfstate*
 infra/**/.placeholder-*.zip
 infra/**/.machine-auth.zip
-infra/**/.audit-copy.zip
 
 # Screenshots the walkthrough check leaves when a run fails
 walkthrough-failure-*.png

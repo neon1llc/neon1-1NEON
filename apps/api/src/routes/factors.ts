@@ -75,7 +75,7 @@ export function factorRoutes(app: App, k: Kit) {
       if (p.attempts >= PENDING_TOTP_TRIES) fail(429, "locked", "Too many wrong codes. Start authenticator setup again.");
       // Re-check the rule: a replacement still needs this session to be confirmed
       await mayChangeFactors(c);
-      const step = checkTotp(await repo.totpSecret(user.id, p), code);
+      const step = checkTotp(p.secret, code);
       try {
         if (step === undefined) {
           await repo.savePendingTotp(user.id, { ...p, attempts: p.attempts + 1, version: p.version + 1 }, { version: p.version });

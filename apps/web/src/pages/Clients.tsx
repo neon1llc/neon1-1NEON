@@ -403,10 +403,10 @@ export function Clients() {
             const expanded = open.has(r.id);
             return (
               <div key={r.id} id={`org-${r.id}`} className={`ctr${picked.has(r.id) ? " picked" : ""}`} role="row">
-                <span role="cell" className="ct-pick" data-off-line="centered on its row, which can hold two lines"><label><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.has(r.id)} onChange={(e) => pick(r.id, e.target.checked)} /></label></span>
+                <span role="cell" className="ct-pick"><label><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.has(r.id)} onChange={(e) => pick(r.id, e.target.checked)} /></label></span>
                 <span role="cell" className="ct-org">
                   <span className="ct-name">
-                    <button type="button" className="ct-fold" aria-expanded={expanded} aria-controls={`org-more-${r.id}`} aria-label={`${expanded ? "Hide" : "Show"} ${r.name} details`} onClick={() => open1(r.id)}><Arr dir={expanded ? "down" : "right"} mixed /></button>
+                    <button type="button" className="ct-fold" aria-expanded={expanded} aria-controls={`org-more-${r.id}`} aria-label={`${expanded ? "Hide" : "Show"} ${r.name} details`} onClick={() => open1(r.id)}><Arr dir={expanded ? "down" : "right"} /></button>
                     <Link to={`/o/${r.slug}/workspace`}>{r.name}</Link>
                     <span className="tag">{r.clientId}</span>
                     {r.kind !== "client" && <span className={`tag${r.kind === "test" ? " warn" : ""}`}>{KIND_LABEL[r.kind as ClientKind]}</span>}

@@ -109,15 +109,3 @@ describe("billing details", () => {
     expect(mail.text).not.toContain("is charged");
   });
 });
-
-
-describe("a change to billing details", () => {
-  it("changes only what was sent, so an older page doesn't undo a colleague's", async () => {
-    const url = `/t/${s.acme.id}/billing/details`;
-    expect((await save("ap@harborline.example")).status).toBe(200);
-    const r = await call(s.raj.email, "PUT", url, { poNumber: "PO-9" });
-    expect(r.json).toMatchObject({ poNumber: "PO-9", payablesEmail: "ap@harborline.example", taxId: TAX });
-    // Emptied on purpose is still a change
-    expect((await call(s.raj.email, "PUT", url, { taxId: "" })).json).toMatchObject({ poNumber: "PO-9", taxId: "" });
-  });
-});

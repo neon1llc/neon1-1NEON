@@ -13,7 +13,6 @@ import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
 import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
-import { owePasses } from "./passforget.ts";
 import { RECENT_MS, revokeRecentPasskeys } from "./passkeys.ts";
 
 
@@ -34,29 +33,12 @@ export async function notMeLink(k: Kit, uid: string) {
 }
 
 
-/** Add a sign-in or sign-out to the trail of each organization the person has joined. One that fails doesn't cost the others theirs */
-async function noteInOrgs(repo: Kit["repo"], user: User, event: { action: "member.signedin" | "member.signedout" }, did: string) {
-  const joined = (await repo.membershipsOf(user.id)).filter((m) => m.status === "joined");
-  await Promise.all(joined.map((m) => quietly(`${event.action} record`, () =>
-    repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, ...event, target: user.id, summary: `${user.name || user.email} ${did}` })]))));
-}
-
 /** Organizations hear of a real sign-in only, never of someone coming back on a session they already had */
-export const noteSignIn = (repo: Kit["repo"], user: User) => noteInOrgs(repo, user, { action: "member.signedin" }, "signed in");
-
-// How long a sign-out waits for its record
-const NOTE_MS = 3_000;
-
-/** Someone signed out: on their own account, and in their organizations. A session that ends by itself, unused or expired,
- * isn't a sign-out. It waits this long at most, and never fails the sign-out */
-export async function noteSignOut(k: Kit, uid: string, what = "signout", summary = "Signed out", did = "signed out") {
-  await quietly("sign-out record", () => bounded(() => Promise.all([
-    quietly("sign-out account record", () => k.repo.securityEvent(uid, what, summary, SIGNIN_KEEP_DAYS)),
-    quietly("sign-out organization records", async () => {
-      const user = await k.repo.getUser(uid);
-      if (user) await noteInOrgs(k.repo, user, { action: "member.signedout" }, did);
-    }),
-  ]), NOTE_MS));
+export async function noteSignIn(repo: Kit["repo"], user: User) {
+  for (const m of await repo.membershipsOf(user.id)) {
+    if (m.status !== "joined") continue;
+    await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.signedin", target: user.id, summary: `${user.name || user.email} signed in` })]);
+  }
 }
 
 
@@ -98,14 +80,13 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
  * failure is thrown, so nobody is told they're signed out when they may not be
  */
 export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
-  const forget = await owePasses(k, user);
   // Both the rows written at sign-in and the older links from Cognito identity to person
   const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
   const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
-  await forget();
-  await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
+  await quietly("pass forget", async () => k.d.pass?.forget(user.email));
+  await quietly("sign-out record", () => k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS));
 }
 
 /**

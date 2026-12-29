@@ -28,7 +28,6 @@ const SHARED = [
   ["projects-board", `${O}/projects?view=board`],
   ["projects-timeline", `${O}/projects?view=timeline`],
   ["overview", P("TANK-1", "/overview")],
-  ["overview-dates", P("MORPH-1", "/overview")],
   ["overview-overdue", P("SRC-1", "/overview")],
   ["work-list", P("TANK-1", "/work?layout=list")],
   ["work-board", P("TANK-1", "/work?layout=board")],
@@ -111,11 +110,6 @@ export const CASES = [
     ["contact", "/contact"],
     ["quote", P("DOZER-1", "/overview")],
     ["not-found", "/nowhere"],
-  ]),
-  // Signed in with a passkey 1NEON didn't add
-  ...each(["viewer"], [
-    ["passkey-note", `${O}/workspace`, { passkey: true }],
-    ["passkey-note-me", "/me", { passkey: true }],
   ]),
   ...each(["arranged"], [["home", `${O}/workspace`]]),
   ...each(["suspended"], [["home", `${O}/workspace`]]),

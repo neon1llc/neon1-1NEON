@@ -1,4 +1,4 @@
-// packages/portal/src/edge.ts - The top and bottom edges of the screen in iPhone browsers, and the one
+// apps/web/src/lib/edge.ts - The top and bottom edges of the screen in iPhone browsers, and the one
 // place that knows which element scrolls the page.
 //
 // DuckDuckGo on iPhone draws the page all the way down, under its floating toolbar, but stops
@@ -17,13 +17,15 @@
 // browser gets this, then (they all run on Safari's engine, and Safari's own glass toolbar shows the
 // page through it too). Elsewhere the page scrolls as usual.
 
+
 import { useLayoutEffect } from "react";
+
 
 // Any browser on an iPhone or iPod, and an iPad, which says it's a Mac but has a touch screen
 const IPHONE = /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /** Set once at startup, before the first paint: the body scrolls instead of the page on an iPhone
- * (the app's stylesheet, "Under the browser's own controls") */
+ * (styles/app.css, "Under the browser's own controls") */
 export function keepEdgeStill() {
   if (!IPHONE) return;
   document.documentElement.classList.add("body-scrolls");
