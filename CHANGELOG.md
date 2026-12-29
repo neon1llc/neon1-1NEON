@@ -12,6 +12,8 @@
 - The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
 
 ### Changed
+- A deleted file's name leaves storage with its last copy, 90 days after the delete. It had stayed there for good. The activity record still names it, for up to three years.
+- AI credit entries end after seven years. Credit a person bought is carried forward, never lost.
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed

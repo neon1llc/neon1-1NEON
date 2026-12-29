@@ -11,6 +11,7 @@ import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
 import { LambdaVerifier } from "../lib/verify.ts";
 import { sweepPassForgets } from "../lib/passforget.ts";
+import { sweepCreditRecords } from "../lib/credits.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
 import { sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
@@ -308,7 +309,9 @@ async function sweepRun(end: number) {
   const archives = await step("archives", end, () => sweepArchives(k, { deadline: end - 600 }));
   // Machine-made test organizations past their time are archived, once an hour
   const testOrgs = new Date().getUTCMinutes() === 7 ? await step("testOrgs", end, () => sweepTestOrgs(k, { deadline: end - 600 })) : undefined;
-  const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs };
+  // AI credit entries past seven years are ended, once an hour (lib/credits.ts)
+  const creditRecords = new Date().getUTCMinutes() === 23 ? await step("creditRecords", end, () => sweepCreditRecords(deps.credits, { deadline: end - 600 })) : undefined;
+  const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs, creditRecords };
   console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
   return result;
 }

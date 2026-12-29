@@ -16,6 +16,8 @@ Status: spec, 2026-12-18. Extends the existing audit trail (`AuditEvent`, `repo.
 | Audit | Every change: create, edit, move, status, comment, upload, delete, restore, approve, sign, pay, invite, role change, setting change, sign-in, sign-out, failed sign-in, export. Plus reads of sensitive things: a file opened or downloaded, an export, an invoice or agreement opened, a project with a `pii`, `phi`, or `payment` flag opened, member list or another person's activity opened by an admin, any super action inside a client org. | `T#<tid>#AUDIT`, as today | 3 years (unchanged) | Activity feed shows changes only (as today). Org admins and super see the full tier with a filter. |
 | Access | Everything else a signed-in person does that changes nothing: page and project views, item opened, view or layout switched, filter or saved view applied, search run (query text kept), board scrolled to a lane is not logged. | `T#<tid>#ACCESS`, new partition | 90 days (TTL), like CloudTrail Event history | Never in the feed or the bell. Org admins and super see it under Activity, "Access" filter. Per-person view lists both tiers. |
 
+A deleted file's name stays only in its audit entries ("Uploaded", "Moved", "Removed"), for the same 3 years, or until the organization is deleted. In storage, the last copy and the name in its key go 90 days after the delete (`infra/modules/storage/main.tf`).
+
 Rules:
 
 1. **One write path.** Every mutating route writes its audit event in the same transaction as the change (most already do). A route test fails if a mutating route commits without an audit op (see Coverage).
