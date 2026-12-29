@@ -8,6 +8,7 @@ import { assurance } from "../lib/assurance.ts";
 import { currentDeviceId, listDevices, signOutDevice } from "../lib/devices.ts";
 import { heldUntil } from "../lib/hold.ts";
 import { fail, who } from "../lib/http.ts";
+import { owePasses } from "../lib/passforget.ts";
 import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
@@ -41,9 +42,10 @@ export function securityRoutes(app: App, k: Kit) {
     const { user } = who(c);
     const id = c.req.param("id");
     if (!(await signOutDevice(repo, user.id, id, revoker(k)))) fail(404, "not_found", "That device is already signed out.");
+    // One device's pass can't be picked out from here, so all of them go; each returns at its next sign-in. Before the
+    // record, since a device already gone can't be signed out again
+    await (await owePasses(k, user))();
     await repo.securityEvent(user.id, "device.signedout", "A device was signed out", SIGNIN_KEEP_DAYS);
-    // One device's pass can't be picked out from here, so all of them go; each returns at its next sign-in
-    await Promise.resolve(d.pass?.forget(user.email)).catch(() => undefined);
     return c.json({ ok: true });
   });
 

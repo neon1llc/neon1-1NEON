@@ -10,6 +10,7 @@ import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, fo
 import type { Context } from "hono";
 import { z } from "zod";
 import { alertNeon1 } from "../lib/alert.ts";
+import { forgetKey } from "../lib/passforget.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import { offNow } from "../lib/off.ts";
@@ -382,6 +383,8 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
     const gone = new Set(leaving.map((p) => p.uid));
     // Global rows first, while the rows that point to them are still there
     for (const p of leaving) {
+      const pass = forgetKey(p.uid);
+      if (await repo.table.get(pass.PK, pass.SK)) out.push(pass);
       for (const r of await repo.table.query(`USER#${p.uid}`)) {
         const sk = String(r.SK);
         const found = sk.startsWith("SESSIONREF#") ? keys.session(sk.slice(11)) : sk.startsWith("SUBJECTREF#") ? keys.subject(sk.slice(11)) : undefined;

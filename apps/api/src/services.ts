@@ -64,7 +64,7 @@ export interface PassService {
   remember(email: string, proof: string, device?: string): Promise<string | undefined>;
   /** Start the function ahead of need, without waiting for it */
   warm?(): Promise<void>;
-  /** Without `device`, every pass for the address */
+  /** Without `device`, every pass for the address. Throws unless the service says it's done */
   forget(email: string, device?: string): Promise<void>;
 }
 
@@ -80,14 +80,16 @@ export class LambdaPass implements PassService {
   private async run(input: Record<string, unknown>) {
     const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(input)) }), { abortSignal: AbortSignal.timeout(6000) });
     if (r.FunctionError) throw Object.assign(new Error("verify failed"), { name: "VerifyError" });
-    return JSON.parse(new TextDecoder().decode(r.Payload)) as { ok?: boolean; device?: string };
+    return JSON.parse(new TextDecoder().decode(r.Payload)) as { ok?: boolean; reason?: string; device?: string };
   }
   async remember(email: string, proof: string, device?: string) {
     const r = await this.run({ op: "device.remember", email, proof, device });
     return r.ok ? r.device : undefined;
   }
   async forget(email: string, device?: string) {
-    await this.run({ op: "device.forget", email, device, all: device ? undefined : true });
+    const r = await this.run({ op: "device.forget", email, device, all: device ? undefined : true });
+    // A busy service answers without doing it. An address it can't read ("input") has no pass to forget
+    if (!r.ok && r.reason !== "input") throw Object.assign(new Error("pass not forgotten"), { name: "VerifyError" });
   }
 }
 

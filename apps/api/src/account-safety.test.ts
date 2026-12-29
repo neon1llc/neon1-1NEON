@@ -11,6 +11,7 @@ import { deviceName } from "./lib/devices.ts";
 import { handler } from "./handlers/auth-triggers.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { keys, Repo } from "./store/repo.ts";
+import { FORGET_PK, sweepPassForgets } from "./lib/passforget.ts";
 import { heldChange } from "./lib/hold.ts";
 
 
@@ -26,6 +27,9 @@ let email: string;
 let uid: string;
 let forgot: string[];
 let warmed: number;
+let verifyDown: boolean;
+let revokeDown: boolean;
+let passes: PassService;
 let revoked: string[];
 let passkeyId: string | undefined;
 
@@ -42,7 +46,10 @@ beforeEach(async () => {
   forgot = [];
   warmed = 0;
   revoked = [];
-  const pass: PassService = { warm: async () => void warmed++, remember: async () => "pass-value", forget: async (e) => void forgot.push(e) };
+  const pass: PassService = { warm: async () => void warmed++, remember: async () => "pass-value", forget: async (e) => { if (verifyDown) throw new Error("down"); forgot.push(e); } };
+  verifyDown = false;
+  revokeDown = false;
+  passes = pass;
   const auth = {
     identify: async (c: { req: { header(n: string): string | undefined } }) => {
       const session = c.req.header("x-test-session");
@@ -53,7 +60,7 @@ beforeEach(async () => {
       verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: passkeyId ? "passkey" : "code", credentialId: passkeyId, accessToken: "t", refreshToken: `rt-${c.req.header("x-test-session")}` },
     }),
     logout: async () => "/1NEON/",
-    revoke: async (t: string) => void revoked.push(t),
+    revoke: async (t: string) => { if (revokeDown) throw new Error("down"); revoked.push(t); },
     accessToken: () => "t",
   };
   app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false, originSecret: "test-secret" }, repo, directory, mailer, storage: new MemoryStorage(), auth: auth as never, pass });
@@ -346,6 +353,84 @@ describe("after a reported sign-in", () => {
     await phone.signIn("s4");
     expect(await errorOf(await phone.send("POST", `/t/${tid}/members/invite`, "s4", {}))).toBe("held");
     expect(await errorOf(await phone.send("POST", "/me/credits/checkout", "s4", {}))).toBe("held");
+  });
+});
+
+describe("forgetting browser passes while the human check is down", () => {
+  const owed = () => repo.table.query(FORGET_PK);
+  const sweep = () => sweepPassForgets({ repo, d: { pass: passes } });
+  const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); return () => vi.useRealTimers(); });
+
+  it("signs out everywhere at once, and forgets the passes when it's back", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    verifyDown = true;
+    expect((await phone.send("POST", "/me/security/signout-all", "s1", {})).status).toBe(200);
+    expect((await phone.me("s1")).status).toBe(401);
+    expect(await owed()).toHaveLength(1);
+    // Left alone while the request's own try could still be running
+    expect(await sweep()).toEqual({ forgotten: 0 });
+    later(61_000);
+    expect(await sweep()).toEqual({ forgotten: 0, failed: "Error" });
+    verifyDown = false;
+    later(61_000);
+    expect(await sweep()).toEqual({ forgotten: 1 });
+    expect(forgot).toEqual([email]);
+    expect(await owed()).toEqual([]);
+  });
+
+  it("does the same for one device and for This wasn't me, and owes nothing when it works", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await browser(PC).signIn("s2");
+    const other = (await phone.safety("s1")).devices.find((x) => !x.current)!;
+    await phone.send("DELETE", `/me/security/devices/${other.id}`, "s1");
+    expect(forgot).toEqual([email]);
+    expect(await owed()).toEqual([]);
+    verifyDown = true;
+    expect((await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts()[0]!.text) })).status).toBe(200);
+    expect(await owed()).toHaveLength(1);
+  });
+
+  it("still owes it when the sign-out itself fails part way", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    revokeDown = true;
+    expect((await phone.send("POST", "/me/security/signout-all", "s1", {})).status).toBe(500);
+    expect(forgot).toEqual([]);
+    later(61_000);
+    expect(await sweep()).toEqual({ forgotten: 1 });
+    expect(forgot).toEqual([email]);
+  });
+
+  it("waits longer after each failure, a quarter hour at most, and lets another person's turn come", async () => {
+    verifyDown = true;
+    const put = (id: string, nextAt: number, tries = 0) => repo.table.write([{ put: { PK: FORGET_PK, SK: id, id: `pf-${id}`, email: `${id}@example.com`, tries, nextAt, version: 1 }, guard: { always: true } }]);
+    await put("a", Date.now() - 2, 9);
+    await put("b", Date.now() - 1);
+    await sweep();
+    expect(Number((await repo.table.get(FORGET_PK, "a"))!.nextAt)).toBe(Date.now() + 15 * 60_000);
+    verifyDown = false;
+    expect(await sweep()).toEqual({ forgotten: 1 });
+    expect(forgot).toEqual(["b@example.com"]);
+  });
+
+  it("keeps a newer sign-out's ask when an older one finishes", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    verifyDown = true;
+    await phone.send("POST", "/me/security/signout-all", "s1", {});
+    later(61_000);
+    const first = (await owed())[0]!;
+    // While the retry is in flight the person signs out again, and that try fails
+    const slow: PassService = { ...passes, forget: async () => {
+      await phone.signIn("s2");
+      await phone.send("POST", "/me/security/signout-all", "s2", {});
+    } };
+    await sweepPassForgets({ repo, d: { pass: slow } });
+    expect(await owed()).toHaveLength(1);
+    expect((await owed())[0]!.id).not.toBe(first.id);
   });
 });
 
