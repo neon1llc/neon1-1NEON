@@ -56,6 +56,7 @@
 - Sign-in codes and security notices come from "neon1 Security", since bright uses the same codes. The address is unchanged.
 
 ### Fixed
+- In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
 - On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
 - Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 - A proposal's expected purchases no longer end in two periods.

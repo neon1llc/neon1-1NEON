@@ -125,6 +125,29 @@ describe("painting from the saved choice", () => {
     expect(m.shownTheme()).toBe("providence");
   });
 
+  it("with nothing saved in this browser, Preferences starts from the account's look, and the first change keeps it", async () => {
+    const looks: [string, string, string][] = [
+      ["plugged", "matrix", "dark"], ["awake", "matrix", "light"], ["providence", "sentinel", "light"], ["desert-of-the-real", "sentinel", "dark"], ["device", "matrix", "system"],
+    ];
+    for (const [account, theme, mode] of looks) {
+      const m = await fresh();
+      attrs.clear(); classes.clear(); store.clear(); document.cookie = "";
+      m.setAccountTheme(account);
+      m.paintTheme({ instant: true });
+      const before = painted();
+      expect(m.prefs.get()).toMatchObject({ theme, mode, scale: 100 });
+      expect(m.prefs.hasRecord()).toBe(false);
+      m.prefs.set({ scale: 120 }); flush();
+      expect(m.prefs.get()).toMatchObject({ theme, mode, scale: 120 });
+      expect(painted()).toBe(before);
+    }
+    // A saved choice still wins over the account's
+    const m = await fresh();
+    seed("sentinel", false);
+    m.setAccountTheme("plugged");
+    expect(m.prefs.get()).toMatchObject({ theme: "sentinel", mode: "light" });
+  });
+
   it("Sentinel never plays the dawn or the flicker, and Matrix going dark flicks without a transition", async () => {
     const m = await fresh();
     seed("sentinel", true);
