@@ -87,6 +87,17 @@ describe("contact form with the human check", () => {
     expect(calls[0]![1].action).toBe("code");
     expect(mailer.sent[0]).toMatchObject({ to: "tomas@example.com" });
   });
+
+  it("can't be skipped by writing the path another way", async () => {
+    answers["gate.verify"] = { ok: false, reason: "ask", challenge: { id: "x" } };
+    for (const path of ["/%63ontact", "/con%74act", "/contact/", "//contact", "/Contact"]) {
+      const r = await post(make(), path, good);
+      // Asked for the check, refused as unknown, or refused as needing a sign-in; never taken
+      expect([401, 404, 409], path).toContain(r.status);
+    }
+    expect(mailer.sent).toHaveLength(0);
+  });
+
   it("tells the service the browser's name from the request, never from the page", async () => {
     const claimed = { ...check, agent: "Mozilla/5.0" };
     await post(make(), "/contact", { ...good, check: claimed }, { "user-agent": "curl/8.5.0" });
