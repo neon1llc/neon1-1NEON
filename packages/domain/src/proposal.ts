@@ -5,6 +5,7 @@
 
 
 import { z } from "zod";
+import { approversOf } from "./access.ts";
 import { isPlaceholderSystem } from "./defaults.ts";
 import { id, isFinished, isoDate, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
 import { EXAMPLE_TITLE } from "./outline.ts";
@@ -141,7 +142,7 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
   // In the order the project shows them (by rank), never storage order
   const of = (kind: string) => items.filter((i) => i.kind === kind).sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
   const byId = new Map(input.people.map((x) => [x.userId, x]));
-  const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
+  const deciders = approversOf(p.people).map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
   const lead = deciders[0] ?? input.people.find((x) => x.admin);
   // Template requirements nobody kept or edited are suggestions, not what was asked
   const unused = new Set(untouchedStarters(p, items).map((i) => i.id));

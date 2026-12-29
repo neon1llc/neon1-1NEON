@@ -16,6 +16,7 @@ import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/ht
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
 import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, ONE_PHASE, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
@@ -401,7 +402,14 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     need(c, "write");
     billingOwner(c);
     const t = c.get("tenant");
-    const input = await body(c, BillingDetailsInput);
+    const sent = await body(c, BillingDetailsInput);
+    // A page opened before the contact existed sends none, which changes nothing
+    const was = await repo.getBillDetails(t.id);
+    const input = { ...sent, contactId: sent.contactId ?? was.contactId };
+    if (input.contactId && input.contactId !== was.contactId) {
+      const m = (await clientMembers(repo, cfg, t)).some((x) => x.userId === input.contactId);
+      if (!m) fail(400, "not_member", "Choose someone who has joined this organization.");
+    }
     // The log says they changed, never what they hold
     await repo.table.write([repo.billDetailsOp(t.id, input), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "billing.details", target: t.id, summary: `${who(c).user.name || who(c).user.email} updated the billing details` })]);
     return c.json(input);

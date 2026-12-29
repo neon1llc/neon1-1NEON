@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding } from "@1neon/domain";
+import { type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -470,7 +470,9 @@ export function itemRoutes(app: App, k: Kit) {
         try {
           const fresh = await repo.getProject(p.tenantId, p.id);
           if (fresh && !fresh.people.some((x) => x.userId === approver.id)) {
-            await repo.table.write([repo.projectOp({ ...fresh, people: [...fresh.people, { userId: approver.id, role: "decision_maker" }], version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version })]);
+            // The admins on the project who could approve until now still can (keepApprovers)
+            const people = keepApprovers(fresh.people, [...fresh.people, { userId: approver.id, role: "decision_maker" as const }], await k.clientAdmins(p.tenantId));
+            await repo.table.write([repo.projectOp({ ...fresh, people, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version })]);
           }
           break;
         } catch (e) { console.error(JSON.stringify({ level: "error", message: "approver not added to People", project: p.id, attempt, error: (e as Error).message })); }

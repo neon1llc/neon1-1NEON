@@ -13,6 +13,7 @@ import {
 import { takePass, type PassOpts } from "./lib/pass.ts";
 import { outboxOp } from "./outbox.ts";
 import { offNow } from "./lib/off.ts";
+import { payers } from "./lib/clients.ts";
 import { activePause, pauseSpans } from "./lib/pause.ts";
 import { fail, now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
@@ -147,13 +148,11 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const first = revisions(items)[0];
   const base = first ? proposalNumber(first.p.number) : p.key;
   const seq = items.filter((i) => i.kind === "invoice" && i.fields.number).length + 1;
-  // Addressed to the project's decision maker, else a client admin
-  const members = (await repo.listMembers(p.tenantId)).filter((m) => m.status === "joined");
-  const dm = p.people.find((x) => x.role === "decision_maker");
-  const to = members.find((m) => m.userId === dm?.userId) ?? members.find((m) => m.access === "admin" && !cfg.operatorEmails.includes(m.email));
   // Billed to the party that signed the agreement: its legal name and address as given then
   const party = (t.agreements ?? []).filter((a) => a.party).at(-1)?.party;
   const bill = await repo.getBillDetails(p.tenantId);
+  // Addressed to the one person asked to pay it
+  const to = (await payers(repo, cfg, t))(p);
   const ts = now();
   const method = awaitsAcceptance(p, items, f.type, it) ? undefined : chargeable(t, f.type, invoiceTotal(f), today);
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;

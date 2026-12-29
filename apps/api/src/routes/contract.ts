@@ -5,7 +5,7 @@
 // and invoices stay with the billing routes: nothing here accepts work or holds up an invoice.
 
 
-import { ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, linesLeftOn, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project } from "@1neon/domain";
+import { ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, linesLeftOn, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project, deciderIds } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
@@ -183,7 +183,7 @@ export function contractRoutes(app: App, k: Kit) {
     need(c, "read");
     const { actor } = who(c);
     const p = await project(c);
-    const isDecider = p.people.some((x) => x.userId === actorId(c) && x.role === "decision_maker");
+    const isDecider = deciderIds(p.people).includes(actorId(c));
     if (actor.operator || !(isDecider || c.get("access") === "admin" || c.get("access") === "editor")) fail(403, "not_allowed", "The decision maker, an admin, or an editor of your organization disputes an invoice.");
     const it = await issuedInvoice(c, p);
     const input = await body(c, DisputeInput);

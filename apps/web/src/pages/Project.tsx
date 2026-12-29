@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { approversOf, isApprover, keepApprovers, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -211,7 +211,7 @@ export function ProjectPage() {
       <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === here?.id)} stageId={bench ? "open" : here?.id ?? p.stageId} since={stageSince(p.stageEnteredAt)} closed={closed} ended={!!p.ended} progress={prog}
         slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
       {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
-      {(lens === "overview" || lens === "steps") && (!p.archived || closed) && (!p.ended || closed) && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
+      {(lens === "overview" || lens === "steps") && (!p.archived || closed) && (!p.ended || closed) && <NextStep project={p} items={items} payer={detail.data?.payer} stage={lanes[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
@@ -290,7 +290,7 @@ function Behind({ project: p, items }: { project: Project; items: Item[] }) {
 
 
 // What the project needs next, and who it's waiting on
-function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
+function NextStep({ project: p, items, payer, stage, base }: { project: Project; items: Item[]; payer?: string; stage?: Stage; base: string }) {
   const { org, access, canWrite: mayWrite, prospect } = useOrg();
   // An archived project takes no changes until it is unarchived
   const canWrite = mayWrite && !p.archived;
@@ -360,7 +360,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const mine = items.filter((i) => i.assigneeId === me.user.id && !isFinished(i.status) && !onlyWatched(i, todayIn(org.timeZone)));
   const handover = handoffSteps(items);
   const unsigned = handover.filter((i) => !i.fields.accepted);
-  const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
+  const deciders = approversOf(p.people).map((x) => names.get(x.userId) ?? "the decision maker");
   const approver = deciders.length ? deciders.join(" or ") : adminWords({ name: org.name, own: isOwnOrg(org.slug), operator: me.operator, members: members.data });
   const fix = adminFix(org.name, me.operator);
   // Changes and purchases waiting on the decision maker's initials
@@ -414,12 +414,14 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const owed = items.filter((i) => i.kind === "invoice" && undisputedOn(i, items) > 0 && !chargingNow(i, new Date().toISOString()));
   const drafts = items.filter((i) => i.kind === "invoice" && i.status === "draft");
   const overdue = owed.filter((i) => invoiceState(i, items, today) === "overdue");
-  if (!me.operator && owed.length) {
+  // One person is asked to pay (askedToPay); anyone else reads that it's due and who has it
+  const withOther = payer && payer !== me.user.id ? names.get(payer) ?? "your billing contact" : undefined;
+  if (!me.operator && owed.length && !(withOther && (mayInitial || proposed.length || mine.length || files.length))) {
     const refused = owed.find((i) => failedOn(i, items));
     const first = refused ?? overdue[0] ?? owed[0]!;
     const f = InvoiceFields.parse(first.fields);
-    text = <>{refused ? <>The {failedOn(refused, items)!.method === "card" ? "charge" : "bank payment"} on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}</>;
-    action = { to: `${base}/execute#billing`, label: "See and pay" };
+    text = <>{refused ? <>The {failedOn(refused, items)!.method === "card" ? "charge" : "bank payment"} on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}{withOther ? ` ${withOther} is asked to pay it.` : ""}</>;
+    action = { to: `${base}/execute#billing`, label: withOther ? "See the invoice" : "See and pay" };
   } else if (me.operator && drafts.length) {
     text = <>{drafts.length === 1 ? `A ${String(drafts[0]!.fields.type)} invoice is` : `${drafts.length} invoices are`} drafted. Check {drafts.length === 1 ? "it" : "them"}, then issue.</>;
     action = { to: `${base}/execute#billing`, label: "Check invoices" };
@@ -782,7 +784,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Project roles, with a fallback for people who left the organization */}
         <section className="card" id="people">
           <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
-          {!isBench(p) && !p.archived && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">{mayName ? "No decision maker yet. You can approve options, or name a decision maker under People."
+          {!isBench(p) && !p.archived && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some(isApprover) && <p className="notice small">{mayName ? "No decision maker yet. You can approve options, or name a decision maker under People."
             : admin ? `No decision maker yet. ${admin.charAt(0).toUpperCase()}${admin.slice(1)} can approve options.`
             : `No decision maker yet, and nobody can approve options. ${adminFix(org.name, me.operator)}`}</p>}
           {p.people.length === 0 ? (took.length === 0 ? <p className="muted small">No roles named yet.</p> : <>
@@ -803,7 +805,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
                 <div className="row" key={id}>
                   <Avatar id={id} name={names.get(id) ?? "?"} />
                   <span>{names.get(id) ?? (members.data ? "Former member" : "Name not loaded")}</span>
-                  <span className="s">{p.people.filter((x) => x.userId === id).map((x, n) => n ? ROLE_SHORT[x.role].toLowerCase() : ROLE_SHORT[x.role]).join(", ")}</span>
+                  <span className="s">{p.people.filter((x) => x.userId === id).map((x, n) => (n ? ROLE_SHORT[x.role].toLowerCase() : ROLE_SHORT[x.role]) + (x.approves ? ", approver" : "")).join(", ")}</span>
                 </div>
               ))}
             </div>
@@ -907,24 +909,31 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
     }
   }, [open, dirty, people, version, base.version]);
   const active = members.data?.filter((m) => m.status !== "deactivated") ?? [];
+  // Naming the first approver leaves the right with the admins here who had it: their boxes come on, to untick if that's meant
+  const admins = new Set(active.filter((m) => m.status === "joined" && m.access === "admin" && !m.neon1).map((m) => m.userId));
+  const change = (next: Project["people"]) => setDraft(keepApprovers(draft, next, admins));
   const name = (uid: string) => active.find((m) => m.userId === uid)?.name || active.find((m) => m.userId === uid)?.email || "Former member";
   const addable = active.filter((m) => !draft.some((d) => d.userId === m.userId));
   return (
     <Dialog open={open} onClose={onClose} label="People on this project" settingsHeader protectDraft>
       {dirty && version > base.version && <p className="notice newer" role="status">Someone changed this project while you edited. Your list is kept. Save asks which to keep.</p>}
-      {!mayName && <p className="small muted">Only an admin of this organization can name or change the decision maker.</p>}
+      {!mayName && <p className="small muted">Only an admin of this organization can change who approves.</p>}
       <fieldset><legend>Project roles</legend>
       <div className="people-edit">
         {draft.map((d, i) => {
-          // Without the right to name, a decision maker's row stays as it is, and nobody else can become one
-          const locked = !mayName && d.role === "decision_maker";
+          // Without the right to name, an approver's row stays as it is, and nobody else can become one
+          const locked = !mayName && isApprover(d);
           return (
             <div key={d.userId} className="pe-row">
               <span>{name(d.userId)}</span>
-              <select aria-label={`Role for ${name(d.userId)}`} value={d.role} disabled={locked} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof d.role, ...(holdsLimit(e.target.value) ? {} : { approveUpTo: undefined }) } : x)))}>
+              <select aria-label={`Role for ${name(d.userId)}`} value={d.role} disabled={locked} onChange={(e) => change(draft.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof d.role, ...(holdsLimit(e.target.value) ? {} : { approves: undefined, approveUpTo: undefined }) } : x)))}>
                 {ProjectRole.options.map((r) => <option key={r} value={r} disabled={!mayName && r === "decision_maker" && d.role !== r}>{ROLE_NAMES[r]}</option>)}
               </select>
-              {holdsLimit(d.role) && (mayLimit || d.approveUpTo) && (
+              {holdsLimit(d.role) && (mayName || d.approves) && (
+                <label className="check"><input type="checkbox" checked={Boolean(d.approves)} disabled={!mayName} aria-label={`${name(d.userId)} approves options, changes, and purchases`}
+                  onChange={(e) => change(draft.map((x, j) => (j === i ? { ...x, approves: e.target.checked, approveUpTo: undefined } : x)))} /> Approver</label>
+              )}
+              {holdsLimit(d.role) && !d.approves && (mayLimit || d.approveUpTo) && (
                 <label className="pe-limit">Approves up to $
                   <input inputMode="numeric" defaultValue={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
                     onChange={(e) => { const n = Math.round(Number(e.target.value.replace(/[$,\s]/g, ""))); setDraft(draft.map((x, j) => (j === i ? { ...x, approveUpTo: n > 0 ? Math.min(n, 10_000_000) : undefined } : x))); }} />
@@ -935,7 +944,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
           );
         })}
         {addable.length > 0 && (
-          <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setDraft([...draft, { userId: e.target.value, role: mayName && !draft.some((x) => x.role === "decision_maker") ? "decision_maker" : "stakeholder" }])}>
+          <select aria-label="Add a person" value="" onChange={(e) => e.target.value && change([...draft, { userId: e.target.value, role: mayName && !draft.some(isApprover) ? "decision_maker" : "stakeholder" }])}>
             <option value="" hidden>+ Add someone…</option>
             {addable.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
           </select>
@@ -943,7 +952,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
       </div>
       </fieldset>
       <div className="actions">
-        <button className="btn btn-primary" onClick={() => onSave(draft.map((x) => ({ ...x, approveUpTo: x.approveUpTo ?? (base.people.find((b) => b.userId === x.userId)?.approveUpTo ? null : undefined) })) as unknown as Project["people"], base.version)}>Save</button>
+        <button className="btn btn-primary" onClick={() => onSave(draft.map((x) => ({ ...x, ...(holdsLimit(x.role) ? { approves: Boolean(x.approves) } : {}), approveUpTo: x.approveUpTo ?? (base.people.find((b) => b.userId === x.userId)?.approveUpTo ? null : undefined) })) as unknown as Project["people"], base.version)}>Save</button>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
       </div>
     </Dialog>
@@ -1628,7 +1637,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   // Only the named decision maker (or, with none named, a client admin) sees Approve
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
-  const deciders = project.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
+  const deciders = approversOf(project.people).map((x) => names.get(x.userId) ?? "the decision maker");
   const approver = deciders.length ? deciders.join(" or ") : adminWords({ name: org.name, own: isOwnOrg(org.slug), operator: me.operator, members: members.data });
   const toast = useToast();
   const refresh = useRefresh(org.id);

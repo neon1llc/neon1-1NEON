@@ -347,6 +347,8 @@ export const BillingDetailsInput = z.object({
   poNumber: z.string().trim().max(60).default(""),
   payablesEmail: z.union([z.literal(""), z.string().trim().max(254).email()]).default(""),
   taxId: z.string().trim().max(40).default(""),
+  // The member asked to pay invoices and named on them. Empty: the project's decision maker, else the first admin; left out: unchanged
+  contactId: z.string().max(64).optional(),
 });
 export type BillingDetails = z.infer<typeof BillingDetailsInput>;
 export const IssueInvoiceInput = z.object({ version: z.number().int() });
