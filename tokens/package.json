@@ -5,6 +5,6 @@
   "devDependencies": {
     "@neon1llc/tokens": "0.1.48",
     "@neon1llc/ui": "0.3.40",
-    "@neon1llc/portal": "0.4.1"
+    "@neon1llc/portal": "0.4.1-patch.1"
   }
 }
