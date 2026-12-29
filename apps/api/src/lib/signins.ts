@@ -52,6 +52,13 @@ export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | 
     }
     if (unfamiliar) await alerted(k.repo, user.id, device.id);
   });
+  // Organizations hear of a real sign-in only, never of someone coming back on a session they already had
+  await quietly("sign-in notice", async () => {
+    for (const m of await k.repo.membershipsOf(user.id)) {
+      if (m.status !== "joined") continue;
+      await k.repo.table.write([k.repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.signedin", target: user.id, summary: `${user.name || user.email} signed in` })]);
+    }
+  });
   if (k.d.pass && keepsSessions(c)) await quietly("pass", async () => {
     const value = await k.d.pass!.remember(user.email, jti && /^[A-Za-z0-9_-]{16,128}$/.test(jti) ? jti : newId("si").padEnd(16, "0"), getCookie(c, PASS_COOKIE));
     if (value) setCookie(c, PASS_COOKIE, value, { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: 90 * 24 * 3600 });
