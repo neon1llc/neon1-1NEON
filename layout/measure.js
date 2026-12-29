@@ -260,8 +260,8 @@
         const above = lines[i];
         const margins = (Math.max(...above.items.map((k) => px(k.s.marginBottom))) + Math.max(...line.items.map((k) => px(k.s.marginTop)))) * (box.currentCSSZoom ?? 1);
         const gap = line.top - above.bottom;
-        // A sticky foot lies over what scrolls under it
-        if (gap < 0 && line.items.some((k) => k.s.position === "sticky")) return;
+        // A sticky head or foot lies over what scrolls under it
+        if (gap < 0 && [...above.items, ...line.items].some((k) => k.s.position === "sticky")) return;
         // A margin that pushes the last group to the foot is the layout's own
         if (line.items.some((k) => k.el.matches("[data-push]")) || Math.abs(gap - set - margins) <= EXACT * 2) return;
         const transformed = [...above.items, ...line.items].some((k) => css(k.el).transform !== "none");

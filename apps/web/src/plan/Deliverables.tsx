@@ -62,33 +62,36 @@ export function Deliverables({ rows, items, today, work, editable, onOpen, statu
     <section className="plan-sec" aria-labelledby="plan-d">
       <h2 className="section-h" id="plan-d">Deliverables{rows.length > 0 && <small>{rows.length}</small>}{editable && <button type="button" className="btn btn-ghost btn-sm plan-add" onClick={onAdd}><Plus size={14} aria-hidden="true" />Add deliverable</button>}</h2>
       {rows.length === 0 && <p className="small muted">None yet.</p>}
-      <div className="plan-cards">
-        {orderDeliverables(rows).map((d) => {
-          const mine = itemsIn(items, d.id);
-          const due = dueWords(d.dueDate, today, isComplete(d.progress));
-          return (
-            <article className="card plan-card" key={d.id} aria-labelledby={`pd-${d.id}`}>
-              <header className="plan-head">
-                <h3 id={`pd-${d.id}`}>{d.name}</h3>
-                {editable && (
-                  <RowMenu label={`More for ${d.name}`} actions={[
-                    { label: "Edit", run: () => onEdit(d) },
-                    { label: "Delete", danger: true, run: () => void remove(d) },
-                  ]} />
-                )}
-              </header>
-              {d.summary && <p className="small muted plan-sum-line">{d.summary}</p>}
-              <p className="plan-meta small">
-                {due && <span className="plan-due"><span className="muted">{due.text}</span>{due.late > 0 && <span className="tag plan-late due-late">{lateWords(due.late)}</span>}</span>}
-                <span className="mono">{deliverableWords(d.progress, due?.late ?? 0)}</span>
-              </p>
-              <Bar progress={d.progress} late={due?.late ?? 0} />
-              {mine.length > 0 && <Fold name="Items" count={mine.length}><ItemList list={mine} onOpen={onOpen} statusOf={statusOf} /></Fold>}
-            </article>
-          );
-        })}
+      {/* One row of the section, so the arrow takes no gap of its own while it is hidden */}
+      <div>
+        <div className="plan-cards">
+          {orderDeliverables(rows).map((d) => {
+            const mine = itemsIn(items, d.id);
+            const due = dueWords(d.dueDate, today, isComplete(d.progress));
+            return (
+              <article className="card plan-card" key={d.id} aria-labelledby={`pd-${d.id}`}>
+                <header className="plan-head">
+                  <h3 id={`pd-${d.id}`}>{d.name}</h3>
+                  {editable && (
+                    <RowMenu label={`More for ${d.name}`} actions={[
+                      { label: "Edit", run: () => onEdit(d) },
+                      { label: "Delete", danger: true, run: () => void remove(d) },
+                    ]} />
+                  )}
+                </header>
+                {d.summary && <p className="small muted plan-sum-line">{d.summary}</p>}
+                <p className="plan-meta small">
+                  {due && <span className="plan-due"><span className="muted">{due.text}</span>{due.late > 0 && <span className="tag plan-late due-late">{lateWords(due.late)}</span>}</span>}
+                  <span className="mono">{deliverableWords(d.progress, due?.late ?? 0)}</span>
+                </p>
+                <Bar progress={d.progress} late={due?.late ?? 0} />
+                {mine.length > 0 && <Fold name="Items" count={mine.length}><ItemList list={mine} onOpen={onOpen} statusOf={statusOf} /></Fold>}
+              </article>
+            );
+          })}
+        </div>
+        {orderDeliverables(rows).filter((d) => itemsIn(items, d.id).length > 0).length > 1 && <CloseAll />}
       </div>
-      {orderDeliverables(rows).filter((d) => itemsIn(items, d.id).length > 0).length > 1 && <CloseAll />}
       {rows.length > 0 && loose > 0 && <p className="small muted plan-loose">{work ? <Link className="tap-link" to={work}>{loose} open {loose === 1 ? "item isn't" : "items aren't"} in a deliverable</Link> : <>{loose} open {loose === 1 ? "item isn't" : "items aren't"} in a deliverable</>}.</p>}
     </section>
   );

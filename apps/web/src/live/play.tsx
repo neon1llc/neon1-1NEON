@@ -10,6 +10,7 @@ import { devUser, liveEngine } from "../lib/api.ts";
 import { pageScroller } from "../lib/edge.ts";
 import { lessMotion } from "../lib/motion.ts";
 import { clearCache, navigate, refreshAll, REWIND } from "../lib/nav.ts";
+import { forgetScroll } from "../lib/scrollmemory.ts";
 import { clearStep, session } from "../lib/signin.ts";
 import { PRIVACY_POLICY } from "../lib/site.ts";
 import { opening } from "./opening.ts";
@@ -75,6 +76,8 @@ const host: Host = {
   enter(sec, path) {
     devUser.set("");
     clearCache();
+    // Signing out forgets the pages she left open, so the menu opens each section at its front
+    forgetScroll();
     navigate("/");
     return sec.why ? opening(`${sec.id}-in`, `${S.owner.first} opens 1NEON and signs in`, sec.why, path) : undefined;
   },

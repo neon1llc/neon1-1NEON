@@ -141,6 +141,9 @@ These cookies are strictly necessary. All but `__Secure-bright_in` can only be r
 | `bright.who` (local storage) | The initial shown at the top of the page, so the bar doesn't shift while your account loads | Until you sign out |
 | `bright.menu` and `bright.hold` (local storage) | The menu's rows and the height of page sections, so the page doesn't shift while it loads | Until you clear them |
 | `bright.roster.view` (local storage) | How a tutor's list of learners is shown | Until you clear it |
+| `bright.lamp` (local storage) | Whether you turned the lamp backdrop's light on or off | Until you clear it |
+| `bright.liveSpeed` (local storage) | The speed you chose for bright's walkthroughs | Until you clear it |
+| `bright.live` and `bright.liveFrom` (session storage) | Which walkthrough you're watching and how far in, so a refresh returns to it, and the page its Exit button goes back to | Until the tab closes |
 | `bright.practice`, `bright.quiz`, `bright.explore`, `bright.guess`, and `bright.levels` (session storage) | Your place in a practice set, quiz, or lesson, your guess, and the skill levels you last saw | Until the tab closes, you sign out, or someone else signs in |
 | `bright.signin` (session storage) | Your email and the sign-in step in progress, so a reload returns to it. The code itself is never saved | 5 minutes, or until the tab closes |
 | `bright.trying` (session storage) | The look you're trying before choosing it | Until you stop trying it, or the tab closes |
