@@ -4,11 +4,8 @@
 
 ## Unreleased
 
-### Fixed
-- Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
-- A proposal's expected purchases no longer end in two periods.
-- On a proposal, the two sides of "What each of us will do" get equal width.
-- A long email address in a proposal's acceptance box wraps inside the box.
+### Added
+- A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 when one is opened in production.
 
 ### Changed
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
@@ -17,14 +14,19 @@
 - Sign out and Preferences sit beside neon1 at the menu's foot. Each says its name on the first press and acts on the second.
 - What was called 1NEON settings is now Preferences, with a sliders icon. The cog is now the organization's Settings.
 - On a phone, where the top bar has too little room for the organization's name, "?" moves into the menu as Help for this page.
-
 - On a desktop, everything keeps at least 1.5 inches from the window's sides, the top bar included, and the page is a quarter smaller. Phones are unchanged.
 - The Controls and Content sizes move icons, badges, dots, progress bars, arrows, and avatars with the words beside them. A card's title always stays larger than the text under it.
 - The project's Overview, Page, Updates, Work, and Plan buttons follow Controls.
 - Small buttons, checkboxes, and links on a desktop measure at least 24px, however small the size settings.
 - An item's title no longer collapses in its panel on a short window.
 - In dark mode, the sign-in card, dialogs, menus, and pop-ups have a soft glow in the theme's color instead of a black shadow.
+- Sign-in codes and security notices come from "neon1 Security", since bright uses the same codes. The address is unchanged.
+
 ### Fixed
+- Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
+- A proposal's expected purchases no longer end in two periods.
+- On a proposal, the two sides of "What each of us will do" get equal width.
+- A long email address in a proposal's acceptance box wraps inside the box.
 - Opening the menu puts the keyboard on the page you're in, and the menu shows a shadow where more rows lie above or below. Both had stopped working.
 - Where the menu has to scroll, its edge no longer shaves the last pixels off a row.
 - The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
@@ -32,14 +34,10 @@
 - Home opens about a second sooner on a slow phone: on an emulated Pixel 7 on Slow 4G its main content shows at about 2.4 s, down from 3.3 s. Its data and page code start downloading as soon as the session answers, it is drawn once instead of several times, and the help sheet's words come after the first screen.
 - When 1NEON takes over a second to open, the first screen comes in with one short fade instead of two longer ones.
 - The bell for new notifications fades a tint instead of repainting itself, so a page left open uses less of the device.
-
-### Fixed
 - Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
 - A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
 - Another site's page can't ask for a form's challenge in a visitor's name.
 - A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
-
-### Fixed
 - A closeout record opened before the final invoice says "Price so far", not "Final price", and both reports say when a change without a set amount isn't in the price.
 - A closed or ended project no longer asks the client to accept, choose, or initial anything, and nothing on it shows as late. Unpaid invoices stay.
 - Cancelled, declined, and duplicate work no longer counts as done or open, and offers nothing to accept.

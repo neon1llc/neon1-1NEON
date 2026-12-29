@@ -15,7 +15,7 @@ locals {
   boundary    = "neon1-boundary-1neon-dev"
   mail_from   = "\"[DEV] 1NEON\" <noreply@notify.${var.domain}>"
   # Cognito's codes, as the API's security notices are named
-  security_from = "\"[DEV] 1NEON Security\" <security@notify.${var.domain}>"
+  security_from = "\"[DEV] neon1 Security\" <security@notify.${var.domain}>"
 
   # No GuardDuty scan in dev (nothing there comes from a client); the bucket and the API must agree
   malware_scan = false
