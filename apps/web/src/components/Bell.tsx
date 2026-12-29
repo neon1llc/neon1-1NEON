@@ -13,7 +13,7 @@ import type { AuditEvent, Layer, Level } from "@1neon/domain";
 import { NOTIFY_GROUPS } from "@1neon/domain/src/notify.ts";
 import { DEFAULT_TIME_ZONE, todayIn } from "@1neon/domain/src/timing.ts";
 import { api } from "../lib/api.ts";
-import { read } from "../lib/reads.ts";
+import { notesRead } from "../lib/homeReads.ts";
 import { gate, Stale } from "./Reads.tsx";
 import { useMembers } from "../lib/hooks.ts";
 import { Avatar, dateLabel, layerSlug } from "./ui.tsx";
@@ -66,7 +66,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
   // The caller's own signed records come back too, marked as theirs
   const myId = useSession().user.id;
   const tz = useOrg()?.org.timeZone ?? DEFAULT_TIME_ZONE;
-  const q = useQuery({ queryKey: ["notes", tid], queryFn: () => read<Notes>(`/t/${tid}/notifications`, { unread: "number", events: "array" }), refetchInterval: 20_000 });
+  const q = useQuery({ ...notesRead<Notes>(tid), refetchInterval: 20_000 });
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const unread = q.data?.unread ?? 0;

@@ -15,7 +15,7 @@ import type { Me, OrgResponse } from "../lib/types.ts";
 import { Dialog, useToast } from "./ui.tsx";
 import { lessMotion } from "../lib/motion.ts";
 import { limitedProspect } from "../lib/prospect.ts";
-import help from "../help/guides.json";
+import { settled } from "../lib/settled.ts";
 
 
 // --- What each page is for --------------------------------------------------------
@@ -45,11 +45,13 @@ export type PageKey = "home" | "projects" | "project" | "newproject" | "people" 
 
 
 // The words come from neon1-corpus (corpus/1neon/page-help.md) through scripts/help.mjs. The tours point at
-// data-tour names that pages put on their elements
-export const GUIDES = help.pages as Record<PageKey, Guide>;
+// data-tour names that pages put on their elements. A free account's own people see less on some pages, so their help differs
+interface Guides { pages: Record<PageKey, Guide>; free: Partial<Record<PageKey, { purpose?: string; howto: string[] }>> }
 
-// A free account's own people see less on these pages, so their help differs
-export const FREE: Partial<Record<PageKey, { purpose?: string; howto: string[] }>> = help.free;
+// Every page's words are 23 KB, so they come once the first screen is in, or when first asked for if that is sooner.
+// A download that fails is asked for again the next time
+let words: Promise<Guides> | undefined;
+const guides = () => (words ??= import("../help/guides.json").then((m) => m.default as unknown as Guides, (e: unknown) => { words = undefined; throw e; }));
 
 
 /** The guide for the page at this path */
@@ -191,6 +193,12 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   const [sheet, setSheet] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const key = pageKey(loc.pathname);
+  const [help, setHelp] = useState<Guides>();
+  useEffect(() => { void settled(qc).then(guides).then(setHelp).catch(() => undefined); }, [qc]);
+  // The sheet or the tour, once its words are here
+  const withWords = useCallback((then: (g: Guides) => void) => {
+    guides().then((g) => { setHelp(g); then(g); }, () => toast("Help didn't load. Check your connection and try again."));
+  }, [toast]);
 
   // The person's tour choice is kept with their account, so it follows them to every device
   const [name, setName] = useState("");
@@ -216,8 +224,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   const welcomeTour = useCallback(() => {
     setSheet(false);
     setWelcome(false);
-    setTimeout(() => runTour([...FRAME, chatStep(withTrin, me.operator), ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
-  }, [key, saveTour, me.operator, withTrin]);
+    withWords((h) => setTimeout(() => runTour([...FRAME, chatStep(withTrin, me.operator), ...h.pages[key].tour, LAST], () => void saveTour("done")), 250));
+  }, [key, saveTour, me.operator, withTrin, withWords]);
 
   // Offer the tour once per browser session while it's new or postponed
   useEffect(() => {
@@ -242,17 +250,17 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
     return () => clearTimeout(t);
   }, [me.user.tour]);
 
-  const value = useMemo(() => ({ open: () => setSheet(true), welcomeTour }), [welcomeTour]);
+  const value = useMemo(() => ({ open: () => withWords(() => setSheet(true)), welcomeTour }), [welcomeTour, withWords]);
   // The organization in the address, once loaded, says whether this person sees the free-account page
   const nameError = name.trim() ? nameProblem(name, { neon1: me.operator }) : undefined;
   const free = limitedProspect(orgId ? qc.getQueryData<OrgResponse>(["org", orgId])?.org : undefined, me.operator);
-  const merged = { ...GUIDES[key], ...(free ? FREE[key] : undefined) };
-  const g = withTrin && (key === "home" || key === "project") ? { ...merged, howto: [...merged.howto, TRIN_TIP] } : merged;
+  const merged = help && { ...help.pages[key], ...(free ? help.free[key] : undefined) };
+  const g = merged && withTrin && (key === "home" || key === "project") ? { ...merged, howto: [...merged.howto, TRIN_TIP] } : merged;
   return (
     <HelpCtx.Provider value={value}>
       {children}
       {/* The help sheet: what this page is for, a few how-tos, and its tour */}
-      <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} title={g.title} className="sheet" settingsHeader>
+      {g && <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} title={g.title} className="sheet" settingsHeader>
         <h2>{g.purpose}</h2>
         {/* What you can do leads: the tours sit right under what the page is for, then the list */}
         <div className="actions help-tours">
@@ -261,7 +269,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
         </div>
         <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>
         <p className="small muted"><Link to="/faqs" onClick={() => setSheet(false)}>FAQs</Link> · {!loc.pathname.startsWith("/all") && <><Link to="/contact" onClick={() => setSheet(false)}>Contact neon1</Link> · </>}<Link to="/example" onClick={() => setSheet(false)}>Sample project</Link> · <a href="/1NEON/live">Walkthrough</a></p>
-      </Dialog>
+      </Dialog>}
       {/* First sign-in: offer the tour, with remind-me and skip */}
       <Dialog open={welcome} onClose={() => setWelcome(false)} label="Welcome to 1NEON">
         <p className="eyebrow">Welcome to 1NEON</p>

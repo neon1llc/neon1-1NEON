@@ -17,12 +17,13 @@ import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
-import { orgRead, startHomeReads } from "../lib/homeReads.ts";
+import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "../lib/portal/passkey.ts";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
 import { useEntryScroll } from "../lib/scrollmemory.ts";
+import { Arrive } from "./Arrive.tsx";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
@@ -82,8 +83,7 @@ function ConfirmWhenAsked({ me }: { me: Me }) {
 
 /** The signed-in person and their organizations; a 401 here means "show sign-in" */
 export function useMe() {
-  // A dropped connection (common on phones waking up) is retried a few times; an HTTP answer is final
-  return useQuery({ queryKey: ["me"], queryFn: () => read<Me>("/me", { user: "object", orgs: "array" }), retry: (n, e) => !(e instanceof HttpError) && n < 4, retryDelay: (n) => Math.min(800 * 2 ** n, 6000) });
+  return useQuery(meRead);
 }
 
 
@@ -165,7 +165,7 @@ function App() {
     if (!me.data || IN_DEMO) return;
     const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
-    if (home && !home.off) startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
+    if (home && !home.off) void startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
   }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
@@ -205,9 +205,9 @@ function App() {
   return (
     <MeCtx.Provider value={data}>
       <ClientView.Provider value={!data.operator}>
-        <div className="wake" style={{ height: "100%" }}>
+        <Arrive className="wake" style={{ height: "100%" }}>
           <Outlet />
-        </div>
+        </Arrive>
       </ClientView.Provider>
     </MeCtx.Provider>
   );
@@ -646,7 +646,7 @@ export function OrgLayout() {
   // Opening on Home: its reads start now, beside the organization's, not after it
   const { pathname, search, hash } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
-  useEffect(() => { if (home) startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
+  useEffect(() => { if (home) void startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
   // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -901,6 +901,10 @@ function EscapeCancels({ cancel }: { cancel: () => void }) {
   return null;
 }
 
+// The side menu's rows wait for the first screen: closed, the menu is off the screen and out of reach, and its rows are a
+// tenth of what a slow phone draws. Once drawn they stay, on every page after
+let menuDrawn = false;
+
 function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  // The frame and its page are drawn: what waits for the first screen may start (lib/settled.ts)
   useEffect(onScreen, []);
   const me = useSession();
@@ -923,6 +927,16 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
   const inOrg = useContext(OrgCtx);
   const [open, setOpen] = useState(false);
+  const queries = useQueryClient();
+  const [menuIn, setMenuIn] = useState(menuDrawn);
+  const drawMenu = menuIn || open || mini;
+  useEffect(() => {
+    if (menuIn) return;
+    if (drawMenu) { menuDrawn = true; setMenuIn(true); return; }
+    let gone = false;
+    void settled(queries).then(() => { if (!gone) { menuDrawn = true; setMenuIn(true); } });
+    return () => { gone = true; };
+  }, [menuIn, drawMenu, queries]);
   const side = useRef<HTMLElement>(null);
   // The rows between the 1NEON row and the neon1 row scroll on their own; the two rows stay put
   const scroller = useRef<HTMLDivElement>(null);
@@ -1171,14 +1185,14 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           {/* Light or dark; the theme is chosen in Preferences, at the menu's foot */}
           {open && <span className="head-acts"><MenuThemeControls theme={me.user.theme} /></span>}
         </>}
-        switcher={<>
+        switcher={drawMenu && <>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
         <button className="org-mini" type="button" onClick={() => setOpen(true)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
           <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
         </>}
-        foot={<>
+        foot={drawMenu && <>
         {/* The menu's foot: the signed-in person (their profile; the way out is in the last row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
@@ -1198,7 +1212,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </ul>
         </div>
         </>}
-        footer={<>
+        footer={drawMenu && <>
           <a className="site-link site-end" href="/" title="neon1.tech">
             {/* The site logo's mark (v5 set), drawn in the theme's accent inside a round border */}
             <span className="ico site-mark" aria-hidden="true">
@@ -1211,7 +1225,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           {open && <span className="foot-acts"><SignOutButton /><PreferencesButton /></span>}
         </>}
       >
-        {(navOrg || all) && <MenuList>
+        {drawMenu && (navOrg || all) && <MenuList>
           {navOrg ? (
             <>
               <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
@@ -1230,7 +1244,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           )}
         </MenuList>}
         {/* super is neon1, so All clients has no way to reach it */}
-        {!all && <MenuList className="contact-nav">
+        {drawMenu && !all && <MenuList className="contact-nav">
           <MenuSep>Account</MenuSep>
           <Item to="/contact" icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
         </MenuList>}
@@ -1258,7 +1272,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">
             <Stale reads={[meRead, ...reads]} />
-            <div className="page-in" key={section}>{children}</div>
+            <Arrive className="page-in" key={section}>{children}</Arrive>
           </Content>
         </Crumbs.Provider>
       </div>
