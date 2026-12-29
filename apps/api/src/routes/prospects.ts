@@ -387,8 +387,8 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
       if (await repo.table.get(pass.PK, pass.SK)) out.push(pass);
       for (const r of await repo.table.query(`USER#${p.uid}`)) {
         const sk = String(r.SK);
-        const found = sk.startsWith("SESSIONREF#") ? keys.session(sk.slice(11)) : sk.startsWith("SUBJECTREF#") ? keys.subject(sk.slice(11)) : undefined;
-        if (found && (await repo.table.get(found.PK, found.SK))) out.push(found);
+        const found = sk.startsWith("SESSIONREF#") ? [keys.session(sk.slice(11)), keys.sessionSeen(sk.slice(11))] : sk.startsWith("SUBJECTREF#") ? [keys.subject(sk.slice(11))] : [];
+        for (const f of found) if (await repo.table.get(f.PK, f.SK)) out.push(f);
       }
     }
     out.push(...(await queuedFor(repo, tid, gone)));

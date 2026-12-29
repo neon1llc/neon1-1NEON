@@ -30,6 +30,7 @@ import { declared } from "./lib/declared.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
 import { refusals } from "./lib/refusals.ts";
+import { AWAY, idle, lastUsed } from "./lib/idle.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { devMailRoutes } from "./devmail.ts";
@@ -141,7 +142,7 @@ export function createApp(d: Deps) {
 
   // CSRF: every state-changing call must carry a custom header (plus SameSite=Strict cookies)
   app.use("*", async (c, next) => {
-    if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && c.req.header("x-1neon") !== "1") {
+    if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !["1", AWAY].includes(c.req.header("x-1neon") ?? "")) {
       fail(403, "csrf", "Missing request header.");
     }
     await next();
@@ -194,10 +195,18 @@ export function createApp(d: Deps) {
     // seeded flag stands in, unless the caller names a dev session (the browser demo does, to show
     // "Confirm it's you" for real)
     const local = cfg.devAuth && !jti;
-    const session = local ? undefined : await repo.sessionState(jti, user.id);
+    const [session, used] = await Promise.all([local ? undefined : repo.sessionState(jti, user.id), cfg.devAuth || !jti ? undefined : lastUsed(repo, jti)]);
     // Signed out: a copied access cookie stops here too, not when the token runs out. And only a session
     // 1NEON started counts: a token got from Cognito any other way has no record here
+    const unused = () => fail(401, "signed_out_idle", "You were signed out because 1NEON hadn't been used for a while. Sign in to continue.");
+    if (session?.idle) unused();
     if (session?.ended || (!cfg.devAuth && !session?.known)) fail(401, "signed_out", "Sign in to continue.");
+    if (!cfg.devAuth && jti && (await idle(repo, c, jti, used))) {
+      await repo.endSession(jti, "idle");
+      // Cognito's own token goes too. The session is already over here, so a failure changes nothing
+      await d.auth?.logout(c).catch(() => undefined);
+      unused();
+    }
     const strongSession = local ? user.strongAuth || operator : session!.strong;
     // The operator can open every organization, so their session must have proved a passkey or
     // authenticator, or a texted code. Until then: their own account pages, where one is added

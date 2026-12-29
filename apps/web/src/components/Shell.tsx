@@ -182,6 +182,8 @@ function App() {
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over
   if (me.error instanceof HttpError && me.error.status === 401) shownSignIn.current = true;
   else if (me.data) shownSignIn.current = false;
+  // Said once, where the person would otherwise wonder why
+  const unused = me.error instanceof HttpError && me.error.body.error === "signed_out_idle";
   if (me.isPending && shownSignIn.current) return <SignIn />;
   if (me.isPending) {
     // Mid sign-in (iOS often reloads the tab after a trip to the mail app): go straight back to the
@@ -195,7 +197,7 @@ function App() {
   // marks it as not refreshed); with nothing loaded yet it's the lost-signal screen, worded for a
   // server error when the API answered at all
   if (me.error && (me.data === undefined || failureOf(me.error) === "session")) {
-    if (me.error instanceof HttpError && me.error.status === 401) return <SignIn />;
+    if (me.error instanceof HttpError && me.error.status === 401) return <SignIn unused={unused} />;
     return <Offline onRetry={me.refetch} server={me.error instanceof HttpError} />;
   }
   const data = me.data!;
@@ -319,7 +321,7 @@ const takeCodeNext = () => {
 
 
 /** Sign-in on this page: email, then a code by email or a passkey, through the API */
-function SignIn() {
+function SignIn({ unused = false }: { unused?: boolean }) {
   // A step saved before a reload comes back if it's still answerable
   const [saved] = useState(() => loadStep(session()));
   // Invite links carry the email, so it's filled in already
@@ -517,6 +519,7 @@ function SignIn() {
             : at.step === "choose" ? <>Signing in as <b>{email}</b></>
             : at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</>
             : at.step === "totp" ? "Type the code from your authenticator app."
+            : unused ? "You were signed out because 1NEON hadn't been used for a while."
             : "Sign in to your 1NEON account."}
         </p>
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />

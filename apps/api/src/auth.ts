@@ -53,6 +53,8 @@ export interface Verified {
   credentialId?: string;
   // The account came from Google
   google?: boolean;
+  // Kept past the browser: Remember me, with the privacy panel's "sessions" on
+  remembered?: boolean;
 }
 
 
@@ -210,7 +212,7 @@ export class CognitoAuth {
     deleteCookie(c, COOKIE.remember, { path: "/1NEON/api", secure: true });
     setCookie(c, COOKIE.access, access, this.sessionOnly());
     if (refresh) setCookie(c, COOKIE.refresh, refresh, forget ? this.sessionOnly() : this.cookieOpts(30 * 24 * 3600));
-    return { sub: id.sub, email: String(id.email ?? "").toLowerCase(), emailVerified: String(id.email_verified) === "true", accessToken: access, jti: at.origin_jti as string | undefined, method, refreshToken: refresh, ...(id.identities ? { google: true } : {}) };
+    return { sub: id.sub, email: String(id.email ?? "").toLowerCase(), emailVerified: String(id.email_verified) === "true", accessToken: access, jti: at.origin_jti as string | undefined, method, refreshToken: refresh, remembered: !forget, ...(id.identities ? { google: true } : {}) };
   }
 
   // --- On-page sign-in: Cognito's session token waits in an HttpOnly cookie between steps ---

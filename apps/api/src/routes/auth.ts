@@ -16,6 +16,7 @@ import { forgetChecks } from "../lib/verify.ts";
 import { afterSignIn, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { lastUsed, noteUse } from "../lib/idle.ts";
 import { limitSignIn } from "../lib/signinlimit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { refusals } from "../lib/refusals.ts";
@@ -70,6 +71,7 @@ export function authRoutes(app: App, k: Kit) {
     const keyAt = r.method === "passkey" ? await knownPasskey(repo, uid, r.credentialId) : undefined;
     const unknownKey = r.method === "passkey" && !keyAt;
     if (r.jti) await repo.saveSession(r.jti, uid, Boolean(keyAt) || r.method === "machine", { keyAt, unknownKey });
+    if (r.jti) await noteUse(repo, r.jti, r.remembered !== false);
     const user = await repo.getUser(uid);
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment
@@ -106,7 +108,7 @@ export function authRoutes(app: App, k: Kit) {
 
   // On-page sign-in: each call returns the next step; "done" means the cookies are set
   const SignInBody = z.discriminatedUnion("op", [
-    z.object({ op: z.literal("start"), email: z.string().trim().toLowerCase().email().max(254), remember: z.boolean().default(true), prefer: z.enum(["passkey"]).optional() }),
+    z.object({ op: z.literal("start"), email: z.string().trim().toLowerCase().email().max(254), remember: z.boolean().optional(), prefer: z.enum(["passkey"]).optional() }),
     z.object({ op: z.literal("choose"), method: z.enum(["code", "passkey"]) }),
     z.object({ op: z.literal("answer"), kind: z.enum(["code", "totp", "passkey"]), value: z.string().min(1).max(20000) }),
   ]);
@@ -118,7 +120,10 @@ export function authRoutes(app: App, k: Kit) {
     else if (b.op === "answer") await limitSignIn(repo, c, ["answer"], await d.auth.stepEmail(c));
     else if (b.method === "code") await limitSignIn(repo, c, ["code"], await d.auth.stepEmail(c));
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
-    const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
+    // Confirming with a passkey signs in again, and says nothing of Remember me: it stays as this sign-in had it
+    const mine = b.op === "start" && b.remember === undefined ? await d.auth.identify(c).catch(() => undefined) : undefined;
+    const kept = mine?.jti ? (await lastUsed(repo, mine.jti))?.remembered : undefined;
+    const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember ?? kept ?? true, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
     if ("refused" in r && r.refused !== undefined) await refused.signIn(r.refused ?? undefined);
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
     const verified = "verified" in r ? r.verified : undefined;

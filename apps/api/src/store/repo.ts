@@ -28,6 +28,8 @@ export const keys = {
   subject: (sub: string) => ({ PK: `SUB#${sub}`, SK: "USER" }),
   // One sign-in session, by the token family's origin_jti: how strongly it was signed in
   session: (jti: string) => ({ PK: `SESSION#${jti}`, SK: "META" }),
+  // When that session was last used, for ending one nobody uses (lib/idle.ts)
+  sessionSeen: (jti: string) => ({ PK: `SESSION#${jti}`, SK: "SEEN" }),
   // A person's authenticator app secret, kept apart from the profile so it never leaves the API
   totp: (uid: string) => ({ PK: `USER#${uid}`, SK: "TOTP" }),
   // An authenticator being set up: its own row, so starting (or abandoning) setup never touches the active one
@@ -355,11 +357,11 @@ export class Repo {
    * everywhere). `strong`: that proof is recent enough for admin actions; rows without an expiry (written
    * before the time limit) read as not strong, so this fails closed
    */
-  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; known: boolean; strong: boolean; provedAt?: string; keyAt?: string; unknownKey?: boolean }> {
+  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; idle?: true; known: boolean; strong: boolean; provedAt?: string; keyAt?: string; unknownKey?: boolean }> {
     const none = { ended: false, known: false, strong: false };
     if (!jti) return none;
     const row = await this.table.get(keys.session(jti).PK, "META");
-    if (row?.ended === true) return { ...none, ended: true };
+    if (row?.ended === true) return { ...none, ended: true, ...(row.idle === true ? { idle: true as const } : {}) };
     if (row?.userId !== userId) return none;
     if (row.strong !== true || typeof row.strongAt !== "string") return { ...none, known: true, ...(row.unknownKey === true ? { unknownKey: true } : {}) };
     // Only sessions with a proof pay for the second read
@@ -404,9 +406,9 @@ export class Repo {
 
   // Sign-out ends the session at once: its assurance goes, and its last access token (15 minutes) is refused.
   // The mark outlives the refresh token (30 days), since a device signed out from elsewhere still holds one
-  async endSession(jti: string) {
+  async endSession(jti: string, why?: "idle") {
     const ttl = Math.floor(Date.now() / 1000) + 31 * 24 * 3600;
-    await this.table.write([{ put: { ...keys.session(jti), ended: true, strong: false, ttl }, guard: { always: true } }]);
+    await this.table.write([{ put: { ...keys.session(jti), ended: true, ...(why === "idle" ? { idle: true } : {}), strong: false, ttl }, guard: { always: true } }]);
   }
 
   // The authenticator app record, if any

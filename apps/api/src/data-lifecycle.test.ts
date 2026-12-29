@@ -19,7 +19,7 @@ import { readToken, replyAddress } from "./lib/reply.ts";
 // Key families whose export, deletion, purge, and retention behavior has been reviewed.
 // A new family fails here until someone decides what the free-account purge does with it.
 const REVIEWED = [
-  "billDetails", "tenant", "slug", "clientCounter", "proposalCounter", "user", "email", "subject", "session", "totp",
+  "billDetails", "tenant", "slug", "clientCounter", "proposalCounter", "user", "email", "subject", "session", "sessionSeen", "totp",
   "totpPending", "assurance", "smsChallenge", "smsOwner", "phoneHold", "smsInbound", "sessionRef", "device", "deviceSession", "signedIn", "passkey", "passkeysListed", "cognito", "alert", "hold", "subjectRef", "replyToken", "reported", "replyPointer", "smsSent", "security", "member", "bell",
   "project", "projectCounter", "membershipRev", "idempotency", "item", "invoiceNumber", "handoverRev", "doc", "page", "edit", "comment", "audit",
   // Access events, their repeat markers, and refusals are removed with the tenant
