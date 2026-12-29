@@ -12,7 +12,7 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
+import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, orgFateEmail, prospectFacts } from "./emails.ts";
@@ -517,7 +517,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       if (operator && e.action.startsWith("request.")) continue;
       // A test run's notices stay out of neon1's inbox
       if (operator && tested) continue;
-      const mail = closing && !operator ? { ...closingMail({ ...closing, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` }), replyTo: undefined } : fate && !operator ? orgFateEmail({ ...fate, ...(shut ? { contact } : {}), cleared: cleared.has(u.id) }) : review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
+      const mail = closing && !operator ? { ...closingMail({ ...closing, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` }), replyTo: undefined } : fate && !operator ? orgFateEmail({ ...fate, ...(shut ? { contact } : {}), cleared: cleared.has(u.id), suspended: suspensionOf(tenant, m)?.scope }) : review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
         action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,

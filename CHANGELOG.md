@@ -6,6 +6,10 @@
 
 ### Fixed
 - Sign out and Preferences at the foot of the menu keep their name and icon when pressed. With the pointer still on one, it had turned into a solid block, in every theme.
+## Unreleased
+
+### Fixed
+- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 
 ## v0.32.0 - 2026-12-29
 
