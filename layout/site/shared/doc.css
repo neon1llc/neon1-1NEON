@@ -38,6 +38,9 @@
 /* The rail runs from one ring to the next */
 .doc ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: calc(.64em - .75px); top: 1.4em; bottom: .05em; width: 1.5px; background: var(--doc-track); }
 .doc ol.steps > li > strong:first-child { display: block; color: var(--doc-ink); }
+/* The same lead in a step being written (js/doc-model.js), whose text is a paragraph */
+.doc ol.steps > li[data-lead] > p:first-child > strong:first-child { display: block; color: var(--doc-ink); }
+.doc ol.steps > li[data-lead] > p > .lead-gap { font-size: 0; }
 
 
 /* ---- Key figures: two to four values the reader should remember, each over its label. Flat, ruled at the top in
@@ -86,7 +89,7 @@
 @media screen and (max-width: 699px) {
   .doc:not(.kc-sheet .doc) table.compare { display: block; overflow: visible; background: none; }
   .doc:not(.kc-sheet .doc) table.compare :is(thead, tbody) { display: block; }
-  .doc:not(.kc-sheet .doc) table.compare tr { display: grid; grid-template-columns: 5.5em 5em 1fr; column-gap: var(--sp-4); align-items: center;
+  .doc:not(.kc-sheet .doc) table.compare tr { display: grid; grid-template-columns: minmax(0, 5.5em) minmax(0, 5em) minmax(2em, 1fr); column-gap: min(var(--sp-4), 3.5vw); align-items: center;
     padding: var(--sp-2) 0; border-bottom: 1px solid var(--doc-rule); }
   .doc:not(.kc-sheet .doc) table.compare tr:has(> th) { border-bottom: 1.5px solid var(--doc-accent); }
   /* The Before and After heads sit right above the bars here, so the bars' own legend would repeat them */
