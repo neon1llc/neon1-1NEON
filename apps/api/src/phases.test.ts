@@ -125,4 +125,59 @@ describe("a second phase", () => {
     expect((await make({ adds: "nothing-here" })).status).toBe(400);
     expect((await make({ adds: decision.id, revises: option.id })).status).toBe(400);
   });
+
+  it("asks which phase hours are for when two bill by the hour, and keeps a client from choosing a change's", async () => {
+    const { decision } = await firstPhase();
+    const hourly = { pricing: "estimate", rateCents: 10_000, hoursLow: 1, hoursHigh: 9, depositPercent: 0, adds: decision.id };
+    const [a] = await propose({ title: "Build, by the hour", fields: hourly });
+    const second = (await approve(a!)).json.decision as Item;
+    const { path } = await flow();
+    const log = (fields = {}) => call(OP, "POST", `${path}/items`, { kind: "time", title: "Work", fields: { date: "2026-12-01", hours: 2, ...fields } });
+    // One hourly phase: the hours are its, though the first is fixed
+    expect((await log()).json.fields.phase).toBe(second.id);
+    const [b] = await propose({ title: "Care, by the hour", fields: { ...hourly, adds: second.id } });
+    expect((await approve(b!)).status).toBe(201);
+    expect((await log()).json.error).toBe("which_phase");
+    expect((await log({ phase: second.id })).json.fields.phase).toBe(second.id);
+    const third = decisionsInForce((await flow()).items).at(-1)!;
+    const theirs = await call(s.raj.email, "POST", `${path}/items`, { kind: "change", title: "One more page", fields: { phase: decision.id } });
+    expect(theirs.json.fields.phase).toBe(third.id);
+    expect((await call(OP, "PATCH", `${path}/items/${theirs.json.id}`, { version: 1, fields: { phase: decision.id } })).json.fields.phase).toBe(decision.id);
+    expect((await call(s.raj.email, "PATCH", `${path}/items/${theirs.json.id}`, { version: 2, fields: { phase: third.id } })).json.fields?.phase ?? decision.id).toBe(decision.id);
+  });
+
+  it("puts a credit in its invoice's phase, whichever decision is named", async () => {
+    const { decision } = await firstPhase();
+    const [id] = await propose({ title: "Phase two", fields: { cost: "$10,000 fixed", depositPercent: 30, adds: decision.id } });
+    const second = (await approve(id!)).json.decision as Item;
+    const { path } = await flow();
+    const first = (await kind("invoice")).find((i) => i.status === "issued")!;
+    const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: first.id, decisionId: second.id, lines: [{ text: "Goodwill", qty: 1, unitCents: 5_000 }] });
+    expect(credit.status).toBe(201);
+    expect(credit.json.fields.phase).toBe(decision.id);
+  });
+
+  it("holds an option whose base was revised until the next revision, and refuses to issue one whose base is gone", async () => {
+    const { decision, option } = await firstPhase();
+    const [x] = await propose({ title: "Phase two", fields: { cost: "$10,000 fixed", adds: decision.id } }, { title: `${option.title} (revised)`, fields: { ...option.fields, cost: "$5,000 fixed", revises: option.id } });
+    const terms = (await flow()).items.find((i) => i.kind === "option" && i.fields.revises === option.id)!;
+    const revised = (await approve(terms.id, { reason: "A little more work" })).json.decision as Item;
+    expect((await approve(x!)).json.error).toBe("base_replaced");
+    const { path } = await flow();
+    expect((await call(OP, "POST", `${path}/proposals`, { note: "Follows the new terms" })).status).toBe(201);
+    expect((await approve(x!)).json.decision.fields.adds).toBe(revised.id);
+    // Replaced outright: neon1 says what the option is now
+    const [w, y] = await propose({ title: "Start over", fields: { cost: "$900 fixed" } }, { title: "Phase three", fields: { cost: "$700 fixed", adds: revised.id } });
+    expect((await approve(w!, { reason: "A new direction" })).status).toBe(201);
+    expect((await call(OP, "POST", `${path}/proposals`, { note: "Again" })).json.error).toBe("base_replaced");
+    expect((await approve(y!)).json.error).toBe("base_replaced");
+  });
+
+  it("lets only one of two approvals made at the same moment through", async () => {
+    const { decision } = await firstPhase();
+    const ids = await propose({ title: "Small", fields: { cost: "$10,000 fixed", adds: decision.id } }, { title: "Large", fields: { cost: "$20,000 fixed", adds: decision.id } });
+    const got = await Promise.all(ids.map((id) => approve(id)));
+    expect(got.map((r) => r.status === 201).sort()).toEqual([false, true]);
+    expect(decisionsInForce((await flow()).items)).toHaveLength(2);
+  });
 });

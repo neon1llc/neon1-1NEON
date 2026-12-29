@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { currentDecision, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { phases, currentDecision, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -115,7 +115,7 @@ function kindFields(i: Item): Record<string, string> {
     const m = MetricFields.parse(i.fields);
     return { unit: m.unit, baseline: m.baseline === undefined ? "" : String(m.baseline), target: m.target === undefined ? "" : String(m.target), limit: m.limit ?? "" };
   }
-  if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? ""), amount: i.fields.amount === undefined ? "" : String(i.fields.amount) };
+  if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? ""), amount: i.fields.amount === undefined ? "" : String(i.fields.amount), phase: String(i.fields.phase ?? "") };
   if (i.kind === "care") return { hours: i.fields.hours === undefined ? "" : String(i.fields.hours), renews: String(i.fields.renews ?? "") };
   if (i.kind === "risk") {
     const r = i.fields as Record<string, unknown>;
@@ -133,7 +133,7 @@ function typed(key: string, v: string): unknown {
   if (key === "purchases") return parseLines(v);
   if (key === "basis") return parseBasis(v);
   // A blank kind of price or number clears it (the API takes null as "remove this field")
-  if (key === "pricing" || key === "adds") return v || null;
+  if (key === "pricing" || key === "adds" || key === "phase") return v || null;
   if (key === "rateCents") { const n = optionalNumber(v); return n.ok && n.value !== undefined ? Math.round(n.value * 100) : null; }
   if (key === "hoursLow" || key === "hoursHigh") { const n = optionalNumber(v); return n.ok && n.value !== undefined ? n.value : null; }
   // The deposit share: a whole percent from 0 to 100; blank goes back to the usual 30
@@ -524,7 +524,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           </Fact>
         ) : <FactText label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>{owner ? owner.name || owner.email : "No one yet"}</FactText>}
         {/* Who the request came from, whose name the proposal is prepared for: neon1 sets it on one it wrote down for them */}
-        {item.kind === "request" && (canWrite && me.operator ? (
+        {item.kind === "request" && (canWrite && me.operator && (!item.requestedBy || item.requestNamedBy) ? (
           <Fact label="Asked by" empty={!draft.requestedBy}>
             <select value={draft.requestedBy} onChange={(e) => setProp("requestedBy", e.target.value)}>
               <option value="">Not named</option>
@@ -565,7 +565,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         ) : null;
       })()}
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
-      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : currentDecision(project.data.items).decision} />}
+      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : currentDecision(project.data.items).decision} phases={item.kind === "change" && me.operator && project.data ? phases(project.data.items).map((x) => ({ id: x.decision.id, title: x.decision.title.replace(/^Approved: /, ""), here: x.items.some((i) => i.id === item.id) })) : []} />}
       {item.status === "approved" && <p className="small muted">Approved, so its terms are locked in the decision record. A different plan is a new option.</p>}
       {planned && projectItems && (
         <>
@@ -657,7 +657,7 @@ const SCORE_CHOICES: Record<string, string[]> = {
 
 
 /** The editors for a kind's own fields; kinds without any show nothing */
-function KindFields({ kind, f, onChange, approved }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void; approved?: Item }) {
+function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void; approved?: Item; phases?: { id: string; title: string; here: boolean }[] }) {
   const set = (k: string, v: string) => onChange({ ...f, [k]: v });
   // An estimate's numbers as they stand in the form, to preview the line the client will read
   const estimate = f.pricing === "estimate";
@@ -763,6 +763,8 @@ function KindFields({ kind, f, onChange, approved }: { kind: ItemKind; f: Record
       <label>Effect on time<input value={f.time ?? ""} onChange={(e) => set("time", e.target.value)} placeholder="e.g. one more week" maxLength={120} /></label>
       <label>Effect on cost<input value={f.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="e.g. about 6 hours" maxLength={120} /></label>
       <label>Added cost in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 3000" /></label>
+      {/* Which approved phase's price it is added to */}
+      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Phase<select value={f.phase || inForce.find((x) => x.here)?.id} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
     </div>
   );
   if (kind === "care") return (

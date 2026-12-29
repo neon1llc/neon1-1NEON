@@ -126,7 +126,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     if (on) notWhileCharging(on);
     if (on && Math.abs(invoiceTotal(f)) > creditRoomOn(on, items, true)) fail(409, "over_credit", `${String(on.fields.number)} has ${money(creditRoomOn(on, items, true))} left to credit. This credit is more than that.`);
   }
-  if (mixesPhases(f.lines, items)) fail(409, "one_phase", ONE_PHASE);
+  if (mixesPhases(f, items)) fail(409, "one_phase", ONE_PHASE);
   if (f.sourceHours) {
     const billed = f.sourceHours.some((source) => items.some((item) => item.id === source.id && Boolean(item.fields.invoiceId)));
     const changed = f.sourceHours.some((source) => !items.some((item) => item.id === source.id && item.version === source.version));

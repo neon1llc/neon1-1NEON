@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { creditedLines, depositLines, finalLines, invoicedToEnd, overBilled, refundCredit, spentAlready, workPrice, InvoiceFields, lineCents } from "./billing.ts";
 import { changesOutsidePrice } from "./decisions.ts";
 import { currentDecision, decisionsInForce, type Item } from "./model.ts";
-import { mixesPhases, phaseFor, phaseItems, phases, replacedBy } from "./phases.ts";
+import { addsTo, hourlyPhases, mixesPhases, phaseFor, phaseItems, phases, replacedBy } from "./phases.ts";
 
 
 const day = (n: number) => new Date(Date.UTC(2027, 0, n)).toISOString();
@@ -63,11 +63,30 @@ describe("two phases in force", () => {
     expect(overBilled(f([[6_200_000, "build"]]), items, day(1))).toBeUndefined();
     expect(overBilled(f([[6_200_001, "build"]]), items, day(1))).toBeDefined();
     expect(overBilled(f([[1_000_000, "assess"]]), items, day(1))).toBeDefined();
-    expect(mixesPhases([{ ref: "assess" }, { ref: "build" }], items)).toBe(true);
-    expect(mixesPhases([{ ref: "build" }, {}], items)).toBe(false);
-    expect(mixesPhases([{ ref: "assess" }, { ref: "build" }], [assess])).toBe(false);
+    expect(mixesPhases({ lines: [{ ref: "assess" }, { ref: "build" }] }, items)).toBe(true);
+    expect(mixesPhases({ lines: [{ ref: "build" }, {}] }, items)).toBe(false);
+    expect(mixesPhases({ lines: [{ ref: "assess" }, { ref: "build" }] }, [assess])).toBe(false);
     expect(phaseFor(bill("I9", "progress", [[100]], 50), items)?.decision.id).toBe("build");
     expect(phaseFor(bill("I9", "progress", [[100]], 50, "issued", { phase: "assess" }), items)?.decision.id).toBe("assess");
+  });
+
+  it("sends hours nobody placed to the phase that bills by the hour, never to a fixed price", () => {
+    const hours = decide("hours", 1, { pricing: "estimate", rateCents: 10_000, hoursLow: 2, hoursHigh: 10, depositPercent: 0 }), flat = decide("flat", 10, fixed(5_000), { adds: "hours" });
+    const items = [hours, flat, rec("t", "time", "done", { date: "2027-01-12", hours: 3 }, day(12))];
+    expect(hourlyPhases(items).map((x) => x.decision.id)).toEqual(["hours"]);
+    expect(cents(finalLines(hours, items))).toBe(30_000);
+  });
+
+  it("keeps a credit with its invoice, and a change with the phase neon1 put it in", () => {
+    const dep = bill("I3", "deposit", [[1_860_000, "build"]], 41, "paid");
+    const change = rec("late", "change", "open", { phase: "assess", cost: "$500", amount: 500 }, day(50));
+    const items = [...first, build, dep, bill("C1", "credit", [[10_000]], 44, "issued", { appliesTo: "I3", phase: "assess" }), change];
+    const of = (id: string) => phases(items).find((x) => x.items.some((i) => i.id === id))?.decision.id;
+    expect([of("C1"), of("late")]).toEqual(["build", "assess"]);
+    expect(mixesPhases({ type: "progress", phase: "build", lines: [{ ref: "late" }] }, items)).toBe(true);
+    expect(mixesPhases({ type: "progress", phase: "assess", lines: [{ ref: "late" }] }, items)).toBe(false);
+    expect(mixesPhases({ type: "progress", phase: "build", lines: [{ ref: "assess" }] }, items)).toBe(true);
+    expect(mixesPhases({ type: "credit", phase: "assess", appliesTo: "I3", lines: [{ ref: "build" }] }, items)).toBe(false);
   });
 
   it("refunds a phase that shrank without touching the other", () => {
@@ -103,6 +122,14 @@ describe("what approving an option replaces", () => {
     expect(names(opt("n", { revises: "o-assess" }))).toEqual(["assess"]);
     expect(names(opt("n", { revises: "o-build" }))).toEqual(["build"]);
     expect(names(opt("n", {}))).toEqual(["assess", "build"]);
+  });
+
+  it("follows the base's revised terms, and nothing that replaced it outright", () => {
+    const o = (id: string, fields = {}) => rec(id, "option", "approved", fields, day(1));
+    const revised = decide("assess2", 5, fixed(14_000), { supersedes: ["assess"] }), other = decide("other", 5, fixed(900), { supersedes: ["assess"] });
+    const options = [o("o-assess"), o("o-assess2", { revises: "o-assess" }), o("o-other")];
+    expect(addsTo({ fields: { adds: "assess" } }, [assess, revised, ...options])?.id).toBe("assess2");
+    expect(addsTo({ fields: { adds: "assess" } }, [assess, other, ...options])).toBeUndefined();
   });
 
   it("leaves one decision in force, and an old project with two unlinked ones, as they were", () => {

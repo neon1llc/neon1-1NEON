@@ -656,6 +656,8 @@ export const Item = z.object({
   requestedTiming: z.string().max(80).optional(),
   // Requests only: the client's person who asked, set when it's made (neon1 names them on one it writes down for them)
   requestedBy: id.optional(),
+  // Set when neon1 named who asked; unset, they wrote the request themselves and it stays theirs
+  requestNamedBy: id.optional(),
   /** Kind-specific fields, validated by `itemFields` below */
   fields: z.record(z.string(), z.unknown()).default({}),
   ...versioned,
@@ -814,7 +816,7 @@ export const UpdateFields = z.object({ health: Health });
 export const Agreement = z.object({ by: id, name: z.string().max(80), initials: z.string().trim().min(1).max(8), at: isoDate, limit: z.object({ upTo: z.number().int(), setBy: z.string().max(80) }).optional(),
   // The wording and numbers the initials were given for, so an edit since then can always be read against them
   covers: z.object({
-    title: z.string().max(200), body: z.string().max(20_000).optional(), time: z.string().max(120).optional(), cost: z.string().max(120).optional(), amount: z.number().int().optional(),
+    title: z.string().max(200), body: z.string().max(20_000).optional(), time: z.string().max(120).optional(), cost: z.string().max(120).optional(), amount: z.number().int().optional(), phase: id.optional(),
     estimate: z.string().max(80).optional(), buyer: z.enum(["client", "neon1"]).optional(),
   }).optional() });
 export type Agreement = z.infer<typeof Agreement>;
@@ -879,6 +881,8 @@ export const ChangeFields = z.object({
   amount: z.number().int().min(1).max(10_000_000).optional(),
   // Who last set `amount`, stamped by the API: an approval never rests on a limit when the approver set the amount
   amountBy: id.optional(),
+  // The decision this change is to, when more than one phase is in force; unset, the latest approved when it was written
+  phase: id.optional(),
   agreed: Agreement.optional(),
   past: z.array(PastAgreement).optional(),
 });
@@ -892,7 +896,7 @@ export function approvalAmount(item: { kind: string; fields: Record<string, unkn
 }
 
 // The fields an approval covers by kind: a new value in any of them needs new initials
-const COVERED: Record<string, readonly string[]> = { change: ["time", "cost", "amount"], purchase: ["buyer", "amount", "estimate"] };
+const COVERED: Record<string, readonly string[]> = { change: ["time", "cost", "amount", "phase"], purchase: ["buyer", "amount", "estimate"] };
 
 /** What initials given to this change or purchase now would cover */
 export function coveredNow(item: { kind: string; title: string; body?: string; fields: Record<string, unknown> }): NonNullable<Agreement["covers"]> {

@@ -133,6 +133,15 @@ describe("change approval", () => {
     expect(asked!.summary).toContain("was for $400, neon1 buying it and no longer applies.");
   });
 
+  it("records an approval that ends with nothing left to approve, by a name the client hears", async () => {
+    const made = await add({ cost: "$400" });
+    const ok = await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" });
+    expect((await call(OP, "PATCH", `${base}/${made.json.id}`, { version: ok.json.version, title: "Reworded", fields: { cost: "" } })).json.fields.past).toMatchObject([{ covers: { title: "Add a second pickup location", cost: "$400" } }]);
+    const [e] = await repo.listAuditMatching(s.acme.id, 1, (x) => x.target === made.json.id);
+    expect(e).toMatchObject({ action: "change.approval_ended" });
+    expect(e!.summary).toContain("no longer applies.");
+  });
+
   it("keeps the numbers of a change an issued invoice bills", async () => {
     const made = await add({ cost: "$400" });
     const ok = await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" });
@@ -142,6 +151,14 @@ describe("change approval", () => {
     const edited = await call(OP, "PATCH", `${base}/${made.json.id}`, { version: ok.json.version, fields: { cost: "$900" } });
     expect(edited.json).toMatchObject({ error: "billed" });
     expect(edited.json.message).toContain("INV-T-9");
+  });
+
+  it("keeps them too once a final invoice settles it, even on a line typed by hand", async () => {
+    const made = await add({ cost: "$400" });
+    const ok = await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" });
+    const ts = new Date(Date.now() + 1000).toISOString();
+    await repo.table.write([repo.itemOp({ ...ok.json, id: "invsettledchange001", kind: "invoice", status: "issued", fields: { type: "final", number: "INV-T-10", issuedAt: ts, lines: [{ text: "Everything", qty: 1, unitCents: 40_000 }] }, version: 1, createdAt: ts, updatedAt: ts }, { create: true })]);
+    expect((await call(OP, "PATCH", `${base}/${made.json.id}`, { version: ok.json.version, fields: { cost: "$900" } })).json).toMatchObject({ error: "billed" });
   });
 
   it("waits on the initials when all it states is a dollar amount", async () => {

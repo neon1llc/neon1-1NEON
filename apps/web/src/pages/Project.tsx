@@ -407,7 +407,7 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   // The issued revision: options are approved from it, unchanged and within its price check
   const cur = revisions(items).at(-1);
   const fresh = cur && !priceCheckDue(cur.p, todayIn(org.timeZone));
-  const ready = proposed.filter((o) => cur?.p.snapshot.options.some((x) => x.id === o.id && x.version === o.version));
+  const ready = proposed.filter((o) => cur?.p.snapshot.options.some((x) => x.id === o.id && x.version === o.version) && !(o.fields.adds && changedSince(cur!.p, items).edited.some((x) => x.id === o.id)));
   // A further phase needs only its own options in the issued revision; the agreed one no longer changes
   const unissued = proposed.length > 0 && (!cur || (approved ? !ready.length : changedSince(cur.p, items).any));
   // Money first once anything is billed: the client's open invoices, neon1's drafts to check and issue
@@ -1704,6 +1704,8 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   const replaces = approving ? replacedBy(approving, all) : [];
   const inForce = replaces.at(-1);
   const adding = Boolean(approving) && live.length > 0 && !inForce;
+  // What it was issued as adding to has since been replaced or revised
+  const baseGone = (o: Item) => Boolean(o.fields.adds) && live.length > 0 && !live.some((d) => d.id === o.fields.adds);
   const addsPhase = (o: Item) => Boolean(o.fields.adds) && !replacedBy(o, all).length;
   // Move an option between draft, proposed, and declined
   const setStatus = async (o: Item, status: string) => {
@@ -1773,7 +1775,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     const snap = inRev(o);
     if (!cur) return quick ? "neon1 issues the quote before it can be approved" : "neon1 issues the proposal before an option can be approved";
     if (!snap) return `not in ${word} ${proposalRef(cur.p.number, cur.p.rev)} yet. neon1 adds it in the next revision`;
-    if (snap.version !== o.version) return `changed since r${cur.p.rev}. neon1 issues the next revision`;
+    if (snap.version !== o.version || baseGone(o)) return `changed since r${cur.p.rev}. neon1 issues the next revision`;
     if (stale) return "prices may have changed. Ask neon1 to refresh";
     return undefined;
   };

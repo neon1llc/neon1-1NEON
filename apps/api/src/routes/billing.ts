@@ -161,9 +161,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const p = await project(c);
     const input = await body(c, CreateInvoiceInput);
     const items = await repo.listItems(p.tenantId, p.id);
-    // Which phase it bills: the one named, the one its lines or the invoice it credits are for, else the latest approved
+    // Which phase it bills: the one named, the one its lines are for, else the latest approved. A credit's is its invoice's
     const ask = { fields: { type: input.type, lines: input.lines, appliesTo: input.appliesTo } };
-    const decision = input.decisionId ? items.find((i) => i.id === input.decisionId && i.kind === "decision") : phaseFor(ask, items)?.decision ?? currentDecision(items);
+    const decision = input.decisionId && input.type !== "credit" ? items.find((i) => i.id === input.decisionId && i.kind === "decision") : phaseFor(ask, items)?.decision ?? currentDecision(items);
     const phased = decisionsInForce(items).length > 1 && ["deposit", "final", "progress", "credit"].includes(input.type);
     if (input.decisionId && !decision) fail(400, "invalid", "That decision isn't in this project.");
     if (input.type === "credit") {
@@ -173,7 +173,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const suggested = input.type === "deposit" ? (decision ? depositLines(decision, undefined, items) : []) : input.type === "final" || input.type === "progress" ? (decision ? finalLines(decision, items) : []) : input.type === "reimbursement" ? reimbursementLines(items, await repo.listDocs(p.tenantId, p.id)) : [];
     const back = input.type === "credit" && input.refund && decision ? refundCredit(decision, items) : undefined;
     let lines = input.lines ?? (input.type === "credit" ? back?.lines ?? [] : suggested);
-    if (mixesPhases(lines, items)) fail(400, "one_phase", ONE_PHASE);
+    if (mixesPhases({ type: input.type, phase: phased ? decision?.id : undefined, appliesTo: input.appliesTo, lines }, items)) fail(400, "one_phase", ONE_PHASE);
     if (!lines.length) fail(400, "no_lines", "There's nothing to bill yet. Add a line with what it's for and the amount.");
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
     if (input.type === "credit") {
@@ -221,7 +221,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const f = InvoiceFields.parse(it.fields);
     // A credit's tax always comes from its invoice, whatever the edit sends
     const taxCents = f.type === "credit" && (input.lines || input.taxCents !== undefined) ? await creditTaxFor(p, it, input.lines ?? f.lines) : input.taxCents ?? f.taxCents;
-    if (input.lines && mixesPhases(input.lines, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
+    if (input.lines && mixesPhases({ ...f, lines: input.lines }, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
     const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(next, { version: it.version })]);

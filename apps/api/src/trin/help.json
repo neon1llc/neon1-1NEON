@@ -1,8 +1,8 @@
 {
  "ref": "fix/approvals-billing",
- "commit": "c2367ef6205ab4c17c123a2c3ca603ca32630674",
- "digest": "sha256:c4f9aceec986d2b9504bc2c59848a8bb9c487a592a5d98f87215b298d2a8f958",
- "chars": 94605,
+ "commit": "c4a89b98e91ebd070ed6644470131839d7fb3048",
+ "digest": "sha256:3d0c6e2becc11e76d4259b80542760d07c3fc78846f9f98efa219c40532d5051",
+ "chars": 94655,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -347,7 +347,7 @@
   {
    "title": "1NEON help: Who is asked to pay an invoice?",
    "href": "/1NEON/faqs#who-is-asked-to-pay-an-invoice",
-   "text": "Who is asked to pay an invoice?\nOne person: the **Billing contact** an admin chooses under **Settings**, **Billing details**. With none chosen, it's the project's decision maker, or your first admin. Everyone else sees that the invoice is due and who has it, and can still pay it."
+   "text": "Who is asked to pay an invoice?\nOne person: the **Billing contact** an admin chooses under **Settings**, **Billing details**. With none chosen, it's the member whose email gets your invoices, then the project's decision maker, then your first admin. Everyone else sees that the invoice is due and who has it, and can still pay it."
   },
   {
    "title": "1NEON help: Can invoices go to our accounts-payable team, with a PO number?",

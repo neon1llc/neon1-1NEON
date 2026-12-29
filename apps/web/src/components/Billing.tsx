@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hoursWords.ts";
 import { Act } from "./Act.tsx";
@@ -392,7 +392,8 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
   // Each phase in force has its own estimate; hours count toward one of them
   const all = phases(items);
   const stands = all.length > 1 ? all.filter((x) => hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)) : [];
-  const [phase, setPhase] = useState("");
+  const [picked, setPhase] = useState("");
+  const phase = all.length > 1 ? picked || (hourlyPhases(items).at(-1) ?? all.at(-1)!).decision.id : undefined;
   const terms = (currentDecision(items).decision?.fields.terms ?? {}) as Priced;
   const at = stands.length ? undefined : hoursStanding(terms, items);
   const hourly = Boolean(at) || stands.length > 0;
@@ -417,7 +418,7 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
   const add = async () => {
     setBusy(true);
     try {
-      await logHours(path, { what: what.trim(), date, hours: n, noCharge: free || undefined, phase: all.length > 1 ? phase || all.at(-1)!.decision.id : undefined });
+      await logHours(path, { what: what.trim(), date, hours: n, noCharge: free || undefined, phase });
       setHours("");
       setWhat("");
       setFree("");
@@ -495,7 +496,7 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
           <div><label htmlFor="hours-date">Date</label><input id="hours-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
           <div><label htmlFor="hours-n">Hours</label><input id="hours-n" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} required /></div>
           <div><label htmlFor="hours-free">Charge</label><select id="hours-free" value={free} onChange={(e) => setFree(e.target.value as typeof free)}><option value="">Billable</option>{(Object.keys(FREE_WORDS) as (keyof typeof FREE_WORDS)[]).map((k) => <option key={k} value={k}>No charge: {FREE_WORDS[k]}</option>)}</select></div>
-          {all.length > 1 && <div><label htmlFor="hours-phase">Phase</label><select id="hours-phase" value={phase || all.at(-1)!.decision.id} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select></div>}
+          {all.length > 1 && <div><label htmlFor="hours-phase">Phase</label><select id="hours-phase" value={phase} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select></div>}
           <div className="grow"><label htmlFor="hours-what">Work done</label><input id="hours-what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} placeholder="e.g. Matched items across the POS and the web store" required /></div>
           <button className="btn btn-ghost" disabled={!ready || busy}>Log hours</button>
         </form>
@@ -772,8 +773,12 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   // With more than one phase in force, each is invoiced on its own
   const all = phases(items);
   const [phase, setPhase] = useState("");
-  const d = all.find((x) => x.decision.id === phase)?.decision ?? currentDecision(items).decision;
-  const phased = all.length > 1 && type !== "reimbursement" && type !== "retainer";
+  // A credit's phase is its invoice's. Before one is chosen, the phase that money is owed back on
+  const reduced = type === "credit" ? items.find((i) => i.id === appliesTo) : undefined;
+  const d = type === "credit" ? (reduced ? phaseFor(reduced, items) : all.find((x) => refundCredit(x.decision, items)))?.decision ?? currentDecision(items).decision : all.find((x) => x.decision.id === phase)?.decision ?? currentDecision(items).decision;
+  const phased = all.length > 1 && type !== "reimbursement" && type !== "retainer" && type !== "credit";
+  // Agreed changes with an amount that no invoice bills yet, one press each, so the line stays tied to its change
+  const agreed = type === "final" || type === "progress" ? agreedOutside(all.find((x) => x.decision.id === d?.id)?.items ?? items).filter((c) => c.fields.amount && !lines.some((l) => l.ref === c.id)) : [];
   const suggest = (t: InvoiceType) => {
     const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items, docs) : [];
     return out.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref }));
@@ -788,7 +793,16 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     const s = back ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : suggest(type);
     setLines(s.length ? s : [{ text: "", amount: "" }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, type, d?.id]);
+  }, [open, type, type === "credit" ? "" : d?.id]);
+  // Another invoice to reduce: what 1NEON filled in for money owed back holds only on the invoice it was for
+  const reduce = (id: string) => {
+    setAppliesTo(id);
+    const on = items.find((i) => i.id === id), of = on && phaseFor(on, items)?.decision;
+    if (all.length < 2 || !of || of.id === d?.id) return;
+    const back = refundCredit(of, items);
+    setRefund(back?.appliesTo === id);
+    setLines(back?.appliesTo === id ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : [{ text: "", amount: "" }]);
+  };
   // A line with an amount but no words is named for the kind of invoice, so it's never dropped
   const typed: InvoiceLine[] = lines.flatMap((l) => {
     const cents = centsOf(l.amount, true);
@@ -829,7 +843,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
           {type === "credit" && (
             <>
               <label htmlFor="inv-applies">Reduces</label>
-              <select id="inv-applies" value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} required>
+              <select id="inv-applies" value={appliesTo} onChange={(e) => reduce(e.target.value)} required>
                 <option value="" hidden>Choose an invoice</option>
                 {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
               </select>
@@ -852,6 +866,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
           ))}
           <div className="inv-lines-foot">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines, { text: "", amount: "" }])}>Add a line</button>
+            {agreed.map((c) => <button key={c.id} type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines.filter((l) => l.text.trim() || l.amount.trim()), { text: c.title.slice(0, 200), amount: Number(c.fields.amount).toFixed(2), ref: c.id }])}>Add {c.title} ({dollars(Number(c.fields.amount) * 100)})</button>)}
             <span className="small">{unread ? <span className="warn-text">Type each amount as a number, like 200 or 1,250.50.</span> : <>Total <b>{money(total)}</b></>}</span>
           </div>
         </fieldset>

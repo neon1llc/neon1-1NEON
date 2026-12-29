@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { approversOf } from "./access.ts";
 import { isPlaceholderSystem } from "./defaults.ts";
-import { id, isFinished, isoDate, isVendor, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
+import { decisionsInForce, id, isFinished, isoDate, isVendor, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
 import { EXAMPLE_TITLE } from "./outline.ts";
 import { withUnit } from "./withunit.ts";
 import { untouchedStarters } from "./work.ts";
@@ -208,13 +208,15 @@ export const priceCheckDue = (p: Pick<ProposalFields, "checkBy">, today: string)
 
 /**
  * What changed since a revision was issued, in the options a client would approve: options edited
- * (a newer version), shared since, or taken back. Approval waits for the next revision when any of the
+ * (a newer version, or adding to an approval that was since replaced), shared since, or taken back. Approval waits for the next revision when any of the
  * option being approved changed
  */
-export function changedSince<T extends Pick<Item, "id" | "kind" | "status" | "version" | "title">>(p: Pick<ProposalFields, "snapshot">, items: T[]) {
+export function changedSince<T extends Pick<Item, "id" | "kind" | "status" | "version" | "title" | "fields">>(p: Pick<ProposalFields, "snapshot">, items: T[]) {
   const now = items.filter((i) => i.kind === "option" && (i.status === "proposed" || i.status === "approved"));
   const was = new Map(p.snapshot.options.map((o) => [o.id, o]));
-  const edited = now.filter((o) => was.has(o.id) && was.get(o.id)!.version !== o.version && !(o.status === "approved" && was.get(o.id)!.status !== "approved"));
+  const live = new Set(decisionsInForce(items).map((d) => d.id));
+  const moved = (o: T) => o.status === "proposed" && Boolean(o.fields.adds) && !live.has(String(o.fields.adds));
+  const edited = now.filter((o) => was.has(o.id) && (moved(o) || was.get(o.id)!.version !== o.version && !(o.status === "approved" && was.get(o.id)!.status !== "approved")));
   const added = now.filter((o) => !was.has(o.id));
   const removed = p.snapshot.options.filter((o) => !now.some((x) => x.id === o.id));
   return { edited, added, removed, any: edited.length + added.length + removed.length > 0 };

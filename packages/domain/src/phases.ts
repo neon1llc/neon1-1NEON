@@ -36,11 +36,34 @@ export function lineage(d: Pick<Decided, "id" | "fields">, items: readonly { id:
  */
 export function replacedBy<T extends { id: string; kind: string; status: string; fields: Record<string, unknown> }>(option: Pick<T, "id" | "fields">, items: T[]): T[] {
   const live = decisionsInForce(items);
-  if (option.fields.adds) return live.filter((d) => d.fields.adds === option.fields.adds);
+  // Added to the same phase, even when that phase's terms were revised between the two
+  if (option.fields.adds) {
+    const base = live.map((d) => lineage(d, items)).find((ids) => ids.has(String(option.fields.adds)));
+    return live.filter((d) => d.fields.adds && (d.fields.adds === option.fields.adds || base?.has(String(d.fields.adds))));
+  }
   if (live.length < 2 || !option.fields.revises) return live;
   const optionOf = new Map(items.filter((i) => i.kind === "decision").map((d) => [d.id, d.fields.optionId]));
   const mine = live.filter((d) => [...lineage(d, items)].some((id) => optionOf.get(id) === option.fields.revises));
   return mine.length ? mine : live;
+}
+
+// A decision priced as an hourly estimate, rather than one fixed amount
+const byTheHour = (d: Pick<Decided, "fields">) => (d.fields.terms as { pricing?: unknown } | undefined)?.pricing === "estimate";
+
+/**
+ * The decision in force that an option adds to: the one it names, or that phase's revised terms. Undefined once the phase
+ * was replaced outright, so the option never lands on work it wasn't written for
+ */
+export function addsTo<T extends { id: string; kind: string; status: string; fields: Record<string, unknown> }>(option: Pick<T, "fields">, items: T[]): T | undefined {
+  const live = decisionsInForce(items);
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const wrote = byId.get(String(option.fields.adds))?.fields.optionId;
+  return live.find((d) => {
+    if (d.id === option.fields.adds) return true;
+    let o = byId.get(String(d.fields.optionId));
+    for (let n = 0; o && wrote && n < 50; n++) { if (o.id === wrote) return true; o = o.fields.revises ? byId.get(String(o.fields.revises)) : undefined; }
+    return false;
+  });
 }
 
 // Each phase's decision, every decision before it in its line, and when its line began
@@ -62,14 +85,20 @@ function phaseOfItem(i: Rec, all: Line[], byId: Map<string, Rec>, seen = 0): Lin
   const via = (id: unknown) => { const x = seen < 3 && id ? byId.get(String(id)) : undefined; return x && phaseOfItem(x, all, byId, seen + 1); };
   if (i.kind === "decision") return holding(i.id) ?? all.find((l) => !l.d.fields.adds) ?? all[0];
   if (i.kind === "payment") return via(i.fields.invoiceId);
-  if (i.kind === "time") return holding(i.fields.phase) ?? via(i.fields.invoiceId) ?? begun(i.createdAt);
-  if (i.kind === "change") return begun(i.createdAt);
+  if (i.kind === "time") {
+    // Hours nobody placed go to the latest phase that bills by the hour: on a fixed price they'd never be billed
+    const then = all.filter((l) => l.from <= String(i.createdAt ?? "~"));
+    return holding(i.fields.phase) ?? via(i.fields.invoiceId) ?? (then.length ? then : all).filter((l) => byTheHour(l.d)).at(-1) ?? begun(i.createdAt);
+  }
+  if (i.kind === "change") return holding(i.fields.phase) ?? begun(i.createdAt);
   if (i.kind !== "invoice") return undefined;
+  // A credit is on its invoice, so it belongs to that invoice's phase whatever else it says
+  const on = i.fields.type === "credit" ? via(i.fields.appliesTo) : undefined;
+  if (on) return on;
   const refs = ((i.fields.lines ?? []) as { ref?: string }[]).map((l) => l.ref).filter(Boolean);
   const named = holding(i.fields.phase) ?? refs.map(holding).find(Boolean);
   if (named) return named;
-  // A credit is on its invoice; a line for a change bills the phase the change belongs to
-  if (i.fields.type === "credit" && i.fields.appliesTo) return via(i.fields.appliesTo) ?? begun(i.createdAt);
+  // A line for a change bills the phase the change belongs to
   const change = refs.map((r) => byId.get(r!)).find((x) => x?.kind === "change");
   return change ? phaseOfItem(change, all, byId, seen + 1) : begun(i.createdAt);
 }
@@ -104,8 +133,19 @@ export function phaseFor<T extends Rec>(invoice: { id?: string; fields: Record<s
   return { decision: l.d as T, items: phaseItems(l.d as unknown as Decided, items) };
 }
 
-/** Do these lines ask for money on more than one phase? Each phase is invoiced on its own, so its deposit and price can be checked */
-export function mixesPhases(invoiceLines: readonly { ref?: string | undefined }[], items: Rec[]): boolean {
+/**
+ * Does this invoice ask for money on more than one phase: the one it names, the ones its lines are for, and those of the
+ * changes it bills? Each phase is invoiced on its own, so its deposit and price can be checked
+ */
+export function mixesPhases(fields: { phase?: unknown; type?: unknown; appliesTo?: unknown; lines: readonly { ref?: string | undefined }[] }, items: Rec[]): boolean {
   const all = lines(items);
-  return all.length > 1 && new Set(invoiceLines.map((x) => all.find((l) => l.ids.has(x.ref ?? ""))).filter(Boolean)).size > 1;
+  if (all.length < 2) return false;
+  const byId = new Map(items.map((i) => [i.id, i as Rec]));
+  const holding = (id: unknown) => (id ? all.find((l) => l.ids.has(String(id))) : undefined);
+  const credited = fields.type === "credit" ? byId.get(String(fields.appliesTo ?? "")) : undefined;
+  const billed = fields.lines.map((x) => { const i = byId.get(x.ref ?? ""); return holding(x.ref) ?? (i?.kind === "change" ? phaseOfItem(i, all, byId) : undefined); });
+  return new Set([credited ? phaseOfItem(credited, all, byId) : holding(fields.phase), ...billed].filter(Boolean)).size > 1;
 }
+
+/** The phases that bill by the hour, in the order they were approved: where logged hours can count */
+export const hourlyPhases = <T extends Rec>(items: T[]) => phases(items).filter((p) => byTheHour(p.decision as unknown as Decided));

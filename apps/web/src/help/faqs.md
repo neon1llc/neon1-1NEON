@@ -250,7 +250,7 @@ The high end is the most you pay for the approved work. Hours past it are listed
 - If a payment page closes, open the invoice again to see what's owed.
 
 ### Who is asked to pay an invoice?
-One person: the **Billing contact** an admin chooses under **Settings**, **Billing details**. With none chosen, it's the project's decision maker, or your first admin. Everyone else sees that the invoice is due and who has it, and can still pay it.
+One person: the **Billing contact** an admin chooses under **Settings**, **Billing details**. With none chosen, it's the member whose email gets your invoices, then the project's decision maker, then your first admin. Everyone else sees that the invoice is due and who has it, and can still pay it.
 
 ### Can invoices go to our accounts-payable team, with a PO number?
 Yes. An admin fills in **Billing details** under **Settings**. New invoices show the PO number, and the address you give gets a copy of each invoice and of any voiding, and word when a charge is scheduled or fails. A member's address gets their usual notices instead. A tax ID you add shows on invoices only to your admins and neon1.

@@ -16,11 +16,12 @@ const SIGN = { typedName: "Priya Raman", consent: true };
 let repo: Repo;
 let app: ReturnType<typeof createApp>;
 let s: Awaited<ReturnType<typeof seed>>;
+let mailer: MemoryMailer;
 
 beforeEach(async () => {
   repo = new Repo(new MemoryTable());
   s = await seed(repo, OP);
-  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage() });
+  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: (mailer = new MemoryMailer()), storage: new MemoryStorage() });
 });
 async function call(as: string, method: string, path: string, body?: unknown) {
   const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -57,6 +58,13 @@ describe("who is asked to pay", () => {
     expect((await coming(s.dana.email))[0]!.title).toMatch(/^INV-.*: \$1,000, asked of /);
     expect(await coming(s.raj.email)).toEqual([]);
     expect((await call(s.dana.email, "GET", path(await flow()))).json.payer).toBe(s.raj.id);
+  });
+  it("asks one person by email too: the others hear who has it", async () => {
+    await issued();
+    const to = (email: string) => mailer.sent.filter((m) => m.to === email && /INV-/.test(m.text)).map((m) => m.text).join(" ");
+    const payer = (await repo.getUser(s.raj.id))!;
+    expect(to(s.raj.email)).not.toContain("is asked to pay it");
+    expect(to(s.dana.email)).toContain(`${payer.name} is asked to pay it.`);
   });
   it("asks the billing contact once an admin names one, and the next invoice is addressed to them", async () => {
     await issued();

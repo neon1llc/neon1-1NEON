@@ -47,6 +47,8 @@ function Form({ saved }: { saved: BillingDetails }) {
   const joined = members.data?.filter((m) => m.status === "joined") ?? [];
   // Someone who has left is no longer asked, so the choice reads as nobody's
   const contact = joined.some((m) => m.userId === value.contactId) ? value.contactId : "";
+  // With nobody chosen: the person whose address already gets the invoices, else each project's approver
+  const gets = joined.find((m) => m.email.toLowerCase() === value.payablesEmail.trim().toLowerCase());
   const changed = FIELDS.some(([k]) => value[k].trim() !== saved[k]) || (value.contactId ?? "") !== (saved.contactId ?? "");
   return (
     <form className="agree-party" onSubmit={(e) => {
@@ -58,7 +60,7 @@ function Form({ saved }: { saved: BillingDetails }) {
     }}>
       <label htmlFor="bill-contactId">Billing contact</label>
       <select id="bill-contactId" value={contact} disabled={!members.data} onChange={(e) => setValue({ ...value, contactId: e.target.value })}>
-        <option value="">Each project's decision maker</option>
+        <option value="">{gets ? `${gets.name || gets.email}, who gets the invoices` : "Each project's approver"}</option>
         {joined.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
       </select>
       {FIELDS.map(([k, label, max, type]) => (

@@ -61,6 +61,10 @@ describe("who a proposal is prepared for", () => {
     expect((await name(OP, s.dana.id, 1)).status).toBe(200);
     await issue(path);
     expect((await latest(id)).snapshot.preparedFor?.email).toBe(s.dana.email);
+    // neon1 can correct the name it gave, but never who wrote a request themselves
+    expect((await name(OP, s.raj.id, 2)).status).toBe(200);
+    const own = await call(s.dana.email, "POST", `${path}/items`, { kind: "request", title: "The counters freeze" });
+    expect((await call(OP, "PATCH", `${path}/items/${own.json.id}`, { version: own.json.version, requestedBy: s.raj.id })).json.error).toBe("their_request");
   });
 });
 
