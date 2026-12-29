@@ -13,7 +13,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { writeFileSync } from "node:fs";
-import { DrillError, SOURCES, leftovers, planDrill, runDrill, teardown, useEnv } from "./restore-drill/lib.mjs";
+import { DrillError, SOURCES, TAGS, leftovers, planDrill, runDrill, teardown, useEnv } from "./restore-drill/lib.mjs";
 
 
 // --- Arguments --------------------------------------------------------------
