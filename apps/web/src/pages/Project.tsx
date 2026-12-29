@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -1085,6 +1085,9 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   const stageNow = currentLane(lanes, project.stageId, known(org))?.id ?? project.stageId;
   const finished = LAYERS.indexOf(layer) < phaseAt(lanes, stageNow, isClosed(lanes, stageNow));
   const folded = finished ? KINDS_IN(layer).filter((k) => k !== "request" && !items.some((i) => i.kind === k)) : [];
+  // With more than one approved phase, a change says which one its cost is added to
+  const inForce = phases(items);
+  const phaseName = (i: Item) => inForce.length > 1 ? inForce.find((x) => x.items.some((y) => y.id === i.id))?.decision.title.replace(/^Approved: /, "") : undefined;
   const group = (kind: ItemKind) => {
     const list = items.filter((i) => i.kind === kind);
     const { open: openItems, done: doneItems } = partitionProjectItems(list, settling);
@@ -1094,7 +1097,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     const extraFor = (i: Item) => kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
                 : kind === "discovery" && (!i.body.trim() || answers.has(i.id)) && canWrite ? <Answer id={i.id} question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" }).then((ok) => { if (ok) answers.delete(i.id); })} />
                 : kind === "handoff" ? <Accept item={i} path={path} project={project} />
-                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
+                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} phase={phaseName(i)} />
                 : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
                 : isVendor(i) ? <span className="tag">vendor</span>
                 : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
@@ -1785,6 +1788,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     const snap = inRev(o);
     if (!cur || !snap || snap.version !== o.version) return "neon1 confirms it in the next revision of the proposal";
     if (stale) return "prices may have changed. Ask neon1 to refresh";
+    if (o.fields.adds && live.length && !addsTo(o, all)) return "what it added to was replaced, so ask neon1 for a new option";
     return undefined;
   };
   const a = approving && OptionFields.parse(approving.fields);

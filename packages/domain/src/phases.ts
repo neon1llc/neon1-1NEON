@@ -147,5 +147,12 @@ export function mixesPhases(fields: { phase?: unknown; type?: unknown; appliesTo
   return new Set([credited ? phaseOfItem(credited, all, byId) : holding(fields.phase), ...billed].filter(Boolean)).size > 1;
 }
 
+/** Do a change's phase as stored and another named for it come to the same one? Terms revised since keep the phase, not its ID */
+export function samePhase(item: Rec, phase: unknown, items: readonly Rec[]): boolean {
+  const all = lines(items);
+  if (!phase || all.length < 2) return false;
+  return phaseOfItem(item, all, new Map(items.map((i) => [i.id, i])))?.ids.has(String(phase)) ?? false;
+}
+
 /** The phases that bill by the hour, in the order they were approved: where logged hours can count */
 export const hourlyPhases = <T extends Rec>(items: T[]) => phases(items).filter((p) => byTheHour(p.decision as unknown as Decided));

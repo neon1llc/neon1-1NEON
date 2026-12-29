@@ -565,7 +565,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         ) : null;
       })()}
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
-      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : currentDecision(project.data.items).decision} phases={item.kind === "change" && me.operator && project.data ? phases(project.data.items).map((x) => ({ id: x.decision.id, title: x.decision.title.replace(/^Approved: /, ""), here: x.items.some((i) => i.id === item.id) })) : []} />}
+      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : currentDecision(project.data.items).decision} phases={item.kind === "change" && me.operator && project.data ? phases(project.data.items).map((x) => ({ id: x.items.some((i) => i.id === item.id) ? String(item.fields.phase ?? "") : x.decision.id, title: x.decision.title.replace(/^Approved: /, "") })) : []} />}
       {item.status === "approved" && <p className="small muted">Approved, so its terms are locked in the decision record. A different plan is a new option.</p>}
       {planned && projectItems && (
         <>
@@ -657,7 +657,7 @@ const SCORE_CHOICES: Record<string, string[]> = {
 
 
 /** The editors for a kind's own fields; kinds without any show nothing */
-function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void; approved?: Item; phases?: { id: string; title: string; here: boolean }[] }) {
+function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void; approved?: Item; phases?: { id: string; title: string }[] }) {
   const set = (k: string, v: string) => onChange({ ...f, [k]: v });
   // An estimate's numbers as they stand in the form, to preview the line the client will read
   const estimate = f.pricing === "estimate";
@@ -764,7 +764,7 @@ function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kin
       <label>Effect on cost<input value={f.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="e.g. about 6 hours" maxLength={120} /></label>
       <label>Added cost in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 3000" /></label>
       {/* Which approved phase's price it is added to */}
-      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Phase<select value={f.phase || inForce.find((x) => x.here)?.id} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
+      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Phase<select value={f.phase} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
     </div>
   );
   if (kind === "care") return (

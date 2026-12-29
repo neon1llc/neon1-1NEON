@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, hourlyPhases, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
+import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -47,6 +47,7 @@ const AGREE_FIRST = "This change affects the agreed time or cost, so it waits fo
 // Each phase's deposit, price, and hours are checked on their own, so an invoice bills one of them
 export const ONE_PHASE = "This bills more than one approved phase. Make one invoice for each, so each can be checked against its own price.";
 const BASE_GONE = "What this option adds to has changed since it was issued. Ask neon1 to issue the next revision.";
+const BASE_REPLACED = "The approval this option added to was replaced, so it can't be chosen again. Ask neon1 for a new option.";
 const QUICK_ADDS = "A quick fix is one quote. Turn it into a project first, and then add a phase to it.";
 const bought = (status: string) => status === "bought" || status === "done";
 
@@ -247,7 +248,10 @@ export function itemRoutes(app: App, k: Kit) {
     const { version, assigneeId, dueDate, fields, priority, startDate, labelIds, parentId, deliverableId, partId, estimateHours, loggedHours, requestedBy, ...patch } = input;
     if (requestedBy !== undefined) {
       if (!who(c).actor.operator || item.kind !== "request") fail(403, "neon1_only", "neon1 names who asked, on a request it wrote down for them.");
-      if (item.requestedBy && !item.requestNamedBy && requestedBy !== item.requestedBy) fail(409, "their_request", "They wrote this request themselves, so it stays theirs.");
+      // One stored before 1NEON kept who asked still has its author in the record of its writing
+      const author = item.requestedBy ?? (item.requestNamedBy ? undefined : (await repo.listAuditMatching(p.tenantId, 1, (e) => e.target === item.id && e.action === "request.created"))[0]?.actorId);
+      const byClient = author && !item.requestNamedBy && author !== actorId(c) && !k.cfg.operatorEmails.includes((await repo.getUser(author))?.email.toLowerCase() ?? "");
+      if (byClient && requestedBy !== author) fail(409, "their_request", "They wrote this request themselves, so it stays theirs.");
       if (requestedBy) await askedBy(p.tenantId, requestedBy);
     }
     // A start date is checked against the due date as it will stand, whichever of the two this edit sends
@@ -268,6 +272,8 @@ export function itemRoutes(app: App, k: Kit) {
     }
     if (estimateHours !== undefined) next.estimateHours = estimateHours ?? undefined;
     if (loggedHours !== undefined) next.loggedHours = loggedHours ?? undefined;
+    // The phase it's already in, named by its latest terms, is no change to what was approved
+    if (item.kind === "change" && fields?.phase && fields.phase !== item.fields.phase && samePhase(item, fields.phase, await repo.listItems(p.tenantId, p.id))) delete fields.phase;
     if (fields) {
       // Sent fields replace what was there; a field sent as null is cleared
       const merged: Record<string, unknown> = { ...item.fields, ...fields };
@@ -286,8 +292,9 @@ export function itemRoutes(app: App, k: Kit) {
     if (ended) {
       const all = item.kind === "change" ? await repo.listItems(p.tenantId, p.id) : [];
       const phase = all.length ? phases(all).find((x) => x.items.some((i) => i.id === item.id))?.items ?? all : [];
-      // On a line of its own, or settled by the final invoice issued since it was approved, whose lines are often typed by hand
-      const billed = phase.find((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && ((i.fields.lines as { ref?: string }[]).some((l) => l.ref === item.id) || (i.fields.type === "final" && String(i.fields.issuedAt ?? "") > ended.at)));
+      // On a line of its own, typed by hand for the same amount, or settled by the final invoice issued since it was approved
+      const amount = Number(item.fields.amount ?? 0) * 100;
+      const billed = phase.find((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && ((i.fields.lines as { ref?: string }[]).some((l) => l.ref === item.id) || (String(i.fields.issuedAt ?? "") > ended.at && (i.fields.type === "final" || (i.fields.type === "progress" && amount > 0 && InvoiceFields.parse(i.fields).lines.some((l) => !l.ref && lineCents(l) === amount))))));
       if (billed) fail(409, "billed", `This change is on invoice ${String(billed.fields.number ?? "")}, so its time and cost stay as approved. Add a new change for anything different.`);
       delete next.fields.agreed;
       next.fields.past = [...((item.fields.past as PastAgreement[] | undefined) ?? []), { ...ended, covers: ended.covers ?? coveredNow(item), endedAt: next.updatedAt, endedBy: who(c).user.name || who(c).user.email }];
@@ -396,8 +403,10 @@ export function itemRoutes(app: App, k: Kit) {
     const adds = live.length > 0 && !replaces.length;
     if (option.fields.adds && isQuickFix(p)) fail(409, "quick_fix", QUICK_ADDS);
     // What it was issued as adding to is part of what's signed. Once that's replaced or revised, neon1 issues it again
-    if (option.fields.adds && live.length && !live.some((d) => d.id === option.fields.adds)) fail(409, "base_replaced", BASE_GONE);
     const again = option.status === "approved" && live.length > 0 && !live.some((d) => d.fields.optionId === option.id);
+    // One approved before can't be issued again under a new base, so going back to it adds to that phase's latest terms
+    const base = option.fields.adds && live.length ? addsTo(option, items)?.id : undefined;
+    if (option.fields.adds && live.length && (again ? !base : base !== option.fields.adds)) fail(409, "base_replaced", again ? BASE_REPLACED : BASE_GONE);
     if (option.status !== "proposed" && !again) fail(409, "not_proposed", option.status === "approved" ? "This option is already approved." : "Only an option shared for approval can be approved.");
     const input = await body(c, ApproveInput);
     if (input.version !== option.version) fail(409, "conflict", "The option changed since you read it. Review it again before approving.", option);
@@ -427,7 +436,7 @@ export function itemRoutes(app: App, k: Kit) {
     // A replacement takes over the whole line of decisions before it; one phase of several takes over only its own
     const line = replaces.length < live.length ? [...new Set(replaces.flatMap((d) => [...lineage(d, items)]))] : items.filter((i) => i.kind === "decision").map((i) => i.id);
     // A further phase says what it was added to. Its own revisions stay an addition; replacing everything starts over
-    const addedTo = option.fields.adds && live.length ? String(option.fields.adds) : replaces.length < live.length ? replaces.find((d) => d.fields.adds)?.fields.adds : undefined;
+    const addedTo = base ? base : replaces.length < live.length ? replaces.find((d) => d.fields.adds)?.fields.adds : undefined;
     const name = approver.name || approver.email;
     // The approver signs this option ID over a hash of exactly what they agreed to; when neon1 buys
     // items, the same signature agrees to pay them back at cost, and its initials go on each purchase

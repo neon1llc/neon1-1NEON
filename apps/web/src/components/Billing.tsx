@@ -778,7 +778,8 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   const d = type === "credit" ? (reduced ? phaseFor(reduced, items) : all.find((x) => refundCredit(x.decision, items)))?.decision ?? currentDecision(items).decision : all.find((x) => x.decision.id === phase)?.decision ?? currentDecision(items).decision;
   const phased = all.length > 1 && type !== "reimbursement" && type !== "retainer" && type !== "credit";
   // Agreed changes with an amount that no invoice bills yet, one press each, so the line stays tied to its change
-  const agreed = type === "final" || type === "progress" ? agreedOutside(all.find((x) => x.decision.id === d?.id)?.items ?? items).filter((c) => c.fields.amount && !lines.some((l) => l.ref === c.id)) : [];
+  const drafted = items.filter((i) => i.kind === "invoice" && i.status === "draft").flatMap((i) => InvoiceFields.parse(i.fields).lines);
+  const agreed = type === "final" || type === "progress" ? agreedOutside(all.find((x) => x.decision.id === d?.id)?.items ?? items).filter((c) => c.fields.amount && ![...lines, ...drafted].some((l) => l.ref === c.id)) : [];
   const suggest = (t: InvoiceType) => {
     const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items, docs) : [];
     return out.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref }));
@@ -800,6 +801,8 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     const on = items.find((i) => i.id === id), of = on && phaseFor(on, items)?.decision;
     if (all.length < 2 || !of || of.id === d?.id) return;
     const back = refundCredit(of, items);
+    // Lines neon1 typed stay
+    if (!refund && back?.appliesTo !== id) return;
     setRefund(back?.appliesTo === id);
     setLines(back?.appliesTo === id ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : [{ text: "", amount: "" }]);
   };

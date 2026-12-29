@@ -65,6 +65,10 @@ describe("who a proposal is prepared for", () => {
     expect((await name(OP, s.raj.id, 2)).status).toBe(200);
     const own = await call(s.dana.email, "POST", `${path}/items`, { kind: "request", title: "The counters freeze" });
     expect((await call(OP, "PATCH", `${path}/items/${own.json.id}`, { version: own.json.version, requestedBy: s.raj.id })).json.error).toBe("their_request");
+    // Nor on one stored before 1NEON kept who asked
+    const { requestedBy: _asked, ...old } = own.json;
+    await repo.table.write([repo.itemOp({ ...old, version: 2 }, { version: 1 })]);
+    expect((await call(OP, "PATCH", `${path}/items/${own.json.id}`, { version: 2, requestedBy: s.raj.id })).json.error).toBe("their_request");
   });
 });
 

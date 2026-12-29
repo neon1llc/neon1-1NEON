@@ -86,7 +86,7 @@ export function ApprovalHistory({ item }: { item: Item }) {
 
 
 /** Under a change: what it does to the agreed time and cost, and the decision maker's initials */
-export function ChangeApproval({ item, path, project }: { item: Item; path: string; project: Project }) {
+export function ChangeApproval({ item, path, project, phase }: { item: Item; path: string; project: Project; phase?: string }) {
   const { org, access } = useOrg();
   const me = useSession();
   const toast = useToast();
@@ -118,6 +118,7 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
       <div className="purchase-meta">
         {time && <span>Time: {time}</span>}
         {cost && <span>Cost: {cost}</span>}
+        {phase && <span>Added to: {phase}</span>}
         {agreed ? <span className="small muted">approved {agreed.initials} ({agreed.name}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
       </div>
       <ApprovalHistory item={item} />

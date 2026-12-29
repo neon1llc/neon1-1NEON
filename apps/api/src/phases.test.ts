@@ -180,4 +180,65 @@ describe("a second phase", () => {
     expect(got.map((r) => r.status === 201).sort()).toEqual([false, true]);
     expect(decisionsInForce((await flow()).items)).toHaveLength(2);
   });
+
+  it("goes back to a phase's earlier choice after the first phase's terms were revised, and not once that work was replaced", async () => {
+    const { decision, option } = await firstPhase();
+    const [small, large] = await propose({ title: "Small", fields: { cost: "$10,000 fixed", adds: decision.id } }, { title: "Large", fields: { cost: "$20,000 fixed", adds: decision.id } });
+    await approve(small!);
+    const again = async (note: string) => call(OP, "POST", `${(await flow()).path}/proposals`, { note });
+    await again("Same options");
+    expect((await approve(large!, { reason: "All of it" })).status).toBe(201);
+    const [r] = await propose({ title: `${option.title} (revised)`, fields: { ...option.fields, cost: "$5,000 fixed", revises: option.id } });
+    const revised = (await approve(r!, { reason: "A little more work" })).json.decision as Item;
+    const back = await approve(small!, { reason: "Small after all" });
+    expect(back.status).toBe(201);
+    expect(back.json.decision.fields.adds).toBe(revised.id);
+    expect(decisionsInForce((await flow()).items).map((d) => d.id).sort()).toEqual([revised.id, back.json.decision.id].sort());
+    const [w] = await propose({ title: "Start over", fields: { cost: "$900 fixed" } });
+    expect((await approve(w!, { reason: "A new direction" })).status).toBe(201);
+    await again("After starting over");
+    const gone = await approve(large!, { reason: "All of it again" });
+    expect(gone.json).toMatchObject({ error: "base_replaced" });
+    expect(gone.json.message).toContain("Ask neon1 for a new option");
+  });
+
+  it("keeps an approved change's approval when its own phase is named by newer terms, and ends it for another phase", async () => {
+    const { decision } = await firstPhase();
+    const [id] = await propose({ title: "Phase two", fields: { cost: "$10,000 fixed", adds: decision.id } });
+    const second = (await approve(id!)).json.decision as Item;
+    const { path } = await flow();
+    const made = await call(OP, "POST", `${path}/items`, { kind: "change", title: "Extra", fields: { cost: "$400", amount: 400 } });
+    const ok = await call(s.raj.email, "POST", `${path}/items/${made.json.id}/approve-change`, { version: 1, initials: "PR" });
+    expect(ok.json.fields.phase).toBe(second.id);
+    const [r] = await propose({ title: "Phase two (revised)", fields: { cost: "$11,000 fixed", revises: id } });
+    const revised = (await approve(r!, { reason: "More work" })).json.decision as Item;
+    const same = await call(OP, "PATCH", `${path}/items/${made.json.id}`, { version: ok.json.version, fields: { phase: revised.id } });
+    expect(same.json.fields.agreed).toMatchObject({ initials: "PR" });
+    const moved = await call(OP, "PATCH", `${path}/items/${made.json.id}`, { version: same.json.version, fields: { phase: decision.id } });
+    expect(moved.json.fields.agreed).toBeUndefined();
+    expect(moved.json.fields.past).toHaveLength(1);
+  });
+});
+
+
+it("bills an approved change once, and in parts up to its amount", async () => {
+  await firstPhase();
+  const { path } = await flow();
+  const change = async (title: string) => {
+    const made = await call(OP, "POST", `${path}/items`, { kind: "change", title, fields: { cost: "$400", amount: 400 } });
+    return (await call(s.raj.email, "POST", `${path}/items/${made.json.id}/approve-change`, { version: 1, initials: "PR" })).json as Item;
+  };
+  const bill = async (type: string, unitCents: number, ref?: string) => {
+    const made = await call(OP, "POST", `${path}/invoices`, { type, lines: [{ text: `Extra ${type}`, qty: 1, unitCents, ref }] });
+    return call(OP, "POST", `${path}/invoices/${made.json.id}/issue`, { version: made.json.version });
+  };
+  const extra = await change("Extra");
+  expect((await bill("progress", 30_000, extra.id)).status).toBe(200);
+  expect((await bill("progress", 10_001, extra.id)).json.error).toBe("already_billed");
+  expect((await bill("progress", 10_000, extra.id)).status).toBe(200);
+  expect((await bill("final", 40_000, extra.id)).json.error).toBe("already_billed");
+  // Billed on a line typed by hand for the same amount, its numbers stay as approved too
+  const typed = await change("Typed");
+  expect((await bill("progress", 40_000)).status).toBe(200);
+  expect((await call(OP, "PATCH", `${path}/items/${typed.id}`, { version: typed.version, fields: { cost: "$900", amount: 900 } })).json.error).toBe("billed");
 });
