@@ -19,6 +19,7 @@ vi.mock("./charges.ts", (real) => stub(real as never, "sweepAutopay")());
 vi.mock("./routes/bug.ts", (real) => stub(real as never, "sweepBugs")());
 vi.mock("./routes/requests.ts", (real) => stub(real as never, "sweepRequests")());
 vi.mock("./routes/signup.ts", (real) => stub(real as never, "sweepSignups")());
+vi.mock("./lib/passforget.ts", (real) => stub(real as never, "sweepPassForgets")());
 vi.mock("./routes/prospects.ts", (real) => stub(real as never, "finishPurges", "sweepQuietProspects")());
 vi.mock("./routes/clients.ts", (real) => stub(real as never, "liftDue")());
 vi.mock("./routes/reminders.ts", (real) => stub(real as never, "sweepOverdueInvoices", "sweepDecisionReminders")());
@@ -27,7 +28,7 @@ vi.mock("./routes/suspensions.ts", (real) => stub(real as never, "sweepDormant")
 vi.mock("./routes/nudges.ts", (real) => stub(real as never, "sweepOutlineNudges")());
 vi.mock("./routes/archive.ts", (real) => stub(real as never, "sweepArchives", "sweepTestOrgs")());
 
-const MAIL = ["drainOutbox", "sweepFiles", "sweepBugs", "sweepRequests", "sweepSignups", "finishPurges"];
+const MAIL = ["drainOutbox", "sweepFiles", "sweepBugs", "sweepRequests", "sweepSignups", "finishPurges", "sweepPassForgets"];
 const PASSES = ["liftDue", "sweepMissedPayments", "sweepAutopay", "sweepOverdueInvoices", "sweepDecisionReminders", "sweepWorkDue", "sweepQuietProspects", "sweepDormant", "sweepOutlineNudges", "sweepArchives"];
 
 

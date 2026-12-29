@@ -316,6 +316,9 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .problem.compact { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--t-note); margin: var(--sp-1) 0; }
 .problem.compact p { margin-bottom: var(--sp-2); }
 /* Data still on screen after a refresh failed */
+.passkey-note { justify-content: space-between; }
+.passkey-note p { margin: 0; }
+.passkey-note .icon-act { flex: none; }
 .notice.stale, .notice.newer { justify-content: space-between; flex-wrap: wrap; }
 
 /* Avatars and status */

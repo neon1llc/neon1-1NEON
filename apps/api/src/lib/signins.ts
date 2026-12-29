@@ -13,6 +13,7 @@ import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
 import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
+import { forgetPasses } from "./passforget.ts";
 import { RECENT_MS, revokeRecentPasskeys } from "./passkeys.ts";
 
 
@@ -85,7 +86,7 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
-  await quietly("pass forget", async () => k.d.pass?.forget(user.email));
+  await forgetPasses(k, user);
   await quietly("sign-out record", () => k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS));
 }
 

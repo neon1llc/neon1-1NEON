@@ -45,6 +45,7 @@ import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { rowCut } from "../lib/rowcut.ts";
 import { useHelpInMenu } from "../lib/barfit.ts";
+import { PasskeyNote, showPasskeyNote } from "./PasskeyNote.tsx";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
@@ -172,6 +173,7 @@ function App() {
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
+    if (state === "out") showPasskeyNote();
   }, [me.data, me.error]);
   // Signed out on this visit: a later check (the tab regaining focus, a refresh of the session) keeps the
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over
@@ -1277,6 +1279,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </Top>
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">
+            <PasskeyNote unknown={me.unknownPasskey} />
             <Stale reads={[meRead, ...reads]} />
             <Arrive className="page-in" key={section}>{children}</Arrive>
           </Content>
