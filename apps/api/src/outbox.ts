@@ -125,7 +125,7 @@ export async function keepUntilSent(d: Pick<OutboxDeps, "repo" | "mailer" | "pus
 const PAYABLES = new Set(["invoice.issued", "invoice.voided", "invoice.autopay_set", "payment.failed"]);
 // Page edits are history, not news: an entry is rewritten as its writer types, and nobody is told. Sign-outs and an admin's
 // downloads are for looking back: people who asked to hear of sign-ins and file opens didn't ask for these
-const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details", "page.edited", "page.renamed", "member.signedout", "export.downloaded", "export.file_taken"]);
+const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details", "page.edited", "page.renamed", "member.signedout", "export.downloaded"]);
 
 
 /** How long a lane move waits before it is sent. A project often moves again within moments (neon1 setting it up, a

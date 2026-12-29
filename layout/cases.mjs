@@ -28,6 +28,7 @@ const SHARED = [
   ["projects-board", `${O}/projects?view=board`],
   ["projects-timeline", `${O}/projects?view=timeline`],
   ["overview", P("TANK-1", "/overview")],
+  ["overview-dates", P("MORPH-1", "/overview")],
   ["overview-overdue", P("SRC-1", "/overview")],
   ["work-list", P("TANK-1", "/work?layout=list")],
   ["work-board", P("TANK-1", "/work?layout=board")],

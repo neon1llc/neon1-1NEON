@@ -20,6 +20,8 @@ export * from "./suspend-text.ts";
 export * from "./timing.ts";
 export * from "./ai.ts";
 export * from "./changes.ts";
+export * from "./dates-held.ts";
+export * from "./day-words.ts";
 export * from "./proposal.ts";
 export * from "./agreement.ts";
 export * from "./agreement-history.ts";

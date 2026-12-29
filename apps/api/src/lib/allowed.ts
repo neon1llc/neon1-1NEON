@@ -201,6 +201,7 @@ export const ROUTES: Record<string, Line> = {
   "PATCH /t/:tid/projects/:pid/parts/:sid": "neon1",
   "DELETE /t/:tid/projects/:pid/parts/:sid": "neon1",
   "GET /t/:tid/projects/:pid/progress": "read",
+  "GET /t/:tid/projects/:pid/dates": "read",
   "GET /t/:tid/views": "read",
   "POST /t/:tid/views": "neon1",
   "PATCH /t/:tid/views/:vid": "neon1",

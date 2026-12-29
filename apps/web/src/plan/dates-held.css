@@ -1,0 +1,36 @@
+/* apps/web/src/plan/dates-held.css - Have the dates held? (DatesHeld.tsx). Each date is a filled mark on one shared scale; one that
+   moved keeps a hollow mark where it was, with a line between, so the shape says it without color. */
+
+
+.held { container-type: inline-size; --mark: var(--sp-3); }
+.held-sum { margin: 0; }
+.held-key { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
+.held-key li { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.held i { box-sizing: border-box; display: block; }
+.held :is([data-now], [data-first]) { inline-size: var(--mark); block-size: var(--mark); border: 2px solid var(--accent); border-radius: 50%; background: var(--accent); }
+.held [data-first] { border-color: var(--muted); background: var(--panel); }
+.held-key [data-today] { inline-size: 0; block-size: var(--sp-4); border-inline-start: 1px dashed var(--muted); }
+
+.held-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.held-list li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.held-key + .held-list > li:first-child { border-top: 0; }
+.held-list:last-child > li:last-child { padding-bottom: 0; }
+.held-text { display: grid; gap: var(--sp-0); min-width: 0; overflow-wrap: anywhere; }
+.held-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-0) var(--sp-3); }
+.held-top > :first-child { min-width: 0; }
+.held-day { font-variant-numeric: tabular-nums; }
+
+/* Half a mark of room at each end, so the first and last dates stay whole */
+.held-line { position: relative; display: block; align-self: center; block-size: var(--sp-4); margin-inline: calc(var(--mark) / 2); }
+.held-line::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(50% - .5px); border-top: 1px solid var(--line-strong); }
+.held-line::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(100% * var(--today)); border-inline-start: 1px dashed var(--muted); }
+.held-line i { position: absolute; z-index: 1; }
+.held-line :is([data-now], [data-first]) { inset-block-start: calc(50% - var(--mark) / 2); inset-inline-start: calc(100% * var(--at) - var(--mark) / 2); }
+/* A short move on a long project: the first date shows past the edge of the date now */
+.held-line [data-first] { z-index: 2; }
+.held-line [data-move] { inset-block-start: calc(50% - 1px); inset-inline-start: calc(100% * var(--from)); inline-size: calc(100% * (var(--to) - var(--from))); border-top: 2px solid var(--accent); }
+.held-more > summary { cursor: pointer; min-height: var(--hit); display: flex; align-items: center; color: var(--accent); }
+
+/* With room, the words stand beside the line */
+@container (min-width: 40rem) { .held-list li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-5); } }
+@media (forced-colors: active) { .held [data-now] { background: CanvasText; border-color: CanvasText; forced-color-adjust: none; } }
