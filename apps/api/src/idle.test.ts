@@ -16,6 +16,7 @@ let app: ReturnType<typeof createApp>;
 let email: string;
 let uid: string;
 let loggedOut: number;
+let revoked: number;
 let started: unknown[];
 
 
@@ -25,11 +26,11 @@ beforeEach(async () => {
   const s = await seed(repo, "pradeep@neon1.tech");
   ({ email, id: uid } = s.raj);
   await repo.linkSubject("sub", uid);
-  loggedOut = 0;
+  loggedOut = revoked = 0;
   started = [];
   const auth = {
     identify: async (c: { req: { header(n: string): string | undefined } }) => { const jti = c.req.header("x-test-session"); return jti ? { sub: "sub", jti } : undefined; },
-    logout: async () => { loggedOut++; return "/"; }, stepEmail: async () => undefined, accessToken: () => "t",
+    logout: async () => { loggedOut++; return "/"; }, endRenewal: async () => { revoked++; }, endWithBrowser: () => {}, stepEmail: async () => undefined, accessToken: () => "t",
     start: async (_c: unknown, _to: string, remember: boolean) => {
       started.push(remember);
       return { next: { step: "done" }, verified: { sub: "sub", jti: "new", email, emailVerified: true, method: "code", accessToken: "t", remembered: remember } };
@@ -58,8 +59,8 @@ describe("a sign-in", () => {
       const r = await me("new");
       expect([r.status, await r.json()]).toMatchObject([401, { error: "signed_out_idle" }]);
     }
-    // The cookies stay: clearing them would lose the reason for whichever request comes next
-    expect(loggedOut).toBe(0);
+    // The renewal is revoked once, and the cookies stay to say why
+    expect([loggedOut, revoked]).toEqual([0, 1]);
     expect((await repo.sessionState("new", uid)).ended).toBe(true);
   });
 
@@ -68,6 +69,17 @@ describe("a sign-in", () => {
     pass(13 * 24 * HOUR);
     expect((await me("new")).status).toBe(200);
     pass(14 * 24 * HOUR + 1000);
+    expect((await me("new")).status).toBe(401);
+  });
+
+  it("gets the short limit once the browser stops keeping sessions, unless it was already over", async () => {
+    const off = () => app.request("/1NEON/api/auth/keep", { method: "POST", headers: { "x-1neon": "1", "x-test-session": "new", cookie: "n1_keep=s" } });
+    await signIn({ remember: true });
+    expect((await off()).status).toBe(200);
+    expect((await lastUsed(repo, "new"))?.remembered).toBe(false);
+    await noteUse(repo, "new", true);
+    pass(14 * 24 * HOUR + 1000);
+    expect((await off()).status).toBe(200);
     expect((await me("new")).status).toBe(401);
   });
 

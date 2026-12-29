@@ -348,10 +348,15 @@ export class CognitoAuth {
     if (!r.ok) throw new Error(`revoke answered ${r.status}`);
   }
 
-  /** POST /auth/logout: revoke the refresh token and clear cookies */
-  async logout(c: Context) {
+  /** Revoke this browser's refresh token, leaving its cookies. A failure is let go: the session's own record shuts it */
+  async endRenewal(c: Context) {
     const refresh = getCookie(c, COOKIE.refresh);
     if (refresh) await this.revoke(refresh).catch(() => undefined);
+  }
+
+  /** POST /auth/logout: revoke the refresh token and clear cookies */
+  async logout(c: Context) {
+    await this.endRenewal(c);
     // Clear our cookies, then send the browser to Cognito to end its session too
     for (const name of [COOKIE.access, COOKIE.refresh]) deleteCookie(c, name, { path: "/1NEON/api", secure: true });
     const q = new URLSearchParams({ client_id: this.cfg.clientId, logout_uri: `${this.cfg.publicUrl}/1NEON/` });

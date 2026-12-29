@@ -202,13 +202,15 @@ export function createApp(d: Deps) {
     const [session, used] = await Promise.all([local ? undefined : repo.sessionState(jti, user.id), cfg.devAuth || !jti ? undefined : lastUsed(repo, jti)]);
     // Signed out: a copied access cookie stops here too, not when the token runs out. And only a session
     // 1NEON started counts: a token got from Cognito any other way has no record here
-    const unused = () => fail(401, "signed_out_idle", "You were signed out because 1NEON hadn't been used for a while. Sign in to continue.");
-    if (session?.idle) unused();
+    // Answered, not thrown, so a just-renewed cookie goes along and the next request hears the same reason
+    const unused = () => c.json({ error: "signed_out_idle", message: "You were signed out because 1NEON hadn't been used for a while. Sign in to continue." }, 401);
+    if (session?.idle) return unused();
     if (session?.ended || (!cfg.devAuth && !session?.known)) fail(401, "signed_out", "Sign in to continue.");
     if (!cfg.devAuth && jti && (await idle(repo, c, jti, used))) {
       await repo.endSession(jti, "idle");
-      // The cookies stay, so whichever request comes next still hears why. The record above is what shuts this sign-in
-      unused();
+      // Cognito's token goes too, and the cookies stay: without them the next request couldn't say why
+      await d.auth?.endRenewal(c);
+      return unused();
     }
     const strongSession = local ? user.strongAuth || operator : session!.strong;
     // The operator can open every organization, so their session must have proved a passkey or

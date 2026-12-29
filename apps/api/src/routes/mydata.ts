@@ -34,7 +34,10 @@ export const deletionAsked = (events: { action: string; at: string }[]): string 
   events.findLast((e) => e.action === ASKED && Date.now() - Date.parse(e.at) < ASKED_DAYS * DAY_MS)?.at;
 
 
-/** The copy within `most` bytes: the longest list loses its older half until it fits. Every list but credit runs oldest first */
+// The other lists run oldest first
+const NEWEST_FIRST = ["aiCredit", "devices", "refused"];
+
+/** The copy within `most` bytes: the longest list loses its older half until it fits */
 export function fitted<T extends { organizations: object[] }>(copy: T, most = COPY_BYTES): T & { shortened?: string } {
   const size = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length;
   const lists = [copy, ...copy.organizations].flatMap((o) => Object.entries(o).filter(([k, v]) => k !== "organizations" && Array.isArray(v) && v.length).map(([k, v]) => ({ o: o as Record<string, unknown[]>, k, bytes: size(v) })));
@@ -44,7 +47,7 @@ export function fitted<T extends { organizations: object[] }>(copy: T, most = CO
     const big = lists.reduce((a, b) => (b.bytes > a.bytes ? b : a));
     const list = big.o[big.k]!;
     if (list.length < 2) break;
-    big.o[big.k] = big.k === "aiCredit" ? list.slice(0, Math.floor(list.length / 2)) : list.slice(Math.ceil(list.length / 2));
+    big.o[big.k] = NEWEST_FIRST.includes(big.k) ? list.slice(0, Math.floor(list.length / 2)) : list.slice(Math.ceil(list.length / 2));
     const left = size(big.o[big.k]);
     total -= big.bytes - left;
     big.bytes = left;

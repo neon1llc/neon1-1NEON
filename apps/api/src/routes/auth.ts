@@ -16,7 +16,7 @@ import { forgetChecks } from "../lib/verify.ts";
 import { afterSignIn, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { lastUsed, noteUse } from "../lib/idle.ts";
+import { expired, lastUsed, noteUse } from "../lib/idle.ts";
 import { limitSignIn } from "../lib/signinlimit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { refusals } from "../lib/refusals.ts";
@@ -169,9 +169,14 @@ export function authRoutes(app: App, k: Kit) {
     restateKeep(c, d.cfg.publicUrl);
     if (!keepsSessions(c)) {
       const jti = (await d.auth?.identify(c).catch(() => undefined))?.jti;
-      // The shorter idle limit from here on, as if Remember me had been off
-      if (jti && (await lastUsed(repo, jti))?.remembered !== false) await noteUse(repo, jti, false);
       d.auth?.endWithBrowser(c); deviceEndsWithBrowser(c); forgetChecks(c);
+      // The shorter idle limit from here on, as if Remember me had been off. One already past its limit isn't revived
+      if (jti) try {
+        const seen = await lastUsed(repo, jti);
+        if (seen?.remembered !== false && !expired(seen)) await noteUse(repo, jti, false);
+      } catch (e) {
+        console.error(JSON.stringify({ level: "error", message: "idle limit not shortened", name: (e as Error).name }));
+      }
     }
     return c.json({ ok: true });
   });

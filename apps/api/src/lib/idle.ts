@@ -33,12 +33,14 @@ export async function noteUse(repo: Repo, jti: string, remembered: boolean) {
   await repo.table.write([{ put: { ...keys.sessionSeen(jti), at: new Date().toISOString(), remembered, ttl: Math.floor(Date.now() / 1000) + KEEP_S }, guard: { always: true } }]);
 }
 
+/** Unused past its limit */
+export const expired = (seen: Seen | undefined): boolean => Boolean(seen && Date.now() - seen.at > (seen.remembered ? IDLE_S.remembered : IDLE_S.browser) * 1000);
+
 /** Whether this session has gone unused too long; if not, and someone is there, note it. A note that can't be saved
  * is only logged: the next request makes it */
 export async function idle(repo: Repo, c: Context, jti: string, seen: Seen | undefined): Promise<boolean> {
-  const unused = seen ? Date.now() - seen.at : 0;
-  if (seen && unused > (seen.remembered ? IDLE_S.remembered : IDLE_S.browser) * 1000) return true;
-  if (!seen || (unused > NOTE_EVERY_MS && !away(c))) {
+  if (expired(seen)) return true;
+  if (!seen || (Date.now() - seen.at > NOTE_EVERY_MS && !away(c))) {
     await noteUse(repo, jti, seen?.remembered ?? true).catch((e: unknown) => console.error(JSON.stringify({ level: "error", message: "session use not noted", name: (e as Error).name })));
   }
   return false;
