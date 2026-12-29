@@ -566,14 +566,14 @@ function SignIn() {
             same names on every screen here. The demo, already one of them, offers the walkthrough in the same place */}
         {PICKER ? (
           <nav className="n1-more" aria-label="Another way to see it">
-            <a href="/1NEON/live">Watch the walkthrough</a>
+            <a href="/1NEON/live">Walkthrough</a>
             <a href="/1NEON/">Back to sign-in</a>
           </nav>
         ) : !registering && (asking ? (
           <nav className="n1-more" aria-label="Without an account">
             {SIGNUP_HERE && signupOpen && <button type="button" onClick={() => fade(openSignUp)}>Create an account</button>}
             <a href="/1NEON/demo/">Try it yourself</a>
-            <a href="/1NEON/live">Watch the walkthrough</a>
+            <a href="/1NEON/live">Walkthrough</a>
           </nav>
         ) : (
           <nav className="n1-more" aria-label="Another way in">
