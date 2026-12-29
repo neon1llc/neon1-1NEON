@@ -166,19 +166,21 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
     else void send(token);
   };
 
-  if (info === undefined) return <p className="fine" role="status">One moment…</p>;
+  const back = <nav className="n1-more" aria-label="Another way in"><button type="button" onClick={onBack}>Back to sign-in</button></nav>;
+  if (info === undefined) return <form><p className="n1-hint" role="status">One moment…</p></form>;
   // Closed, or the ask failed: the same way out in both
   if (!open) {
     return (
       <>
-        <p className="notice" role="status">{info === null ? "Couldn't reach 1NEON. Check your connection and try again." : "Sign-up is paused right now. Email hello@neon1.tech to get set up."}</p>
-        <p className="fine"><button className="linkish" onClick={onBack}>Back to sign-in</button></p>
+        <p className="n1-note" role="status">{info === null ? "Couldn't reach 1NEON. Check your connection and try again." : "Sign-up is paused right now. Email hello@neon1.tech to get set up."}</p>
+        {back}
       </>
     );
   }
   return (
-    <form className="stack signup-form" name="signup" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      {error && <p className="notice full su-error" role="alert">{error}</p>}
+    <>
+    {error && <p role="alert">{error}</p>}
+    <form className="signup-form" name="signup" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {refused && <Suspense><Refused message={refused} email={email.trim()} name={name} check={token} spent={() => { setToken(""); if (widget.current) window.turnstile?.reset(widget.current); }} /></Suspense>}
       {/* Two columns on a wide screen (styles: "Sign-up, wide"): what's needed, marked with a green
           asterisk, on the left; what's optional on the right, past a faint line. One column on a phone */}
@@ -212,14 +214,14 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
           <input id="su-link" name="url" inputMode="url" maxLength={200} autoComplete="url" placeholder="yourbusiness.com" value={link} onChange={(e) => edit("link", setLink)(e.target.value)} onBlur={leave("link")} {...invalid("link", problem("link"), "su-face-hint")} />
         </Field>
         {/* City and state side by side: the state alone is fine, a city needs its state */}
-        <div className="f f-place">
+        <div className="f-place">
           <div className="su-pair">
-            <div className="f">
-              <label className="field-label" htmlFor="su-city">{state === OUTSIDE_US ? "City and country" : "City"}{state === OUTSIDE_US && <span className="req" aria-hidden="true">*</span>}</label>
+            <div className="n1-field">
+              <label htmlFor="su-city">{state === OUTSIDE_US ? "City and country" : "City"}{state === OUTSIDE_US && <span className="req" aria-hidden="true">*</span>}</label>
               <input id="su-city" name="city" aria-required={state === OUTSIDE_US || undefined} maxLength={80} autoComplete={state === OUTSIDE_US ? "off" : "address-level2"} placeholder={state === OUTSIDE_US ? "Toronto, Canada" : "Albany"} value={city} onChange={(e) => edit("place", setCity)(e.target.value)} onBlur={leave("place")} {...invalid("place", problem("place"), "su-face-hint")} />
             </div>
-            <div className="f">
-              <label className="field-label" htmlFor="su-state">State{(state === OUTSIDE_US || city.trim() !== "") && <span className="req" aria-hidden="true">*</span>}</label>
+            <div className="n1-field">
+              <label htmlFor="su-state">State{(state === OUTSIDE_US || city.trim() !== "") && <span className="req" aria-hidden="true">*</span>}</label>
               <select id="su-state" name="state" aria-required={state === OUTSIDE_US || city.trim() !== "" || undefined} autoComplete="address-level1" className={state ? undefined : "unpicked"} value={state} onChange={(e) => edit("place", setState)(e.target.value)} onBlur={leave("place")} {...invalid("place", problem("place"), "su-face-hint")}>
                 <option value="" hidden={!state}>{state ? "None" : "State"}</option>
                 {Object.entries(US_STATES).map(([code, n]) => <option key={code} value={code}>{n}</option>)}
@@ -228,7 +230,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
               </select>
             </div>
           </div>
-          {problem("place") && <p className="fine field-error" id="su-place-error" role="status">{problem("place")}</p>}
+          {problem("place") && <p className="field-error" id="su-place-error" role="status">{problem("place")}</p>}
         </div>
         <Field id="found" label="How did you find neon1?" problem={problem("found")}>
           <select id="su-found" name="found" className={found ? undefined : "unpicked"} value={found} onChange={(e) => edit("found", setFound)(e.target.value)}>
@@ -241,27 +243,27 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
             <input id="su-foundOther" name="foundOther" required maxLength={80} placeholder="A podcast, a newsletter, an event" value={foundOther} onChange={(e) => edit("foundOther", setFoundOther)(e.target.value)} onBlur={leave("foundOther")} {...invalid("foundOther", problem("foundOther"))} />
           </Field>
         )}
+        <p className="n1-hint" id="su-face-hint">Shows neon1 who it would be working with. <span className="whole">You can add these later.</span></p>
       </div>
-      {/* One line on a wide screen; narrower, the second sentence moves down whole (styles: .whole) */}
-      <p className={`fine face-hint${more || link || city || state || found ? " open" : ""}`} id="su-face-hint"><span>Shows neon1 who it would be working with. <span className="whole">You can add these later.</span></span></p>
       {/* Off-screen, not display:none, since some bots skip hidden fields; people and screen readers never reach it */}
       <div className="hp" aria-hidden="true">
         <input name="website" type="text" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore value={website} onChange={(e) => setWebsite(e.target.value)} />
       </div>
       {/* The portal's terms and privacy policy, opened in a new tab so what's typed here stays; the terms ask for 18 or older */}
-      <label className="remember agree su-terms">
+      <label className="remember su-terms">
         <input id="su-terms" type="checkbox" required checked={terms} onChange={(e) => edit("terms", setTerms)(e.target.checked)} {...invalid("terms", problem("terms"))} />
         <span>I'm 18 or older and agree to the <Link to="/terms" target="_blank" rel="noopener">terms of use</Link> and <a href={PRIVACY_POLICY} target="_blank" rel="noopener">privacy policy</a></span>
       </label>
-      {problem("terms") && <p className="fine field-error full" id="su-terms-error" role="status">{problem("terms")}</p>}
+      {problem("terms") && <p className="field-error full" id="su-terms-error" role="status">{problem("terms")}</p>}
       {/* Turnstile draws here only if Cloudflare needs the person to do something */}
       <div ref={box} className="check full su-end1" />
-      <button className="btn btn-primary full su-end2" type="submit" disabled={busy || waiting}>{busy || waiting ? "One moment…" : "Create account"}</button>
-      {!(more || link || city || state || found) && <button className="linkish fine full su-more" type="button" aria-expanded="false" aria-controls="su-optional" onClick={() => { setMore(true); requestAnimationFrame(() => document.getElementById("su-link")?.focus()); }}>Add optional details</button>}
+      <button className="n1-go full su-end2" type="submit" disabled={busy || waiting}>{busy || waiting ? "One moment…" : "Create account"}</button>
+      {!(more || link || city || state || found) && <button className="linkish full su-more" type="button" aria-expanded="false" aria-controls="su-optional" onClick={() => { setMore(true); requestAnimationFrame(() => document.getElementById("su-link")?.focus()); }}>Add optional details</button>}
       {/* The link moves to the next line as a whole when the line runs out (styles: .whole) */}
-      <p className="fine next-hint full su-end3">You'll get a code by email to finish. No password. <OutLink className="whole" href="/knowledge/guides/free-accounts/">How accounts work</OutLink></p>
-      <p className="fine full su-end4"><button className="linkish" type="button" onClick={onBack}>Back to sign-in</button></p>
+      <p className="n1-hint full su-end3">You'll get a code by email to finish. No password. <OutLink className="whole" href="/knowledge/guides/free-accounts/">How accounts work</OutLink></p>
     </form>
+    {back}
+    </>
   );
 }
 
@@ -270,10 +272,10 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
  * `required` tells screen readers) */
 function Field({ id, label, required, problem, children }: { id: string; label: string; required?: boolean; problem?: string; children: React.ReactNode }) {
   return (
-    <div className={`f f-${id}`}>
-      <label className="field-label" htmlFor={`su-${id}`}>{label}{required && <span className="req" aria-hidden="true">*</span>}</label>
+    <div className={`n1-field f-${id}`}>
+      <label htmlFor={`su-${id}`}>{label}{required && <span className="req" aria-hidden="true">*</span>}</label>
       {children}
-      {problem && <p className="fine field-error" id={`su-${id}-error`} role="status">{problem}</p>}
+      {problem && <p className="field-error" id={`su-${id}-error`} role="status">{problem}</p>}
     </div>
   );
 }

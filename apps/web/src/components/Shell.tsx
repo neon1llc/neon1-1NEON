@@ -277,8 +277,7 @@ function Wordmark() {
     return () => { clearTimeout(start); clearTimeout(timer.current); };
   }, []);
   return (
-    <>
-      <h1 className={`word${open ? " open" : ""}`} tabIndex={0} aria-label="1NEON" aria-describedby="word-meaning"
+      <h1 className={`n1-logo word${open ? " open" : ""}`} tabIndex={0} aria-label="1NEON" aria-describedby="word-meaning"
         // Hover is a mouse's only: a tap on a phone fires a hover that never ends, so it opens through the
         // click's timed spell-out instead. Focus opens it only from the keyboard, for the same reason
         onPointerEnter={(e) => e.pointerType === "mouse" && show()} onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
@@ -293,9 +292,8 @@ function Wordmark() {
             </span>
           ))}
         </span>
+        <span id="word-meaning" className="sr">1 portal: Needs, Execute, Observe, Normalize</span>
       </h1>
-      <p id="word-meaning" className="sr">1 portal: Needs, Execute, Observe, Normalize</p>
-    </>
   );
 }
 
@@ -454,8 +452,6 @@ function SignIn() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const codeInstead = () => { history.replaceState({ ...history.state, codeNext: { email: email.trim(), remember, at: Date.now() } }, ""); location.reload(); };
-  // Written into a line that's always there, so screen readers announce it
-  const waitNote = <p className="signing-note" role="status">{wait && "Signing you in…"}</p>;
   // A code link from the email: take the code from the fragment, clear it from the address, and
   // answer at once. The link only works in the browser holding the sign-in that sent the code
   const [fromLink, setFromLink] = useState(false);
@@ -483,125 +479,117 @@ function SignIn() {
   // Sign-in, the demo's person picker, and a walkthrough's sign-in all share neon1.tech's look, and stand in its frame over what is behind its
   // landing. That is dark in Matrix whatever the mode, so only a light Sentinel theme takes the light panel
   const [look] = useSiteTheme();
+  // Asking for the email: the first step, and where a try that stopped comes back to
+  const asking = at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited";
+  const registering = !PICKER && signingUp && asking;
   return (
     <SiteFrame landing>
     <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>
-      {/* Signing up widens the panel on a wide screen, so the form fits without scrolling */}
-      <div className={`panel glass${signingUp ? " signing-up" : ""}${wait ? " signing" : ""}`} data-landing-center="">
+      {/* The one login box every neon1 login shares (neon1-site docs/DESIGN.md "The login box"): its parts keep that order, and its look comes with the
+          frame. Signing up widens it on a wide screen, so the form fits without scrolling */}
+      <section className={`n1-login${registering ? " n1-wide signing-up" : ""}${wait ? " signing" : ""}`} aria-labelledby="login-name" data-landing-center="">
         <Wordmark />
-        {/* Who this is for, worded and sized the same on the real sign-in and the demo's picker */}
-        {PICKER ? (
-          <>
-            <h2 className="signin-h">Interactive demo</h2>
-            <p className="signin-lead">A working copy of 1NEON with made-up clients. Everything you do stays in this browser.</p>
-          </>
-        ) : signingUp ? (
-          // Sign-up: who it's for and what happens next, in place of the sign-in note
-          <>
-            <h2 className="signin-h">Start in 1NEON</h2>
-            <p className="signin-lead">Free. Outline a project, chat with neon1, and ask for an assessment.
+        <h2 id="login-name" className="n1-name">{PICKER ? "Interactive demo" : registering ? "Start in 1NEON" : "Client portal"}</h2>
+        {/* One line on this step, always there, so screen readers announce it as it changes */}
+        <p className="n1-lead" role="status">
+          {PICKER ? "A working copy of 1NEON with made-up clients. Everything you do stays in this browser."
+            : registering ? <>Free. Outline a project, chat with neon1, and ask for an assessment.
               {/* Before anything is typed: the project limit and how long it's kept (Pradeep: the other limits show in use) */}
-              <span className="signin-limits">Up to {PROSPECT_LIMITS.projects} projects, kept {PROSPECT_FINAL_DAYS + PROSPECT_GRACE_DAYS} days after your last change.</span>
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 className="signin-h">Client portal</h2>
-            <p className="signin-lead">Sign in to your 1NEON account.</p>
-          </>
-        )}
+              <span className="signin-limits">Up to {PROSPECT_LIMITS.projects} projects, kept {PROSPECT_FINAL_DAYS + PROSPECT_GRACE_DAYS} days after your last change.</span></>
+            : wait ? "Signing you in…"
+            : at.step === "choose" ? <>Signing in as <b>{email}</b></>
+            : at.step === "code" ? <>{resent ? "We sent a new code" : "We sent a code"} to <b>{email}</b>.</>
+            : at.step === "totp" ? "Type the code from your authenticator app."
+            : "Sign in to your 1NEON account."}
+        </p>
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
-        {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
-        {problem === "removed" && <p className="notice" role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
-        {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
-        {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
-        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
+        {problem === "not_invited" && <p role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
+        {problem === "removed" && <p role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
+        {unsure && <p role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
+        {problem === "failed" && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
+        {wait === "slow" && <p role="alert">This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</p>}
+        {at.wrong && <p role="alert">That code didn't match. Check it and try again.</p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
-          <div className="dev demo-pick" aria-label="Demo people">
+          <form className="demo-pick" aria-label="Demo people" onSubmit={(e) => e.preventDefault()}>
             <TabOnly />
-            <p className="eyebrow">Try it as</p>
             {PEOPLE.map(([e, name, role]) => (
-              <button key={e} onClick={() => pick(e)}><b>{name}</b><span>{role}</span></button>
+              <button key={e} type="button" onClick={() => pick(e)}><b>{name}</b><span>{role}</span></button>
             ))}
-          </div>
+          </form>
         )}
-        {PICKER && <p className="fine"><a className="linkish" href="/1NEON/">Back to sign-in</a></p>}
-        {/* Step 1: the email */}
-        {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
+        {registering && (
           <Suspense fallback={null}><SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} /></Suspense>
         )}
-        {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
-          <form className="stack" name="signin" onSubmit={(e) => { e.preventDefault(); keepEmail(email.trim(), remember); void send({ op: "start", email: email.trim(), remember }); }}>
-            {/* A label that stays on screen, so it survives autofill and typed text (the placeholder doesn't) */}
-            <label className="field-label" htmlFor="email">Email address</label>
-            {/* Remember me opens under the email once it looks like a real address */}
-            <div className={`email-row${emailOk ? " ok" : ""}`}>
+        {/* Step 1: the email */}
+        {!PICKER && !registering && asking && (
+          <form name="signin" onSubmit={(e) => { e.preventDefault(); keepEmail(email.trim(), remember); void send({ op: "start", email: email.trim(), remember }); }}>
+            <div className="n1-field">
+              {/* A label that stays on screen, so it survives autofill and typed text (the placeholder doesn't) */}
+              <label htmlFor="email">Email address</label>
               {/* "username" is what password managers look for to offer a saved sign-in (passkeys included, through "webauthn") */}
               <input id="email" name="username" type="email" required autoComplete="username webauthn" placeholder="you@company.com" aria-describedby="email-next" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <label className="remember" aria-hidden={!emailOk}>
-                <input type="checkbox" aria-label="Remember me" disabled={!emailOk} checked={remember} onChange={(e) => setRemember(e.target.checked)} tabIndex={emailOk ? 0 : -1} />
-                remember me
-              </label>
-              {waitNote}
+              {/* Remember me shows beside the label once the email looks like a real address; after the field, so Tab reaches it next */}
+              <span className="n1-aside">
+                <label aria-hidden={!emailOk}>
+                  <input type="checkbox" aria-label="Remember me" disabled={!emailOk} checked={remember} onChange={(e) => setRemember(e.target.checked)} tabIndex={emailOk ? 0 : -1} />
+                  remember me
+                </label>
+              </span>
             </div>
-            <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "One moment…" : "Continue"}</button>
+            <button className="n1-go" type="submit" disabled={busy}>{busy ? "One moment…" : "Continue"}</button>
             {/* What Continue leads to, worded the same whether or not the address has an account */}
-            <p id="email-next" className="fine next-hint">{SIGN_IN_METHODS}</p>
+            <p id="email-next" className="n1-hint">{SIGN_IN_METHODS}</p>
           </form>
         )}
         {/* Step 2a: a passkey or a code, when both are on offer */}
         {at.step === "choose" && (
-          <div className="steps-col">
-            <p className="fine">Signing in as <b>{email}</b></p>
-            {waitNote}
-            {at.methods?.includes("passkey") && <button className="btn btn-primary" autoFocus disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
-            {at.methods?.includes("code") && <button className="btn btn-ghost" disabled={busy} onClick={() => void send({ op: "choose", method: "code" })}>Email me a code</button>}
-          </div>
+          <form onSubmit={(e) => e.preventDefault()}>
+            {at.methods?.includes("passkey") && <button className="n1-go" type="button" autoFocus disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
+            {at.methods?.includes("code") && <button className="n1-or" type="button" disabled={busy} onClick={() => void send({ op: "choose", method: "code" })}>Email me a code</button>}
+          </form>
         )}
         {/* Step 2b: the emailed code, or an authenticator app's code */}
         {(at.step === "code" || at.step === "totp") && (
-          <form className="stack" onSubmit={(e) => { e.preventDefault(); void send({ op: "answer", kind: at.step, value: code.trim() }); }}>
-            <p className="fine" role="status">{at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</> : "Enter the code from your authenticator app."}</p>
-            {at.wrong && <p className="notice" role="alert">That code didn't match. Check it and try again.</p>}
+          <form onSubmit={(e) => { e.preventDefault(); void send({ op: "answer", kind: at.step, value: code.trim() }); }}>
             {/* Whose code this is, so a password manager picks the matching saved sign-in */}
             <input className="sr" type="text" name="username" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />
-            <label className="sr" htmlFor="code">Code</label>
-            <input id="code" name="code" className="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" required autoFocus placeholder="code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} />
-            {waitNote}
-            <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
-            {/* No email yet? Starting again with the same address sends a fresh code */}
-            {at.step === "code" && <button className="linkish fine" type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
+            <div className="n1-field">
+              <label htmlFor="code">Code</label>
+              <input id="code" name="code" className="n1-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" required autoFocus value={code} onChange={(e) => setCode(cleanCode(e.target.value))} />
+            </div>
+            <button className="n1-go" type="submit" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
           </form>
         )}
-        {at.step !== "email" && <p className="fine"><button className="linkish" onClick={restart}>Use a different email</button></p>}
-        {/* The demo, already one of them, offers the walkthrough in the same place */}
-        {PICKER && (
-          <nav className="signin-more" aria-label="Another way to see it">
+        {/* Other ways in: on a later step, a fresh code or another address; before that an account of your own, the demo, or the walkthrough, under the
+            same names on every screen here. The demo, already one of them, offers the walkthrough in the same place */}
+        {PICKER ? (
+          <nav className="n1-more" aria-label="Another way to see it">
             <a href="/1NEON/live">Watch the walkthrough</a>
+            <a href="/1NEON/">Back to sign-in</a>
           </nav>
-        )}
-        {/* Not a client yet: an account of your own, the demo, or the walkthrough, below the sign-in form and
-            under the same names on every screen here */}
-        {!PICKER && (
-          <nav className="signin-more" aria-label="Without an account">
-            {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
-              <button className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
-            )}
+        ) : !registering && (asking ? (
+          <nav className="n1-more" aria-label="Without an account">
+            {SIGNUP_HERE && signupOpen && <button type="button" onClick={() => fade(openSignUp)}>Create an account</button>}
             <a href="/1NEON/demo/">Try it yourself</a>
             <a href="/1NEON/live">Watch the walkthrough</a>
           </nav>
-        )}
-        {/* Local builds also offer the demo people under the real form */}
-        {pickPerson && !IN_DEMO && (
-          <div className="dev" aria-label="Local demo accounts">
-            <p className="fine" style={{ margin: "var(--sp-1) 0 0" }}>Local demo: sign in as</p>
-            {PEOPLE.map(([e, name]) => (
-              <button key={e} onClick={() => pick(e)}>{name}</button>
-            ))}
-          </div>
-        )}
-      </div>
+        ) : (
+          <nav className="n1-more" aria-label="Another way in">
+            {/* No email yet? Starting again with the same address sends a fresh code */}
+            {at.step === "code" && <button type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
+            <button type="button" onClick={restart}>Use a different email</button>
+          </nav>
+        ))}
+      </section>
+      {/* Local builds also offer the demo people under the box */}
+      {pickPerson && !IN_DEMO && (
+        <div className="dev" aria-label="Local demo accounts">
+          {PEOPLE.map(([e, name]) => (
+            <button key={e} onClick={() => pick(e)}>{name}</button>
+          ))}
+        </div>
+      )}
       <PublicLinks />
     </main>
     </SiteFrame>

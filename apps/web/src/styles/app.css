@@ -476,25 +476,17 @@ dialog h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-2); }
 .own-links { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-3); font-size: var(--fs-sm); }
 .who { display: flex; align-items: center; gap: var(--sp-2); }
 
-/* Sign-in: the neon1.tech hero */
+/* Sign-in: the one login box every neon1 login shares comes with the site's frame (neon1-site docs/DESIGN.md "The login box"). Here is only what 1NEON
+   brings to it: its word, its demo people, and sign-up's two columns */
 /* Focus rings on the dark sign-in surface use the neon, so they stand out from the near-black */
-.signin { position: relative; flex: 1; display: grid; place-items: center; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
-/* The panel is glass like the site's hero: the shared lens shows the rain through it, lightly
-   tinted so the form stays readable */
-.signin .panel { position: relative; z-index: 2; width: min(420px, calc(100% - 32px)); text-align: center; padding: var(--sp-6) var(--sp-5); background: rgba(13, 2, 8, .6); border: 1px solid rgba(0, 255, 65, .16); }
-/* The panel centers in the room between the site's bar and footer (components/SiteFrame.tsx), with 1NEON's own pages under it */
-.signin { padding: var(--sp-5) 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.signin { position: relative; flex: 1; display: grid; place-items: center; padding: var(--sp-5) 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
 /* Under a walkthrough's or the demo's bar, and over the sample project's own, the site's bar stays away */
 body:has(.live-bar) n1-frame::part(bar), n1-frame:has(> .example)::part(bar) { display: none; }
 body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--demo-h))); box-sizing: border-box; }
-/* Wordmark: 1NEON folds out to "1portal Needs Execute Observe Normalize". The box keeps the short
-   form's height so nothing below moves, and reaches 12px into the panel's padding on each side.
-   Open, the type shrinks until the rings, all 35 mono characters (.62em each with the spacing), and
-   the four .3em word gaps fit on one line */
-.signin .word { --big: clamp(40px, 8vw, 60px); --fit: min(var(--big), calc((min(420px, 100vw - 32px) - 32px) / 24.6));
-  height: calc(var(--big) * 1.3); margin: 0 calc(-1 * var(--sp-3)) var(--sp-5); display: flex; align-items: center; justify-content: center;
-  font: 600 var(--big) var(--mono); white-space: nowrap; cursor: default; border-radius: var(--r-xs); }
-.signin .word .wm { display: inline-flex; align-items: flex-start; line-height: 1.2; font-size: var(--big); letter-spacing: .02em; transition: font-size .6s ease; }
+/* Wordmark: 1NEON folds out to "1portal Needs Execute Observe Normalize", in the logo's place and at its height, so nothing below moves.
+   Open, the type shrinks until the rings, all 35 mono characters (.62em each with the spacing), and the four .3em word gaps fit on one line */
+.signin .word { container-type: inline-size; font: 600 var(--fs-md) var(--mono); white-space: nowrap; cursor: default; border-radius: var(--r-xs); }
+.signin .word .wm { --big: min(calc(3.25 * var(--site-rem)), 15cqi); --fit: min(var(--big), calc((100cqi - 2 * var(--in, 1rem)) / 24.6)); display: inline-flex; align-items: flex-start; line-height: 1.2; font-size: var(--big); letter-spacing: .02em; transition: font-size .6s ease; }
 .signin .word.open .wm { font-size: var(--fit); }
 /* The rings sit left of the word at about a letter and a half wide, scaling with it */
 .signin .word .rings { flex: none; width: 1.1em; height: 1.1em; margin: .05em .3em 0 0; stroke-width: 5; }
@@ -507,65 +499,24 @@ body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--de
 /* Open, a small gap between the words, so it reads as words and not one long run */
 .signin .word .seg + .seg { transition: margin-left .6s ease; }
 .signin .word.open .seg + .seg { margin-left: .3em; }
-.signin input { background: rgba(255, 255, 255, .04); color: var(--m-ink, #EDF1ED); border-color: rgb(237 241 237 / .45); text-align: center; }
-.signin .btn-primary { background: var(--neon); border-color: var(--neon); color: var(--void); width: 100%; box-shadow: 0 0 18px rgba(108, 255, 168, .3); }
-.signin .fine { font-size: var(--fs-xs); color: var(--m-muted, #CBD1CC); margin: var(--sp-4) 0 0; }
-/* Each sign-in step's lines sit at one even gap */
-.signin form.stack { display: grid; gap: var(--sp-3); }
-.signin form.stack > * { margin: 0; }
-/* The email, with remember me opening under it, at its right edge, once the address looks real */
-.signin .email-row { display: grid; justify-items: end; }
-.signin .email-row input[type="email"] { width: 100%; }
-.signin form .email-row label.remember { display: inline-flex; align-items: center; gap: var(--sp-2); max-height: 0; overflow: hidden; opacity: 0; margin-top: 0; padding-right: var(--sp-0);
-  font: var(--fs-xs)/1 var(--mono); color: var(--m-muted, #CBD1CC); cursor: pointer; transition: max-height .35s ease, opacity .35s ease, margin-top .35s ease; }
-.signin form .email-row.ok label.remember { max-height: 28px; opacity: 1; margin-top: var(--sp-2); }
-/* A square neon checkbox, drawn the same in every browser */
-.signin .remember input { appearance: none; -webkit-appearance: none; width: 15px; height: 15px; min-height: 0; margin: 0; padding: 0; flex: none;
-  border: 1px solid rgba(108, 255, 168, .55); border-radius: var(--r-xs); background: transparent; display: grid; place-items: center; cursor: pointer; }
-.signin .remember input:checked { background: var(--neon); border-color: var(--neon); }
-.signin .remember input:checked::after { content: ""; width: 4px; height: 8px; border: solid var(--void); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
-.signin .remember input:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
-/* Waiting on an answered sign-in. The note shares the remember me row, from its left edge */
-.signin .signing-note { margin: 0; min-height: 20px; justify-self: start; text-align: left; font: var(--fs-xs) var(--mono); color: var(--m-muted, #CBD1CC); }
-.signin.awake .signing-note, :root:not([data-effects="matrix"]) .signin .signing-note { color: var(--muted); }
-.signin .email-row > input { grid-column: 1; grid-row: 1; }
-.signin .email-row > .remember { grid-column: 1; grid-row: 2; }
-.signin .email-row > .signing-note { grid-column: 1; grid-row: 2; min-height: 0; margin-top: var(--sp-2); align-self: center; }
-/* The mark drops to its unfinished look, then each layer takes its color from the core out, again and again */
-.signin .panel.signing .word .rings circle { animation: ring-wait .3s ease forwards, ring-fill 2s ease-in-out .3s infinite; }
-.signin .panel.signing .word .rings circle:nth-child(1) { --on: var(--l1); }
-.signin .panel.signing .word .rings circle:nth-child(2) { --on: var(--l2); animation-delay: 0s, .55s; }
-.signin .panel.signing .word .rings circle:nth-child(3) { --on: var(--l3); animation-delay: 0s, .8s; }
-.signin .panel.signing .word .rings circle:nth-child(4) { --on: var(--l4); animation-delay: 0s, 1.05s; }
+/* Lost signal, in the sign-in's place: the same word at the same size, glitching */
+.signin .lost .word { --big: calc(3.25 * var(--site-rem)); font-size: var(--big); line-height: 1.2; color: var(--neon); }
+:root:not([data-effects="matrix"]) .signin .lost .word { color: var(--accent); }
+/* Waiting on an answered sign-in: the mark drops to its unfinished look, then each layer takes its color from the core out, again and again */
+.signin .signing .word .rings circle { animation: ring-wait .3s ease forwards, ring-fill 2s ease-in-out .3s infinite; }
+.signin .signing .word .rings circle:nth-child(1) { --on: var(--l1); }
+.signin .signing .word .rings circle:nth-child(2) { --on: var(--l2); animation-delay: 0s, .55s; }
+.signin .signing .word .rings circle:nth-child(3) { --on: var(--l3); animation-delay: 0s, .8s; }
+.signin .signing .word .rings circle:nth-child(4) { --on: var(--l4); animation-delay: 0s, 1.05s; }
 @keyframes ring-wait { to { stroke: var(--line); } }
 @keyframes ring-fill { 0%, 100% { stroke: var(--line); } 25%, 65% { stroke: var(--on); } }
-@media (prefers-reduced-motion: reduce) { .signin .panel.signing .word .rings circle { animation: none; } }
-.signin .fine a { color: var(--m-muted, #CBD1CC); }
-.signin:not(.awake) .fine a.out, .signin:not(.awake) .fine a.out:hover { color: var(--neon); font-weight: 600; text-decoration: none; }
-.signin.awake .fine a.out, .signin.awake .fine a.out:hover { color: var(--accent); font-weight: 600; text-decoration: none; }
-/* Who the portal is for, the visible email label, what Continue leads to, and the ways in without an
-   account. Text colors are the shared matrix tokens (--m-muted 12:1, --m-ink 17:1 on the void), and stay above 5.5:1
-   with green rain lit behind the glass */
-.signin .signin-h { margin: var(--sp-1) 0 0; font: 600 var(--fs-md) var(--mono); letter-spacing: .04em; color: var(--m-ink, #EDF1ED); }
-.signin .signin-lead { margin: var(--sp-1) 0 var(--sp-4); font-size: var(--fs-ui); color: var(--m-muted, #CBD1CC); }
-.signin .field-label { display: block; font: var(--fs-xs) var(--mono); color: var(--m-muted, #CBD1CC); margin: 0 0 calc(-1 * var(--sp-1)); }
-.signin form.stack > .next-hint { margin: calc(-1 * var(--sp-0)) 0 0; }
-.signin .signin-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid rgba(0, 255, 65, .16); font-size: var(--fs-sm); }
-.signin .signin-more :is(a, button) { color: var(--m-muted, #CBD1CC); }
-.signin .signin-more :is(a, button):hover { color: var(--neon); }
-/* Create account's limits: their own line under the lead, in the quieter text */
-.signin .signin-limits { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); color: var(--m-muted, #CBD1CC); }
-.signin.awake .signin-limits { color: var(--muted); }
-/* Sign-in steps: stacked buttons, and a wide, spaced-out code field */
-.signin .steps-col { display: grid; gap: var(--sp-2); }
-.signin .steps-col .btn { width: 100%; margin: 0; }
-.signin .btn-ghost { color: var(--neon); border-color: var(--neon); }
-.signin input.code { font: 600 var(--fs-xl) var(--mono); letter-spacing: .3em; }
-.signin .linkish { color: var(--m-muted, #CBD1CC); }
-.signin .fine .linkish { min-height: 24px; } /* a 24px tap target */
-.signin .dev { margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
-.signin .dev button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--r-md); padding: var(--sp-2); cursor: pointer; font: var(--fs-sm) var(--sans); }
-.signin .dev button:hover { border-color: var(--neon); }
+@media (prefers-reduced-motion: reduce) { .signin .signing .word .rings circle { animation: none; } }
+.signin .linkish { color: inherit; }
+/* Create account's limits: their own line under the lead */
+.signin .signin-limits { display: block; font-size: .875em; }
+.signin .dev { width: min(420px, calc(100% - 32px)); margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
+.signin :is(.dev, .demo-pick) button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+.signin :is(.dev, .demo-pick) button:hover { border-color: var(--neon); }
 /* Page entrance: a short fade from blur, off for reduced motion. No fill afterwards: a leftover
    filter would pin the fixed menu to the page instead of the screen */
 .wake { animation: wake .35s ease-out backwards; }
@@ -640,12 +591,6 @@ fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted
 
 /* The glitch itself (.glitch) comes from neon1.tech's /shared/neon1.css */
 
-/* Lost signal: the sign-in screen's look, with a plain heading and one retry */
-.signin .lost { display: grid; gap: var(--sp-3); }
-.signin .lost .word { margin: 0 0 var(--sp-2); height: auto; font: 600 clamp(40px, 8vw, 60px) var(--mono); color: var(--neon); text-shadow: 0 0 8px rgba(108, 255, 168, .55), 0 0 24px rgba(108, 255, 168, .35); }
-.signin .lost-title { margin: 0; font: 600 var(--fs-md) var(--mono); color: var(--m-ink, #EDF1ED); }
-.signin .lost .fine { margin: 0; }
-.signin .lost .fine a { color: var(--m-muted, #CBD1CC); }
 
 /* Neo sits bottom-right inside the portal (n1chat-right), clear of the side rail; the public screens put it back bottom left (below) */
 /* On a phone with the Mini menu the icon rail stays on screen, and the panel opens beside it instead of under it */
@@ -1211,10 +1156,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .demo-pick .demo-tab-only { display: block; font-size: var(--fs-xs); }
 /* The demo's picker: each person with what they can do */
 .demo-pick { display: grid; gap: var(--sp-2); }
-.signin .demo-pick { margin-top: 0; gap: var(--sp-2); }
-.demo-pick .eyebrow { margin: 0; }
 .demo-pick button { display: grid; gap: var(--sp-0); text-align: left; }
-.signin .demo-pick button { font-size: var(--fs-ui); }
 .demo-pick button b { font-weight: 600; }
 .demo-pick button span { font-size: var(--fs-sm); opacity: .75; }
 
@@ -1777,57 +1719,37 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 
 
 /* Sign-up and prospects */
-/* The box and its words on one center line: the words' line box is exactly the box's height */
-.signin label.agree { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); line-height: 15px; color: var(--m-muted, #CBD1CC); cursor: pointer; }
-.signin label.agree > span { display: block; }
-/* The dropdown matches the fields beside it: the same glass, border, and text, its arrow kept; "Choose one"
-   reads as a placeholder until something is picked, and the open list is dark too */
-.signin .signup-form select { width: 100%; background-color: rgba(255, 255, 255, .04); color: var(--m-ink, #EDF1ED); border-color: rgb(237 241 237 / .45); }
-.signin .signup-form select.unpicked { color: var(--m-muted, #CBD1CC); }
-.signin .signup-form select option { background-color: #0D0208; color: var(--m-ink, #EDF1ED); }
-
-.signin label.agree a { color: var(--m-ink, #EDF1ED); }
-.signin .check:empty { display: none; }
-/* "Where can I see your business?": the two fields as one group, spaced like the rest of the form */
-/* Sign-up's optional fields say so after their label, quietly */
-.signin .opt { margin-left: var(--sp-1); font-size: var(--fs-xs); color: var(--m-muted, #CBD1CC); }
-.signin .signup-form .f { display: grid; gap: var(--sp-2); min-width: 0; }
-.signin .signup-form .f > * { margin: 0; }
-.signin .signup-form .face-hint { margin: calc(-1 * var(--sp-1)) 0 0; }
-/* On a phone the agreement and the button sit right under what's needed; the optional fields wait behind
-   their own button, after it */
+/* Its fields, buttons, and spacing are the shared login box's; here is only how the form is arranged and what no other login has */
+.signin .signup-form :is(.su-col, .f-place) { display: grid; gap: calc(1 * var(--site-rem)); align-content: start; min-width: 0; }
+/* City and state share a row, the state with room for "Outside the US" and its arrow; on a narrow box the pair stacks */
+.signin .signup-form .su-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: calc(1 * var(--site-rem)) var(--sp-3); }
+/* "Choose one" reads as a placeholder until something is picked */
+.signin .signup-form select.unpicked { color: var(--muted); }
+.signin .signup-form .su-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--sp-2); font-size: calc(.9375 * var(--site-rem) * var(--content-user, 1)); line-height: 1.45; text-align: left; cursor: pointer; }
+.signin .signup-form .su-terms input { width: 1.125em; height: 1.125em; min-height: 0; margin: .15em 0 0; accent-color: var(--accent); }
+.signin .signup-form .check:empty, .signin .signup-form .hp { grid-area: 1 / 1; }
+.signin .signup-form .check:empty { display: none; }
+/* On a phone the agreement and the button sit right under what's needed; the optional fields wait behind their own button, after it, past a faint line */
+.signin .signup-form .su-opt { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
 @media (max-width: 759px) {
-  .signin .signup-form :is(.su-more, .su-opt, .face-hint) { order: 1; }
-  .signin .signup-form :is(.su-end3, .su-end4) { order: 2; }
-  .signin .signup-form :is(.su-opt, .face-hint):not(.open) { display: none; }
+  .signin .signup-form :is(.su-more, .su-opt) { order: 1; }
+  .signin .signup-form .su-end3 { order: 2; }
+  .signin .signup-form .su-opt:not(.open) { display: none; }
 }
+/* A tablet or desktop sets what's needed (left) beside what's optional (right), so the whole form shows without scrolling. The terms sit under what's needed */
 @media (min-width: 760px) {
+  .signin .signing-up { --wide: 51rem; }
+  .signin .signup-form { --cols: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-6); }
+  .signin .signup-form .su-need { grid-area: 1 / 1; }
+  .signin .signup-form .su-terms { grid-area: 2 / 1; align-self: end; }
+  .signin .signup-form .su-opt { grid-area: 1 / 2 / span 2; border-top: 0; padding-top: 0; }
+  .signin .signup-form .full { grid-column: 1 / -1; }
+  .signin .signup-form .su-end2 { justify-self: center; max-width: 24rem; }
   .signin .signup-form .su-more { display: none; }
-}
-/* The state list needs room for "Outside the US" and its arrow, so on a narrow card the pair stacks */
-.signin .signup-form .su-pair .f { display: grid; gap: var(--sp-2); min-width: 0; }
-/* Sign-up on a phone: the optional group starts under the same faint line the wide layout runs between the columns,
-   turned across, so what's needed and what's optional read as two groups */
-.signin .signup-form .su-opt { border-top: 1px solid rgba(0, 255, 65, .16); padding-top: var(--sp-4); margin-top: var(--sp-1); }
-/* A required field's green asterisk, after its label */
-/* Sign-up, wide: a tablet or desktop sets what's needed (left) beside what's optional (right), past a
-   faint line in the same neon as the rule above the links under sign-in, so the whole form shows without
-   scrolling. The terms sit level with the note on the optional side, and the line runs down past both.
-   Narrower than this, phones included, it stays the single column that scrolls */
-@media (min-width: 760px) {
-  .signin .panel.signing-up { width: min(820px, calc(100% - 48px)); padding-top: var(--sp-5); padding-bottom: var(--sp-5); }
-  .signin .panel.signing-up .word { margin-bottom: var(--sp-2); }
-  .signin .panel.signing-up .signin-lead { margin-bottom: var(--sp-3); }
-  .signin .signup-form .su-opt { grid-area: opt; padding-left: var(--sp-5); padding-top: 0; margin-top: 0; border-top: 0; border-left: 1px solid rgba(0, 255, 65, .16); }
-  /* The note stretches to the row's height so the line above carries on through it, unbroken */
-  .signin .signup-form .face-hint { grid-area: hint; align-self: stretch; display: flex; align-items: center; margin: calc(-1 * var(--sp-3)) 0 0; padding: var(--sp-3) 0 0 var(--sp-5);
-    line-height: 15px; border-left: 1px solid rgba(0, 255, 65, .16); }
-  .signin .signup-form .btn-primary.full { justify-self: center; width: min(360px, 100%); }
 }
 /* A field's message, and the field itself, in amber: the neon green already means "fine" and red clashes
    with the palette; amber reads as "needs a look" and measures 10.9:1 on the void */
-.signin .field-error { color: #FFB86B; }
-.signin .signup-form [aria-invalid="true"] { border-color: rgba(255, 184, 107, .75); }
+.signin .field-error { margin: 0; font-size: calc(.9375 * var(--site-rem) * var(--content-user, 1)); text-align: left; color: #FFB86B; }
 /* The note on a new account's workspace stays calm: the notice look, in the accent instead of amber */
 .prospect-note { border-color: var(--line-strong); background: var(--accent-soft); }
 /* The free account's note is followed by one card when the place-and-link question is asked */
@@ -2057,39 +1979,14 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 
 /* The sign-in over a light landing: a white panel */
 .signin.awake { color: var(--text); --focus: var(--accent); }
-.signin.awake .panel { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--glass-r); box-shadow: 0 22px 60px -28px rgba(3, 87, 4, .45), var(--shadow); }
-.signin.awake .signin-h, .signin.awake .lost-title { color: var(--text); }
-.signin.awake .signin-lead, .signin.awake .field-label { color: var(--muted); }
-.signin.awake .fine, .signin.awake .fine a, .signin.awake .linkish { color: var(--muted); }
-/* A field's message stays amber on the day look too, not muted like other fine print */
 .signin.awake .field-error { color: var(--amber); }
-.signin.awake input { background: var(--bg); color: var(--text); border-color: var(--line-strong); }
-.signin.awake .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
-.signin.awake .btn-ghost { color: var(--accent); border-color: var(--accent); }
-.signin.awake .signin-more { border-top-color: var(--line); }
-.signin.awake .signin-more :is(a, button) { color: var(--muted); }
-.signin.awake .signin-more :is(a, button):hover { color: var(--accent); }
-.signin.awake .remember input:checked { background: var(--accent); border-color: var(--accent); }
-.signin.awake .remember input:checked::after { border-color: #fff; }
 .signin.awake .word .init { color: var(--accent); text-shadow: none; }
 .signin.awake .word .rest { color: var(--muted); }
-.signin.awake .dev button { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
-.signin.awake { --req-color: var(--red); }
-.signin.awake label.agree { color: var(--text); }
-.signin.awake label.agree a { color: var(--accent); text-decoration-line: underline; text-underline-offset: 2px; }
-.signin.awake .opt { color: var(--muted); }
+.signin.awake :is(.dev, .demo-pick) button { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
 
-/* Even spacing in the panel: the same gap above and below the links under the form, and a calmer top and bottom to match */
-.signin .panel { padding-top: var(--sp-5); }
-.signin .word { margin-bottom: var(--sp-4); }
-/* The line under the policies sits halfway between them and the link: the space above the link (policies to link) matches the space below it (link to the box's edge) */
-.signin .signin-more { padding-top: var(--sp-2); }
-.signin .panel:has(> .signin-more:last-child) { padding-bottom: var(--sp-4); }
 
 /* ---- Public screens, second pass ---- */
-/* Awake dropdowns on sign-up: the same fill, border, and text as the other fields, a dark green arrow, and a light list */
-.signin.awake .signup-form select { background-color: var(--bg); color: var(--text); border-color: var(--line-strong); }
-.signin.awake .signup-form select option { background-color: var(--panel); color: var(--text); }
+/* Awake dropdowns on sign-up: a dark green arrow, and a light list */
 @supports (appearance: base-select) {
   .signin.awake select::picker-icon { background: var(--accent); }
   .signin.awake ::picker(select) { background: var(--panel); color: var(--text); border-color: var(--line-strong); box-shadow: var(--shadow-pop); }
@@ -2107,8 +2004,8 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 /* The neon flicker also takes the 1NEON mark and word, and, a little softer, the green parts: headings, asterisks, dropdown arrows */
 :root.flick-on .signin :is(.word .rings, .word .wm) { animation: neon-on 2.23s linear both; --lo: .08; }
 :root.flick-off .signin :is(.word .rings, .word .wm) { animation: neon-off .5s ease-out both; --lo: .08; }
-:root.flick-on .signin :is(.signin-h, .req, .btn-primary), :root.flick-on .pub-page :is(h1, h2, a) { animation: soft-on 2.23s linear both; --lo-soft: .5; }
-:root.flick-off .signin :is(.signin-h, .req, .btn-primary), :root.flick-off .pub-page :is(h1, h2, a) { animation: soft-off .5s ease-out both; --lo-soft: .5; }
+:root.flick-on .signin :is(.n1-name, .req, .n1-go), :root.flick-on .pub-page :is(h1, h2, a) { animation: soft-on 2.23s linear both; --lo-soft: .5; }
+:root.flick-off .signin :is(.n1-name, .req, .n1-go), :root.flick-off .pub-page :is(h1, h2, a) { animation: soft-off .5s ease-out both; --lo-soft: .5; }
 @supports (appearance: base-select) {
   :root.flick-on .signin select::picker-icon { animation: soft-on 2.23s linear both; --lo-soft: .5; }
   :root.flick-off .signin select::picker-icon { animation: soft-off .5s ease-out both; --lo-soft: .5; }
@@ -2490,8 +2387,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .props label.check, .check-row label.check { min-height: var(--hit); }
   .theme-sw { position: relative; }
   .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
-  .signin .signin-more :is(a, button), .signin .fine a { display: inline-flex; align-items: center; min-height: var(--hit); }
-  .signin .signin-more { gap: 0 var(--sp-4); }
 }
 
 

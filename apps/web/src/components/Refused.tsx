@@ -35,10 +35,10 @@ export function Refused({ message, email, name, check, spent }: { message: strin
           {open && (
             // Not a form of its own: it sits inside the sign-up form, so Enter is handled here
             <div className="stack" onKeyDown={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); void send(); } }}>
-              <label className="f"><span className="field-label">Name</span><input value={who} maxLength={80} autoComplete="name" onChange={(e) => setWho(e.target.value)} /></label>
-              <label className="f"><span className="field-label">Email</span><input type="email" value={address} maxLength={254} autoComplete="email" onChange={(e) => setAddress(e.target.value)} /></label>
-              <label className="f"><span className="field-label">Anything that shows it's yours (optional)</span><input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} /></label>
-              {error && <p className="fine field-error">{error}</p>}
+              <label className="f"><span>Name</span><input value={who} maxLength={80} autoComplete="name" onChange={(e) => setWho(e.target.value)} /></label>
+              <label className="f"><span>Email</span><input type="email" value={address} maxLength={254} autoComplete="email" onChange={(e) => setAddress(e.target.value)} /></label>
+              <label className="f"><span>Anything that shows it's yours (optional)</span><input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} /></label>
+              {error && <p className="field-error">{error}</p>}
               <button type="button" className="btn" disabled={state === "busy"} onClick={() => void send()}>{state === "busy" ? "One moment…" : "Send"}</button>
             </div>
           )}

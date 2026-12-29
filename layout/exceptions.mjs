@@ -5,7 +5,7 @@
 export const OFF_TOKEN = [
   // neon1.tech's shared stylesheet (shared/neon1.css) owns these and the site draws them the same way
   { selector: ".n1-logo, .n1-logo *", props: ["border-radius", "font-size"] },
-  { selector: ".signin .panel", props: ["border-radius"] },
+  { selector: ".n1-login, .n1-login *", props: ["border-radius", "font-size", "padding-top", "padding-bottom", "padding-left", "padding-right", "margin-top", "row-gap", "column-gap"] },
   { selector: ".legal, .legal *", props: ["padding-top", "padding-bottom", "margin-top", "margin-bottom", "row-gap", "column-gap"] },
   { selector: ".pi-name", props: ["border-radius"] },
   // The page starts beside the mini rail, at the rail's own width
