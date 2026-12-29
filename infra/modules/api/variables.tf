@@ -171,3 +171,9 @@ variable "log_retention_days" {
   type    = number
   default = 90
 }
+
+variable "seal_totp" {
+  description = "Seal authenticator secrets as they are saved. Opening sealed ones is always on, so turn this on only once every version that could still be rolled back to can open them."
+  type        = bool
+  default     = false
+}

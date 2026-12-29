@@ -45,6 +45,7 @@ import { handleInboundSms, type InboundSms } from "../sms-inbound.ts";
 import { e164 } from "../sms.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { closeInspection, openInspection, withInspector } from "../inspect.ts";
+import { Vault } from "../lib/vault.ts";
 import { useClockStore } from "../lib/time.ts";
 
 
@@ -57,7 +58,9 @@ if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.ma
 
 
 // Production wiring: DynamoDB, Cognito, SES, and S3 behind the same interfaces tests use
-const repo = new Repo(new DynamoTable(cfg.table));
+// The authenticator key is read when first needed, and again after a failure
+const vault = cfg.totpKeyParam ? new Vault(async () => (await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.totpKeyParam!], WithDecryption: true }))).Parameters?.[0]?.Value, cfg.totpSeal === true) : undefined;
+const repo = new Repo(new DynamoTable(cfg.table), vault);
 // In dev (made-up sample data) mail reaches neon1 only; see dev-guard.ts. Dev builds also keep mail to test
 // aliases in the table for automation instead of sending it (devmail.ts); MACHINE_SIGNIN is a build literal
 const ses = new SesMailer(cfg.mailFrom, cfg.sesConfigSet, cfg.env === "dev");

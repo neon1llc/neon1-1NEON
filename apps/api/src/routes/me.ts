@@ -46,7 +46,10 @@ export function meRoutes(app: App, k: Kit) {
     // A locked operator sees their own profile and nothing about anyone else
     const tenants = locked ? [] : actor.operator ? (await repo.listTenants()).filter((t) => !t.neon1Out || accessByEarly.has(t.id)) : (await Promise.all(active.map((m) => repo.getTenant(m.tenantId)))).filter(Boolean) as Tenant[];
     const accessBy = new Map(active.map((m) => [m.tenantId, m.access] as const));
-    const totp = Boolean((await repo.getTotp(user.id))?.confirmed);
+    const app = await repo.getTotp(user.id);
+    const totp = Boolean(app?.confirmed);
+    // Opening 1NEON seals an authenticator saved before secrets were
+    if (app) await repo.sealTotp(user.id, app).catch(() => undefined);
     return c.json({
       user,
       operator: actor.operator,

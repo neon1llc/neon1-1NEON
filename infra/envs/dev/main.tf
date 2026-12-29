@@ -162,6 +162,8 @@ module "api" {
   turnstile_secret_placeholder = "1x0000000000000000000000000000000AA"
   # dev.neon1.tech sends the secret once edge-dev/ is applied after this stack
   origin_lock = true
+  # Authenticator secrets are saved sealed
+  seal_totp = true
 }
 
 

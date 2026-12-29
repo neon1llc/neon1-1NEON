@@ -1,4 +1,5 @@
-# infra/modules/api/secrets.tf - Keys kept in Parameter Store, the secret CloudFront sends, and the key held numbers are stored under.
+# infra/modules/api/secrets.tf - Keys kept in Parameter Store, the secret CloudFront sends, the key authenticator
+# secrets are sealed with, and the key held numbers are stored under.
 
 
 # Placeholders Terraform creates once; the real values are put in by hand (aws ssm put-parameter
@@ -50,4 +51,20 @@ resource "aws_ssm_parameter" "origin_secret" {
 resource "random_password" "phone_hold" {
   length  = 48
   special = false
+}
+
+# Seals authenticator app secrets in the table (apps/api/src/lib/vault.ts). Made once and written without passing
+# through Terraform state. Losing or replacing it breaks every authenticator already sealed, so a plan that would is refused
+ephemeral "random_password" "totp_key" {
+  length  = 48
+  special = false
+}
+
+resource "aws_ssm_parameter" "totp_key" {
+  name             = "/1neon/${var.env}/totp_key"
+  description      = "Key that seals 1NEON authenticator app secrets. Never replace: those already sealed would stop opening"
+  type             = "SecureString"
+  value_wo         = ephemeral.random_password.totp_key.result
+  value_wo_version = 1
+  lifecycle { prevent_destroy = true }
 }

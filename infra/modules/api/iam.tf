@@ -51,11 +51,11 @@ data "aws_iam_policy_document" "api" {
     actions   = ["s3:PutObject", "s3:PutObjectRetention"]
     resources = ["${var.records_bucket_arn}/*"]
   }
-  # Stripe's keys, read once per cold start
+  # Stripe's and Turnstile's keys, read once per cold start, and the authenticator key, read when first needed
   statement {
     sid       = "StripeKeys"
     actions   = ["ssm:GetParameters"]
-    resources = [aws_ssm_parameter.stripe_key.arn, aws_ssm_parameter.stripe_webhook.arn, aws_ssm_parameter.turnstile_secret.arn]
+    resources = [aws_ssm_parameter.stripe_key.arn, aws_ssm_parameter.stripe_webhook.arn, aws_ssm_parameter.turnstile_secret.arn, aws_ssm_parameter.totp_key.arn]
   }
   # The dev API reads its allowed SMS destinations from a separately managed SecureString
   dynamic "statement" {

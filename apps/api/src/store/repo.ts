@@ -3,6 +3,7 @@
 // hand.
 
 
+import { VaultError, isSealed, type Vault } from "../lib/vault.ts";
 import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { chatShown, inChangesFeed, unshared } from "@1neon/domain";
 import { clientViewer } from "../lib/viewer.ts";
@@ -159,6 +160,7 @@ export interface Comment {
 
 /** An authenticator app: its secret, whether setup finished, the last code used, and lockout state */
 export interface TotpRecord {
+  // Sealed where there is a vault: read it with totpSecret
   secret: string;
   confirmed: boolean;
   lastCounter: number;
@@ -209,11 +211,12 @@ const unnoticed = (t: Tenant): Tenant => (t.prospect && (t.off || t.hold || t.su
 
 // Typed reads and writes over the table, grouped by record kind
 export class Repo {
-  constructor(readonly table: TableStore) {}
+  /** `vault` seals authenticator secrets (lib/vault.ts); local runs and most tests go without */
+  constructor(readonly table: TableStore, private vault?: Vault) {}
 
   /** The same store read as neon1 reads it, for the rule that decides what a client sees */
   get raw(): Repo {
-    const repo = new Repo(this.table);
+    const repo = new Repo(this.table, this.vault);
     repo.unfiltered = true;
     return repo;
   }
@@ -412,6 +415,25 @@ export class Repo {
   }
 
   // The authenticator app record, if any
+  /** The secret itself, for checking a code. Throws VaultError when a sealed one can't be opened */
+  async totpSecret(uid: string, t: { secret: string }): Promise<string> {
+    if (!isSealed(t.secret)) return t.secret;
+    if (!this.vault) throw new VaultError();
+    return this.vault.open(uid, t.secret);
+  }
+
+  // As it is saved. A new secret waits until it can be sealed; one already saved in the clear stays usable meanwhile
+  private async sealed<T extends { secret: string }>(uid: string, t: T, isNew: boolean): Promise<T> {
+    if (!this.vault?.sealing || isSealed(t.secret)) return t;
+    try { return { ...t, secret: await this.vault.seal(uid, t.secret) }; } catch (e) { if (isNew) throw e; return t; }
+  }
+
+  /** Seal one saved before there was a vault. Losing a race leaves it for next time */
+  async sealTotp(uid: string, t: TotpRecord) {
+    if (!this.vault?.sealing || isSealed(t.secret)) return;
+    await this.saveTotp(uid, { ...t, version: t.version + 1 }, { version: t.version });
+  }
+
   async getTotp(uid: string): Promise<TotpRecord | undefined> {
     const row = await this.table.get(keys.totp(uid).PK, "TOTP");
     return row ? { secret: String(row.secret), confirmed: row.confirmed === true, lastCounter: Number(row.lastCounter ?? -1), fails: Number(row.fails ?? 0), lockedUntil: row.lockedUntil as string | undefined, addedAt: row.addedAt as string | undefined, version: Number(row.version ?? 0) } : undefined;
@@ -419,7 +441,7 @@ export class Repo {
 
   // Save it, guarded by version so two code checks can't both count
   async saveTotp(uid: string, t: TotpRecord, guard: Guard) {
-    await this.table.write([{ put: { ...keys.totp(uid), ...t }, guard }]);
+    await this.table.write([{ put: { ...keys.totp(uid), ...(await this.sealed(uid, t, false)) }, guard }]);
   }
 
   // Remove the authenticator app and any setup in progress, together
@@ -436,12 +458,12 @@ export class Repo {
 
   // Start or count a try on a setup; the TTL removes an abandoned one on its own
   async savePendingTotp(uid: string, p: PendingTotp, guard: Guard) {
-    await this.table.write([{ put: { ...keys.totpPending(uid), ...p, ttl: Math.ceil(Date.parse(p.expiresAt) / 1000) }, guard }]);
+    await this.table.write([{ put: { ...keys.totpPending(uid), ...(await this.sealed(uid, p, true)), ttl: Math.ceil(Date.parse(p.expiresAt) / 1000) }, guard }]);
   }
 
   // Finish setup: the new active record and the end of the pending one land together or not at all
   async activateTotp(uid: string, pending: PendingTotp, active: TotpRecord, guard: Guard) {
-    await this.table.write([{ put: { ...keys.totp(uid), ...active }, guard }, { delete: keys.totpPending(uid), guard: { version: pending.version } }]);
+    await this.table.write([{ put: { ...keys.totp(uid), ...(await this.sealed(uid, active, true)) }, guard }, { delete: keys.totpPending(uid), guard: { version: pending.version } }]);
   }
 
   // A record that a sign-in method changed; kept three years, never shown to other people

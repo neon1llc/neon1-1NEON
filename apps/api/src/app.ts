@@ -31,6 +31,7 @@ import { fromEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
 import { refusals } from "./lib/refusals.ts";
 import { AWAY, idle, lastUsed } from "./lib/idle.ts";
+import { VaultError } from "./lib/vault.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { devMailRoutes } from "./devmail.ts";
@@ -116,6 +117,8 @@ export function createApp(d: Deps) {
       const current = publicConflict(err.current, viewerOf(c));
       return c.json(current === undefined ? { error: "conflict", message: err.message } : { error: "conflict", message: err.message, current }, 409);
     }
+    // An authenticator that can't be checked right now is not a wrong code, and never "no authenticator"
+    if (err instanceof VaultError) return c.json({ error: "authenticator_unavailable", message: "Authenticator codes can't be checked right now. Confirm another way, or try again in a few minutes." }, 503);
     // A busy table wrote nothing; say so plainly instead of calling it a conflict
     if (err instanceof StoreBusyError || BUSY_ERRORS.has((err as Error).name)) {
       console.error(JSON.stringify({ level: "warn", message: "store busy", reason: err instanceof StoreBusyError ? err.reason : (err as Error).name }));
