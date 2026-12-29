@@ -1169,7 +1169,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .demo-pick .demo-tab-only { display: block; font-size: var(--t-label); }
 /* The demo's picker: each person with what they can do */
 .demo-pick { display: grid; gap: var(--sp-2); }
-.demo-pick button { display: grid; gap: var(--sp-0); font-size: var(--fs-base); text-align: left; }
+.demo-pick button { display: grid; gap: var(--sp-0); font-size: var(--t-item); text-align: left; }
 .demo-pick button b { font-weight: 600; }
 .demo-pick button span { font-size: var(--t-ctl); opacity: .75; }
 

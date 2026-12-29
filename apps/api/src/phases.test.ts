@@ -2,7 +2,7 @@
 // deposit, and drafts its own final invoice at handover. Memory store, synthetic data, dev identities.
 
 
-import { decisionsInForce, InvoiceFields, invoiceTotal, workPrice, type Item } from "@1neon/domain";
+import { currentDecision, decisionsInForce, InvoiceFields, invoiceTotal, latestPhase, phaseFor, workPrice, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -173,6 +173,35 @@ describe("a second phase", () => {
     expect((await approve(y!)).json.error).toBe("base_replaced");
   });
 
+  it("adds a third phase beside the second after the first one's terms were revised, and moves no invoice", async () => {
+    const { decision, option } = await firstPhase();
+    const [two] = await propose({ title: "Phase two", fields: { cost: "$10,000 fixed", depositPercent: 30, adds: decision.id } });
+    const second = (await approve(two!)).json.decision as Item;
+    const draft = (await kind("invoice")).find((i) => i.status === "draft")!;
+    expect((await call(OP, "POST", `${(await flow()).path}/invoices/${draft.id}/issue`, { version: draft.version })).status).toBe(200);
+    const [r] = await propose({ title: `${option.title} (revised)`, fields: { ...option.fields, cost: "$5,000 fixed", revises: option.id } });
+    const revised = (await approve(r!, { reason: "A little more work" })).json.decision as Item;
+    const { items } = await flow();
+    expect(currentDecision(items).decision?.id).toBe(revised.id);
+    // The option form links a new phase to the newest one, not to the newest decision
+    const [three] = await propose({ title: "Phase three", fields: { cost: "$700 fixed", adds: latestPhase(items)!.id } });
+    const third = await approve(three!);
+    expect(third.status).toBe(201);
+    const after = (await flow()).items;
+    expect(decisionsInForce(after).map((d) => d.id).sort()).toEqual([revised.id, second.id, third.json.decision.id].sort());
+    expect(phaseFor(after.find((i) => i.id === draft.id)!, after)?.decision.id).toBe(second.id);
+  });
+
+  it("asks the client on Home to choose the second phase, until it's approved", async () => {
+    const asks = async () => ((await call(s.raj.email, "GET", `/t/${s.acme.id}/workspace?waiting=all`)).json.waiting as { projectKey: string; action: string; itemId: string }[]).filter((w) => w.projectKey === "FLOW-1" && w.action === "choose").map((w) => w.itemId);
+    const { decision } = await firstPhase();
+    expect(await asks()).toEqual([]);
+    const [id] = await propose({ title: "Phase two", fields: { cost: "$10,000 fixed", adds: decision.id } });
+    expect(await asks()).toEqual([id]);
+    expect((await approve(id!)).status).toBe(201);
+    expect(await asks()).toEqual([]);
+  });
+
   it("lets only one of two approvals made at the same moment through", async () => {
     const { decision } = await firstPhase();
     const ids = await propose({ title: "Small", fields: { cost: "$10,000 fixed", adds: decision.id } }, { title: "Large", fields: { cost: "$20,000 fixed", adds: decision.id } });
@@ -237,6 +266,14 @@ it("bills an approved change once, and in parts up to its amount", async () => {
   expect((await bill("progress", 10_001, extra.id)).json.error).toBe("already_billed");
   expect((await bill("progress", 10_000, extra.id)).status).toBe(200);
   expect((await bill("final", 40_000, extra.id)).json.error).toBe("already_billed");
+  // Credited in full, it was never paid for, so it can be billed again
+  const redo = await change("Redone");
+  expect((await bill("progress", 40_000, redo.id)).status).toBe(200);
+  const wrong = (await kind("invoice")).at(-1)!;
+  expect((await bill("progress", 40_000, redo.id)).json.error).toBe("already_billed");
+  const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: wrong.id, lines: [{ text: "Billed by mistake", qty: 1, unitCents: 40_000, ref: redo.id }] });
+  expect((await call(OP, "POST", `${path}/invoices/${credit.json.id}/issue`, { version: credit.json.version })).status).toBe(200);
+  expect((await bill("progress", 40_000, redo.id)).status).toBe(200);
   // Billed on a line typed by hand for the same amount, its numbers stay as approved too
   const typed = await change("Typed");
   expect((await bill("progress", 40_000)).status).toBe(200);
