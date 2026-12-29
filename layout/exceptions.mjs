@@ -61,6 +61,7 @@ export const EXCEPTIONS = [
   { rule: "gap-touching", at: "span.pal-t > mark", why: "Search bolds the letters typed, which can start or end inside a word" },
   { rule: "center-vertical", at: "button.page-item-open", why: "A page's item link sits on its sentence's baseline" },
   { rule: "stack-gap", at: "div.option-acts", why: "Options side by side keep their assessments and buttons on shared lines, so a shorter card has room above its own" },
+  { rule: "stack-gap", at: "article.card.plan-card > p.plan-meta", why: "Deliverables side by side keep their dates and bars on shared lines, so a shorter summary has room under it" },
   { rule: "stack-gap", at: "main.signin", why: "The panel centers in the room above the footer, so what is left over is not a gap" },
 ];
 

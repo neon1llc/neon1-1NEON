@@ -616,7 +616,7 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
 .search-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--t-label) var(--sans, inherit); cursor: pointer; }
 .search-btn:hover { color: var(--text); border-color: var(--accent); }
 .search-btn .kbd { margin-left: var(--sp-2); }
-.search-btn > svg { color: var(--accent); }
+.search-btn > svg { flex: none; color: var(--accent); }
 .icon-btn { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--panel); color: var(--accent); cursor: pointer; }
 .help-btn { font: 700 var(--t-body) var(--mono); }
 .icon-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
