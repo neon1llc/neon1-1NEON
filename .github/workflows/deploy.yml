@@ -499,6 +499,8 @@ jobs:
     if: ${{ !cancelled() && needs.ship.result == 'success' && inputs.approve != '' }}
     uses: ./.github/workflows/dev-sync.yml
     secrets: inherit
+    with:
+      restored: ${{ inputs.rollback != '' }}
     permissions:
       contents: write
       id-token: write
