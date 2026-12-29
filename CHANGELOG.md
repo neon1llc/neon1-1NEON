@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- Back, Forward, and reload keep your place on public pages too, including pages that rewrite their own address. Scroll memory is now the one every neon1 product shares. A section picked from the menu reopens where you left it, and pressing the one you're on goes to its top.
 - Home, Settings, and profile cards have their own addresses, and search opens them. Opening a Home card that is switched off switches it on.
 - A next phase of work can add to what's approved instead of replacing it. Each phase keeps its own price, deposit, hours, changes, and signature.
 - More than one person can approve: under People, an admin ticks Approver for a sponsor, stakeholder, or tech contact, who keeps their role. Naming the first approver no longer takes the right from the project's sponsor when they had it as an admin.
