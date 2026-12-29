@@ -2715,7 +2715,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 }
 /* On touch the round controls never go under 28px, and stand a whole target apart, middle to middle */
 @media (max-width: 640px), (pointer: coarse) { .side { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); --act-gap: max(calc(var(--hit) - var(--so)), calc(12px * var(--ctl-k))); --menu-w: max(232px, round(calc(232px * var(--ctl-k)), 2px)); } }
-@media (max-width: 640px) { .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 40px - env(safe-area-inset-left)))); } }
+@media (max-width: 640px) { .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link) { gap: var(--name-gap); padding-inline: 0 var(--rail-in); }
 .side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
 .side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }
@@ -2733,6 +2733,8 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .side :is(.head-acts, .foot-acts) { display: flex; align-items: center; gap: var(--act-gap); flex: none; margin-inline-end: var(--mark-in); }
 .side .menu-theme-switch { --so: inherit; margin: 0; }
 .side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; } /* no letters show past the rail while the drawer slides */
+
+.side.measuring :is(.nav a, .org-full, .org-mini) { transition: none !important; }
 
 /* A round icon button that says its name before it acts (components/RollButton.tsx): the first press rolls the name out to the left,
    the icon keeps its place, and the second press does it. As tall as the light or dark switch */

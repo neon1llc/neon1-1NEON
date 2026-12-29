@@ -25,8 +25,8 @@ const measure = async ([k, armed]) => {
   root.setAttribute("data-ctl-scale", String(Math.round(k * 100)));
   const side = document.querySelector(".side.open"), $ = (s) => side.querySelector(s);
   for (const b of side.querySelectorAll(".roll-btn")) if (b.classList.contains("armed") !== b.matches(armed || "none")) b.classList.contains("armed") ? b.blur() : b.click();
-  // Twice: the bars and rows ease to their size, then the rows are fitted to the room that leaves
-  for (let i = 0; i < 2; i++) {
+  // Three times: the bars and rows ease to their size, then the rows are fitted to the room that leaves
+  for (let i = 0; i < 3; i++) {
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     for (const a of document.getAnimations()) try { a.finish(); } catch { /* an endless one has no end */ }
   }
@@ -97,7 +97,7 @@ await Promise.all(WINDOWS.map(async ([width, height, touch]) => {
       for (const s of m.missed) say(`a press on ${s} lands on something else`);
       // Opening one keeps its icon where it was
       if (!armed) rest[size] = m;
-      else { const i = armed === ".sign-out" ? 0 : 1; same("its icon moves as it opens", m.icons[i].mid, rest[size].icons[i].mid); same("the switch moves as it opens", light.x, rest[size].act[0].x); }
+      else { const i = armed === ".sign-out" ? 0 : 1; same("its icon moves as it opens", m.icons[i].mid, rest[size].icons[i].mid); same("the switch moves as it opens", light.x, rest[size].act[0].x); same("the rows change height from one visit to the next", m.rows[0].h, rest[size].rows[0].h); }
       if (args.verbose) console.log(at, `menu ${(m.right - m.left).toFixed(0)}, icon in ${inset.toFixed(1)}, mark in ${(m.mark.x - m.left).toFixed(1)}, names at ${m.brand.toFixed(1)}, before Sign out ${(out.x - m.siteEnd).toFixed(1)}`);
     }
   }
@@ -111,7 +111,7 @@ await Promise.all([[900, 700], [1440, 900]].map(async ([width, height]) => {
   const read = (size) => page.evaluate(async (size) => {
     document.documentElement.style.setProperty("--ctl-user", String(size / 100));
     document.documentElement.setAttribute("data-ctl-scale", String(size));
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       for (const a of document.getAnimations()) try { a.finish(); } catch { /* an endless one has no end */ }
     }

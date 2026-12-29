@@ -940,12 +940,16 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     const cut = () => {
       const el = side.current;
       if (!el) return;
+      // Measured at their own height, at once: under reduced motion every change still takes a moment, and a row read during it is the old one
+      el.classList.add("measuring");
       el.style.removeProperty("--row-cut");
       const zero = sc.getBoundingClientRect().top - sc.scrollTop;
       const rows = [...sc.querySelectorAll<HTMLElement>(".org-full, .org-mini, .nav a, .nav button")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 2);
       const row = rows.at(-1)?.height ?? 0;
       const fit = rowCut(row, rows.map((r) => r.top - zero), sc.scrollHeight, sc.clientHeight, !matchMedia("(pointer: coarse)").matches);
       if (fit) el.style.setProperty("--row-cut", `${fit}px`);
+      void sc.scrollHeight; // drawn at the new height before changes may take time again
+      el.classList.remove("measuring");
       markEdges();
     };
     cut();
