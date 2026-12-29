@@ -7,6 +7,7 @@
 ### Added
 - Pages and invoices have a History fold that says who changed what, and when. A page's edits, renames, and an invoice draft's edits are now recorded; draft edits stay with neon1.
 - Cards inside a project have their own links, and search opens them: Overview cards, each group on the NEON tabs, hours, and invoices.
+- The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
 
 ## v0.31.0 - 2026-12-29
 
