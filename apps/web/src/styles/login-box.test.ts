@@ -20,6 +20,6 @@ describe("the login box", () => {
     for (const words of ["Email address", "A code was sent", "A new code was sent", "Send a new code", "Use a different email"]) expect(signIn, words).toContain(words);
   });
   it("is styled by the shared sheet alone", () => {
-    for (const file of sheets) expect(read(`styles/${file}`), file).not.toMatch(/\.n1-(login|lead|field|or|hint|aside|note|wide)\b/);
+    for (const file of sheets) expect(read(`styles/${file}`), file).not.toMatch(/\.n1-(login|lead|field|or|hint|aside|note|wide|links)\b/);
   });
 });
