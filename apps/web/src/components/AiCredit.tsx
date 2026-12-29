@@ -134,12 +134,12 @@ export function AiCredit() {
       )}
       {/* With no top-up form there is no other place to say a read failed */}
       {error && !state.topUp && <p className="muted" role="alert">{error}</p>}
-      <details className="ai-credit-how">
+      <details className="ai-credit-how n1-fold n1-more">
         <summary>How the price is set</summary>
         <p>Each AI call costs what Amazon Bedrock charges for its tokens, plus $0.000025 for the servers that run it. Credit is added at exactly what you pay minus the {method === "bank" ? "bank" : "card"} fee, so nothing is added for profit. It never expires and unused credit is refundable.</p>
       </details>
       {state.history.length > 0 && (
-        <details className="ai-credit-log">
+        <details className="ai-credit-log n1-fold n1-more">
           <summary>History</summary>
           <table>
             <thead><tr><th scope="col">Date</th><th scope="col">Action</th><th scope="col" className="num">Amount</th><th scope="col" className="num">Balance</th></tr></thead>
