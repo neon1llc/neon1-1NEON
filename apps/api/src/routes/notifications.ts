@@ -2,7 +2,7 @@
 // marking them read, one at a time or all at once. Sending notices is the outbox's job (lib/transactions.ts, outbox.ts).
 
 
-import { actorHears, groupOf, isOwnOrg, isQuickFix, neon1Only, seesAccount, hideMethod, noticeSummary, settledMoves, clientEssentials } from "@1neon/domain";
+import { actorHears, groupOf, isOwnOrg, isQuickFix, neon1Only, seesAccount, hideMethod, noticeSummary, settledMoves, clientEssentials, type AuditEvent } from "@1neon/domain";
 import { actorId, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -10,6 +10,10 @@ import { eventLinks, type NoteLink } from "../lib/links.ts";
 
 
 export type { NoteLink };
+
+
+// Pages change as people type: their history is kept, and it takes no place in the bell
+const rings = (e: AuditEvent) => !e.action.startsWith("page.") || e.action === "page.created" || e.action === "page.deleted";
 
 
 // Notification routes: the list and marking read
@@ -46,14 +50,14 @@ export function notificationRoutes(app: App, k: Kit) {
     need(c, "read");
     const t = c.get("tenant");
     const me = actorId(c);
-    const [events, state] = await Promise.all([repo.listChanges(t.id, 60), readState(t.id, me)]);
+    const [events, state] = await Promise.all([repo.listChanges(t.id, 60, rings), readState(t.id, me)]);
     const opened = new Set(state.ids);
     const op = who(c).actor.operator;
     // Others' events, plus the caller's own signed records (a copy of what they agreed to, so signing
     // shows in the bell); in neon1's own organization, its billing too
     const own = isOwnOrg(t.slug);
     // A notice for one person reaches only them
-    const mine = (op || own ? settledMoves(events) : clientEssentials(settledMoves(events))).filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && e.action !== "page.edited" && seesAccount(e, { operator: op, admin: c.get("access") === "admin", userId: me }) && groupOf(e.action).level !== "info").slice(0, 40);
+    const mine = (op || own ? settledMoves(events) : clientEssentials(settledMoves(events))).filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && seesAccount(e, { operator: op, admin: c.get("access") === "admin", userId: me }) && groupOf(e.action).level !== "info").slice(0, 40);
     const links = await eventLinks(repo, t.id, mine, op);
     // A quick fix's client reads a quote, so notices about its proposal revisions say "Quote" (the
     // stored record keeps its number as issued). Projects are read only when such a notice is listed
@@ -74,7 +78,7 @@ export function notificationRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const id = c.req.param("id");
     // Only ids still in the recent list are kept, so the record stays small
-    const recent = new Set((await repo.listChanges(t.id, 60)).map((e) => e.id));
+    const recent = new Set((await repo.listChanges(t.id, 60, rings)).map((e) => e.id));
     if (recent.has(id)) await write(t.id, actorId(c), (b) => ({ allAt: b.allAt, ids: [...new Set([...b.ids.filter((x) => recent.has(x)), id])] }));
     return c.body(null, 204);
   });

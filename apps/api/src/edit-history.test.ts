@@ -45,10 +45,15 @@ function writer(path: string, as: string) {
     doc.transact(() => {
       lines.forEach((line, i) => {
         const old = page.get(i) as Y.XmlElement | undefined;
-        if (old && (old.get(0) as Y.XmlText).toString() === line) return;
+        if (old) {
+          const text = old.get(0) as Y.XmlText;
+          if (text.toString() === line) return;
+          text.delete(0, text.length);
+          text.insert(0, line);
+          return;
+        }
         const p = new Y.XmlElement("paragraph");
         p.insert(0, [new Y.XmlText(line)]);
-        if (old) page.delete(i, 1);
         page.insert(i, [p]);
       });
       if (page.length > lines.length) page.delete(lines.length, page.length - lines.length);
@@ -60,27 +65,38 @@ function writer(path: string, as: string) {
 
 
 describe("page history", () => {
-  it("keeps one entry per writer that says what they wrote", async () => {
+  it("keeps one entry per writer that counts their lines and quotes only what the page still says", async () => {
     const page = `${proj}/pages/main`;
     await call("GET", page);
     const op = writer(page, OP);
     await op(["Call no"]);
     await op(["Call notes"]);
-    await op(["Call notes", "Buy a router"]);
+    await op(["Call notes", "Our floor is 40k"]);
     const dana = writer(page, DANA);
-    await dana(["Call notes", "Buy two routers"]);
-    const h = (await call("GET", `${page}/history`, undefined, DANA)).json;
-    expect(h).toHaveLength(2);
-    expect(h.map((e: { details: string[] }) => e.details)).toEqual([
-      ['wrote "Buy two routers"', "removed or rewrote 1 earlier line"],
-      // An earlier entry stays as its writer left it
-      ['wrote "Call notes"', 'wrote "Buy a router"'],
+    await dana(["Call notes, Tuesday", "Our floor is 40k"]);
+    const read = async () => (await call("GET", `${page}/history`, undefined, DANA)).json as { summary: string; details: string[] }[];
+    let h = await read();
+    expect(h.map((e) => e.summary)).toEqual([
+      'FLOW-1: edited the page "Project page": changed 1 line',
+      'FLOW-1: edited the page "Project page": added 2 lines',
     ]);
-    expect(h[0].summary).toContain('FLOW-1: edited the page "Project page"');
-    // It shows in the project's updates and rings no bell
-    const stream = JSON.stringify((await call("GET", `${proj}/stream`, undefined, DANA)).json);
-    expect(stream).toContain("edited the page");
+    expect(h[0]!.details).toEqual(['now reads "Call notes, Tuesday"']);
+    // Taking a line off the page takes its words out of history, and no feed ever held them
+    await dana(["Call notes, Tuesday"]);
+    h = await read();
+    expect(JSON.stringify(h)).not.toContain("40k");
+    for (const path of [`${proj}/stream`, `${org}/activity`, `${org}/export/history`]) expect(JSON.stringify((await call("GET", path)).json)).not.toContain("40k");
+    expect(JSON.stringify((await call("GET", `${proj}/stream`, undefined, DANA)).json)).toContain("edited the page");
     expect(JSON.stringify((await call("GET", `${org}/notifications`, undefined, DANA)).json)).not.toContain("edited the page");
+  });
+
+  it("drops an entry once everything in it is undone", async () => {
+    const page = `${proj}/pages/main`;
+    await call("GET", page);
+    const op = writer(page, OP);
+    await op(["Never mind"]);
+    await op([]);
+    expect((await call("GET", `${page}/history`)).json).toEqual([]);
   });
 
   it("records a rename, on an organization page too", async () => {
@@ -89,6 +105,7 @@ describe("page history", () => {
     await call("PATCH", page, { title: "Launch plan" });
     const h = (await call("GET", `${page}/history`)).json;
     expect(h[0].summary).toBe('renamed the page "Plan" → "Launch plan"');
+    expect(JSON.stringify((await call("GET", `${org}/notifications`, undefined, DANA)).json)).not.toContain("renamed the page");
     expect((await call("GET", page)).json.log).toBeUndefined();
   });
 });

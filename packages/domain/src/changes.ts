@@ -178,65 +178,48 @@ export function invoiceChanges(before: InvoiceFields, after: InvoiceFields): str
   if (total !== next) out.unshift(`total ${dollars(total)} → ${dollars(next)}`);
   if (before.termsDays !== after.termsDays) out.push(`due in ${before.termsDays} days → ${after.termsDays} days`);
   if (before.note !== after.note) out.push(after.note ? `note now ${quote(after.note, 80)}` : "note cleared");
-  return out;
+  // An entry holds 12 details, so a long edit says how many it left out
+  return out.length > 12 ? [...out.slice(0, 11), `and ${out.length - 11} more changes`] : out;
 }
 
 
 // --- Pages -----------------------------------------------------------------
 
-/** One writer's changes to a page since their entry began, as line hashes */
-export interface PageWork { wrote: string[]; gone: string[] }
-
-// FNV-1a: enough to tell one line of a page from another without keeping a copy of the page
-export function lineHash(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(16);
-}
-
-
-// What one list has that the other doesn't, counting repeats
-function extra(a: string[], b: string[]): string[] {
-  const left = [...b];
-  return a.filter((x) => {
-    const i = left.indexOf(x);
-    if (i < 0) return true;
-    left.splice(i, 1);
-    return false;
-  });
-}
+/** One writer's changes to a page since their entry began: the blocks they added or changed, by the
+ * block's own ID in the shared document, and how many earlier ones they removed. No words are kept */
+export interface PageWork { added: string[]; changed: string[]; removed: number }
 
 
 /** Add one save to a writer's work. Only what this save changed counts, so what others typed meanwhile
- * isn't theirs; a half-typed line that grew, or a line put back, drops out */
-export function addPageWork(work: PageWork, before: string[], after: string[]): PageWork {
-  const was = before.map(lineHash), is = after.map(lineHash);
-  const wrote = [...work.wrote], gone = [...work.gone];
-  for (const h of extra(was, is)) {
-    const i = wrote.indexOf(h);
-    if (i >= 0) wrote.splice(i, 1);
-    else gone.push(h);
+ * isn't theirs; a line they added and then removed drops out. `before` and `after` map block ID to text */
+export function addPageWork(work: PageWork, before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>): PageWork {
+  const added = new Set(work.added), changed = new Set(work.changed);
+  let removed = work.removed;
+  for (const [id, text] of after) {
+    const was = before.get(id) ?? "";
+    if (!text || was === text || added.has(id)) continue;
+    if (was) changed.add(id);
+    else added.add(id);
   }
-  for (const h of extra(is, was)) {
-    const i = gone.indexOf(h);
-    if (i >= 0) gone.splice(i, 1);
-    else wrote.push(h);
+  for (const [id, text] of before) {
+    if (!text || after.get(id) || added.delete(id)) continue;
+    changed.delete(id);
+    removed++;
   }
-  return { wrote: wrote.slice(-500), gone: gone.slice(-500) };
+  return { added: [...added].slice(-100), changed: [...changed].slice(-100), removed };
 }
 
 
-/** A writer's work on a page, one line each, quoting what they wrote that is still there */
-export function pageChanges(work: PageWork, now: string[]): string[] {
-  const left = [...work.wrote];
-  const written = now.filter((l) => {
-    const i = left.indexOf(lineHash(l));
-    if (i < 0) return false;
-    left.splice(i, 1);
-    return true;
-  });
-  const out = written.slice(0, 8).map((l) => `wrote ${quote(l, 120)}`);
-  if (written.length > 8) out.push(`and ${written.length - 8} more lines`);
-  if (work.gone.length) out.push(`removed or rewrote ${work.gone.length} earlier ${work.gone.length === 1 ? "line" : "lines"}`);
-  return out;
+/** How much a writer changed, for the feeds: counts only, so no words outlive the page's own copy */
+export function pageCounts(work: PageWork): string[] {
+  const n = (count: number, verb: string) => (count ? [`${verb} ${count} ${count === 1 ? "line" : "lines"}`] : []);
+  return [...n(work.added.length, "added"), ...n(work.changed.length, "changed"), ...n(work.removed, "removed")];
+}
+
+
+/** The lines an entry touched, quoted as they read now; one that has since left the page isn't shown */
+export function pageQuotes(work: Pick<PageWork, "added" | "changed">, now: ReadonlyMap<string, string>): string[] {
+  const out = [["added", work.added] as const, ["now reads", work.changed] as const].flatMap(([verb, ids]) =>
+    ids.flatMap((id) => { const text = now.get(id); return text ? [`${verb} ${quote(text, 120)}`] : []; }));
+  return out.length > 8 ? [...out.slice(0, 8), `and ${out.length - 8} more lines`] : out;
 }

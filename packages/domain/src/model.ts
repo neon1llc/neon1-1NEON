@@ -1028,9 +1028,9 @@ export const Page = z.object({
   text: z.string().max(40_000).default(""),
   // Who had it open in the last few seconds, by user ID
   seen: z.record(z.string(), z.object({ name: z.string().max(80), at: isoDate })).default({}),
-  // Each writer's open history entry: its ID and time, hashes of the lines they wrote, and of the
-  // earlier lines they removed or rewrote. Kept by the API, never sent to a browser
-  log: z.record(z.string(), z.object({ id: z.string(), at: isoDate, wrote: z.array(z.string()).max(500), gone: z.array(z.string()).max(500) })).optional(),
+  // Each writer's open history entry: its ID, when it began and last grew, and the blocks it covers.
+  // Kept by the API, never sent to a browser
+  log: z.record(z.string(), z.object({ id: z.string(), since: isoDate, at: isoDate, added: z.array(z.string()).max(100), changed: z.array(z.string()).max(100), removed: z.number().int().min(0) })).optional(),
   ...versioned,
 });
 export type Page = z.infer<typeof Page>;
@@ -1062,6 +1062,8 @@ export const AuditEvent = z.object({
   tier: z.enum(["audit", "access"]).optional(),
   // Short hash that groups events from one signed-in session.
   session: z.string().max(64).optional(),
+  // A page edit's blocks, by ID; the page's history quotes what they read now
+  lines: z.object({ added: z.array(z.string()).max(100), changed: z.array(z.string()).max(100) }).optional(),
 });
 export type AuditEvent = z.infer<typeof AuditEvent>;
 
