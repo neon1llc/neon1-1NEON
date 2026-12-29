@@ -1,8 +1,8 @@
 {
  "ref": "content-clean",
- "commit": "ed73a06279df1de9ca6e077cca66796bc0a24ce2",
- "digest": "sha256:8a362af9a04140f0b5ba7c5a1756ab0a3d8ffdbd8984975d18a5095d96cb51e6",
- "chars": 93459,
+ "commit": "f1c122d32cb3b6a72eacab41b228a94d620f1974",
+ "digest": "sha256:1ed9284cf8b9bdb8bc94f6e6f4f5ff130214a64cdbf81e88c136b0cda8f43359",
+ "chars": 93503,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -457,7 +457,7 @@
   {
    "title": "1NEON help: Do you tutor?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you tutor?\nYes, with [bright](../products/bright.md) for the sessions and lessons. neon1 tutors math, physics, electricity and magnetism, coding, and computer logic, one-on-one or in a small group, for any age. Children under 13 join through a parent's account. Sessions fit the [hours above](#when-do-you-work). To ask about tutoring, [book a first call](../engagement/contact.md)."
+   "text": "Do you tutor?\nYes, with [bright](../products/bright.md) for the sessions and lessons. neon1 tutors math, physics, electricity and magnetism, coding, and computer logic, one-on-one or in a small group, for any age. Children under 13 join through a parent's account. Sessions fit the [hours above](#when-do-you-work). [bright help](bright-help.md) answers more. To ask about tutoring, [book a first call](../engagement/contact.md)."
   },
   {
    "title": "1NEON help: Do you run security training?",
