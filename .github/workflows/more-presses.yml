@@ -1,0 +1,42 @@
+name: more presses
+on:
+  push:
+    branches: [check/more-button-presses]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  press:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --init --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "v0.32.0, 1", ref: 5258b4574a083c96ad7b29ea11e7411400691159 }
+          - { name: "v0.32.0, 2", ref: 5258b4574a083c96ad7b29ea11e7411400691159 }
+          - { name: "v0.31.1, 1", ref: 0dd103cd87dff230bb11c335af77f625eaf459a6 }
+          - { name: "v0.31.1, 2", ref: 0dd103cd87dff230bb11c335af77f625eaf459a6 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: script, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: app, ref: "${{ matrix.ref }}", persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+      - run: npm ci
+        working-directory: app
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run layout:build
+        working-directory: app
+      - run: cp ../script/layout/more-presses.mjs layout/ && node layout/more-presses.mjs
+        working-directory: app
+        env:
+          HOME: /root
