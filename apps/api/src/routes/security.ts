@@ -12,7 +12,7 @@ import { owePasses } from "../lib/passforget.ts";
 import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { deletionAsked } from "./mydata.ts";
-import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
+import { noteSignOut, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
 
 
 const SHOWN = 20;
@@ -47,11 +47,13 @@ export function securityRoutes(app: App, k: Kit) {
   app.delete("/me/security/devices/:id", async (c) => {
     const { user } = who(c);
     const id = c.req.param("id");
-    if (!(await signOutDevice(repo, user.id, id, revoker(k)))) fail(404, "not_found", "That device is already signed out.");
+    const ended = await signOutDevice(repo, user.id, id, revoker(k));
+    if (ended === undefined) fail(404, "not_found", "That device is already signed out.");
     // One device's pass can't be picked out from here, so all of them go; each returns at its next sign-in. Before the
     // record, since a device already gone can't be signed out again
     await (await owePasses(k, user))();
-    await repo.securityEvent(user.id, "device.signedout", "A device was signed out", SIGNIN_KEEP_DAYS);
+    // One already signed out only leaves the list
+    if (ended) await noteSignOut(k, user.id, "device.signedout", "A device was signed out", "signed out one of their devices");
     return c.json({ ok: true });
   });
 

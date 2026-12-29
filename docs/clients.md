@@ -44,7 +44,7 @@ Suspended and Off take an optional `until`: the hourly pass lifts it then, write
 ## Settings (`/all/settings`)
 
 1. Service: free sign-up open or paused (the existing switch, moved here from Potentials), and Pause 1NEON (below).
-2. Timers and reminders: every timer the portal runs, with its value and where it is stated. Timers written into the terms, privacy policy, or FAQs are shown locked with that source, since changing them means a new edition. Timers stated nowhere public are editable here and apply everywhere.
+2. Timers and reminders: every timer the portal runs, with its value and where it is stated. Timers written into the terms, privacy policy, or FAQs show that source. No timer is editable here.
 3. Workflows and blueprints: neon1's built-in workflows (Core, Established, Full) and type mappings, read here, and neon1's own blueprints offered to every organization. Later phase.
 
 ## Pause 1NEON
@@ -57,4 +57,4 @@ While it's on, no timed pass deletes, suspends, or emails clients, and no automa
 
 ## Activity
 
-Every Clients action writes an audit event in the organization it touched (`org.tagged`, `access.off`, `access.on`, `access.until`, `platform.paused`, ...). Per-person activity is the organization's activity filtered to that person.
+Every Clients action writes an audit event in the organization it touched (`org.tagged`, `access.off`, `access.on`, `access.suspended`, `platform.paused`, ...). Per-person activity is the organization's activity filtered to that person.

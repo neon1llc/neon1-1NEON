@@ -4,12 +4,11 @@
 // exits 1 only with --strict while the first findings are worked through.
 // Usage: npm run layout:build && node layout/siblings.mjs [--strict] [--screens iphone,desktop] [--looks sentinel-light]
 import { parseArgs } from "node:util";
-import { serve, person, open, SCREENS, LOOKS } from "./harness.mjs";
+import { serve, person, open, SCREENS } from "./harness.mjs";
 import { CASES } from "./cases.mjs";
 
 const { values: a } = parseArgs({ options: { strict: { type: "boolean" }, screens: { type: "string" }, looks: { type: "string" }, only: { type: "string" } } });
 const screens = (a.screens || "desktop,iphone").split(","), looks = (a.looks || "sentinel-light").split(",");
-const LIMIT = 0.5;
 const probe = () => {
   const SEL = "button, a[href], [role=button], [role=tab], select, input:not([type=hidden]):not([type=checkbox]):not([type=radio])";
   const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 4 && r.height > 4 && cs.visibility !== "hidden" && cs.display !== "none" && !e.closest("[hidden], [aria-hidden=true]") && r.bottom > 0 && r.top < innerHeight; };

@@ -7,7 +7,7 @@ import { AGREEMENT_TEXT } from "@1neon/domain";
 import { Markdown } from "../components/Markdown.tsx";
 import { PageIndex } from "../components/PageIndex.tsx";
 import { PublicLinks, SiteFrame } from "../components/SiteFrame.tsx";
-import { useDocumentScroll } from "../lib/edge.ts";
+import { useDocumentScroll } from "../lib/portal/edge.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import cookies from "../legal/cookie-notice.md?raw";
 import privacy from "../legal/privacy-policy.md?raw";

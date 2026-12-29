@@ -179,15 +179,17 @@ export async function alerted(repo: Repo, uid: string, id: string) {
   if (row) await repo.table.write([{ put: { ...row, unsent: false }, guard: { always: true } }]);
 }
 
-/** Sign one device out: its sessions end at once, and it is forgotten, so its next sign-in alerts */
-export async function signOutDevice(repo: Repo, uid: string, id: string, revoke: Revoke): Promise<boolean> {
+/** Sign one device out: its sessions end at once, and it is forgotten, so its next sign-in alerts. Says whether a session
+ * was still open to end, or undefined for a device that isn't there */
+export async function signOutDevice(repo: Repo, uid: string, id: string, revoke: Revoke): Promise<boolean | undefined> {
   const key = keys.device(uid, id);
-  if (!(await repo.table.get(key.PK, key.SK))) return false;
+  if (!(await repo.table.get(key.PK, key.SK))) return undefined;
   const rows = await repo.table.query(`USER#${uid}`, `DSESSION#${id}#`);
-  for (const r of rows) await repo.endSession(String(r.SK).split("#")[2]!);
+  let ended = false;
+  for (const r of rows) if (await repo.signOut(String(r.SK).split("#")[2]!)) ended = true;
   for (const r of rows) if (typeof r.rt === "string") await revoke(r.rt);
   await remove(repo, [...rows, key]);
-  return true;
+  return ended;
 }
 
 /** Sign every device out, including sessions older than the device list */

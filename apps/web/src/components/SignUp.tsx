@@ -11,7 +11,7 @@ import { Link } from "react-router";
 import { api, HttpError, Unconfirmed } from "../lib/api.ts";
 import { elapsedSince, needsOrg, orgRequired, signUpBody, signUpGaps, signUpProblems, signUpReady, type SignUpInfo } from "../lib/signup.ts";
 import { loadTurnstile, widgetOptions } from "../lib/turnstile.ts";
-import { OutLink } from "./OutLink.tsx";
+import { OutLink } from "../lib/portal/out-link.tsx";
 import type { Step } from "./Shell.tsx";
 import "../styles/split/public-work.css";
 import "../styles/split/public.css";
