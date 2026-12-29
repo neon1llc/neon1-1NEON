@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { actionOn, allowed, can, canApprove, canNameDecider, deciderIds, itemRefusal, mayEditItem, stateRefusal, type Action, type Subject } from "./access.ts";
 import { initialRanks, rankBetween } from "./rank.ts";
 import { formatClientId, newId, slugify } from "./ids.ts";
-import { betterWhen, metricProgress, MetricFields, themeOf, User } from "./model.ts";
+import { betterWhen, isRated, metricProgress, MetricFields, OptionFields, themeOf, User } from "./model.ts";
 import { LAYER_NAMES } from "./defaults.ts";
 
 
@@ -400,5 +400,13 @@ describe("mayEditItem", () => {
     expect(mayEditItem({ ...task, archivedAt: "2026-12-01" }, true, true)).toBe(false);
     expect(mayEditItem({ kind: "time", status: "open" }, true, false)).toBe(false);
     expect(mayEditItem({ kind: "time", status: "open" }, true, true)).toBe(true);
+  });
+});
+
+describe("isRated", () => {
+  it("shows scores only when they set an option apart from an unrated one", () => {
+    expect(isRated(OptionFields.parse({ cost: "$900" }))).toBe(false);
+    expect(isRated(OptionFields.parse({ costScore: 3, qualityScore: 3, effortScore: 3 }))).toBe(false);
+    expect(isRated(OptionFields.parse({ qualityScore: 4 }))).toBe(true);
   });
 });

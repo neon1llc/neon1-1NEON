@@ -38,15 +38,17 @@ import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
 import { PauseBar, PauseNotice, useStatus } from "./PauseBar.tsx";
-import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, SlidersHorizontal, Sun, Users as UsersIcon } from "lucide-react";
+import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, Settings as SettingsIcon, Sun, Users as UsersIcon } from "lucide-react";
 import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
+import { rowCut } from "../lib/rowcut.ts";
+import { useHelpInMenu } from "../lib/barfit.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
-import { SettingsButton } from "./SettingsButton.tsx";
+import { PreferencesButton } from "./PreferencesButton.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, ClientView, Icon, initials, Rings, useAsk } from "./ui.tsx";
@@ -853,6 +855,8 @@ function anchorScroll(side: HTMLElement): number {
   return railScroll;
 }
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])";
+// The "?" in the top bar, and on its row where the menu holds it
+const HELP_MARK = <svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>;
 
 
 // The menu's switches use the same origin-wide family and mode as neon1.tech
@@ -862,7 +866,7 @@ function currentMenuLook(theme: string) {
 }
 
 
-// The menu's light/dark switch; the theme itself is chosen in Settings
+// The menu's light/dark switch; the theme itself is chosen in Preferences
 function MenuThemeControls({ theme }: { theme: string }) {
   // It redraws from the saved choice on any change, here or in another tab
   const [look, setLook] = useState(() => currentMenuLook(theme));
@@ -910,6 +914,11 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The session query itself, for marking the frame when a background check of it fails
   const meRead = useMe();
   const help = useHelp();
+  // Where the bar has too little room for the page's name, "?" is a row in the menu instead (lib/barfit.ts)
+  const helpButton = useRef<HTMLButtonElement>(null);
+  const helpInMenu = useHelpInMenu(helpButton);
+  // Asked for from that row: help opens once the menu has closed, so closing help returns focus to what opened the menu
+  const helpAsked = useRef(false);
   // The person's choice: default opens the full menu from a button; mini also keeps the icon rail
   // on screen at every size. Either way the full menu opens over the page from the menu buttons
   // (the profile previews its pick here before it is saved: lib/preview.ts)
@@ -949,9 +958,28 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
-    markEdges();
-    const watch = new ResizeObserver(markEdges);
+    // Rows that don't all fit take the height that puts the edge through the middle of one (lib/rowcut.ts), open or collapsed alike
+    const cut = () => {
+      const el = side.current;
+      if (!el) return;
+      // Measured at their own height, at once: under reduced motion every change still takes a moment, and a row read during it is the old one
+      el.classList.add("measuring");
+      el.style.removeProperty("--row-cut");
+      const zero = sc.getBoundingClientRect().top - sc.scrollTop;
+      const rows = [...sc.querySelectorAll<HTMLElement>(".org-full, .org-mini, .nav a, .nav button")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 2);
+      const row = rows.at(-1)?.height ?? 0;
+      const fit = rowCut(row, rows.map((r) => r.top - zero), sc.scrollHeight, sc.clientHeight, !matchMedia("(pointer: coarse)").matches);
+      if (fit) el.style.setProperty("--row-cut", `${fit}px`);
+      void sc.scrollHeight; // drawn at the new height before changes may take time again
+      el.classList.remove("measuring");
+      markEdges();
+    };
+    cut();
+    const watch = new ResizeObserver(cut);
     watch.observe(sc);
+    // The mark's size follows Controls, as the rows do
+    const mark = side.current?.querySelector(".brand .ico");
+    if (mark) watch.observe(mark);
     return () => watch.disconnect();
   });
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
@@ -1100,6 +1128,11 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     const lost = !document.activeElement || document.activeElement === document.body || !!el?.contains(document.activeElement);
     // preventScroll: refocusing the opener must not drag the rail to it, away from the row the menu showed
     if (back?.isConnected && !back.closest("[inert]") && lost) back.focus({ preventScroll: true });
+    if (!helpAsked.current) return;
+    helpAsked.current = false;
+    // A menu opened another way (the rail's organization box) has no opener to go back to: a menu button shows
+    if (!document.activeElement || document.activeElement === document.body || el?.contains(document.activeElement)) [...document.querySelectorAll<HTMLElement>(".menu-btn")].find((e) => e.checkVisibility())?.focus({ preventScroll: true });
+    help.open();
   }, [open, behind]);
   // The rail keeps its scroll through everything that remounts the frame (the profile and Contact neon1
   // sit outside the organization's pages, so reaching them rebuilds it) and through the open menu,
@@ -1136,32 +1169,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Remember the organization in view, so pages outside one (profile, FAQs) keep its menu and tabs
   useEffect(() => { if (org) prefs.set(LAST_ORG, org.slug); }, [org]);
   const navOrg = org ?? (all ? undefined : lastOrg(me.orgs));
-  // The open switcher's name and arrow sit as far inside its border as the initials sit inside the rail's
-  // organization square, so the name starts exactly where the initials did (--org-in, read by the CSS). The
-  // square holds a different pair of letters per organization, so it's measured, again when the letters or
-  // the font change size
-  useLayoutEffect(() => {
-    const el = side.current;
-    if (!el) return;
-    const measure = () => {
-      const ico = el.querySelector<HTMLElement>(".org-mini .ico");
-      const sw = el.querySelector<HTMLElement>(".org-full .org");
-      // Measured on the collapsed rail, where the square shows; open, the square is hidden
-      if (!ico || !sw || el.classList.contains("open")) return;
-      const r = document.createRange();
-      r.selectNodeContents(ico);
-      const text = r.getBoundingClientRect(), box = ico.getBoundingClientRect();
-      if (!text.width || !box.width) return;
-      const inset = text.left - box.left - (parseFloat(getComputedStyle(sw).borderLeftWidth) || 0);
-      el.style.setProperty("--org-in", `${Math.max(0, inset).toFixed(2)}px`);
-    };
-    measure();
-    void document.fonts?.ready.then(measure);
-    const ico = el.querySelector(".org-mini .ico");
-    const ro = ico ? new ResizeObserver(measure) : undefined;
-    if (ico) ro!.observe(ico);
-    return () => ro?.disconnect();
-  }, [navOrg?.id, all, drawMenu]);
   // A suspended person reads only, and the API refuses their questions, so Trin isn't offered
   const held = Boolean(useContext(OrgCtx)?.suspension) && !me.operator;
   const base = navOrg ? `/o/${navOrg.slug}` : "";
@@ -1182,15 +1189,14 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         if (open && link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== "_blank") shut();
       }} onTransitionEnd={(event) => {
         if (!open && event.target === event.currentTarget && ["width", "transform", "clip-path"].includes(event.propertyName)) setScrimVisible(false);
-      }} open={open} leaving={leaving} inert={tucked}
+      }} open={open} leaving={leaving} inert={tucked} scrollRef={scroller} onScrollArea={keepRail}
         head={<>
           <Link className="brand" to={home} onClick={shut} title="Home" aria-label="1NEON, Home">
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
           </Link>
-          {/* The way out, then the light or dark switch at the row's end (the theme is chosen in Settings): a round control the
-              toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
-          {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} /></span>}
+          {/* Light or dark; the theme is chosen in Preferences, at the menu's foot */}
+          {open && <span className="head-acts"><MenuThemeControls theme={me.user.theme} /></span>}
         </>}
         switcher={drawMenu && <>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
@@ -1200,7 +1206,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </button>
         </>}
         foot={drawMenu && <>
-        {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
+        {/* The menu's foot: the signed-in person (their profile; the way out is in the last row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
         <div className="out-group">
@@ -1214,6 +1220,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </ul>
           <div className="gline" aria-hidden="true" />
           <ul className="nav">
+            {helpInMenu && <li><button type="button" className="help-row" title="Help for this page" onClick={() => {
+              // On the Mini rail there's no menu to close
+              if (!side.current?.classList.contains("open")) { help.open(); return; }
+              helpAsked.current = true;
+              shut();
+            }}><span className="ico" aria-hidden="true">{HELP_MARK}</span><span className="lbl">Help for this page</span></button></li>}
             <li><ReportBug kind="row" /></li>
             <li><ReportBug kind="feedbackRow" /></li>
           </ul>
@@ -1227,6 +1239,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             </span>
             <span className="lbl"><Wm /></span>
           </a>
+          {/* The person's own two controls: round, and each says its name on the first press and acts on the second. They end where
+              the light or dark switch ends in the top row */}
+          {open && <span className="foot-acts"><SignOutButton /><PreferencesButton /></span>}
         </>}
       >
         {drawMenu && (navOrg || all) && <MenuList>
@@ -1271,7 +1286,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             {" "}
             <span className="kbd hide-sm" aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span>
           </button>
-          <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
+          <button ref={helpButton} hidden={helpInMenu} className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page">{HELP_MARK}</button>
         </Top>
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">
@@ -1293,7 +1308,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <>
             <NavLink to="/all/workflow"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
             <NavLink to="/all/clients"><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
-            <NavLink to="/all/settings"><SlidersHorizontal size={20} aria-hidden="true" /><span>Settings</span></NavLink>
+            <NavLink to="/all/settings"><SettingsIcon size={20} aria-hidden="true" /><span>Settings</span></NavLink>
           </>
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>

@@ -4,7 +4,7 @@
 // organization's own events. Each change is in the activity record, worded with what changed.
 
 
-import { CalEvent, CreateCalEventInput, clockDay, isFinished, UpdateCalEventInput, changeRecord, dayWords, isClosed, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
+import { CalEvent, CreateCalEventInput, clockDay, isFinished, UpdateCalEventInput, changeRecord, dayWords, asShown, isOver, RECORD_KINDS, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 
@@ -55,13 +55,14 @@ export function calendarRoutes(app: App, k: Kit) {
     const entries: CalEntry[] = [];
     const overdue: CalEntry[] = [];
     for await (const { project: p, items } of repo.projectsWithItems(t.id, live)) {
-      const open = !p.ended && !isClosed(stagesFor(t, p), p.stageId);
+      const open = !isOver(p, stagesFor(t, p));
       // A paused or ended project's clock stopped, so nothing in it falls late after that day
       const now = clockDay(p, today, t.timeZone);
       if (p.targetDate && p.targetDate >= from && p.targetDate <= to) entries.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: !open, overdue: open && p.targetDate < today, mine: false });
       else if (p.targetDate && open && p.targetDate < today && p.targetDate < from) overdue.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: false, overdue: true, mine: false });
-      for (const i of items) {
-        if (!i.dueDate || i.kind === "update" || i.kind === "decision") continue;
+      for (const i of asShown(items)) {
+        // Records, such as a standing rule or an update, are not work that falls due
+        if (!i.dueDate || RECORD_KINDS.has(i.kind)) continue;
         const done = isFinished(i.status) || i.status === "approved" || i.status === "declined";
         // Work left open on a closed or ended project is asked of nobody; what was done stays on its day
         if (!done && !open) continue;

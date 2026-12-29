@@ -194,9 +194,10 @@ export function layerName(l: Layer) {
 // The plain meaning beside each branded layer name, wherever layers are a way to navigate
 const LAYER_HINTS: Record<Layer, string> = { needs: "What you need", execution: "Work in progress", observation: "Results", next: "The normal way you work" };
 
-/** A layer's plain subtitle: Needs is "What you need", Normalize is "The normal way you work" */
-export function layerHint(l: Layer) {
-  return LAYER_HINTS[l];
+/** A layer's plain subtitle: Needs is "What you need", Normalize is "The normal way you work".
+ * `over`: the project closed or ended, so nothing is in progress */
+export function layerHint(l: Layer, over = false) {
+  return over && l === "execution" ? "The work" : LAYER_HINTS[l];
 }
 
 
@@ -621,7 +622,8 @@ const ICONS = {
   projects: "M3 7h7l2 2h9v10H3z",
   people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M21 20c0-2.6-1.6-4.9-4-5.7",
   documents: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
-  settings: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
+  // A cog, for an organization's settings; sliders are a person's preferences (PreferencesButton.tsx)
+  settings: "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   insights: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   // An envelope, for Contact
   contact: "M3 6h18v12H3zM3 7l9 6 9-6",

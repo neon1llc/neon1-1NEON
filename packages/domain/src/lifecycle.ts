@@ -6,7 +6,7 @@
 
 import { invoiceState, undisputedOn, disputeOpen, InvoiceFields } from "./billing.ts";
 import { businessDaysBetween } from "./decisions.ts";
-import { stepOf, type Item, type Project, type ProjectRole, type Step } from "./model.ts";
+import { isClosed, stepOf, type Item, type Project, type ProjectRole, type Step } from "./model.ts";
 import { dateIn, plusDays } from "./timing.ts";
 
 
@@ -59,6 +59,8 @@ export function contractStates(p: Pick<Project, "handover" | "waiting" | "paused
   const handed = p.handover ? dateIn(p.handover.at, timeZone) : undefined;
   const waitingSince = p.waiting ? dateIn(p.waiting.at, timeZone) : undefined;
   const acceptance = acceptanceOf(items);
+  const agreedFixes = handed ? plusDays(handed, DEFECT_DAYS) : undefined;
+  const given = p.handover?.fixesThrough;
   const overdue = overdueForPause(items, today).map((i) => i.id);
   // A notice counts only for what it named that is still overdue, and an ending notice only for the delay it followed
   const payNotice = p.payNotice?.invoices.some((i) => overdue.includes(i)) ? p.payNotice : undefined;
@@ -71,7 +73,8 @@ export function contractStates(p: Pick<Project, "handover" | "waiting" | "paused
     reviewDue: handed ? plusBusinessDays(handed, REVIEW_BUSINESS_DAYS) : undefined,
     reviewLate: Boolean(handed) && acceptance !== "accepted" && today > plusBusinessDays(handed!, REVIEW_BUSINESS_DAYS),
     acceptance,
-    defectsUntil: handed ? plusDays(handed, DEFECT_DAYS) : undefined,
+    // A later day given at handover stands; the agreement's days are never cut short
+    defectsUntil: agreedFixes && given && given > agreedFixes ? given : agreedFixes,
     waiting: p.waiting,
     mayPauseForDelayFrom: waitingSince ? plusBusinessDays(waitingSince, DELAY_PAUSE_BUSINESS_DAYS) : undefined,
     mayEndForDelayFrom: afterDelay && afterNotice && afterNotice > afterDelay ? afterNotice : afterDelay,
@@ -124,12 +127,17 @@ export function endProblem(reason: "notice" | "waiting" | "other", s: ContractSt
 }
 
 
+/** A project that closed or ended: nothing on it is asked of anyone or falls late */
+export const isOver = (p: Pick<Project, "ended" | "stageId">, lanes: Parameters<typeof isClosed>[0]) => Boolean(p.ended) || isClosed(lanes, p.stageId);
+
+
 /** Whose move an open project is, for a list: paused, the client's (neon1 recorded that it is waiting on
- *  them, or the lane stands for their decision), or neon1's. A reading of the records, never a contract state */
-export function waitingOn(p: Pick<Project, "waiting" | "paused">, lane: { id: string; step?: Step } | undefined, closed: boolean): "paused" | "client" | "neon1" | undefined {
-  if (closed) return undefined;
+ *  them, an issued option waits for their choice, or the lane stands for their decision), or neon1's. A
+ *  reading of the records, never a contract state. `choosing` is worked out by the projects list, never stored */
+export function waitingOn(p: Pick<Project, "waiting" | "paused" | "ended"> & { choosing?: boolean }, lane: { id: string; step?: Step } | undefined, closed: boolean): "paused" | "client" | "neon1" | undefined {
+  if (closed || p.ended) return undefined;
   if (p.paused) return "paused";
-  return p.waiting || stepOf(lane) === "decide" ? "client" : "neon1";
+  return p.waiting || p.choosing || stepOf(lane) === "decide" ? "client" : "neon1";
 }
 
 

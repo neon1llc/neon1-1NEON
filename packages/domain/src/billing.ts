@@ -4,7 +4,7 @@
 
 
 import { z } from "zod";
-import { approvalAmount, currentDecision, id, isoDate, Signature, type Item } from "./model.ts";
+import { approvalAmount, currentDecision, fileState, id, isoDate, Signature, type DocumentRecord, type Item } from "./model.ts";
 import { SIGN_CONSENT } from "./agreement.ts";
 import { Autopay, PayHold } from "./autopay.ts";
 import { isQuickFix } from "./defaults.ts";
@@ -250,21 +250,24 @@ export function failedOn(invoice: Rec, items: Rec[]): PaymentFields | undefined 
 
 /**
  * Where an invoice stands for people: draft, open, partly paid, clearing (a bank payment for all that
- * is owed is on its way, so it is neither open to pay nor overdue), overdue, paid, void, or credit
+ * is owed is on its way, so it is neither open to pay nor overdue), overdue, paid, credited (credits cleared
+ * it with no money received), void, or credit
  */
-export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "bank_dispute" | "overdue" | "paid" | "void" | "credit" {
+export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "bank_dispute" | "overdue" | "paid" | "credited" | "void" | "credit" {
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "draft" || invoice.status === "void") return invoice.status;
   if (f.type === "credit") return "credit";
   const left = balanceOf(invoice, items);
-  if (left === 0) return "paid";
+  const arrived = paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0);
+  // Nothing left, but only because a credit took it off: nobody paid
+  if (left === 0) return !arrived && creditRoomOn(invoice, items, true) < invoiceTotal(f) ? "credited" : "paid";
   if (clearingOn(invoice, items) >= left) return "clearing";
   const bankHeld = bankHeldOn(invoice, items);
   if (bankHeld > 0 && clearingOn(invoice, items) + bankHeld >= left) return "bank_dispute";
   // Only an undisputed amount can be overdue; a disputed part waits for its answer
   if (f.dueDate && today > f.dueDate && undisputedOn(invoice, items) > 0) return "overdue";
   // Partly paid means money arrived: a credit alone lowers what is owed without anyone having paid
-  return paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0) ? "partly_paid" : "open";
+  return arrived ? "partly_paid" : "open";
 }
 
 
@@ -336,6 +339,20 @@ export function priceOf(t: PriceTerms): Price | undefined {
   return undefined;
 }
 
+// A charge that repeats, written after the total ("$4,800 fixed + $85/month"), is shown apart from it (web lib/cost.ts)
+const REPEATS = /\/\s*(mo|month|yr|year)\b|\b(per|a)\s+(month|year)\b|\b(monthly|yearly|annual(ly)?)\b/i;
+
+/** Why a fixed price's text can't be saved: priceOf reads its first amount as the whole price */
+export function priceTextProblem(f: PriceTerms): string | undefined {
+  const cost = f.cost ?? "";
+  const fixed = f.pricing === "fixed" || (f.pricing !== "estimate" && /fixed/i.test(cost));
+  const amounts = (text: string) => text.match(/\$\s?\d/g)?.length ?? 0;
+  if (!fixed || amounts(cost) <= 1) return undefined;
+  const [total = "", ...rest] = cost.split("+");
+  if (amounts(total) === 1 && !REPEATS.test(total) && rest.every((part) => amounts(part) === 1 && REPEATS.test(part))) return undefined;
+  return "Put one fixed total here, like $4,800 fixed, or $4,800 fixed + $85/month. Other costs go in Outside costs.";
+}
+
 /** 350000 → "$3,500"; cents show only when there are some ("$3,762.50") */
 export const dollars = (cents: number) => (cents % 100 === 0 ? money(cents).slice(0, -3) : money(cents));
 /** 21 → "21 hours", 1 → "1 hour", 2.5 → "2.5 hours" */
@@ -374,10 +391,13 @@ export function quoteFields(q: { pricing: "fixed" | "estimate"; priceCents?: num
   return alignPrice({ ...base, rateCents: q.rateCents, hoursLow: Math.min(q.hoursLow ?? high, high), hoursHigh: high, cost: "", hours: "" });
 }
 
+/** Said wherever a price or its cap is, since a price is before tax */
+export const SALES_TAX_WORDS = "Any sales tax that applies is added on the invoice.";
+
 /** What the kind of price means for the person paying, in a sentence or two */
 export function priceMeaning(p: Price, showRate = true): string {
-  if (p.kind === "fixed") return "A fixed price. It changes only if you approve a change to the work.";
-  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first.`;
+  if (p.kind === "fixed") return `A fixed price. It changes only if you approve a change to the work. ${SALES_TAX_WORDS}`;
+  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first. ${SALES_TAX_WORDS}`;
 }
 
 /** When the money is due, as short lines: the deposit at approval, and the rest at handover */
@@ -410,6 +430,23 @@ export function hoursStanding(terms: PriceTerms, items: Rec[]) {
   const logged = hoursLogged(items) - free;
   const billable = Math.min(logged, price.hoursHigh);
   return { price, logged, free, billable, over: logged - billable, earnedCents: Math.round(billable * price.rateCents) };
+}
+
+/**
+ * May the hours list name the invoice these hours are marked with? Issuing an estimate's invoice marks every hour
+ * not billed yet, whatever its lines ask for, so only when the lines charge that many hours: as listed at the
+ * rate, or as the money left after what was asked before
+ */
+export function chargesMarkedHours(invoice: Rec, items: Rec[]): boolean {
+  const marked = hoursLogged(items.filter((i) => i.kind === "time" && i.fields.invoiceId === invoice.id && !i.fields.noCharge));
+  const { lines } = InvoiceFields.parse(invoice.fields);
+  return items.filter((i) => i.kind === "decision").some((d) => {
+    const price = priceOf((d.fields.terms ?? {}) as PriceTerms);
+    if (price?.kind !== "estimate") return false;
+    const listed = lines.filter((l) => l.unitCents === price.rateCents).reduce((n, l) => n + l.qty, 0);
+    const net = lines.reduce((n, l) => n + lineCents(l), 0) / price.rateCents;
+    return [listed, net].some((h) => Math.abs(h - marked) < 0.01);
+  });
 }
 
 /** The share of the high end where an hourly estimate counts as near it */
@@ -737,9 +774,12 @@ function agreedSince(d: Decision, items: Rec[]): Rec[] {
  * What a project's work costs the client, before sales tax and without purchases passed on or a care plan's retainer.
  * `agreed` is the price in force (an estimate's hours earned so far) and the changes agreed on top of it. `final` is
  * what invoices ask for, less every credit, once the final invoice is out or the work `ended` early; until then it is
- * what was agreed, less every credit. Undefined when the price isn't in numbers
+ * what was agreed, less every credit. Work invoiced to its end before this decision was approved is a phase of its own:
+ * what it billed counts too, unless those lines name the earlier decision, which the new price already takes them off.
+ * `unpriced` counts the agreed changes whose cost is only in words and isn't in either figure yet, on a fixed price.
+ * Undefined when the price isn't in numbers
  */
-export function workPrice(items: Rec[], ended = false): { agreed: number; final: number } | undefined {
+export function workPrice(items: Rec[], ended = false): { agreed: number; final: number; unpriced?: number } | undefined {
   const d = currentDecision(items).decision as Decision | undefined;
   const terms = (d?.fields.terms ?? {}) as Terms;
   const price = d && priceOf(terms);
@@ -761,13 +801,26 @@ export function workPrice(items: Rec[], ended = false): { agreed: number; final:
   const onBill = new Set(named.map((l) => l.ref));
   const rest = agreedSince(d, items).filter((i) => !onBill.has(i.id));
   const unbilled = rest.reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
+  const earlierBills = bills.filter((i) => String(i.fields.issuedAt ?? "9999") <= String(d.fields.approvedAt ?? ""));
+  const ids = lineage(d, items);
+  const phase = earlierBills.some((i) => i.fields.type === "final")
+    ? sum(earlierBills.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => ![ids, purchases, changes, earlierCredits].some((s) => s.has(l.ref ?? ""))))
+    : 0;
   // A change priced only in words has no amount to read: what bills already ask for past the price shows what it came to
   const others = lines.filter((l) => !changes.has(l.ref ?? "") && !earlierCredits.has(l.ref ?? ""));
-  const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - base : 0;
-  const agreed = base + sum(named) + Math.max(worded, unbilled);
-  const settled = ended || bills.some((i) => i.fields.type === "final");
+  const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - phase - base : 0;
+  const agreed = base + phase + sum(named) + Math.max(worded, unbilled);
+  const settled = ended || invoicedToEnd(items);
   const asked = sum(lines.filter((l) => !earlierCredits.has(l.ref ?? "")));
-  return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited) };
+  const inWords = rest.filter((i) => approvalAmount(i) === undefined && /\$\s?[1-9]/.test(String(i.fields.cost ?? ""))).length;
+  const unpriced = price.kind === "fixed" && !settled && worded <= unbilled && inWords ? inWords : undefined;
+  return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited), unpriced };
+}
+
+/** Is the work under the price in force invoiced to its end? Until then what it costs can still move */
+export function invoicedToEnd(items: Rec[]): boolean {
+  const since = String(currentDecision(items).decision?.fields.approvedAt ?? "");
+  return items.some((i) => i.kind === "invoice" && isIssued(i) && i.fields.type === "final" && String(i.fields.issuedAt ?? "9999") > since);
 }
 
 /**
@@ -865,14 +918,15 @@ export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents
   return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);
 }
 
-/** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice */
-export function reimbursementLines(items: (Rec & { title: string })[]): InvoiceLine[] {
+/** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */
+export function reimbursementLines(items: (Rec & { title: string })[], docs: Pick<DocumentRecord, "itemId" | "state" | "uploaded">[] = []): InvoiceLine[] {
+  const receipted = new Set(docs.filter((d) => fileState(d) === "ready").map((d) => d.itemId));
   const billed = new Set(items.filter((i) => i.kind === "invoice" && i.status !== "void").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
   const lines = items
     .filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && (i.status === "bought" || i.status === "done") && !billed.has(i.id))
     .flatMap((i) => {
       const cents = parseMoney(String(i.fields.actual ?? ""));
-      return cents ? [{ text: `${i.title} (at cost, receipt in Files)`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
+      return cents ? [{ text: `${i.title} (at cost${receipted.has(i.id) ? ", receipt in Files" : ""})`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
     });
   return less(lines, items);
 }

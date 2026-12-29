@@ -71,6 +71,19 @@ describe("risk items", () => {
     expect(calendar.json.entries).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "risk", date: review, itemId: made.json.id })]));
   });
 
+  it("leaves a risk out of its owner's Needs you until its review is near", async () => {
+    const path = `/t/${s.acme.id}/projects/${pid}/items`;
+    const owner = (await repo.listMembers(s.acme.id)).find((m) => m.email === EDITOR)!.userId;
+    const fields = { likelihood: "low", impact: "medium", mitigation: "Confirm the date before booking." };
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const add = async (title: string, dueDate?: string) => (await call(EDITOR, "POST", path, { kind: "risk", title, assigneeId: owner, dueDate, fields })).json.id as string;
+    const [watched, later, soon] = [await add("No review date"), await add("Reviewed next month", day(30)), await add("Reviewed this week", day(2))];
+    const asked = ((await call(EDITOR, "GET", `/t/${s.acme.id}/workspace?waiting=all`)).json.waiting as { itemId: string }[]).map((w) => w.itemId);
+    expect(asked).toContain(soon);
+    expect(asked).not.toContain(watched);
+    expect(asked).not.toContain(later);
+  });
+
   it("lets an admin and the operator create, update, close, and delete risks", async () => {
     const base = `/t/${s.acme.id}/projects/${pid}/items`;
     for (const who of ["priya@harborlineoutfitters.example", OP]) {

@@ -5,7 +5,11 @@
 
 
 import { z } from "zod";
-import { id, isoDate, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
+import { isPlaceholderSystem } from "./defaults.ts";
+import { id, isFinished, isoDate, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
+import { EXAMPLE_TITLE } from "./outline.ts";
+import { withUnit } from "./withunit.ts";
+import { untouchedStarters } from "./work.ts";
 
 
 // The first proposal number 1NEON issues: neon1's 2025 proposals reached 0038 (remappable later)
@@ -90,6 +94,18 @@ export function optionLetter(title: string, index: number): string {
 }
 
 
+// --- How it prints -------------------------------------------------------------------
+
+/** Discovery as headed on paper: the real example of today, when one was answered, apart from the other answers */
+export function discoveryOf(s: Pick<ProposalSnapshot, "learned">) {
+  const today = s.learned.find((q) => q.title === EXAMPLE_TITLE);
+  return { today: today?.body, learned: s.learned.filter((q) => q !== today) };
+}
+
+/** What a revision's note is headed: nothing has changed yet on the first one */
+export const noteHead = (rev: number) => (rev === 1 ? "Note" : `What changed in r${rev}`);
+
+
 // --- Building and reading ------------------------------------------------------------
 
 /** One letter per option, never twice: a title's own letter first, then the next free one from its position */
@@ -125,6 +141,8 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
   const byId = new Map(input.people.map((x) => [x.userId, x]));
   const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
   const lead = deciders[0] ?? input.people.find((x) => x.admin);
+  // Template requirements nobody kept or edited are suggestions, not what was asked
+  const unused = new Set(untouchedStarters(p, items).map((i) => i.id));
   const options = of("option").filter((o) => o.status === "proposed" || o.status === "approved");
   const letters = optionLetters(options.map((o) => o.title));
   return ProposalSnapshot.parse({
@@ -132,16 +150,19 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
     project: { key: p.key, name: p.name, summary: p.summary, outcome: p.outcome, targetDate: p.targetDate },
     preparedFor: lead ? { name: lead.name, title: lead.title || undefined, email: lead.email } : undefined,
     deciders: deciders.map((x) => x.name),
-    requests: of("request").map((r) => ({ title: r.title, body: r.body })),
-    learned: of("discovery").filter((q) => q.body.trim()).map((q) => ({ title: q.title, body: q.body })),
-    measures: of("metric").map((m) => {
+    requests: of("request").filter((r) => r.status !== "cancelled" && r.triage?.state !== "declined" && r.triage?.state !== "duplicate").map((r) => ({ title: r.title, body: r.body })),
+    // A question can carry detail before anyone answers it, so only finished ones count
+    learned: of("discovery").filter((q) => q.status === "done" && q.body.trim()).map((q) => ({ title: q.title, body: q.body })),
+    measures: of("metric").flatMap((m) => {
       const f = MetricFields.parse(m.fields);
-      return f.baseline !== undefined && f.target !== undefined ? `${m.title}: from ${f.baseline} to ${f.target}${f.unit ? ` ${f.unit}` : ""}` : m.title;
+      if (f.baseline === undefined && f.target === undefined && !f.readings.length) return [];
+      return [f.baseline !== undefined && f.target !== undefined ? `${m.title}: from ${withUnit(f.baseline, f.unit)} to ${withUnit(f.target, f.unit)}` : m.title];
     }),
-    requirements: of("requirement").map((r) => ({ title: r.title, priority: RequirementFields.parse(r.fields).priority })),
+    requirements: of("requirement").filter((r) => r.status !== "cancelled" && !unused.has(r.id)).map((r) => ({ title: r.title, priority: RequirementFields.parse(r.fields).priority })),
     constraints: of("constraint").map((c) => ({ title: c.title, body: c.body })),
-    assets: of("asset").map((a) => a.title),
-    files: of("file_request").map((f) => f.title),
+    assets: of("asset").filter((a) => a.status !== "cancelled" && !isPlaceholderSystem(a)).map((a) => a.title),
+    // An uploaded file finishes its request, so only what's still wanted is asked for
+    files: of("file_request").filter((f) => !isFinished(f.status)).map((f) => f.title),
     options: options.map((o, i) => {
       const letter = letters[i]!;
       return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields) };
@@ -155,6 +176,13 @@ export function revisions<T extends { kind: string; fields: Record<string, unkno
     .filter((i) => i.kind === "proposal")
     .map((i) => ({ ...i, p: ProposalFields.parse(i.fields) }))
     .sort((a, b) => a.p.rev - b.p.rev);
+}
+
+/** An issued option the client has yet to choose: still shared, in the latest revision, and none approved */
+export function awaitsChoice(items: { id: string; kind: string; status: string; fields: Record<string, unknown> }[]): boolean {
+  if (items.some((i) => i.kind === "decision" || (i.kind === "option" && i.status === "approved"))) return false;
+  const issued = new Set(revisions(items).at(-1)?.p.snapshot.options.map((o) => o.id));
+  return items.some((i) => i.kind === "option" && i.status === "proposed" && issued.has(i.id));
 }
 
 /** Is a revision past its price check? `today` is a calendar date in the organization's time zone */

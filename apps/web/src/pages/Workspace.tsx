@@ -11,7 +11,7 @@ import { GuideCard, KeepCard, NextStep, ProspectNote } from "../components/Prosp
 import { KIND_LAYER, LAYERS as LAYER_KEYS } from "@1neon/domain/src/plain.ts";
 import type { ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CircleCheck, CircleHelp, FilePlus2, FileUp, Folder, FolderPlus, Kanban, ListTodo, MessageSquare, PenLine, Play, Receipt, SlidersHorizontal, UserPlus } from "lucide-react";
+import { Check, CircleCheck, CircleHelp, FilePlus2, FileUp, Folder, FolderPlus, Kanban, ListTodo, MessageSquare, PenLine, Play, Receipt, Settings, UserPlus } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { LinksCard, wantsLinks } from "../components/LinksCard.tsx";
 import { ComingUp } from "../components/ComingUp.tsx";
@@ -166,7 +166,7 @@ export function WorkspacePage() {
   // Setup steps, each ticked off by the real state; the card goes once all are done
   const steps = [
     { done: me.user.tour === "done", label: "Take the 1-minute tour", act: <Act icon={Play} label="Start" run={help.welcomeTour} /> },
-    ...(canWrite ? [{ done: !c || c.projects > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
+    ...(canWrite ? [{ done: !c || c.projects + (c.archived ?? 0) > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
     ...(canAdmin ? [{ done: !c || c.people > 1, label: "Invite your team", act: <Link to={`${base}/people`}>Invite</Link> }] : []),
     ...(canAdmin ? [{ done: Boolean(me.factors?.any), label: "Add a second step for admin actions", act: <Link to="/me#security">Add</Link> }] : []),
   ];
@@ -456,7 +456,9 @@ export function WorkspacePage() {
     return (
       <section className={`card glance v-${view}`} data-tour="glance">
         <h2 className="section-h">Projects at a glance <small><Link to={`${base}/projects`}>All projects</Link></small></h2>
-        {glance.length === 0 && <p className="muted small">No projects yet.{canWrite && <> <Link to={`${base}/projects/new`}>Start one</Link></>}</p>}
+        {glance.length === 0 && (c?.archived
+          ? <p className="muted small">All projects are archived. <Link to={`${base}/projects`}>See them on Projects</Link></p>
+          : <p className="muted small">No projects yet.{canWrite && <> <Link to={`${base}/projects/new`}>Start one</Link></>}</p>)}
         <ul>
           {glance.map((g) => {
             const pct = g.total ? Math.round((g.done / g.total) * 100) : 0;
@@ -527,7 +529,7 @@ export function WorkspacePage() {
       { key: "chat", icon: MessageSquare, label: "Message neon1", note: "Ask anything, right here", act: () => dispatchEvent(new Event("1neon:chat")), when: !me.operator },
       { key: "board", icon: Kanban, label: "Board", note: "Every project by lane", to: `${base}/projects?view=board`, when: true },
       { key: "projects", icon: Folder, label: "All projects", note: "Status and history", to: `${base}/projects`, when: true },
-      { key: "settings", icon: SlidersHorizontal, label: "Settings", note: "Your organization", to: `${base}/settings`, when: admin },
+      { key: "settings", icon: Settings, label: "Settings", note: "Your organization", to: `${base}/settings`, when: admin },
       { key: "faqs", icon: CircleHelp, label: "FAQs", note: "Short answers", to: "/faqs", when: true },
     ].filter((q) => q.when);
     const list = view === "S" ? all.slice(0, 4) : view === "M" ? all.slice(0, 6) : view === "B" ? all.slice(0, 5) : all;
@@ -580,7 +582,7 @@ export function WorkspacePage() {
           {written.map((u) => (
             <li key={u.projectKey}>
               <Link to={`${base}/projects/${u.projectKey}`}><span className="s">{u.projectKey}</span> {u.projectName}</Link>
-              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}{u.closed && <span className="muted small">Closed </span>}<time>{ago(u.at)}</time></span>
+              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}{u.closed && <span className="muted small">Closed </span>}{(!u.closed || u.closedAt) && <time>{ago(u.closed ? u.closedAt : u.at)}</time>}</span>
               <p>{u.title}</p>
               {u.body && <p className="muted small snip">{gist(u.body, 400)}</p>}
             </li>

@@ -44,12 +44,12 @@ describe("care hours", () => {
   const time = (date: string, hours: number) => item("time", `Work ${date}`, { fields: { date, hours } });
 
   it("counts the hours logged in the month that ends on the renewal day", () => {
-    const [burn] = careBurn([item("care", "Monthly care", { fields: { hours: 10, renews: "2026-12-15" } }), time("2026-11-14", 3), time("2026-11-15", 2.5), time("2026-12-08", 4), time("2026-12-15", 1)], TODAY);
+    const [burn] = careBurn([item("care", "Monthly care", { fields: { hours: 10, renews: "2026-12-15" }, startDate: "2026-09-01" }), time("2026-11-14", 3), time("2026-11-15", 2.5), time("2026-12-08", 4), time("2026-12-15", 1)], TODAY);
     expect(burn).toMatchObject({ included: 10, used: 6.5, left: 3.5, over: false, from: "2026-11-15", renews: "2026-12-15", lapsed: false });
   });
 
   it("uses the calendar month when no renewal day is set, and says when the hours are passed", () => {
-    const [burn] = careBurn([item("care", "Monthly care", { fields: { hours: 2 } }), time("2026-12-02", 3), time("2026-11-30", 5)], TODAY);
+    const [burn] = careBurn([item("care", "Monthly care", { fields: { hours: 2 }, startDate: "2026-09-01" }), time("2026-12-02", 3), time("2026-11-30", 5)], TODAY);
     expect(burn).toMatchObject({ used: 3, left: 0, over: true, from: "2026-12-01", renews: "2027-01-01" });
   });
 
