@@ -173,7 +173,7 @@ const LABELS: Record<string, string> = {
   "member.invited": "Person invited", "member.joined": "Person joined", "member.updated": "Access changed", "member.signedin": "Signed in", "file.opened": "File opened",
   "doc.uploaded": "File uploaded", "doc.moved": "File moved", "doc.deleted": "File removed",
   "decision.approved": "Decision approved", "decision.changed": "Decision changed", "option.quoted": "Quote issued",
-  "proposal.issued": "Proposal issued", "proposal.refresh_asked": "Refresh asked", "purchase.agreed": "Purchase agreed", "change.agreed": "Change approved", "change.asked": "Change to approve", "handoff.accepted": "Handover accepted",
+  "proposal.issued": "Proposal issued", "proposal.refresh_asked": "Refresh asked", "purchase.agreed": "Purchase agreed", "purchase.asked": "Purchase to agree", "change.approval_ended": "Approval ended", "purchase.approval_ended": "Agreement ended", "change.agreed": "Change approved", "change.asked": "Change to approve", "handoff.accepted": "Handover accepted",
   "agreement.signed": "Agreement signed", "agreement.choices": "Agreement choices changed", "billing.details": "Billing details updated", "invoice.issued": "Invoice issued", "invoice.voided": "Invoice voided", "invoice.drafted": "Invoice drafted", "invoice.disputed": "Invoice disputed", "invoice.dispute_resolved": "Dispute answered", "invoice.reminded": "Invoice overdue", "invoice.money_sent": "Money sent back", "invoice.autopay_off": "Paying another way", "invoice.autopay_set": "Charge scheduled", "invoice.autopay_held": "Charge held", "hours.warned": "Hours near the high end", "billing.method_saved": "Card or bank account saved", "billing.method_removed": "Card or bank account removed",
   "project.handed_over": "Work handed over", "project.waiting": "Waiting on you", "project.waiting_cleared": "No longer waiting on you", "project.paused": "Work paused", "project.resumed": "Work resumed", "project.ended": "Project ended", "project.pay_notice": "Notice to pay", "project.end_notice": "Notice of ending",
   "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed", "payment.reversed": "Payment taken back", "payment.restored": "Payment restored", "payment.held": "Amount held",
@@ -211,6 +211,7 @@ export interface NoticeOpts {
   trial: boolean; // a free account's space, not a client's
   ref?: string; // the organization's id, such as NP-0002
   by: string; // "You", a person's name, or the payment page
+  askedOf?: string; // on an invoice, who is asked to pay it, when that's someone else
   byEmail?: string;
   action: string; // the audit action, which names the kind of event
   summary: string; // the stored summary, worded for this reader
@@ -341,6 +342,8 @@ export function noticeEmail(o: NoticeOpts) {
     const late = o.action === "invoice.reminded", chargedNow = / now$/.test(o.summary);
     figure = { kind: "amount", value: money.amount, note: money.charge && !late ? (chargedNow ? `Charged to ${money.charge}` : `Charged to ${money.charge} on ${money.due}`) : `${late ? "Was due" : "Due"} ${money.due}`, ...(late ? { tone: "warn" as const } : {}) };
     if (money.charge && !late && !chargedNow) intro = [`To pay another way, choose it on the invoice before ${money.due}.`];
+    // One person is asked to pay; anyone else hears that it's due and who has it
+    if (o.askedOf && !money.charge) intro = [`${o.askedOf} is asked to pay it.`];
     action = { label: "See the invoice", url: o.url };
   } else if (o.action === "hours.warned") {
     // "FLOW-1: 12 of 15 hours: 80% of the high end": the count is the figure, the share its note

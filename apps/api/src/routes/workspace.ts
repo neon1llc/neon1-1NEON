@@ -3,10 +3,11 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver, asksFileOf, onlyWatched } from "@1neon/domain";
+import { choosable, clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver, asksFileOf, onlyWatched } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { payers } from "../lib/clients.ts";
 import { settling } from "../charges.ts";
 
 
@@ -19,7 +20,7 @@ const ASSIGNED_PREVIEW = 5;
 
 // Workspace routes: the organization, its activity, insights, profile, stages and workflows
 export function workspaceRoutes(app: App, k: Kit) {
-  const { repo, allDocs, d } = k;
+  const { repo, cfg, allDocs, d } = k;
 
   // The organization and the caller's access, for the web app's frame
   app.get("/t/:tid", (c) => {
@@ -160,14 +161,14 @@ export function workspaceRoutes(app: App, k: Kit) {
     // The latest written update on each live project, newest first
     const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; closedAt?: string; at: string; by: string }[] = [];
     const glance = [];
+    // An invoice asks one person to pay it; everyone else sees it in Coming up
+    let payer: Awaited<ReturnType<typeof payers>> | undefined;
     for await (const { project: p, items: stored } of repo.projectsWithItems(t.id, live)) {
       const items = asShown(stored);
       // Nothing is asked of anyone once the project closed or ended (its open items stay on the project; reopening
       // it asks again). Money owed still shows
       const asking = !isOver(p, stagesFor(t, p));
-      // A project with an approved option no longer asks anyone to approve the others
       const mayDecide = canApprove(actor, c.get("access"), p.people, isOwnOrg(t.slug)).ok;
-      const decider = mayDecide && !items.some((i) => i.kind === "option" && i.status === "approved");
       // Money first: each invoice with a balance waits on the client; each draft waits on neon1
       for (const i of items.filter((x) => x.kind === "invoice")) {
         // An open dispute waits on neon1's answer
@@ -176,7 +177,7 @@ export function workspaceRoutes(app: App, k: Kit) {
         // A bank payment on its way already covers its part, and a disputed part waits for its answer;
         // a payment the bank refused is said plainly
         const left = actor.operator || isOwnOrg(t.slug) ? 0 : undisputedOn(i, items);
-        if (left > 0) {
+        if (left > 0 && ((payer ??= await payers(repo, cfg, t, members))(p)?.userId ?? me) === me) {
           const f = InvoiceFields.parse(i.fields);
           const overdue = invoiceState(i, items, today) === "overdue";
           const failed = Boolean(failedOn(i, items));
@@ -190,7 +191,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       // Work handed over with no steps to sign for still asks for its review, until the review's date passes or the project closes
       const reviewBy = asking && p.handover && !steps.length ? contractStates(p, items, today, t.timeZone).reviewDue : undefined;
       if (mayDecide && !actor.operator && reviewBy && today <= reviewBy) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `review-${p.id}`, title: "Review the handed-over work", kind: "handoff", action: "review", dueDate: reviewBy });
-      const options = asking && decider ? items.filter((i) => i.kind === "option" && i.status === "proposed").sort((a, b) => a.title.localeCompare(b.title)) : [];
+      const options = asking && mayDecide ? choosable(items).sort((a, b) => a.title.localeCompare(b.title)) : [];
       if (options.length) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: options[0]!.id, title: "Choose an option", kind: "option", action: "choose", count: options.length });
       // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
       if (asking && mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
@@ -284,10 +285,19 @@ export function workspaceRoutes(app: App, k: Kit) {
     // requestedTiming: the person's own words for a request's timing ("this month"), beside its date
     const events: { date: string; title: string; projectKey: string; kind: string; itemId?: string; overdue: boolean; mine: boolean; requestedTiming?: string }[] = [];
     const me = actorId(c);
+    const payer = who(c).actor.operator || isOwnOrg(t.slug) ? undefined : await payers(repo, cfg, t);
     for (const p of live) {
       const open = !isOver(p, stagesFor(t, p));
       if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: open && p.targetDate < today, mine: false });
-      for (const i of open ? asShown(await repo.listItems(t.id, p.id)) : []) {
+      const items = open || payer ? asShown(await repo.listItems(t.id, p.id)) : [];
+      // An invoice someone else is asked to pay: that it's due, and who has it. Whoever is asked finds it under Needs you
+      const pays = payer?.(p);
+      if (pays && pays.userId !== me) for (const i of items) {
+        const left = i.kind === "invoice" ? undisputedOn(i, items) : 0;
+        const f = left > 0 ? InvoiceFields.parse(i.fields) : undefined;
+        if (f?.dueDate && f.dueDate <= to) events.push({ date: f.dueDate, title: `${f.number}: ${dollars(left)}, asked of ${pays.name || "your billing contact"}`, projectKey: p.key, kind: "invoice", itemId: i.id, overdue: invoiceState(i, items, today) === "overdue", mine: false });
+      }
+      for (const i of open ? items : []) {
         if (!i.dueDate || RECORD_KINDS.has(i.kind) || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;
         // Overdue items stay listed however old they are; future ones only up to six weeks out
         events.push({ date: i.dueDate, title: i.title, projectKey: p.key, kind: i.kind, itemId: i.id, overdue: i.dueDate < today, mine: i.assigneeId === me, requestedTiming: i.requestedTiming });

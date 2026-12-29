@@ -4,7 +4,10 @@
 import {
   netCents,
   changeNeedsApproval,
+  BURN_RANK,
+  choosable,
   currentDecision,
+  phases,
   dollars,
   hoursBurn,
   burnLine,
@@ -203,15 +206,23 @@ export function statusReport(
   const beside = new Set(invoices.filter((invoice) => invoice.fields.type === "reimbursement" || invoice.fields.type === "retainer").map((invoice) => invoice.id));
   const priced = invoices.filter((invoice) => !beside.has(invoice.id) && !beside.has(String(invoice.fields.appliesTo)));
   const cost = workPrice(items, Boolean(project.ended));
-  if (price?.kind === "estimate") {
+  const all = phases(items);
+  // Estimates approved one after another are added up; with a fixed price among them, the total reads as a price
+  const hourly = all.map((x) => ({ terms: (x.decision.fields.terms ?? {}) as Parameters<typeof priceOf>[0], items: x.items })).map((x) => ({ ...x, at: hoursStanding(x.terms, x.items) }));
+  if (all.length > 1 && hourly.every((x) => x.at)) {
+    const sum = (of: (at: NonNullable<ReturnType<typeof hoursStanding>>) => number) => hourly.reduce((n, x) => n + of(x.at!), 0);
+    const earned = sum((at) => at.earnedCents);
+    const burn = hourly.map((x) => burnOf(x.terms, x.items)).sort((a, b) => BURN_RANK[b?.state ?? "ok"] - BURN_RANK[a?.state ?? "ok"])[0];
+    budget = { kind: "estimate", loggedHours: sum((at) => at.logged), lowHours: sum((at) => at.price.hoursLow), highHours: sum((at) => at.price.hoursHigh), earnedCents: earned, finalCents: cost?.final ?? earned, lowCents: sum((at) => at.price.lowCents), highCents: sum((at) => at.price.highCents), burn };
+  } else if (all.length < 2 && price?.kind === "estimate") {
     const standing = hoursStanding(agreedTerms, items);
     if (standing) budget = { kind: "estimate", loggedHours: standing.logged, lowHours: price.hoursLow, highHours: price.hoursHigh, earnedCents: standing.earnedCents, finalCents: cost?.final ?? standing.earnedCents, lowCents: price.lowCents, highCents: price.highCents, burn: burnOf(agreedTerms, items) };
-  } else if (price?.kind === "fixed") {
+  } else if (price?.kind === "fixed" || (all.length > 1 && cost)) {
     budget = {
       kind: "fixed",
       loggedHours: hoursLogged(items),
-      totalCents: cost?.agreed ?? price.totalCents,
-      finalCents: cost?.final ?? price.totalCents,
+      totalCents: cost?.agreed ?? (price as { totalCents: number }).totalCents,
+      finalCents: cost?.final ?? (price as { totalCents: number }).totalCents,
       unpriced: cost?.unpriced,
       invoicedCents: priced.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
       paidCents: payments.filter((payment) => !beside.has(String(payment.fields.invoiceId))).reduce((sum, payment) => sum + netCents(payment), 0),
@@ -251,7 +262,7 @@ export function statusReport(
     next: work.filter((item) => !over && (item.status === "open" || item.status === "doing") && !late.has(item) && stillOwed(item, delivered)).sort((a, b) => String(a.dueDate ?? "9999-12-31").localeCompare(String(b.dueDate ?? "9999-12-31"))).slice(0, 7).map(asWork),
     // A closed or ended project asks for nothing but money still owed
     needs: {
-      options: over || decision.option ? [] : items.filter((item) => item.kind === "option" && item.status === "proposed").map((item) => item.title),
+      options: over ? [] : choosable(items).map((item) => item.title),
       files: over ? [] : files,
       // A sign-off item is an outside party's approval, so only the handover is the client's to sign
       signoffs: !over && readyToAccept ? ["Accept the handover"] : [],

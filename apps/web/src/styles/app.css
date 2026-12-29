@@ -988,6 +988,8 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
      behind its fade, and nothing said it was there */
   .filters { flex-wrap: wrap; row-gap: var(--sp-2); }
   .filters > * { flex: none; max-width: 100%; }
+  /* Clear stands level with the first line of filters, not between two */
+  .filter-clear { align-self: flex-start; }
 }
 .pp-who > .s, .pp-id > .s { grid-column: 2; grid-row: 2; }
 .pp-role select { width: 100%; }
@@ -1167,7 +1169,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .demo-pick .demo-tab-only { display: block; font-size: var(--t-label); }
 /* The demo's picker: each person with what they can do */
 .demo-pick { display: grid; gap: var(--sp-2); }
-.demo-pick button { display: grid; gap: var(--sp-0); text-align: left; }
+.demo-pick button { display: grid; gap: var(--sp-0); font-size: var(--t-item); text-align: left; }
 .demo-pick button b { font-weight: 600; }
 .demo-pick button span { font-size: var(--t-ctl); opacity: .75; }
 
@@ -2291,14 +2293,32 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .n1chat-msg.talk-private { border: 1px dashed var(--muted); }
 .talk-edit { width: 100%; }
 .talk-acts { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-1); }
-.talk-edit-btn { margin-left: var(--sp-2); padding: 0; background: none; border: 0; }
+/* The line under a message: a button that wraps starts where the words do */
+.talk-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); }
+.talk-edit-btn { padding: 0; background: none; border: 0; text-align: start; scroll-margin-block: var(--sp-2); }
+@media (pointer: coarse), (max-width: 700px) {
+  /* Each keeps its own 44px, so two side by side never share a press */
+  .n1chat .talk-edit-btn { min-inline-size: var(--hit); }
+  .n1chat .talk-row { min-height: var(--hit); align-content: center; }
+}
+/* neon1's box names who it writes to: where that would not fit beside the recipient and Send, it takes the line, and they go under it */
+.n1chat-extra .n1chat-form:has(.talk-to) { flex-wrap: wrap; justify-content: flex-end; }
+.n1chat-extra .n1chat-form:has(.talk-to) .n1chat-input { flex: 1 1 11em; }
+/* Neo's sources are a list of links, one to a row: under a finger each row is 44px */
+.trin-sources { margin-top: var(--sp-2); }
+@media (pointer: coarse) {
+  .trin-sources li { min-height: var(--hit); align-content: center; }
+  .trin-sources a { position: relative; display: inline-block; vertical-align: top; }
+  .trin-sources a::after { content: ""; position: absolute; inset: 50% 0 auto; height: max(100%, var(--hit)); translate: 0 -50%; }
+}
 .talk-history summary { cursor: pointer; font-size: var(--t-label); color: var(--muted); }
 .talk-history p { margin: var(--sp-1) 0 0; opacity: .75; }
 .talk-row { display: grid; gap: var(--sp-0); width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--soft); padding: var(--sp-2) 0; color: inherit; cursor: pointer; font: inherit; }
 .talk-row-name { display: flex; align-items: center; gap: var(--sp-2); }
 .talk-row.new .talk-row-name { font-weight: 700; }
 .talk-row-text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk-row small { color: var(--muted); }
+/* Sized from the row, not from Controls, so the time and the tag never outgrow the name */
+.talk-row small { color: var(--muted); font-size: .9em; }
 /* super's inbox: find an organization, and the divider before those with no messages yet */
 .talk-find { width: 100%; margin: var(--sp-2) 0; }
 .talk-sep { margin: var(--sp-3) 0 0; color: var(--muted); font-size: var(--t-label); text-transform: lowercase; }
@@ -2461,7 +2481,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 }
 /* Wide enough for a whole email address, never wider than its card */
 form.agree-party { width: 100%; max-width: 26em; }
-.agree-party input, .agree-party textarea { margin-bottom: var(--sp-3); }
+.agree-party input, .agree-party textarea, .agree-party select { margin-bottom: var(--sp-3); }
 /* --- Home's greeting row, View menu, and card grid (Workspace.tsx, HomeViews.tsx, HomeGrid.tsx) --- */
 /* The greeting takes what's left of the row and wraps there, long names included; the View button keeps its
    size at the end of the row, level with the greeting's last line, on every screen */

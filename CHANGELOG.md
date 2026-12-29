@@ -2,17 +2,28 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.31.0 - 2026-12-29
 
-### Fixed
-- On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
-- Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 ### Added
 - `scripts/rebuild-sign-ins.mjs` makes everyone's sign-in account again from the backed-up tables if the user pool is lost. It shares its steps with `reset-sign-in.mjs`, which now marks a person's bright record last, so a run that stops partway is seen and finished by the next.
 - The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
+- Back, Forward, and reload keep your place on public pages too, including pages that rewrite their own address. Scroll memory is now the one every neon1 product shares. A section picked from the menu reopens where you left it, and pressing the one you're on goes to its top.
+- When any section in a group is open, an arrow under the group closes them all and returns to the top of it.
+- Home, Settings, and profile cards have their own addresses, and search opens them. Opening a Home card that is switched off switches it on.
+- A next phase of work can add to what's approved instead of replacing it. Each phase keeps its own price, deposit, hours, changes, and signature.
+- More than one person can approve: under People, an admin ticks Approver for a sponsor, stakeholder, or tech contact, who keeps their role. Naming the first approver no longer takes the right from the project's sponsor when they had it as an admin.
+- One person is asked to pay an invoice: the billing contact an admin chooses in Settings, else the member whose email gets the invoices, else the project's approver, else the first admin. Everyone else sees that it's due and who has it, and can still pay it.
+- neon1 sets how long a proposal's prices hold when it issues one. A month is still the usual.
+- A vendor can be saved as one under Systems and accounts, and stays off the access a proposal asks for.
 - A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 when one is opened in production.
 
 ### Changed
+- In dialogs and Preferences, close buttons and switches are centered on the words beside them.
+- Organizations hear "Signed in" only when someone actually signs in, not when they come back on a session they already had.
+- Editing the time or cost of an approved change or purchase says first that it ends the approval, then tells whoever approved it. The approval that ended stays on record, and an approval shows the wording it was given for.
+- A proposal is prepared for the person who asked. On a request neon1 writes down for someone, it names them.
+- On a closed project the client has Report a problem. neon1 reopens it.
+- The examples beside each kind of entry fit the kind of project.
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.
 - The menu is narrower, and its parts line up at every Controls size: the organization picker and the rows share both edges, and the logos, icons, and names share their columns.
@@ -28,6 +39,7 @@
 - Sign-in codes and security notices come from "neon1 Security", since bright uses the same codes. The address is unchanged.
 
 ### Fixed
+- On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
 - Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 - A proposal's expected purchases no longer end in two periods.
 - On a proposal, the two sides of "What each of us will do" get equal width.
@@ -39,8 +51,6 @@
 - Home opens about a second sooner on a slow phone: on an emulated Pixel 7 on Slow 4G its main content shows at about 2.4 s, down from 3.3 s. Its data and page code start downloading as soon as the session answers, it is drawn once instead of several times, and the help sheet's words come after the first screen.
 - When 1NEON takes over a second to open, the first screen comes in with one short fade instead of two longer ones.
 - The bell for new notifications fades a tint instead of repainting itself, so a page left open uses less of the device.
-
-### Fixed
 - Lists start on their heading's line, stacked cards, notices, and the next step start their words on one column, and the timeline key's gaps match.
 - Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
 - A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.

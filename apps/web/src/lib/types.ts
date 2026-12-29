@@ -108,6 +108,8 @@ export interface ProjectDetail {
   items: Item[];
   docs: DocumentRecord[];
   edits: EditMarker[];
+  /** The one person asked to pay the open invoices (domain askedToPay) */
+  payer?: string;
 }
 
 

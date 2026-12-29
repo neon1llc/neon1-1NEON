@@ -542,7 +542,7 @@ export function Dialog({ open, onClose, children, label, className, ownClose, se
       onClick={(e) => { if (e.target === e.currentTarget && pressedOut.current !== false) requestClose(); pressedOut.current = undefined; }}
     >
       {open && shown && <div className={`dlg${settingsHeader ? " settings-dialog-body" : ""}`}>
-        {settingsHeader && <div className="n1-settings-head"><h2>{title ?? label}</h2><button type="button" className="n1-settings-x" aria-label="Close dialog" onClick={requestClose}><X size={20} aria-hidden="true" /></button></div>}
+        {settingsHeader && <div className="n1-settings-head ink-row"><h2>{title ?? label}</h2><button type="button" className="n1-settings-x ink-tap" aria-label="Close dialog" onClick={requestClose}><X className="ink-cap" aria-hidden="true" /></button></div>}
         {settingsHeader ? <div className="n1-settings-body">{children}</div> : children}
         {confirmClose && <div className="dlg-discard" role="alertdialog" aria-labelledby={`${discardId}-title`}>
           <h2 id={`${discardId}-title`}>Discard your changes?</h2>

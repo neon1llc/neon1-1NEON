@@ -65,7 +65,8 @@ jobs:
           REQUIRED_CHECKS: ci-secrets ci-app ci-terraform
           PROMOTE_CHECKS: ci-layout
           DEPLOY_WORKFLOW: deploy.yml
-          KEEP_PATHS: "infra"
+          # Today's checks read these, and releases from before v0.31.0 don't have them all
+          KEEP_PATHS: "infra .trivyignore"
           CHECKS_FROM_RELEASE: "1"
           # v0.29.1 and earlier delete free accounts that signed, were billed, or are on hold
           ROLLBACK_BLOCKED: v0.29.1

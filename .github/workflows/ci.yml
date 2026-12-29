@@ -77,8 +77,10 @@ jobs:
       - name: Copies match the corpus commit they came from
         run: node scripts/corpus-copies.mjs check "$(node -p 'require("./apps/api/src/trin/help.json").commit')"
 
-      # Portal FAQs and page help are served copies of the corpus
+      # Portal FAQs and page help are served copies of the corpus. A release keeps the words it was cut with (checked
+      # above), so the corpus moving on can't fail it
       - name: Portal help matches the corpus
+        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/')
         run: node scripts/corpus-copies.mjs check-help content-clean
 
       # The legal pages, FAQs, page help, and Neo's project help are copies of neon1-corpus. Dev says when they fall behind the
