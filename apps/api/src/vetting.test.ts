@@ -1,9 +1,8 @@
 // apps/api/src/vetting.test.ts - The production checks that need no network: the bundled places and
 // throwaway-domain lists, how place names compare, and which addresses the website check refuses.
 import { describe, expect, it } from "vitest";
-import { Guard, memoryStore } from "@neon1llc/signup-guard";
 import { signupGuard } from "./lib/guard.ts";
-import { emailProblem, placeCheck } from "./lib/vet.ts";
+import { placeCheck } from "./lib/vet.ts";
 import { placeKey, RealVetting } from "./vetting/real.ts";
 
 const v = new RealVetting(signupGuard());
@@ -43,29 +42,15 @@ describe("places", () => {
 
 describe("throwaway mailboxes", () => {
   it("knows the common services and their subdomains, and passes ordinary providers", async () => {
-    expect(await v.disposable("a@mailinator.com")).toBe(true);
-    expect(await v.disposable("a@mail.mailinator.com")).toBe(true);
-    expect(await v.disposable("a@10minutemail.com")).toBe(true);
-    for (const d of ["gmail.com", "outlook.com", "neon1.tech", "icloud.com", "yahoo.com", "proton.me"]) expect(await v.disposable(`a@${d}`)).toBe(false);
+    expect(await v.disposable("mailinator.com")).toBe(true);
+    expect(await v.disposable("mail.mailinator.com")).toBe(true);
+    expect(await v.disposable("10minutemail.com")).toBe(true);
+    for (const d of ["gmail.com", "outlook.com", "neon1.tech", "icloud.com", "yahoo.com", "proton.me"]) expect(await v.disposable(d)).toBe(false);
   });
 });
 
 describe("websites", () => {
   it("are never visited: the checks have no way to fetch an address someone typed", () => {
     expect("reachable" in v).toBe(false);
-  });
-});
-
-
-describe("an address let in after a review", () => {
-  it("passes the form's check too, and others at its domain still don't", async () => {
-    const guard = new Guard(memoryStore(), { fallback: (kind) => (kind === "temporary" ? ["mailinator.com"] : []) });
-    const v = new RealVetting(guard);
-    v.mailDomain = async () => "ok";
-    expect(await emailProblem(v, "a@mailinator.com")).toMatch(/Temporary/);
-    await guard.appeal({ name: "A", email: "a@mailinator.com" }, "1NEON");
-    await guard.closeAppeal((await guard.overview()).appeals[0].id, "allowed", "owner");
-    expect(await emailProblem(v, "a@mailinator.com")).toBeUndefined();
-    expect(await emailProblem(v, "b@mailinator.com")).toMatch(/Temporary/);
   });
 });

@@ -23,8 +23,6 @@ export interface Alert {
   quiet?: boolean;
   to: string[];
   mail: { subject: string; text: string; html: string; replyTo?: string; as: SenderKind; attachments?: Attachment[]; replyThread?: { kind: "chat"; ref: string } };
-  // Narrows what the service sends; later retries of a kept message are email only, so the phone isn't pushed each time
-  channels?: ("email" | "push")[];
   // Without the service, send a push too (chat alerts always did; the others did not)
   directPush?: boolean;
 }
@@ -52,7 +50,7 @@ export async function alertNeon1(d: Pick<Deps, "mailer" | "pusher" | "notifier">
   if (d.notifier) try {
     const limit = AbortSignal.timeout(SERVICE_MS);
     const r = await d.notifier.notify({
-      severity: a.severity, title: a.title, text: a.text, source: a.source, ...(a.url ? { url: a.url } : {}), ...(a.quiet ? { quiet: true } : {}), ...(a.dedupeKey ? { dedupeKey: a.dedupeKey } : {}), ...(a.channels ? { channels: a.channels } : {}),
+      severity: a.severity, title: a.title, text: a.text, source: a.source, ...(a.url ? { url: a.url } : {}), ...(a.quiet ? { quiet: true } : {}), ...(a.dedupeKey ? { dedupeKey: a.dedupeKey } : {}),
       email: {
         to: a.to, subject: a.mail.subject, text: a.mail.text, html: a.mail.html, as: a.mail.as,
         ...(a.mail.replyTo ? { replyTo: a.mail.replyTo } : {}), ...(a.mail.replyThread ? { replyThread: a.mail.replyThread } : {}),

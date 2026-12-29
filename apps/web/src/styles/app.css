@@ -80,7 +80,7 @@ small { font-size: var(--t-label); }
    row is one height, and --ctl-h-sm for the same things inside a row or a card. --hit is what a finger needs, and on a touch
    screen all three are that (npm run layout fails on two heights in one row). --r-in rounds a part set inside a --r-sm box */
 :root { --r-in: calc(var(--r-sm) - var(--ctl-track)); }
-.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
   border-radius: var(--r-sm); padding: var(--sp-1) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); transition: box-shadow .2s, background .2s, color .2s; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -316,9 +316,6 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .problem.compact { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--t-note); margin: var(--sp-1) 0; }
 .problem.compact p { margin-bottom: var(--sp-2); }
 /* Data still on screen after a refresh failed */
-.passkey-note { justify-content: space-between; }
-.passkey-note p { margin: 0; }
-.passkey-note .icon-act { flex: none; }
 .notice.stale, .notice.newer { justify-content: space-between; flex-wrap: wrap; }
 
 /* Avatars and status */
@@ -739,7 +736,7 @@ dialog.palette .dlg { padding: 0; }
 .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) > :first-child { border-top: 0; }
 .card > :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist):last-child > :last-child { border-bottom: 0; padding-bottom: 0; }
 /* A linked part of a page (#security, #options) lands clear of the sticky top bar */
-.card[id], section[id], .item[id], .decision[id], [id^="card-"] { scroll-margin-top: 90px; }
+.card[id], section[id], .item[id], .decision[id] { scroll-margin-top: 90px; }
 .todo, .checklist, .feed { list-style: none; margin: 0; padding: 0; }
 /* Lists of rows share one grid: each row is a subgrid of its list, so icons, titles, and actions are columns
    down the list instead of each row sizing its own (Needs you, security factors, people, items, Projects) */
@@ -934,7 +931,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 /* On a phone the title and its main action share the first line, and the view switch spans the second */
 @media (max-width: 640px) {
   .page-head > :is(.switch, .board-how) { order: 3; flex: 1 0 100%; }
-  .page-head .switch button { flex: 1 1 auto; white-space: normal; }
+  .page-head .switch button { flex: 1; }
 }
 /* How a board is drawn: its columns, and its zoom (BoardZoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
 .board-how { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
@@ -1057,8 +1054,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .strip .day.past .num { color: var(--muted); }
 .strip .day.today { border-color: var(--accent); background: var(--accent-soft); }
 .strip .day.today .num { color: var(--accent); font-weight: 700; }
-.strip { container-type: inline-size; }
-.strip .num { font: min(var(--t-label), 6.5cqi) var(--mono); color: var(--muted); }
+.strip .num { font: var(--t-label) var(--mono); color: var(--muted); }
 .strip .marks { display: flex; gap: var(--sp-0); flex-wrap: wrap; justify-content: center; align-items: center; }
 .strip .marks b { font: var(--t-label) var(--mono); color: var(--muted); }
 .mark { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
@@ -1238,15 +1234,13 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The narrowest phones (320px): the two buttons tighten so they fit beside the title without a sideways scroll */
 @media (max-width: 360px) { .example .top-acts .btn { padding-left: var(--sp-2); padding-right: var(--sp-2); } }
 
-/* --- Notifications: the bell breathes softly when something new arrives; its list drops below it --- */
+/* --- Notifications: the bell breathes softly while something's new; its list drops below it --- */
 .bell { position: relative; }
-/* The tint is a layer of its own that only fades. It breathes for about 7 seconds when something new arrives (Bell.tsx redraws it then), and rests as a
-   steady tint, its ring gone: an endless fade keeps the whole page drawing 60 frames a second for as long as it stays open */
+/* The tint is a layer of its own that only fades, so a page left open repaints nothing */
 .bell-btn { position: relative; isolation: isolate; }
-.bell-glow { position: absolute; z-index: -1; inset: -1px; border: 1px solid transparent; border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out 2.5, bell-ring .7s ease 7s backwards; }
-.bell-btn:hover .bell-glow { visibility: hidden; } /* the button has the same tint then, and two would add up */
+.bell-btn.breathing::before { content: ""; position: absolute; z-index: -1; inset: -1px; border: 1px solid var(--accent); border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out infinite; }
+.bell-btn.breathing:hover::before { display: none; } /* the button has the same tint then, and two would add up */
 @keyframes breathe { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-@keyframes bell-ring { from { border-color: var(--accent); } }
 .bell-count { position: absolute; top: -4px; right: -4px; min-width: calc(17px * var(--k, 1)); height: calc(17px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--t-label)/1 var(--mono); display: inline-grid; place-items: center; }
 .bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }
 .bell-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
@@ -1272,7 +1266,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   body:has(.demo-bar):has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + var(--demo-h, 0px) + 8px); }
   body:has(.shell.mini) .bell-list { left: calc(var(--rail) + var(--gut) + env(safe-area-inset-left)); }
 }
-@media (prefers-reduced-motion: reduce) { .bell-glow { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bell-btn.breathing::before { border-color: transparent; animation: none; } }
 /* The profile's notification choices: one row per kind for email; texts in their own block below */
 .notify { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 .notify-table { width: 100%; border-collapse: collapse; }
@@ -1565,7 +1559,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   html, body { background: #fff; color: #000; }
   html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
   html, body { background: #fff; }
-  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .passkey-note, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
+  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
   .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
   /* An open dialog sits above every rule but this one */
@@ -2350,8 +2344,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .settings-head { align-items: center; gap: var(--sp-3); }
 .settings-head > [role=status] { margin-left: auto; }
 .settings-row > .actions { margin: 0; justify-content: flex-start; }
-/* Two cards side by side share a height; the shorter one's rows stay together at its top */
-.settings-rows { align-content: start; }
 @media (max-width: 760px) {
   .settings { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
   .settings-nav a { flex: none; white-space: nowrap; border: 1px solid var(--line); }
@@ -2644,7 +2636,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-mentions li .helper { grid-column: 2; font-size: var(--t-label); }
 /* Phones: names without icons, so all five are named and fit without scrolling */
 @media (max-width: 520px) {
-  .lens-bar a { padding: 0 min(var(--sp-2), 2.5vw); font-size: min(var(--t-ctl), 4.7vw); }
+  .lens-bar a { padding: 0 var(--sp-2); }
 }
 
 
@@ -2739,7 +2731,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* Where four phases share less room than their names and counts need, the counts go first */
 /* A narrow bar keeps the letter, the name, and the ticks; the stage and count move under the bar's current phase */
 @media (max-width: 760px) {
-  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-1) var(--sp-4); text-align: center; }
+  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-2) var(--sp-4); text-align: center; }
   .neon-path :is(.np-sub, .np-count) { display: none; }
 }
 .decision .basis { margin-top: var(--sp-2); }
@@ -2813,7 +2805,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .clients-asks ul { list-style: none; margin: 0; padding: 0; }
 .clients-asks li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
 .clients-asks li > span:first-child { display: grid; gap: var(--sp-0); }
-.clients-ask-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); flex: none; }
+.clients-ask-acts { display: flex; gap: var(--sp-2); flex: none; }
 @media (max-width: 640px) {
   .clients-asks li { flex-direction: column; align-items: stretch; }
 }
@@ -2831,9 +2823,6 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 /* Zoomed or with wider text spacing, long addresses and labels wrap instead of pushing the page sideways */
 .lead { overflow-wrap: anywhere; }
 .example .top-acts { flex-wrap: wrap; justify-content: flex-end; }
-/* The bar grows when large Controls put its buttons on two rows */
-.example .top { height: auto; min-height: var(--top-h); }
-.example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
 .zoom { flex: 0 1 auto; min-width: 0; }
 .zoom select { min-width: 0; max-width: 100%; }
 .wk-disp > .zoom { flex: 0 1 auto; min-width: 0; }

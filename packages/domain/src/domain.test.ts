@@ -275,7 +275,7 @@ describe("notification groups", () => {
     const expected: Record<string, string> = {
       "comment.created": "comments", "message.created": "messages", "decision.approved": "decisions", "doc.uploaded": "files", "doc.deleted": "files",
       "member.invited": "access", "member.joined": "access", "member.updated": "access", "member.signedin": "signins",
-      "org.created": "updates", "org.archived": "access", "org.reset": "access", "org.restored": "access", "org.stages": "workflow", "project.created": "workflow", "project.moved": "workflow",
+      "org.created": "updates", "org.stages": "workflow", "project.created": "workflow", "project.moved": "workflow",
       "project.trashed": "workflow", "project.updated": "updates",
       "agreement.signed": "billing", "agreement.choices": "billing", "invoice.issued": "billing", "invoice.voided": "billing", "payment.started": "billing", "payment.received": "billing", "payment.failed": "billing",
       "invoice.disputed": "billing", "invoice.dispute_resolved": "billing", "invoice.reminded": "billing", "project.handed_over": "billing", "project.waiting": "billing", "project.paused": "billing", "project.ended": "billing",

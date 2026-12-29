@@ -5,7 +5,7 @@
 
 
 import { testRun } from "../dev-guard.ts";
-import { NEVER_QUIET, balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant, afterPauses, todayIn } from "@1neon/domain";
+import { NEVER_QUIET, balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { takePass, type PassOpts } from "../lib/pass.ts";
@@ -16,7 +16,6 @@ import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
 import { ConflictError, type WriteOp } from "../store/types.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
-import { refuseHeld } from "../charges.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 
 
@@ -162,13 +161,6 @@ export function suspensionRoutes(app: App, k: Kit) {
   app.post("/orgs/:tid/downgrade", async (c) => {
     const t = await org(c);
     if (isProspect(t)) fail(409, "already", `${t.name} is already a potential.`);
-    // A free account can't pay, so what's owed is settled first
-    for (const p of await repo.listProjects(t.id)) {
-      const items = await repo.listItems(t.id, p.id);
-      for (const i of items) refuseHeld(i, todayIn(t.timeZone));
-      const open = items.find((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type !== "credit" && balanceOf(i, items) > 0);
-      if (open) fail(409, "invoice_open", `${String(open.fields.number)} is still open, and a free account can't pay it. Settle or void it first.`);
-    }
     const at = now();
     const next: Tenant = { ...t, prospect: { since: at, terms: "client", fromClient: t.clientId, keptUntil: NEVER_QUIET }, keptAt: undefined, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     return c.json(await save(c, t, next, "prospect.downgraded", `${t.name} became a potential (${t.clientId})`, [freshClock(t.id, at)]));

@@ -127,7 +127,7 @@ export function docRoutes(app: App, k: Kit) {
         const rev = newId("r");
         if (have) {
           const last = fileState(have) === "ready" ? have.key : have.replaces;
-          const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, dropped: have.key !== last ? [...(have.dropped ?? []), have.key].slice(-20) : have.dropped, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
+          const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
           next.key = docKey(next, rev);
           try {
             await repo.table.write([repo.docOp(next, { version: have.version }), watchOp(next), ...quota]);
@@ -136,7 +136,7 @@ export function docRoutes(app: App, k: Kit) {
             throw e;
           }
           // A copy that never became ready is done with now; the ready one waits for this one
-          if (have.key !== last) await d.storage.remove(have.key).catch((e) => console.error(JSON.stringify({ level: "error", message: "replaced upload not removed", file: have.id, error: (e as Error).name })));
+          if (have.key !== last) await d.storage.remove(have.key).catch((e) => console.error(JSON.stringify({ level: "error", message: "replaced upload not removed", key: have.key, error: (e as Error).name })));
           return c.json({ doc: next, upload: await d.storage.putUrl(next.key, next.contentType, next.size), updated: true }, 201);
         }
         // The first save: a record named by the page, so two saves at once make one file

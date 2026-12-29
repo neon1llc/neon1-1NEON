@@ -13,24 +13,13 @@ const KEEP = 100;
 const GONE_MS = 5000;
 
 // On iPhone browsers with a floating toolbar the body scrolls in place of the window (html.body-scrolls)
-const bodyScrolls = () => document.documentElement?.classList.contains("body-scrolls") === true;
+const bodyScrolls = () => document.documentElement.classList.contains("body-scrolls");
 
 export const pageScroller = {
   top: () => (bodyScrolls() ? document.body.scrollTop : window.scrollY),
   to: (top) => (bodyScrolls() ? document.body : window).scrollTo({ top, left: 0, behavior: "instant" }),
   height: () => Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0),
 };
-
-// Where the body does the scrolling, restoring a spot doesn't stop WebKit jumping back to the address's #element, again
-// and again for a couple of seconds after a reload. So the #element leaves the address. A window that scrolls itself
-// ends those jumps on its own, and keeps its address
-function dropSpotHash() {
-  if (!bodyScrolls()) return;
-  const id = location.hash.slice(1);
-  let name = id;
-  try { name = decodeURIComponent(id); } catch { /* a stray % */ }
-  if (name && document.getElementById(name)) history.replaceState(history.state, "", location.pathname + location.search);
-}
 
 /** The id of the entry on screen, giving it one if it has none (`fresh`: a link or the app just made it) */
 export function entryId(field = "key") {
@@ -72,15 +61,11 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
     try { history.scrollRestoration = "manual"; } catch { /* unsupported */ }
     // An iPhone may never send pagehide
     const hidden = () => { if (document.visibilityState === "hidden") flush(); };
-    // A page shown again from the browser's cache holds the spots it had when it was left; pages seen since wrote newer ones
-    const shown = (event) => { if (event.persisted) spots = undefined; };
     window.addEventListener("pagehide", flush);
-    window.addEventListener("pageshow", shown);
     document.addEventListener("visibilitychange", hidden);
     return () => {
       try { history.scrollRestoration = before; } catch { /* unsupported */ }
       window.removeEventListener("pagehide", flush);
-      window.removeEventListener("pageshow", shown);
       document.removeEventListener("visibilitychange", hidden);
     };
   };
@@ -90,15 +75,14 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
    * The target is held while late data makes the page taller, until it stands still or the reader moves.
    * `current` says whether this entry is still the one on screen, `also` names a second key to note the spot under,
    * `orTop: true` opens at the top instead when the page no longer reaches the spot, and `note: true` notes the spot
-   * at once. A page shown again from the browser's cache is put back on its spot: an iPhone shows it at the top, since
-   * the browser's own restoring is off. Returns the stop.
+   * at once. Returns the stop.
    */
   const follow = (key, { target, current = () => true, also, note = false, orTop = false, read = scroller.top, aim = (spot) => spot } = {}) => {
-    let restoring = false, away = false, frame = 0, timer = 0;
+    let restoring = false, frame = 0, timer = 0;
     const record = (event) => {
       // A list's own scrolling is not the page's; and once the address has moved on, this entry is no longer on screen
       if (event?.target && event.target !== document && event.target !== document.body) return;
-      if (restoring || away || !current()) return;
+      if (restoring || !current()) return;
       const spot = read();
       const kept = typeof spot === "number" ? Math.round(spot) : spot;
       set(key, kept);
@@ -108,8 +92,7 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
     };
     const settle = () => { restoring = false; cancelAnimationFrame(frame); };
 
-    const restore = (spot) => {
-      settle();
+    if (target !== undefined) {
       restoring = true;
       const began = performance.now();
       let height = 0, since = began;
@@ -117,8 +100,7 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
         if (!restoring) return;
         const tall = scroller.height();
         if (tall !== height) { height = tall; since = now; }
-        dropSpotHash();
-        const to = aim(spot);
+        const to = aim(target);
         scroller.to(to);
         if (Math.abs(scroller.top() - to) < 2 && now - since > stillMs) { settle(); record(); return; }
         // What was there is gone
@@ -128,20 +110,7 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
         frame = requestAnimationFrame(step);
       };
       step(began);
-    };
-
-    if (target !== undefined) restore(target);
-    else if (note) record();
-
-    // Nothing is noted from the moment the page is left, so a jump to the top on the way out or back is not kept
-    const leave = () => { away = true; };
-    const shown = (event) => {
-      away = false;
-      const spot = get(key);
-      if (event.persisted && spot !== undefined && current()) restore(spot);
-    };
-    window.addEventListener("pagehide", leave);
-    window.addEventListener("pageshow", shown);
+    } else if (note) record();
 
     // The reader's own move ends the restoring
     const own = () => { if (restoring) { settle(); record(); } };
@@ -152,8 +121,6 @@ export function createScrollMemory({ storageKey, keep = KEEP, scroller = pageScr
     return () => {
       document.removeEventListener("scroll", record, true);
       for (const type of moves) window.removeEventListener(type, own);
-      window.removeEventListener("pagehide", leave);
-      window.removeEventListener("pageshow", shown);
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       flush();

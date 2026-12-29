@@ -154,7 +154,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
               <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
             </form>
           ))}
-        {approving && me.passkeyOnly && <p className="helper">Lost it, or it can't ask for your face, fingerprint, or PIN? Email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>}
+        {approving && me.passkeyOnly && <p className="helper">Lost it? Email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>}
         {approving && !me.passkeyOnly && (emailed === undefined
           ? <button className={`btn ${f?.passkey ? "btn-ghost" : "btn-primary"}`} disabled={busy} onClick={() => void sendEmail()}>Email me a code</button>
           : (

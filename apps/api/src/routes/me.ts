@@ -46,10 +46,7 @@ export function meRoutes(app: App, k: Kit) {
     // A locked operator sees their own profile and nothing about anyone else
     const tenants = locked ? [] : actor.operator ? (await repo.listTenants()).filter((t) => !t.neon1Out || accessByEarly.has(t.id)) : (await Promise.all(active.map((m) => repo.getTenant(m.tenantId)))).filter(Boolean) as Tenant[];
     const accessBy = new Map(active.map((m) => [m.tenantId, m.access] as const));
-    const app = await repo.getTotp(user.id);
-    const totp = Boolean(app?.confirmed);
-    // Opening 1NEON seals an authenticator saved before secrets were
-    if (app) await repo.sealTotp(user.id, app).catch(() => undefined);
+    const totp = Boolean((await repo.getTotp(user.id))?.confirmed);
     return c.json({
       user,
       operator: actor.operator,
@@ -128,18 +125,6 @@ export function meRoutes(app: App, k: Kit) {
       // Do not reveal which account owns a phone number when two people opt in at once
       if (error instanceof ConflictError && error.current?.type === "sms-owner") fail(409, "phone_in_use", "This number is already connected to another 1NEON account. Remove it there first or use another number.");
       throw error;
-    }
-    // Each organization keeps its own copy of a member's name, and history reads that copy. neon1's own people work in
-    // clients' organizations, so their new name reaches every copy that still had the old one
-    if (actor.operator && next.name !== user.name) {
-      for (const { tenantId } of await repo.membershipsOf(user.id)) {
-        for (let tries = 0; tries < 3; tries++) {
-          const m = await repo.getMember(tenantId, user.id);
-          if (!m || m.name !== user.name) break;
-          // Another request can save the row first (when they were last seen), so read it again
-          if (await repo.saveMember({ ...m, name: next.name, version: m.version + 1, updatedAt: now(), updatedBy: user.id }, { version: m.version }).then(() => true, () => false)) break;
-        }
-      }
     }
     return c.json(next);
   });

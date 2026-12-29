@@ -5,7 +5,7 @@
 import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, creditTax, linesLeftOn, taxWithin, workAccount, workPrice } from "./billing.ts";
+import { priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, workAccount, workPrice } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -556,34 +556,5 @@ describe("workPrice", () => {
     expect(workPrice([hourly, hours, change("c1", { amount: 300 })])).toEqual({ agreed: 150_000, final: 150_000 });
     expect(workPrice([hourly, hours, inv("i2", "paid", { type: "final", lines: [line(110_000, "d1")] })])?.final).toBe(110_000);
     expect(workPrice([fixed, deposit], true)?.final).toBe(200_000);
-  });
-});
-
-
-describe("the tax on a run of partial credits", () => {
-  it("adds up to the invoice's own tax, to the cent, however it's split and whichever way it's entered", () => {
-    let seed = 7;
-    const int = (low: number, high: number) => { seed = (seed * 48_271) % 2_147_483_647; return low + (seed % (high - low + 1)); };
-    for (let run = 0; run < 400; run++) {
-      const lines = int(3, 90_000), taxCents = Math.round((lines * int(1, 1_100)) / 10_000);
-      const bill = inv("b", "issued", { type: "final", number: "INV-1", taxCents, lines: [{ text: "Work", qty: 1, unitCents: lines }] });
-      const items = [bill];
-      for (let n = 0; n < 60 && linesLeftOn(bill, items) > 0; n++) {
-        const left = linesLeftOn(bill, items);
-        let cents = n > 5 ? left : int(1, left), tax: number;
-        if (int(0, 1)) tax = creditTax(bill, cents, items);
-        else {
-          // Tax included, as a dispute is answered
-          const whole = n > 5 ? left + taxCents - items.slice(1).reduce((sum, i) => sum + Number(i.fields.taxCents), 0) : cents;
-          tax = taxWithin(bill, whole, items);
-          cents = whole - tax;
-        }
-        expect(tax).toBeGreaterThanOrEqual(0);
-        expect(Math.abs(tax - (cents * taxCents) / lines), `run ${run}`).toBeLessThanOrEqual(items.length + 1);
-        if (cents) items.push(inv(`c${n}`, "issued", { type: "credit", appliesTo: "b", taxCents: tax, lines: [{ text: "Off", qty: 1, unitCents: -cents }] }));
-        else break;
-      }
-      expect(items.slice(1).reduce((n, i) => n + Number(i.fields.taxCents), 0), `run ${run}: ${JSON.stringify(items.map((i) => i.fields))}`).toBe(taxCents);
-    }
   });
 });

@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import { decodeHash } from "./hash.ts";
 import { lessMotion } from "./motion.ts";
-import { hasSpot, landed } from "./scrollmemory.ts";
+import { hasSpot } from "./scrollmemory.ts";
 
 
 // Pages that place themselves (the board layers' stages, the profile, the public FAQs) are left alone
@@ -30,7 +30,6 @@ export function useLandOnHash() {
       const el = document.getElementById(id);
       if (!el || done) return;
       done = el;
-      landed();
       watch.disconnect();
       // A folded section opens so the spot can be seen
       for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;

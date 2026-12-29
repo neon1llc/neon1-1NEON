@@ -307,26 +307,3 @@ describe("a file replaced in place", () => {
     expect(storage.files.has("old/copy")).toBe(false);
   });
 });
-
-
-describe("a file on something other than a request for one", () => {
-  it("is an attachment, and doesn't finish it", async () => {
-    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
-    const buy = await call("POST", `/t/${s.acme.id}/projects/${p.id}/items`, { kind: "purchase", title: "Two switches" });
-    const r = await call("POST", `/t/${s.acme.id}/docs`, { name: "notes.pdf", contentType: "application/pdf", size: 4, layer: "needs", projectId: p.id, itemId: buy.json.id });
-    expect(r.status).toBe(201);
-    storage.files.set(r.json.doc.key, { type: "application/pdf", bytes: new Uint8Array(4) });
-    expect((await call("POST", `/t/${s.acme.id}/docs/${r.json.doc.id}/done?p=${p.id}`)).json.state).toBe("ready");
-    expect((await repo.getItem(s.acme.id, p.id, buy.json.id))!.status).toBe(buy.json.status);
-  });
-
-  it("lets go of an earlier save's late upload once a later one is ready", async () => {
-    const { doc, put } = await start();
-    put();
-    const x = { ...(await repo.getDoc(s.acme.id, doc.projectId, doc.id))!, dropped: ["late/copy"] };
-    await repo.table.write([repo.docOp(x, { version: x.version })]);
-    storage.files.set("late/copy", { type: "application/pdf", bytes: new Uint8Array(4) });
-    expect((await settleFile({ repo, storage }, x)).state).toBe("ready");
-    expect(storage.files.has("late/copy")).toBe(false);
-  });
-});

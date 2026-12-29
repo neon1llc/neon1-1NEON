@@ -43,8 +43,7 @@ unpack() { # package name -> folder with package/ unpacked
   if [ -z "$tarball" ]; then
     ver="$(node -p "require('$root/tokens/package.json').devDependencies['@neon1llc/$name']")"
     export NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN:-$(gh auth token)}"
-    { cat "$root/.npmrc"; echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}'; } >"$tmp/npmrc"
-    (cd "$tmp/$name" && npm pack "@neon1llc/$name@$ver" --userconfig "$tmp/npmrc" --silent >/dev/null)
+    (cd "$tmp/$name" && npm pack "@neon1llc/$name@$ver" --userconfig "$root/.npmrc" --silent >/dev/null)
     tarball="$(ls "$tmp/$name"/*.tgz)"
   fi
   tar -xzf "$tarball" -C "$tmp/$name"

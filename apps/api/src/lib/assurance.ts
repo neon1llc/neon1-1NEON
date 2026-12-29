@@ -233,7 +233,7 @@ export function assurance(k: Kit) {
       const t = await repo.getTotp(uid);
       if (!t?.confirmed) return "none";
       if (t.lockedUntil && Date.parse(t.lockedUntil) > Date.now()) return "locked";
-      const step = checkTotp(await repo.totpSecret(uid, t), code);
+      const step = checkTotp(t.secret, code);
       const ok = step !== undefined && step > t.lastCounter;
       const fails = t.fails + 1;
       const next = ok

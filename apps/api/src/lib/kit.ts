@@ -17,7 +17,6 @@ import type { Guard } from "@neon1llc/signup-guard";
 import type { Replies } from "./reply.ts";
 import type { Payments, Records } from "../payments.ts";
 import type { Verifier } from "./verify.ts";
-import type { RefusalMetric } from "./refusals.ts";
 import { actorId, check, fail, who, type Env } from "./http.ts";
 import { heldUntil, heldWords } from "./hold.ts";
 import { PASSKEY_ASK, hasPasskey } from "./passkeys.ts";
@@ -64,8 +63,6 @@ export interface Deps {
   // Optional: the form checks that look outside (a mail domain, a website, a place). Without it, only the
   // checks that need nothing from outside run: the browser demo, local runs, and most tests
   vetting?: Vetting;
-  // Optional: counts a refusal for the spike alarms (lib/refusals.ts). Without it nothing is measured, only recorded
-  count?: (metric: RefusalMetric, detail: object) => void;
   // Who may not sign up or be invited (lib/guard.ts)
   guard?: Guard;
 }

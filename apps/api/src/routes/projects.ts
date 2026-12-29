@@ -276,8 +276,8 @@ export function projectRoutes(app: App, k: Kit) {
     const ts = now();
     // Moving stages is activity, not an assessment: health stays whatever the team last set
     const next: Project = { ...p, stageId: stage.id, rank: rankBetween(input.after ?? "", input.before ?? ""), stageEnteredAt: stageChanged ? ts : p.stageEnteredAt, version: p.version + 1, updatedAt: ts, updatedBy: actorId(c) };
-    // Its place within a lane is nobody's news, so only a change of lane is recorded and told
-    await repo.table.write([repo.projectOp(next, { version: input.version }), ...(stageChanged ? [repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${stage.name}${input.reason ? ` (${input.reason})` : ""}` })] : [])]);
+    const summary = stageChanged ? `Moved ${p.key} to ${stage.name}${input.reason ? ` (${input.reason})` : ""}` : `Reordered ${p.key}`;
+    await repo.table.write([repo.projectOp(next, { version: input.version }), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.moved", target: p.id, summary })]);
     // Closing sets aside the template's untouched starters as cancelled; reopening puts them back as they were
     const closing = stageChanged && isClosed(lanes, stage.id) && !isClosed(lanes, p.stageId);
     const reopening = stageChanged && isClosed(lanes, p.stageId) && !isClosed(lanes, stage.id);

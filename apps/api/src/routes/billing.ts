@@ -4,7 +4,7 @@
 // they are never edited or deleted, and each gets a locked copy.
 
 
-import { changeRecord, invoiceChanges,
+import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
   balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
@@ -12,10 +12,10 @@ import { changeRecord, invoiceChanges,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
-import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
+import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
 import { clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, ONE_PHASE, from, replayKey } from "./items.ts";
@@ -173,7 +173,6 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const suggested = input.type === "deposit" ? (decision ? depositLines(decision, undefined, items) : []) : input.type === "final" || input.type === "progress" ? (decision ? finalLines(decision, items) : []) : input.type === "reimbursement" ? reimbursementLines(items, await repo.listDocs(p.tenantId, p.id)) : [];
     const back = input.type === "credit" && input.refund && decision ? refundCredit(decision, items) : undefined;
     let lines = input.lines ?? (input.type === "credit" ? back?.lines ?? [] : suggested);
-    if (input.type === "credit" && input.refund === false) lines = asDiscount(lines, items);
     if (mixesPhases({ type: input.type, phase: phased ? decision?.id : undefined, appliesTo: input.appliesTo, lines }, items)) fail(400, "one_phase", ONE_PHASE);
     if (!lines.length) fail(400, "no_lines", "There's nothing to bill yet. Add a line with what it's for and the amount.");
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
@@ -220,15 +219,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const input = await body(c, UpdateInvoiceInput);
     if (input.version !== it.version) fail(409, "conflict", "This draft changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
-    if (input.lines && f.type === "credit" && !f.refund) input.lines = asDiscount(input.lines, await repo.listItems(p.tenantId, p.id));
     // A credit's tax always comes from its invoice, whatever the edit sends
     const taxCents = f.type === "credit" && (input.lines || input.taxCents !== undefined) ? await creditTaxFor(p, it, input.lines ?? f.lines) : input.taxCents ?? f.taxCents;
     if (input.lines && mixesPhases({ ...f, lines: input.lines }, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
     const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
-    // neon1's working copy, so the entry is neon1's alone (neon1Only); a save that changed nothing records none
-    const record = changeRecord(`${p.key}: edited the ${it.title.toLowerCase()} draft`, invoiceChanges(f, fields));
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.updated", target: it.id, ...record })] : [])]);
+    await repo.table.write([repo.itemOp(next, { version: it.version })]);
     return c.json(next);
   });
 
@@ -409,10 +405,10 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     need(c, "write");
     billingOwner(c);
     const t = c.get("tenant");
-    const sent = await body(c, BillingDetailsChange);
-    // What isn't sent stays as it is now, so a page opened before a colleague's change doesn't undo it
+    const sent = await body(c, BillingDetailsInput);
+    // A page opened before the contact existed sends none, which changes nothing
     const was = await repo.getBillDetails(t.id);
-    const input: BillingDetails = { ...was, ...defined(sent) };
+    const input = { ...sent, contactId: sent.contactId ?? was.contactId };
     if (input.contactId && input.contactId !== was.contactId) {
       const m = (await clientMembers(repo, cfg, t)).some((x) => x.userId === input.contactId);
       if (!m) fail(400, "not_member", "Choose someone who has joined this organization.");

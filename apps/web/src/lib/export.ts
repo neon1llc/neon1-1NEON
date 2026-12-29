@@ -18,7 +18,6 @@ import { api, openable } from "./api.ts";
 import { entries, gather, type Progress, type Source } from "./export-build.ts";
 import { clearAfterHandOff, exportFolder, privateRoot, release, writeZip } from "./export-disk.ts";
 import { DISK_MARGIN_BYTES, memoryWarning, size, zipName, type Manifest } from "./export-plan.ts";
-import { saveFile } from "./save-file.ts";
 
 
 export type { Progress };
@@ -66,6 +65,15 @@ async function freeBytes(): Promise<number> {
   }
 }
 
+/** Hand the finished zip to the browser's downloads under its final name */
+function save(blob: Blob, name: string) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}
+
 
 // --- The export -------------------------------------------------------------------------------
 
@@ -100,7 +108,7 @@ export async function exportOrganization(org: Tenant, say: Progress, confirm: (w
       const file = await writeZip(root, folder, makeZip(entries(org, g, source, say, finish)));
       const name = named();
       say("Saving…");
-      saveFile(file, name);
+      save(file, name);
       clearAfterHandOff(root, folder);
       return { name, manifest: done!, builtOn: "disk" };
     } catch (e) {
@@ -118,6 +126,6 @@ export async function exportOrganization(org: Tenant, say: Progress, confirm: (w
   const blob = await new Response(makeZip(entries(org, g, source, say, finish))).blob();
   const name = named();
   say("Saving…");
-  saveFile(blob, name);
+  save(blob, name);
   return { name, manifest: done!, builtOn: "memory" };
 }

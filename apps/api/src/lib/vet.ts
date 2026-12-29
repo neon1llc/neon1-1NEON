@@ -26,7 +26,7 @@ export async function emailProblem(v: Vetting | undefined, email: string): Promi
   if (!emailShapeOk(email)) return "Enter a full email address, like you@company.com.";
   if (!v) return undefined;
   const domain = emailDomain(email);
-  const [throwaway, mail] = await Promise.all([v.disposable(email), v.mailDomain(domain)]);
+  const [throwaway, mail] = await Promise.all([v.disposable(domain), v.mailDomain(domain)]);
   if (throwaway) return "Use an email address you'll keep. Temporary mailboxes can't be used.";
   if (mail === "no_mail") return `${domain} doesn't receive email. Check the address for typos.`;
   return undefined;

@@ -139,7 +139,7 @@ const state = (page) => page.evaluate(() => {
 const WORDS = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 function statedLength(eye) {
   if (/a minute or two/.test(eye)) return { said: "a minute or two", low: 40, high: 160 };
-  if (/a few minutes/.test(eye)) return { said: "a few minutes", low: 60, high: 270 };
+  if (/a few minutes/.test(eye)) return { said: "a few minutes", low: 60, high: 240 };
   const m = /about (a|one|two|three|four|five|six|seven|eight|nine|ten|\d+) minutes?( and a half)?/.exec(eye);
   if (!m) return undefined;
   const sec = ((WORDS[m[1]] ?? Number(m[1])) + (m[2] ? 0.5 : 0)) * 60;
@@ -347,7 +347,7 @@ if (shard) {
   const mine = jobs.filter((_, i) => i % total === index - 1);
   jobs.splice(0, jobs.length, ...mine);
 }
-const failures = [], unseen = [];
+const failures = [];
 let done = 0;
 
 // Runs that passed only on a retry, reported at the end
@@ -360,11 +360,6 @@ async function run({ show, size, scenario, theme, engagement }, tries = RETRIES)
   // The landing's theme: the browser's mode (and the matrix family when dark), as the site and portal share them
   if (theme) await ctx.addInitScript((t) => { try { localStorage.setItem("neon1.mode", t === "matrix" ? "dark" : "light"); localStorage.setItem("neon1.style", "matrix"); } catch { /* blocked */ } }, theme);
   await ctx.addInitScript((speed) => { try { localStorage.setItem("1neon.liveSpeed", `2:${speed}`); } catch { /* blocked */ } }, SPEED);
-  // The shared player says, as each step gets its view, what a visitor couldn't see of it (portal's framing.ts)
-  await ctx.addInitScript(() => {
-    globalThis.__unseen = new Set();
-    document.addEventListener("live-step", ({ detail }) => { for (const fault of detail.faults()) __unseen.add(`${detail.chapter}: ${fault}`); });
-  });
   const page = await ctx.newPage();
   const problems = [];
   // The player warns ("live: …") when a step had no visible way to happen; errors are errors
@@ -377,7 +372,6 @@ async function run({ show, size, scenario, theme, engagement }, tries = RETRIES)
     // A missing shared file or a blocked font isn't the walkthrough's doing; anything else is
     const real = problems.filter((p) => !/Failed to load resource|net::ERR|favicon/.test(p));
     if (real.length) throw new Error(real.join("\n      "));
-    for (const fault of await page.evaluate(() => [...__unseen])) unseen.push(`${show} · ${size}${engagement ? ` · ${engagement}` : ""} · ${fault}`);
     if (verbose) console.log(`ok    ${name} (${Math.round((Date.now() - t0) / 1000)}s)`);
   } catch (e) {
     const shot = join(ROOT, `walkthrough-failure-${show}-${size}-${scenario}${engagement ? `-${engagement}` : ""}.png`);
@@ -392,7 +386,7 @@ async function run({ show, size, scenario, theme, engagement }, tries = RETRIES)
       return run({ show, size, scenario, theme, engagement }, tries - 1);
     }
     failures.push(why);
-    console.log(`FAIL  ${name}${verbose ? `\n${why}` : ""}`);
+    console.log(`FAIL  ${name}`);
   }
   await ctx.close().catch(() => undefined);
   done++;
@@ -407,8 +401,6 @@ await Promise.all(Array.from({ length: Math.min(workers, queue.length) }, async 
 await browser.close();
 server.close();
 
-// A step whose subject was out of view or covered fails the run, as it does in bright's own check
-if (unseen.length) console.log(`\n${unseen.length} steps out of view or covered:\n  ${unseen.join("\n  ")}\n`);
 if (failures.length) {
   console.error(`\n${failures.length} of ${jobs.length} walkthrough runs failed:\n\n  ${failures.join("\n\n  ")}\n`);
   process.exit(1);
@@ -416,5 +408,4 @@ if (failures.length) {
 // Runs that needed a second try passed, but they're worth a look: say which, and why the first try failed
 const flaky = retried.filter((why) => !failures.some((f) => f.split("\n")[0] === why.split("\n")[0]));
 if (flaky.length) console.log(`\n${flaky.length} run${flaky.length === 1 ? "" : "s"} passed only on a retry:\n\n  ${flaky.join("\n\n  ")}\n`);
-if (unseen.length) process.exit(1);
 console.log(`All ${jobs.length} walkthrough runs reached their end.`);

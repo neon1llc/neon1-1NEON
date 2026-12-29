@@ -89,8 +89,6 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
   .pl-req { grid-template-columns: minmax(0, 1fr); }
   .pl-mrow { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   .pl-mrow select { grid-column: 2 / -1; grid-row: 2; width: 100%; max-width: none; }
-  /* A decision wraps, as in the sheet: a phone has no hover to show the words an ellipsis hides */
-  .wk :is(.wk-main, .wk-card-props) > .pl-decision { white-space: normal; overflow-wrap: anywhere; border-radius: var(--r-sm); }
 }
 
 

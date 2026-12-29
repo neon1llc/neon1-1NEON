@@ -9,7 +9,6 @@ import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { asClient } from "../lib/viewer.ts";
 import { recordView } from "../lib/read-access.ts";
-import { signed } from "../lib/signed.ts";
 
 
 // Item comment routes: list, add and delete
@@ -35,7 +34,7 @@ export function commentRoutes(app: App, k: Kit) {
     const related = new Set([iid, ...items.filter((i) => i.kind === "decision" && i.fields.optionId === iid).map((i) => i.id)]);
     const history = await repo.listChanges(p.tenantId, 40, (e) =>
       !e.to && (who(c).actor.operator || !neon1Only(e.action)), related);
-    const response = c.json({ comments, history: await signed(repo, p.tenantId, who(c).actor.operator || c.get("access") === "admin" ? history : history.map((e) => ({ ...e, summary: hideMethod(e.summary) }))) });
+    const response = c.json({ comments, history: who(c).actor.operator || c.get("access") === "admin" ? history : history.map((e) => ({ ...e, summary: hideMethod(e.summary) })) });
     await recordView(c, repo, item.kind === "invoice" ? "invoice.opened" : "item.viewed", item.id);
     return response;
   });

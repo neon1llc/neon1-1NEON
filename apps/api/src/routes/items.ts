@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, isProspect, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
+import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -236,9 +236,6 @@ export function itemRoutes(app: App, k: Kit) {
     // An approved option is part of a decision's record: its terms and status don't change. A revised
     // proposal is a new option, approved on its own
     if (item.status === "approved" && (input.title !== undefined || input.body !== undefined || input.fields !== undefined)) fail(400, "immutable", "This option is approved. Propose a new option to change its terms.");
-    // A signature covers the words it was given for. Notes on the step go in a comment
-    const signed = stateRefusal(item);
-    if (signed && ((input.title !== undefined && input.title !== item.title) || (input.body !== undefined && input.body !== item.body))) fail(signed.status, signed.code, "This step was accepted and signed, so its words stay as signed. Add a new step or a comment instead.");
     // Statuses follow each kind's list; an approval is final and only the approve route grants it
     if (input.status !== undefined && input.status !== item.status) {
       if (item.status === "approved") fail(400, "immutable", "This option is approved. Propose a new option to change course.");
@@ -565,9 +562,6 @@ export function itemRoutes(app: App, k: Kit) {
     if (!who(c).actor.operator) fail(403, "neon1_only", "Quotes are written by neon1.");
     const p = await project(c);
     if (!isQuickFix(p)) fail(409, "not_quick_fix", "This project has a full proposal. Add options and issue the proposal instead.");
-    // Approving a quote asks for a saved card, which a free account can't save
-    const org = c.get("tenant");
-    if (k.d.payments && isProspect(org)) fail(409, "promote_first", `${org.name} is a free account, which can't save a card to approve a quote. Make it a client in Clients, then send this.`);
     const input = await body(c, QuoteInput);
     const items = await repo.listItems(p.tenantId, p.id);
     // Once the quote is approved, its terms are a decision's record; a change is a revised copy instead
@@ -583,7 +577,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (!priceOf(fields)) fail(400, "invalid", "Give the quote a price: a fixed amount, or an hourly rate with the most hours it can take.");
     // The one open option, priced and shared; a quick fix whose option was removed gets a new one
     const option: Item = was
-      ? { ...was, title: input.title, body: input.body, status: "proposed", ...(was.status === "draft" ? { sharedAt: was.sharedAt ?? ts, withheld: withholding(was.withheld, false, ts) } : {}), neverShared: undefined, fields, version: was.version + 1, updatedAt: ts, updatedBy: by }
+      ? { ...was, title: input.title, body: input.body, status: "proposed", ...(was.status === "draft" ? { sharedAt: was.sharedAt ?? ts, withheld: withholding(was.withheld, false, ts) } : {}), fields, version: was.version + 1, updatedAt: ts, updatedBy: by }
       : Item.parse({ tenantId: p.tenantId, projectId: p.id, id: newId("i"), kind: "option", title: input.title, body: input.body, status: "proposed", rank: rankBetween(items.filter((i) => i.kind === "option").sort(byRank).at(-1)?.rank ?? "", ""), fields, version: 1, createdAt: ts, updatedAt: ts, updatedBy: by });
     // The card moves on to Decide with the quote, when the organization has that stage and it's ahead
     const t = c.get("tenant");
@@ -670,7 +664,6 @@ export function itemRoutes(app: App, k: Kit) {
     if (PurchaseFields.parse(it.fields).buyer !== "neon1") fail(400, "invalid", "Only items neon1 buys for you need your agreement.");
     const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}), covers: coveredNow(it) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([...approvalChecks(c, p), repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "purchase.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) agreed neon1 buys "${it.title}", paid back at cost${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
-    await keep(`t/${p.tenantId}/p/${p.id}/agreed/${it.id}-v${next.version}.json`, next);
     return c.json(next);
   });
 
@@ -683,7 +676,6 @@ export function itemRoutes(app: App, k: Kit) {
     if (!changesTheDeal(f)) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
     const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}), covers: coveredNow(it) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([...approvalChecks(c, p), repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${effect(f)}${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
-    await keep(`t/${p.tenantId}/p/${p.id}/agreed/${it.id}-v${next.version}.json`, next);
     return c.json(next);
   });
 

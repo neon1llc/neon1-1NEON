@@ -56,11 +56,6 @@ it.each(["open", "off", "expired", "organization", "removed", "invited"])("check
   // Billing notices remain available during a turn-off (reachesOff). A member must not get a second copy
   expect(copies).toHaveLength(1);
   if (state === "open" || state === "organization") expect(copies[0]?.text).toContain("Maintenance");
-  // Turned off, the invoice's page refuses them, so the email opens neon1's contact section
-  if (state === "off") {
-    expect(copies[0]?.text).toContain("https://example.invalid/#contact");
-    expect(copies[0]?.html).not.toContain("See the invoice");
-  }
 });
 
 
@@ -88,12 +83,7 @@ it.each(["admin", "editor", "viewer", "free", "suspended", "off", "invited", "de
     const bill = await post("invoices", { type: "retainer", lines: [{ text: "Published service", unitCents: 4500 }] });
     const option = await post("items", { kind: "option", title: "Private margin" });
     for (const item of [option, bill]) await post("items/" + item.id + "/comments", { body: "Private estimate" });
-    // A free account's invoice is one issued while it was a client
-    const org = (await repo.getTenant(tenant.id))!;
-    const client = { ...org, prospect: undefined, version: org.version + 1 };
-    await repo.saveTenant(client, org.version);
     const issued = await post("invoices/" + bill.id + "/issue", { version: bill.version });
-    await repo.saveTenant({ ...org, version: client.version + 1 }, client.version);
     await post("items/" + bill.id + "/comments", { body: "Published answer" });
 
     // A notice can wait in the queue while membership changes

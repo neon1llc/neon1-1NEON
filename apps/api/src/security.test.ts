@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { TOTP, Secret } from "otpauth";
 import { DynamoDBClient, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { createApp } from "./app.ts";
-import { ROUTES } from "./lib/allowed.ts";
 import { seed } from "./seed.ts";
 import { knowPasskey } from "./lib/passkeys.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -143,7 +142,6 @@ describe("conflict responses", () => {
   it("never projects a row of a kind outside the public policy", async () => {
     // A conflict raised on a security row (no public kind) answers without `current`
     const conflictApp = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory, mailer, storage: new MemoryStorage() });
-    ROUTES["GET /__boom"] = "anyone";
     conflictApp.get("/__boom", () => {
       throw new ConflictError({ PK: "USER#u", SK: "TOTP", secret: SEED, confirmed: true, version: 3 });
     });
@@ -163,7 +161,6 @@ describe("conflict responses", () => {
     const dynamo = new DynamoTable("synthetic", client);
     await expect(dynamo.write([{ put: { PK: "a", SK: "b" }, guard: { always: true } }, { put: { PK: "c", SK: "d" }, guard: { always: true } }])).rejects.toBeInstanceOf(StoreBusyError);
     const busyApp = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory, mailer, storage: new MemoryStorage() });
-    ROUTES["GET /__busy"] = "anyone";
     busyApp.get("/__busy", () => {
       throw new StoreBusyError("TransactionConflict");
     });

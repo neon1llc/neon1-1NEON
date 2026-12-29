@@ -1,6 +1,5 @@
 // apps/api/src/check.test.ts - The contact form with the human check on: what each answer from neon1-verify does,
 // and that the routes pass on only what they should. The service is a stand-in that records its calls.
-import { Guard, memoryStore } from "@neon1llc/signup-guard";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -13,8 +12,8 @@ let mailer: MemoryMailer;
 let calls: [string, Record<string, unknown>][];
 let answers: Record<string, VerifyAnswer>;
 
-function make(on = true, guard?: Guard) {
-  return createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true }, repo: new Repo(new MemoryTable()), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), guard, ...(on ? { verify: { run: async (op, input) => { calls.push([op, input]); return answers[op] ?? { ok: true }; } } } : {}) });
+function make(on = true) {
+  return createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true }, repo: new Repo(new MemoryTable()), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), ...(on ? { verify: { run: async (op, input) => { calls.push([op, input]); return answers[op] ?? { ok: true }; } } } : {}) });
 }
 beforeEach(() => {
   mailer = new MemoryMailer();
@@ -97,17 +96,6 @@ describe("contact form with the human check", () => {
     expect(cookies).toHaveLength(2);
     for (const cookie of cookies) expect(cookie).toMatch(/^__Host-neon1_(pass|clear)=.*Path=\/; HttpOnly; Secure; SameSite=Lax/);
     expect(await r.text()).not.toContain("d.tag");
-  });
-  it("sends no code to an address neon1 blocked, until it's allowed", async () => {
-    const guard = new Guard(memoryStore()), app = make(true, guard);
-    await guard.block(good.email, "owner");
-    const start = async () => (await post(app, "/check/code", { email: "Tomas+again@example.com", check })).json();
-    expect(await start()).toMatchObject({ ok: false, reason: "blocked" });
-    expect(mailer.sent).toHaveLength(0);
-    expect(calls.map(([op]) => op)).not.toContain("code.start");
-    await guard.unblock(good.email, "owner");
-    expect(await start()).toMatchObject({ ok: true, ticket: "t" });
-    expect(mailer.sent).toHaveLength(1);
   });
   it("refuses another site's page", async () => {
     expect((await post(make(), "/check/address", { email: good.email }, { origin: "https://example.com" })).status).toBe(403);

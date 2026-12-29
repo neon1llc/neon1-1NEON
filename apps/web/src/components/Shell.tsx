@@ -3,8 +3,8 @@
 
 
 import { keeps } from "../lib/ui/prefs.js";
-import { shortLink } from "../lib/spots.ts";
 import { forgetScroll, useSectionPress } from "../lib/scrollmemory.ts";
+import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
@@ -27,7 +27,7 @@ import { Arrive } from "./Arrive.tsx";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
-import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
+import { cleanCode, clearStep, loadStep, saveStep, session } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
 import type { Me, OrgResponse, OrgSummary } from "../lib/types.ts";
 import { limitedProspect, prospectEverywhere } from "../lib/prospect.ts";
@@ -45,7 +45,6 @@ import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { rowCut } from "../lib/rowcut.ts";
 import { useHelpInMenu } from "../lib/barfit.ts";
-import { PasskeyNote, showPasskeyNote } from "./PasskeyNote.tsx";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
@@ -165,7 +164,7 @@ function App() {
   const where = loc.pathname;
   useEffect(() => {
     if (!me.data || IN_DEMO) return;
-    const slug = where === "/" ? (me.data.operator || loc.hash ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
+    const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
     if (home && !home.off) void startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
   }, [me.data, where, loc.search, loc.hash, qc]);
@@ -173,7 +172,6 @@ function App() {
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
-    if (state === "out") showPasskeyNote();
     // However the sign-in ended (Sign out everywhere, another tab, or time), the next person here gets none of its places
     if (state === "out") forgetScroll();
   }, [me.data, me.error]);
@@ -181,8 +179,6 @@ function App() {
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over
   if (me.error instanceof HttpError && me.error.status === 401) shownSignIn.current = true;
   else if (me.data) shownSignIn.current = false;
-  // Said once, where the person would otherwise wonder why
-  const unused = me.error instanceof HttpError && me.error.body.error === "signed_out_idle";
   if (me.isPending && shownSignIn.current) return <SignIn />;
   if (me.isPending) {
     // Mid sign-in (iOS often reloads the tab after a trip to the mail app): go straight back to the
@@ -196,7 +192,7 @@ function App() {
   // marks it as not refreshed); with nothing loaded yet it's the lost-signal screen, worded for a
   // server error when the API answered at all
   if (me.error && (me.data === undefined || failureOf(me.error) === "session")) {
-    if (me.error instanceof HttpError && me.error.status === 401) return <SignIn unused={unused} />;
+    if (me.error instanceof HttpError && me.error.status === 401) return <SignIn />;
     return <Offline onRetry={me.refetch} server={me.error instanceof HttpError} />;
   }
   const data = me.data!;
@@ -205,13 +201,9 @@ function App() {
   // Landing on /1NEON/: the operator starts at All clients, everyone else in their first client organization
   if (loc.pathname === "/" || loc.pathname === "") {
     const first = data.orgs.find((o) => o.slug !== "neon1") ?? data.orgs[0];
-    // A short link keeps its destination through sign-in, which happens at this same address. neon1's own
-    // organization is the operator's "own"
-    const short = shortLink(loc.hash, (data.operator ? data.orgs.find((o) => o.slug === "neon1") ?? first : first)?.slug);
-    if (short) return <Navigate to={short} replace />;
     if (data.operator) return <Navigate to="/all/workflow" replace />;
     if (first) return <Navigate to={`/o/${first.slug}/workspace`} replace />;
-    return <div className="content"><PasskeyNote unknown={data.unknownPasskey} /><h1 className="page-title">1NEON</h1><p className="lead">You're signed in but not in any organization yet. Ask neon1 or your admin for an invite.</p></div>;
+    return <div className="content"><h1 className="page-title">1NEON</h1><p className="lead">You're signed in but not in any organization yet. Ask neon1 or your admin for an invite.</p></div>;
   }
   return (
     <MeCtx.Provider value={data}>
@@ -340,7 +332,7 @@ const takeCodeNext = () => {
 
 
 /** Sign-in on this page: email, then a code by email or a passkey, through the API */
-function SignIn({ unused = false }: { unused?: boolean }) {
+function SignIn() {
   // A step saved before a reload comes back if it's still answerable
   const [saved] = useState(() => loadStep(session()));
   // Invite links carry the email, so it's filled in already
@@ -427,8 +419,6 @@ function SignIn({ unused = false }: { unused?: boolean }) {
   }, [answering]);
   // Why the last try stopped, when that's known
   const [why, setWhy] = useState<"cancelled" | "offline">();
-  // 1NEON's own words when it refused for too many tries
-  const [tooMany, setTooMany] = useState("");
   // Whether the answer being waited on is a passkey's, when an emailed code is the other way in
   const [byPasskey, setByPasskey] = useState(false);
   // Dev sign-in: remember the demo email and refetch everything as that person
@@ -441,7 +431,6 @@ function SignIn({ unused = false }: { unused?: boolean }) {
     setBusy(true);
     setUnsure(false);
     setWhy(undefined);
-    setTooMany("");
     setAnswering((body as { op?: string }).op === "answer");
     setByPasskey(false);
     // The last answer's complaint goes while the next one is checked
@@ -469,9 +458,6 @@ function SignIn({ unused = false }: { unused?: boolean }) {
       if (e instanceof Unconfirmed) {
         setUnsure(true);
         void api("/me").then(() => qc.invalidateQueries(), () => undefined);
-      } else if (e instanceof HttpError && e.status === 429) {
-        // The step stays: a code already in hand still works once the wait is over
-        setTooMany(e.body.message);
       } else {
         clearStep(session());
         setWhy(!navigator.onLine ? "offline" : (e as Error).name === "NotAllowedError" ? "cancelled" : undefined);
@@ -538,15 +524,13 @@ function SignIn({ unused = false }: { unused?: boolean }) {
             : at.step === "choose" ? <>Signing in as <b>{email}</b></>
             : at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</>
             : at.step === "totp" ? "Type the code from your authenticator app."
-            : unused ? "You were signed out because 1NEON hadn't been used for a while."
             : "Sign in to your 1NEON account."}
         </p>
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
         {problem === "not_invited" && <p role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
         {problem === "removed" && <p role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
         {unsure && <p role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
-        {tooMany && <p role="alert">{tooMany}</p>}
-        {problem === "failed" && !tooMany && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey wasn't used. It has to ask for your face, fingerprint, or PIN. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
+        {problem === "failed" && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
         {wait === "slow" && <p role="alert">This is taking longer than usual. <button data-content="" className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button data-content="" className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</p>}
         {at.wrong && <p role="alert">That code didn't match. Check it and try again.</p>}
         {/* The demo: no accounts, just pick who to be */}
@@ -1315,7 +1299,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </Top>
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">
-            <PasskeyNote unknown={me.unknownPasskey} />
             <Stale reads={[meRead, ...reads]} />
             <Arrive className="page-in" key={section}>{children}</Arrive>
           </Content>

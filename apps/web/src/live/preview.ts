@@ -1,5 +1,5 @@
 // apps/web/src/live/preview.ts - The short preview /1NEON/live opens with: one fictional request
-// becoming a handover in about four minutes, signed in for real, on the real portal. Request, compare, approve,
+// becoming a handover in about three minutes, signed in for real, on the real portal. Request, compare, approve,
 // see progress, receive the handover. The full story (?play=full) and the short demos stay a pick
 // away in the controls' menu. Which engagement it follows is the scenario in play (scenario.ts).
 
@@ -7,7 +7,7 @@
 import { openTab } from "./tabs.ts";
 import { liveEngine } from "../lib/api.ts";
 import { opening } from "./opening.ts";
-import type { Show } from "@neon1llc/portal/walkthrough";
+import type { Show } from "./player.ts";
 import { MONEY, OWNER, S, CHOSEN } from "./scenario.ts";
 import { article, base, dryRun, failedDryRun, finishWork, handOver, KEY, listenNotes, moveTo, planWork, proposeOptions, signAgreementAsOwner, tid } from "./story.ts";
 
@@ -36,12 +36,12 @@ async function startProject() {
 const IN = opening("p-in", S.voice.opens, S.voice.previewReason, `${PROJECT}/needs`);
 
 
-/** About four minutes at the default speed: the sign-in and the walk to the project, then the five steps */
+/** About three minutes at the default speed: the sign-in and the walk to the project, then the five steps */
 export const PREVIEW: Show = {
   id: "preview",
   title: "The short preview",
   blurb: "Request, compare, approve, progress, and handover",
-  length: "about four minutes",
+  length: "about three minutes",
   intro: {
     text: [
       S.voice.previewIntro,

@@ -74,7 +74,3 @@ export function session(): Store | undefined {
     return undefined;
   }
 }
-
-
-// The passkey signed in, but 1NEON never saw it being added
-export const UNKNOWN_PASSKEY = "1NEON doesn't recognize that passkey. Use another one or a code, or email security@neon1.tech.";

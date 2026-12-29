@@ -1,6 +1,6 @@
 # Restore drill
 
-This drill rehearses [restore.md](restore.md) on dev: it restores the dev table to a point in time, and the dev documents bucket to the same moment, into a throwaway table and bucket, checks them against the sources, and deletes both. It can also [restore from a backup](#from-a-backup) it takes with AWS Backup. The dev table and bucket are only read.
+[restore.md](restore.md) has never been run for real. This drill rehearses it on dev: it restores the dev table to a point in time, and the dev documents bucket to the same moment, into a throwaway table and bucket, checks them against the sources, and deletes both. The dev table and bucket are only read.
 
 It follows AWS Backup's restore testing (restore into new resources, validate, delete them) and, for S3, the version-picking of [s3-pit-restore](https://github.com/Workiva/s3-pit-restore) and AWS's [point-in-time restore for S3](https://aws.amazon.com/blogs/storage/point-in-time-restore-for-amazon-s3-buckets/): each key comes back as its newest version written at or before the moment, and a key whose newest event then was a delete marker stays deleted.
 
@@ -22,8 +22,6 @@ AWS_PROFILE=neon1 node scripts/restore-drill.mjs run --yes
 | `--sample` | 25 | Rows and objects compared one by one |
 | `--max-objects` | 5000 | Stop before making anything if more objects than this would be copied |
 | `--live-rows` | 2000 | Rows read from the live dev table for the second row check |
-| `--from` | `pitr` | `backup` takes an AWS Backup first and restores from that |
-| `--files` | 300 | With `--from backup`, how many files to back up and restore |
 | `--keep` | off | Leave the drill table and bucket for a look; delete them later with `teardown` |
 
 ## What it does
@@ -37,22 +35,6 @@ AWS_PROFILE=neon1 node scripts/restore-drill.mjs run --yes
 
 Every drill resource is tagged `Project=1neon`, `Environment=dev`, `Drill=restore`, and `ManagedBy=restore-drill`, so the dev budget counts it.
 
-## From a backup
-
-`run --from backup --yes` rehearses what a lost table or bucket needs: a restore through AWS Backup, with the role the daily backups use. It runs on dev only and needs the `aws` command.
-
-1. Makes a backup vault named like the drill table, and a second bucket, `-src`, holding copies of some of dev's files. AWS Backup needs a bucket's events turned on, so it backs up this copy and dev's own bucket stays as it is.
-2. Backs up the dev table and that bucket, both at once.
-3. Restores both into the drill table and bucket, and runs the same checks.
-4. Deletes the backups, the vault, the table, and both buckets.
-
-With `--keep`, open the restored table through the API's own code before deleting it. This reads neon1's own and test organizations from both tables, writes to neither, and says where their answers differ:
-
-```
-cd apps/api
-AWS_PROFILE=neon1 TABLE_NAME=1neon-dev RESTORED=1neon-dev-drill-<stamp> OPERATOR_EMAILS=<as the API has them> npx tsx src/scripts/open-restored.ts
-```
-
 ## Checks
 
 - **Table schema.** Keys, attributes, and both indexes match `1neon-dev`.
@@ -60,7 +42,6 @@ AWS_PROFILE=neon1 TABLE_NAME=1neon-dev RESTORED=1neon-dev-drill-<stamp> OPERATOR
 - **Live rows from before the restore point are restored.** A sample of live rows dated at or before the restore point must all be in the restored table.
 - **The bucket holds the objects of the restore point.** The same keys and sizes as the plan, none missing and none extra.
 - **Sampled objects match their versions byte for byte.** Each sampled copy has the same SHA-256 as the version it came from.
-- **Sampled objects keep their tags.** The bucket lets nobody download a file without its scan tag.
 
 The report names rows by the first part of their key and a hash (`EMAIL#3f2a…`), never by email or name.
 
@@ -98,19 +79,7 @@ A restore is billed by the size restored, and the copy by request. The first run
 | Date | Restore point | Table | Documents | Whole drill | Result |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-22 | 2026-12-22T23:57:48Z | 393,147 rows, 1.7 GB, restored in 13 min 43 s | 2,513 objects, 3.3 GB, copied in 7 min 53 s | 31 min 11 s | Passed |
-| 2026-12-25 (production) | 2026-12-26T00:52:56Z | 484 rows, restored in 4 min 1 s | 4 objects, 5.2 MB,  copied in 2 s | 4 min 11 s | Passed |
-
-From an AWS Backup, on dev:
-
-| Date | | Table | Files | Whole drill | Result |
-| --- | --- | --- | --- | --- | --- |
-| 2026-12-29 | Backup | 104 MB in 8 min 22 s | 300 files, 368 MB, in 26 min 10 s | | |
-| | Restore | 289,594 rows in 8 min 9 s | 300 files in 16 min 21 s | 44 min 36 s | Passed |
-
-- Both indexes came back. All 300 files did, and the 25 compared matched byte for byte and kept their tags.
-- 65 pages of 10 organizations opened from the restored table through the API's own code, and none failed.
-- The table came back without TTL, point-in-time recovery, and deletion protection. Turning them on took about 10 seconds each.
-- AWS Backup reports a size of 0 for a bucket's backup, whatever it holds.
+| 2026-12-25 (production) | 2026-12-26T00:52:56Z | 484 rows, restored in 4 min 1 s | 4 objects, 5.2 MB, copied in 2 s | 4 min 11 s | Passed |
 
 The 2026-12-22 run, the first against AWS:
 
@@ -128,7 +97,9 @@ The table restore, 13 min 43 s for 1.7 GB, is the floor for a real restore's rec
 ## Not covered
 
 - A production drill puts client data in a temporary table and bucket, so it needs the owner's go-ahead each time, and the copies are always deleted.
+- The records bucket, and turning the restored settings and sign-ins back on.
 - The records bucket. Its copies are under Object Lock and can't be changed or deleted, so it needs no point-in-time restore.
+- Cognito users, and pointing the API at a restored table, which is a Terraform change (restore.md step 6).
 
 ## Tests
 

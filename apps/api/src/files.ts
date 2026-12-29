@@ -11,7 +11,7 @@ import { ConflictError, type Row, type WriteOp } from "./store/types.ts";
 
 
 /** Every stored copy a file's record points at: its own, and the one a replacement under way will take the place of */
-export const storedKeys = (x: Pick<DocumentRecord, "key" | "replaces" | "dropped"> | Row) => [...new Set([x.key, x.replaces, ...((x.dropped as string[] | undefined) ?? [])])].filter((k): k is string => typeof k === "string" && k !== "");
+export const storedKeys = (x: Pick<DocumentRecord, "key" | "replaces"> | Row) => [...new Set([x.key, x.replaces])].filter((k): k is string => typeof k === "string" && k !== "");
 
 
 // --- Watch list -----------------------------------------------------------
@@ -93,13 +93,10 @@ async function ready(d: FileDeps, x: DocumentRecord, scan: "clean" | "skipped" =
   const next: DocumentRecord = { ...x, state: "ready", problem: undefined, scan, uploaded: true, replaces: undefined, version: x.version + 1, updatedAt: ts };
   const ops: WriteOp[] = [d.repo.docOp(next, { version: x.version }), d.repo.auditOp({ tenantId: x.tenantId, actorId: x.updatedBy, action: "doc.uploaded", target: x.id, summary: `Uploaded "${x.name}"` }), { delete: { PK: WATCH, SK: watchKey(x) } }];
   const item = x.projectId && x.itemId ? await d.repo.getItem(x.tenantId, x.projectId, x.itemId) : undefined;
-  // Only a request for a file is answered by one: on anything else it's an attachment
-  if (item?.kind === "file_request" && item.status !== "done") ops.push(d.repo.itemOp({ ...item, status: "done", completedAt: ts, version: item.version + 1, updatedAt: ts, updatedBy: x.updatedBy }, { version: item.version }));
+  if (item && item.status !== "done") ops.push(d.repo.itemOp({ ...item, status: "done", completedAt: ts, version: item.version + 1, updatedAt: ts, updatedBy: x.updatedBy }, { version: item.version }));
   const saved = await commit(d, x, next, ops);
   // A page's file replaced in place: the copy it replaces goes only once this one is saved as ready
   if (saved === next && x.replaces && x.replaces !== x.key) await d.storage.remove(x.replaces).catch(() => {});
-  // An earlier save's upload can land after its copy was let go, while its link still worked
-  if (saved === next) for (const key of x.dropped ?? []) await d.storage.remove(key).catch(() => {});
   return saved;
 }
 

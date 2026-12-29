@@ -4,7 +4,7 @@
 // organization, and its own change counter is the same as everyone's.
 
 
-import { FILE_KIND_REFUSED, PROSPECT_LIMITS, clientFileAllowed, isFinished, isProspect, prospectFileAllowed, prospectMay, suspendedMay, suspendText, suspensionOf } from "@1neon/domain";
+import { PROSPECT_LIMITS, isFinished, isProspect, prospectFileAllowed, prospectMay, suspendedMay, suspendText, suspensionOf } from "@1neon/domain";
 import type { Context } from "hono";
 import { fail, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
@@ -164,14 +164,10 @@ export async function itemQuota(k: Pick<Kit, "repo">, c: Context<Env>, pid: stri
 }
 
 
-/** Before a new file: a kind the account may add and, for a prospect, at most the size, the count, and the total across the
+/** Before a new file: an allowed kind, at most the size, the count, and the total across the
  * organization (same lock pattern) */
 export async function fileQuota(k: Pick<Kit, "repo">, c: Context<Env>, f: { name: string; contentType: string; size: number }): Promise<WriteOp[]> {
-  if (!limited(c)) {
-    // A client's people add no programs; neon1 adds what the work needs
-    if (!who(c).actor.operator && !clientFileAllowed(f.name)) fail(400, "file_type", FILE_KIND_REFUSED);
-    return [];
-  }
+  if (!limited(c)) return [];
   if (!prospectFileAllowed(f.name, f.contentType)) fail(400, "file_type", "A new account can add PDFs, pictures, text, CSV, and Word, Excel, or PowerPoint files.");
   if (f.size > PROSPECT_LIMITS.fileBytes) fail(400, "file_size", `A new account can add files up to ${PROSPECT_LIMITS.fileBytes / 1024 / 1024} MB.`);
   const tid = c.get("tenant").id;

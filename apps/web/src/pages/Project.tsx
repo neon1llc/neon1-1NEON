@@ -44,9 +44,6 @@ import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
 import { chargingNow } from "@1neon/domain";
 import "../styles/split/work.css";
-import { KIND_LABEL } from "../lib/kinds.ts";
-import { dueSoon, groupAnchor } from "../lib/projectSpots.ts";
-export { KIND_LABEL };
 import { Listed } from "../components/Markdown.tsx";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
@@ -58,6 +55,36 @@ const UpdatesLens = lazyChunk(() => import("../components/Updates.tsx").then((m)
 const PlanLens = lazyChunk(() => import("../plan/PlanLens.tsx").then((m) => ({ default: m.PlanLens })));
 
 
+// Singular and plural labels for each kind of item
+export const KIND_LABEL: Record<ItemKind, [string, string]> = {
+  request: ["Request", "Requests"],
+  discovery: ["Question", "Discovery"],
+  asset: ["System or account", "Systems and accounts"],
+  requirement: ["Requirement", "Requirements"],
+  option: ["Option", "Options"],
+  decision: ["Decision", "Decisions"],
+  file_request: ["File needed", "Files needed"],
+  constraint: ["Constraint or assumption", "Constraints and assumptions"],
+  proposal: ["Proposal revision", "Proposal"],
+  task: ["Task", "Tasks"],
+  milestone: ["Milestone", "Milestones"],
+  change: ["Change", "Changes"],
+  risk: ["Risk", "Risks"],
+  update: ["Update", "Status updates"],
+  purchase: ["Purchase", "Purchases"],
+  invoice: ["Invoice", "Invoices"],
+  payment: ["Payment", "Payments"],
+  time: ["Hours entry", "Hours"],
+  signoff: ["Outside approval", "Outside approvals"],
+  metric: ["Measure", "Measures"],
+  check: ["Check", "Checks"],
+  incident: ["Incident", "Incidents"],
+  handoff: ["Handover step", "Handover checklist"],
+  runbook: ["Runbook", "Runbooks"],
+  training: ["Training", "Training"],
+  care: ["Care item", "Care plan"],
+  retro: ["Retro note", "Retrospective"],
+};
 // Kinds shown under a layer tab. Decisions appear as banners, revisions in the proposal strip, and
 // invoices, payments, and hours in their own sections under Execute, never as editable rows
 // Sensitive data a project holds, in words (Trin leaves flagged projects out)
@@ -527,13 +554,17 @@ function Presence({ edits }: { edits: EditMarker[] }) {
 function InMotion({ project: p, items, base }: { project: Project; items: Item[]; base: string }) {
   const { org } = useOrg();
   const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
-  const due = dueSoon(p, items, isOver(p, stagesFor(org, p)));
+  // A closed or ended project has nothing coming due: its open items wait on the project
+  const due = isOver(p, stagesFor(org, p)) ? [] : items
+    .filter((i) => i.dueDate && !isFinished(i.status) && !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase", "update"].includes(i.kind))
+    .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
+    .slice(0, 5);
   const said = items.filter((i) => i.kind === "update").slice(-3).reverse();
   if (due.length === 0 && said.length === 0) return null;
   return (
     <div className="in-motion">
       {due.length > 0 && (
-        <section className="card" id="card-due" aria-labelledby="im-due">
+        <section className="card" aria-labelledby="im-due">
           <h2 className="card-h" id="im-due">Due dates</h2>
           <ul className="im-list im-due">
             {due.map((i) => (
@@ -552,7 +583,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
         </section>
       )}
       {said.length > 0 && (
-        <section className="card" id="card-updates" aria-labelledby="im-said">
+        <section className="card" aria-labelledby="im-said">
           <h2 className="card-h" id="im-said">Latest updates</h2>
           <ul className="im-list im-said">
             {said.map((u) => <li key={u.id}><span>{u.title}{u.body && <span className="small muted snip">{gist(u.body, 400)}</span>}</span><span className="small muted">{ago(u.updatedAt)}</span></li>)}
@@ -685,7 +716,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           <>
             {/* With a page brief below, an unwritten summary or Done when says nothing */}
             {(p.summary || p.outcome || !brief || canWrite) && (
-              <section className="card stack-tight" id="card-summary" aria-labelledby="summary-h">
+              <section className="card stack-tight" aria-labelledby="summary-h">
                 <div className="card-head"><h2 className="card-h" id="summary-h">Summary</h2>{canWrite && <Act icon={Pencil} label="Edit project details" run={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}</div>
                 {(p.summary || !brief) && <p>{p.summary || <span className="muted">No summary yet.</span>}</p>}
                 {p.outcome ? <p><b>Done when:</b> {p.outcome}</p> : !brief && canWrite && !ended && <div className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Add what “done” looks like</button></div>}
@@ -701,7 +732,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
       </section>
       {/* Side column: health, dates, flags, people, measures, project files, and archiving */}
       <aside>
-        <div className="card stack-tight project-status" id="card-status">
+        <div className="card stack-tight project-status">
           <h2 className="card-h">Status</h2>
           {!ended && !(p.health === "not_started" && !me.operator && !prospect) && <>
           <div className="fact-line">
@@ -786,17 +817,17 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Measures and the project's own files sit in this column, so the two columns end near each other */}
         {metrics.length === 0 && projectDocs.length === 0 ? (
           <section className="card project-empty-pair" aria-label="Measures and project files">
-            <div id="card-measures"><h2 className="card-h">Measures</h2><p className="small muted">{noMeasures("None yet")}</p></div>
-            <div id="card-files"><h2 className="card-h">Project files</h2><p className="small muted">None yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p></div>
+            <div><h2 className="card-h">Measures</h2><p className="small muted">{noMeasures("None yet")}</p></div>
+            <div><h2 className="card-h">Project files</h2><p className="small muted">None yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p></div>
           </section>
         ) : (
           <>
-            <section id="card-measures" className={metrics.length ? undefined : "card"}>
+            <section className={metrics.length ? undefined : "card"}>
               <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
               {metrics.length === 0 ? <p className="small muted">{ended ? (unread ? "No readings were recorded." : "No measures were set.") : noMeasures("No measures yet")}</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
             </section>
             {/* Files for the project as a whole, not filed under one layer */}
-            <section className="card" id="card-files">
+            <section className="card">
               <h2 className="card-h">Project files <small>{projectDocs.length}</small></h2>
               {projectDocs.length ? <>
                 <FileList docs={docs.filter((d) => !d.layer)} />
@@ -1082,13 +1113,13 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     if (kind === "update" && !list.length) return null;
     // Tasks live in Work, the one place to plan, add, and finish them; Execute counts them and links there
     if (kind === "task") return (
-      <section className="kind-group headed" key={kind} id={groupAnchor(kind)}>
+      <section className="kind-group headed" key={kind}>
         <h2 className="section-h">Tasks <small>{countable.length ? `${doneCount}/${countable.length}` : 0}</small>{countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
         <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/work`}>{list.length ? "Open in Work" : "Plan the work"}</Link>
       </section>
     );
     return (
-      <section className="kind-group headed" key={kind} id={groupAnchor(kind)}>
+      <section className="kind-group headed" key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : kind === "change" ? "changes" : kind === "purchase" ? "purchases" : undefined}>
         {/* Checkable groups show done of total, like the tabs; options and records show how many */}
         <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{!CHECKABLE.has(kind) ? list.length : countable.length ? `${doneCount}/${countable.length}` : 0}</small>{CHECKABLE.has(kind) && countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
         {/* Anyone may add a request or report an incident; options come from neon1; everything else from editors */}
@@ -1137,7 +1168,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   const filed: Weighed = {
     weight: 3 + files.length * 1.5,
     node: (
-      <section className="kind-group" key="filed" id="group-filed">
+      <section className="kind-group" key="filed">
         <h2 className="section-h">{asksFiles ? "Other files" : "Files"} <small>{files.filter((d) => fileState(d) !== "receiving").length}</small></h2>
         <FileList docs={files} empty={asksFiles ? "No other files yet." : `No ${layerName(layer)} files yet.`} />
         <div className="actions file-acts"><UploadButton target={{ layer, projectId: project.id }} label={asksFiles ? "Upload other files" : `Upload ${layerName(layer)} files`} /></div>
@@ -2138,7 +2169,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.amount).ok;
   const ready = receipts.filter((d) => d.uploaded);
   const needsReceipt = (item.status === "bought" || item.status === "done") && !receipts.length;
-  const waitsOnAgreement = f.buyer === "neon1" && !f.agreed && item.status !== "cancelled";
+  const waitsOnAgreement = f.buyer === "neon1" && !f.agreed;
   const agree = async () => {
     try {
       await api(`${path}/items/${item.id}/agree`, { method: "POST", body: { version: item.version, initials } });
@@ -2176,9 +2207,8 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
       <span className="item-meta">
         <span className="item-facts">
         {canWrite ? (
-          <select aria-label={`Where ${item.title} stands`} value={item.status} onChange={(e) => onStatus(e.target.value)} className="sel-sm">
-            {/* Waiting for initials, it can only be dropped */}
-            {(waitsOnAgreement && item.status === "open" ? ["open", "cancelled"] : ["open", "bought", "done", "returned", "cancelled"]).map((s) => <option key={s} value={s}>{statusWord("purchase", s)}</option>)}
+          <select aria-label={`Where ${item.title} stands`} value={item.status} onChange={(e) => onStatus(e.target.value)} disabled={waitsOnAgreement && item.status === "open"} className="sel-sm">
+            {["open", "bought", "done", "returned"].map((s) => <option key={s} value={s}>{statusWord("purchase", s)}</option>)}
           </select>
         ) : <span className="tag">{statusWord("purchase", item.status)}</span>}
         </span>

@@ -114,16 +114,8 @@ export async function apiOnce<T>(path: string, body: Record<string, unknown>): P
   return r;
 }
 
-// The last sign of somebody here, for the header below. A page just opened counts; one scrolling itself doesn't
-let here = Date.now();
-const AWAY_MS = 2 * 60_000;
-if (typeof addEventListener === "function") for (const sign of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) addEventListener(sign, () => { here = Date.now(); }, { passive: true, capture: true });
-
-/** Whether a request now would come from the page alone, with nobody at it: that doesn't keep a sign-in going */
-const nobodyHere = () => Date.now() - here > AWAY_MS || (typeof document !== "undefined" && document.hidden);
-
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const headers: Record<string, string> = { "x-1neon": nobodyHere() ? "away" : "1" };
+  const headers: Record<string, string> = { "x-1neon": "1" };
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (pickPerson && devUser.get()) headers["x-dev-user"] = devUser.get();
   const method = init.method ?? "GET";

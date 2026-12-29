@@ -1,4 +1,4 @@
-// apps/api/src/routes/auth.ts - Sign-in through Cognito: the Google redirect, the on-page sign-in
+// apps/api/src/routes/auth.ts - Sign-in through Cognito: Managed Login redirects, the on-page sign-in
 // steps, and logout. Public routes; createApp registers them before the identity middleware.
 
 
@@ -16,10 +16,7 @@ import { forgetChecks } from "../lib/verify.ts";
 import { afterSignIn, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { expired, lastUsed, noteUse } from "../lib/idle.ts";
-import { limitSignIn } from "../lib/signinlimit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
-import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
 import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
@@ -27,13 +24,10 @@ import { claimSignup } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
 
 
-// Sign-in routes: the Google redirect and callback, on-page sign-in steps, and logout
+// Sign-in routes: the Managed Login redirect and callback, on-page sign-in steps, and logout
 export function authRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
   const { refreshEnrolled } = assurance(k);
-  const refused = refusals(k);
-  // An address nobody proved is counted, and held against no account
-  const proved = (v: Verified | undefined) => (v?.emailVerified ? v.email : undefined);
 
   /** Tell the person, in case it isn't theirs. A failed email never fails the sign-in */
   async function notLinked(user: User) {
@@ -71,7 +65,6 @@ export function authRoutes(app: App, k: Kit) {
     const keyAt = r.method === "passkey" ? await knownPasskey(repo, uid, r.credentialId) : undefined;
     const unknownKey = r.method === "passkey" && !keyAt;
     if (r.jti) await repo.saveSession(r.jti, uid, Boolean(keyAt) || r.method === "machine", { keyAt, unknownKey });
-    if (r.jti) await noteUse(repo, r.jti, r.remembered !== false);
     const user = await repo.getUser(uid);
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment
@@ -81,59 +74,36 @@ export function authRoutes(app: App, k: Kit) {
     return unknownKey ? "unknown_passkey" : "ok";
   }
 
-  // Google only. Cognito's own page also offers a password, which 1NEON doesn't, so nothing leads there
+  // Managed Login: Google goes straight to Google; anything else is the auth.neon1.tech fallback
   app.get("/auth/login", async (c) => {
     // Local dev has no Cognito; the demo account buttons stand in for sign-in
     if (!d.auth) return c.redirect("/1NEON/");
-    if (c.req.query("provider") !== "google") return c.redirect("/1NEON/");
-    return d.auth.login(c, c.req.query("email"));
+    const provider = c.req.query("provider") === "google" ? "Google" : undefined;
+    return d.auth.login(c, c.req.query("email"), provider);
   });
 
   app.get("/auth/callback", async (c) => {
     if (!d.auth) return c.redirect("/1NEON/");
-    const verified = await d.auth.callback(c);
-    // Cognito's own page can be opened without us, so an account that didn't come from Google is refused here
-    if (verified && !verified.google) {
-      if (verified.jti) await repo.endSession(verified.jti);
-      if (verified.refreshToken) await d.auth.revoke(verified.refreshToken).catch(() => undefined);
-      await d.auth.logout(c);
-      await refused.signIn(proved(verified));
-      return c.redirect("/1NEON/?signin=failed");
-    }
-    const result = await admit(c, verified);
-    // Without a proved address it's an old, cancelled, or made-up link, which anyone can open at will
-    if (verified && result !== "ok" && result !== "unknown_passkey") await refused.signIn(proved(verified));
+    const result = await admit(c, await d.auth.callback(c));
     return c.redirect(result === "ok" || result === "unknown_passkey" ? "/1NEON/" : `/1NEON/?signin=${result}`);
   });
 
   // On-page sign-in: each call returns the next step; "done" means the cookies are set
   const SignInBody = z.discriminatedUnion("op", [
-    z.object({ op: z.literal("start"), email: z.string().trim().toLowerCase().email().max(254), remember: z.boolean().optional(), prefer: z.enum(["passkey"]).optional() }),
+    z.object({ op: z.literal("start"), email: z.string().trim().toLowerCase().email().max(254), remember: z.boolean().default(true), prefer: z.enum(["passkey"]).optional() }),
     z.object({ op: z.literal("choose"), method: z.enum(["code", "passkey"]) }),
     z.object({ op: z.literal("answer"), kind: z.enum(["code", "totp", "passkey"]), value: z.string().min(1).max(20000) }),
   ]);
   app.post("/auth/step", async (c) => {
     if (!d.auth) fail(404, "not_found", "Sign-in runs through the demo accounts locally.");
     const b = await body(c, SignInBody);
-    // A passkey asked for by name mails nothing, so it counts only as a start
-    if (b.op === "start") await limitSignIn(repo, c, b.prefer ? ["start"] : ["start", "code"], b.email);
-    else if (b.op === "answer") await limitSignIn(repo, c, ["answer"], await d.auth.stepEmail(c));
-    else if (b.method === "code") await limitSignIn(repo, c, ["start", "code"], await d.auth.stepEmail(c));
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
-    // Confirming with a passkey signs in again, and says nothing of Remember me: it stays as this sign-in had it
-    const mine = b.op === "start" && b.remember === undefined ? await d.auth.identify(c).catch(() => undefined) : undefined;
-    const kept = mine?.jti ? (await lastUsed(repo, mine.jti))?.remembered : undefined;
-    const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember ?? kept ?? true, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
-    if ("refused" in r && r.refused !== undefined) await refused.signIn(r.refused ?? undefined);
+    const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
-    const verified = "verified" in r ? r.verified : undefined;
-    const result = await admit(c, verified);
+    const result = await admit(c, "verified" in r ? r.verified : undefined);
     // Not invited: drop the cookies Cognito's tokens just set
     if (result === "unknown_passkey") return c.json({ step: "done", unknownPasskey: true });
-    if (result !== "ok") {
-      await refused.signIn(proved(verified));
-      await d.auth.logout(c);
-    }
+    if (result !== "ok") await d.auth.logout(c);
     return c.json(result === "ok" ? { step: "done" } : { step: result });
   });
 
@@ -165,19 +135,9 @@ export function authRoutes(app: App, k: Kit) {
   // neon1.tech's privacy panel, after a switch and on later visits while one is off. The choice is re-set from here
   // because Safari drops a cookie a script wrote after a week. With "sessions" off, what this browser already keeps
   // about signing in now ends with it, so a call can only ever shorten what's kept
-  app.post("/auth/keep", async (c) => {
+  app.post("/auth/keep", (c) => {
     restateKeep(c, d.cfg.publicUrl);
-    if (!keepsSessions(c)) {
-      const jti = (await d.auth?.identify(c).catch(() => undefined))?.jti;
-      d.auth?.endWithBrowser(c); deviceEndsWithBrowser(c); forgetChecks(c);
-      // The shorter idle limit from here on, as if Remember me had been off. One already past its limit isn't revived
-      if (jti) try {
-        const seen = await lastUsed(repo, jti);
-        if (seen?.remembered !== false && !expired(seen)) await noteUse(repo, jti, false);
-      } catch (e) {
-        console.error(JSON.stringify({ level: "error", message: "idle limit not shortened", name: (e as Error).name }));
-      }
-    }
+    if (!keepsSessions(c)) { d.auth?.endWithBrowser(c); deviceEndsWithBrowser(c); forgetChecks(c); }
     return c.json({ ok: true });
   });
 

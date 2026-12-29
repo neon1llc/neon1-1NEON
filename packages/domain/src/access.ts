@@ -216,7 +216,7 @@ export interface ItemRefusal { status: 400 | 403; code: "immutable" | "neon1_onl
  * (the version, archive, and state rules are separate). Shared by the item routes and the
  * controls that call them, so the panel never offers a Delete or Save the API will refuse
  */
-export function itemRefusal(item: { kind: string; status: string; fields?: Record<string, unknown> }, operator: boolean, change: "edit" | "delete"): ItemRefusal | undefined {
+export function itemRefusal(item: { kind: string; status: string }, operator: boolean, change: "edit" | "delete"): ItemRefusal | undefined {
   const record = (message: string): ItemRefusal => ({ status: 400, code: "immutable", message });
   const neon1Only = (message: string): ItemRefusal => ({ status: 403, code: "neon1_only", message });
   if (item.kind === "decision") return record(change === "edit" ? "Decisions can't be edited. Approve a new option to change the decision." : "Decisions are kept as a permanent record.");
@@ -227,9 +227,6 @@ export function itemRefusal(item: { kind: string; status: string; fields?: Recor
     // Payments and issued invoices are records; only neon1's own unissued draft may go
     if (item.kind === "payment" || (item.kind === "invoice" && item.status !== "draft")) return record("Issued invoices and payments are kept as a permanent record. Void it with a reason, or issue a credit.");
     if (item.kind === "invoice" && !operator) return neon1Only("Invoices are drafted by neon1.");
-    // What someone signed or initialed stays: cancel or close it instead
-    if (item.kind === "handoff" && item.fields?.accepted) return record("This step was accepted and signed, so it's kept as a record.");
-    if ((item.kind === "change" || item.kind === "purchase") && (item.fields?.agreed || (item.fields?.past as unknown[] | undefined)?.length)) return record(`This ${item.kind} was approved with initials, so it's kept as a record. Cancel it instead.`);
     if (item.status === "approved") return record("An approved option is part of a decision's record and stays.");
   }
   if (item.kind === "option" && !operator) return neon1Only("Options are proposed by neon1. Comment on the option to ask for a change.");

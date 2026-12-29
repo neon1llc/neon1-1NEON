@@ -123,21 +123,6 @@ export function factorRemovedEmail(opts: { url: string; what: string; how: "remo
 }
 
 
-/** The person's own record that they asked neon1 to delete their account, and how to take it back */
-export function deletionAskedEmail(opts: { email: string; at?: Date; zone?: string }) {
-  const mail = factMail({
-    kicker: "account",
-    title: "You asked to delete your account",
-    preheader: "neon1 will answer by email within 30 days. Nothing is deleted yet.",
-    intro: ["neon1 will answer by email within 30 days, saying what goes, what has to stay, and for how long. Nothing is deleted until then."],
-    facts: [{ k: "Account", v: opts.email }, { k: "Asked", v: when(opts.at ?? new Date(), opts.zone) }],
-    ask: { lead: "Changed your mind, or wasn't you?", text: "Reply to this email." },
-    why: "Sent because this was asked from your 1NEON profile.",
-  });
-  return { subject: subjectOf("You asked to delete your account", "1NEON", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
-}
-
-
 /** A sign-in from a browser this account hasn't used, with one way to shut everything */
 export function newDeviceEmail(opts: { email: string; device: string; place: string; notMe: string; at?: Date; zone?: string; others?: number }) {
   const at = opts.at ?? new Date();
@@ -184,7 +169,7 @@ const LABELS: Record<string, string> = {
   "prospect.signedup": "Free account created", "prospect.kept": "Free account kept", "prospect.promoted": "Became a client",
   "prospect.suspended": "Free account suspended", "prospect.resumed": "Free account resumed", "prospect.held": "Free account held", "prospect.released": "Free account released", "prospect.downgraded": "Became a potential",
   "access.suspended": "Organization suspended", "access.recommissioned": "Organization recommissioned", "account.suspended": "Account suspended", "account.recommissioned": "Account recommissioned",
-  "recommission.requested": "Recommission requested", "org.archived": "Organization deleted", "org.reset": "Organization reset", "org.restored": "Organization restored", "org.kept": "Kept active", "org.unkept": "Back on the activity clock",
+  "recommission.requested": "Recommission requested", "org.kept": "Kept active", "org.unkept": "Back on the activity clock",
   "member.invited": "Person invited", "member.joined": "Person joined", "member.updated": "Access changed", "member.signedin": "Signed in", "file.opened": "File opened",
   "doc.uploaded": "File uploaded", "doc.moved": "File moved", "doc.deleted": "File removed",
   "decision.approved": "Decision approved", "decision.changed": "Decision changed", "option.quoted": "Quote issued",
@@ -339,7 +324,7 @@ export function noticeEmail(o: NoticeOpts) {
   if (credit) {
     title = `Credit ${credit[1]}`;
     figure = { kind: "amount", value: credit[2]!, note: credit[3] ? `Comes off ${credit[3]}` : "Credit" };
-    action = { label: o.button && o.button !== "See the invoice" ? o.button : "See the credit", url: o.url };
+    action = { label: "See the credit", url: o.url };
   } else if (money && o.action === "payment.failed") {
     title = `The payment for ${money.number} failed`;
     figure = { kind: "amount", value: money.amount, note: "Still owed", tone: "warn" };
@@ -347,7 +332,7 @@ export function noticeEmail(o: NoticeOpts) {
     const again = /didn't go through\. (.*?)\.? It's tried again on (.+?), or you can pay another way/.exec(o.summary);
     if (again) intro = [`${again[1]}. It's tried again on ${again[2]}. To stop that, choose Pay another way on the invoice before then.`];
     else if (money.bank) intro = ["The bank payment didn't go through."];
-    action = { label: o.button && o.button !== "See the invoice" ? o.button : "Pay another way", url: o.url };
+    action = { label: "Pay another way", url: o.url };
   } else if (money && o.action === "payment.received") {
     title = "Payment received";
     figure = { kind: "amount", value: money.amount, note: `For ${money.number}` };
@@ -359,7 +344,7 @@ export function noticeEmail(o: NoticeOpts) {
     if (money.charge && !late && !chargedNow) intro = [`To pay another way, choose it on the invoice before ${money.due}.`];
     // One person is asked to pay; anyone else hears that it's due and who has it
     if (o.askedOf && !money.charge) intro = [`${o.askedOf} is asked to pay it.`];
-    action = { label: o.button ?? "See the invoice", url: o.url };
+    action = { label: "See the invoice", url: o.url };
   } else if (o.action === "hours.warned") {
     // "FLOW-1: 12 of 15 hours: 80% of the high end": the count is the figure, the share its note
     const h = /(\d[\d.]*) of (\d[\d.]*) hours: (.+)$/.exec(o.summary);

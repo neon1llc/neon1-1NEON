@@ -4,12 +4,11 @@
 // earlier text stays on it for the record. neon1 is alerted (email, and a push to its phone when configured) when a
 // member writes, and members are emailed when neon1 replies, unless they are reading. Replies come in the reply
 // hours (packages/domain/src/chat.ts).
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_ASIDE_DAYS, CHAT_PAGE, CHAT_READING_MS, ChatText, asideWaiting, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { once } from "../lib/once.ts";
 import { offNow } from "../lib/off.ts";
-import type { Context } from "hono";
-import { body, fail, need, now, who, type Env } from "../lib/http.ts";
+import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { outboxOp } from "../outbox.ts";
 import { activeBlock, guardChat, pause, refuseIfBlocked } from "../lib/chatguard.ts";
@@ -93,10 +92,7 @@ export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { te
   }
 
   const saved = await saveChat(k, tenant.id, claimed(claim?.(message.id) ?? [], (t) => {
-    // Who still waits for a private answer, so the box can ask however many messages came since
-    const recent = Object.entries(t?.privates ?? {}).filter(([, x]) => Date.parse(at) - Date.parse(x.at) < CHAT_ASIDE_DAYS * 864e5);
-    const privates = { ...Object.fromEntries(recent), ...(privateWith ? { [privateWith]: { from, at } as const } : {}) };
-    const base = { ...(Object.keys(privates).length ? { privates } : {}), tenantId: tenant.id, orgName: tenant.name, orgSlug: tenant.slug, free, startedAt: t?.startedAt ?? at, lastAt: at, lastId: message.id, lastBy: message.authorName, lastFrom: from, preview: gist(text), version: 0 } as const;
+    const base = { tenantId: tenant.id, orgName: tenant.name, orgSlug: tenant.slug, free, startedAt: t?.startedAt ?? at, lastAt: at, lastId: message.id, lastBy: message.authorName, lastFrom: from, preview: gist(text), version: 0 } as const;
     if (from === "member") {
       // One alert per burst: the next waits until neon1 opens the chat
       const alert = !t || t.ownerUnread === 0;
@@ -142,19 +138,11 @@ export async function chatReplyByEmail(k: Pick<Kit, "repo" | "d" | "cfg" | "drai
 }
 
 
-/** Pages only neon1 has answer everyone else as if they didn't exist, and the try is counted (lib/refusals.ts) */
-function neon1Page(c: Context<Env>) {
-  if (who(c).actor.operator) return;
-  c.set("hidden", true);
-  fail(404, "not_found", "That doesn't exist.");
-}
-
-
 /** super's inbox: every organization's chat, most recent first, and every organization, so super can write to
  * one that hasn't written yet (Pradeep, 2026-11-27). It sits outside any organization */
 export function chatInboxRoutes(app: App, k: Kit) {
   app.get("/chat/inbox", async (c) => {
-    neon1Page(c);
+    if (!who(c).actor.operator) fail(404, "not_found", "That doesn't exist.");
     const [threads, tenants] = await Promise.all([k.repo.chatInbox(), k.repo.listTenants()]);
     const orgs = tenants.filter((t) => t.status === "active" && !t.prospect?.deletingAt && !t.neon1Out).map((t) => ({ id: t.id, name: t.name, slug: t.slug, potential: isProspect(t), suspended: Boolean(suspensionOf(t)), test: Boolean(t.test), showcase: Boolean(t.standing) })).sort((a, b) => a.name.localeCompare(b.name));
     return c.json({ threads, orgs });
@@ -198,10 +186,7 @@ export function chatRoutes(app: App, k: Kit) {
     // Your own pause (so the box can say so), and for neon1 everyone's in this organization
     const block = actor.operator ? null : (await activeBlock(k, tid, user.id)) ?? null;
     const blocks = actor.operator ? (await repo.listChatBlocks(tid)).filter((b) => blockActive(b)) : undefined;
-    // Someone who left can't be answered, so they aren't waited on
-    const here = actor.operator && thread && asideWaiting(thread, user.id, true) ? new Set((await repo.listMembers(tid)).filter((m) => m.status === "joined").map((m) => m.userId)) : undefined;
-    const aside = thread && asideWaiting(here ? { privates: Object.fromEntries(Object.entries(thread.privates ?? {}).filter(([uid]) => here.has(uid))) } : thread, user.id, actor.operator);
-    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => chatShown(m, actor.operator)), ...(aside ? { aside } : {}), block, ...(blocks ? { blocks } : {}), unread, hours: hours() };
+    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => chatShown(m, actor.operator)), block, ...(blocks ? { blocks } : {}), unread, hours: hours() };
     return c.json(view);
   });
 
@@ -280,7 +265,7 @@ export function chatRoutes(app: App, k: Kit) {
 
   // neon1 only: pause a member's chat (mute for a time, or ban), and lift it. They can still read
   app.post("/t/:tid/chat/block/:uid", async (c) => {
-    neon1Page(c);
+    if (!who(c).actor.operator) fail(404, "not_found", "That doesn't exist.");
     const tenant = c.get("tenant");
     const uid = c.req.param("uid")!;
     const m = await repo.getMember(tenant.id, uid);
@@ -292,7 +277,7 @@ export function chatRoutes(app: App, k: Kit) {
   });
 
   app.delete("/t/:tid/chat/block/:uid", async (c) => {
-    neon1Page(c);
+    if (!who(c).actor.operator) fail(404, "not_found", "That doesn't exist.");
     await repo.deleteChatBlock(c.get("tenant").id, c.req.param("uid")!);
     return c.json({ ok: true });
   });

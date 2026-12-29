@@ -277,16 +277,3 @@ describe("decision reminders", () => {
     expect(mine().length).toBeGreaterThan(0);
   });
 });
-
-
-describe("a project that closed or ended", () => {
-  it("asks nobody for anything", async () => {
-    const { p } = await finishHandover(at(1));
-    await pass(at(1));
-    expect(toClients().length).toBeGreaterThan(0);
-    mailer.sent.length = 0;
-    for (const x of await repo.listProjects(s.acme.id)) await repo.table.write([repo.projectOp({ ...x, ended: { at: at(2).toISOString(), by: s.pradeep.id }, version: x.version + 1 } as typeof p, { version: x.version })]);
-    for (const day of [4, 5, 10, 11]) await pass(at(day));
-    expect(toClients()).toEqual([]);
-  });
-});

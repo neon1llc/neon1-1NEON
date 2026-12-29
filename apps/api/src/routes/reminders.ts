@@ -4,7 +4,7 @@
 
 import { isDev, testActor } from "../dev-guard.ts";
 import {
-  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, priceLine, priceOf, projectDecisions, signatureDecision, stagesFor, todayIn, undisputedOn, wants,
+  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOwnOrg, isProspect, money, priceLine, priceOf, projectDecisions, signatureDecision, todayIn, undisputedOn, wants,
   type ClientDecision, type ProposalFields, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -39,8 +39,7 @@ export function inSendingHours(at: Date, timeZone: string | undefined) {
 async function waitingIn(repo: Kit["repo"], t: Tenant, today: string): Promise<Waiting[]> {
   const out: Waiting[] = [];
   for (const p of await repo.listProjects(t.id)) {
-    // Nothing is waited for on a project that closed or ended
-    if (p.archived || isOver(p, stagesFor(t, p))) continue;
+    if (p.archived) continue;
     for (const d of projectDecisions(p, await repo.listItems(t.id, p.id), today)) out.push({ ...d, people: p.people });
   }
   const sign = signatureDecision(t, out);

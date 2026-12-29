@@ -17,7 +17,7 @@ dialog.settings-dialog .n1-settings-body > * { flex-shrink: 0; }
 dialog.settings-dialog fieldset { display: grid; gap: var(--sp-1); min-width: 0; margin: 0; padding: var(--sp-3) 0 0; border: 0; border-top: 1px solid var(--line); }
 dialog.settings-dialog fieldset legend { float: left; width: 100%; margin: 0 0 var(--sp-2); padding: 0; color: var(--muted); font: var(--t-label) var(--mono); }
 dialog.settings-dialog fieldset legend + * { clear: both; }
-dialog.settings-dialog .dlg-discard { position: sticky; bottom: 0; z-index: 2; flex: 0 0 auto; margin: 0; padding: var(--sp-3) var(--pad-card) var(--pad-card); border-top: 1px solid var(--line); background: var(--panel); }
+dialog.settings-dialog .dlg-discard { position: sticky; bottom: calc(-1 * var(--pad-card)); z-index: 2; margin: 0 calc(-1 * var(--pad-card)) calc(-1 * var(--pad-card)); padding: var(--sp-3) var(--pad-card) var(--pad-card); border-top: 1px solid var(--line); background: var(--panel); }
 dialog.settings-dialog .dlg-discard h2 { margin: 0 0 var(--sp-2); font-size: var(--t-item); }
 dialog.settings-dialog .dlg-discard .actions { margin: 0; }
 dialog.settings-dialog.sheet { max-height: 100%; }
