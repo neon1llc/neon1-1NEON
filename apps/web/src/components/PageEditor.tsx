@@ -110,7 +110,7 @@ function Present({ here }: { here: Here[] }) {
  */
 export function PageEditor({ path, canEdit, project, placeholder = "Write anything: notes, ideas, what you need, links.", head }: { path: string; canEdit: boolean; project?: PageProject; placeholder?: string; head?: (x: { editor?: Editor; meta?: PageMeta }) => ReactNode }) {
   const [editor, setEditor] = useState<Editor>();
-  const { doc, ready, here, trouble, meta } = usePageSync(path, () => (editor && !editor.isDestroyed ? editor.getText({ blockSeparator: "\n\n" }) : ""));
+  const { doc, ready, here, trouble, meta } = usePageSync(path, () => (editor && !editor.isDestroyed ? editor.getText({ blockSeparator: "\n\n" }) : undefined));
   return (
     <div className="page-doc">
       {head?.({ editor, meta })}

@@ -728,10 +728,9 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
   const [method, setMethod] = useState<PaymentMethod>("check");
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(todayIn(org.timeZone));
-  // Each invoice starts clean: nothing carries over from the last payment recorded
-  useEffect(() => { setMethod("check"); setRef(""); setOn(todayIn(org.timeZone)); }, [invoice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Each invoice starts from what's owed on it
-  useEffect(() => { if (invoice) setAmount((left / 100).toFixed(2)); }, [invoice, left]);
+  // Each opening starts clean, from what's owed then. An amount being entered never changes by itself: after an answer that
+  // was lost, a second press must send the same payment
+  useEffect(() => { setMethod("check"); setRef(""); setOn(todayIn(org.timeZone)); if (invoice) setAmount((left / 100).toFixed(2)); }, [invoice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const cents = centsOf(amount);
   return (
     <Dialog open={Boolean(invoice)} onClose={onClose} label="Record a payment" title={`Record a payment on ${String(invoice?.fields.number ?? "")}`} settingsHeader protectDraft>
@@ -765,7 +764,10 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   const [type, setType] = useState<InvoiceType>("deposit");
   const [lines, setLines] = useState<{ text: string; amount: string; ref?: string }[]>([]);
   const [appliesTo, setAppliesTo] = useState("");
-  const [refund, setRefund] = useState(false);
+  // Discount or refund is neon1's to say, so neither is picked until they do
+  const [refund, setRefund] = useState<boolean>();
+  // The lines a refund filled in, to tell them from ones typed since
+  const [filled, setFilled] = useState("");
   const [terms, setTerms] = useState("15");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -787,24 +789,38 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   // Each time the form opens, or the kind changes, it starts from the suggestion (or one empty line)
   useEffect(() => {
     if (!open) return;
-    // Money owed back comes filled in, and marked as a refund
-    const back = type === "credit" && d ? refundCredit(d, items) : undefined;
-    setRefund(Boolean(back));
-    if (back) setAppliesTo(back.appliesTo);
-    const s = back ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : suggest(type);
+    setRefund(undefined);
+    setFilled("");
+    setAppliesTo("");
+    const s = suggest(type);
     setLines(s.length ? s : [{ text: "", amount: "" }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, type, type === "credit" ? "" : d?.id]);
+  // Money 1NEON finds owed back, and on which invoice
+  const back = type === "credit" && d ? refundCredit(d, items) : undefined;
+  const owed = back?.lines.reduce((n, l) => n + lineCents(l), 0) ?? 0;
+  // Lines neon1 typed stay, whatever is picked above them
+  const untouched = !lines.some((l) => l.text.trim() || l.amount.trim()) || JSON.stringify(lines) === filled;
+  const fill = (of: typeof back) => {
+    const next = of ? of.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : [{ text: "", amount: "" }];
+    setLines(next);
+    setFilled(of ? JSON.stringify(next) : "");
+  };
+  // Refund fills in what's owed back; Discount starts from an empty line, since it is new money off
+  const kind = (isRefund: boolean) => {
+    setRefund(isRefund);
+    if (!untouched) return;
+    const on = isRefund && back && (!appliesTo || appliesTo === back.appliesTo) ? back : undefined;
+    if (on) setAppliesTo(on.appliesTo);
+    fill(on);
+  };
   // Another invoice to reduce: what 1NEON filled in for money owed back holds only on the invoice it was for
   const reduce = (id: string) => {
     setAppliesTo(id);
     const on = items.find((i) => i.id === id), of = on && phaseFor(on, items)?.decision;
     if (all.length < 2 || !of || of.id === d?.id) return;
-    const back = refundCredit(of, items);
-    // Lines neon1 typed stay
-    if (!refund && back?.appliesTo !== id) return;
-    setRefund(back?.appliesTo === id);
-    setLines(back?.appliesTo === id ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : [{ text: "", amount: "" }]);
+    const owes = refundCredit(of, items);
+    if (refund && untouched) fill(owes?.appliesTo === id ? owes : undefined);
   };
   // A line with an amount but no words is named for the kind of invoice, so it's never dropped
   const typed: InvoiceLine[] = lines.flatMap((l) => {
@@ -828,7 +844,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     setBusy(false);
     refresh();
   };
-  const ready = typed.length > 0 && total > 0 && !unread && (type !== "credit" || Boolean(appliesTo));
+  const ready = typed.length > 0 && total > 0 && !unread && (type !== "credit" || (Boolean(appliesTo) && refund !== undefined));
   return (
     <Dialog open={open} onClose={onClose} label="New invoice" title="New invoice" settingsHeader protectDraft>
       <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (ready) void save(); }}>
@@ -851,9 +867,10 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
                 {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
               </select>
               <div className="check-row" role="radiogroup" aria-label="Kind of credit">
-                <label className="check"><input type="radio" name="inv-credit" checked={!refund} onChange={() => setRefund(false)} /> Discount</label>
-                <label className="check"><input type="radio" name="inv-credit" checked={refund} onChange={() => setRefund(true)} /> Refund of money owed back</label>
+                <label className="check"><input type="radio" name="inv-credit" checked={refund === false} onChange={() => kind(false)} required /> Discount</label>
+                <label className="check"><input type="radio" name="inv-credit" checked={refund === true} onChange={() => kind(true)} /> Refund of money owed back</label>
               </div>
+              {back && <p className="small muted">{money(owed)} is owed back on {String(items.find((i) => i.id === back.appliesTo)?.fields.number ?? "an invoice")}. Refund fills it in.</p>}
             </>
           )}
         </fieldset>

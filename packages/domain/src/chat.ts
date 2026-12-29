@@ -132,7 +132,18 @@ export interface ChatThread {
   ownerAlertedAt?: string;
   // Flagged or reported messages since neon1 last opened the chat
   ownerFlagged?: number;
+  // The last private message with each member: who wrote it, and when. Members never see this
+  privates?: Record<string, { from: "member" | "neon1"; at: string }>;
   version: number;
+}
+
+/** How long a private message is still waited on, whatever was said to everyone since */
+export const CHAT_ASIDE_DAYS = 30;
+
+/** Is a private message to this reader still unanswered? For neon1, any member's; for a member, neon1's to them */
+export function asideWaiting(t: Pick<ChatThread, "privates">, uid: string, operator: boolean, now = Date.now()): boolean {
+  const open = (x: { from: string; at: string } | undefined) => Boolean(x) && x!.from !== (operator ? "neon1" : "member") && now - Date.parse(x!.at) < CHAT_ASIDE_DAYS * 864e5;
+  return operator ? Object.values(t.privates ?? {}).some(open) : open(t.privates?.[uid]);
 }
 
 
@@ -209,6 +220,8 @@ export type ChatThreadPublic = Pick<ChatThread, "tenantId" | "orgName" | "orgSlu
 export interface ChatView {
   thread: ChatThread | ChatThreadPublic | null;
   messages: ChatMessage[];
+  // A private message to the caller is unanswered, though it may be older than the messages here
+  aside?: boolean;
   // The caller's own pause, when chat is paused for them
   block?: ChatBlock | null;
   // For neon1: everyone in this organization whose chat is paused

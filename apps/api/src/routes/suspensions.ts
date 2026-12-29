@@ -161,6 +161,12 @@ export function suspensionRoutes(app: App, k: Kit) {
   app.post("/orgs/:tid/downgrade", async (c) => {
     const t = await org(c);
     if (isProspect(t)) fail(409, "already", `${t.name} is already a potential.`);
+    // A free account can't pay, so what's owed is settled first
+    for (const p of await repo.listProjectsWithTrash(t.id)) {
+      const items = await repo.listItems(t.id, p.id);
+      const open = items.find((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type !== "credit" && balanceOf(i, items) > 0);
+      if (open) fail(409, "invoice_open", `${String(open.fields.number)} is still open, and a free account can't pay it. Settle or void it first.`);
+    }
     const at = now();
     const next: Tenant = { ...t, prospect: { since: at, terms: "client", fromClient: t.clientId, keptUntil: NEVER_QUIET }, keptAt: undefined, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     return c.json(await save(c, t, next, "prospect.downgraded", `${t.name} became a potential (${t.clientId})`, [freshClock(t.id, at)]));

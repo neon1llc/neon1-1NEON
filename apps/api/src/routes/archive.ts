@@ -21,7 +21,7 @@ import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import { nothingMoving, settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
-import { copyRecords, PURGE_PK, startPurge } from "./prospects.ts";
+import { callOff, copyRecords, startPurge, uncountedJob } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 
@@ -103,8 +103,18 @@ function checked(t: Tenant, input: { confirm: string; request?: string; days: nu
 }
 
 
+/** Money on its way would arrive with no invoice to record it on. A test organization's isn't real */
+async function noMoneyMoving(k: ArchiveKit, t: Tenant, projects: { id: string }[], at: Date) {
+  if (!t.test) for (const p of projects) {
+    const items: Item[] = await k.repo.listItems(t.id, p.id);
+    for (const i of items) if (i.kind === "invoice") await nothingMoving(k, i, items, todayIn(t.timeZone, at));
+  }
+}
+
+
 /** Delete, first step: archive the whole organization. Its people are shut out at once */
 export async function archiveOrg(k: ArchiveKit, t: Tenant, by: string, input: { request?: string; days: number }, at = new Date()) {
+  await noMoneyMoving(k, t, await k.repo.listProjectsWithTrash(t.id), at);
   const ts = at.toISOString();
   const stamp = ts.replace(/[-:.]/g, "");
   const purgeOn = purgeOnOf(ts, input.days);
@@ -129,6 +139,8 @@ async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep, projectIds: 
   for (const r of await repo.table.query(`T#${tid}`)) {
     const sk = r.SK;
     if (sk === "META") continue;
+    // A real organization's project and invoice numbers go on from where they were, so none is ever given twice
+    if (!t.test && sk.startsWith("COUNTER#")) continue;
     if (sk.startsWith("MEMBER#") && own(r)) continue;
     if (keep.people && /^(MEMBER#|MEMBERSHIP#REV|VIEW#|BELL#)/.test(sk)) continue;
     out.push(r);
@@ -193,12 +205,8 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   const stamp = open?.stamp ?? ts.replace(/[-:.]/g, "");
   const purgeOn = open?.purgeOn ?? purgeOnOf(ts, input.days);
   const request = input.request?.trim() || undefined;
-  // Money on its way would arrive with no invoice to record it on. A test organization's isn't real
   const projects = await repo.listProjectsWithTrash(t.id);
-  if (!t.test) for (const p of projects) {
-    const items: Item[] = await repo.listItems(t.id, p.id);
-    for (const i of items) if (i.kind === "invoice") await nothingMoving(k, i, items, todayIn(t.timeZone, at));
-  }
+  await noMoneyMoving(k, t, projects, at);
   // A reset cut short may have cleared a project's own row before its contents: its copy still names it
   const copies = open ? await repo.table.query(rowsPk(t.id, stamp)) : [];
   const projectIds = [...new Set([...projects.map((p) => p.id), ...copies.map((c) => (c.row as Row).SK).filter((sk) => sk.startsWith("PROJ#")).map((sk) => sk.slice("PROJ#".length))])];
@@ -530,11 +538,10 @@ export function archiveRoutes(app: App, k: Kit) {
     const kept = t.hold ? t.hold.kept : t.prospect?.keptUntil;
     const free = t.prospect && { ...t.prospect, keptUntil: input.on ? NEVER_QUIET : t.prospect.fromClient ? NEVER_QUIET : kept, notices: undefined, noticeAt: undefined, warnedAt: undefined };
     // A quiet deletion that has begun and removed nothing is called off, so lifting the hold can't finish it
-    const job = input.on && t.prospect?.deletingAt ? await repo.table.get(PURGE_PK, t.id) : undefined;
-    const calledOff = job?.reason === "quiet" && !job.inventory;
-    if (calledOff && free) free.deletingAt = undefined;
+    const job = input.on ? await uncountedJob(k, t) : undefined;
+    if (job && free) free.deletingAt = undefined;
     const next: Tenant = { ...t, ...(!input.on && t.hold ? { reopenedAt: ts } : {}), ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note!, ...(kept ? { kept } : {}) } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([...(calledOff ? [{ delete: { PK: PURGE_PK, SK: t.id }, guard: { version: Number(job!.version) } }] : []), repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
+    await repo.table.write([...(job ? [callOff(job)] : []), repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
     return c.json({ ok: true, hold: next.hold ?? null });
   });
 }

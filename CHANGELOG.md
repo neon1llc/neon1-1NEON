@@ -13,6 +13,11 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- Archiving, resetting, or making an organization a potential waits for money: a bank payment on its way, or, for a potential, an open invoice. A free account gets no invoice or quote it has no way to pay.
+- New invoice asks whether a credit is a Discount or a Refund, and picks neither. When money is owed back it says so, and Refund fills it in.
+- A change or purchase approved with initials, and an accepted handover step, can't be deleted, and an accepted step's words stay as signed. Each approval is also kept in the locked records.
+- A new place for a project within its own lane is no longer news on the activity feed.
+- Saving billing details changes only what you changed, so two people editing at once don't undo each other.
 - The walkthroughs run on the player shared with bright (`@neon1llc/portal/walkthrough`): thoughts sit in a box under the person's name, and the view keeps each step, what it is about, and its result in sight. The walkthrough check now fails on a step a visitor couldn't see.
 - The notification bell breathes for about seven seconds when something new arrives, then holds a steady tint while it is unread. Before, it never stopped, which kept an open page drawing 60 frames a second.
 - Terraform: the API module is split into files by purpose, each environment's values are in its `terraform.tfvars`, and CI lints it (`scripts/check-infra.sh`). Plans are the same as before.
@@ -21,6 +26,21 @@
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- A run of partial credits ends at exactly the invoice's tax. Rounding could leave a cent that nothing could clear.
+- A discount line that names an earlier credit is new money off, instead of passing the earlier one on.
+- A credit is refused when a bank payment on its way would leave the client having paid more than the invoice asks.
+- A grown quick fix whose revised proposal is approved after its charge day shows a new day first, with the usual notice.
+- A charge Stripe refuses outright is tried once more, then stops and tells neon1. If the fault is 1NEON's own key, the charge waits and neon1 is told.
+- A payment that arrives for records deleted since is reported to neon1 instead of being dropped.
+- Recording a payment no longer changes the amount while it's being typed.
+- A private chat question still asks who the answer is for, however many public messages came since.
+- A client is never told about a draft of neon1's when moving or copying work above it, and what neon1 said on a draft option stays private after that option is deleted.
+- A free account that neon1 keeps, or that has paid work, shows no closing date and can't use up its one extension. Keep now also calls off a deletion that has only just begun.
+- Invoice and project numbers go on after a real organization is reset, so none is given twice.
+- A receipt or markup no longer marks its purchase or proposal done. Only a request for a file is.
+- A page saved while its editor was closing keeps its preview and search words.
+- Decision reminders stop once a project is closed or ended.
+- The contact form refuses an address neon1 blocked, as sign-up does.
 - The guided walkthrough's length reads about four minutes everywhere, as measured. It said three.
 - In the walkthroughs, dialogs stand over the whole page instead of being cut off by a card or covered by the bars, the change of terms gives the reason it needs before she signs, and Noor's thoughts carry her own name.
 - A dialog's "Discard your changes?" keeps the same margins as the rest of the dialog.

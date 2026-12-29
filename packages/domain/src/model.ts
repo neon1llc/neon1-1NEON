@@ -1007,6 +1007,8 @@ export const DocumentRecord = z.object({
   pageId: id.optional(),
   // While a page's file is being replaced: the key of the last ready copy, kept until the new one is ready
   replaces: z.string().max(512).optional(),
+  // Uploads let go before they were ready. Their links can still take the file for a while, so they're removed again with it
+  dropped: z.array(z.string().max(512)).max(20).optional(),
   ...versioned,
 });
 export type DocumentRecord = z.infer<typeof DocumentRecord>;

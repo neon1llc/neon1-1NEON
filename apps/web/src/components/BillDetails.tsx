@@ -49,12 +49,13 @@ function Form({ saved }: { saved: BillingDetails }) {
   const contact = joined.some((m) => m.userId === value.contactId) ? value.contactId : "";
   // With nobody chosen: the person whose address already gets the invoices, else each project's approver
   const gets = joined.find((m) => m.email.toLowerCase() === value.payablesEmail.trim().toLowerCase());
-  const changed = FIELDS.some(([k]) => value[k].trim() !== saved[k]) || (value.contactId ?? "") !== (saved.contactId ?? "");
+  // Only what this person changed goes, so a page opened earlier doesn't undo a colleague's change
+  const change = Object.fromEntries(Object.entries({ ...value, contactId: value.contactId ?? "" }).filter(([k, v]) => v.trim() !== (saved[k as keyof BillingDetails] ?? "")));
   return (
     <form className="agree-party" onSubmit={(e) => {
       e.preventDefault();
       setBusy(true);
-      api<BillingDetails>(`/t/${org.id}/billing/details`, { method: "PUT", body: value })
+      api<BillingDetails>(`/t/${org.id}/billing/details`, { method: "PUT", body: change })
         .then((r) => { qc.setQueryData(["billDetails", org.id], r); setValue((now) => ({ ...r, ...Object.fromEntries(FIELDS.filter(([k]) => now[k] !== value[k]).map(([k]) => [k, now[k]])) })); toast("Saved."); }, (err) => toast(problem(err)))
         .finally(() => setBusy(false));
     }}>
@@ -69,7 +70,7 @@ function Form({ saved }: { saved: BillingDetails }) {
           <input id={`bill-${k}`} type={type} value={value[k]} maxLength={max} autoComplete="off" onChange={(e) => setValue({ ...value, [k]: e.target.value })} />
         </Fragment>
       ))}
-      <button className="btn" disabled={busy || !changed}>Save</button>
+      <button className="btn" disabled={busy || !Object.keys(change).length}>Save</button>
     </form>
   );
 }

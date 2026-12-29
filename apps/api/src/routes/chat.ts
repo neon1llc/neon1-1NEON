@@ -4,7 +4,7 @@
 // earlier text stays on it for the record. neon1 is alerted (email, and a push to its phone when configured) when a
 // member writes, and members are emailed when neon1 replies, unless they are reading. Replies come in the reply
 // hours (packages/domain/src/chat.ts).
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_ASIDE_DAYS, CHAT_PAGE, CHAT_READING_MS, ChatText, asideWaiting, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { once } from "../lib/once.ts";
 import { offNow } from "../lib/off.ts";
@@ -93,7 +93,10 @@ export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { te
   }
 
   const saved = await saveChat(k, tenant.id, claimed(claim?.(message.id) ?? [], (t) => {
-    const base = { tenantId: tenant.id, orgName: tenant.name, orgSlug: tenant.slug, free, startedAt: t?.startedAt ?? at, lastAt: at, lastId: message.id, lastBy: message.authorName, lastFrom: from, preview: gist(text), version: 0 } as const;
+    // Who still waits for a private answer, so the box can ask however many messages came since
+    const recent = Object.entries(t?.privates ?? {}).filter(([, x]) => Date.parse(at) - Date.parse(x.at) < CHAT_ASIDE_DAYS * 864e5);
+    const privates = { ...Object.fromEntries(recent), ...(privateWith ? { [privateWith]: { from, at } as const } : {}) };
+    const base = { ...(Object.keys(privates).length ? { privates } : {}), tenantId: tenant.id, orgName: tenant.name, orgSlug: tenant.slug, free, startedAt: t?.startedAt ?? at, lastAt: at, lastId: message.id, lastBy: message.authorName, lastFrom: from, preview: gist(text), version: 0 } as const;
     if (from === "member") {
       // One alert per burst: the next waits until neon1 opens the chat
       const alert = !t || t.ownerUnread === 0;
@@ -195,7 +198,10 @@ export function chatRoutes(app: App, k: Kit) {
     // Your own pause (so the box can say so), and for neon1 everyone's in this organization
     const block = actor.operator ? null : (await activeBlock(k, tid, user.id)) ?? null;
     const blocks = actor.operator ? (await repo.listChatBlocks(tid)).filter((b) => blockActive(b)) : undefined;
-    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => chatShown(m, actor.operator)), block, ...(blocks ? { blocks } : {}), unread, hours: hours() };
+    // Someone who left can't be answered, so they aren't waited on
+    const here = actor.operator && thread && asideWaiting(thread, user.id, true) ? new Set((await repo.listMembers(tid)).filter((m) => m.status === "joined").map((m) => m.userId)) : undefined;
+    const aside = thread && asideWaiting(here ? { privates: Object.fromEntries(Object.entries(thread.privates ?? {}).filter(([uid]) => here.has(uid))) } : thread, user.id, actor.operator);
+    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => chatShown(m, actor.operator)), ...(aside ? { aside } : {}), block, ...(blocks ? { blocks } : {}), unread, hours: hours() };
     return c.json(view);
   });
 
