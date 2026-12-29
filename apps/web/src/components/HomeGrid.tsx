@@ -71,17 +71,28 @@ function HeadCounts({ host, counts, words, long }: { host: RefObject<HTMLElement
 
 
 // Home's cards on the grid; while arranging, they move and resize
-export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit }: {
-  tiles: Tile[]; cells: Cell[]; bp: Breakpoint; arranging: boolean;
+export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHide, onFit }: {
+  // cells: asked for on each draw, so a card's new height redraws the grid alone, not the page around it
+  tiles: Tile[]; cells: () => Cell[]; bp: Breakpoint; arranging: boolean;
   onChange: (cells: Cell[]) => void; onHide: (id: string) => void;
   // Each card's content height in whole rows, reported as it changes, so no card is ever cut short
   onFit?: (rows: Record<string, number>) => void;
 }) {
+  const cells = cellsNow();
   const grid = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hold, setHold] = useState<Hold | null>(null);
   const holdRef = useRef<Hold | null>(null);
-  const bodies = useRef<Record<string, HTMLDivElement | null>>({});
+  // Where each card's counts look for its header: one holder per card, so a redraw doesn't take the counts out and put them back
+  const hosts = useRef<Record<string, { current: HTMLDivElement | null }>>({});
+  const hostOf = (id: string) => (hosts.current[id] ??= { current: null });
+  // What a card drew at a preset, kept while the page hands down the same card: a redraw for heights or a drag leaves it alone
+  const drawn = useRef(new WeakMap<Tile, { view: string; body: ReactNode }>());
+  const bodyOf = (t: Tile, view: string) => {
+    let was = drawn.current.get(t);
+    if (was?.view !== view) drawn.current.set(t, (was = { view, body: t.body(view) }));
+    return was.body;
+  };
   holdRef.current = hold;
   const [pressing, setPressing] = useState<string | null>(null);
   const [cfg, setCfg] = useState<string | null>(null);
@@ -102,11 +113,21 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const css = grid.current ? getComputedStyle(grid.current) : undefined;
-  const gap = parseFloat(css?.columnGap ?? "") || 16;
-  // the build writes lengths in rem, which parseFloat alone would read as pixels
-  const row = (css?.getPropertyValue("--row") ?? "").trim();
-  const rowH = parseFloat(row) * (row.endsWith("rem") ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1) || 24;
+  // The grid's own gap and row height, read once per layout: asking the browser on every render makes it work out the
+  // whole page's styles each time. A resize, the other grid, or a card changing size (bump, below) reads them again
+  const steps = useRef<{ of: string; gap: number; rowH: number } | null>(null);
+  const of = `${bp} ${width}`;
+  if (grid.current && steps.current?.of !== of) {
+    const css = getComputedStyle(grid.current);
+    // the build writes lengths in rem, which parseFloat alone would read as pixels
+    const row = css.getPropertyValue("--row").trim();
+    steps.current = {
+      of,
+      gap: parseFloat(css.columnGap) || 16,
+      rowH: parseFloat(row) * (row.endsWith("rem") ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1) || 24,
+    };
+  }
+  const { gap, rowH } = steps.current ?? { gap: 16, rowH: 24 };
   const colW = width ? (width - gap * (cols - 1)) / cols : 0;
   const sx = colW + gap, sy = rowH + gap;
   const px = (c: Pick<Cell, "x" | "y" | "w" | "h">) => ({ x: c.x * sx, y: c.y * sy, w: c.w * sx - gap, h: c.h * sy - gap });
@@ -120,9 +141,22 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
   // card below sits one gap under it, not at the next whole row (the row step left up to a row of empty grid)
   const [natural, setNatural] = useState<Record<string, number>>({});
   const naturalPx_ = useRef<Record<string, number>>({});
+  // Set while the render that applies a measurement is on its way, with the sizes the cards were measured at
+  const applying = useRef<string | null>(null);
   useLayoutEffect(() => {
     let frame = 0;
-    ro.current = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => bump((n) => n + 1)); });
+    // The observer's first word on an element is the size it was just measured at, so only a later change counts
+    const seen = new WeakMap<Element, string>();
+    ro.current = new ResizeObserver((entries) => {
+      let grew = false;
+      for (const { target, contentRect: r } of entries) {
+        const now = `${r.width} ${r.height}`, was = seen.get(target);
+        seen.set(target, now);
+        if (was !== undefined && was !== now) grew = true;
+      }
+      if (!grew) return;
+      cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { steps.current = null; bump((n) => n + 1); });
+    });
     return () => { cancelAnimationFrame(frame); ro.current?.disconnect(); };
   }, []);
   useLayoutEffect(() => {
@@ -132,6 +166,11 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
     let pxChanged = false;
     const measured: [string, HTMLElement][] = [];
     const lasts: HTMLElement[] = [];
+    // The render that only gives the cards the heights just measured needs no second measuring: what they hold is the
+    // same unless a card took another preset, and a card that does change size is measured again by the observer
+    const views = tiles.map((t) => el.querySelector<HTMLElement>(`:scope > .tile[data-id="${t.id}"]`)?.dataset.size).join();
+    const applied = applying.current === views;
+    applying.current = null;
     for (const node of el.querySelectorAll<HTMLElement>(".tile[data-id]")) {
       const id = node.dataset.id!;
       // A body can hold more than one card (Next step and its request form): measure them all, stacked
@@ -143,6 +182,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
       measured.push([id, body]);
     }
     // Every card is measured in one pass (all marked, all read, all unmarked), so the page lays out once, not once per card
+    if (applied) return void mark(lasts);
     for (const [, body] of measured) body.classList.add("measuring");
     const naturals = measured.map(([, body]) => Math.max(body.scrollHeight - 1, body.getBoundingClientRect().height));
     for (const [, body] of measured) body.classList.remove("measuring");
@@ -160,15 +200,18 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
       else window.setTimeout(() => bump((n) => n + 1), 600);
     }
     if (Object.keys(rows).length) onFit(rows);
-    if (pxChanged) setNatural({ ...naturalPx_.current });
+    if (Object.keys(rows).length || pxChanged) setNatural({ ...naturalPx_.current });
     // What scrolls is only known once the heights have settled, and asking sooner costs a layout of the whole page
-    if (Object.keys(rows).length || pxChanged) return;
-    // A card that scrolls and holds nothing to tab to takes focus itself, so arrow keys can scroll it
+    if (Object.keys(rows).length || pxChanged) { applying.current = views; return; }
+    mark(lasts);
+  });
+  // A card that scrolls and holds nothing to tab to takes focus itself, so arrow keys can scroll it
+  const mark = (lasts: HTMLElement[]) => {
     for (const last of lasts) {
       if (last.scrollHeight > last.clientHeight + 1 && !last.querySelector("a[href], button, input, select, textarea, [tabindex]")) last.tabIndex = 0;
       else if (last.getAttribute("tabindex") === "0" && last.scrollHeight <= last.clientHeight + 1) last.removeAttribute("tabindex");
     }
-  });
+  };
 
   // While a card is held, a finger on a phone must not scroll the page instead (non-passive, so it can
   // be stopped; until the hold starts, swipes scroll as usual)
@@ -318,8 +361,8 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
             tabIndex={arranging ? 0 : undefined} role={arranging ? "group" : undefined}
             aria-label={arranging ? `${t.title}. Hold to move, or use the arrow keys` : undefined}
             onPointerDown={(e) => press(e, t.id)} onKeyDown={(e) => key(e, t)} onContextMenu={(e) => arranging && e.preventDefault()}>
-            <div className="tile-body" inert={arranging || undefined} ref={(el) => { bodies.current[t.id] = el; }}>{t.body(view)}</div>
-            <HeadCounts host={{ get current() { return bodies.current[t.id] ?? null; } }} counts={t.counts} words={t.words} long={t.long} />
+            <div className="tile-body" inert={arranging || undefined} ref={hostOf(t.id)}>{bodyOf(t, view)}</div>
+            <HeadCounts host={hostOf(t.id)} counts={t.counts} words={t.words} long={t.long} />
             {arranging && (
               <>
                 {/* The card's own bar: closed to a gear; open, its preset sizes and hide */}

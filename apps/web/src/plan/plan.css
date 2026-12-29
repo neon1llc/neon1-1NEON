@@ -27,7 +27,7 @@
 .plan-card > .plan-fold { grid-row: 5; }
 .plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
 .plan-head > div { min-width: 0; }
-.plan-head :is(h3, h4) { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.plan-head :is(h3, h4) { margin: 0; font-size: var(--t-item); overflow-wrap: anywhere; }
 .plan-head .row-menu { flex: none; }
 .plan-sum-line { margin: 0; }
 .plan-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-0) var(--sp-3); margin: 0; }
@@ -36,7 +36,7 @@
 .plan-bar { margin-top: 0; }
 .plan-card .plan-fold, .plan-now .plan-fold { margin-top: var(--sp-1); }
 .plan-items { list-style: none; margin: 0; padding: 0; display: grid; }
-.plan-items li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); min-width: 0; }
+.plan-items li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--t-note); min-width: 0; }
 .plan-items li:first-child { border-top: 0; }
 .plan-items li a { min-width: 0; overflow-wrap: anywhere; color: inherit; text-decoration-line: underline; }
 .plan-items li a:hover { color: var(--accent); }
@@ -49,7 +49,7 @@
 .plan-now { box-shadow: var(--lift-2); }
 .plan-now .eyebrow { margin: 0; }
 .plan-group { display: grid; gap: var(--sp-2); }
-.plan-group-h { margin: 0; font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.plan-group-h { margin: 0; font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .plan-group-h small { margin-inline-start: var(--sp-1); font: inherit; }
 /* Upcoming and Past are one card of rows with the running part's card's insets, and each row has its shape: name and actions, dates and count, bar */
 .plan-parts { list-style: none; margin: 0; display: grid; padding-block: 0; }
@@ -73,7 +73,7 @@
 .plan-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
 .plan-dates > div { display: grid; gap: var(--sp-1); min-width: 0; }
 .plan-pick { list-style: none; display: grid; gap: var(--sp-1); max-height: calc(var(--sp-7) * 6); overflow: auto; margin: 0; padding: 0; }
-.plan-opt { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: var(--sp-1) 0; font: var(--fs-ui) var(--sans); color: var(--text); }
+.plan-opt { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: var(--sp-1) 0; font: var(--t-note) var(--sans); color: var(--text); }
 @media (pointer: coarse) { .plan-opt { min-height: var(--hit); } }
 .plan-opt input { flex: none; width: auto; min-height: 0; }
 .plan-opt span { min-width: 0; overflow-wrap: anywhere; }

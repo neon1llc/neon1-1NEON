@@ -69,7 +69,7 @@ function Row({ item, p, child }: { item: Item; p: WorkLayoutProps; child: boolea
         ? <button type="button" className="wk-state" aria-label={item.status === "done" ? `Reopen ${item.title}` : `Mark done: ${item.title}`} disabled={sending} onClick={() => void flip()}><Icon size={16} aria-hidden="true" /></button>
         : <span className="wk-state" title={statusWord(item.kind, item.status)}><Icon size={16} aria-hidden="true" /><span className="sr">{statusWord(item.kind, item.status)}</span></span>)}
       <span className="wk-main">
-        <button type="button" className="item-open wk-title" data-wk-row onClick={() => p.onOpen(item)}>{item.title}</button>
+        <button data-content="" type="button" className="item-open wk-title" data-wk-row onClick={() => p.onOpen(item)}>{item.title}</button>
         {item.archivedAt && <span className="tag">Archived</span>}
         {item.archivedAt && p.operator && <Unarchive item={item} pid={p.project.id} />}
         {decision && <span className="tag pl-decision" title={decision}>{decision}</span>}

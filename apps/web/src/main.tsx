@@ -12,15 +12,19 @@ import { AskProvider, ToastProvider } from "./components/ui.tsx";
 import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/Shell.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts";
+import { loadPreferences } from "./lib/preferences.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
 import { keepEdgeStill } from "./lib/edge.ts";
 import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
+import { siteFrame } from "./components/SiteFrame.tsx";
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry } from "./lib/scrollmemory.ts";
 import { takeInviteEmail } from "./lib/invite.ts";
+import { firstReads, meRead } from "./lib/homeReads.ts";
 import { offline } from "./lib/reads.ts";
+import { arrived } from "./components/Arrive.tsx";
 import { settled } from "./lib/settled.ts";
 import "./styles/app.css";
 import "./styles/dialog.css";
@@ -43,21 +47,6 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
-// The shared settings dialog loads when a gear is first pointed at or pressed, or long after the page is up, so the first screen never carries it; any element marked data-n1-settings-open opens it
-let loadSettings: () => unknown;
-{
-  let loading: Promise<unknown> | undefined;
-  const load = () => (loading ||= import("./lib/ui/settings.js").then(() => {
-    if (document.querySelector("n1-settings")) return;
-    const dialog = document.createElement("n1-settings");
-    dialog.setAttribute("product", "1neon");
-    document.body.appendChild(dialog);
-  }).catch(() => { loading = undefined; }));
-  const gear = (e: Event) => (e.target as Element | null)?.closest?.("[data-n1-settings-open]") ?? null;
-  document.addEventListener("click", (e) => { const b = gear(e) as HTMLElement | null; if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => customElements.get("n1-settings") && b.click()); } }, true);
-  for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
-  loadSettings = load;
-}
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
 
@@ -150,6 +139,7 @@ const routes = [
 ];
 // A branch preview is one file, so its pages live in the address's fragment
 // While the first page's module loads there is nothing to draw yet, so the router's own fallback is the empty one (it warns otherwise)
+window.__n1app = true;
 const held = routes.map((r) => ({ ...r, HydrateFallback: () => null }));
 const router = PREVIEW ? createHashRouter(held) : createBrowserRouter(held, { basename: BASE_PATH });
 
@@ -219,7 +209,7 @@ addEventListener("1neon:unconfirmed", (e) => {
 });
 
 startInkCenter();
-createRoot(document.getElementById("root")!).render(
+const draw = () => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
       {/* Toasts and the are-you-sure dialog reach every page */}
@@ -231,7 +221,14 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
-keepNeoBelowTopBar();
+// On a real visit the page has already asked for the session and Home (public/arrive.js), so the first paint waits
+// a moment for those answers and is whole. In the demo it waits for the frame its public screens sit in, and for the
+// session its own API in this browser answers, or the ground alone would show for a few frames first
+// Never past this, so a slow or failed answer still gets the page's own waiting screen (a real visit's limit is in lib/homeReads.ts)
+const DRAW_BY_MS = 2_000;
+const session = DEMO && !LIVE ? queries.prefetchQuery(meRead) : undefined;
+const reads = firstReads(queries, router.state.location.pathname.slice(BASE_PATH.length) || "/", location) ?? Promise.race([Promise.all([window.__n1frame, session]), new Promise((late) => setTimeout(late, DRAW_BY_MS))]);
+void reads.then(draw);
 
 
 // Neo, the site's assistant window, answered from neon1's public pages through /chat/api on this
@@ -245,8 +242,16 @@ type ChatWindow = PublicNeo;
 // The demo's data never leaves the browser, so Neo (which answers from neon1's public pages only) shows in the demo
 // but not in the walkthroughs, which make no calls, except the one about Trin, whose tab lives in that window
 // (its answers there are scripted in the browser): bottom left on the picker, bottom right once a person is picked
-const mountChat = () => import(/* @vite-ignore */ CHAT)
-  .then((m: { chat(opts: ChatOptions): ChatWindow }) => {
+// Neo's stylesheet comes with it, in the place it always had: after the site's own and before the app's, which adjusts it
+const chatStyles = () => new Promise<void>((done) => {
+  const link = document.createElement("link");
+  link.rel = "stylesheet"; link.href = "/shared/chat.css";
+  link.onload = link.onerror = () => done();
+  const site = document.querySelector('link[rel="stylesheet"][href^="/shared/neon1.css"]');
+  if (site) site.after(link); else document.head.prepend(link);
+});
+const mountChat = () => (keepNeoBelowTopBar(), Promise.all([import(/* @vite-ignore */ CHAT), chatStyles()])
+  .then(([m]: [{ chat(opts: ChatOptions): ChatWindow }, void]) => {
     const neo = m.chat({
       className: "n1chat-portal n1chat-right",
       light: () => (document.querySelector(".signin") ? !!document.querySelector(".signin.awake") : !document.documentElement.classList.contains("n1-dark")),
@@ -274,11 +279,14 @@ const mountChat = () => import(/* @vite-ignore */ CHAT)
       });
     });
   })
-  .catch(() => undefined);
-// Neo and the settings dialog wait for the first screen, so neither competes with it on a slow phone
+  .catch(() => undefined));
+// Neo and the preferences dialog wait for the first screen, so neither competes with it on a slow phone
 void settled(queries).then(() => {
+  arrived();
   if (!LIVE) void mountChat();
-  if ("requestIdleCallback" in window) requestIdleCallback(() => void loadSettings(), { timeout: 8000 }); else setTimeout(() => void loadSettings(), 4000);
+  // Someone signed in still gets the site's frame, now, for the sign-in screen a session's end would bring
+  void siteFrame();
+  if ("requestIdleCallback" in window) requestIdleCallback(() => void loadPreferences(), { timeout: 8000 }); else setTimeout(() => void loadPreferences(), 4000);
 });
 
 

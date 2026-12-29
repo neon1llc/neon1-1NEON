@@ -380,7 +380,7 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           <span className="rp-lead file-kind" aria-hidden="true">{fileKind(d.name)}</span>
           <div className="rp-body meta">
             {/* A ready file's name opens it, like other titles; others are plain text until they're ready */}
-            {fileState(d) === "ready" ? <button type="button" className="t rp-t item-open" onClick={() => void (isMd(d) ? read(d) : view(d))} title={isMd(d) ? "Read it here" : VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t rp-t">{d.name}</span>}
+            {fileState(d) === "ready" ? <button data-content="" type="button" className="t rp-t item-open" onClick={() => void (isMd(d) ? read(d) : view(d))} title={isMd(d) ? "Read it here" : VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t rp-t">{d.name}</span>}
             <span className="s rp-s">{d.pageId && <span className="badge page-tag" title="Saved from a page">Page</span>}{dots(placement(d, projectName), size(d.size), ago(d.createdAt), STATE_NOTE[fileState(d)], d.scan === "skipped" && fileState(d) === "ready" && "not scanned (test site)")}</span>
             {(d.state === "failed" || d.state === "rejected") && <span className="s rp-s warn-text">Not available: {fileProblem(d)}</span>}
           </div>

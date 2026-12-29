@@ -34,6 +34,7 @@ export interface Foot { kind: string; id?: string; title: string; date: string; 
 
 // The footer's type: the document's own fonts, which are in the page, so they are embedded in the PDF
 const MONO = `500 7.5pt "JetBrains Mono", ui-monospace, Menlo, monospace`;
+const WORDS = `italic 600 8.5pt Figtree, "Segoe UI", system-ui, sans-serif`;
 const BOX = "vertical-align: top; padding-top: 0.12in;";
 // The slogan's type is larger, so it starts 0.75pt higher to stand on the same line
 const MID = "vertical-align: top; padding-top: calc(0.12in - 0.75pt);";
@@ -44,7 +45,7 @@ function pageRule({ kind, id, title, date, note }: Foot) {
   const name = title.length > 46 ? `${title.slice(0, 45)}…` : title;
   return `size: letter; margin: 0.65in 0.75in 0.85in;
     @bottom-left { content: ${cssText(left)} "\\A" ${cssText(name)}; white-space: pre; width: 33%; font: ${MONO}; color: #59625c; ${BOX} }
-    @bottom-center { content: "1 is glad to be of service."; white-space: nowrap; text-align: center; width: 34%; font: italic 600 8.5pt Figtree, "Segoe UI", system-ui, sans-serif; color: #246F38; ${MID} }
+    @bottom-center { content: "1 is glad to be of service."; white-space: nowrap; text-align: center; width: 34%; font: ${WORDS}; color: #246F38; ${MID} }
     @bottom-right { content: ${cssText(date)} "\\A" counter(page) " / " counter(pages); white-space: pre; text-align: right; width: 33%; font: ${MONO}; color: #59625c; ${BOX} }`;
 }
 
@@ -140,7 +141,7 @@ export function MeasureTable({ rows }: { rows: { title: string; unit: string; ba
   return (
     <table className="sh-table cards">
       <thead>
-        <tr><th>Measure</th><th className="sh-num">Started</th><th className="sh-num">Now</th><th className="sh-num">Target</th>{bars && <th className="sh-pair-head"><span>Started</span> Now</th>}</tr>
+        <tr><th>Measure</th><th className="sh-num">Started</th><th className="sh-num">Now</th><th className="sh-num">Target</th>{bars && <th className="sh-pair-head"><span>Started and</span> now</th>}</tr>
       </thead>
       <tbody>
         {rows.map((m) => {

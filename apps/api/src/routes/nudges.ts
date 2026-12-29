@@ -6,6 +6,7 @@
 
 import { atEnd, isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, readinessOf, wantsOutlineTips, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
+import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
@@ -81,18 +82,15 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
 
 /** The outline-tips pass, at most once a day */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
-export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
+export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: PassOpts = {}) {
   const { repo, d, cfg } = k;
   // Clients can't act while 1NEON is paused, so nothing asks them to
   if (await activePause(k)) return { sent: 0, paused: true };
-  if (!opts.only) try {
-    await repo.table.write([{ put: { PK: "CONFIG", SK: `NUDGE#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
-  } catch {
-    return { sent: 0, skipped: true };
-  }
+  const pass = await takePass(repo, `NUDGE#${at.toISOString().slice(0, 10)}`, at, opts, { mails: true, keepDays: 3 });
+  if (!pass) return { sent: 0, skipped: true };
   let sent = 0;
   const portal = `${cfg.publicUrl}/1NEON/`;
-  for await (const t of repo.eachTenant(opts.only)) {
+  for await (const t of pass.each()) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     // One organization's failure never holds up the others

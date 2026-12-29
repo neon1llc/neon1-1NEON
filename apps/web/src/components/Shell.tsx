@@ -17,12 +17,13 @@ import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
-import { orgRead, startHomeReads } from "../lib/homeReads.ts";
+import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "../lib/portal/passkey.ts";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
 import { useEntryScroll } from "../lib/scrollmemory.ts";
+import { Arrive } from "./Arrive.tsx";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
@@ -37,15 +38,16 @@ import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
 import { PauseBar, PauseNotice, useStatus } from "./PauseBar.tsx";
-import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, SlidersHorizontal, Sun, Users as UsersIcon } from "lucide-react";
+import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, Settings as SettingsIcon, Sun, Users as UsersIcon } from "lucide-react";
 import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
+import { rowCut } from "../lib/rowcut.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
-import { SettingsButton } from "./SettingsButton.tsx";
+import { PreferencesButton } from "./PreferencesButton.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, ClientView, Icon, initials, Rings, useAsk } from "./ui.tsx";
@@ -81,8 +83,7 @@ function ConfirmWhenAsked({ me }: { me: Me }) {
 
 /** The signed-in person and their organizations; a 401 here means "show sign-in" */
 export function useMe() {
-  // A dropped connection (common on phones waking up) is retried a few times; an HTTP answer is final
-  return useQuery({ queryKey: ["me"], queryFn: () => read<Me>("/me", { user: "object", orgs: "array" }), retry: (n, e) => !(e instanceof HttpError) && n < 4, retryDelay: (n) => Math.min(800 * 2 ** n, 6000) });
+  return useQuery(meRead);
 }
 
 
@@ -164,7 +165,7 @@ function App() {
     if (!me.data || IN_DEMO) return;
     const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
-    if (home && !home.off) startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
+    if (home && !home.off) void startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
   }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
@@ -204,9 +205,9 @@ function App() {
   return (
     <MeCtx.Provider value={data}>
       <ClientView.Provider value={!data.operator}>
-        <div className="wake" style={{ height: "100%" }}>
+        <Arrive className="wake" style={{ height: "100%" }}>
           <Outlet />
-        </div>
+        </Arrive>
       </ClientView.Provider>
     </MeCtx.Provider>
   );
@@ -507,7 +508,7 @@ function SignIn() {
         {problem === "removed" && <p role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
         {unsure && <p role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {problem === "failed" && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
-        {wait === "slow" && <p role="alert">This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</p>}
+        {wait === "slow" && <p role="alert">This is taking longer than usual. <button data-content="" className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button data-content="" className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</p>}
         {at.wrong && <p role="alert">That code didn't match. Check it and try again.</p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
@@ -633,7 +634,7 @@ export function OrgLayout() {
   // Opening on Home: its reads start now, beside the organization's, not after it
   const { pathname, search, hash } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
-  useEffect(() => { if (home) startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
+  useEffect(() => { if (home) void startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
   // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -799,8 +800,8 @@ function DemoBar() {
       <span className="demo-note">You're {me.user.name || me.user.email}. Everything stays in this browser.</span>
       <TabOnly />
       <span className="demo-acts">
-        <button className="linkish" onClick={switchPerson}>Switch person</button>
-        <button className="linkish" onClick={startOver}>Start over</button>
+        <button data-content="" className="linkish" onClick={switchPerson}>Switch person</button>
+        <button data-content="" className="linkish" onClick={startOver}>Start over</button>
       </span>
     </div>
   );
@@ -850,7 +851,7 @@ function currentMenuLook(theme: string) {
 }
 
 
-// The menu's light/dark switch; the theme itself is chosen in Settings
+// The menu's light/dark switch; the theme itself is chosen in Preferences
 function MenuThemeControls({ theme }: { theme: string }) {
   // It redraws from the saved choice on any change, here or in another tab
   const [look, setLook] = useState(() => currentMenuLook(theme));
@@ -888,6 +889,10 @@ function EscapeCancels({ cancel }: { cancel: () => void }) {
   return null;
 }
 
+// The side menu's rows wait for the first screen: closed, the menu is off the screen and out of reach, and its rows are a
+// tenth of what a slow phone draws. Once drawn they stay, on every page after
+let menuDrawn = false;
+
 function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  // The frame and its page are drawn: what waits for the first screen may start (lib/settled.ts)
   useEffect(onScreen, []);
   const me = useSession();
@@ -910,6 +915,16 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
   const inOrg = useContext(OrgCtx);
   const [open, setOpen] = useState(false);
+  const queries = useQueryClient();
+  const [menuIn, setMenuIn] = useState(menuDrawn);
+  const drawMenu = menuIn || open || mini;
+  useEffect(() => {
+    if (menuIn) return;
+    if (drawMenu) { menuDrawn = true; setMenuIn(true); return; }
+    let gone = false;
+    void settled(queries).then(() => { if (!gone) { menuDrawn = true; setMenuIn(true); } });
+    return () => { gone = true; };
+  }, [menuIn, drawMenu, queries]);
   const side = useRef<HTMLElement>(null);
   // The rows between the 1NEON row and the neon1 row scroll on their own; the two rows stay put
   const scroller = useRef<HTMLDivElement>(null);
@@ -923,9 +938,28 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
-    markEdges();
-    const watch = new ResizeObserver(markEdges);
+    // Rows that don't all fit take the height that puts the edge through the middle of one (lib/rowcut.ts), open or collapsed alike
+    const cut = () => {
+      const el = side.current;
+      if (!el) return;
+      // Measured at their own height, at once: under reduced motion every change still takes a moment, and a row read during it is the old one
+      el.classList.add("measuring");
+      el.style.removeProperty("--row-cut");
+      const zero = sc.getBoundingClientRect().top - sc.scrollTop;
+      const rows = [...sc.querySelectorAll<HTMLElement>(".org-full, .org-mini, .nav a, .nav button")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 2);
+      const row = rows.at(-1)?.height ?? 0;
+      const fit = rowCut(row, rows.map((r) => r.top - zero), sc.scrollHeight, sc.clientHeight, !matchMedia("(pointer: coarse)").matches);
+      if (fit) el.style.setProperty("--row-cut", `${fit}px`);
+      void sc.scrollHeight; // drawn at the new height before changes may take time again
+      el.classList.remove("measuring");
+      markEdges();
+    };
+    cut();
+    const watch = new ResizeObserver(cut);
     watch.observe(sc);
+    // The mark's size follows Controls, as the rows do
+    const mark = side.current?.querySelector(".brand .ico");
+    if (mark) watch.observe(mark);
     return () => watch.disconnect();
   });
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
@@ -1110,32 +1144,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Remember the organization in view, so pages outside one (profile, FAQs) keep its menu and tabs
   useEffect(() => { if (org) prefs.set(LAST_ORG, org.slug); }, [org]);
   const navOrg = org ?? (all ? undefined : lastOrg(me.orgs));
-  // The open switcher's name and arrow sit as far inside its border as the initials sit inside the rail's
-  // organization square, so the name starts exactly where the initials did (--org-in, read by the CSS). The
-  // square holds a different pair of letters per organization, so it's measured, again when the letters or
-  // the font change size
-  useLayoutEffect(() => {
-    const el = side.current;
-    if (!el) return;
-    const measure = () => {
-      const ico = el.querySelector<HTMLElement>(".org-mini .ico");
-      const sw = el.querySelector<HTMLElement>(".org-full .org");
-      // Measured on the collapsed rail, where the square shows; open, the square is hidden
-      if (!ico || !sw || el.classList.contains("open")) return;
-      const r = document.createRange();
-      r.selectNodeContents(ico);
-      const text = r.getBoundingClientRect(), box = ico.getBoundingClientRect();
-      if (!text.width || !box.width) return;
-      const inset = text.left - box.left - (parseFloat(getComputedStyle(sw).borderLeftWidth) || 0);
-      el.style.setProperty("--org-in", `${Math.max(0, inset).toFixed(2)}px`);
-    };
-    measure();
-    void document.fonts?.ready.then(measure);
-    const ico = el.querySelector(".org-mini .ico");
-    const ro = ico ? new ResizeObserver(measure) : undefined;
-    if (ico) ro!.observe(ico);
-    return () => ro?.disconnect();
-  }, [navOrg?.id, all]);
   // A suspended person reads only, and the API refuses their questions, so Trin isn't offered
   const held = Boolean(useContext(OrgCtx)?.suspension) && !me.operator;
   const base = navOrg ? `/o/${navOrg.slug}` : "";
@@ -1156,25 +1164,24 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         if (open && link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== "_blank") shut();
       }} onTransitionEnd={(event) => {
         if (!open && event.target === event.currentTarget && ["width", "transform", "clip-path"].includes(event.propertyName)) setScrimVisible(false);
-      }} open={open} leaving={leaving} inert={tucked}
+      }} open={open} leaving={leaving} inert={tucked} scrollRef={scroller} onScrollArea={keepRail}
         head={<>
           <Link className="brand" to={home} onClick={shut} title="Home" aria-label="1NEON, Home">
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
           </Link>
-          {/* The way out, then the light or dark switch at the row's end (the theme is chosen in Settings): a round control the
-              toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
-          {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} /></span>}
+          {/* Light or dark; the theme is chosen in Preferences, at the menu's foot */}
+          {open && <span className="head-acts"><MenuThemeControls theme={me.user.theme} /></span>}
         </>}
-        switcher={<>
+        switcher={drawMenu && <>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
         <button className="org-mini" type="button" onClick={() => setOpen(true)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
           <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
         </>}
-        foot={<>
-        {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
+        foot={drawMenu && <>
+        {/* The menu's foot: the signed-in person (their profile; the way out is in the last row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
         <div className="out-group">
@@ -1193,7 +1200,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </ul>
         </div>
         </>}
-        footer={<>
+        footer={drawMenu && <>
           <a className="site-link site-end" href="/" title="neon1.tech">
             {/* The site logo's mark (v5 set), drawn in the theme's accent inside a round border */}
             <span className="ico site-mark" aria-hidden="true">
@@ -1201,9 +1208,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             </span>
             <span className="lbl"><Wm /></span>
           </a>
+          {/* The person's own two controls: round, and each says its name on the first press and acts on the second. They end where
+              the light or dark switch ends in the top row */}
+          {open && <span className="foot-acts"><SignOutButton /><PreferencesButton /></span>}
         </>}
       >
-        {(navOrg || all) && <MenuList>
+        {drawMenu && (navOrg || all) && <MenuList>
           {navOrg ? (
             <>
               <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
@@ -1222,7 +1232,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           )}
         </MenuList>}
         {/* super is neon1, so All clients has no way to reach it */}
-        {!all && <MenuList className="contact-nav">
+        {drawMenu && !all && <MenuList className="contact-nav">
           <MenuSep>Account</MenuSep>
           <Item to="/contact" icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
         </MenuList>}
@@ -1248,9 +1258,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
         </Top>
         <Crumbs.Provider value={setTop}>
-          <Content>
+          <Content data-type="app">
             <Stale reads={[meRead, ...reads]} />
-            <div className="page-in" key={section}>{children}</div>
+            <Arrive className="page-in" key={section}>{children}</Arrive>
           </Content>
         </Crumbs.Provider>
       </div>
@@ -1267,7 +1277,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <>
             <NavLink to="/all/workflow"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
             <NavLink to="/all/clients"><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
-            <NavLink to="/all/settings"><SlidersHorizontal size={20} aria-hidden="true" /><span>Settings</span></NavLink>
+            <NavLink to="/all/settings"><SettingsIcon size={20} aria-hidden="true" /><span>Settings</span></NavLink>
           </>
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
