@@ -145,7 +145,7 @@ export function contactRoutes(app: App, k: Kit) {
       zone: DEFAULT_TIME_ZONE, // goes to neon1, so the sent time reads in neon1's zone
     });
     // From "neon1 Reach" (the website's contact form); dev's mailer marks the sender name itself
-    const sent = await keepUntilSent({ ...d, repo }, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}${mark}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: `${contactSubject({ name: m.name, company: m.company })}${mark}`, text, html, replyTo: m.email, as: "requests" } });
+    const sent = await keepUntilSent({ ...d, repo }, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}${mark}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message comes by email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: `${contactSubject({ name: m.name, company: m.company })}${mark}`, text, html, replyTo: m.email, as: "requests" } });
     // "queued" tells the page the message is saved and the email is late
     return c.json(sent ? { ok: true } : { ok: true, queued: true });
   });

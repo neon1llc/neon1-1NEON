@@ -5,7 +5,7 @@
 ## Unreleased
 
 ### Fixed
-- A contact form message is saved before it is emailed and removed once the email is taken, so a mail outage delays it instead of losing it.
+- A contact form message is saved before it is emailed and removed once the email is taken, so a mail outage delays it instead of losing it. Before rolling back past this, check that no `OUTBOX` row starting `M#` is waiting: older code would remove it unsent.
 
 ## v0.31.0 - 2026-12-29
 

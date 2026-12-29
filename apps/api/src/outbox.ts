@@ -85,7 +85,9 @@ export function outboxOp(id: string, payload: OutboxPayload, holdMs = 0): WriteO
 
 // A contact message is left to the request that saved it for this long, longer than the function may run
 const CONTACT_HOLD_MS = 60_000;
-// The request's own try: the alert service's limit and then the direct email, inside the page's 15 second wait
+// The request's own try: the alert service's limit and then the direct email. After a slow human check the page may
+// stop waiting first, and then says it couldn't confirm
+const CONTACT_SAVE_MS = 3_000;
 const CONTACT_SEND_MS = 8_000;
 
 
@@ -96,22 +98,24 @@ const CONTACT_SEND_MS = 8_000;
  */
 export async function keepUntilSent(d: Pick<OutboxDeps, "repo" | "mailer" | "pusher" | "notifier">, alert: Alert): Promise<boolean> {
   const id = `M#${crypto.randomUUID()}`;
-  // Named for the alert service, so a second pass over the same message isn't a second email
-  const named = { ...alert, dedupeKey: id };
   const logged = (message: string, e: unknown) => console.error(JSON.stringify({ level: "error", message, outbox: id, error: (e as Error).name || "Error" }));
+  // No dedupe key: the alert service answers "deduped" even while an earlier try has sent nothing yet, and a
+  // message counted as sent is removed. A second email is better than none
   let saved = true;
-  // A store that can't take it still leaves the email to try
-  await d.repo.table.write([outboxOp(id, { kind: "contact", alert: named }, CONTACT_HOLD_MS)])
-    .catch((e) => { saved = false; logged("contact message not saved", e); });
+  // A store that refuses or hangs on the write still leaves the email to try. A conflict means the write had
+  // already landed (the id is new) and only its answer was lost
+  await beforeDeadline(d.repo.table.write([outboxOp(id, { kind: "contact", alert }, CONTACT_HOLD_MS)]), Date.now() + CONTACT_SAVE_MS)
+    .catch((e) => { if (e instanceof ConflictError) return; saved = false; logged("contact message not saved", e); });
   try {
-    await alertNeon1(d, named, AbortSignal.timeout(CONTACT_SEND_MS));
+    await alertNeon1(d, alert, AbortSignal.timeout(CONTACT_SEND_MS));
   } catch (e) {
     if (!saved) throw e;
     logged("contact message kept for a later send", e);
     return false;
   }
   // Left behind, the worker would send it a second time, which is better than not at all
-  if (saved) await d.repo.table.write([{ delete: { PK: OUTBOX, SK: id } }]).catch((e) => logged("sent contact message not removed", e));
+  // Tried even after a failed save, which may have landed late
+  await d.repo.table.write([{ delete: { PK: OUTBOX, SK: id } }]).catch((e) => logged("sent contact message not removed", e));
   return true;
 }
 
@@ -307,7 +311,7 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
   const payload = row.payload as OutboxPayload;
   const targets: Target[] = payload.kind === "invite"
     ? [{ key: payload.email, channel: "email", send: (signal) => sendInvite(d, payload, signal) }]
-    : payload.kind === "contact" ? [{ key: "neon1", channel: "email", send: (signal) => alertNeon1(d, payload.alert, signal) }]
+    : payload.kind === "contact" ? [{ key: "neon1", channel: "email", send: (signal) => alertNeon1(d, Number(row.attempts) ? { ...payload.alert, channels: ["email"] } : payload.alert, signal) }]
     : payload.kind === "record" ? [{ key: payload.key, channel: "copy", send: async () => { if (!d.records) throw new Error("no records bucket"); await d.records.put(payload.key, payload.record); } }]
     : payload.kind === "event" ? await eventTargets(d, payload.event, clock)
     : payload.kind === "chat-owner" || payload.kind === "chat-members" ? await chatTargets(d, payload)

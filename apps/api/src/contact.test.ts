@@ -2,7 +2,7 @@
 // field, validates input, and caps messages per sender each hour.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
-import { drainOutbox } from "./outbox.ts";
+import { drainOutbox, keepUntilSent } from "./outbox.ts";
 import { CONTACT_TO, COUNTER_KEEP_S, PER_SENDER_HOURLY } from "./routes/contact.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -168,5 +168,17 @@ describe("contact form", () => {
     mailer.send = async () => { throw new Error("mail down"); };
     expect((await send(good)).status).toBe(500);
     table.write = write;
+  });
+  it("pushes neon1's phone on the first retry at most, then sends email only", async () => {
+    const asked: (string[] | undefined)[] = [];
+    const notifier = { notify: async (n: { channels?: string[] }) => { asked.push(n.channels); return { delivered: { email: "error", push: "sent", sms: "skipped:none" }, deduped: false }; } };
+    mailer.send = async () => { throw new Error("mail down"); };
+    const d = { repo: new Repo(table), mailer, notifier, cfg: { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true } };
+    await keepUntilSent(d, { testRun: false, severity: "important", title: "Contact: T", text: "x", source: "contact-form", to: [CONTACT_TO], mail: { subject: "S", text: "t", html: "<p>h</p>", as: "requests" } });
+    for (const minutes of [2, 60]) {
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + minutes * 60_000 });
+      try { await drainOutbox(d); } finally { vi.useRealTimers(); }
+    }
+    expect(asked).toEqual([undefined, undefined, ["email"]]);
   });
 });
