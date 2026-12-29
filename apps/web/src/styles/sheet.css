@@ -131,6 +131,8 @@
 .doc-sheet .sh-table tfoot tr.sh-strong :is(th, td) { border-bottom: 0; border-top: 1.5px solid var(--sh-ink); color: var(--sh-ink); font-weight: 700; }
 .doc-sheet .sh-table tfoot tr.sh-quiet :is(th, td) { color: var(--sh-muted); font-style: italic; }
 .doc-sheet .sh-table.narrow { max-width: 36rem; }
+/* Two sides of one agreement get the same width at every size */
+.doc-sheet .sh-table.halves { table-layout: fixed; overflow-wrap: anywhere; }
 .doc-sheet .sh-table td > p:last-child { margin-bottom: 0; }
 
 /* Four columns or more become a card for each row on a narrow sheet, so nothing scrolls sideways */
@@ -186,7 +188,7 @@
 .doc-sheet .sh-f-label { display: block; margin-top: var(--sp-0); color: var(--sh-muted); font: 500 var(--t-label) var(--mono); }
 
 /* Who approved what, and when: on mist, the last thing on the page */
-.doc-sheet .sh-accepted { margin: var(--sp-4) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); break-inside: avoid; }
+.doc-sheet .sh-accepted { margin: var(--sp-4) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); overflow-wrap: anywhere; break-inside: avoid; }
 .doc-sheet .sh-accepted > :last-child { margin-bottom: 0; }
 .doc-sheet .sh-accepted code { padding: 0 var(--sp-0); border-radius: var(--r-sm); background: #fff; font: var(--t-label) var(--mono); }
 .doc-sheet .sh-accepted .sign-name { font: italic var(--t-group)/1.2 Georgia, "Times New Roman", serif; }
@@ -277,5 +279,5 @@
   .doc-sheet .sh-table.cards td { flex-wrap: wrap; }
 }
 @media screen and (max-width: 400px) {
-  .doc-sheet .sh-table:not(.cards) { display: block; overflow-x: auto; }
+  .doc-sheet .sh-table:not(.cards, .halves) { display: block; overflow-x: auto; }
 }

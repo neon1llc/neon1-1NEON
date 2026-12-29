@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "./defaults.ts";
 import { Item, type Project } from "./model.ts";
 import { EXAMPLE_TITLE } from "./outline.ts";
-import { buildSnapshot, discoveryOf, noteHead } from "./proposal.ts";
+import { buildSnapshot, discoveryOf, noteHead, purchaseLine } from "./proposal.ts";
 
 
 const made = "2026-11-01T10:00:00.000Z";
@@ -47,5 +47,21 @@ describe("what a new proposal takes in", () => {
 
   it("calls the first revision's note a note", () => {
     expect([noteHead(1), noteHead(2)]).toEqual(["Note", "What changed in r2"]);
+  });
+});
+
+describe("an expected purchase's line", () => {
+  const x = { name: "Switch", estimate: "$200", example: "eight ports", buyer: "neon1", why: "The old one is full" };
+  const line = "Switch, $200 (eight ports). neon1 buys it, paid back at cost with the receipt. The old one is full.";
+
+  it("ends its note with one period, however the note was typed", () => {
+    expect(purchaseLine(x)).toBe(line);
+    expect(purchaseLine({ ...x, why: "The old one is full. " })).toBe(line);
+    expect(purchaseLine({ ...x, buyer: "client", why: "Is it full?" })).toBe("Switch, $200 (eight ports). You buy it. Is it full?");
+    expect(purchaseLine({ ...x, why: "Kept (as before.)" })).toMatch(/receipt\. Kept \(as before\.\)$/);
+  });
+
+  it("adds no second period after a name that has one", () => {
+    expect(purchaseLine({ name: "Cable, 2 m.", estimate: "", example: "", buyer: "client", why: "" })).toBe("Cable, 2 m. You buy it.");
   });
 });
