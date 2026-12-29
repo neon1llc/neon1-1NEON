@@ -1188,8 +1188,6 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 /* No menu rail here, so the mark stands on the page's own edge; the narrowest phones show the mark alone, which keeps the buttons in one row */
 .example .top .top-brand { margin-left: calc(-1 * var(--sp-1)); }
 @media (max-width: 345px) { .example .top .top-brand .lbl { display: none; } }
-/* Signed out on a phone, Neo stands at the bottom left: the public links (their look comes with the site's frame) keep out of its column, and the same on the other side, so they stay centered */
-@media (max-width: 640px) { #root .clear-of-neo { padding-inline: calc(round(48px * var(--ctl-k, 1), 2px) + var(--sp-5)); } }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
 .toc-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
