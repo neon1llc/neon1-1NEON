@@ -35,6 +35,7 @@
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- An address neon1 blocked gets no emailed code from the contact, feedback, and bug report forms. They refused its message, but only after the code went out.
 - A run of partial credits ends at exactly the invoice's tax. Rounding could leave a cent that nothing could clear.
 - A discount line that names an earlier credit is new money off, instead of passing the earlier one on.
 - A credit is refused when a bank payment on its way would leave the client having paid more than the invoice asks.
