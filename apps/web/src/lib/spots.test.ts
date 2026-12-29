@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SPOTS, spotsFor } from "./spots.ts";
+import { SPOTS, spotsFor, shortLink } from "./spots.ts";
 
 const client = { operator: false, canWrite: true, prospect: false, own: false };
 
@@ -16,5 +16,19 @@ describe("spotsFor", () => {
   });
   it("offers only the profile without an organization", () => {
     expect(spotsFor(undefined, "").every((s) => s.to.startsWith("/me#"))).toBe(true);
+  });
+});
+
+describe("shortLink", () => {
+  it("opens a named card or page in the reader's own organization", () => {
+    expect(shortLink("#billing-details", "acme")).toBe("/o/acme/settings#billing-details");
+    expect(shortLink("#delivery", "acme")).toBe("/o/acme/workspace#card-delivery");
+    expect(shortLink("#board", "acme")).toBe("/o/acme/projects?view=board");
+    expect(shortLink("#security")).toBe("/me#security");
+  });
+  it("leaves anything else alone", () => {
+    expect(shortLink("#no-such-card", "acme")).toBeUndefined();
+    expect(shortLink("", "acme")).toBeUndefined();
+    expect(shortLink("#delivery")).toBeUndefined();
   });
 });

@@ -3,6 +3,7 @@
 
 
 import { keeps } from "../lib/ui/prefs.js";
+import { shortLink } from "../lib/spots.ts";
 import { forgetScroll, useSectionPress } from "../lib/scrollmemory.ts";
 import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -165,7 +166,7 @@ function App() {
   const where = loc.pathname;
   useEffect(() => {
     if (!me.data || IN_DEMO) return;
-    const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
+    const slug = where === "/" ? (me.data.operator || loc.hash ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
     if (home && !home.off) void startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
   }, [me.data, where, loc.search, loc.hash, qc]);
@@ -203,6 +204,10 @@ function App() {
   // Landing on /1NEON/: the operator starts at All clients, everyone else in their first client organization
   if (loc.pathname === "/" || loc.pathname === "") {
     const first = data.orgs.find((o) => o.slug !== "neon1") ?? data.orgs[0];
+    // A short link keeps its destination through sign-in, which happens at this same address. neon1's own
+    // organization is the operator's "own"
+    const short = shortLink(loc.hash, (data.operator ? data.orgs.find((o) => o.slug === "neon1") ?? first : first)?.slug);
+    if (short) return <Navigate to={short} replace />;
     if (data.operator) return <Navigate to="/all/workflow" replace />;
     if (first) return <Navigate to={`/o/${first.slug}/workspace`} replace />;
     return <div className="content"><PasskeyNote unknown={data.unknownPasskey} /><h1 className="page-title">1NEON</h1><p className="lead">You're signed in but not in any organization yet. Ask neon1 or your admin for an invite.</p></div>;
