@@ -7,6 +7,8 @@
 ### Added
 - Pages and invoices have a History fold that says who changed what, and when. A page's edits, renames, and an invoice draft's edits are now recorded; draft edits stay with neon1.
 - Cards inside a project have their own links, and search opens them: Overview cards, each group on the NEON tabs, hours, and invoices.
+- `scripts/rebuild-sign-ins.mjs` makes everyone's sign-in account again from the backed-up tables if the user pool is lost. It shares its steps with `reset-sign-in.mjs`, which now marks a person's bright record last, so a run that stops partway is seen and finished by the next.
+- The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
 
 ### Changed
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
@@ -19,8 +21,6 @@
 ## v0.31.0 - 2026-12-29
 
 ### Added
-- `scripts/rebuild-sign-ins.mjs` makes everyone's sign-in account again from the backed-up tables if the user pool is lost. It shares its steps with `reset-sign-in.mjs`, which now marks a person's bright record last, so a run that stops partway is seen and finished by the next.
-- The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
 - Back, Forward, and reload keep your place on public pages too, including pages that rewrite their own address. Scroll memory is now the one every neon1 product shares. A section picked from the menu reopens where you left it, and pressing the one you're on goes to its top.
 - When any section in a group is open, an arrow under the group closes them all and returns to the top of it.
 - Home, Settings, and profile cards have their own addresses, and search opens them. Opening a Home card that is switched off switches it on.
