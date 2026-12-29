@@ -301,6 +301,7 @@ export function MePage() {
         <a href="#security">Security</a>
         <a href="#notifications">Notifications</a>
         <a href="#help">Help</a>
+        <a href="#session">Account</a>
       </nav>
       <div className="settings-main">
       <div className="cols2">

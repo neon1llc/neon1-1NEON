@@ -156,12 +156,12 @@ export function YourData({ zone, neon1 }: { zone?: string; neon1: boolean }) {
   return (
     <>
       <div className="settings-row">
-        <span><b>Your data</b><br /><span className="muted">Your profile, sign-ins, messages, and activity in one JSON file.</span></span>
+        <span><b>Your data</b><br /><span className="muted">Your profile, messages, and activity, as JSON.</span></span>
         <span className="actions"><button className="btn btn-ghost btn-sm" type="button" disabled={busy} onClick={() => void download()}>{busy ? "Preparing…" : "Download"}</button></span>
       </div>
       {!neon1 && (
         <div className="settings-row">
-          <span><b>Delete your account</b><br /><span className="muted">{data?.deletionAsked ? `Asked ${when(data.deletionAsked, zone)}. neon1 will email you.` : "neon1 does this by hand and answers within 30 days."}</span></span>
+          <span><b>Delete your account</b><br /><span className="muted">{data?.deletionAsked ? `Asked ${when(data.deletionAsked, zone)}. neon1 will email you.` : "neon1 answers by email within 30 days."}</span></span>
           {!data?.deletionAsked && <span className="actions"><button className="btn btn-ghost btn-sm" type="button" onClick={() => void askDeletion()}>Ask neon1</button></span>}
         </div>
       )}
