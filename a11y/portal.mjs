@@ -346,7 +346,7 @@ async function runVariant(browser, roleName, role, themeName, theme, viewportNam
   page.on("pageerror", (error) => failures.push({ type: "page-error", role: roleName, theme: themeName, viewport: viewportName, message: String(error).slice(0, 300) }));
   const first = `${BASE}/1NEON/demo/`;
   await page.goto(first, { waitUntil: "domcontentloaded" });
-  const picker = page.getByRole("button", { name: new RegExp(role.name, "i") });
+  const picker = page.getByRole("button", { name: new RegExp(`^${role.name}`, "i") });
   await picker.waitFor({ state: "visible", timeout: 20000 });
   await auditAxe(page, { route: "/1NEON/demo/ (person picker)", role: roleName, theme: themeName, viewport: viewportName }, "person-picker");
   await picker.click();

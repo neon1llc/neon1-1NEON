@@ -14,6 +14,8 @@
 - On a desktop, everything keeps at least 1.5 inches from the window's sides, the top bar included, and the page is a quarter smaller. Phones are unchanged.
 - The Controls and Content sizes move icons, badges, dots, progress bars, arrows, and avatars with the words beside them. A card's title always stays larger than the text under it.
 - The project's Overview, Page, Updates, Work, and Plan buttons follow Controls.
+- Small buttons, checkboxes, and links on a desktop measure at least 24px, however small the size settings.
+- An item's title no longer collapses in its panel on a short window.
 - In dark mode, the sign-in card, dialogs, menus, and pop-ups have a soft glow in the theme's color instead of a black shadow.
 ### Fixed
 - Opening the menu puts the keyboard on the page you're in, and the menu shows a shadow where more rows lie above or below. Both had stopped working.
