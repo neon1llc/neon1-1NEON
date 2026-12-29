@@ -43,7 +43,7 @@ import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
-import { rowCut } from "../lib/rowcut.ts";
+import { rowCut } from "../lib/portal/rowcut.ts";
 import { useHelpInMenu } from "../lib/barfit.ts";
 import { PasskeyNote, showPasskeyNote } from "./PasskeyNote.tsx";
 import { SuspendBar } from "./Suspend.tsx";
@@ -985,7 +985,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
-    // Rows that don't all fit take the height that puts the edge through the middle of one (lib/rowcut.ts), open or collapsed alike
+    // Rows that don't all fit take the height that puts the edge through the middle of one (portal rowcut.ts), open or collapsed alike
     const cut = () => {
       const el = side.current;
       if (!el) return;

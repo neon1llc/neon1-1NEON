@@ -14,7 +14,7 @@ import { problem } from "../lib/hooks.ts";
 import { prefs } from "../lib/prefs.ts";
 import { useOrg } from "./Shell.tsx";
 import { useToast } from "./ui.tsx";
-import { OutLink } from "./OutLink.tsx";
+import { OutLink } from "../lib/portal/out-link.tsx";
 
 
 /** The link as people read it: no https://, no trailing slash */

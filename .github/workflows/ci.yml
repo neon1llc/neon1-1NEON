@@ -241,10 +241,10 @@ jobs:
         # One command a line; every line runs even when one before it fails
         include:
           - { name: desktop, run: "npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop,short" }
-          - name: desktop Safari, ink
+          - name: desktop Safari, line
             run: |
               npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop-webkit
-              node layout/ink.mjs
+              npm run layout:line
           - { name: sideways, run: "npm run layout -- --folds --looks sentinel-light --screens side-667,side-740,side-844,side-932" }
           - name: phones
             run: |
