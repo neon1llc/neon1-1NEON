@@ -69,7 +69,7 @@
 - While you type to Neo on a phone, the chat window's buttons stay clear of its top edge, and the source links in the operator's Timers list are tall enough to tap.
 - The walkthrough's Start and next buttons center what is in them.
 - On Home, a new account's "Request assessment" form always shows in full. It was squeezed under "Next step", down to its title on a small phone, which hid the note it asks for.
-- In the walkthroughs, what a person is thinking hangs from the pointer and moves with it, and the page makes room for it, so it no longer covers the label or heading a step is about.
+- In the walkthroughs, what a person is thinking hangs from the pointer and moves with it, and the page makes room for it. It keeps off buttons, such as Continue and Sign in, and off the label or heading a step is about.
 
 ## v0.31.1 - 2026-12-29
 
