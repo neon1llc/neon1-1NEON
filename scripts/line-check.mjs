@@ -107,7 +107,7 @@ function collect([boxes, ignore]) {
     if (!w) continue;
     // Words that wrap, or a title with a line under it: the drawing may stand on the middle of all of them, a looser line than a word's
     const column = lines.filter((o) => w.row.contains(o.el) && o.l < w.r && o.r > w.l);
-    const several = [column, column.filter((o) => o.el === w.el)].map((block) => [Math.min(...block.map((o) => o.t)), Math.max(...block.map((o) => o.b))]).filter(([top, foot]) => foot - top > w.size * 2.2).map(([top, foot]) => (mid - (top + foot) / 2) / 3);
+    const several = [column, column.filter((o) => o.el === w.el)].filter((block) => block.some((o) => Math.abs(o.base - w.base) > w.size * 0.8)).map((block) => [Math.min(...block.map((o) => o.t)), Math.max(...block.map((o) => o.b))]).map(([top, foot]) => (mid - (top + foot) / 2) / 3);
     // One capital anywhere in the row's own words lets the drawing stand on the capitals
     const said = w.row.closest("a, button, label, summary, li, p, h1, h2, h3, h4, dt, dd, td, th") ?? w.row;
     const capitals = lines.filter((o) => o.mixed && said.contains(o.el) && Math.abs(o.base - w.base) < 2).map((o) => mid - o.high);
@@ -139,9 +139,20 @@ function mark() {
 }
 
 
+// A page is measured once it is finished: its fonts are in, and nothing more is being added. A stand-in font has another middle, so a font that
+// failed is an error of its own and never a drawing off the line
+async function settled(page) {
+  const lost = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === "error").map((f) => f.family); });
+  if (lost.length) throw new Error(`the font ${[...new Set(lost)].join(", ")} did not load, so nothing here can be measured`);
+  const size = () => page.evaluate(() => `${document.querySelectorAll("body *").length} ${document.body.scrollHeight}`);
+  for (let was = await size(), tries = 0; tries < 20; tries++) { await page.waitForTimeout(150); const now = await size(); if (now === was) return; was = now; }
+}
+
+
 /** Every drawing with words beside it on the page as it stands, with how far its middle is from the words' line. `ignore` names illustrations that
  * only happen to stand near words */
 export async function lineCheck(page, { ignore = "" } = {}) {
+  await settled(page);
   // A pointer left on a link nudges its arrow, so it is taken off the page first
   if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover"))) { await page.mouse.move(0, 0); await page.waitForTimeout(250); }
   const boxes = [];
