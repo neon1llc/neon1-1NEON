@@ -19,7 +19,7 @@ For people neon1 or an organization's admin invite, and [free accounts](https://
 |---|---|
 | **Account** | Email; optionally name, job title, phone, time zone, and LinkedIn or website links, which people in your organizations see |
 | **Organization** | Name; optionally location, website or public page (Google, Yelp), and LinkedIn page, so neon1 knows who it is working with |
-| **Sign-in** | Emailed code or passkey (Amazon Cognito), optional authenticator app, no password, and security events: times, failed tries, rough location, browser, method changes. The authenticator secret is encrypted, shown once, and deleted with the app |
+| **Sign-in** | Emailed code or passkey (Amazon Cognito), optional authenticator app, no password, and security events: times, failed tries, rough location, browser, method changes. The authenticator secret is encrypted with a key of its own, shown once, and deleted with the app |
 | **Your browsers** | Name, rough location, first and last use, random ID: to warn of a new one and sign it out, never linked to website monitoring |
 | **Project content** | Requirements, decisions, tasks, metrics, comments, files. Uploads are malware-scanned (Amazon GuardDuty) before download, and a failed file is blocked |
 | **Signatures** | Agreement (with case-study and naming choices and later changes), option approvals, handovers (with your words and whether neon1 may quote them): name, email, time, IP address, browser, fingerprint of what you signed |
@@ -95,21 +95,23 @@ Clients' projects and files are never deleted on a schedule.
 | Information | Kept |
 |---|---|
 | Projects, items, comments, uploads, and trashed projects (hidden but kept) | Until your organization asks for deletion, even after our work ends |
-| Files you delete | Removed at once; earlier copies of deleted or replaced files erased after 90 days |
+| Files you delete | Removed at once; earlier copies of deleted or replaced files, and their names in storage, erased after 90 days. Activity records still name them, for the time below |
 | Database backups | 35 days |
 | Signatures, issued invoices, payments, and the project record behind them (decisions, updates, proposals, constraints, time, agreements) | Write-protected seven years (neon1's business practice, subject to obligations and legal holds); only an administrator with special permission can shorten it |
-| Audit records of sign-ins and changes | Up to 3 years; sooner if the account or organization is deleted |
+| Audit records of sign-ins and changes, including the names of files added, moved, opened, or deleted | Up to 3 years; sooner if the account or organization is deleted |
+| A locked second copy of those records, in codes that name no one (IDs, action, time, and a fingerprint of the entry) | One year, even after a deletion |
 | Opens of an invoice, file, agreement, or sensitive-data project, and anything neon1 opens in your organization | Up to 3 years; what neon1 opens in a free account, 90 days |
 | Other opens of projects and items | 90 days |
 | Your browser list | 180 days after last use |
 | Sign-in and sign-out activity, failed tries, and refused requests | 90 days |
 | "This wasn't me" links | 7 days |
+| A request to delete your account, and that you made it | Up to 3 years; sooner if the account is deleted. The email is kept as correspondence |
 | Unfinished authenticator setup | 10 minutes |
 | Email replies to notices | 7 days; the reply stays in the conversation |
 | Email and text delivery records | 30 days |
 | Server logs (time, page or route, IP address, browser, country, network, status, errors, never content) | 90 days, or up to a year after an attack |
 | Chat network-address counters | Two days |
-| AI credit records (date, tool, tokens, cost) | 7 years |
+| AI credit records (date, tool, tokens, cost, payments) | 7 years, then erased within about a month. Credit you bought and haven't used stays yours, as one balance |
 | Information copied from your systems | Deleted when the project ends, unless you ask neon1 to keep it |
 | Unconfirmed sign-up; sign-up counters | One day; two days |
 | Blocked addresses and the list's change record | Until no longer needed, or you ask and neon1 agrees |
