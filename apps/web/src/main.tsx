@@ -287,13 +287,10 @@ const mountChat = () => (keepNeoBelowTopBar(), Promise.all([import(/* @vite-igno
 // Neo and the preferences dialog wait for the first screen, so neither competes with it on a slow phone
 void settled(queries).then(() => {
   arrived();
-  const chat = LIVE ? undefined : mountChat();
+  if (!LIVE) void mountChat();
   // Someone signed in still gets the site's frame, now, for the sign-in screen a session's end would bring
   void siteFrame();
-  // After Neo, so the two always join the page in the same order. Pressing Preferences sooner loads them at once
-  void Promise.resolve(chat).then(() => {
-    if ("requestIdleCallback" in window) requestIdleCallback(() => void loadPreferences(), { timeout: 8000 }); else setTimeout(() => void loadPreferences(), 4000);
-  });
+  if ("requestIdleCallback" in window) requestIdleCallback(() => void loadPreferences(), { timeout: 8000 }); else setTimeout(() => void loadPreferences(), 4000);
 });
 
 
