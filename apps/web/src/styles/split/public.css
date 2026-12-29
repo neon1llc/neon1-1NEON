@@ -25,6 +25,7 @@
 }
 .example-layer { margin-top: var(--sp-7); scroll-margin-top: 80px; }
 .example-h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-h2); margin: 0 0 var(--sp-1); }
+@media (max-width: 640px) { .example-h { font-size: var(--t-group); } }
 .example-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
 .example-list { list-style: none; padding: 0; margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); }
 .example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
@@ -76,55 +77,9 @@
 /* The sign-up form's hidden field sits far off-screen: out of sight and reach for people, still filled by bots that fill every field */
 .hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 /* The hint's second sentence, and the free-accounts link under Create account, never split: when the line runs out they wrap as a whole */
-.signin .signup-form :is(.face-hint, .next-hint) .whole { white-space: nowrap; }
-/* Sign-up's two columns, stacked on a phone: each a column of fields with the form's own spacing.
-   City and state share a row at any width, the state narrower */
-.signin .signup-form .su-col { display: grid; gap: var(--sp-3); align-content: start; min-width: 0; }
-.signin .signup-form .su-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(164px, 1fr); gap: var(--sp-2); }
-@media (max-width: 520px) {
-  .signin .signup-form .su-pair { grid-template-columns: minmax(0, 1fr); }
-}
-/* form.signup-form outweighs ".signin form.stack", whose single column would otherwise win */
-@media (min-width: 760px) {
-  .signin form.signup-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0;
-    grid-template-areas: "err err" "need opt" "terms hint"; text-align: left; }
-}
-@media (min-width: 760px) {
-  .signin .signup-form input:not([type="checkbox"]) { text-align: left; }
-}
-@media (min-width: 760px) {
-  .signin .signup-form .su-error { grid-area: err; }
-}
-@media (min-width: 760px) {
-  .signin .signup-form .su-need { grid-area: need; padding-right: var(--sp-5); }
-}
-@media (min-width: 760px) {
-  .signin .signup-form label.su-terms { grid-area: terms; align-self: center; padding-right: var(--sp-5); }
-}
-@media (min-width: 760px) {
-  .signin .signup-form .full { grid-column: 1 / -1; text-align: center; }
-}
-/* What follows the fields keeps its own rows, so none of it fills the error's row when there's no error */
-@media (min-width: 760px) {
-  .signin .signup-form #su-terms-error { grid-row: 4; }
-}
-@media (min-width: 760px) {
-  .signin .signup-form .su-end1 { grid-row: 5; }
-}
-@media (min-width: 760px) {
-  .signin .signup-form .su-end2 { grid-row: 6; }
-}
-@media (min-width: 760px) {
-  .signin .signup-form .su-end3 { grid-row: 7; }
-}
-@media (min-width: 760px) {
-  .signin .signup-form .su-end4 { grid-row: 8; }
-}
+.signin .signup-form .whole { white-space: nowrap; }
 /* The FAQs and legal pages sit under the fixed bar */
 .pub-page { padding-top: var(--sp-6); }
-/* Awake sign-up: the divider lines and the terms line take the light palette (the dark ones were pale green on white) */
-.signin.awake .signup-form .su-opt, .signin.awake .signup-form .face-hint { border-color: var(--line); }
-.signin.awake .signup-form select.unpicked { color: var(--muted); }
 /* /1NEON/example: how the sample project got ready (pages/Example.tsx) */
 .ready-pct { font: 600 var(--t-note) var(--mono); color: var(--accent); margin-left: var(--sp-1); }
 .ready-example { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }

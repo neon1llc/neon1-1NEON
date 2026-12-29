@@ -33,7 +33,8 @@ terraform {
 
 # CloudFront, ACM for Cognito's custom domain, and everything else: one region
 provider "aws" {
-  region = "us-east-1"
+  region              = "us-east-1"
+  allowed_account_ids = [var.expected_account_id]
 
   default_tags {
     tags = {

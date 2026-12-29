@@ -2,7 +2,7 @@
 // tenant-scoped lookups and guards that several features share.
 
 
-import { canNameDecider, deciderIds, dollars, holdsLimit, keepApprovers, isOwnOrg, fileState, type OnProject, type PersonInput, type Project } from "@1neon/domain";
+import { canNameDecider, deciderIds, dollars, holdsLimit, keepApprovers, isOwnOrg, fileState, type OnProject, type PersonInput, type Project, type User } from "@1neon/domain";
 import { clientMembers } from "./clients.ts";
 import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
@@ -42,6 +42,8 @@ export interface Deps {
   // Optional: reply-by-email for project messages (lib/reply.ts)
   replies?: Replies;
   auth?: CognitoAuth;
+  // Set only in the inspector's own app (inspect.ts), whose table and services can't change anything: every request is theirs
+  inspector?: User;
   // "worker": a scheduled worker sends queued messages (production). "inline" (the default): sent
   // right after the change, for local runs, tests, and the browser demo
   outbox?: "inline" | "worker";

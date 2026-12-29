@@ -31,13 +31,14 @@ export function Offline({ onRetry, server }: { onRetry: () => void; server?: boo
   return (
     <SiteFrame landing>
     <main id="main" className="signin">
-      <div className="panel glass lost" role="alert" data-landing-center="">
-        <h1 className="word"><GlitchWord text="1NEON" /></h1>
-        <p className="lost-title">{server ? "Something broke on our end." : "Lost the signal."}</p>
-        <p className="fine">{server ? "Give it a moment. 1NEON will try again on its own." : "Check your connection. 1NEON will try again on its own."}</p>
-        <button className="btn btn-primary" type="button" onClick={onRetry}>Try again</button>
-        <p className="fine"><a href="/">Back to neon1.tech</a></p>
-      </div>
+      {/* In the login box, since it stands where the sign-in does */}
+      <section className="n1-login lost" role="alert" data-landing-center="">
+        <h1 className="n1-logo word"><GlitchWord text="1NEON" /></h1>
+        <h2 className="n1-name">{server ? "Something broke on our end." : "Lost the signal."}</h2>
+        <p className="n1-lead">{server ? "Give it a moment. 1NEON will try again on its own." : "Check your connection. 1NEON will try again on its own."}</p>
+        <form onSubmit={(e) => { e.preventDefault(); onRetry(); }}><button className="n1-go" type="submit">Try again</button></form>
+        <nav className="n1-more" aria-label="Elsewhere"><a href="/">Back to neon1.tech</a></nav>
+      </section>
     </main>
     </SiteFrame>
   );

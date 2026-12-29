@@ -20,7 +20,7 @@ export function useStatus(enabled = true) {
 export function PauseNotice({ enabled }: { enabled: boolean }) {
   const p = useStatus(enabled).data?.pause;
   if (!p) return null;
-  return <p className="notice" role="status">{p.note}{p.until ? ` Ends ${endsAt(p.until)}.` : ""}</p>;
+  return <p className="n1-note" role="status">{p.note}{p.until ? ` Ends ${endsAt(p.until)}.` : ""}</p>;
 }
 
 // The banner while 1NEON is paused

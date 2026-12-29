@@ -699,7 +699,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div><label htmlFor="pn">Name<sup className="req" aria-hidden="true">*</sup></label><input id="pn" autoComplete="off" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={120} required /></div>
             <div><label htmlFor="ps">In one or two sentences, what is this?</label><textarea id="ps" value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} maxLength={500} rows={2} /></div>
             <div><label htmlFor="po">What will be true when it's done?</label><textarea id="po" value={draft.outcome} onChange={(e) => setDraft({ ...draft, outcome: e.target.value })} maxLength={500} rows={2} /></div>
-            <div><label htmlFor="pd">Target date</label><input id="pd" type="date" value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} style={{ maxWidth: "13.75rem" }} /></div>
+            <div><label htmlFor="pd">Target date</label><input id="pd" type="date" value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} /></div>
             <fieldset className="check-row">
               <legend className="small" style={{ marginBottom: "var(--sp-1)" }}>Holds sensitive data</legend>
               {(Object.keys(FLAG_WORDS) as (keyof typeof FLAG_WORDS)[]).map((f) => (
@@ -1007,7 +1007,7 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
           setSavingReading(true);
           void onReading(n.value, on && on <= today ? on : today).then((saved) => { setSavingReading(false); if (saved) setValue((now) => (now === sent ? "" : now)); });
         }}>
-          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={m.unit ? `New reading, ${m.unit}` : "New reading"} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
+          <input aria-label={`${m.unit ? `New reading, ${m.unit},` : "New reading"} for ${item.title}`} inputMode="decimal" placeholder="New reading" value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
           <input type="date" aria-label={`Date of the reading for ${item.title}`} value={on} max={today} onChange={(e) => setOn(e.target.value)} />
           <button className="btn btn-ghost" disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
           {readingError && <span id={`reading-err-${item.id}`} className="small late" role="alert" style={{ flexBasis: "100%" }}>{readingError}</span>}
@@ -1234,7 +1234,7 @@ function ItemRow({ item, project, path, marker, onToggle, locked, extra, settlin
     <div className={`item${settling && isFinished(item.status) ? " settling" : ""}`} id={`item-${item.id}`} onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === "opacity") onSettled?.(); }}>
       {/* A checkbox for checkable kinds, an empty cell otherwise */}
       {/* A step accepted with a signature stays ticked: the box shows it and no longer changes */}
-      {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span style={{ width: "1.125rem" }} />}
+      {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span className="item-lead" />}
       <div>
         <button data-content="" type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}

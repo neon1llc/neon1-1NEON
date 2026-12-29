@@ -612,7 +612,6 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         const charging = chargingNow(inv, new Date().toISOString());
         return (
           <div key={inv.id} className={`item invoice-row is-${state}`} id={`item-${inv.id}`}>
-            <span className="item-lead" />
             <div>
               <div className="invoice-head">
                 <Link className="title" to={`/o/${org.slug}/projects/${project.key}/invoices/${inv.id}`} {...NEW_TAB}>{f.number ?? `${TYPE_WORDS[f.type]} draft`}</Link>

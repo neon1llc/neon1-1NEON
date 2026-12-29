@@ -12,8 +12,8 @@ export function loadPreferences(): Promise<Dialog | undefined> {
     dialog.setAttribute("product", "1neon");
     // Named for what it is, as on neon1.tech. The pinned @neon1llc/ui takes the name as an attribute from 0.3.26: then this and the line below go
     Object.assign(dialog, { title: () => "Preferences" });
-    // Right after the app, so it stands in one place whether Neo's window or it loads first
-    (document.getElementById("root") ?? document.body.lastElementChild)?.after(dialog);
+    // Into the place index.html keeps for it, so its arrival moves nothing else in the page
+    (document.getElementById("preferences-window") ?? document.body).append(dialog);
     return dialog;
   }).catch(() => { loading = undefined; return undefined; }));
 }
