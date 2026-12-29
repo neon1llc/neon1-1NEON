@@ -5,6 +5,7 @@
 // ::before or ::after), and it's measured when words stand next to it on its line.
 // Usage, from a product's own check: `const rows = await lineCheck(page)`, then `misses(rows)`. Chromium only: it reads pseudo-elements' boxes through DevTools.
 // A drawing that is a letter with a neck (bright's b) names its bowl's middle, in its own units, with data-cut="30".
+// A fold with the browser's own triangle in place of the shared arrow is reported too.
 // What is off on purpose carries data-off-line="why", on the drawing or on anything around it.
 
 
@@ -113,6 +114,11 @@ function collect([boxes, ignore]) {
     const off = [mid - w.low, ...capitals, ...several].sort((a, b) => Math.abs(a) - Math.abs(b))[0];
     out.push({ words: w.text.slice(0, 32), off: +off.toFixed(2), what: d.what, path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
   }
+  // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
+  for (const el of document.querySelectorAll("summary")) {
+    const s = getComputedStyle(el);
+    if (shown(el) && s.display.includes("list-item") && s.listStyleType.startsWith("disclosure") && getComputedStyle(el, "::marker").content === "normal") out.push({ words: el.textContent.trim().replace(/\s+/g, " ").slice(0, 32), off: Infinity, what: "the browser's own triangle", path: path(el), why: el.closest("[data-off-line]")?.dataset.offLine });
+  }
   return out;
 }
 
@@ -184,7 +190,7 @@ export async function lineRun(lanes, { least = 1, limit = LIMIT, ignore = "" } =
       } catch (e) { broken.push(`${where}: ${e.message.split("\n")[0]}`); }
     }
   }));
-  for (const m of [...found.values()].sort((a, b) => Math.abs(b.off) - Math.abs(a.off))) console.log(`${m.off > 0 ? "low " : "high"} ${Math.abs(m.off).toFixed(2)}px  ${m.what} beside "${m.words}"\n    ${m.path}\n    ${m.at.slice(0, 3).join(", ")}${m.at.length > 3 ? `, +${m.at.length - 3}` : ""}`);
+  for (const m of [...found.values()].sort((a, b) => Math.abs(b.off) - Math.abs(a.off))) console.log(`${m.off === Infinity ? "not the shared arrow" : `${m.off > 0 ? "low " : "high"} ${Math.abs(m.off).toFixed(2)}px`}  ${m.what} beside "${m.words}"\n    ${m.path}\n    ${m.at.slice(0, 3).join(", ")}${m.at.length > 3 ? `, +${m.at.length - 3}` : ""}`);
   for (const b of broken) console.log(`did not open  ${b}`);
   const short = pairs < least;
   if (short) console.log(`only ${pairs} drawings beside words were found; at least ${least} were expected`);
