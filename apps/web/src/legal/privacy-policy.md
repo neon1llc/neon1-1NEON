@@ -100,7 +100,7 @@ Clients' projects and files are never deleted on a schedule.
 | Signatures, issued invoices, payments, and the project record behind them (decisions, updates, proposals, constraints, time, agreements) | Write-protected seven years (neon1's business practice, subject to obligations and legal holds); only an administrator with special permission can shorten it |
 | Audit records of sign-ins and changes, including the names of files added, moved, opened, or deleted | Up to 3 years; sooner if the account or organization is deleted |
 | A second copy of audit records and of account activity, sign-ins included: IDs, action, time, and a fingerprint of the entry, never names | Locked for 90 days and kept one year, even after a deletion |
-| Opens of an invoice, file, agreement, or sensitive-data project, and of the projects and items neon1 opens in your organization | Up to 3 years; what neon1 opens in a free account, 90 days |
+| Opens of an invoice, file, agreement, or sensitive-data project, and of the projects and items neon1 opens in your organization | Up to 3 years; projects and items neon1 opens in a free account, 90 days |
 | Other opens of projects and items | 90 days |
 | Your browser list | 180 days after last use |
 | Your account's sign-ins, devices signed out from the profile, failed tries, and refused requests | 90 days |
