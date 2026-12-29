@@ -80,7 +80,7 @@ small { font-size: var(--t-label); }
    row is one height, and --ctl-h-sm for the same things inside a row or a card. --hit is what a finger needs, and on a touch
    screen all three are that (npm run layout fails on two heights in one row). --r-in rounds a part set inside a --r-sm box */
 :root { --r-in: calc(var(--r-sm) - var(--ctl-track)); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
+.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
   border-radius: var(--r-sm); padding: var(--sp-1) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); transition: box-shadow .2s, background .2s, color .2s; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -928,7 +928,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 /* On a phone the title and its main action share the first line, and the view switch spans the second */
 @media (max-width: 640px) {
   .page-head > :is(.switch, .board-how) { order: 3; flex: 1 0 100%; }
-  .page-head .switch button { flex: 1; }
+  .page-head .switch button { flex: 1 1 auto; white-space: normal; }
 }
 /* How a board is drawn: its columns, and its zoom (BoardZoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
 .board-how { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
@@ -1051,7 +1051,8 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .strip .day.past .num { color: var(--muted); }
 .strip .day.today { border-color: var(--accent); background: var(--accent-soft); }
 .strip .day.today .num { color: var(--accent); font-weight: 700; }
-.strip .num { font: var(--t-label) var(--mono); color: var(--muted); }
+.strip { container-type: inline-size; }
+.strip .num { font: min(var(--t-label), 6.5cqi) var(--mono); color: var(--muted); }
 .strip .marks { display: flex; gap: var(--sp-0); flex-wrap: wrap; justify-content: center; align-items: center; }
 .strip .marks b { font: var(--t-label) var(--mono); color: var(--muted); }
 .mark { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
@@ -2633,7 +2634,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-mentions li .helper { grid-column: 2; font-size: var(--t-label); }
 /* Phones: names without icons, so all five are named and fit without scrolling */
 @media (max-width: 520px) {
-  .lens-bar a { padding: 0 var(--sp-2); }
+  .lens-bar a { padding: 0 min(var(--sp-2), 2.5vw); font-size: min(var(--t-ctl), 4.7vw); }
 }
 
 
@@ -2728,7 +2729,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* Where four phases share less room than their names and counts need, the counts go first */
 /* A narrow bar keeps the letter, the name, and the ticks; the stage and count move under the bar's current phase */
 @media (max-width: 760px) {
-  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-2) var(--sp-4); text-align: center; }
+  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-1) var(--sp-4); text-align: center; }
   .neon-path :is(.np-sub, .np-count) { display: none; }
 }
 .decision .basis { margin-top: var(--sp-2); }
@@ -2802,7 +2803,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .clients-asks ul { list-style: none; margin: 0; padding: 0; }
 .clients-asks li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
 .clients-asks li > span:first-child { display: grid; gap: var(--sp-0); }
-.clients-ask-acts { display: flex; gap: var(--sp-2); flex: none; }
+.clients-ask-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); flex: none; }
 @media (max-width: 640px) {
   .clients-asks li { flex-direction: column; align-items: stretch; }
 }
@@ -2820,6 +2821,9 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 /* Zoomed or with wider text spacing, long addresses and labels wrap instead of pushing the page sideways */
 .lead { overflow-wrap: anywhere; }
 .example .top-acts { flex-wrap: wrap; justify-content: flex-end; }
+/* The bar grows when large Controls put its buttons on two rows */
+.example .top { height: auto; min-height: var(--top-h); }
+.example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
 .zoom { flex: 0 1 auto; min-width: 0; }
 .zoom select { min-width: 0; max-width: 100%; }
 .wk-disp > .zoom { flex: 0 1 auto; min-width: 0; }
