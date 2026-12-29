@@ -5,6 +5,7 @@
 ## v0.32.0 - 2026-12-29
 
 ### Added
+- neon1.tech's forms have neon1's human check: ordinary visitors see nothing new, and an email address is proved once per browser. Signing in passes the browser.
 - Where the human check is on, a form sent by a script or a headless browser is asked for it. An ordinary browser sees no change.
 - Your profile has **Your data**: a download of your profile, devices, sign-in history, messages, and activity, and a way to ask neon1 to delete your account. neon1 answers by email; nothing is deleted by itself.
 - A sign-in nobody uses ends: after 14 days with **remember me**, or 4 hours without it. An open page nobody touches doesn't count as use.
