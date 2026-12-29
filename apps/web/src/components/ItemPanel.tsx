@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { currentDecision, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { currentDecision, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -85,9 +85,9 @@ interface Comment {
 /** The fields the panel edits, as form values (no owner, date, deliverable, or part is an empty string). `f` holds a
  * kind's own fields as text: an option's cost, timeline, hours, outside costs, result, scores, and recommendation; a measure's unit,
  * starting point, and target */
-type Draft = { title: string; body: string; status: string; assigneeId: string; dueDate: string; priority: string; startDate: string; labelIds: string[]; deliverableId: string; partId: string; f: Record<string, string> };
+type Draft = { title: string; body: string; status: string; assigneeId: string; requestedBy: string; dueDate: string; priority: string; startDate: string; labelIds: string[]; deliverableId: string; partId: string; f: Record<string, string> };
 const draftOf = (i: Item): Draft => ({
-  title: i.title, body: i.body, status: i.status, assigneeId: i.assigneeId ?? "", dueDate: i.dueDate ?? "", priority: i.priority ?? "none", startDate: i.startDate ?? "", labelIds: i.labelIds ?? [],
+  title: i.title, body: i.body, status: i.status, assigneeId: i.assigneeId ?? "", requestedBy: i.requestedBy ?? "", dueDate: i.dueDate ?? "", priority: i.priority ?? "none", startDate: i.startDate ?? "", labelIds: i.labelIds ?? [],
   deliverableId: i.deliverableId ?? "", partId: i.partId ?? "", f: kindFields(i),
 });
 
@@ -121,7 +121,7 @@ function kindFields(i: Item): Record<string, string> {
     const r = i.fields as Record<string, unknown>;
     return { likelihood: String(r.likelihood ?? "medium"), impact: String(r.impact ?? "medium"), mitigation: String(r.mitigation ?? "") };
   }
-  if (takesWait(i.kind)) return { waitingOn: typeof i.fields.waitingOn === "string" ? i.fields.waitingOn : "", ...(i.kind === "asset" ? { heldBy: String(i.fields.heldBy ?? "") } : {}) };
+  if (takesWait(i.kind)) return { waitingOn: typeof i.fields.waitingOn === "string" ? i.fields.waitingOn : "", ...(i.kind === "asset" ? { heldBy: String(i.fields.heldBy ?? ""), vendor: isVendor(i) ? "yes" : "" } : {}) };
   return {};
 }
 
@@ -129,6 +129,7 @@ function kindFields(i: Item): Record<string, string> {
 function typed(key: string, v: string): unknown {
   if (key.endsWith("Score")) return Number(v);
   if (key === "recommended") return v === "yes";
+  if (key === "vendor") return v === "yes" || null;
   if (key === "purchases") return parseLines(v);
   if (key === "basis") return parseBasis(v);
   // A blank kind of price or number clears it (the API takes null as "remove this field")
@@ -179,6 +180,7 @@ export function changesFrom(draft: Draft, from: Item): Record<string, unknown> {
   if (draft.body !== was.body) out.body = draft.body;
   if (draft.status !== was.status) out.status = draft.status;
   if (draft.assigneeId !== was.assigneeId) out.assigneeId = draft.assigneeId || null;
+  if (draft.requestedBy !== was.requestedBy) out.requestedBy = draft.requestedBy || null;
   if (draft.dueDate !== was.dueDate) out.dueDate = draft.dueDate || null;
   if (draft.priority !== was.priority) out.priority = draft.priority;
   if (draft.startDate !== was.startDate) out.startDate = draft.startDate || null;
@@ -403,7 +405,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       refresh();
     });
   };
-  const setProp = (field: "status" | "assigneeId" | "dueDate" | "priority" | "startDate" | "deliverableId" | "partId", value: string) => setNow({ [field]: value });
+  const setProp = (field: "status" | "assigneeId" | "requestedBy" | "dueDate" | "priority" | "startDate" | "deliverableId" | "partId", value: string) => setNow({ [field]: value });
   // Delete after the are-you-sure, against the version the panel opened with
   const remove = async () => {
     if (await deleteItem(base, label)) onClose();
@@ -521,6 +523,15 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             </select>
           </Fact>
         ) : <FactText label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>{owner ? owner.name || owner.email : "No one yet"}</FactText>}
+        {/* Who the request came from, whose name the proposal is prepared for: neon1 sets it on one it wrote down for them */}
+        {item.kind === "request" && (canWrite && me.operator ? (
+          <Fact label="Asked by" empty={!draft.requestedBy}>
+            <select value={draft.requestedBy} onChange={(e) => setProp("requestedBy", e.target.value)}>
+              <option value="">Not named</option>
+              {active.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
+            </select>
+          </Fact>
+        ) : draft.requestedBy ? <FactText label="Asked by">{members.data?.find((m) => m.userId === draft.requestedBy)?.name || "Former member"}</FactText> : null)}
         {(!askOnly || draft.dueDate) && <DateFact label="Due" value={draft.dueDate} editable={canWrite && !askOnly} onChange={(v) => setProp("dueDate", v)} />}
         {planned && !askOnly && (item.kind === "request" && !planning ? (
           <details className="n1-fold n1-more pl-sched"><summary>Scheduling</summary>{scheduling}</details>
@@ -623,6 +634,7 @@ function conflictRows(draft: Draft, base: Item, theirs: Item, person: (uid: stri
   if ("body" in mine) rows.push({ label: "Details", mine: draft.body, theirs: t.body });
   if ("status" in mine) rows.push({ label: "Status", mine: statusWord(base.kind, draft.status), theirs: statusWord(base.kind, t.status) });
   if ("assigneeId" in mine) rows.push({ label: "Owner", mine: person(draft.assigneeId), theirs: person(t.assigneeId) });
+  if ("requestedBy" in mine) rows.push({ label: "Asked by", mine: person(draft.requestedBy), theirs: person(t.requestedBy) });
   if ("dueDate" in mine) rows.push({ label: "Due", mine: draft.dueDate, theirs: t.dueDate });
   if ("priority" in mine) rows.push({ label: "Priority", mine: PRIORITY_WORDS[draft.priority] ?? draft.priority, theirs: PRIORITY_WORDS[t.priority] ?? t.priority });
   if ("startDate" in mine) rows.push({ label: "Start", mine: draft.startDate, theirs: t.startDate });
@@ -737,6 +749,12 @@ function KindFields({ kind, f, onChange, approved }: { kind: ItemKind; f: Record
   );
   if (kind === "asset") return (
     <div className="props">
+      <label style={{ gridColumn: "1 / -1" }}>Kind
+        <select value={f.vendor ?? ""} onChange={(e) => set("vendor", e.target.value)}>
+          <option value="">System or account</option>
+          <option value="yes">Vendor</option>
+        </select>
+      </label>
       <label style={{ gridColumn: "1 / -1" }}>Held by<input value={f.heldBy ?? ""} onChange={(e) => set("heldBy", e.target.value)} placeholder="Someone outside the list, a role, or a shared address" maxLength={120} /></label>
     </div>
   );

@@ -527,6 +527,14 @@ export function isClosed(stages: readonly { id: string; step?: Step }[], stageId
   return stages.length > 1 && end?.id === stageId;
 }
 
+/** May a client reopen a closed project themselves? Only one of their own that neon1 never worked on (a free account's).
+ * Work neon1 delivered is reopened by neon1, and a client reports a problem on it instead (Zendesk's closed ticket, which
+ * takes a follow-up) */
+export const clientMayReopen = (t: { slug: string; prospect?: unknown }) => Boolean(t.prospect) || t.slug === "neon1";
+
+/** Is this entry under Systems and accounts a vendor? Vendors are kept there to know who holds what, but there is no access to give to one */
+export const isVendor = (i: { kind: string; fields: Record<string, unknown> }) => i.kind === "asset" && i.fields.vendor === true;
+
 /** May a client archive this project? Only before the work starts or after it closes: work under way runs
  * under an agreement, so neon1 shelves it */
 export function clientMayArchive(stages: readonly { id: string; step?: Step; layer?: string }[], stageId: string) {
@@ -646,6 +654,8 @@ export const Item = z.object({
   // The timing the person asked for in their own words ("this month"), kept apart from dueDate, which
   // holds the absolute date it was resolved to when the request was made
   requestedTiming: z.string().max(80).optional(),
+  // Requests only: the client's person who asked, set when it's made (neon1 names them on one it writes down for them)
+  requestedBy: id.optional(),
   /** Kind-specific fields, validated by `itemFields` below */
   fields: z.record(z.string(), z.unknown()).default({}),
   ...versioned,

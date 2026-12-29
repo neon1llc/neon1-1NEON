@@ -134,10 +134,13 @@ Comment on an option, or mark up the Word download and upload it to **Files**. W
 You do, in your organization's name, unless you agree neon1 does. Expected purchases appear under **Purchases** in Execute once you approve. Mark each bought and **Attach the receipt**. neon1 buys only with initials from the decision maker, or someone whose limit covers it, and is paid back at cost, with the receipt. [Watch it](/1NEON/live?play=build).
 
 ### What if we need something new after approving?
-Add it as a request. If it changes the agreed scope, it waits for the next revision with its own price, so no work or cost is added without a written change.
+Add it as a request. If it changes the agreed scope, it waits for the next revision with its own price, so no work or cost is added without a written change. A next phase can add to what you approved: each phase keeps its own price, deposit, and signature.
+
+### What if a change is edited after I approve it?
+If its time or cost moves, your approval ends and neon1 asks you again. You're told what you had approved, and that approval stays on record. Rewording it keeps your approval, with the words you approved shown.
 
 ### Who can approve?
-The project's named decision maker, or, if none, an admin of your organization. An admin names them under **People** on the overview. The decision maker can also let someone on the project (a sponsor, stakeholder, or tech contact) approve changes and purchases up to a dollar amount, set beside their name. Options and the handover stay with the decision maker. Each change is recorded. [Watch it](/1NEON/live?play=decide).
+The project's named decision maker, or, if nobody is named, an admin of your organization. An admin names them under **People** on the overview, and can tick **Approver** for a sponsor, stakeholder, or tech contact too. Any one of them is enough. The decision maker can also let someone on the project (a sponsor, stakeholder, or tech contact) approve changes and purchases up to a dollar amount, set beside their name. Options and the handover need an approver. Each change is recorded. [Watch it](/1NEON/live?play=decide).
 
 ### Can I change my mind after approving an option?
 - Yes, until you accept the handover.
@@ -149,6 +152,9 @@ The project's named decision maker, or, if none, an admin of your organization. 
 
 ### What does approving an option commit us to?
 That your organization agreed to the option as shown: its scope, cost, timeline, and conditions. Both sides can rely on it, alongside your signed agreement with neon1, which governs the paid work.
+
+### Something went wrong after the project closed. What do I do?
+Open the project and choose **Report a problem**. neon1 is told, and reopens the project if there's work to do.
 
 ### How do I accept a handover step?
 - On **Normalize**, steps are ticked as they're done.
@@ -242,6 +248,9 @@ The high end is the most you pay for the approved work. Hours past it are listed
 - A disputed amount isn't charged.
 - If a charge fails, it's tried once more three business days later, and then you pay the invoice another way. 1NEON never sees your card or bank details.
 - If a payment page closes, open the invoice again to see what's owed.
+
+### Who is asked to pay an invoice?
+One person: the **Billing contact** an admin chooses under **Settings**, **Billing details**. With none chosen, it's the project's decision maker, or your first admin. Everyone else sees that the invoice is due and who has it, and can still pay it.
 
 ### Can invoices go to our accounts-payable team, with a PO number?
 Yes. An admin fills in **Billing details** under **Settings**. New invoices show the PO number, and the address you give gets a copy of each invoice and of any voiding, and word when a charge is scheduled or fails. A member's address gets their usual notices instead. A tax ID you add shows on invoices only to your admins and neon1.

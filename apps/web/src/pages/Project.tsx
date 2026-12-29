@@ -3,13 +3,13 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { approversOf, isApprover, keepApprovers, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { FileList, UploadButton } from "../components/Files.tsx";
-import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
+import { guideFor, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
 import { PlanGlance } from "../plan/PlanGlance.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
@@ -215,7 +215,7 @@ export function ProjectPage() {
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
-      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={isClosed(stagesFor(org, p), p.stageId) ? undefined : <AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
+      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={isClosed(stagesFor(org, p), p.stageId) ? undefined : <AddItem kind="request" template={p.template} path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
       {lens === "plan" && <Suspense fallback={<ProjectWait kind="plan" />}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
@@ -330,6 +330,7 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   // A closed project leads with the short version of its handover, the line a client forwards on
   if (closed) {
     const h = handoverSummary(items, names);
+    const mayReopen = canWrite && (me.operator || clientMayReopen({ slug: org.slug, prospect }));
     const [doneSteps, allSteps] = h.handoff;
     // Closing alone hands nothing over: neon1 recorded a handover, or the client accepted one
     const handedOver = Boolean(p.handover) || handoffSteps(items).some((i) => i.fields.accepted);
@@ -345,8 +346,9 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
             {allSteps > 0 && <><dt>Handover checklist</dt><dd>{doneSteps} of {allSteps} done.</dd></>}
           </dl>
         )}
-        <p>{h.empty ? "This project is closed. " : ""}{canWrite ? `Reopen it to pick the work back up in ${back ? layerName(back.layer) : "an earlier phase"}.` : h.empty ? "Nothing more is planned." : `The full ${handedOver ? "handover" : "record"} is under Normalize.`}</p>
-        {canWrite && back && <button className="btn btn-ghost btn-sm" onClick={() => void moveTo(back, "reopened in")}>Reopen</button>}
+        <p>{h.empty ? "This project is closed. " : ""}{mayReopen ? `Reopen it to pick the work back up in ${back ? layerName(back.layer) : "an earlier phase"}.` : h.empty ? "Nothing more is planned." : `The full ${handedOver ? "handover" : "record"} is under Normalize.`}</p>
+        {mayReopen && back && <button className="btn btn-ghost btn-sm" onClick={() => void moveTo(back, "reopened in")}>Reopen</button>}
+        {!me.operator && !mayReopen && !prospect && !p.archived && <AddItem kind="incident" template={p.template} path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "incident").map((i) => i.title)} addLabel="Report a problem" />}
       </div>
     );
   }
@@ -1091,6 +1093,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
                 : kind === "handoff" ? <Accept item={i} path={path} project={project} />
                 : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
                 : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
+                : isVendor(i) ? <span className="tag">vendor</span>
                 : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
                 : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
                 : undefined;
@@ -1115,7 +1118,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{!CHECKABLE.has(kind) ? list.length : countable.length ? `${doneCount}/${countable.length}` : 0}</small>{CHECKABLE.has(kind) && countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
         {/* Anyone may add a request or report an incident; options come from neon1; everything else from editors */}
         {/* A quick fix has one quote, written in its own form, so it has no Add option */}
-        {kind !== "update" && (intake || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
+        {kind !== "update" && (intake || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} template={project.template} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
         {/* Options compare side by side, measures show as cards, everything else as rows */}
         {kind === "option" ? (
           <Options items={list} all={items} docs={docs} path={path} project={project} />
@@ -1271,7 +1274,7 @@ function hashText(s: string): string {
 const SCOPE = [["yes", "Yes, it changes it"], ["no", "No"], ["unsure", "Not sure"]] as const;
 
 // Add an item of one kind
-function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
+function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: ItemKind; template?: string; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
   const { org } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -1288,7 +1291,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
   const [change, setChange] = useState({ time: "", cost: "" });
   const [care, setCare] = useState({ hours: "", renews: "" });
   const careBad = kind === "care" && care.hours.trim() && !(Number(care.hours) > 0) ? "Use a number of hours, such as 4." : "";
-  const guide = GUIDE[kind];
+  const guide = guideFor(kind, template);
   const label = KIND_LABEL[kind][0];
   // One add at a time: a double click or a second Enter can't create the item twice
   const [adding, runAdd] = useSubmit();
@@ -1348,11 +1351,11 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
   // On an empty group, starters show even while closed, so the common answers are one tap away
   if (!open) {
     // A named button stands alone where the page has one thing to ask for
-    if (addLabel) return <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>{addLabel}</button>;
+    if (addLabel) return <button type="button" className={kind === "incident" ? "btn btn-ghost btn-sm" : "btn btn-primary"} onClick={() => setOpen(true)}>{addLabel}</button>;
     return (
       <div className="add-row">
         <Act icon={Plus} label={`Add ${label.toLowerCase()}`} run={() => setOpen(true)} />
-        {guide && kind !== "request" && !taken.length && <Starters kind={kind} taken={taken} onPick={(s) => { setTitle(s); setOpen(true); }} />}
+        {guide && kind !== "request" && !taken.length && <Starters kind={kind} template={template} taken={taken} onPick={(s) => { setTitle(s); setOpen(true); }} />}
       </div>
     );
   }
@@ -1390,7 +1393,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
       {guide && <p className="small muted hint">{guide.hint}</p>}
       {/* The title wraps as it grows; Enter adds the item, as a one-line field would */}
       <textarea rows={1} className="title-line" aria-label={`${label} title`} placeholder={guide ? `e.g. ${guide.title}` : label} value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (title.trim() && kind !== "risk") submit(); } }} maxLength={160} required autoFocus />
-      {guide && !title && <Starters kind={kind} taken={taken} onPick={setTitle} />}
+      {guide && !title && <Starters kind={kind} template={template} taken={taken} onPick={setTitle} />}
       {/* Requirements: how much it matters, as three chips */}
       {kind === "requirement" && (
         <div className="line"><span className="small muted">This is a</span><Pick label="Priority" options={PRIORITY} value={priority} onChange={setPriority} /></div>
@@ -1545,6 +1548,10 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   const refresh = useRefresh(org.id);
   const [issuing, setIssuing] = useState(false);
   const [note, setNote] = useState("");
+  const issueDay = todayIn(org.timeZone);
+  // The last day its prices can be approved: a month from today unless neon1 says otherwise
+  const usual = plusDays(issueDay, PRICE_CHECK_DAYS);
+  const [goodUntil, setGoodUntil] = useState(usual);
   const [busy, run] = useSubmit();
   const revs = revisions(all);
   const cur = revs.at(-1);
@@ -1559,10 +1566,11 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   const word = quick ? "Quote" : "Proposal";
   const issue = () => run(async () => {
     try {
-      const r = await api<Item>(`${path}/proposals`, { method: "POST", body: { note } });
+      const r = await api<Item>(`${path}/proposals`, { method: "POST", body: { note, goodUntil: goodUntil || undefined } });
       toast(`Issued ${r.title.replace(/-r/, " r")}`);
       setIssuing(false);
       setNote("");
+      setGoodUntil(usual);
     } catch (e) {
       toast(problem(e));
     }
@@ -1614,7 +1622,11 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
         {revs.length > 1 && <span className="small muted">Earlier: {revs.slice(0, -1).map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="faded-link" to={`${base}/proposal?r=${r.p.rev}`} {...NEW_TAB}>r{r.p.rev}</Link></span>)}</span>}
       </div>
       <Dialog open={issuing} onClose={() => setIssuing(false)} label="Issue the proposal" title={cur ? `Issue revision ${cur.p.rev + 1}?` : "Issue the proposal?"} settingsHeader protectDraft>
-        <p className="small muted">This freezes the proposal as it is now, gives every option an ID, and tells the client. Prices are marked checked today and due a recheck in 30 days. Earlier revisions stay readable.</p>
+        <p className="small muted">This freezes the proposal as it is now, gives every option an ID, and tells the client. Earlier revisions stay readable.</p>
+        <fieldset><legend>Prices</legend>
+          <label htmlFor="iss-good">Good until</label>
+          <input id="iss-good" type="date" value={goodUntil} min={issueDay} max={plusDays(issueDay, PRICE_HOLD_MAX_DAYS)} onChange={(e) => setGoodUntil(e.target.value)} />
+        </fieldset>
         <fieldset><legend>Issue note</legend>
           <label htmlFor="iss-note">What changed (optional)</label>
           <textarea id="iss-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={cur ? "e.g. prices rechecked. Option B adds a scanner" : "e.g. first issue"} />

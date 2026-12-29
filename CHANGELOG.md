@@ -4,6 +4,19 @@
 
 ## Unreleased
 
+### Added
+- A next phase of work can add to what's approved instead of replacing it. Each phase keeps its own price, deposit, hours, and signature.
+- More than one person can approve: under People, an admin ticks Approver for a sponsor, stakeholder, or tech contact, who keeps their role. Naming the first approver no longer takes the right from an admin on the project who had it.
+- One person is asked to pay an invoice: the billing contact an admin chooses in Settings, else the project's approver, else the first admin. Everyone else sees that it's due and who has it, and can still pay it.
+- neon1 sets how long a proposal's prices hold when it issues one. A month is still the usual.
+- A vendor can be saved as one under Systems and accounts, and stays off the access a proposal asks for.
+
+### Changed
+- Editing the time or cost of an approved change or purchase says first that it ends the approval, then tells whoever approved it. The approval that ended stays on record, and an approval shows the wording it was given for.
+- A proposal is prepared for the person who asked. On a request neon1 writes down for someone, it names them.
+- On a closed project the client has Report a problem. neon1 reopens it.
+- The examples beside each kind of entry fit the kind of project.
+
 ### Fixed
 - Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 - A proposal's expected purchases no longer end in two periods.

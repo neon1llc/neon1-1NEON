@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
+import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -61,6 +61,12 @@ export function itemRoutes(app: App, k: Kit) {
 
   /** Keep a locked copy of a signed record */
   const keep = (key: string, record: unknown) => keepCopy(k, key, record);
+
+  /** Whoever a request is recorded as coming from is one of the client's own people */
+  async function askedBy(tid: string, uid: string) {
+    await activeMembers(tid, [uid]);
+    if (k.cfg.operatorEmails.includes((await repo.getUser(uid))?.email.toLowerCase() ?? "")) fail(400, "invalid", "Name the person from the organization who asked.");
+  }
 
   /** An option can add to, and hours can count toward, only a decision in force: anything else would leave them on no phase */
   async function phaseHolds(p: Project, kind: Item["kind"], fields: Record<string, unknown>) {
@@ -144,12 +150,18 @@ export function itemRoutes(app: App, k: Kit) {
     // A prospect's projects hold a limited number of items (lib/guards.ts). After the replay, so a retry of
     // a create that already landed isn't refused for being full
     const quota = await itemQuota(k, c, p.id);
+    // Who asked: the client's own person, or whoever neon1 names on a request it writes down for them
+    const forThem = who(c).actor.operator && !isOwnOrg(c.get("tenant").slug);
+    if (input.requestedBy && forThem) await askedBy(p.tenantId, input.requestedBy);
+    const requestedBy = input.kind !== "request" ? undefined : forThem ? input.requestedBy : actorId(c);
     const items = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.kind === input.kind).sort(byRank);
     const ts = now();
-    const { requestId: _request, ...stored } = input;
+    const { requestId: _request, requestedBy: _sent, ...stored } = input;
+    void _sent;
     void _request;
     const item = Item.parse({
       ...stored,
+      ...(requestedBy ? { requestedBy } : {}),
       fields,
       tenantId: p.tenantId,
       projectId: p.id,
@@ -217,11 +229,16 @@ export function itemRoutes(app: App, k: Kit) {
       if (!settableStatus(item.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     }
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
-    const { version, assigneeId, dueDate, fields, priority, startDate, labelIds, parentId, deliverableId, partId, estimateHours, loggedHours, ...patch } = input;
+    const { version, assigneeId, dueDate, fields, priority, startDate, labelIds, parentId, deliverableId, partId, estimateHours, loggedHours, requestedBy, ...patch } = input;
+    if (requestedBy !== undefined) {
+      if (!who(c).actor.operator || item.kind !== "request") fail(403, "neon1_only", "neon1 names who asked, on a request it wrote down for them.");
+      if (requestedBy) await askedBy(p.tenantId, requestedBy);
+    }
     // A start date is checked against the due date as it will stand, whichever of the two this edit sends
     await checkPlan(k, c, p, item.kind, { priority, startDate, labelIds, parentId, deliverableId, partId, estimateHours, loggedHours }, { startDate: startDate === undefined ? item.startDate : startDate, dueDate: dueDate === undefined ? item.dueDate : dueDate }, item.id);
     const next: Item = { ...item, ...defined(patch), version: item.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     if (assigneeId !== undefined) next.assigneeId = assigneeId ?? undefined;
+    if (requestedBy !== undefined) next.requestedBy = requestedBy ?? undefined;
     if (dueDate !== undefined) next.dueDate = dueDate ?? undefined;
     if (priority !== undefined) next.priority = priority;
     if (labelIds !== undefined) next.labelIds = labelIds;
@@ -373,7 +390,7 @@ export function itemRoutes(app: App, k: Kit) {
     const snap = rev.p.snapshot.options.find((o) => o.id === option.id);
     if (!snap) fail(409, "not_in_revision", `This option isn't part of Proposal ${proposalRef(rev.p.number, rev.p.rev)}. Ask neon1 to issue the next revision.`);
     if (snap.version !== option.version) fail(409, "changed_since_issue", `This option changed after Proposal ${proposalRef(rev.p.number, rev.p.rev)} was issued. neon1 issues the next revision before it can be approved.`);
-    if (priceCheckDue(rev.p, todayIn(c.get("tenant").timeZone, nowFor(c)))) fail(409, "price_check", `The prices in Proposal ${proposalRef(rev.p.number, rev.p.rev)} were checked over ${PRICE_CHECK_DAYS} days ago. Ask neon1 to refresh it, then approve.`);
+    if (priceCheckDue(rev.p, todayIn(c.get("tenant").timeZone, nowFor(c)))) fail(409, "price_check", `The prices in Proposal ${proposalRef(rev.p.number, rev.p.rev)} were good until ${longDay(rev.p.checkBy)}. Ask neon1 to refresh it, then approve.`);
     // A client signs neon1's service agreement (the current edition) before approving paid work
     const tenant = c.get("tenant");
     if (!isOwnOrg(tenant.slug) && !agreementCovers(tenant.agreements)) fail(409, "agreement_needed", `Sign neon1's service agreement (edition ${AGREEMENT_EDITION}) first. It covers every project, and you sign it once.`);
@@ -492,7 +509,11 @@ export function itemRoutes(app: App, k: Kit) {
     const p = await project(c);
     const input = await body(c, IssueInput);
     const u = who(c).user;
-    const r = await issueProposal(repo, c.get("tenant"), p, { id: actorId(c), name: u.name }, input.note, nowFor(c));
+    if (input.goodUntil) {
+      const today = todayIn(c.get("tenant").timeZone, nowFor(c));
+      if (input.goodUntil < today || input.goodUntil > plusDays(today, PRICE_HOLD_MAX_DAYS)) fail(400, "invalid", "Choose a day from today to a year from now.");
+    }
+    const r = await issueProposal(repo, c.get("tenant"), p, { id: actorId(c), name: u.name }, input.note, nowFor(c), { goodUntil: input.goodUntil });
     if (r.error) fail(409, "no_options", "Share at least one option before issuing the proposal.");
     const issued = r.issued;
     return c.json(issued, 201);

@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, clientMayArchive, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared, awaitsChoice, isOver, holdsLimit } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, clientMayArchive, clientMayReopen, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared, awaitsChoice, isOver, holdsLimit } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -252,6 +252,8 @@ export function projectRoutes(app: App, k: Kit) {
     const stage = lanes.find((s) => s.id === input.stageId);
     if (!stage) fail(400, "invalid", "That lane doesn't exist.");
     const stageChanged = stage.id !== p.stageId;
+    // A closed project neon1 worked on is neon1's to reopen; the client reports a problem on it, which neon1 hears of
+    if (stageChanged && isClosed(lanes, p.stageId) && !who(c).actor.operator && !clientMayReopen(t)) fail(403, "neon1_only", "neon1 reopens a closed project. Report a problem on it instead.");
     // Soft gate: moving on past Decide without an approved decision is allowed, but needs a reason.
     // Only crossing it forward asks: a project already past Decide (one being reopened from Closed,
     // say) moves among the later stages freely
