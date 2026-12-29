@@ -5,9 +5,9 @@ import {
   netCents,
   changeNeedsApproval,
   BURN_RANK,
+  choosable,
   currentDecision,
   phases,
-  replacedBy,
   dollars,
   hoursBurn,
   burnLine,
@@ -262,7 +262,7 @@ export function statusReport(
     next: work.filter((item) => !over && (item.status === "open" || item.status === "doing") && !late.has(item) && stillOwed(item, delivered)).sort((a, b) => String(a.dueDate ?? "9999-12-31").localeCompare(String(b.dueDate ?? "9999-12-31"))).slice(0, 7).map(asWork),
     // A closed or ended project asks for nothing but money still owed
     needs: {
-      options: over ? [] : items.filter((item) => item.kind === "option" && item.status === "proposed" && (!decision.option || (Boolean(item.fields.adds) && !replacedBy(item, items).length))).map((item) => item.title),
+      options: over ? [] : choosable(items).map((item) => item.title),
       files: over ? [] : files,
       // A sign-off item is an outside party's approval, so only the handover is the client's to sign
       signoffs: !over && readyToAccept ? ["Accept the handover"] : [],
