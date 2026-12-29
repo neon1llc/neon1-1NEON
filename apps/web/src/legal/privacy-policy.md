@@ -23,7 +23,7 @@ For people neon1 or an organization's admin invite, and [free accounts](https://
 | **Your browsers** | Name, rough location, first and last use, random ID: to warn of a new one and sign it out, never linked to website monitoring |
 | **Project content** | Requirements, decisions, tasks, metrics, comments, files. Uploads are malware-scanned (Amazon GuardDuty) before download, and a failed file is blocked |
 | **Signatures** | Agreement (with case-study and naming choices and later changes), option approvals, handovers (with your words and whether neon1 may quote them): name, email, time, IP address, browser, fingerprint of what you signed |
-| **Activity** | Who changed, opened, or was refused what, and when, including handovers, reviews, disputes, reminders, pauses, and endings. Admins get it in **Download everything** |
+| **Activity** | Who changed what, who opened a project, item, file, invoice, or agreement, what was refused, and when, including handovers, reviews, disputes, reminders, pauses, and endings. Admins get it in **Download everything** |
 
 **This wasn't me** on a sign-in tells your admins and neon1.
 
@@ -100,10 +100,10 @@ Clients' projects and files are never deleted on a schedule.
 | Signatures, issued invoices, payments, and the project record behind them (decisions, updates, proposals, constraints, time, agreements) | Write-protected seven years (neon1's business practice, subject to obligations and legal holds); only an administrator with special permission can shorten it |
 | Audit records of sign-ins and changes, including the names of files added, moved, opened, or deleted | Up to 3 years; sooner if the account or organization is deleted |
 | A second copy of audit records and of account activity, sign-ins included: IDs, action, time, and a fingerprint of the entry, never names | Locked for 90 days and kept one year, even after a deletion |
-| Opens of an invoice, file, agreement, or sensitive-data project, and anything neon1 opens in your organization | Up to 3 years; what neon1 opens in a free account, 90 days |
+| Opens of an invoice, file, agreement, or sensitive-data project, and of the projects and items neon1 opens in your organization | Up to 3 years; what neon1 opens in a free account, 90 days |
 | Other opens of projects and items | 90 days |
 | Your browser list | 180 days after last use |
-| Sign-in and sign-out activity, failed tries, and refused requests | 90 days |
+| Your account's sign-ins, devices signed out from the profile, failed tries, and refused requests | 90 days |
 | "This wasn't me" links | 7 days |
 | A request to delete your account, and that you made it | Up to 3 years; sooner if the account is deleted. The email is kept as correspondence |
 | Unfinished authenticator setup | 10 minutes |
