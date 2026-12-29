@@ -5,6 +5,7 @@
 ## v0.32.0 - 2026-12-29
 
 ### Added
+- A project's Overview answers **Have the dates held?**: its finish and each deliverable since the work was approved, how far each has moved, and who moved it. An edit to a deliverable now records the old and new date.
 - The audit trail says who downloaded the organization's data, who took a file from Trash, and who signed out. An organization's admins see them in the history they download.
 - Where the human check is on, a form sent by a script or a headless browser is asked for it. An ordinary browser sees no change.
 - Your profile has **Your data**: a download of your profile, devices, sign-in history, messages, and activity, and a way to ask neon1 to delete your account. neon1 answers by email; nothing is deleted by itself.
