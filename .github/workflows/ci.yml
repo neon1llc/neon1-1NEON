@@ -69,11 +69,6 @@ jobs:
       - name: Check corner radii
         run: node scripts/radius-check.mjs apps/web/src
 
-      # The portal loads the shared stylesheets from the site at run time, so every token it reads must be in what dev serves.
-      # A site that cannot be reached (exit 2) does not fail the run
-      - name: Check tokens against the served site
-        run: node scripts/served-tokens.mjs || [ $? -eq 2 ]
-
       # Help and legal words are edited in neon1-corpus only: this fails a copy edited by hand here
       - name: Copies match the corpus commit they came from
         run: node scripts/corpus-copies.mjs check "$(node -p 'require("./apps/api/src/trin/help.json").commit')"
@@ -109,6 +104,11 @@ jobs:
       - run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The portal loads the shared stylesheets from the site at run time, so every token it reads must be in what dev serves,
+      # in its own source, or in a package's stylesheet it imports (so this runs after the install).
+      # A site that cannot be reached (exit 2) does not fail the run
+      - name: Check tokens against the served site
+        run: node scripts/served-tokens.mjs || [ $? -eq 2 ]
       # A known serious flaw in anything that ships stops the change
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run api:doc:check
