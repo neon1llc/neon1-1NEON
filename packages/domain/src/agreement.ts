@@ -108,8 +108,8 @@ Publication requires the permission described in this agreement. Nothing here re
 You choose whether neon1 may describe our work in anonymized case studies, articles, or examples. Your choice does not affect your services or their price.
 
 - **Yes:** anonymized case studies are fine.
-- **Decide later:** ask neon1 about each project before publication.
-- **No:** don't publish case studies about neon1's projects.
+- **Decide later:** neon1 asks you about each project before publication.
+- **No:** neon1 doesn't publish case studies about your projects.
 
 Nothing is selected for you. Without a recorded choice, neon1 asks first.
 
@@ -117,7 +117,7 @@ Anonymized means that the information, alone or combined with other reasonably a
 
 ## Your name and identifying material
 
-You separately choose whether neon1 may list your organization as a client: **ask neon1 first**, **yes**, or **no**.
+You separately choose whether neon1 may list your organization as a client: **neon1 asks you first**, **yes**, or **no**.
 
 A logo, testimonial, quotation, endorsement, identifiable image, or link between your name and a particular case study requires separate permission.
 
