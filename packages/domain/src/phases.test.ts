@@ -3,10 +3,10 @@
 
 
 import { describe, expect, it } from "vitest";
-import { creditedLines, depositLines, finalLines, invoicedToEnd, overBilled, refundCredit, spentAlready, workPrice, InvoiceFields, lineCents } from "./billing.ts";
+import { creditedLines, depositLines, finalLines, invoicedToEnd, changeBilledTwice, overBilled, refundCredit, spentAlready, workPrice, InvoiceFields, lineCents } from "./billing.ts";
 import { changesOutsidePrice } from "./decisions.ts";
 import { currentDecision, decisionsInForce, type Item } from "./model.ts";
-import { addsTo, hourlyPhases, mixesPhases, phaseFor, phaseItems, phases, replacedBy } from "./phases.ts";
+import { addsTo, choosable, hourlyPhases, latestPhase, mixesPhases, phaseFor, phaseItems, phases, replacedBy } from "./phases.ts";
 
 
 const day = (n: number) => new Date(Date.UTC(2027, 0, n)).toISOString();
@@ -106,6 +106,60 @@ describe("two phases in force", () => {
     const items = [...first, build, void1, bill("C1", "credit", [[20_000, "build"]], 42, "issued", { appliesTo: "V1" })];
     expect(creditedLines([{ text: "x", qty: 1, unitCents: 500_000, ref: "build" }], items)).toMatchObject([{ unitCents: -20_000, ref: "C1" }]);
     expect(creditedLines([{ text: "x", qty: 1, unitCents: 500_000, ref: "assess" }], items)).toEqual([]);
+  });
+});
+
+
+describe("a further phase after the first one's terms were revised", () => {
+  const revised = decide("assess2", 50, fixed(14_000), { optionId: "o-assess2", supersedes: ["assess"] });
+  const items = [...first, build, revised];
+
+  it("links the next one to the newest work, so approving it replaces nothing and moves no invoice", () => {
+    // The latest decision is the first phase's new terms. Linked to that, the next phase reads as another choice for the build
+    expect(currentDecision(items).decision?.id).toBe("assess2");
+    expect(replacedBy({ id: "n", fields: { adds: "assess2" } }, items).map((d) => d.id)).toEqual(["build"]);
+    const adds = latestPhase(items)!.id;
+    expect(adds).toBe("build");
+    expect(replacedBy({ id: "n", fields: { adds } }, items)).toEqual([]);
+    const paid = bill("I3", "deposit", [[1_860_000, "build"]], 41, "paid");
+    const third = decide("third", 60, fixed(5_000), { adds });
+    expect(phaseFor(paid, [...items, paid, third])?.decision.id).toBe("build");
+    expect(phases([...items, paid, third]).map((p) => p.decision.id)).toEqual(["assess2", "build", "third"]);
+    expect(latestPhase([])).toBeUndefined();
+    expect(latestPhase([assess])?.id).toBe("assess");
+  });
+
+  it("asks for a phase that can be approved now, and for no other option", () => {
+    const o = (id: string, fields = {}, status = "proposed") => rec(id, "option", status, fields, day(55));
+    const ids = (of: Item[]) => choosable(of).map((i) => i.id);
+    const waiting = [o("third", { adds: "build" }), o("instead"), o("other-build", { adds: "assess2" }), o("stale", { adds: "assess" }), o("draft", { adds: "build" }, "draft")];
+    // Before any approval every shared option is a choice
+    expect(ids(waiting)).toEqual(["third", "instead", "other-build", "stale"]);
+    expect(ids([...items, ...waiting])).toEqual(["third"]);
+    const step = rec("step", "handoff", "done", { accepted: { by: "u" } }, day(56));
+    expect(ids([...items, ...waiting, step])).toEqual([]);
+  });
+});
+
+
+describe("billing a change again after a credit", () => {
+  const change = rec("extra", "change", "done", { cost: "$400", amount: 400 }, day(3));
+  const on = (lines: [number, string?][]) => bill("I1", "progress", lines, 4);
+  const again = (...items: Item[]) => changeBilledTwice(InvoiceFields.parse(bill("x", "progress", [[40_000, "extra"]], 9).fields), [change, ...items])?.change.id;
+  const credit = (cents: number, ref?: string, status = "issued") => bill("C1", "credit", [[cents, ref]], 5, status, { appliesTo: "I1" });
+
+  it("allows it once the change was credited in full, however the credit names it", () => {
+    expect(again(on([[40_000, "extra"]]))).toBe("extra");
+    expect(again(on([[40_000, "extra"]]), credit(40_000, "extra"))).toBeUndefined();
+    expect(again(on([[40_000, "extra"]]), credit(40_000))).toBeUndefined();
+    expect(again(on([[40_000, "extra"], [60_000, "work"]]), credit(100_000))).toBeUndefined();
+  });
+
+  it("refuses while any of it still stands: a drafted credit, a discount, or one that other lines can take", () => {
+    expect(again(on([[40_000, "extra"]]), credit(40_000, "extra", "draft"))).toBe("extra");
+    expect(again(on([[40_000, "extra"]]), credit(10_000, "extra"))).toBe("extra");
+    expect(again(on([[40_000, "extra"], [60_000, "work"]]), credit(40_000))).toBe("extra");
+    expect(again(on([[40_000, "extra"], [60_000, "work"]]), credit(60_000, "work"))).toBe("extra");
   });
 });
 
