@@ -15,7 +15,7 @@ import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
 import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
-import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
+import { inviteEmail, noticeEmail, orgFateEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Records } from "./payments.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
@@ -123,8 +123,9 @@ export async function keepUntilSent(d: Pick<OutboxDeps, "repo" | "mailer" | "pus
 // Project, item, and invoice views stay in history even when an operator's view uses the audit tier.
 // What an organization's accounts-payable address hears about
 const PAYABLES = new Set(["invoice.issued", "invoice.voided", "invoice.autopay_set", "payment.failed"]);
-// Page edits are history, not news: an entry is rewritten as its writer types, and nobody is told
-const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details", "page.edited", "page.renamed"]);
+// Page edits are history, not news: an entry is rewritten as its writer types, and nobody is told. Sign-outs and an admin's
+// downloads are for looking back: people who asked to hear of sign-ins and file opens didn't ask for these
+const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details", "page.edited", "page.renamed", "member.signedout", "export.downloaded", "export.file_taken"]);
 
 
 /** How long a lane move waits before it is sent. A project often moves again within moments (neon1 setting it up, a
@@ -404,7 +405,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const key = /^([A-Z][A-Z0-9]*-\d+): /.exec(e.summary)?.[1];
   const invoiceUrl = key && (e.action.startsWith("invoice.") || e.action.startsWith("payment.")) ? `${home}/projects/${key}/invoices/${e.target}` : undefined;
   // Any other notice opens the thing it is about (the item on its layer's tab, the project, or the page), as the bell does
-  const opens = invoiceUrl ?? linkUrl(home, (await io(eventLinks(repo, e.tenantId, [e])))[0]) ?? `${home}/workspace`;
+  // A deleted organization has no page of its own any more
+  const opens = e.action === "org.archived" ? `${cfg.publicUrl}/1NEON/` : invoiceUrl ?? linkUrl(home, (await io(eventLinks(repo, e.tenantId, [e])))[0]) ?? `${home}/workspace`;
   // A quick fix's notices about its proposal revisions say "Quote"; the stored summary is unchanged
   const quick = key && e.action.startsWith("proposal.") ? (await io(repo.listProjects(e.tenantId))).some((p) => p.key === key && isQuickFix(p)) : false;
   const summary = noticeSummary(e.summary, quick);
@@ -470,6 +472,11 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       if (delivered.length) closing = { org: tenant.name, projectKey: project.key, projectName: project.name, delivered, handover: project.handover?.note, url: `${home}/projects/${project.key}` };
     }
   }
+  // The organization itself was deleted, reset, or brought back: its people hear what that means, not the record's line
+  const day = /\b[A-Z][a-z]+ \d{1,2}, \d{4}$/.exec(e.summary)?.[0];
+  const fate = ["org.archived", "org.reset", "org.restored"].includes(e.action) ? {
+    action: e.action, orgName: tenant?.name ?? "Your organization", until: day, undone: e.summary.includes("reset was undone"), url: opens, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications`,
+  } : undefined;
   // Whether the portal would show a client this event (store/seen.ts), worked out once for all of them
   let seen: Promise<boolean> | undefined;
   // Asked outright, not by reading as a client: delivery can run beside another request, which must stay as it is
@@ -510,7 +517,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       if (operator && e.action.startsWith("request.")) continue;
       // A test run's notices stay out of neon1's inbox
       if (operator && tested) continue;
-      const mail = closing && !operator ? { ...closingMail({ ...closing, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` }), replyTo: undefined } : review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
+      const mail = closing && !operator ? { ...closingMail({ ...closing, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` }), replyTo: undefined } : fate && !operator ? orgFateEmail({ ...fate, ...(shut ? { contact } : {}), cleared: cleared.has(u.id) }) : review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
         action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,

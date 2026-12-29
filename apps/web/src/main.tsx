@@ -15,7 +15,7 @@ import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts
 import { loadPreferences } from "./lib/preferences.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
-import { keepEdgeStill } from "./lib/edge.ts";
+import { keepEdgeStill } from "./lib/portal/edge.ts";
 import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { siteFrame } from "./components/SiteFrame.tsx";
@@ -30,10 +30,10 @@ import "./styles/app.css";
 import "./styles/dialog.css";
 import "./styles/sentinel.css";
 import "./styles/pairs.css";
-import "./styles/menu-touch.css";
+import "./lib/portal/menu.css";
 import { NewDay } from "./lib/newday.tsx";
 import { keyboardSemantics } from "./lib/keys.ts";
-import { startInkCenter } from "./lib/inkcenter.ts";
+import { startInkCenter } from "./lib/portal/ink-center.ts";
 
 
 // iPhone browsers: the body scrolls and the page stays still, so nothing scrolls by under their bars

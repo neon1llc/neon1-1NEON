@@ -3,7 +3,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { askBlocker, assessmentAt, fileLimitsLine, limitedProspect, prospectEverywhere, prospectState, stateLabel } from "./prospect.ts";
+import { askBlocker, assessmentAt, fileLimitsLine, limitedProspect, outlineClosing, prospectEverywhere, prospectState, stateLabel } from "./prospect.ts";
 import { elapsedSince, signUpBody, signUpGaps, signUpProblems, signUpReady } from "./signup.ts";
 import { widgetOptions } from "./turnstile.ts";
 
@@ -105,6 +105,15 @@ describe("a free account's file limits", () => {
   });
 });
 
+
+describe("the line above Request assessment", () => {
+  const p = (key: string, have: number) => ({ key, outline: { have: Array(have).fill("x") } });
+  it("claims an outline only for projects that have some of one", () => {
+    expect(outlineClosing([p("PRJ-1", 0)])).toBe("PRJ-1 has no outline yet. You can still request an assessment.");
+    expect(outlineClosing([p("PRJ-1", 0), p("PRJ-2", 0)])).toMatch(/^PRJ-1 and PRJ-2 have no outline yet/);
+    expect(outlineClosing([p("PRJ-1", 0), p("PRJ-2", 3)])).toBe("You've started the outline for PRJ-2. Request the assessment when you're ready.");
+  });
+});
 
 describe("assessmentAt", () => {
   const at = { key: "PRJ-1", first: true, options: false };

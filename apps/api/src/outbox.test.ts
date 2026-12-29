@@ -172,10 +172,19 @@ describe("event notices", () => {
     await pass();
     const told = mailer.sent.filter((m) => m.to === s.raj.email);
     expect(told).toHaveLength(1);
-    expect(told[0]!.text).toMatch(/was archived, to be deleted [A-Z][a-z]+ \d+, \d{4}/);
+    expect(told[0]!.subject).toContain("Organization deleted");
+    expect(told[0]!.text).toMatch(/was deleted from 1NEON[\s\S]*[A-Z][a-z]+ \d+, \d{4}[\s\S]*Reply to this email/);
+    // It has no page to open any more, so the mail doesn't send them to one
+    expect(told[0]!.text).not.toContain(`/o/${s.acme.slug}`);
     expect((await call(app, "POST", `/archives/${t.id}/${made.json.stamp}/restore`, {}, OP)).status).toBe(200);
     await pass();
-    expect(mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text).toContain("was restored from the archive");
+    expect(mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text).toMatch(/is back on 1NEON[\s\S]*\/o\//);
+    const reset = await call(app, "POST", `/orgs/${t.id}/reset`, { confirm: t.name, request: "Asked by email", days: 14, keep: { people: true, settings: true, files: true } }, OP);
+    expect(reset.status).toBe(201);
+    await pass();
+    const cleared = mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!;
+    expect(cleared.text).toMatch(/was reset on 1NEON[\s\S]*[A-Z][a-z]+ \d+, \d{4}/);
+    expect(cleared.text).not.toMatch(/kept people|records back|archive/);
   });
 
   it("tells people a reset shut out, and a turned-off organization's people", async () => {
@@ -188,7 +197,7 @@ describe("event notices", () => {
     await pass();
     const told = mailer.sent.filter((m) => m.to === s.raj.email);
     expect(told).toHaveLength(1);
-    expect(told[0]!.text).toContain("was reset");
+    expect(told[0]!.text).toMatch(/was reset on 1NEON[\s\S]*your access[\s\S]*You were a member/);
     expect(told[0]!.text).toContain("https://example.invalid/#contact");
   });
 
@@ -202,7 +211,8 @@ describe("event notices", () => {
     expect((await call(app, "POST", `/archives/${t.id}/${made.json.stamp}/restore`, {}, OP)).status).toBe(200);
     await pass();
     const last = mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text;
-    expect(last).toContain("was restored from the archive");
+    expect(last).toMatch(/is back on 1NEON[\s\S]*access is turned off/);
+    expect(last).not.toContain("You can open it again");
     expect(last).toContain("https://example.invalid/#contact");
   });
 
@@ -214,7 +224,7 @@ describe("event notices", () => {
     await pass();
     const told = mailer.sent.filter((m) => m.to === s.raj.email);
     expect(told).toHaveLength(1);
-    expect(told[0]!.text).toContain("was restored from the archive");
+    expect(told[0]!.text).toContain("is back on 1NEON");
   });
 
   it("doesn't send one person an accepted notice again when a row is replayed", async () => {

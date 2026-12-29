@@ -88,7 +88,7 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
   const mail = factMail({
     kicker: "security notice",
     title: `${opts.what} was ${opts.how}`,
-    sub: `${{ added: "to", removed: "from", replaced: "on", used: "on" }[opts.how]} your 1NEON account`,
+    sub: `${{ added: "to", removed: "from", replaced: "on", used: "on" }[opts.how]} your neon1 account`,
     preheader: `${opts.what} was just ${opts.how} on your account.`,
     intro: [opts.effect],
     facts: [
@@ -99,7 +99,7 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
     action: opts.notMe ? { label: "This wasn't me", url: opts.notMe } : { label: "Open your profile", url: opts.url },
     why: "Every sign-in change is emailed to you, even your own.",
   });
-  return { subject: subjectOf(`${opts.what} was ${opts.how}`, "your 1NEON account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
+  return { subject: subjectOf(`${opts.what} was ${opts.how}`, "your neon1 account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
 }
 
 
@@ -144,7 +144,7 @@ export function newDeviceEmail(opts: { email: string; device: string; place: str
   const mail = factMail({
     kicker: "security notice",
     title: "New sign-in",
-    sub: "to your 1NEON account",
+    sub: "to 1NEON",
     preheader: `${opts.device}${opts.place ? `, ${opts.place}` : ""}. Wasn't you? Sign every device out.`,
     facts: [
       { k: "Account", v: opts.email },
@@ -304,6 +304,32 @@ export function parseChange(change: string): ChangeRow {
   const from = bare(words.slice(i).join(" ")), to = bare(change.slice(arrow + 3));
   if (i === 0 || !from || !to) return whole;
   return { k: `${words[0]![0]!.toUpperCase()}${words.slice(0, i).join(" ").slice(1)}`, from, to };
+}
+
+
+/** To an organization's people when neon1 deletes, resets, or restores it: what that means for them, and until when it can
+ *  be undone. A deleted organization has no page to open, so that mail asks for a reply instead. `contact` is where someone
+ *  goes who can't open the organization afterward: one a reset shut out (`cleared`), or whose access is turned off */
+export function orgFateEmail(o: { action: string; orgName: string; until?: string; undone?: boolean; url: string; settingsUrl?: string; contact?: string; cleared?: boolean }) {
+  const gone = o.action === "org.archived", reset = o.action === "org.reset";
+  const title = gone ? `${o.orgName} was deleted from 1NEON` : reset ? `${o.orgName} was reset on 1NEON` : `${o.orgName} is back on 1NEON`;
+  const says = gone ? "Nobody can open it now. neon1 can bring it back until the day below, when its projects, files, and messages are erased. Signed, billed, and paid records are kept for seven years."
+    : reset ? `neon1 cleared its records so it can start fresh${o.cleared ? ", and with them your access" : ""}. neon1 can bring them back until the day below.`
+    : o.undone ? "The records cleared by its reset are back."
+    : o.contact ? "It has everything it had, but access is turned off, so you can't open it for now." : "You can open it again, with everything it had.";
+  const mail = factMail({
+    kicker: noticeLabel(o.action).toLowerCase(),
+    title,
+    preheader: gist(says, 110),
+    intro: [says],
+    facts: [],
+    ...(o.until ? { figure: { kind: "date" as const, value: o.until, note: gone ? "The day it's erased" : "The last day to undo it" } } : {}),
+    ...(gone ? {} : { action: o.contact ? { label: "Contact neon1", url: o.contact } : { label: "Open in 1NEON", url: o.url } }),
+    ...(gone || reset ? { ask: { lead: "Want it back, or didn't expect this?", text: "Reply to this email." } } : {}),
+    why: gone || o.cleared ? `You were a member of ${o.orgName} on 1NEON.` : `You're a member of ${o.orgName} on 1NEON.`,
+    settingsUrl: o.settingsUrl,
+  });
+  return { subject: subjectOf(noticeLabel(o.action), o.orgName, 90), ...mail, as: "portal" as SenderKind, replyTo: HELLO };
 }
 
 

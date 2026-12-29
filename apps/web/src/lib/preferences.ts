@@ -12,8 +12,8 @@ export function loadPreferences(): Promise<Dialog | undefined> {
   return (loading ||= import("./ui/settings.js").then(() => {
     const dialog = document.createElement("n1-settings") as Dialog;
     dialog.setAttribute("product", "1neon");
-    // Named for what it is, as on neon1.tech. The pinned @neon1llc/ui takes the name as an attribute from 0.3.26: then this and the line below go
-    Object.assign(dialog, { title: () => "Preferences" });
+    // Named for what it is, as on neon1.tech
+    dialog.setAttribute("noun", "preferences");
     // The page's own store, so the dialog opens on the look in use even before a choice is saved in this browser
     Object.assign(dialog, { prefs });
     // Into the place index.html keeps for it, so its arrival moves nothing else in the page
@@ -25,8 +25,5 @@ export function loadPreferences(): Promise<Dialog | undefined> {
 
 /** `from` gets the focus back when the dialog closes */
 export async function openPreferences(from: HTMLElement) {
-  const dialog = await loadPreferences();
-  dialog?.open(from);
-  const only = dialog?.querySelector(".n1-use > span");
-  if (only) only.textContent = "Use these preferences only on 1NEON";
+  (await loadPreferences())?.open(from);
 }
