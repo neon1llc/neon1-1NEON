@@ -76,12 +76,13 @@
 
 
 /* ---- Figures on mist: a value over its label ---- */
-.doc-sheet .sh-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: var(--sp-3) var(--sp-5); margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); font-variant-numeric: tabular-nums lining-nums; break-inside: avoid; }
-.doc-sheet .sh-figs > div { display: flex; flex-direction: column; gap: var(--sp-0); min-width: 0; }
+.doc-sheet .sh-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); font-variant-numeric: tabular-nums lining-nums; break-inside: avoid; }
+/* Value, label, and note share their rows with the figures beside them, so one value wrapping keeps the labels level */
+.doc-sheet .sh-figs > div { display: grid; grid-template-rows: subgrid; grid-row: span 3; align-content: start; gap: var(--sp-0); min-width: 0; }
 .doc-sheet .sh-figs dd:not(.sh-fig-note) { order: -1; }
 /* With room for one row, each figure is as wide as its own words, so a price range stays on one line */
 @container (min-width: 34rem) {
-  .doc-sheet .sh-figs { display: flex; flex-wrap: wrap; }
+  .doc-sheet .sh-figs { display: flex; flex-wrap: wrap; column-gap: var(--sp-5); }
   .doc-sheet .sh-figs > div { flex: 1 0 auto; max-width: 100%; }
 }
 .doc-sheet .sh-figs dt { color: var(--sh-muted); font-size: var(--t-label); line-height: 1.35; }
