@@ -2399,7 +2399,23 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .n1chat-msg.talk-private { border: 1px dashed var(--muted); }
 .talk-edit { width: 100%; }
 .talk-acts { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-1); }
-.talk-edit-btn { margin-left: var(--sp-2); padding: 0; background: none; border: 0; }
+/* The line under a message: a button that wraps starts where the words do */
+.talk-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); }
+.talk-edit-btn { padding: 0; background: none; border: 0; text-align: start; scroll-margin-block: var(--sp-2); }
+@media (pointer: coarse), (max-width: 700px) {
+  /* Each keeps its own 44px, so two side by side never share a press */
+  .n1chat .talk-edit-btn { min-inline-size: var(--hit); }
+}
+/* neon1's box names who it writes to: where that would not fit beside the recipient and Send, it takes the line, and they go under it */
+.n1chat-extra .n1chat-form:has(.talk-to) { flex-wrap: wrap; justify-content: flex-end; }
+.n1chat-extra .n1chat-form:has(.talk-to) .n1chat-input { flex: 1 1 11em; }
+/* Neo's sources are a list of links, one to a row: under a finger each row is 44px */
+.trin-sources { margin-top: var(--sp-2); }
+@media (pointer: coarse) {
+  .trin-sources li { min-height: var(--hit); align-content: center; }
+  .trin-sources a { position: relative; display: inline-block; vertical-align: top; }
+  .trin-sources a::after { content: ""; position: absolute; inset: 50% 0 auto; height: max(100%, var(--hit)); translate: 0 -50%; }
+}
 .talk-history summary { cursor: pointer; font-size: var(--t-label); color: var(--muted); }
 .talk-history p { margin: var(--sp-1) 0 0; opacity: .75; }
 .talk-row { display: grid; gap: var(--sp-0); width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--soft); padding: var(--sp-2) 0; color: inherit; cursor: pointer; font: inherit; }
