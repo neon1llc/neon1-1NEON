@@ -90,6 +90,7 @@ module "api" {
   docs_bucket_arn       = module.storage.bucket_arn
   records_bucket        = module.records.bucket
   records_bucket_arn    = module.records.bucket_arn
+  split_passes          = var.split_passes
   public_url            = local.public_url
   auth_domain           = local.auth_domain
   mail_from             = module.mail.from

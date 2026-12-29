@@ -11,6 +11,14 @@
 - In dark mode, the sign-in card, dialogs, menus, and pop-ups have a soft glow in the theme's color instead of a black shadow.
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.
+- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
+- An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
+
+### Fixed
+- Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
+- A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
+- Another site's page can't ask for a form's challenge in a visitor's name.
+- A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
 
 ## v0.30.2 - 2026-12-29
 
