@@ -36,12 +36,12 @@ describe("planning reads", () => {
   it("refuses a reply that isn't the shape the page reads", async () => {
     reply = { labels: "nope" };
     await expect(work.fetchLabels("t1", "p1")).rejects.toThrow();
-    reply = { items: {} };
-    await expect(work.fetchProgress("t1", "p1")).rejects.toThrow();
+    reply = { parts: {} };
+    await expect(work.fetchParts("t1", "p1")).rejects.toThrow();
   });
 
   it("keeps a project's reads under the project key, so a write's refresh covers them", () => {
-    for (const key of [work.wk.labels("t1", "p1"), work.wk.deliverables("t1", "p1"), work.wk.parts("t1", "p1"), work.wk.progress("t1", "p1")]) {
+    for (const key of [work.wk.labels("t1", "p1"), work.wk.deliverables("t1", "p1"), work.wk.parts("t1", "p1")]) {
       expect(key.slice(0, 3)).toEqual(["project", "t1", "p1"]);
     }
   });
