@@ -527,7 +527,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
         {problem === "removed" && <p role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
         {unsure && <p role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {tooMany && <p role="alert">{tooMany}</p>}
-        {problem === "failed" && !tooMany && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
+        {problem === "failed" && !tooMany && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey wasn't used. It has to ask for your face, fingerprint, or PIN. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
         {wait === "slow" && <p role="alert">This is taking longer than usual. <button data-content="" className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button data-content="" className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</p>}
         {at.wrong && <p role="alert">That code didn't match. Check it and try again.</p>}
         {/* The demo: no accounts, just pick who to be */}

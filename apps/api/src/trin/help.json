@@ -1,8 +1,8 @@
 {
- "ref": "db29a8beb84efaf6453a00fde0c831df7581bb24",
- "commit": "db29a8beb84efaf6453a00fde0c831df7581bb24",
- "digest": "sha256:26ec342276197817dd80fe8f1f379b9499367208933cf0f7286f9d450626d5a0",
- "chars": 96295,
+ "ref": "453c856ef5da57fb898cbd1063e069cee2f1b2fc",
+ "commit": "453c856ef5da57fb898cbd1063e069cee2f1b2fc",
+ "digest": "sha256:80470cffd1e0d04c54bf1278a0ff858903cee0c45059233682d60d11d35cdeee",
+ "chars": 96339,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -297,7 +297,7 @@
   {
    "title": "1NEON help: What's a passkey?",
    "href": "/1NEON/faqs#what-s-a-passkey",
-   "text": "What's a passkey?\nA sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. Add one under Two-step verification on your profile. [Watch it](https://neon1.tech/1NEON/live?play=passkey)."
+   "text": "What's a passkey?\nA sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. A security key needs a PIN set on it first. Add one under Two-step verification on your profile. [Watch it](https://neon1.tech/1NEON/live?play=passkey)."
   },
   {
    "title": "1NEON help: How do I change my name or the look?",

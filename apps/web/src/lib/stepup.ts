@@ -20,6 +20,11 @@ export const NO_PASSKEY = "No passkey works on this site yet. Add one on your pr
 export const UNKNOWN_PASSKEY = "1NEON doesn't recognize that passkey. Use another one or a code, or email security@neon1.tech.";
 
 
+// The browser gives the same answer for a closed prompt and for a key that can't check who holds it, so this covers both
+export const PASSKEY_UNUSED = "The passkey wasn't used. Try again when you're ready. It has to ask for your face, fingerprint, or PIN: if yours is a security key with no PIN, set one on it first. If it can't have one, email security@neon1.tech.";
+export const PASSKEY_NOT_ADDED = "The passkey wasn't added. It has to ask for your face, fingerprint, or PIN, so set a PIN on a security key first. Then try again.";
+
+
 /** Confirm with a passkey: a fresh passkey sign-in for the same email, which marks the session strong */
 export async function confirmWithPasskey(email: string) {
   const r = await api<{ step: string; options?: unknown }>("/auth/step", { method: "POST", body: { op: "start", email, prefer: "passkey" } });
@@ -36,7 +41,7 @@ export async function confirmWithPasskey(email: string) {
 /** What happened, in words: only a request that never got an answer reads as a connection problem */
 export function stepUpMessage(e: unknown): string {
   if (e instanceof StepUpError) return e.message;
-  if (e instanceof DOMException) return "The passkey wasn't used. Try again when you're ready.";
+  if (e instanceof DOMException) return PASSKEY_UNUSED;
   if (e instanceof HttpError) return e.body.message || "1NEON refused that. Try again, or use a code.";
   if (e instanceof Unconfirmed) return "Couldn't confirm whether that finished. Look for the change before trying again.";
   if (e instanceof TypeError) return "Couldn't reach 1NEON. Check your connection and try again.";

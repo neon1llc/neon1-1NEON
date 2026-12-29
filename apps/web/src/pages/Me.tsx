@@ -24,6 +24,7 @@ import { ReportBug } from "../components/BugReport.tsx";
 import { askToConfirm, TotpSetup } from "../components/Confirm.tsx";
 import { chosenLessMotion, deviceLessMotion, setLessMotion } from "../lib/motion.ts";
 import { useSignOut } from "../lib/signout.ts";
+import { PASSKEY_NOT_ADDED } from "../lib/stepup.ts";
 import { AccountSafety, Passkeys, YourData } from "../components/AccountSafety.tsx";
 import { Act } from "../components/Act.tsx";
 import "../styles/split/settings.css";
@@ -255,7 +256,7 @@ export function MePage() {
       toast("Passkey added. Use it whenever 1NEON asks you to confirm it's you.");
       qc.invalidateQueries({ queryKey: ["me"] });
     } catch (e) {
-      toast(e instanceof DOMException ? "The passkey wasn't added. Try again." : problem(e));
+      toast(e instanceof DOMException ? PASSKEY_NOT_ADDED : problem(e));
     }
   };
   // Text codes: on once the number is proved; off needs a confirmed session (the API asks)

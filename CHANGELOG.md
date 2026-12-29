@@ -18,8 +18,9 @@
 
 ### Changed
 - Sign-in tries are limited by address and by network, codes and passkeys alike, and the screen says how long to wait.
-- Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN.
+- Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN. When one can't, the screen says what to do.
 - The API can seal authenticator secrets with a key of their own before they're stored. It is off until each environment turns on `seal_totp`, in a later apply than this release (`infra/README.md`).
+- A rollback to v0.31 or earlier is refused: its worker deletes contact messages and account deletion requests that are still waiting to be sent.
 - Files a client's people add can be documents, pictures, data, media, and archives, not programs or scripts.
 - Archiving, resetting, or making an organization a potential waits for money: a bank payment on its way, or, for a potential, an open invoice. A free account gets no invoice or quote it has no way to pay.
 - New invoice asks whether a credit is a Discount or a Refund, and picks neither. When money is owed back it says so, and Refund fills it in.

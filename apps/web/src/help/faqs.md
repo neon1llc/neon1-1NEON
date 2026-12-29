@@ -195,7 +195,7 @@ Once texts are on. Add your mobile number on your profile, agree to texts, save,
 Yes. On your profile, choose **Set up** next to Authenticator app, scan the code with Google Authenticator, Microsoft Authenticator, 1Password, Authy, or similar, and type the 6-digit code. [Watch it](/1NEON/live?play=authenticator).
 
 ### What's a passkey?
-A sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. Add one under Two-step verification on your profile. [Watch it](/1NEON/live?play=passkey).
+A sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. A security key needs a PIN set on it first. Add one under Two-step verification on your profile. [Watch it](/1NEON/live?play=passkey).
 
 ## Your account
 
