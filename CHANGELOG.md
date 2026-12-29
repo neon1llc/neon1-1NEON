@@ -13,7 +13,6 @@
 
 ### Fixed
 - The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
-- The plan page kept twice the usual gap above the line that counts items outside a deliverable.
 - Signing out a device or everywhere, or pressing This wasn't me, while neon1's form check is down still makes your browsers prove your email on neon1's forms again. The request is kept and retried until the check is back.
 
 ## v0.31.0 - 2026-12-29

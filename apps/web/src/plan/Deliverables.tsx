@@ -62,7 +62,7 @@ export function Deliverables({ rows, items, today, work, editable, onOpen, statu
     <section className="plan-sec" aria-labelledby="plan-d">
       <h2 className="section-h" id="plan-d">Deliverables{rows.length > 0 && <small>{rows.length}</small>}{editable && <button type="button" className="btn btn-ghost btn-sm plan-add" onClick={onAdd}><Plus size={14} aria-hidden="true" />Add deliverable</button>}</h2>
       {rows.length === 0 && <p className="small muted">None yet.</p>}
-      {/* One box for the group and its arrow: a grid gives a hidden arrow a row of its own, and so a second gap */}
+      {/* One row of the section, so the arrow takes no gap of its own while it is hidden */}
       <div>
         <div className="plan-cards">
           {orderDeliverables(rows).map((d) => {
