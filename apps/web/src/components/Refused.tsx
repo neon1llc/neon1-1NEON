@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { api, HttpError } from "../lib/api.ts";
-import { OutLink } from "./OutLink.tsx";
+import { OutLink } from "../lib/portal/out-link.tsx";
 
 /** `check` is the sign-up form's current bot-check token; `spent` asks the form for a new one after a send */
 export function Refused({ message, email, name, check, spent }: { message: string; email: string; name: string; check: string; spent: () => void }) {

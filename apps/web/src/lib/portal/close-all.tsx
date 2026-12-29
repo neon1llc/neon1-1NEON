@@ -11,8 +11,10 @@ export function CloseAll(): React.JSX.Element {
   useEffect(() => {
     const bar = ref.current!, group = bar.parentElement!;
     const open = () => [...group.querySelectorAll<HTMLDetailsElement>("details[open]:not(.closing)")];
+    // One left open inside a closed one is out of sight: it asks for no arrow, though a press still closes it
+    const seen = () => open().filter((d) => !d.parentElement!.closest("details:not([open])"));
     const sync = () => {
-      const on = group.querySelectorAll("details").length > 1 && open().length > 0; // a lone dropdown is not a group
+      const on = group.querySelectorAll("details").length > 1 && seen().length > 0; // a lone dropdown is not a group
       bar.toggleAttribute("data-on", on);
       // A group laid out with a gap would give the arrow that gap too, shown or not: take it back, so hidden it adds nothing
       // and shown it sits neon1.css's space under the group

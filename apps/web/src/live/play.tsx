@@ -4,10 +4,10 @@
 
 import { LiveBar, Player, type Host, type Show, type Words } from "@neon1llc/portal/walkthrough";
 import { createRoot } from "react-dom/client";
-import { OutLink } from "../components/OutLink.tsx";
+import { OutLink } from "../lib/portal/out-link.tsx";
 import { endTour } from "../components/Help.tsx";
 import { devUser, liveEngine } from "../lib/api.ts";
-import { pageScroller } from "../lib/edge.ts";
+import { pageScroller } from "../lib/portal/edge.ts";
 import { lessMotion } from "../lib/motion.ts";
 import { clearCache, navigate, refreshAll, REWIND } from "../lib/nav.ts";
 import { forgetScroll } from "../lib/scrollmemory.ts";

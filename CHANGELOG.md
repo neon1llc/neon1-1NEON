@@ -17,6 +17,8 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The outbound arrow, the round menu buttons, and Home's card packing come from the shared portal package instead of copies.
+- Preferences matches neon1.tech: every choice has its (i), and an iPhone keeps its place when the panel closes.
 - Three alarms on throttling are gone: neon1-aws-core watches refused calls for every function at once, and the table can't realistically refuse any.
 - Sign-in tries are limited by address and by network, codes and passkeys alike, and the screen says how long to wait.
 - Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN. When one can't, the screen says what to do.
