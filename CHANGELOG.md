@@ -21,6 +21,7 @@
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- The guided walkthrough's length reads about four minutes everywhere, as measured. It said three.
 - In the walkthroughs, dialogs stand over the whole page instead of being cut off by a card or covered by the bars, the change of terms gives the reason it needs before she signs, and Noor's thoughts carry her own name.
 - A dialog's "Discard your changes?" keeps the same margins as the rest of the dialog.
 - The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
