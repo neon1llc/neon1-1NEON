@@ -19,6 +19,13 @@ describe("the release workflows", () => {
     expect(jobs.filter((j) => /needs:.*\bsign\b/.test(j))).toEqual([]);
   });
 
+  it("ship dev in a job that runs no package code, since that job holds the AWS sign-in", () => {
+    const jobs = read(".github/workflows/dev.yml").split("\njobs:\n")[1]!.split(/^ {2}(?=[a-z-]+:\n)/m).slice(1);
+    const ships = jobs.filter((j) => j.includes("id-token: write"));
+    expect(ships).toHaveLength(1);
+    expect(ships[0]).not.toMatch(/run: npm|npm ci|npm run/);
+  });
+
   it("keep what today's checks read when an earlier release's files come back", () => {
     const kept = /KEEP_PATHS: "(.+)"/.exec(read(".github/workflows/release-control.yml"))![1]!.split(" ");
     for (const f of ["infra", ".trivyignore"]) { expect(kept).toContain(f); expect(existsSync(at(f))).toBe(true); }
