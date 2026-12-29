@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding } from "@1neon/domain";
+import { type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -44,6 +44,9 @@ const terms = (f: NonNullable<Agreement["covers"]>) => [f.time, f.cost || f.esti
 // with the receipt), and a change to the time or cost is done only once the decision maker agreed
 const BUY_FIRST = "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.";
 const AGREE_FIRST = "This change affects the agreed time or cost, so it waits for the decision maker's initials.";
+// Each phase's deposit, price, and hours are checked on their own, so an invoice bills one of them
+export const ONE_PHASE = "These lines bill more than one approved phase. Make one invoice for each, so each can be checked against its own price.";
+const QUICK_ADDS = "A quick fix is one quote. Turn it into a project first, and then add a phase to it.";
 const bought = (status: string) => status === "bought" || status === "done";
 
 
@@ -58,6 +61,15 @@ export function itemRoutes(app: App, k: Kit) {
 
   /** Keep a locked copy of a signed record */
   const keep = (key: string, record: unknown) => keepCopy(k, key, record);
+
+  /** An option can add to, and hours can count toward, only a decision in force: anything else would leave them on no phase */
+  async function phaseHolds(p: Project, kind: Item["kind"], fields: Record<string, unknown>) {
+    const id = kind === "option" ? fields.adds : kind === "time" ? fields.phase : undefined;
+    if (!id) return;
+    if (kind === "option" && isQuickFix(p)) fail(409, "quick_fix", QUICK_ADDS);
+    if (kind === "option" && fields.revises) fail(400, "invalid", "Revised terms replace the option they revise, so they can't add to it as well.");
+    if (!decisionsInForce(await repo.listItems(p.tenantId, p.id)).some((d) => d.id === id)) fail(400, "invalid", kind === "option" ? "An option can add only to a decision in force." : "Hours can count toward only a decision in force.");
+  }
 
   /** Logged hours change only in neon1's hands, and only until an issued invoice bills them */
   /** Role and kind rules for changing or removing an item: one table, shared with the controls (itemRefusal) */
@@ -114,6 +126,7 @@ export function itemRoutes(app: App, k: Kit) {
       const bad = priceTextProblem(fields as PriceTerms);
       if (bad) fail(400, "one_price", bad);
     }
+    await phaseHolds(p, input.kind, fields);
     // Whoever gives a change or purchase its dollar amount is recorded, so it can't rest on their own limit
     if ((input.kind === "change" || input.kind === "purchase") && fields.amount !== undefined) fields.amountBy = actorId(c);
     // Nothing starts out finished that the client has to agree to first
@@ -227,6 +240,7 @@ export function itemRoutes(app: App, k: Kit) {
       const merged: Record<string, unknown> = { ...item.fields, ...fields };
       for (const [key, value] of Object.entries(fields)) if (value === null) delete merged[key];
       next.fields = validateFields(item.kind, merged, "depositPercent" in fields);
+      if ((next.fields.adds ?? next.fields.phase) !== (item.fields.adds ?? item.fields.phase)) await phaseHolds(p, item.kind, next.fields);
       // Only a price this edit writes: one saved before the rule stays readable, and its other fields can change
       if (item.kind === "option" && (next.fields.cost !== item.fields.cost || next.fields.pricing !== item.fields.pricing)) {
         const bad = priceTextProblem(next.fields as PriceTerms);
@@ -338,13 +352,19 @@ export function itemRoutes(app: App, k: Kit) {
     const items = await repo.listItems(p.tenantId, p.id);
     // Changing course: the decision in force is replaced by this one. An option an earlier change
     // replaced can be chosen again; the one in force can't be approved twice
-    const current = currentDecision(items);
-    const again = option.status === "approved" && current !== undefined && current.fields.optionId !== option.id;
+    const live = decisionsInForce(items);
+    // What this one replaces: nothing when it adds a phase to what's approved, only its own phase when it revises one of
+    // several, and otherwise everything approved. `current` is the decision whose place it takes
+    const replaces = replacedBy(option, items);
+    const current = replaces.at(-1);
+    const adds = live.length > 0 && !replaces.length;
+    if (option.fields.adds && isQuickFix(p)) fail(409, "quick_fix", QUICK_ADDS);
+    const again = option.status === "approved" && live.length > 0 && !live.some((d) => d.fields.optionId === option.id);
     if (option.status !== "proposed" && !again) fail(409, "not_proposed", option.status === "approved" ? "This option is already approved." : "Only an option shared for approval can be approved.");
     const input = await body(c, ApproveInput);
     if (input.version !== option.version) fail(409, "conflict", "The option changed since you read it. Review it again before approving.", option);
     // Once the handover is accepted the work is finished, and the decision it finished stays
-    if (current && items.some((i) => i.kind === "handoff" && i.fields.accepted)) fail(409, "handover_accepted", "The handover was accepted, so this project's work is finished and its decision stays. Ask neon1 to start a new project for more work.");
+    if (live.length && items.some((i) => i.kind === "handoff" && i.fields.accepted)) fail(409, "handover_accepted", "The handover was accepted, so this project's work is finished and its decision stays. Ask neon1 to start a new project for more work.");
     // A change says why, in the decision maker's words; it's signed and kept with the new decision
     if (current && input.reason.length < 3) fail(400, "reason_required", "Say why you're changing the decision. It's kept with the new one, so everyone can see what changed and why.");
     // The revision it's approved from: the latest issued one, which must hold this exact version
@@ -366,18 +386,21 @@ export function itemRoutes(app: App, k: Kit) {
     const approver = who(c).user;
     // The terms exactly as approved travel with the decision, so it never depends on the option later
     const terms = { title: option.title, body: option.body, cost: of.cost, timeline: of.timeline, hours: of.hours || undefined, outsideCosts: of.outsideCosts || undefined, result: of.result || undefined, costScore: of.costScore, qualityScore: of.qualityScore, effortScore: of.effortScore, recommended: of.recommended, purchases: of.purchases.length ? of.purchases : undefined, pricing: of.pricing, rateCents: of.rateCents, hoursLow: of.hoursLow, hoursHigh: of.hoursHigh, depositPercent: of.depositPercent, basis: of.basis?.length ? of.basis : undefined, ifEndedEarly: of.pricing !== "estimate" && of.ifEndedEarly ? of.ifEndedEarly : undefined };
-    const earlier = items.filter((i) => i.kind === "decision").map((i) => i.id);
+    // A replacement takes over the whole line of decisions before it; one phase of several takes over only its own
+    const line = replaces.length < live.length ? [...new Set(replaces.flatMap((d) => [...lineage(d, items)]))] : items.filter((i) => i.kind === "decision").map((i) => i.id);
+    // A further phase says what it was added to. Its own revisions stay an addition; replacing everything starts over
+    const addedTo = option.fields.adds && live.length ? String(option.fields.adds) : replaces.length < live.length ? replaces.find((d) => d.fields.adds)?.fields.adds : undefined;
     const name = approver.name || approver.email;
     // The approver signs this option ID over a hash of exactly what they agreed to; when neon1 buys
     // items, the same signature agrees to pay them back at cost, and its initials go on each purchase
-    const changed = current ? { replaces: current.id, reason: input.reason } : {};
+    const changed = current ? { replaces: replaces.length > 1 ? replaces.map((d) => d.id) : current.id, reason: input.reason } : adds ? { adds: addedTo } : {};
     const misnamed = signedNameProblem(input.signature.typedName, approver.name);
     if (misnamed) fail(400, "signature_name", misnamed);
     const signed = signature("approval", snap.code, await sha256Hex(canonical({ code: snap.code, proposal: rev.title, terms, conditions: input.conditions, ...changed })), input.signature, { id: by, name, email: approver.email }, ts, from(c));
     const initials = input.initials || initialsOf(input.signature.typedName);
     // The decision's ID follows from the one it replaces (or the project's first), so two approvals made
     // at the same moment from two tabs collide: one becomes the decision and the other is told
-    const decisionId = `i_d${replayKey(`${p.tenantId}|${p.id}|${current?.id ?? "first"}`)}`;
+    const decisionId = `i_d${replayKey(`${p.tenantId}|${p.id}|${current?.id ?? (adds ? `adds|${String(addedTo)}` : "first")}`)}`;
     const decision = Item.parse({
       tenantId: p.tenantId,
       projectId: p.id,
@@ -387,7 +410,7 @@ export function itemRoutes(app: App, k: Kit) {
       body: input.conditions,
       status: "approved",
       rank: ts,
-      fields: DecisionFields.parse({ optionId: option.id, optionVersion: option.version, approvedBy: by, approvedAt: ts, conditions: input.conditions, terms, approverName: approver.name || undefined, approverEmail: approver.email, supersedes: earlier.length ? earlier : undefined, reason: current ? input.reason : undefined, proposalId: rev.id, code: snap.code, initials: neon1Buys.length ? initials : undefined, signature: signed }),
+      fields: DecisionFields.parse({ optionId: option.id, optionVersion: option.version, approvedBy: by, approvedAt: ts, conditions: input.conditions, terms, approverName: approver.name || undefined, approverEmail: approver.email, supersedes: line.length ? line : undefined, adds: addedTo, reason: current ? input.reason : undefined, proposalId: rev.id, code: snap.code, initials: neon1Buys.length ? initials : undefined, signature: signed }),
       version: 1,
       createdAt: ts,
       updatedAt: ts,
@@ -410,18 +433,23 @@ export function itemRoutes(app: App, k: Kit) {
     });
     // A change drops neon1's unissued drafts for the decision it replaces: nobody was asked for that money,
     // and they are made again from the new terms
-    const replaced = current ? lineage(current, items) : new Set<string>();
+    const replaced = new Set(replaces.flatMap((d) => [...lineage(d, items)]));
     const stale = items.filter((i) => i.kind === "invoice" && i.status === "draft" && i.fields.type !== "credit" && InvoiceFields.parse(i.fields).lines.some((l) => replaced.has(l.ref ?? "")));
     const kept = items.filter((i) => !stale.includes(i));
     // A price in numbers (fixed, or an hourly estimate) asks for a deposit: neon1 gets a draft to check
     // and issue, never sent on its own. After a change, what was invoiced for the earlier decision
     // counts toward it, so the draft asks only for the difference, or nothing
     const deposit = priceOf(of) ? draftInvoice(p, "deposit", depositLines(decision, undefined, [...kept, decision]), ts, by) : undefined;
-    const was = current && (current.fields.code ? `${String(current.fields.code)} ` : "") + current.title.replace(/^Approved: /, "");
+    const nameOf = (d: Item) => (d.fields.code ? `${String(d.fields.code)} ` : "") + d.title.replace(/^Approved: /, "");
+    const was = replaces.map(nameOf).join(" and ");
+    // With more than one phase, two approvals at the same moment can touch different ones: the project's own version
+    // moves too, so the second is told to look again
+    const phased = live.length > 1 || adds;
     // A quick fix's card moves to Build with its approval (the board's own move, in the same write)
     const build = followWork(repo, tenant, p, "build", "quote approved", ts, by);
     await repo.table.write([
-      ...approvalChecks(c, p, Boolean(build)),
+      ...approvalChecks(c, p, Boolean(build) || phased),
+      ...(phased && !build ? [repo.projectOp({ ...p, version: p.version + 1, updatedAt: ts, updatedBy: by }, { version: p.version })] : []),
       repo.itemOp(approved, { version: option.version }),
       repo.itemOp(decision, { create: true }),
       ...(build?.ops ?? []),
@@ -430,7 +458,7 @@ export function itemRoutes(app: App, k: Kit) {
       ...(deposit ? [repo.itemOp(deposit, { create: true })] : []),
       current
         ? repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.changed", target: decision.id, summary: `${p.key}: changed the decision from ${was} to ${snap.code} "${option.title}" (version ${option.version}), signed by ${input.signature.typedName}. Why: ${input.reason}` })
-        : repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.approved", target: decision.id, summary: `${p.key}: approved ${snap.code} "${option.title}" (version ${option.version}), signed by ${input.signature.typedName}` }),
+        : repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.approved", target: decision.id, summary: `${p.key}: approved ${snap.code} "${option.title}" (version ${option.version})${adds ? `, added to ${live.map(nameOf).join(" and ")}, which ${live.length > 1 ? "stay" : "stays"} in force` : ""}, signed by ${input.signature.typedName}`.slice(0, 300) }),
     ]);
     // The approval is saved: from here nothing may answer as if it wasn't
     for (const i of stale) await releaseHold(k, i);
@@ -609,8 +637,7 @@ export function itemRoutes(app: App, k: Kit) {
     const next: Item = { ...it, status: "done", completedAt: completionAfter(it, "done", ts), fields: { ...it.fields, accepted: { by, name: u.name || u.email, at: ts, note: input.note, quote: input.quote, signature: signed } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     // The last handover step accepted: neon1 gets a draft of the final invoice for what's left on the price. A step accepted at
     // the same moment moves the handover's revision, so this looks again and exactly one of them is the last
-    let final: Item | undefined;
-    let credit: Item | undefined;
+    let drafts: Item[] = [];
     let drafted: Item | undefined;
     for (let attempt = 0; ; attempt++) {
       const rev = await repo.handoverRev(p.tenantId, p.id);
@@ -619,15 +646,14 @@ export function itemRoutes(app: App, k: Kit) {
       if (attempt && (await repo.getProject(p.tenantId, p.id))?.version !== p.version) throw new ConflictError(undefined);
       const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.id === it.id ? next : i));
       const all = steps.every((i) => i.fields.accepted);
-      const decision = currentDecision(items);
       const billed = items.find((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-      ({ final, credit } = all && decision ? closingDrafts(p, decision, items, ts, by, Boolean(billed)) : {} as ReturnType<typeof closingDrafts>);
+      drafts = all ? closingDrafts(p, items, ts, by) : [];
       // A final drafted at handover, before this acceptance, gets the hold now
       drafted = all && billed?.status === "draft" ? billed : undefined;
       // A quick fix's card moves to Hand over once its step is accepted; closing stays manual, after payment
       const handed = all ? followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by) : undefined;
       try {
-        await repo.table.write([...approvalChecks(c, p, Boolean(handed)), repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...[final, credit].flatMap((d) => (d ? [repo.itemOp(d, { create: true })] : [])), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
+        await repo.table.write([...approvalChecks(c, p, Boolean(handed)), repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...drafts.map((d) => repo.itemOp(d, { create: true })), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
         break;
       } catch (e) {
         if (attempt >= 5 || (e instanceof ConflictError && !e.current) || !(e instanceof ConflictError || e instanceof StoreBusyError) || (await repo.getItem(p.tenantId, p.id, it.id))?.version !== it.version) throw e;
@@ -635,7 +661,7 @@ export function itemRoutes(app: App, k: Kit) {
       }
     }
     await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${it.id}-v${next.version}.json`, next);
-    const toHold = final ?? drafted;
+    const toHold = drafts.find((d) => d.fields.type === "final") ?? drafted;
     const held = toHold && (await billQuickFix(c, p, toHold));
     return c.json({ ...next, ...(held ? { held } : {}) });
   });
@@ -668,16 +694,16 @@ export function itemRoutes(app: App, k: Kit) {
       accepted.push({ ...it, fields: { ...it.fields, accepted: { by, name, at: ts, note: input.note, quote: accepted.length === 0 ? input.quote : undefined, signature: signed } }, version: it.version + 1, updatedAt: ts, updatedBy: by });
     }
     // With the handover accepted, neon1 gets a draft of the final invoice for what's left on the price
-    const decision = currentDecision(items);
     const billed = items.find((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-    const { final, credit } = decision ? closingDrafts(p, decision, items, ts, by, Boolean(billed)) : {} as ReturnType<typeof closingDrafts>;
+    const drafts = closingDrafts(p, items, ts, by);
+    const final = drafts.find((d) => d.fields.type === "final");
     // Every step is done here, so a quick fix's card moves to Hand over (closing stays manual)
     const handed = followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by);
     await repo.table.write([
       ...approvalChecks(c, p, Boolean(handed)),
       ...accepted.map((next, n) => repo.itemOp(next, { version: waiting[n]!.version })),
       repo.handoverRevOp(p.tenantId, p.id, rev),
-      ...[final, credit].flatMap((d) => (d ? [repo.itemOp(d, { create: true })] : [])),
+      ...drafts.map((d) => repo.itemOp(d, { create: true })),
       ...(handed?.ops ?? []),
       repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: accepted[0]!.id, summary: `${p.key}: ${name} accepted the handover (${accepted.length} ${accepted.length === 1 ? "step" : "steps"})${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` }),
     ]);
@@ -746,19 +772,25 @@ function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "
  * What neon1 gets drafts of when a handover is accepted: the final invoice for what's left on the price,
  * and the credit that refunds what is owed back, as the service agreement promises (an estimate's hours
  * under the deposit, a change to a smaller option, or a credit no bill is left to take). None when the
- * work is billed in full and nothing is owed back
+ * work is billed in full and nothing is owed back. Each phase in force gets its own
  */
-export function closingDrafts(p: Project, decision: Item, items: Item[], ts: string, by: string, hasFinal = false): { final?: Item; credit?: Item } {
+export function closingDrafts(p: Project, items: Item[], ts: string, by: string): Item[] {
+  const all = phases(items);
+  return all.flatMap((x) => closePhase(p, x.decision, x.items, ts, by, all.length > 1 ? { phase: x.decision.id } : {}));
+}
+function closePhase(p: Project, decision: Item, items: Item[], ts: string, by: string, phase: { phase?: string }): Item[] {
   // With a final already there, only money owed back is drafted
+  const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
   const lines = finalLines(decision, items);
   const estimate = priceOf((decision.fields.terms ?? {}) as never)?.kind === "estimate";
   const final = hasFinal ? undefined : draftInvoice(p, "final", lines, ts, by, estimate ? {
+    ...phase,
     sourceHours: items.filter((i) => i.kind === "time" && !i.fields.invoiceId && Date.parse(i.createdAt) <= Date.parse(ts)).map((i) => ({ id: i.id, version: i.version })),
     sourceCents: lines.reduce((n, line) => n + Math.round(line.qty * line.unitCents), 0),
-  } : {});
+  } : phase);
   const back = refundCredit(decision, items);
-  const credit = back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note, refund: true, ...(back.taxCents ? { taxCents: back.taxCents } : {}) });
-  return { ...(final ? { final } : {}), ...(credit ? { credit } : {}) };
+  const credit = back && draftInvoice(p, "credit", back.lines, ts, by, { ...phase, appliesTo: back.appliesTo, note: back.note, refund: true, ...(back.taxCents ? { taxCents: back.taxCents } : {}) });
+  return [final, credit].filter((d): d is Item => Boolean(d));
 }
 
 

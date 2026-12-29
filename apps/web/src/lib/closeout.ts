@@ -56,7 +56,7 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
     project: { key: project.key, name: project.name, stage: report.project.stage, closed: report.project.closed, summary: project.summary || undefined, outcome: project.outcome || undefined },
     handover: project.handover ? { at: project.handover.at, note: project.handover.note ?? "" } : undefined,
     ended: project.ended ? { at: project.ended.at, note: project.ended.note ?? "" } : undefined,
-    decisions: of("decision").map((i) => ({ title: i.title, at: String(i.fields.approvedAt ?? i.createdAt), by: String(i.fields.approverName ?? names.get(String(i.fields.approvedBy)) ?? "") || undefined, note: replaced.has(i.id) ? "replaced by a later decision" : undefined })),
+    decisions: of("decision").map((i) => ({ title: i.title, at: String(i.fields.approvedAt ?? i.createdAt), by: String(i.fields.approverName ?? names.get(String(i.fields.approvedBy)) ?? "") || undefined, note: replaced.has(i.id) ? "replaced by a later decision" : i.fields.adds ? "added to the earlier approval" : undefined })),
     changes: of("change").flatMap((i) => {
       const f = ChangeFields.parse(i.fields);
       if (!f.agreed) return [];

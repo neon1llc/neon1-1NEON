@@ -5,6 +5,7 @@ import { agreementCovers, AGREEMENT_EDITION } from "./agreement.ts";
 import { revisions, priceCheckDue } from "./proposal.ts";
 import { ChangeFields, changesTheDeal, PurchaseFields, currentDecision, type Item, type Project, type Tenant } from "./model.ts";
 import { isQuickFix } from "./defaults.ts";
+import { phases } from "./phases.ts";
 
 /** One decision only the client can make. `since` is when it became ready to decide */
 export interface ClientDecision {
@@ -114,6 +115,8 @@ export function businessDaysBetween(from: string, to: string): number {
  * already, and the final invoice settles them all
  */
 export function changesOutsidePrice(items: Item[]): Item[] {
+  const all = phases(items);
+  if (all.length > 1) return all.flatMap((p) => changesOutsidePrice(p.items));
   const agreed = String(currentDecision(items).decision?.fields.approvedAt ?? "");
   const bills = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit");
   if (bills.some((i) => i.fields.type === "final")) return [];

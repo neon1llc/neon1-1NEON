@@ -34,6 +34,8 @@ export const SnapshotOption = z.object({
   body: z.string().max(20_000).default(""),
   status: z.string().max(24),
   fields: OptionFields,
+  // What it adds to, by name, when it's a further phase of work already approved
+  adds: z.string().max(200).optional(),
 });
 export type SnapshotOption = z.infer<typeof SnapshotOption>;
 
@@ -144,6 +146,7 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
   // Template requirements nobody kept or edited are suggestions, not what was asked
   const unused = new Set(untouchedStarters(p, items).map((i) => i.id));
   const options = of("option").filter((o) => o.status === "proposed" || o.status === "approved");
+  const base = (id: string | undefined) => (id ? items.find((i) => i.id === id && i.kind === "decision")?.title.replace(/^Approved: /, "") : undefined);
   const letters = optionLetters(options.map((o) => o.title));
   return ProposalSnapshot.parse({
     orgName: input.orgName,
@@ -165,7 +168,7 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
     files: of("file_request").filter((f) => !isFinished(f.status)).map((f) => f.title),
     options: options.map((o, i) => {
       const letter = letters[i]!;
-      return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields) };
+      return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields), adds: base(o.fields.adds as string | undefined) };
     }),
   });
 }

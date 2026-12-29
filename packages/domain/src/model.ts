@@ -713,6 +713,8 @@ export const OptionFields = z.object({
   // A revised copy of an approved option (its terms changed after approval, such as a smaller
   // deposit): the option it revises, which stays approved until the client approves this one instead
   revises: id.optional(),
+  // The next phase of the work: the decision in force it adds to, which stays in force when this is approved
+  adds: id.optional(),
   // A marked-up copy of the proposal this revision answers, when it came from one
   fromMarkup: id.optional(),
 });
@@ -757,6 +759,8 @@ export const DecisionFields = z.object({
   approverEmail: z.string().max(254).optional(),
   // Earlier decisions on the same project that this one replaces; they stay readable as they were
   supersedes: z.array(id).max(50).optional(),
+  // The decision this one was added to, when it's a further phase and not a replacement. Both are in force
+  adds: id.optional(),
   // When it replaces an earlier decision: why, in the decision maker's words, as they signed it
   reason: z.string().max(1000).optional(),
   // The issued revision the option was approved from, and its ID there (0039-r2-B)
@@ -836,6 +840,8 @@ export const TimeFields = z.object({
   // Quarter hours, up to a full day
   hours: z.number().positive().max(24).refine((h) => Number.isInteger(h * 4), "Use quarter hours, such as 1.25 or 2.5."),
   invoiceId: id.optional(),
+  // The decision these hours are for, when more than one phase is in force; unset, the latest approved when logged
+  phase: id.optional(),
   // Hours that are never billed, and why: a defect fix the agreement makes free, warranty work, or goodwill.
   // They're on record but count toward neither the bill nor the estimate's cap
   noCharge: z.enum(["defect", "warranty", "goodwill"]).optional(),
@@ -1059,6 +1065,23 @@ export function metricProgress(m: z.infer<typeof MetricFields>): number | undefi
 
 
 
+// Decisions no later one replaced, oldest approval first
+function unreplaced<T extends { id: string; kind: string; fields: Record<string, unknown> }>(items: T[]): T[] {
+  const decisions = items.filter((i) => i.kind === "decision");
+  const replaced = new Set(decisions.flatMap((d) => (Array.isArray(d.fields.supersedes) ? (d.fields.supersedes as string[]) : [])));
+  return decisions.filter((d) => !replaced.has(d.id)).sort((a, b) => String(a.fields.approvedAt ?? "").localeCompare(String(b.fields.approvedAt ?? "")));
+}
+
+/**
+ * Every decision in force, oldest approval first: the project's own, and each further phase added to it. Two that
+ * neither replace nor add to each other are an old ambiguity, where only the latest counts, as currentDecision says
+ */
+export function decisionsInForce<T extends { id: string; kind: string; fields: Record<string, unknown> }>(items: T[]): T[] {
+  const live = unreplaced(items);
+  const base = live.filter((d) => !d.fields.adds).at(-1);
+  return live.filter((d) => d === base || d.fields.adds);
+}
+
 /**
  * The project's current agreement (AUTH-P06): the decision no later decision supersedes. Approved
  * options and their decisions stay as history; this picks which one is in force, the same way for the
@@ -1068,11 +1091,9 @@ export function metricProgress(m: z.infer<typeof MetricFields>): number | undefi
  */
 export function currentDecision<T extends { id: string; kind: string; status: string; fields: Record<string, unknown>; updatedAt?: string }>(items: T[]):
   { decision?: T; option?: T; ambiguous: boolean; legacy: boolean } {
-  const decisions = items.filter((i) => i.kind === "decision");
-  const replaced = new Set(decisions.flatMap((d) => (Array.isArray(d.fields.supersedes) ? (d.fields.supersedes as string[]) : [])));
-  const live = decisions.filter((d) => !replaced.has(d.id)).sort((a, b) => String(a.fields.approvedAt ?? "").localeCompare(String(b.fields.approvedAt ?? "")));
+  const live = unreplaced(items);
   const decision = live.at(-1);
-  if (decision) return { decision, option: items.find((i) => i.id === decision.fields.optionId), ambiguous: live.length > 1, legacy: false };
+  if (decision) return { decision, option: items.find((i) => i.id === decision.fields.optionId), ambiguous: live.filter((d) => !d.fields.adds).length > 1, legacy: false };
   const approved = items.filter((i) => i.kind === "option" && i.status === "approved").sort((a, b) => String(a.updatedAt ?? "").localeCompare(String(b.updatedAt ?? "")));
   return { option: approved.at(-1), ambiguous: approved.length > 1, legacy: approved.length > 0 };
 }

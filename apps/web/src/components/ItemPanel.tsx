@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { endsApproval, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { currentDecision, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -103,7 +103,7 @@ export function waitsOn(i: Item) {
 function kindFields(i: Item): Record<string, string> {
   if (i.kind === "option") {
     const o = OptionFields.parse(i.fields);
-    return { cost: o.cost, timeline: o.timeline, hours: o.hours, outsideCosts: o.outsideCosts, result: o.result, ifEndedEarly: o.ifEndedEarly ?? "", costScore: String(o.costScore), qualityScore: String(o.qualityScore), effortScore: String(o.effortScore), recommended: o.recommended ? "yes" : "", purchases: linesOf(o.purchases),
+    return { cost: o.cost, timeline: o.timeline, hours: o.hours, outsideCosts: o.outsideCosts, result: o.result, ifEndedEarly: o.ifEndedEarly ?? "", costScore: String(o.costScore), qualityScore: String(o.qualityScore), effortScore: String(o.effortScore), recommended: o.recommended ? "yes" : "", adds: o.adds ?? "", purchases: linesOf(o.purchases),
       // How it's priced: an hourly estimate with its rate and range of hours (the default for a new option), fixed for a small job, or as written
       pricing: o.pricing ?? (o.cost ? "" : "estimate"), rateCents: o.rateCents === undefined ? "" : String(o.rateCents / 100), hoursLow: o.hoursLow === undefined ? "" : String(o.hoursLow), hoursHigh: o.hoursHigh === undefined ? "" : String(o.hoursHigh), depositPercent: o.depositPercent === undefined ? "" : String(o.depositPercent), basis: basisOf(o.basis), why: o.why };
   }
@@ -132,7 +132,7 @@ function typed(key: string, v: string): unknown {
   if (key === "purchases") return parseLines(v);
   if (key === "basis") return parseBasis(v);
   // A blank kind of price or number clears it (the API takes null as "remove this field")
-  if (key === "pricing") return v || null;
+  if (key === "pricing" || key === "adds") return v || null;
   if (key === "rateCents") { const n = optionalNumber(v); return n.ok && n.value !== undefined ? Math.round(n.value * 100) : null; }
   if (key === "hoursLow" || key === "hoursHigh") { const n = optionalNumber(v); return n.ok && n.value !== undefined ? n.value : null; }
   // The deposit share: a whole percent from 0 to 100; blank goes back to the usual 30
@@ -554,7 +554,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         ) : null;
       })()}
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
-      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} />}
+      {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} approved={item.fields.revises || !project.data || isQuickFix(project.data.project) ? undefined : currentDecision(project.data.items).decision} />}
       {item.status === "approved" && <p className="small muted">Approved, so its terms are locked in the decision record. A different plan is a new option.</p>}
       {planned && projectItems && (
         <>
@@ -645,7 +645,7 @@ const SCORE_CHOICES: Record<string, string[]> = {
 
 
 /** The editors for a kind's own fields; kinds without any show nothing */
-function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void }) {
+function KindFields({ kind, f, onChange, approved }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void; approved?: Item }) {
   const set = (k: string, v: string) => onChange({ ...f, [k]: v });
   // An estimate's numbers as they stand in the form, to preview the line the client will read
   const estimate = f.pricing === "estimate";
@@ -703,6 +703,8 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
         <span className="small muted">One per line: name | estimate | client or neon1 | why | example. neon1 buys only with the client's initials, paid back at cost.</span>
       </label>
       <label className="check"><input type="checkbox" checked={f.recommended === "yes"} onChange={(e) => set("recommended", e.target.checked ? "yes" : "")} /> Recommended</label>
+      {/* Work already approved: this is either instead of it, or its next phase */}
+      {(approved || f.adds) && <label className="check" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={Boolean(f.adds)} onChange={(e) => set("adds", e.target.checked ? approved?.id ?? "" : "")} /> Adds to what's approved, as its own phase. Left off, approving it replaces the current decision.</label>}
       <label style={{ gridColumn: "1 / -1" }}>Why this one, or when to pick it<textarea rows={2} value={f.why ?? ""} onChange={(e) => set("why", e.target.value)} maxLength={400} placeholder="e.g. It fixes the cause without changing how your team works day to day." /></label>
       {/* The three ratings read as one group, on one line at every width */}
       <fieldset className="ratings">

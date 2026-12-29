@@ -4,7 +4,7 @@
 // choosing Move closes the palette first and the picker opens after. Lists and steps are lib/paletteActions.ts.
 
 
-import { currentDecision, datesProblem, hoursStanding, todayIn, type Item, type PriceTerms } from "@1neon/domain";
+import { datesProblem, hoursStanding, phases, todayIn, type Item, type PriceTerms } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -59,8 +59,7 @@ function InOrg({ me, org, open, setOpen, publish, ways }: { me: Me; org: OrgSumm
   const mover = useMoveItem(project?.id ?? "", () => nav(`${loc.pathname}${loc.search}`, { replace: true }));
   const move = item && items && o.canWrite ? mover.action(item, items) : undefined;
   const copy = item && items && o.canWrite ? mover.duplicate(item, items) : undefined;
-  const terms = (items ? currentDecision(items).decision?.fields.terms ?? {} : {}) as PriceTerms;
-  const hourly = Boolean(items && hoursStanding(terms, items));
+  const hourly = Boolean(items && phases(items).some((x) => hoursStanding((x.decision.fields.terms ?? {}) as PriceTerms, x.items)));
 
   const actions = useMemo(() => buildActions({
     item, planned: Boolean(item && isWorkKind(item.kind)), project: Boolean(project), archived: Boolean(project?.archived), lens, meId: me.user.id,

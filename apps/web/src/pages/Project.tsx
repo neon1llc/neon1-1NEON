@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -354,7 +354,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // agreement (the decision nothing later replaced), never simply the first approved option (AUTH-P06)
   const approved = currentDecision(items).option;
   const options = items.filter((i) => i.kind === "option");
-  const proposed = approved ? [] : options.filter((i) => i.status === "proposed");
+  // A further phase, marked as adding to what's approved, waits for a choice of its own
+  const proposed = options.filter((i) => i.status === "proposed" && (!approved || (Boolean(i.fields.adds) && !replacedBy(i, items).length)));
   const files = items.filter((i) => asksFileOf(i, me.user.id));
   const mine = items.filter((i) => i.assigneeId === me.user.id && !isFinished(i.status) && !onlyWatched(i, todayIn(org.timeZone)));
   const handover = handoffSteps(items);
@@ -721,7 +722,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {!editing && <PageBrief project={p} base={base} />}
         {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
         {!editing && !isBench(p) && !p.archived && !ended && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
-        {!editing && decision && <DecisionCard d={decision} names={names} />}
+        {!editing && decision && decisionsInForce(items).map((d) => <DecisionCard key={d.id} d={d} names={names} />)}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(currentLane(stagesFor(org, p), p.stageId, known(org))?.layer ?? "needs")} />}
       </section>
       {/* Side column: health, dates, flags, people, measures, project files, and archiving */}
@@ -1503,6 +1504,7 @@ function DecisionCard({ d, names, superseded }: { d: Item; names?: Map<string, s
   return (
     <div className={`decision${superseded ? " superseded" : ""}`} id={`item-${d.id}`}>
       <b>{d.title}</b>
+      {Boolean(d.fields.adds) && <span className="tag" style={{ marginLeft: "var(--sp-2)" }}>added to the earlier approval</span>}
       {superseded && <span className="tag" style={{ marginLeft: "var(--sp-2)" }}>replaced by a later decision</span>}
       {/* The decision's code is for the record, so it sits in the tooltip rather than the line */}
       <div className="small muted" title={f.code ? `Decision ${f.code}` : undefined}>by {by} · {ago(String(f.approvedAt))}{f.code ? "" : ` · option version ${String(f.optionVersion)}`}{f.signature ? ` · signed "${f.signature.typedName}"` : ""}{f.initials ? ` · initialed ${f.initials} for items neon1 buys` : ""}</div>
@@ -1668,10 +1670,17 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // the decision: the one in force is replaced and stays on record. Once the handover is accepted the
   // work is finished, and its decision stays
   const decided = items.some((o) => o.status === "approved");
-  const inForce = currentDecision(all).decision;
+  const live = decisionsInForce(all);
   const finished = all.some((i) => i.kind === "handoff" && Boolean(i.fields.accepted));
   // An option an earlier change replaced: approved once, no longer the decision in force
-  const replacedOpt = (o: Item) => o.status === "approved" && Boolean(inForce) && inForce?.fields.optionId !== o.id;
+  const isLive = (o: Item) => live.some((d) => d.fields.optionId === o.id);
+  const replacedOpt = (o: Item) => o.status === "approved" && live.length > 0 && !isLive(o);
+  const nameOf = (d: Item) => `${d.fields.code ? `${String(d.fields.code)} ` : ""}${d.title.replace(/^Approved: /, "")}`;
+  // What approving the option on screen replaces: nothing when it adds a phase to what's approved
+  const replaces = approving ? replacedBy(approving, all) : [];
+  const inForce = replaces.at(-1);
+  const adding = Boolean(approving) && live.length > 0 && !inForce;
+  const addsPhase = (o: Item) => Boolean(o.fields.adds) && !replacedBy(o, all).length;
   // Move an option between draft, proposed, and declined
   const setStatus = async (o: Item, status: string) => {
     try {
@@ -1691,7 +1700,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     revising.add(o.id);
     const f = OptionFields.parse(o.fields);
     try {
-      const copy = await api<Item>(`${path}/items`, { method: "POST", body: { kind: "option", title: o.title.endsWith("(revised)") ? o.title : `${o.title} (revised)`.slice(0, 160), body: o.body, status: "draft", fields: { ...f, recommended: f.recommended, revises: o.id } } });
+      const copy = await api<Item>(`${path}/items`, { method: "POST", body: { kind: "option", title: o.title.endsWith("(revised)") ? o.title : `${o.title} (revised)`.slice(0, 160), body: o.body, status: "draft", fields: { ...f, recommended: f.recommended, revises: o.id, adds: undefined } } });
       toast("Revision started. Edit the terms, share it, then issue the next revision for approval.");
       refresh();
       setOpenId(copy.id);
@@ -1759,7 +1768,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // force (it counts toward the new option), the hours logged so far, and the deposit asked now. The
   // same rules the API applies, so the dialog never promises a figure the invoice won't show
   const change = approving && a && inForce ? (() => {
-    const next = { id: "next", title: approving.title, fields: { terms: a, supersedes: [inForce.id], code: aCode } };
+    const next = { id: "next", title: approving.title, fields: { terms: a, supersedes: replaces.map((d) => d.id), code: aCode, ...(replaces.length < live.length && inForce.fields.adds ? { adds: inForce.fields.adds } : {}) } };
     const ids = lineage(next, all);
     const pool = all.filter((i) => !(i.kind === "invoice" && i.status === "draft" && i.fields.type === "deposit" && InvoiceFields.parse(i.fields).lines.some((l) => ids.has(l.ref ?? ""))));
     const price = priceOf(a);
@@ -1767,7 +1776,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     const deposit = depositLines(next, undefined, pool).reduce((n, l) => n + lineCents(l), 0);
     const ceiling = price?.kind === "fixed" ? price.totalCents : price?.highCents;
     const was = inForce.fields as { code?: string; approvedAt?: string; approverName?: string };
-    return { was: `${was.code ? `${was.code} ` : ""}${inForce.title.replace(/^Approved: /, "")}`, when: String(was.approvedAt ?? "").slice(0, 10), by: was.approverName, price, invoiced, deposit, hours: hoursLogged(all), over: ceiling !== undefined && invoiced > ceiling };
+    return { was: replaces.map(nameOf).join(" and "), many: replaces.length > 1, when: String(was.approvedAt ?? "").slice(0, 10), by: was.approverName, price, invoiced, deposit, hours: hoursLogged(phaseItems(next, all)), over: ceiling !== undefined && invoiced > ceiling };
   })() : undefined;
   return (
     <>
@@ -1792,6 +1801,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                   {/* One quote has nothing to be recommended over, so a quick fix doesn't say it */}
                   {f.recommended && !quick && <span className="tag rec">recommended</span>}
                   {replacedOpt(o) ? <span className="tag" title="Approved once, then the decision changed to another option">replaced</span> : <span className={`tag${o.status === "approved" ? " client" : ""}`}>{STATUS_WORDS[o.status]?.toLowerCase() ?? o.status}</span>}
+                  {f.adds && <span className="tag" title="What's already approved stays in force">adds to what's approved</span>}
                   {code && <span className="opt-code" title="This option's ID in the issued proposal">{code}</span>}
                 </span>
                 <DeleteItem item={o} path={path} label="Option" />
@@ -1826,7 +1836,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               </div>}
               {/* The decision maker approves a proposed option of the issued revision; editors move drafts along */}
               <div className="option-acts">
-                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && inForce?.fields.optionId === f.revises ? "Approve the revised terms" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
+                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided && !addsPhase(o) ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && live.some((d) => d.fields.optionId === f.revises) ? "Approve the revised terms" : addsPhase(o) ? "Approve this phase" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
                 {o.status === "proposed" && decider && !why && !finished && needsMethod && <span className="small muted">Save a card or bank account above first.</span>}
                 {o.status === "proposed" && decider && why && !finished && <span className="small muted">Approval waits: {why}.</span>}
                 {/* A replaced option can be chosen again, once neon1 confirms it in a fresh revision */}
@@ -1837,7 +1847,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                 {canWrite && me.operator && o.status === "proposed" && <button className="btn btn-ghost" onClick={() => void setStatus(o, "draft")}>Back to draft</button>}
                 {/* Terms change after approval (a smaller deposit, a new date): a revised copy goes out in the
                     next revision, and the client approves it in place of this one */}
-                {canWrite && me.operator && inForce?.fields.optionId === o.id && !finished && !revisedBy(o) && <button className="btn btn-ghost" onClick={() => void revise(o)}>Revise terms</button>}
+                {canWrite && me.operator && isLive(o) && !finished && !revisedBy(o) && <button className="btn btn-ghost" onClick={() => void revise(o)}>Revise terms</button>}
                 {revisedBy(o) && <span className="small muted">Revised terms: <button data-content="" type="button" className="linkish" onClick={() => setOpenId(revisedBy(o)!.id)}>{revisedBy(o)!.title}</button> ({STATUS_WORDS[revisedBy(o)!.status]?.toLowerCase() ?? revisedBy(o)!.status})</span>}
               </div>
               <OptionStory option={o} all={all} quick={quick} />
@@ -1867,10 +1877,17 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
             {a.result && <><dt>Result to check</dt><dd>{a.result}</dd></>}
           </dl>
         )}
+        {/* A further phase says what stays in force beside it */}
+        {adding && (
+          <div className="change-box">
+            <p style={{ margin: "0 0 var(--sp-1)" }}><b>This adds to {live.map(nameOf).join(" and ")}</b>, which {live.length > 1 ? "stay" : "stays"} in force.</p>
+            <p className="small" style={{ margin: 0 }}>Its price is on top of what you already approved, and it's invoiced on its own.</p>
+          </div>
+        )}
         {/* A change says what it replaces and what happens to the money before anyone signs */}
         {change && (
           <div className="change-box">
-            <p style={{ margin: "0 0 var(--sp-1)" }}><b>This replaces {change.was}</b>{change.when ? `, approved ${dateLabel(change.when)}` : ""}{change.by ? ` by ${change.by}` : ""}. That decision stays on record, marked replaced.</p>
+            <p style={{ margin: "0 0 var(--sp-1)" }}><b>This replaces {change.was}</b>{change.when ? `, approved ${dateLabel(change.when)}` : ""}{change.by ? ` by ${change.by}` : ""}. {change.many ? "Those decisions stay" : "That decision stays"} on record, marked replaced.</p>
             <ul className="small">
               <li>{change.invoiced > 0 ? `${dollars(change.invoiced)} already invoiced for it counts toward this option. Nothing is billed twice.` : "Nothing has been invoiced for it yet."}</li>
               {change.price?.kind === "estimate" && change.hours > 0 && <li>{hoursText(change.hours)} already logged count toward this option's hours, and its high end still caps the total.</li>}
