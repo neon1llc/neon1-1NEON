@@ -30,6 +30,7 @@ MAP=(
   "portal:src/slot.tsx:apps/web/src/lib/portal/slot.tsx"
   "portal:src/menukeys.ts:apps/web/src/lib/portal/menukeys.ts"
   "portal:src/keys.ts:apps/web/src/lib/portal/keys.ts"
+  "portal:src/close-all.tsx:apps/web/src/lib/portal/close-all.tsx"
   "portal:src/passkey.ts:apps/web/src/lib/portal/passkey.ts"
 )
 mode="${1:-check}"
