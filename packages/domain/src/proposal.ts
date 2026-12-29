@@ -170,6 +170,16 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
   });
 }
 
+// Ends a sentence once: typed words that already close themselves get no second period
+const closed = (words: string) => (/[.!?…]["'”’)\]]*$/.test(words.trim()) ? words.trim() : `${words.trim()}.`);
+
+/** One expected purchase as the proposal page words it */
+export function purchaseLine(x: { name: string; estimate: string; example: string; buyer: string; why: string }) {
+  const what = `${x.name}${x.estimate ? `, ${x.estimate}` : ""}${x.example ? ` (${x.example})` : ""}`;
+  const who = x.buyer === "neon1" ? "neon1 buys it, paid back at cost with the receipt." : "You buy it.";
+  return `${closed(what)} ${who}${x.why.trim() ? ` ${closed(x.why)}` : ""}`;
+}
+
 /** A project's issued revisions, oldest first */
 export function revisions<T extends { kind: string; fields: Record<string, unknown> }>(items: T[]): (T & { p: ProposalFields })[] {
   return items
