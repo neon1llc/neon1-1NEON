@@ -200,6 +200,56 @@ describe("your devices", () => {
     expect((await phone.send("POST", "/me/security/signout-all", "s1")).status).toBe(200);
     expect((await phone.me("s1")).status).toBe(401);
     expect((await pc.me("s2")).status).toBe(401);
+    expect(await signOuts()).toEqual({ own: ["signout.all"], orgs: ["was signed out everywhere"] });
+  });
+
+  /** The sign-outs on the person's own account, and in the organizations they joined */
+  async function signOuts() {
+    const name = (await repo.getUser(uid))!.name;
+    const orgs = [];
+    for (const m of await repo.membershipsOf(uid)) orgs.push(...(await repo.listAudit(m.tenantId, 200)).filter((a) => a.action === "member.signedout" && a.actorId === uid).map((a) => a.summary.replace(`${name} `, "")));
+    return { own: (await repo.listSecurityEvents(uid)).map((e) => e.action).filter((a) => a.startsWith("signout")), orgs };
+  }
+
+  it("records a sign-out once, and never lets the record stop it", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    expect((await phone.send("POST", "/auth/logout", "s1", {})).status).toBe(200);
+    expect((await phone.send("POST", "/auth/logout", "s1", {})).status).toBe(200);
+    expect(await signOuts()).toEqual({ own: ["signout"], orgs: ["signed out"] });
+    await phone.signIn("s3");
+    repo.securityEvent = async () => { throw new Error("table down"); };
+    expect((await phone.send("POST", "/auth/logout", "s3", {})).status).toBe(200);
+    expect((await phone.me("s3")).status).toBe(401);
+    // The organization still hears of it
+    expect((await signOuts()).orgs).toEqual(["signed out", "signed out"]);
+  });
+
+  it("records one for two sign-outs at once, and none when the session couldn't be ended", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await Promise.all([1, 2].map(() => phone.send("POST", "/auth/logout", "s1", {})));
+    expect((await signOuts()).own).toEqual(["signout"]);
+    await phone.signIn("s2");
+    repo.endSession = async () => { throw new Error("table down"); };
+    expect((await phone.send("POST", "/auth/logout", "s2", {})).status).toBe(200);
+    expect((await signOuts()).own).toEqual(["signout"]);
+  });
+
+  it("ends a session it can't read, and forgets a signed-out device without a second record", async () => {
+    const phone = browser(PHONE);
+    const pc = browser(PC);
+    await phone.signIn("s1");
+    await pc.signIn("s2");
+    const other = (await phone.safety("s1")).devices.find((d) => !d.current)!;
+    await pc.send("POST", "/auth/logout", "s2", {});
+    expect((await phone.send("DELETE", `/me/security/devices/${other.id}`, "s1")).status).toBe(200);
+    expect((await signOuts()).orgs).toEqual(["signed out"]);
+    const get = repo.table.get.bind(repo.table);
+    repo.table.get = async (pk, sk) => { if (sk === "META") throw new Error("table down"); return get(pk, sk); };
+    expect(await repo.signOut("s1")).toBeUndefined();
+    repo.table.get = get;
+    expect(await repo.sessionStrong("s1", uid)).toBe("ended");
   });
 
   it("removes a passkey only from a confirmed session", async () => {

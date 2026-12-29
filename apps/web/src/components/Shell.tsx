@@ -43,7 +43,7 @@ import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
-import { rowCut } from "../lib/rowcut.ts";
+import { rowCut } from "../lib/portal/rowcut.ts";
 import { useHelpInMenu } from "../lib/barfit.ts";
 import { PasskeyNote, showPasskeyNote } from "./PasskeyNote.tsx";
 import { SuspendBar } from "./Suspend.tsx";
@@ -539,7 +539,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
             : at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</>
             : at.step === "totp" ? "Type the code from your authenticator app."
             : unused ? "You were signed out because 1NEON hadn't been used for a while."
-            : "Sign in to your 1NEON account."}
+            : "Sign in with your neon1 account."}
         </p>
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
         {problem === "not_invited" && <p role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
@@ -985,7 +985,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
-    // Rows that don't all fit take the height that puts the edge through the middle of one (lib/rowcut.ts), open or collapsed alike
+    // Rows that don't all fit take the height that puts the edge through the middle of one (portal rowcut.ts), open or collapsed alike
     const cut = () => {
       const el = side.current;
       if (!el) return;

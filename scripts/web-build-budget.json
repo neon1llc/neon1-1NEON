@@ -36,7 +36,7 @@
     "Documents": 6151,
     "engine": 713087,
     "Example": 20086,
-    "OutLink": 609,
+    "out": 852,
     "site": 217,
     "Faqs": 35763,
     "FilterBar": 11184,
@@ -99,7 +99,7 @@
     "schemas": 206161,
     "AiCredit": 6074,
     "aicredit": 924,
-    "settings": 21587,
+    "settings": 32825,
     "vendor": 356268,
     "guides": 21028
   },

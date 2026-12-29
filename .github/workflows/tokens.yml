@@ -6,7 +6,6 @@ on:
     paths: ["tokens/**", "scripts/tokens.sh", "layout/site/shared/*.css", "apps/web/src/lib/menufit.ts", "apps/web/src/lib/portal/*"]
   push:
     branches: [dev]
-    paths: ["tokens/**", "scripts/tokens.sh", "layout/site/shared/*.css", "apps/web/src/lib/menufit.ts", "apps/web/src/lib/portal/*"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,5 +19,10 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/tokens.sh check
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # On every push to dev, since a product falls behind while nothing here changes
+      - run: node scripts/pins-check.mjs
+        if: ${{ !cancelled() }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

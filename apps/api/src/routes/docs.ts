@@ -9,6 +9,7 @@ import { settling } from "../charges.ts";
 import { settleFile, storedKeys, unwatchOp, watchOp } from "../files.ts";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { recordFile } from "../lib/read-access.ts";
 import { fileQuota } from "../lib/guards.ts";
 import { MemoryStorage } from "../local.ts";
 import { keys } from "../store/repo.ts";
@@ -177,7 +178,7 @@ export function docRoutes(app: App, k: Kit) {
     const x = await doc(c);
     const link = await downloadLink(k, x, c.req.query("view") === "1");
     // A record of who opened which file, so an exposure can be bounded; it notifies nobody unless they chose sign-ins
-    await repo.table.write([repo.auditOp({ tenantId: x.tenantId, actorId: actorId(c), action: "file.opened", target: x.id, summary: `${who(c).user.name || who(c).user.email} opened "${x.name}"` })]);
+    await recordFile(c, repo, x, link.inline);
     return c.json(link);
   });
 

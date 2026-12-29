@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, HttpError } from "./api.ts";
 import { prefs } from "./prefs.ts";
 import { useToast } from "../components/ui.tsx";
-import type { Cell } from "./homeGrid.ts";
+import type { Cell } from "./portal/card-grid.ts";
 import type { Me } from "./types.ts";
 
 // hidden: cards turned off; shown: cards that start off and were turned on

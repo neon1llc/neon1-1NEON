@@ -1,8 +1,7 @@
-// apps/web/src/lib/homeGrid.ts - Home's card grid as data: where each card sits (column, row, width,
+// packages/portal/src/card-grid.ts - Home's card grid as data: where each card sits (column, row, width,
 // height in cells), packing cards upward with no gaps (react-grid-layout's vertical compaction),
 // moving one card and pushing the cards it lands on, and snapping a free size to a card's nearest preset
 // (iOS widget sizes). Pure, so it's tested without a browser.
-
 
 /** One card's place on the grid, in cells */
 export interface Cell { id: string; x: number; y: number; w: number; h: number }

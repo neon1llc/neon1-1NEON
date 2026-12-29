@@ -20,6 +20,7 @@ import { clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, ONE_PHASE, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
+import { Named, once } from "../lib/once.ts";
 
 
 // The agreement's hash is worked out once; the text only changes with a new edition (a new deploy)
@@ -160,6 +161,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     neon1(c);
     const p = await project(c);
     const input = await body(c, CreateInvoiceInput);
+    const { requestId } = await body(c, Named);
+    const made = await once(repo, p.tenantId, actorId(c), requestId, (id) => repo.getItem(p.tenantId, p.id, id), async (claim) => {
     const items = await repo.listItems(p.tenantId, p.id);
     // Which phase it bills: the one named, the one its lines are for, else the latest approved. A credit's is its invoice's
     const ask = { fields: { type: input.type, lines: input.lines, appliesTo: input.appliesTo } };
@@ -199,8 +202,10 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const ts = now();
     const estimateSource = input.lines === undefined && decision && (input.type === "final" || input.type === "progress") && priceOf(decision.fields.terms as never)?.kind === "estimate";
     const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, ...(phased ? { phase: decision!.id } : {}), ...(taxCents ? { taxCents } : {}), termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined, ...(estimateSource ? { sourceHours: phaseItems(decision!, items).filter((i) => i.kind === "time" && !i.fields.invoiceId && Date.parse(i.createdAt) <= Date.parse(ts)).map((i) => ({ id: i.id, version: i.version })), sourceCents: lines.reduce((n, l) => n + lineCents(l), 0) } : {}) })!;
-    await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` })]);
-    return c.json(draft, 201);
+    await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` }), ...claim(draft.id)]);
+      return draft;
+    });
+    return c.json(made, 201);
   });
 
   // A credit draft's share of tax follows its lines, which stay within what is left on its invoice

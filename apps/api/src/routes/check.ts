@@ -30,8 +30,8 @@ export function checkRoutes(app: App, k: Kit) {
     originCheck(c, k);
     const action = c.req.param("action");
     if (!["contact", "code", "bug", "feedback"].includes(action)) fail(404, "not_found", "No such form.");
-    const { ip, device } = sender(c);
-    const r = await ask(service(), "gate.issue", { action, ip, device });
+    const { ip, device, agent } = sender(c);
+    const r = await ask(service(), "gate.issue", { action, ip, device, agent });
     if (!r.ok) refuse(r);
     return c.json({ challenge: r.challenge });
   });

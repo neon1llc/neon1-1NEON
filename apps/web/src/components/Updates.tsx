@@ -122,7 +122,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
         {arrange(stream.data?.entries ?? []).map((e) => {
           if ("run" in e) return (
             <li key={e.run[0]!.id} className="s-event s-fold">
-              <details>
+              <details className="n1-fold n1-more">
                 <summary>{e.label}<time dateTime={e.run[0]!.at}>{ago(e.run[0]!.at)}</time></summary>
                 <ol className="stream">{e.run.map((x) => <li key={x.id} className="s-event">{line(x)}</li>)}</ol>
               </details>

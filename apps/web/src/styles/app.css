@@ -46,9 +46,9 @@ html, body, #root { height: 100%; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: var(--t-body)/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 /* Links, one rule (as on neon1.tech): a link that stays in 1NEON is underlined thinly at 55% of its color and takes the full color on hover and focus; a link
-   that leaves (a.out) is never underlined and moves its arrow instead. It holds in every look and mode, so nothing below restates it per theme */
+   that leaves (a.ext) is never underlined and moves its arrow instead. It holds in every look and mode, so nothing below restates it per theme */
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-a:not(.out):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* Bare words get a rounded ring. Anything with corners of its own keeps them: :where carries no weight, so focus never reshapes a control */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :where(:focus-visible) { border-radius: var(--r-xs); }
@@ -418,7 +418,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .item .title { font-weight: 500; }
 .item .body { color: var(--muted); font-size: var(--t-note); white-space: pre-wrap; margin-top: var(--sp-0); }
 /* Centered on the first line of the name beside it, however many lines follow */
-.item input[type="checkbox"] { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); min-height: 0; margin-top: calc((var(--fs-base) * 1.6 - 18px * var(--k, 1)) / 2); accent-color: var(--accent); }
+.item input[type="checkbox"] { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); min-height: 0; font: inherit; margin-top: calc((1lh - 18px * var(--k, 1)) / 2); accent-color: var(--accent); }
 /* Option cards with their meters, and decision banners */
 .options { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .option { position: relative; display: flex; flex-direction: column; }
@@ -588,7 +588,7 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 }
 
 /* Plain labels in forms and dialogs */
-form label:not(.add-date):not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog:not(.n1-settings) label:not(.agree-opt) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+form label:not(.add-date):not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.agree-opt), dialog:not(.n1-settings) label:not(.agree-opt) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--muted); }
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
@@ -664,7 +664,6 @@ dialog:not(.palette, .sheet, .item-panel) .dlg > :is(h2, .card-top):first-child 
 .howto { margin: var(--sp-3) 0 var(--sp-4); padding-left: var(--sp-4); display: grid; gap: var(--sp-2); }
 /* Help sheet: from the right on wide screens, from the bottom on phones */
 dialog.sheet { margin: 0 0 0 auto; height: 100%; max-height: 100%; max-width: 420px; border-radius: var(--r) 0 0 var(--r); }
-.sheet-close { float: right; }
 .actions.help-tours { justify-content: flex-start; margin: var(--sp-3) 0 var(--sp-4); }
 /* Welcome: Start the tour across the dialog, then Remind me and Skip in two equal halves under it, on every width */
 .welcome-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-4); }
@@ -1202,13 +1201,13 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 @media (max-width: 345px) { .example .top .top-brand .lbl { display: none; } }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
-.toc-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
-.toc-head > b { flex: none; font-weight: 600; }
-.toc-head > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
+.toc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: baseline; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
+.toc-head > b { font-weight: 600; }
+.toc-head > span:not(.arr) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
 .toc-head > span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
 /* The arrow turns down as the list opens, on the list's own timing */
 .toc-head .arr, .vm-btn .arr, .ag-group.fold .arr, .bp-head .arr, .icon-btn .arr { font-size: var(--arr-fs-sm, var(--t-body)); }
-.toc-head .arr { flex: none; transition: transform var(--t-open) var(--ease-open); }
+.toc-head .arr { --arr-xc: calc(.35 * var(--t-label)); transition: transform var(--t-open) var(--ease-open); }
 .toc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-open) var(--ease-open); }
 .toc-body > ul { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility var(--t-open); list-style: none; margin: 0; padding: 0; }
 .toc-bar[data-open] .toc-body > ul { visibility: visible; padding-bottom: var(--sp-2); border-top: 1.5px solid var(--accent); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; }
@@ -1422,7 +1421,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The menu's ten rows (the picker, up to six pages, the profile, and the two reports) share what the mark row, the last row, and the three
    rules leave of the window's height, open or collapsed, so the icon boxes never change size or place. They give up a fifth of their
    height at the most, which keeps an icon in proportion to its name; past that the menu scrolls, and --row-cut
-   (lib/rowcut.ts) has its edge cut a row through the middle */
+   (portal rowcut.ts) has its edge cut a row through the middle */
 .side { --row: var(--row-cut, clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px))); }
 
 
@@ -1444,7 +1443,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-day { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 .bell-pay { display: inline-grid; place-items: center; width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
 /* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
-@media (max-width: 640px) { body:has(.bell-list) :is(.n1chat-launch, .n1neo-launch) { visibility: hidden; } }
+@media (max-width: 640px) { body:has(.bell-list) .n1chat-launch { visibility: hidden; } }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--t-label); padding: 0 var(--sp-1); }
 /* Read by screen readers, not drawn */
 .sr-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1638,7 +1637,7 @@ dialog.demo-checkout .dlg { padding: 0; }
 .dc-pay input[readonly] { background: #f6f8fa; color: #4f566b; }
 .dc-methods button, .dc-choice { padding: var(--sp-3) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-xs); background: #fff; color: #30313d; font: var(--t-ctl) var(--sans); text-align: left; cursor: pointer; }
 .dc-methods button.on, .dc-choice.on { border-color: #1a1f36; box-shadow: 0 0 0 1px #1a1f36; }
-.dc-methods button:hover, .dc-choice:hover, .dc-methods button.vhover, .dc-choice.vhover { background: #f6f8fa; }
+.dc-methods button:hover, .dc-choice:hover { background: #f6f8fa; }
 @keyframes dc-spin { to { transform: rotate(360deg); } }
 .dc-done h2 { margin: 0; font-size: var(--t-group); }
 /* A phone: one column, the amount on top, the dialog filling the screen */
@@ -1776,21 +1775,12 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 /* The free account's note is followed by one card when the place-and-link question is asked */
 .prospect-note + .card { margin-top: var(--sp-4); }
 /* A link that leaves neon1: the northeast arrow, nudged further northeast on hover */
-/* Drawn exactly as the site's (css/frame.css a.ext): .7em square, 2.2/16 stroke, .18em from the words, .02em above the baseline */
-/* Whole pixels, or the mark draws a pixel smaller or larger depending on where it lands */
-a.out .out-arrow { display: inline-block; flex: none; width: .7em; width: round(.7em, 1px); height: .7em; height: round(.7em, 1px); margin-left: .18em; position: relative; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.8 12.2 12 4M5.2 4H12v6.8'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .15s ease; }
-/* The lift assumes a .7em arrow; the arrow is rounded to whole pixels, so the lift gives back half of what rounding adds */
-a.out .out-arrow { bottom: calc(var(--ink-arrow-lift, .02em) - (round(.7em, 1px) - .7em) / 2); }
-a.out.cap .out-arrow { bottom: calc(var(--ink-arrow-lift-cap, .02em) - (round(.7em, 1px) - .7em) / 2); }
 /* Outbound words are bold and never underlined, in light or dark; the arrow marks them. The color is the page's accent, so it follows light and
    dark with the rest of the page, as the site's a.ext does */
-a.out { font-weight: 600; text-decoration: none; }
-a.out .out-end { white-space: nowrap; }
-a.out:hover { color: var(--accent); }
+a.ext { font-weight: 600; text-decoration: none; }
+a.ext:hover { color: var(--accent); }
 /* The side menu's rows are navigation, with their own look */
-.side a.out { font-weight: inherit; text-decoration: none; }
-a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1px, -1px); }
-@media (prefers-reduced-motion: reduce) { a.out .out-arrow { transition: none; } }
+.side a.ext { font-weight: inherit; text-decoration: none; }
 /* The place-and-link form, in Settings and on Home */
 /* A list of labelled facts: label above, value below; one style for Contact, Settings, and anywhere a card states what is true */
 .facts { display: grid; gap: var(--sp-3); margin: 0; }
@@ -1844,7 +1834,7 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 :where(.arr-mixed) { --arr-xc: .35em; }
 /* One arrow, one size (the landing's code and resources folds): every disclosure, pager, and card open or close
    arrow is this shape at --arr-fs. components/ui.tsx Arr turns it with the rotate property, leaving transform free
-   for an opening turn. The outbound link's northeast arrow (OutLink, a.ext) is its own mark and size */
+   for an opening turn. The outbound link's northeast arrow (a.ext) is its own mark and size */
 .arr-right { rotate: 180deg; }
 .arr-down { rotate: -90deg; }
 .arr-up { rotate: 90deg; }
@@ -2073,7 +2063,6 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 .btn > svg.lucide-external-link { margin-inline: 0 calc(-1 * var(--sp-0)); }
 .side .nav a.bug-row .ico { color: var(--accent); }
 .side .nav a.bug-row .bug-glyph { margin: 0; vertical-align: 0; }
-.side .nav a.bug-row:hover .out-arrow, .side .nav a.bug-row:focus-visible .out-arrow { transform: translate(1px, -1px); }
 .cols2 > * { min-width: 0; }
 /* Cards side by side end on one line */
 .cols2 > .card { align-self: stretch; }
@@ -2102,8 +2091,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .out-group { margin-top: auto; }
 .side .out-group .nav, .side .contact-nav { margin-top: 0; }
 .side .out-group :is(.bug-row) { font: var(--t-label) var(--mono); color: var(--muted); }
-.side .out-group .bug-row .lbl { text-transform: lowercase; }
-.side .out-group .bug-row.cap .out-arrow { bottom: calc(var(--ink-arrow-lift, .02em) - (round(.7em, 1px) - .7em) / 2); } /* shown lowercase here: the x-height midline */
+.side .out-group .bug-row .lbl { text-transform: lowercase; --cut: .5ex; }
 /* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
 .side .site-end { font: var(--t-label) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
 /* Shared appearance controls align with the wordmark and the site link in the expanded menu */
@@ -2304,7 +2292,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* Chat with Pradeep, inside Neo's panel (components/Talk.tsx): Neo's own log, bubbles and composer, plus the tab switch,
    author and edit marks, the unread badge, and neon1's inbox rows */
 .talk-badge { min-width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-md); background: var(--accent); color: var(--accent-ink, #0d0208); font: 700 var(--t-label) var(--mono); display: inline-grid; place-items: center; }
-.talk-badge-launch { position: absolute; top: -6px; right: -6px; }
 .talk-hint { margin: 0; padding: var(--sp-1) var(--sp-3); color: var(--muted); font-size: var(--t-label); border-bottom: 1px solid var(--soft); }
 .talk-who, .talk-meta { display: block; font-size: var(--t-label); color: var(--muted); }
 .n1chat-msg.talk-private { border: 1px dashed var(--muted); }
@@ -2394,8 +2381,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .switch :is(button, label), .lens-bar a { min-width: var(--hit); }
   .switch :is(button, label)::after, .lens-bar a::after { content: ""; position: absolute; inset: calc(-1 * var(--ctl-track)) 0; }
   /* A link that is a row's or a heading's own words keeps its line, and a clear layer around it takes the 44px */
-  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a, .own-links > a), .page-text ul[data-type="taskList"] li > label { position: relative; }
-  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a, .own-links > a)::after, .page-text ul[data-type="taskList"] li > label::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: 0 -50%; }
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .toc-body li > a, .own-links > a), .page-text ul[data-type="taskList"] li > label { position: relative; }
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .toc-body li > a, .own-links > a)::after, .page-text ul[data-type="taskList"] li > label::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: 0 -50%; }
   .tabs a, .tabs button { min-height: var(--hit); }
   .props input[type="date"], .props select, .props input { min-height: var(--hit); }
   .page select, .content select { min-height: var(--hit); }
@@ -2456,7 +2443,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .talk-paused { padding: var(--sp-3); border-top: 1px solid var(--soft); border-bottom: 0; }
 .talk-badge-flag { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
 /* The launcher's label is wider here (it names both Neo and Pradeep), and opens on its own once a session */
-@media (min-width: 701px) and (hover: hover) { .n1chat-launch.n1neo:is(:hover, :focus-visible, .n1chat-peek) .n1chat-label { max-width: 170px; } }
 
 /* Neo's dark launcher is opaque over the portal in both families, as on neon1.tech (--neo-fill, shared/chat.css), so a
    board's text never shows through it. Hover tints that ground instead of replacing it */
@@ -2701,24 +2687,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 
 .side.measuring :is(.nav a, .nav button, .org-full, .org-mini) { transition: none !important; }
 
-/* A round icon button that says its name before it acts (components/RollButton.tsx): the first press rolls the name out to the left,
-   the icon keeps its place, and the second press does it. As tall as the light or dark switch */
-.roll-btn { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; flex: none; box-sizing: border-box; min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; transition: background var(--t-base) var(--ease), border-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
-.roll-btn::after { content: ""; position: absolute; inset: min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)) calc(var(--act-gap) / -2 - 1px); } /* its tap area, up to halfway to the next */
-.roll-icon { flex: none; display: grid; place-items: center; width: calc(var(--so) - 2px); height: calc(var(--so) - 2px); }
-.roll-icon svg { width: calc(var(--so) * 4 / 7); height: calc(var(--so) * 4 / 7); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.roll-name { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: 600 min(var(--t-label), calc(var(--so) / 2)) var(--sans); transition: max-width var(--t-base) var(--ease), padding var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
-.roll-btn:hover { border-color: var(--accent); color: var(--accent); }
-.roll-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.roll-btn.armed { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-.roll-btn.armed .roll-name { max-width: 9em; padding-inline-start: calc(var(--so) * 5 / 14); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .roll-btn, .roll-name { transition: none; } }
-/* Open to its name, a button takes the room of the word neon1; the mark and the other button's place on the row stay */
-.side .menu-footer .site-end .lbl { transition: opacity var(--t-base) var(--ease); }
-.side.open .menu-footer:has(.roll-btn.armed) { gap: calc(var(--edge) * 1.5); }
-.side .menu-footer:has(.roll-btn.armed) .site-end { flex: 0 0 calc(var(--rail-in) + var(--box)); gap: 0; padding: 0; }
-.side .menu-footer:has(.roll-btn.armed) .site-end .lbl { width: 0; opacity: 0; overflow: hidden; }
-
 /* The shortest tab name still gives a 24px target */
 .n1chat-tab { min-width: var(--tap); }
 /* A tab's tag sits close to its own name, so three tabs fit beside the window's buttons */
@@ -2862,8 +2830,6 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .ai-credit-log th { font-weight: 600; }
 .ai-credit-log td:first-child { white-space: nowrap; }
 .ai-credit-log .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-/* In a button the row is a flex line that centers its items, so the arrow cannot take the text lift; centered, it sits on the capital's midline */
-.btn.bug-link .out-arrow { position: relative; top: 0; }
 
 /* A read in flight: three faint bars that breathe, still under reduced motion */
 .load-skel { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); max-width: 28rem; }
