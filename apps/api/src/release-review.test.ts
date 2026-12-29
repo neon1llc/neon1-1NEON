@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
-import { sweepQuietProspects } from "./routes/prospects.ts";
+import { finishPurge, sweepQuietProspects } from "./routes/prospects.ts";
 import { MemoryDirectory, MemoryMailer, MemoryNotifier, MemoryPusher, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
@@ -66,6 +66,7 @@ describe("release review", () => {
   });
 
   it("gives a downgraded client a keep date no quiet clock reaches", async () => {
+    await settleInvoices();
     expect((await as(OP, `/orgs/${s.acme.id}/downgrade`, "POST", {})).status).toBe(200);
     expect((await repo.getTenant(s.acme.id))!.prospect!.keptUntil).toMatch(/^9999-/);
   });
@@ -93,6 +94,13 @@ describe("release review", () => {
     expect(await (await as(OP, `/t/${s.acme.id}/members`)).text()).toContain("Shared a password");
   });
 });
+
+
+/** Settle what the seed left owed, which a downgrade waits for */
+async function settleInvoices() {
+  for (const p of await repo.listProjects(s.acme.id)) for (const i of await repo.listItems(s.acme.id, p.id))
+    if (i.kind === "invoice" && i.status === "issued") await repo.saveItem({ ...i, status: "void", version: i.version + 1 }, { version: i.version });
+}
 
 
 describe("a free account already sent its final notice", () => {
@@ -158,5 +166,51 @@ describe("a free account already sent its final notice", () => {
     await repo.table.write([repo.itemOp({ tenantId: s.acme.id, projectId: p.id, id: "i_only", kind, title: "Only record", body: "", status: kind === "time" ? "done" : "draft", rank: "a", fields: {}, version: 1, createdAt: at, updatedAt: at, updatedBy: s.raj.id } as never, { create: true })]);
     await sweep();
     expect((await tenant()).prospect!.deletingAt).toBeUndefined();
+  });
+});
+
+
+describe("what keeps a free account", () => {
+  const free = async (more: object = {}) => {
+    for (const p of await repo.listProjectsWithTrash(s.acme.id)) for (const i of await repo.listItems(s.acme.id, p.id)) await repo.deleteItem(s.acme.id, p.id, i.id, i.version);
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, agreements: undefined, test: undefined, prospect: { since: "2026-01-01T00:00:00.000Z", terms: "1", ...more }, version: t.version + 1 }, t.version);
+  };
+  const listed = async () => ((await (await as(OP, "/prospects")).json()) as { prospects: { id: string; deleteOn?: string }[] }).prospects.find((p) => p.id === s.acme.id)!;
+
+  it("shows no closing date, and offers no extension, while it's kept", async () => {
+    await free();
+    expect((await listed()).deleteOn).toBeTruthy();
+    expect(await (await as(PRIYA, `/t/${s.acme.id}/keep`)).json()).toMatchObject({ held: false, canKeep: true });
+    // Hours logged: paid work may be under way
+    const p = (await repo.listProjects(s.acme.id))[0]!, at = "2026-01-01T00:00:00.000Z";
+    await repo.table.write([repo.itemOp({ tenantId: s.acme.id, projectId: p.id, id: "i_time", kind: "time", title: "Hours", body: "", status: "done", rank: "a", fields: {}, version: 1, createdAt: at, updatedAt: at, updatedBy: s.raj.id } as never, { create: true })]);
+    expect((await listed()).deleteOn).toBeUndefined();
+    const keep = (await (await as(PRIYA, `/t/${s.acme.id}/keep`)).json()) as Record<string, unknown>;
+    expect(keep).toMatchObject({ held: true, canKeep: false });
+    expect(keep.deleteOn).toBeUndefined();
+    const extend = await as(PRIYA, `/t/${s.acme.id}/keep`, "POST", {});
+    expect(extend.status).toBe(409);
+    expect((await repo.getTenant(s.acme.id))!.prospect!.keptAt).toBeUndefined();
+  });
+
+  it("is kept by neon1's Keep even once the clock has begun, and not once anything was counted out", async () => {
+    await free({ deletingAt: "2026-02-01T00:00:00.000Z" });
+    const row = { PK: "PURGE", SK: s.acme.id, markedAt: "2026-02-01T00:00:00.000Z", reason: "quiet", version: 1 };
+    await repo.table.write([{ put: { ...row, inventory: { at: "x" } }, guard: { always: true } }]);
+    expect((await as(OP, `/prospects/${s.acme.id}/hold`, "POST", {})).status).toBe(409);
+    await repo.table.write([{ put: row, guard: { always: true } }]);
+    expect((await as(OP, `/prospects/${s.acme.id}/hold`, "POST", {})).status).toBe(200);
+    expect((await repo.getTenant(s.acme.id))!.prospect).toMatchObject({ heldAt: expect.any(String) });
+    expect((await repo.getTenant(s.acme.id))!.prospect!.deletingAt).toBeUndefined();
+    expect(await repo.table.get("PURGE", s.acme.id)).toBeUndefined();
+  });
+
+  it("stops the clock's own deletion at the last step when a hold went on since", async () => {
+    await free({ deletingAt: "2026-02-01T00:00:00.000Z", heldAt: "2026-02-01T01:00:00.000Z" });
+    await repo.table.write([{ put: { PK: "PURGE", SK: s.acme.id, markedAt: "2026-02-01T00:00:00.000Z", reason: "quiet", quietSince: "2099-01-01T00:00:00.000Z", version: 1 }, guard: { always: true } }]);
+    const kit = { repo, d: { storage: new MemoryStorage(), directory: new MemoryDirectory(), records: { put: async () => {} } }, cfg: { env: "local", operatorEmails: [OP], phoneHoldKey: "k" } } as never;
+    expect(await finishPurge(kit, s.acme.id)).toMatchObject({ deleted: false, cancelled: true });
+    expect(await repo.getTenant(s.acme.id)).toBeTruthy();
   });
 });

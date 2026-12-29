@@ -115,3 +115,20 @@ describe("project read audit", () => {
     expect(await reads(s.acme.id)).toHaveLength(0);
   });
 });
+
+
+describe("moving a project on the board", () => {
+  it("records a change of lane, and nothing for a new place in the same one", async () => {
+    const moves = async () => (await repo.listAllAudit(s.acme.id)).filter((e) => e.action === "project.moved" && e.target === project.id).length;
+    const move = async (stageId: string) => {
+      const p = (await repo.getProject(s.acme.id, project.id))!;
+      return app.request(`/1NEON/api/t/${s.acme.id}/projects/${p.id}/move`, { method: "POST", headers: { "x-1neon": "1", "content-type": "application/json", "x-dev-user": OP }, body: JSON.stringify({ version: p.version, stageId, reason: "Agreed on the call" }) });
+    };
+    const before = await moves(), here = (await repo.getProject(s.acme.id, project.id))!.stageId;
+    expect((await move(here)).status).toBe(200);
+    expect(await moves()).toBe(before);
+    const other = (await repo.getTenant(s.acme.id))!.stages.find((x) => x.id !== here)!;
+    expect((await move(other.id)).status).toBe(200);
+    expect(await moves()).toBe(before + 1);
+  });
+});

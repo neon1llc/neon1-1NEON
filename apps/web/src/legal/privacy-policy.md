@@ -114,8 +114,8 @@ Clients' projects and files are never deleted on a schedule.
 | AI credit records (date, tool, tokens, cost, payments) | 7 years, then erased within about a month. Credit you bought and haven't used stays yours, as one balance |
 | Information copied from your systems | Deleted when the project ends, unless you ask neon1 to keep it |
 | Unconfirmed sign-up; sign-up counters | One day; two days |
-| Blocked addresses and the list's change record | Until no longer needed, or you ask and neon1 agrees |
-| Refused sign-up review requests | One year |
+| Blocked addresses | Until no longer needed, or you ask and neon1 agrees |
+| The list's change record, refused sign-up review requests, and an address let in after a review | One year |
 
 **Free accounts** and everything in them are deleted 30 days after anyone's last change, unless we're working together or neon1 has told you it is keeping it. Home shows the date; **Keep it** adds 30 days, once. Check-ins come after 7 and 14 days, a final notice after 21. Suspended accounts wait for neon1's review; turned-off, suspended, or legally held ones are kept meanwhile and warned before deletion. You can ask neon1 to delete one sooner.
 

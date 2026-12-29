@@ -555,8 +555,8 @@ export const STATUSES: Partial<Record<ItemKind, readonly string[]>> = {
   decision: [],
   // Revisions are issued and replaced only by the proposal routes
   proposal: [],
-  // To buy (open), bought, installed (done), or returned
-  purchase: ["open", "bought", "done", "returned"],
+  // To buy (open), bought, installed (done), returned, or no longer needed (cancelled)
+  purchase: ["open", "bought", "done", "returned", "cancelled"],
   // Invoices and payments change only through the billing routes
   invoice: [],
   payment: [],
@@ -1007,6 +1007,8 @@ export const DocumentRecord = z.object({
   pageId: id.optional(),
   // While a page's file is being replaced: the key of the last ready copy, kept until the new one is ready
   replaces: z.string().max(512).optional(),
+  // Uploads let go before they were ready. Their links can still take the file for a while, so they're removed again with it
+  dropped: z.array(z.string().max(512)).max(20).optional(),
   ...versioned,
 });
 export type DocumentRecord = z.infer<typeof DocumentRecord>;

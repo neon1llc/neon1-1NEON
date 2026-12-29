@@ -267,7 +267,7 @@ export function statusReport(
       // A sign-off item is an outside party's approval, so only the handover is the client's to sign
       signoffs: !over && readyToAccept ? ["Accept the handover"] : [],
       changes: over ? [] : items.filter((item) => item.kind === "change" && !isFinished(item.status) && changeNeedsApproval(item.fields)).map((item) => item.title),
-      purchases: over ? [] : items.filter((item) => item.kind === "purchase" && item.fields.buyer === "neon1" && !item.fields.agreed).map((item) => item.title),
+      purchases: over ? [] : items.filter((item) => item.kind === "purchase" && item.fields.buyer === "neon1" && !item.fields.agreed && item.status !== "cancelled").map((item) => item.title),
       invoices: dueInvoices,
       waitingOnYou: over ? undefined : project.waiting?.need,
     },

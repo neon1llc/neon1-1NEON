@@ -293,3 +293,23 @@ describe("a move that can't be made", () => {
     expect(await repo.table.get(keys.item(tid, from, it.id).PK, keys.item(tid, from, it.id).SK)).toBeUndefined();
   });
 });
+
+
+describe("work with a draft of neon1's under it", () => {
+  it("is refused without saying a draft is there, and a reason they can see is still given", async () => {
+    const top = await make({ title: "Shown" });
+    const draft = await make({ kind: "option", title: "Secret draft", status: "draft" }, from, OP);
+    const row = (await repo.getItem(tid, from, draft.id))!;
+    await repo.saveItem({ ...row, parentId: top.id, version: row.version + 1 } as Item, { version: row.version });
+    for (const verb of ["move", "duplicate"]) {
+      const go = (as: string) => call(as, "POST", `${at(from)}/items/${top.id}/${verb}`, { version: top.version, toProjectId: to });
+      const theirs = await go(ADMIN);
+      expect(theirs.status, verb).toBe(409);
+      expect(JSON.stringify(theirs.json), verb).not.toMatch(/Secret|draft|option/i);
+      expect(JSON.stringify((await go(OP)).json), verb).toContain("Secret draft");
+    }
+    // An unrelated draft no longer hides why
+    const change = await make({ kind: "change", title: "A change" });
+    expect((await move(ADMIN, change)).json.message).not.toMatch(/as it is/);
+  });
+});

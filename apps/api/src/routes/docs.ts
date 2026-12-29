@@ -127,7 +127,7 @@ export function docRoutes(app: App, k: Kit) {
         const rev = newId("r");
         if (have) {
           const last = fileState(have) === "ready" ? have.key : have.replaces;
-          const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
+          const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, dropped: have.key !== last ? [...(have.dropped ?? []), have.key].slice(-20) : have.dropped, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
           next.key = docKey(next, rev);
           try {
             await repo.table.write([repo.docOp(next, { version: have.version }), watchOp(next), ...quota]);

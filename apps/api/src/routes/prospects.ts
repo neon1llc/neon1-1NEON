@@ -49,6 +49,10 @@ async function shutOut(k: Pick<Kit, "repo" | "cfg">, t: Tenant) {
 }
 
 
+/** Held, turned off, suspended, or archived: no clock deletes the account, and there is no date to show */
+const stopped = (t: Tenant) => Boolean(t.prospect?.heldAt || t.prospect?.suspendedAt || t.prospect?.fromClient || t.suspended || t.archive || t.hold || t.off);
+
+
 /** A step that talks to another service, tried three times before it counts as failed */
 async function retried(step: () => Promise<unknown>) {
   for (let i = 0; ; i++) {
@@ -166,13 +170,22 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
     return { started: true as const };
   }
   const last = await lastActive(k, t);
-  if (opts.quiet && (t.off || t.hold || t.suspended || t.archive || !quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t) || await activePause(k))) return { started: false as const };
+  if (opts.quiet && (stopped(t) || !quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t) || await activePause(k))) return { started: false as const };
   const ts = at.toISOString();
   const marked: Tenant = { ...t, ...(client ? { deletingAt: ts } : { prospect: { ...t.prospect!, deletingAt: ts } }), version: t.version + 1, updatedAt: ts };
   const row: PurgeJob = { PK: PURGE_PK, SK: tid, markedAt: ts, reason: client ? "request" : opts.quiet ? "quiet" : "operator", ...(opts.quiet ? { quietSince: last } : {}), ...(opts.request ? { request: opts.request } : {}), ...(opts.archiveStamp ? { archiveStamp: opts.archiveStamp } : {}), version: 1 };
   await repo.table.write([repo.tenantOp(marked, { version: t.version }), { put: { ...row }, guard: { create: true } }]);
   return { started: true as const };
 }
+
+
+/** The clock's own deletion of this account, begun and with nothing removed yet: the one kind that can be called off */
+export async function uncountedJob(k: Pick<PurgeKit, "repo">, t: Tenant): Promise<PurgeJob | undefined> {
+  const job = t.prospect?.deletingAt ? await k.repo.table.get(PURGE_PK, t.id) : undefined;
+  return job?.reason === "quiet" && !job.inventory ? job as unknown as PurgeJob : undefined;
+}
+/** The write that calls it off; the organization's mark is cleared in the same one */
+export const callOff = (job: PurgeJob): WriteOp => ({ delete: { PK: PURGE_PK, SK: job.SK }, guard: { version: job.version } });
 
 
 // The organization's rows outside its own partitions
@@ -195,8 +208,8 @@ async function queuedFor(repo: PurgeKit["repo"], tid: string, gone: Set<string>)
 }
 
 
-// The items the locked copy keeps
-const isRecord = (i: { kind: string }) => RECORD_KINDS.has(i.kind) || /"doc":"(approval|acceptance)"/.test(JSON.stringify(i));
+// The items the locked copy keeps: records, and anything approved, accepted, or initialed
+const isRecord = (i: { kind: string; fields?: Record<string, unknown> }) => RECORD_KINDS.has(i.kind) || Boolean(i.fields?.agreed || i.fields?.accepted || (i.fields?.past as unknown[] | undefined)?.length) || /"doc":"(approval|acceptance)"/.test(JSON.stringify(i));
 
 
 /** Whether an account holds a signed agreement, a decision, an invoice, or logged hours: paid work may be under way, so the quiet clock leaves it */
@@ -294,7 +307,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
       return { deleted: false, cancelled: true };
     }
     // The last word for a quiet deletion: a change that landed while requests drained keeps it
-    if (t && job.reason === "quiet" && job.quietSince && (t.off || t.suspended || t.archive || (await lastActive(k, t)) > job.quietSince)) {
+    if (t && job.reason === "quiet" && job.quietSince && (stopped(t) || await shutOut(k, t) || (await lastActive(k, t)) > job.quietSince)) {
       await repo.table.write([
         repo.tenantOp({ ...t, prospect: { ...t.prospect!, deletingAt: undefined }, version: t.version + 1, updatedAt: at.toISOString() }, { version: t.version }),
         { delete: { PK: PURGE_PK, SK: tid }, guard: { version: job.version } },
@@ -528,6 +541,9 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
 }
 
 
+/** Whether anything keeps the clock from deleting the account: neon1, a hold, everyone turned off, or paid work */
+const kept = async (k: Pick<Kit, "repo" | "cfg">, t: Tenant) => stopped(t) || await shutOut(k, t) || await underContract(k, t);
+
 /** The day the clock deletes a quiet account, moved back by the pauses since it was counted from */
 const deleteOn = (pauses: PauseSpan[], p: NonNullable<Tenant["prospect"]>, last: string) => {
   const ts = now();
@@ -563,7 +579,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
       if (q.deletingAt) continue;
       // Held by neon1, or suspended: no emails and no deletion. Suspended accounts wait on neon1's
       // review list instead (Pradeep, 2026-11-16)
-      if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold || t.off || (await shutOut(k, t))) {
+      if (stopped(t) || (await shutOut(k, t))) {
         // Notices saved before the account stopped count for nothing (rows stopped by earlier versions kept them)
         if (q.notices || q.warnedAt) await repo.saveTenant({ ...t, prospect: { ...q, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: ts }, t.version);
         continue;
@@ -640,8 +656,8 @@ export function prospectRoutes(app: App, k: Kit) {
   }
 
   /** Save a prospect change with its audit event */
-  async function save(c: Context<Env>, t: Tenant, next: Tenant, action: string, summary: string) {
-    await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action, target: t.id, summary })]);
+  async function save(c: Context<Env>, t: Tenant, next: Tenant, action: string, summary: string, more: WriteOp[] = []) {
+    await repo.table.write([...more, repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action, target: t.id, summary })]);
     return next;
   }
 
@@ -662,8 +678,8 @@ export function prospectRoutes(app: App, k: Kit) {
       return {
         id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, place: t.place, link: t.link, linkedin: t.linkedin, prospect: p, people,
         projects: projects.filter((x) => !x.deletedAt).length, files: files.length, bytes: files.reduce((n, x) => n + (x.size ?? 0), 0), lastActive: last,
-        // When the clock deletes it if nothing changes; none while held, suspended, or being deleted
-        deleteOn: p.heldAt || p.suspendedAt || p.deletingAt || p.fromClient ? undefined : deleteOn(pauses, p, last),
+        // When the clock deletes it if nothing changes; none while something keeps it, or it's being deleted
+        deleteOn: p.deletingAt || await kept(k, t) ? undefined : deleteOn(pauses, p, last),
       };
     }));
     const pending = (await repo.table.query(SIGNUP_PK)).length;
@@ -701,9 +717,11 @@ export function prospectRoutes(app: App, k: Kit) {
 
   // Keep: neon1 is talking with them elsewhere, so no quiet-prospect emails or deletion until released
   app.post("/prospects/:tid/hold", async (c) => {
-    const t = await live(c);
-    const next: Tenant = { ...t, prospect: { ...t.prospect!, heldAt: now(), notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: now(), updatedBy: who(c).user.id };
-    return c.json(await save(c, t, next, "prospect.held", `${t.name} is kept: no reminders or deletion`));
+    // The clock's own deletion, begun and with nothing removed yet, is called off by it
+    const t = await prospect(c), job = await uncountedJob(k, t);
+    if (t.prospect!.deletingAt && !job) await live(c);
+    const next: Tenant = { ...t, prospect: { ...t.prospect!, heldAt: now(), deletingAt: undefined, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: now(), updatedBy: who(c).user.id };
+    return c.json(await save(c, t, next, "prospect.held", `${t.name} is kept: no reminders or deletion`, job ? [callOff(job)] : []));
   });
 
   app.post("/prospects/:tid/release", async (c) => {
@@ -764,9 +782,9 @@ export function keepRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     if (!isProspect(t)) return c.json({ free: false });
     const p = t.prospect!;
-    // A legal hold reads as held too: there is no date to show while it lasts
-    const held = Boolean(p.heldAt || p.fromClient || t.hold);
-    return c.json({ free: true, held, deleteOn: held ? undefined : deleteOn(await pauseSpans(k, now()), p, await lastActive(k, t)), kept: p.keptAt, canKeep: !p.keptAt && !p.heldAt && !p.fromClient });
+    // Whatever keeps it reads as held: there is no date to show, and nothing to extend, while it lasts
+    const held = await kept(k, t);
+    return c.json({ free: true, held, deleteOn: held ? undefined : deleteOn(await pauseSpans(k, now()), p, await lastActive(k, t)), kept: p.keptAt, canKeep: !p.keptAt && !held });
   });
 
   // Keep it 30 more days, once: 30 days past the date shown now (Pradeep, 2026-11-16), so pressing it
@@ -777,6 +795,8 @@ export function keepRoutes(app: App, k: Kit) {
     if (!isProspect(t)) fail(400, "not_free", "Only a free account expires.");
     const p = t.prospect!;
     if (p.keptAt) fail(409, "kept", "This account was already kept once. Any change you make keeps it longer, or ask neon1 to keep it.");
+    // Its one extension would be used up on a date that isn't running
+    if (await kept(k, t)) fail(409, "held", "This account has no closing date now, so there's nothing to extend.");
     const at = now();
     const shown = deleteOn(await pauseSpans(k, now()), p, await lastActive(k, t));
     const keptUntil = prospectKeepUntil(shown, new Date(at));

@@ -326,6 +326,8 @@ export function workRoutes(app: App, k: Kit) {
     return c.json(next);
   });
 
+  // Why an item can't go is worked out for a client from what they see, so a draft of neon1's under it is never named
+
   // --- Move ----------------------------------------------------------------------
 
   // Work changes projects within its organization. The item keeps its id, comments, files, and history; it
@@ -343,8 +345,7 @@ export function workRoutes(app: App, k: Kit) {
     for (const x of [p, to]) if (x.ended) fail(409, "ended", `${x.key}'s work has ended, so it takes no more moves.`);
     const items = await repo.listItems(p.tenantId, p.id);
     const stays = moveProblem(items, item.id);
-    // neon1's drafts aren't named to a client
-    if (stays) fail(409, "not_movable", who(c).actor.operator || !items.some(unshared) ? stays : "It can't be moved as it is. Ask neon1.");
+    if (stays) fail(409, "not_movable", who(c).actor.operator ? stays : moveProblem(items.filter((i) => !unshared(i)), item.id) ?? "It can't be moved as it is. Ask neon1.");
     const set = moveSet(items, item.id);
     const moving = new Set(set.map((i) => i.id));
     const [labels, targetLabels, relations, targetItems, docs, quota] = await Promise.all([
@@ -395,7 +396,7 @@ export function workRoutes(app: App, k: Kit) {
     if (to.ended) fail(409, "ended", `${to.key}'s work has ended, so it takes no more work.`);
     const items = await repo.listItems(p.tenantId, p.id);
     const stays = duplicateProblem(items, item.id);
-    if (stays) fail(409, "not_copyable", stays);
+    if (stays) fail(409, "not_copyable", who(c).actor.operator ? stays : duplicateProblem(items.filter((i) => !unshared(i)), item.id) ?? "It can't be copied as it is. Ask neon1.");
     const set = moveSet(items, item.id);
     const [labels, targetLabels, targetItems, quota] = await Promise.all([
       repo.listLabels(p.tenantId, p.id), to.id === p.id ? [] : repo.listLabels(p.tenantId, to.id), to.id === p.id ? items : repo.listItems(p.tenantId, to.id), itemQuota(k, c, to.id, set.length),

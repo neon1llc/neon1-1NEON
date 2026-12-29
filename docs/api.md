@@ -184,9 +184,9 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/pause` | neon1 | none detected | invoice.disputed |
 | POST | `/t/:tid/projects/:pid/pay-notice` | neon1 | none detected | none detected |
 | GET | `/t/:tid/projects/:pid/progress` | Members | - | request.triaged, item.archived, item.restored |
-| POST | `/t/:tid/projects/:pid/proposals` | neon1 | none detected | option.quoted, project.moved |
+| POST | `/t/:tid/projects/:pid/proposals` | neon1 | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/proposals/:iid/refresh` | Members named to approve | none detected | proposal.refresh_asked |
-| POST | `/t/:tid/projects/:pid/quote` | neon1 | none detected | option.quoted, project.moved, proposal.refresh_asked |
+| POST | `/t/:tid/projects/:pid/quote` | neon1 | none detected | option.quoted, project.moved |
 | GET | `/t/:tid/projects/:pid/relations` | Members | - | relation.created, relation.deleted, deliverable.created |
 | POST | `/t/:tid/projects/:pid/relations` | Editors and admins | none detected | relation.created, relation.deleted, deliverable.created, deliverable.updated |
 | DELETE | `/t/:tid/projects/:pid/relations/:rid` | Editors and admins | none detected | relation.deleted, deliverable.created, deliverable.updated, deliverable.deleted |

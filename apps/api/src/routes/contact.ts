@@ -14,6 +14,7 @@ import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts"
 import { keepUntilSent } from "../outbox.ts";
 import { CONTACT_TO } from "../lib/contact.ts";
 import { Check, checkForm, refuse, sender, spamShare } from "../lib/verify.ts";
+import { MESSAGES } from "@neon1llc/signup-guard";
 import { HTTPException } from "hono/http-exception";
 
 
@@ -104,6 +105,8 @@ export function contactRoutes(app: App, k: Kit) {
     // What to say about the sender when the service is on: nothing, "email not confirmed", or "unchecked"
     let mark = "";
     let spam = Boolean(m.website);
+    // An address neon1 blocked is refused here too, whether or not the check service is on. A list that can't be read lets it through
+    if ((await d.guard?.check(m.email).catch(() => undefined)) === "blocked") fail(403, "email_refused", MESSAGES.blocked);
     if (d.verify) {
       const checked = await checkForm(c, d.verify, "contact", m.check, m.website);
       mark = checked.unchecked ? " (unchecked)" : "";

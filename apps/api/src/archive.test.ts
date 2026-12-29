@@ -426,3 +426,19 @@ describe("showcase organizations", () => {
     expect(await liftDue({ repo }, later, { only: (await repo.getTenant(tid))! })).toMatchObject({ lifted: 1 });
   });
 });
+
+
+describe("a real organization's numbers after a reset", () => {
+  it("go on from where they were, and a test organization's start over", async () => {
+    const reset = async () => {
+      const t = (await repo.getTenant(s.acme.id))!;
+      expect((await call(OP, `/orgs/${t.id}/reset`, { confirm: t.name, request: "asked", days: 7 })).status).toBe(201);
+      return (await table.query(`T#${t.id}`)).filter((r) => r.SK.startsWith("COUNTER#"));
+    };
+    await table.write([{ put: { PK: `T#${s.acme.id}`, SK: "COUNTER#INV", n: 41 }, guard: { always: true } }]);
+    // The seed's open invoice is nobody's money on its way
+    expect(await reset()).toContainEqual(expect.objectContaining({ SK: "COUNTER#INV", n: 41 }));
+    await asTest(s.acme.id);
+    expect((await reset()).find((r) => r.SK === "COUNTER#INV")).toBeUndefined();
+  });
+});
