@@ -141,7 +141,7 @@ export function MeasureTable({ rows }: { rows: { title: string; unit: string; ba
   return (
     <table className="sh-table cards">
       <thead>
-        <tr><th>Measure</th><th className="sh-num">Started</th><th className="sh-num">Now</th><th className="sh-num">Target</th>{bars && <th className="sh-pair-head"><span>Started</span> Now</th>}</tr>
+        <tr><th>Measure</th><th className="sh-num">Started</th><th className="sh-num">Now</th><th className="sh-num">Target</th>{bars && <th className="sh-pair-head"><span>Started and</span> now</th>}</tr>
       </thead>
       <tbody>
         {rows.map((m) => {

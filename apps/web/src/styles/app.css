@@ -2351,7 +2351,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .side .menu-theme-switch::after { content: ""; position: absolute; inset: -9px 0; }
 }
 @media (pointer: coarse) and (max-width: 640px) {
-  .search-btn { width: var(--hit); }
+  .search-btn, .top .search-btn { width: var(--hit); min-width: var(--hit); }
   .top { gap: var(--sp-2); }
   .top-brand { margin-right: calc(-1 * var(--sp-3)); }
 }
@@ -2542,6 +2542,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
   .settings { grid-template-columns: 11rem minmax(0, 1fr); }
 }
+/* Wide enough for a whole email address, never wider than its card */
+form.agree-party { width: 100%; max-width: 26em; }
 .agree-party input, .agree-party textarea { margin-bottom: var(--sp-3); }
 /* --- Home's greeting row, View menu, and card grid (Workspace.tsx, HomeViews.tsx, HomeGrid.tsx) --- */
 /* The greeting takes what's left of the row and wraps there, long names included; the View button keeps its
