@@ -350,7 +350,8 @@ export class Repo {
 
   /** End a session, and say whose it was if this call is the one that ended it */
   async signOut(jti: string): Promise<string | undefined> {
-    const row = await this.table.get(keys.session(jti).PK, "META");
+    // Only to say whose it was: one that can't be read is still ended
+    const row = await this.table.get(keys.session(jti).PK, "META").catch(() => undefined);
     try {
       await this.endSession(jti, undefined, { unless: "ended" });
     } catch (e) {

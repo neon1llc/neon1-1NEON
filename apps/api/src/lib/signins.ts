@@ -48,7 +48,7 @@ export const noteSignIn = (repo: Kit["repo"], user: User) => noteInOrgs(repo, us
 const NOTE_MS = 3_000;
 
 /** Someone signed out: on their own account, and in their organizations. A session that ends by itself, unused or expired,
- * isn't a sign-out. A table that is down or slow never holds up the sign-out */
+ * isn't a sign-out. It waits this long at most, and never fails the sign-out */
 export async function noteSignOut(k: Kit, uid: string, what = "signout", summary = "Signed out", did = "signed out") {
   await quietly("sign-out record", () => bounded(() => Promise.all([
     quietly("sign-out account record", () => k.repo.securityEvent(uid, what, summary, SIGNIN_KEEP_DAYS)),

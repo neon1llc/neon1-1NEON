@@ -236,6 +236,22 @@ describe("your devices", () => {
     expect((await signOuts()).own).toEqual(["signout"]);
   });
 
+  it("ends a session it can't read, and forgets a signed-out device without a second record", async () => {
+    const phone = browser(PHONE);
+    const pc = browser(PC);
+    await phone.signIn("s1");
+    await pc.signIn("s2");
+    const other = (await phone.safety("s1")).devices.find((d) => !d.current)!;
+    await pc.send("POST", "/auth/logout", "s2", {});
+    expect((await phone.send("DELETE", `/me/security/devices/${other.id}`, "s1")).status).toBe(200);
+    expect((await signOuts()).orgs).toEqual(["signed out"]);
+    const get = repo.table.get.bind(repo.table);
+    repo.table.get = async (pk, sk) => { if (sk === "META") throw new Error("table down"); return get(pk, sk); };
+    expect(await repo.signOut("s1")).toBeUndefined();
+    repo.table.get = get;
+    expect(await repo.sessionStrong("s1", uid)).toBe("ended");
+  });
+
   it("removes a passkey only from a confirmed session", async () => {
     const phone = browser(PHONE);
     await phone.signIn("s1");
