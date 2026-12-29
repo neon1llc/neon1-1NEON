@@ -112,7 +112,7 @@ jobs:
       - run: npm run check
       # Keep route and shared JavaScript chunks close to today's built sizes, on the build `check` just made
       - run: node scripts/web-build-budget.mjs
-      # The restore drill against in-memory AWS (docs/restore-drill.md); it needs no account
+      # The restore drill and the sign-in rebuild against in-memory AWS (docs/restore.md); they need no account
       - run: npm run restore:drill:test
 
   # Audit every signed-in demo route and role, wide and on a phone, with axe and keyboard probes, in the lightest and

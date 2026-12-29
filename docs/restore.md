@@ -27,6 +27,15 @@ deleting newer versions.
 
 Restore the newest backup under the table's own name, `1neon-prod`, so the API, its permissions, and its alarms need no change. Then apply `infra/envs/prod`, which puts back what a restore leaves off, and do steps 2 to 4 above before anyone signs in. Restore before applying: Terraform would otherwise make an empty table with that name.
 
+## If the sign-in accounts are gone
+
+AWS has no backup for Cognito, and passwords, passkeys, and authenticator codes can't be exported. Everyone's email and place in both products are in the tables, which are backed up, so the accounts are made again from those:
+
+1. Apply `infra/envs/prod`, then bright's, then this one again, for a new pool and both products' settings.
+2. If the tables were restored too, redo the deletions first (steps 2 to 4 above).
+3. `AWS_PROFILE=neon1 node scripts/rebuild-sign-ins.mjs --env prod` says how many accounts are missing. Add `--yes` to make them. It leaves existing accounts alone, sends no email, and can be run again if it stops.
+4. Tell everyone to sign in with an emailed code and add a passkey again.
+
 ## Rehearsing
 
 The [restore drill](restore-drill.md) runs this on dev: it restores the dev table and documents
