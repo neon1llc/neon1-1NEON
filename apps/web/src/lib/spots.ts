@@ -39,3 +39,16 @@ export const SPOTS: Spot[] = [
 /** The places this person has, each with its full address (`base` is the organization's, /o/slug) */
 export const spotsFor = (who: Looking | undefined, base: string) =>
   SPOTS.filter((s) => (s.to.startsWith("/") ? true : Boolean(who) && (s.for?.(who!) ?? true))).map((s) => ({ ...s, to: s.to.startsWith("/") ? s.to : `${base}/${s.to}` }));
+
+// The pages a short link can name, by what the menu calls them
+const PAGES: Record<string, string> = { home: "workspace", projects: "projects", board: "projects?view=board", files: "documents", people: "people", settings: "settings", profile: "/me" };
+
+/** A short link (/1NEON/#billing-details) names a page or a card with no organization in it, so it can be sent to
+ * anyone and carries no client's name. It opens in the reader's own organization, whose slug is `slug` */
+export function shortLink(hash: string, slug?: string): string | undefined {
+  const name = hash.replace(/^#/, "");
+  if (!name) return undefined;
+  const to = PAGES[name] ?? SPOTS.find((s) => [`#${name}`, `#card-${name}`].some((end) => s.to.endsWith(end)))?.to;
+  if (!to) return undefined;
+  return to.startsWith("/") ? to : slug ? `/o/${slug}/${to}` : undefined;
+}

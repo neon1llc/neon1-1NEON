@@ -10,6 +10,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Heading2, Italic, List, ListChecks, ListOrdered, Quote } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import type * as Y from "yjs";
 import { usePageSync, type Here, type PageMeta } from "../lib/pagesync.ts";
@@ -17,6 +18,8 @@ import { toMarkdown } from "../lib/pagemd.ts";
 export { toMarkdown };
 import { CallNotes, ItemRef, MakeTodo, MentionKeys, Mentions, type PageProject } from "./PageItems.tsx";
 import { Avatar } from "./ui.tsx";
+import { History, type HistoryEvent } from "./History.tsx";
+import { read } from "../lib/reads.ts";
 import { ProjectWait } from "./ProjectWait.tsx";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
@@ -48,6 +51,14 @@ function Bar({ editor, aside, project }: { editor: Editor; aside?: ReactNode; pr
       {aside}
     </div>
   );
+}
+
+
+/** Who changed this page, what, and when; read each time it is opened */
+function PageHistory({ path }: { path: string }) {
+  const [asked, setAsked] = useState(0);
+  const history = useQuery({ queryKey: ["page-history", path, asked], queryFn: () => read<HistoryEvent[]>(`${path}/history`, "array"), enabled: asked > 0, placeholderData: (was) => was });
+  return <History events={history.data} onOpen={() => setAsked((n) => n + 1)} />;
 }
 
 
@@ -105,6 +116,7 @@ export function PageEditor({ path, canEdit, project, placeholder = "Write anythi
       {head?.({ editor, meta })}
       {trouble && <p className="helper warn" role="status">{trouble}</p>}
       {ready ? <Surface doc={doc} canEdit={canEdit} placeholder={placeholder} onEditor={setEditor} aside={here.length ? <Present here={here} /> : undefined} project={project} /> : !trouble && <ProjectWait kind="page" />}
+      {ready && <PageHistory key={path} path={path} />}
     </div>
   );
 }

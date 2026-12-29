@@ -4,7 +4,7 @@
 // they are never edited or deleted, and each gets a locked copy.
 
 
-import {
+import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
   balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
@@ -224,7 +224,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (input.lines && mixesPhases({ ...f, lines: input.lines }, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
     const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
-    await repo.table.write([repo.itemOp(next, { version: it.version })]);
+    // neon1's working copy, so the entry is neon1's alone (neon1Only); a save that changed nothing records none
+    const record = changeRecord(`${p.key}: edited the ${it.title.toLowerCase()} draft`, invoiceChanges(f, fields));
+    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.updated", target: it.id, ...record })] : [])]);
     return c.json(next);
   });
 

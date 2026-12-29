@@ -2,6 +2,26 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## Unreleased
+
+### Added
+- Pages and invoices have a History fold that says who changed what, and when. A page's edits, renames, and an invoice draft's edits are now recorded; draft edits stay with neon1.
+- A short link such as `/1NEON/#billing-details` opens that card in your own organization, after sign-in if needed, and carries no organization name.
+- Cards inside a project have their own links, and search opens them: Overview cards, each group on the NEON tabs, hours, and invoices.
+- `scripts/rebuild-sign-ins.mjs` makes everyone's sign-in account again from the backed-up tables if the user pool is lost. It shares its steps with `reset-sign-in.mjs`, which now marks a person's bright record last, so a run that stops partway is seen and finished by the next.
+- The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
+
+### Changed
+- Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
+
+### Fixed
+- The FAQs page says its introduction once. A second copy of it, with a "Summary" list, showed above the search box.
+- Signing out a device or everywhere, or pressing This wasn't me, while neon1's form check is down still makes your browsers prove your email on neon1's forms again. The request is kept and retried until the check is back.
+- A contact form message is saved before it is emailed and removed once the email is taken, so a mail outage delays it instead of losing it. Before rolling back past this, check that no `OUTBOX` row starting `M#` is waiting: older code would remove it unsent.
+- On an iPhone, going Back to 1NEON from another page returns to where you left it. It had opened at the top.
+- On a phone, a request's decision ("Duplicate of ...") shows all its words in the work list and on cards instead of cutting off the end.
+- In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
+
 ## v0.31.0 - 2026-12-29
 
 ### Added

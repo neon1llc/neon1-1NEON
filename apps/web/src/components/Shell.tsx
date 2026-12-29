@@ -3,6 +3,7 @@
 
 
 import { keeps } from "../lib/ui/prefs.js";
+import { shortLink } from "../lib/spots.ts";
 import { forgetScroll, useSectionPress } from "../lib/scrollmemory.ts";
 import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,6 +46,7 @@ import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { rowCut } from "../lib/rowcut.ts";
 import { useHelpInMenu } from "../lib/barfit.ts";
+import { PasskeyNote, showPasskeyNote } from "./PasskeyNote.tsx";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
@@ -164,7 +166,7 @@ function App() {
   const where = loc.pathname;
   useEffect(() => {
     if (!me.data || IN_DEMO) return;
-    const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
+    const slug = where === "/" ? (me.data.operator || loc.hash ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
     if (home && !home.off) void startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
   }, [me.data, where, loc.search, loc.hash, qc]);
@@ -172,6 +174,7 @@ function App() {
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
+    if (state === "out") showPasskeyNote();
     // However the sign-in ended (Sign out everywhere, another tab, or time), the next person here gets none of its places
     if (state === "out") forgetScroll();
   }, [me.data, me.error]);
@@ -201,9 +204,13 @@ function App() {
   // Landing on /1NEON/: the operator starts at All clients, everyone else in their first client organization
   if (loc.pathname === "/" || loc.pathname === "") {
     const first = data.orgs.find((o) => o.slug !== "neon1") ?? data.orgs[0];
+    // A short link keeps its destination through sign-in, which happens at this same address. neon1's own
+    // organization is the operator's "own"
+    const short = shortLink(loc.hash, (data.operator ? data.orgs.find((o) => o.slug === "neon1") ?? first : first)?.slug);
+    if (short) return <Navigate to={short} replace />;
     if (data.operator) return <Navigate to="/all/workflow" replace />;
     if (first) return <Navigate to={`/o/${first.slug}/workspace`} replace />;
-    return <div className="content"><h1 className="page-title">1NEON</h1><p className="lead">You're signed in but not in any organization yet. Ask neon1 or your admin for an invite.</p></div>;
+    return <div className="content"><PasskeyNote unknown={data.unknownPasskey} /><h1 className="page-title">1NEON</h1><p className="lead">You're signed in but not in any organization yet. Ask neon1 or your admin for an invite.</p></div>;
   }
   return (
     <MeCtx.Provider value={data}>
@@ -1279,6 +1286,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </Top>
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">
+            <PasskeyNote unknown={me.unknownPasskey} />
             <Stale reads={[meRead, ...reads]} />
             <Arrive className="page-in" key={section}>{children}</Arrive>
           </Content>

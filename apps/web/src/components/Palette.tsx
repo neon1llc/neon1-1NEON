@@ -4,7 +4,7 @@
 // their organization shows them (Linear's and GitHub's command palettes: results grouped by type).
 
 
-import { allowed, isOwnOrg, isProspect, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
+import { allowed, isOwnOrg, isOver, isProspect, stagesFor, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command, defaultFilter } from "cmdk";
 import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, Settings, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
@@ -18,6 +18,7 @@ import { orgRead } from "../lib/homeReads.ts";
 import type { Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
 import { recents } from "../lib/recent.ts";
 import { spotsFor } from "../lib/spots.ts";
+import { projectSpots } from "../lib/projectSpots.ts";
 import { ActionsProvider, useActions, type ActionsData, type ActionsValue, type ActionsWays } from "./paletteCtx.ts";
 import { useMaybeOrg } from "./Shell.tsx";
 import { Avatar, Dialog, layerSlug } from "./ui.tsx";
@@ -201,6 +202,16 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
   const spots = !words.length ? [] : spotsFor(kind ? { operator: me.operator, canWrite, prospect: isProspect(kind), own: isOwnOrg(kind.slug) } : undefined, base)
     .filter((s) => matches(words, `${s.title} ${s.page} ${s.words ?? ""}`))
     .sort((a, b) => Number(!matches(words, a.title)) - Number(!matches(words, b.title))).slice(0, PER_GROUP);
+  // Cards inside a project, from the projects already read: the open project's first. A word typed has to name the
+  // card itself, so a project's name alone lists the project and not every card in it
+  const openKey = /\/projects\/([^/]+)/.exec(loc.pathname)?.[1];
+  const inside = !deep || !record.data ? [] : live.flatMap((p) => {
+    const detail = details.find((d) => d.data?.project.id === p.id)?.data;
+    if (!detail) return [];
+    return projectSpots({ project: detail.project, items: detail.items, docs: detail.docs, over: isOver(detail.project, stagesFor(record.data!.org, detail.project)), canWrite: canWrite && !p.archived, prospect: isProspect(record.data!.org) })
+      .filter((s) => { const named = `${s.title} ${s.words ?? ""}`.toLowerCase(); return words.some((w) => named.includes(w)) && matches(words, `${named} ${p.key} ${p.name}`); })
+      .map((s) => ({ ...s, to: `${base}/projects/${p.key}/${s.to}`, key: p.key, name: p.name }));
+  }).sort((a, b) => Number(b.key === openKey) - Number(a.key === openKey) || Number(!matches(words, a.title)) - Number(!matches(words, b.title))).slice(0, PER_GROUP);
   // The recents the current reads still return, in the order opened: a lost permission or a deleted item drops out
   const recentRows = last.flatMap((r) => {
     if (r.k === "project") { const p = live.find((x) => x.key === r.id); return p ? [{ ...r, title: p.name, meta: p.key, icon: <Folder size={I} />, to: `${base}/projects/${p.key}` }] : []; }
@@ -293,6 +304,15 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
               {found.files.map(({ d, key }) => (
                 <Command.Item key={d.id} value={`file ${d.id} ${d.name}`} onSelect={go(() => nav(`${base}/documents#doc-${d.id}`))}>
                   <Row icon={<FileText size={I} />} title={d.name} words={words} meta={key} />
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          {inside.length > 0 && (
+            <Command.Group heading="In projects">
+              {inside.map((s) => (
+                <Command.Item key={s.to} value={`${s.title} ${s.key} ${s.to}`} keywords={[s.name, ...(s.words?.split(" ") ?? [])]} onSelect={go(() => nav(s.to))}>
+                  <Row icon={<CircleDot size={I} />} title={s.title} words={words} meta={`${s.key} · ${s.where}`} />
                 </Command.Item>
               ))}
             </Command.Group>

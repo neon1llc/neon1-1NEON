@@ -316,6 +316,9 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .problem.compact { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--t-note); margin: var(--sp-1) 0; }
 .problem.compact p { margin-bottom: var(--sp-2); }
 /* Data still on screen after a refresh failed */
+.passkey-note { justify-content: space-between; }
+.passkey-note p { margin: 0; }
+.passkey-note .icon-act { flex: none; }
 .notice.stale, .notice.newer { justify-content: space-between; flex-wrap: wrap; }
 
 /* Avatars and status */
@@ -730,7 +733,7 @@ dialog.palette .dlg { padding: 0; }
 .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) > :first-child { border-top: 0; }
 .card > :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist):last-child > :last-child { border-bottom: 0; padding-bottom: 0; }
 /* A linked part of a page (#security, #options) lands clear of the sticky top bar */
-.card[id], section[id], .item[id], .decision[id] { scroll-margin-top: 90px; }
+.card[id], section[id], .item[id], .decision[id], [id^="card-"] { scroll-margin-top: 90px; }
 .todo, .checklist, .feed { list-style: none; margin: 0; padding: 0; }
 /* Lists of rows share one grid: each row is a subgrid of its list, so icons, titles, and actions are columns
    down the list instead of each row sizing its own (Needs you, security factors, people, items, Projects) */
@@ -1553,7 +1556,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   html, body { background: #fff; color: #000; }
   html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
   html, body { background: #fff; }
-  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
+  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .passkey-note, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
   .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
   /* An open dialog sits above every rule but this one */

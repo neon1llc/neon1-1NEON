@@ -2,9 +2,11 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
+import { lessMotion } from "../lib/motion.ts";
 import { useAsk, useToast } from "./ui.tsx";
 
 
@@ -56,6 +58,12 @@ export function AccountSafety({ zone }: { zone?: string }) {
   const toast = useToast();
   const ask = useAsk();
   const [all, setAll] = useState(false);
+  // The profile lands on an address's spot as it opens, before these cards are drawn, so they land on their own
+  const { hash } = useLocation();
+  const drawn = Boolean(data);
+  useEffect(() => {
+    if (drawn && ["#devices", "#activity"].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start", behavior: lessMotion() ? "auto" : "smooth" });
+  }, [drawn]); // a later change of address is the profile's own to follow
   const signOut = async (id: string, name: string) => {
     if (!(await ask({ title: `Sign out ${name}?`, body: "It will need to sign in again.", yes: "Sign out", danger: true }))) return;
     try {

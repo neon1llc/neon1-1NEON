@@ -1,6 +1,7 @@
 // apps/api/src/data-deletion.test.ts - What deleting a free account removes from the global rows, the number it
 // holds, and super's deletion of a client on request.
 
+import { forgetKey } from "./lib/passforget.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -47,6 +48,7 @@ describe("deleting a free account", () => {
     await table.write([{ put: { ...keys.smsOwner("+12125550111"), type: "sms-owner", userId: uid, version: 1 }, guard: { create: true } }]);
     await table.increment("SMSPHONE#+12125550100", "HOUR#1", 1, Math.floor(Date.now() / 1000) + 3600);
     await repo.securityEvent(uid, "passkey.added", "A passkey was added");
+    await table.write([{ put: { ...forgetKey(uid), id: "pf1", email: user.email, version: 1 }, guard: { create: true } }]);
     await table.write([{ put: { ...keys.smsOwner("+12125550100"), type: "sms-owner", userId: uid, version: 1 }, guard: { create: true } }]);
     await table.write([outboxOp("S#test#1", { kind: "sms-confirmed", userId: uid, to: "+12125550100", verifiedAt: new Date().toISOString() })]);
     await table.write([{ put: { PK: "REQUEST#PENDING", SK: tid, dueAt: new Date().toISOString() }, guard: { always: true } }]);
@@ -65,6 +67,7 @@ describe("deleting a free account", () => {
     expect(JSON.stringify(holds)).not.toContain("2125550100");
     expect(Number(holds[0]!.ttl)).toBe(Math.floor(later(at).getTime() / 1000) + 30 * 86_400);
     expect(await repo.listSecurityEvents(uid)).toEqual([]);
+    expect(await table.query("PASSFORGET")).toEqual([]);
     expect(await dropExpiredPhoneHolds({ repo }, new Date(later(at).getTime() + 29 * 86_400_000))).toBe(0);
     expect(await dropExpiredPhoneHolds({ repo }, new Date(later(at).getTime() + 31 * 86_400_000))).toBe(1);
     expect(await table.query("PHONEHOLD")).toEqual([]);

@@ -6,7 +6,7 @@
 
 
 import { openDone, openTab } from "./tabs.ts";
-import { CONTACT_TO } from "../../../api/src/routes/contact.ts";
+import { CONTACT_TO } from "../../../api/src/lib/contact.ts";
 import { devUser, liveEngine } from "../lib/api.ts";
 import { clearCache, refreshAll } from "../lib/nav.ts";
 import type { Show, Stage } from "@neon1llc/portal/walkthrough";
