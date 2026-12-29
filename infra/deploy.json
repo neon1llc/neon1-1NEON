@@ -1,0 +1,20 @@
+{
+  "about": "What a production deploy from GitHub may change: the whole stack, once its plan is approved, except to delete a kind in keep, which holds people's data, files, or sign-ins. Dev's stack is applied by hand, and dev.yml ships its code.",
+  "stack": "1neon",
+  "names": true,
+  "built": ["release"],
+  "prod": {
+    "cloud": "any",
+    "keep": [
+      "aws_apigatewayv2_api",
+      "aws_cognito_user_pool",
+      "aws_cognito_user_pool_client",
+      "aws_cognito_user_pool_domain",
+      "aws_dynamodb_table",
+      "aws_pinpointsmsvoicev2_opt_out_list",
+      "aws_pinpointsmsvoicev2_phone_number",
+      "aws_s3_bucket",
+      "aws_sesv2_email_identity"
+    ]
+  }
+}
