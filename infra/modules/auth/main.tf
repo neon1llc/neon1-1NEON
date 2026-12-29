@@ -46,7 +46,7 @@ resource "aws_cognito_user_pool" "main" {
 
   # Passkeys belong to neon1.tech, not just the sign-in host
   web_authn_configuration {
-    relying_party_id  = var.passkey_rp_id
+    relying_party_id = var.passkey_rp_id
     # A passkey counts as strong sign-in, so the device must check who holds it: face, fingerprint, or PIN
     user_verification = "required"
   }
