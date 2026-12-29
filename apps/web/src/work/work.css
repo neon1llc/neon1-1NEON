@@ -100,6 +100,8 @@
 .wk-menu { list-style: none; margin: 0; padding: 0; display: grid; }
 .wk-menu button { width: 100%; text-align: start; border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--t-ctl) var(--sans); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
 .wk-menu button:hover, .wk-menu button:focus-visible { background: var(--accent-soft); }
+/* A list that scrolls clips whatever reaches past it, so a row's focus ring is drawn inside the row */
+.wk-menu button:focus-visible { outline-offset: -2px; }
 .wk-disp { display: grid; gap: var(--sp-2); }
 /* The zoom is beside Display on a wide bar, and inside it on a narrow one */
 .wk-line > .zoom { margin-inline-start: auto; }

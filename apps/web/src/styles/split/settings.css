@@ -74,7 +74,8 @@
 .flow-copy legend { padding: 0; margin-bottom: var(--sp-2); font-size: var(--t-label); color: var(--muted); }
 /* Settings, Blueprints: the open workflow's project types, one row each; a row opens its blueprint under itself */
 .bp-flow { display: inline-flex; align-items: center; gap: var(--sp-2); margin: var(--sp-2) 0; font-size: var(--t-label); color: var(--muted); }
-.bp-flow select { width: auto; }
+.bp-flow { max-width: 100%; min-width: 0; }
+.bp-flow select { width: auto; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .bp-list { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); margin-bottom: var(--sp-3); }
 .bp-row + .bp-row { border-top: 1px solid var(--line); }
 .bp-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: var(--sp-2) var(--sp-4); border: 0; background: none; color: inherit; font: inherit; font-size: var(--t-label); text-align: start; cursor: pointer; }

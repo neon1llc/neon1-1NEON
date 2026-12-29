@@ -130,6 +130,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-cal-more { all: unset; box-sizing: border-box; display: flex; align-items: center; height: var(--sp-5); max-width: 100%; padding: 0 var(--sp-1); font: var(--t-label) var(--mono); color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: var(--r-xs); }
 .wk-cal-more:hover { background: var(--accent-soft); }
 .wk-cal-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wk-cal-pop .card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .wk-cal-pop .section-h { margin: 0; }
 .wk-cal-pop ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .wk-cal-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--t-note); }

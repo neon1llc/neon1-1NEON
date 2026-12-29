@@ -62,7 +62,7 @@
   .next-step .handover-list dd { margin-bottom: var(--sp-1); }
 }
 .people-edit { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-4); }
-.pe-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--sp-2); align-items: center; }
+.pe-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--sp-2); align-items: center; }
 @media (max-width: 520px) {
   .pe-row { grid-template-columns: 1fr auto; }
 }
@@ -490,7 +490,7 @@
 .care-line b { white-space: nowrap; }
 .care-line b.late { color: var(--red); }
 /* Two short fields side by side in an add form; stacked on a phone */
-.add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: center; }
+.add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: end; }
 @media (max-width: 640px) {
   .add-pair { grid-template-columns: 1fr; }
 }
