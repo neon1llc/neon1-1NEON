@@ -105,6 +105,7 @@ test("someone back through Google gets an email account and keeps their session"
   const m = memory({ people: { "a@x.test": "ua" }, accounts: [{ email: "a@x.test", sub: "g", external: true }] });
   await rebuild(m.store, await plan(m.store));
   assert.equal(m.rows.has("SESSION#s1|META"), false);
+  assert.deepEqual([m.rows.has("USER#ua|PASSKEY#k1"), m.rows.get("USER#ua|PROFILE").passkey], [false, false]);
   assert.equal(m.pool.length, 2);
 });
 

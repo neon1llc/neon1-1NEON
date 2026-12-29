@@ -8,11 +8,11 @@
 
 // --- One person -------------------------------------------------------------
 
-/** Forget the passkeys 1NEON knew for someone and end their sessions. Safe to repeat */
-export async function forgetProofs(store, uid, now = new Date()) {
+/** Forget the passkeys 1NEON knew for someone and end their sessions, unless told to keep those. Safe to repeat */
+export async function forgetProofs(store, uid, { keepSessions = false, now = new Date() } = {}) {
   const { passkeys, sessions } = await proofs(store, uid);
   const ttl = Math.floor(now.getTime() / 1000) + 31 * 24 * 3600;
-  for (const r of sessions) await store.put({ PK: `SESSION#${r.SK.slice("SESSIONREF#".length)}`, SK: "META", ended: true, strong: false, ttl });
+  if (!keepSessions) for (const r of sessions) await store.put({ PK: `SESSION#${r.SK.slice("SESSIONREF#".length)}`, SK: "META", ended: true, strong: false, ttl });
   for (const r of passkeys) await store.remove(r.PK, r.SK);
   const profile = await store.get(`USER#${uid}`, "PROFILE");
   if (profile) await store.put({ ...profile, passkey: false, strongAuth: false, version: profile.version + 1, updatedAt: now.toISOString() });
@@ -91,7 +91,7 @@ export async function rebuild(store, { missing, unlinked }, { limit = Infinity, 
   for (const p of missing.slice(0, Math.max(0, limit - linked))) {
     // First, while there is no account: the passkeys are gone with the old one, and a stop after this loses nothing
     // Someone already back through Google keeps the session they have
-    if (p.uid && !p.google) await forgetProofs(store, p.uid);
+    if (p.uid) await forgetProofs(store, p.uid, { keepSessions: p.google });
     const sub = await store.create(p.email);
     if (p.learner) await linkBright(store, p.learner, p.email, sub);
     if (++made % 50 === 0) say(`${made} of ${missing.length} made`);
