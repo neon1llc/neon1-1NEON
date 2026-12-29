@@ -207,7 +207,7 @@ export function pageRoutes(app: App, k: Kit) {
         const cut = Date.now() - HERE_MS;
         const seen = Object.fromEntries(Object.entries(x.seen).filter(([, s]) => Date.parse(s.at) > cut));
         seen[u.id] = { name: (u.name || u.email).slice(0, 80), at: ts };
-        next = { ...x, state, seen, version: x.version + 1, ...(changed ? { text: input.text ?? x.text, updatedAt: ts, updatedBy: u.id } : {}) };
+        next = { ...x, state, seen, version: x.version + 1, ...(changed ? { text: input.text || [...blocksOf(doc).values()].filter(Boolean).join("\n\n").slice(0, 40_000), updatedAt: ts, updatedBy: u.id } : {}) };
         // History: this person's open entry takes this save too, or a new one starts
         const entry: WriteOp[] = [];
         if (changed) {

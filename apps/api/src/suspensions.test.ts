@@ -149,6 +149,12 @@ describe("downgrading a client", () => {
   it("makes it a potential with its client ID, work, and no deletion clock, and promotion gives the ID back", async () => {
     const tid = s.acme.id;
     const id = s.acme.clientId;
+    // A free account can't pay, so what's owed is settled first
+    const early = await as(OP, `/orgs/${tid}/downgrade`, "POST", {});
+    expect(early.status).toBe(409);
+    expect(await json(early)).toMatchObject({ error: "invoice_open" });
+    for (const p of await repo.listProjects(tid)) for (const i of await repo.listItems(tid, p.id))
+      if (i.kind === "invoice" && i.status === "issued") await repo.saveItem({ ...i, status: "void", version: i.version + 1 }, { version: i.version });
     expect((await as(OP, `/orgs/${tid}/downgrade`, "POST", {})).status).toBe(200);
     const t = (await repo.getTenant(tid))!;
     expect(t.prospect).toMatchObject({ fromClient: id });

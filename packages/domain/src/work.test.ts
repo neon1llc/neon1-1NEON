@@ -41,7 +41,9 @@ describe("work statuses", () => {
     expect(settableStatus("task", "cancelled")).toBe(true);
     expect(settableStatus("task", "blocked")).toBe(true);
     // Kinds with their own lists don't take them
-    expect(settableStatus("purchase", "cancelled")).toBe(false);
+    expect(settableStatus("option", "cancelled")).toBe(false);
+    // A purchase initialed and then not needed is cancelled, since it can't be deleted
+    expect(settableStatus("purchase", "cancelled")).toBe(true);
   });
 
   it("never count cancelled work as open or overdue", () => {

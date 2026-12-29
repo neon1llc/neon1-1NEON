@@ -165,3 +165,25 @@ describe("a draft option", () => {
     expect(exported).not.toContain("secret-");
   });
 });
+
+
+describe("an option a proposal carried, gone since", () => {
+  it("shows what neon1 said once it was issued, and nothing said on the draft before", async () => {
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Carried", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    const o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Option", status: "proposed", fields: { pricing: "fixed", cost: "$400 fixed", depositPercent: 0 } })).json;
+    // An older note, from before comments said who wrote them
+    const who = (await repo.userIdForEmail(OP))!;
+    const note = (body: string, at: string) => repo.table.write([repo.commentOp({ tenantId: s.acme.id, projectId: p.id, itemId: o.id, id: `c_${body}`, at, authorId: who, authorName: "neon1", body })]);
+    await note("secret-before", new Date(Date.now() - 60_000).toISOString());
+    expect((await call(OP, "POST", `${path}/proposals`, {})).status).toBeLessThan(300);
+    await new Promise((ok) => setTimeout(ok, 5));
+    await note("said-after", new Date().toISOString());
+    // Gone without a trail, as an old cleanup left some
+    await repo.table.write([{ delete: { PK: `T#${s.acme.id}#P#${p.id}`, SK: `ITEM#${o.id}` } }]);
+    const exported = (await call(s.raj.email, "GET", `${T}/export/history`)).text;
+    expect(exported).toContain("said-after");
+    expect(exported).not.toContain("secret-before");
+  });
+});

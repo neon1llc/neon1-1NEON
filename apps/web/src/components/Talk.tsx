@@ -179,12 +179,13 @@ const AIM_WINDOW = 10;
 /** Who the recent messages say the box is for. No private one: nothing to say. One private conversation, with the
  * latest message in it: the same people. Otherwise (something public since, or two people writing privately) the
  * sender chooses, so an answer never reaches more people, and an announcement never fewer, than they meant */
-export function aimFor(recent: Pick<ChatMessage, "privateWith" | "from">[], operator: boolean): How | undefined {
+export function aimFor(recent: Pick<ChatMessage, "privateWith" | "from">[], operator: boolean, aside = false): How | undefined {
   const window = recent.slice(-AIM_WINDOW);
   const people = new Set(window.flatMap((m) => m.privateWith ?? []));
   // A private message still unanswered is asked about however much was said in public since
   const latest = new Map(recent.flatMap((m) => (m.privateWith ? [[m.privateWith, m.from] as const] : [])));
-  const unanswered = [...latest.values()].includes(operator ? "member" : "neon1");
+  // `aside` is the API's word on private messages too old to be in `recent`
+  const unanswered = aside || [...latest.values()].includes(operator ? "member" : "neon1");
   if (!people.size) return unanswered ? { choose: true } : undefined;
   const last = window[window.length - 1]!.privateWith;
   if (!last || people.size > 1) return { choose: true };
@@ -202,7 +203,7 @@ export function retarget(how: How, typed: boolean, next: How | undefined): How {
 
 
 /** The box under the conversation. A private toggle for members; for neon1 a recipient, when the organization has more than one person */
-function Composer({ org, operator, people, block, send, messages }: { messages: ChatMessage[]; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
+function Composer({ org, operator, people, block, send, messages, aside }: { aside: boolean; messages: ChatMessage[]; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
   const [text, setText] = useState(() => savedDraft(org.id));
   const [how, setHow] = useState(() => savedHow(org.id));
   const to = how.to ?? "", priv = Boolean(how.priv), choose = Boolean(how.choose);
@@ -215,11 +216,11 @@ function Composer({ org, operator, people, block, send, messages }: { messages: 
   useEffect(() => {
     // Unsent text goes by what was kept with it
     setHow((now) => {
-      const draft = savedDraft(org.id), next = retarget(draft ? savedHow(org.id) : now, Boolean(draft), aimFor(messages, operator));
+      const draft = savedDraft(org.id), next = retarget(draft ? savedHow(org.id) : now, Boolean(draft), aimFor(messages, operator, aside));
       keepDraft(org.id, draft, next);
       return next;
     });
-  }, [org.id, operator, last]);
+  }, [org.id, operator, last, aside]);
   // The box grows with its text, then scrolls, as Neo's does
   useLayoutEffect(() => {
     const f = field.current;
@@ -319,7 +320,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
         {q.isError && <Unread again={() => void q.refetch()} />}
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
-      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} />
+      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} aside={Boolean(q.data?.aside)} />
     </>
   );
 }

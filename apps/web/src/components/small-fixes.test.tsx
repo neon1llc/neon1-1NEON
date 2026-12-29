@@ -66,3 +66,19 @@ describe("words that follow the records", () => {
     expect(source("./Readiness.tsx")).toContain('{r.steps.options ? "Done." : sentAt ?');
   });
 });
+
+
+describe("billing forms", () => {
+  const billing = source("./Billing.tsx");
+
+  it("picks neither Discount nor Refund for neon1, and can't save until one is", () => {
+    expect(billing).toContain("useState<boolean>()");
+    expect(billing).toContain("(Boolean(appliesTo) && refund !== undefined)");
+  });
+
+  it("never changes a payment's amount under someone entering it", () => {
+    const form = billing.slice(billing.indexOf("function RecordPayment"), billing.indexOf("function NewInvoice"));
+    expect(form.match(/setAmount\(/g)).toHaveLength(1);
+    expect(form).toMatch(/setAmount\(\(left \/ 100\)\.toFixed\(2\)\); \}, \[invoice\?\.id\]\)/);
+  });
+});

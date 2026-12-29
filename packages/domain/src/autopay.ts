@@ -83,6 +83,8 @@ export const Autopay = z.object({
   tries: z.number().int().min(0).max(10).default(0),
   // Counts the times neon1 pressed Charge after the tries ran out or were turned off, so each asks Stripe afresh
   run: z.number().int().min(0).optional(),
+  // Times Stripe refused the request itself (a removed method, an amount too small), which the card's owner can't fix by waiting
+  refusals: z.number().int().min(0).optional(),
   // Its day passed during a pause of 1NEON: nothing is taken until neon1 schedules it again
   held: isoDate.optional(),
   // When Stripe was asked, for a try that is "charging"

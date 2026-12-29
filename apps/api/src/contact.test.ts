@@ -1,6 +1,7 @@
 // apps/api/src/contact.test.ts - The public contact form: it mails neon1 only, honors the hidden
 // field, validates input, and caps messages per sender each hour.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Guard, memoryStore } from "@neon1llc/signup-guard";
 import { createApp } from "./app.ts";
 import { drainOutbox, keepUntilSent } from "./outbox.ts";
 import { CONTACT_TO, COUNTER_KEEP_S, PER_SENDER_HOURLY } from "./routes/contact.ts";
@@ -180,5 +181,21 @@ describe("contact form", () => {
       try { await drainOutbox(d); } finally { vi.useRealTimers(); }
     }
     expect(asked).toEqual([undefined, undefined, ["email"]]);
+  });
+});
+
+
+describe("an address neon1 blocked", () => {
+  it("can't write through the form, and a list that can't be read stops nobody", async () => {
+    const store = memoryStore(), guard = new Guard(store);
+    await guard.block(good.email, "owner");
+    app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true }, repo: new Repo(table), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), guard });
+    const refused = await send({ ...good, email: "Tomas+again@example.com" });
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ error: "email_refused" });
+    expect(mailer.sent).toHaveLength(0);
+    expect((await send({ ...good, email: "other@example.com" })).status).toBe(200);
+    store.get = async () => { throw new Error("down"); };
+    expect((await send(good, "203.0.113.9")).status).toBe(200);
   });
 });
