@@ -79,7 +79,7 @@ A restore is billed by the size restored, and the copy by request. The first run
 | Date | Restore point | Table | Documents | Whole drill | Result |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-22 | 2026-12-22T23:57:48Z | 393,147 rows, 1.7 GB, restored in 13 min 43 s | 2,513 objects, 3.3 GB, copied in 7 min 53 s | 31 min 11 s | Passed |
-| 2026-12-25 (production) | 2026-12-26T00:52:56Z | 484 rows, restored in 4 min 1 s | 4 objects, 5.2 MB, copied in 2 s | 4 min 11 s | Passed |
+| 2026-12-25 (production) | 2026-12-26T00:52:56Z | 484 rows, restored in 4 min 1 s | 4 objects, 5.2 MB,  copied in 2 s | 4 min 11 s | Passed |
 
 The 2026-12-22 run, the first against AWS:
 

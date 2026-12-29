@@ -31,7 +31,7 @@ export function useEnv(env) {
 }
 
 function drillPattern() {
-  return new RegExp(`^(${escape(SOURCES.table)}|${escape(SOURCES.bucket)})-drill-(\\d{8}t\\d{4}z)$`);
+  return new RegExp(`^(${escape(SOURCES.table)}|${escape(SOURCES.bucket)})-drill-(\\d{8}t\\d{4}z)(-src)?$`);
 }
 
 /** The stamp for a time: yyyymmdd, t, hhmm, z, in UTC */
@@ -43,7 +43,8 @@ export function stampOf(at) {
 /** The throwaway table and bucket for one drill */
 export function targetsFor(stamp) {
   if (!STAMP.test(stamp)) throw new DrillError(`stamp must look like 20261222t2330z, not ${stamp}`);
-  return { table: `${SOURCES.table}-drill-${stamp}`, bucket: `${SOURCES.bucket}-drill-${stamp}` };
+  const bucket = `${SOURCES.bucket}-drill-${stamp}`;
+  return { table: `${SOURCES.table}-drill-${stamp}`, bucket, copy: `${bucket}-src` };
 }
 
 /** True only for a name targetsFor() makes */
@@ -67,7 +68,7 @@ const WRITES = {
   ddb: { restore: (a) => a.target, tag: (a) => tableOfArn(a.arn), deleteTable: (a) => a.name },
   s3: {
     createBucket: (a) => a.bucket, putPublicAccessBlock: (a) => a.bucket, putEncryption: (a) => a.bucket,
-    putTags: (a) => a.bucket, putVersioning: (a) => a.bucket, copy: (a) => a.dstBucket, deleteObjects: (a) => a.bucket, deleteBucket: (a) => a.bucket,
+    putTags: (a) => a.bucket, putVersioning: (a) => a.bucket, putEvents: (a) => a.bucket, copy: (a) => a.dstBucket, deleteObjects: (a) => a.bucket, deleteBucket: (a) => a.bucket,
   },
   // A drill's vault is named like its table; a restore is judged by the table or bucket it would write
   backup: {
@@ -189,6 +190,7 @@ export function options(raw = {}) {
     liveRows: raw.liveRows ?? 2000,
     keep: Boolean(raw.keep),
     from: raw.from ?? "pitr",
+    files: raw.files ?? 300,
     role: raw.role ?? "neon1-backup",
     waitMs: raw.waitMs ?? 60 * 60_000,
     pollMs: raw.pollMs ?? 20_000,
@@ -203,6 +205,7 @@ export function options(raw = {}) {
   if (!["pitr", "backup"].includes(o.from)) throw new DrillError("--from must be pitr or backup");
   if (o.from === "backup" && o.at) throw new DrillError("--at goes with --from pitr; a backup is taken now");
   if (o.from === "backup" && o.prefix) throw new DrillError("--prefix goes with --from pitr; a backup holds the whole bucket");
+  if (!Number.isInteger(o.files) || o.files < 1) throw new DrillError("--files must be a positive number");
   targetsFor(o.stamp);
   return o;
 }
@@ -319,12 +322,21 @@ async function listAll(aws, prefix) {
 /**
  * The path a lost table or bucket would take: back both up with AWS Backup into the drill's vault, restore both from
  * there, and run the same checks. The backup is on demand, because a drill can't delete one from a locked vault.
+ * AWS Backup needs a bucket's events turned on, which would change dev's own bucket, so it backs up the drill's copy
+ * of some of its files (--files) instead.
  */
-async function fromBackup(aws, { o, to, at, source, picked, check, report, secondsSince }) {
+async function fromBackup(aws, { o, to, at, source, picked: all, check, report, secondsSince }) {
+  const picked = spread(all, o.files);
   const vault = to.table;
   await aws.backup.createVault({ vault, tags: TAGS });
-  const what = { table: source.arn, bucket: `arn:aws:s3:::${SOURCES.bucket}` };
+  const what = { table: source.arn, bucket: `arn:aws:s3:::${to.copy}` };
   const timed = async (name, work) => { const t0 = o.clock(); const out = await work(); report.seconds[name] = secondsSince(t0); o.log(`${name} took ${report.seconds[name]}s`); return out; };
+
+  await makeBucket(aws, to.copy);
+  await aws.s3.putVersioning({ bucket: to.copy });
+  await aws.s3.putEvents({ bucket: to.copy });
+  await timed("sourceCopy", async () => { for (const p of picked) await aws.s3.copy({ srcBucket: SOURCES.bucket, key: p.key, versionId: p.versionId, dstBucket: to.copy }); });
+  report.files = { backedUp: picked.length, inSource: all.length, bytes: picked.reduce((n, p) => n + p.size, 0) };
 
   // Both at once, as the daily plan does
   const [table, bucket] = await Promise.all(Object.entries(what).map(([kind, arn]) => timed(`${kind}Backup`, async () => {
@@ -354,11 +366,7 @@ async function fromBackup(aws, { o, to, at, source, picked, check, report, secon
   await checkSettings(aws, to.table, report);
   await checkRows(aws, to.table, at, o, check, report);
   await rehearseRestoreDoc(aws, to.table, at, report);
-  // A file written while its backup ran may or may not be in it, so those keys aren't judged
-  const now = await listAll(aws, "");
-  const moved = new Set([...now.versions, ...now.markers].filter((v) => new Date(v.lastModified).getTime() >= at.getTime() - 1000).map((v) => v.key));
-  if (moved.size) report.notes.push(`${moved.size} files changed while the drill ran and weren't judged`);
-  await checkObjects(aws, to.bucket, picked.filter((p) => !moved.has(p.key)), o, check, moved);
+  await checkObjects(aws, to.bucket, picked, o, check);
 }
 
 /** Poll an AWS Backup job to its end; anything but COMPLETED stops the drill with AWS's own reason */
@@ -490,7 +498,7 @@ async function rehearseRestoreDoc(aws, table, at, report) {
 }
 
 /** Objects: the same keys and sizes as the plan, and a sample read back byte for byte */
-async function checkObjects(aws, bucket, picked, o, check, skip = new Set()) {
+async function checkObjects(aws, bucket, picked, o, check) {
   const got = new Map();
   for (let token; ;) {
     const page = await aws.s3.list({ bucket, token });
@@ -500,7 +508,7 @@ async function checkObjects(aws, bucket, picked, o, check, skip = new Set()) {
   const missing = picked.filter((p) => !got.has(p.key));
   const sized = picked.filter((p) => got.has(p.key) && got.get(p.key) !== p.size);
   const known = new Set(picked.map((p) => p.key));
-  const extra = [...got.keys()].filter((k) => !known.has(k) && !skip.has(k));
+  const extra = [...got.keys()].filter((k) => !known.has(k));
   check("bucket holds the objects of the restore point", !missing.length && !sized.length && !extra.length, {
     say: `${got.size} objects for ${picked.length} expected, ${missing.length} missing, ${sized.length} wrong size, ${extra.length} extra`,
   });
@@ -579,22 +587,25 @@ export async function teardown(rawAws, { stamp, log = () => {}, sleep = (ms) => 
   } catch (e) { out.table = `failed: ${e?.message ?? e}`; }
   log(`teardown ${to.table}: ${out.table}`);
 
-  try {
-    const tags = await aws.s3.getTags({ bucket: to.bucket }).catch((e) => (e?.name === "NoSuchBucket" ? null : Promise.reject(e)));
-    if (tags === null) out.bucket = "absent";
-    else if (!ours(tags)) out.bucket = "refused: tagged, but not Drill=restore";
-    else {
-      for (let token; ;) {
-        const page = await aws.s3.listVersions({ bucket: to.bucket, prefix: "", token });
-        const all = [...page.versions, ...page.markers].map((v) => ({ key: v.key, versionId: v.versionId }));
-        for (let i = 0; i < all.length; i += 1000) await aws.s3.deleteObjects({ bucket: to.bucket, objects: all.slice(i, i + 1000) });
-        if (!(token = page.next)) break;
+  // The second bucket exists only when the drill took its own backup
+  for (const [kind, bucket] of Object.entries({ bucket: to.bucket, ...(aws.backup ? { copy: to.copy } : {}) })) {
+    try {
+      const tags = await aws.s3.getTags({ bucket }).catch((e) => (e?.name === "NoSuchBucket" ? null : Promise.reject(e)));
+      if (tags === null) out[kind] = "absent";
+      else if (!ours(tags)) out[kind] = "refused: tagged, but not Drill=restore";
+      else {
+        for (let token; ;) {
+          const page = await aws.s3.listVersions({ bucket, prefix: "", token });
+          const all = [...page.versions, ...page.markers].map((v) => ({ key: v.key, versionId: v.versionId }));
+          for (let i = 0; i < all.length; i += 1000) await aws.s3.deleteObjects({ bucket, objects: all.slice(i, i + 1000) });
+          if (!(token = page.next)) break;
+        }
+        await aws.s3.deleteBucket({ bucket });
+        out[kind] = "deleted";
       }
-      await aws.s3.deleteBucket({ bucket: to.bucket });
-      out.bucket = "deleted";
-    }
-  } catch (e) { out.bucket = `failed: ${e?.message ?? e}`; }
-  log(`teardown ${to.bucket}: ${out.bucket}`);
+    } catch (e) { out[kind] = `failed: ${e?.message ?? e}`; }
+    log(`teardown ${bucket}: ${out[kind]}`);
+  }
   return out;
 }
 

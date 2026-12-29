@@ -26,7 +26,7 @@ const log = (line) => console.log(`restore-drill: ${line}`);
 
 const raw = {
   at: value("at"), stamp: value("stamp"), prefix: value("prefix"), sample: number("sample"),
-  maxObjects: number("max-objects"), liveRows: number("live-rows"), keep: flag("keep"), from: value("from"), role: value("role"), log,
+  maxObjects: number("max-objects"), liveRows: number("live-rows"), keep: flag("keep"), from: value("from"), files: number("files"), role: value("role"), log,
 };
 
 try {
@@ -186,6 +186,9 @@ async function sdkAdapter(region) {
     },
     async putVersioning({ bucket }) {
       await s3.send(new S.PutBucketVersioningCommand({ Bucket: bucket, VersioningConfiguration: { Status: "Enabled" } }));
+    },
+    async putEvents({ bucket }) {
+      await s3.send(new S.PutBucketNotificationConfigurationCommand({ Bucket: bucket, NotificationConfiguration: { EventBridgeConfiguration: {} } }));
     },
     async fileTags({ bucket, key, versionId }) {
       return tagMap((await s3.send(new S.GetObjectTaggingCommand({ Bucket: bucket, Key: key, VersionId: versionId }))).TagSet);

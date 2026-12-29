@@ -115,7 +115,8 @@ function world({ thenRows, nowRows, objects = defaultObjects(), restoreWith } = 
       return b.current.get(key).body;
     },
     async putVersioning({ bucket }) { writes.push(["putVersioning", bucket]); buckets.get(bucket).versioned = true; },
-    async fileTags({ bucket, key }) { return bucket === SOURCES.bucket ? { scan: "clean" } : s3.loseTags ? {} : { scan: "clean" }; },
+    async putEvents({ bucket }) { writes.push(["putEvents", bucket]); buckets.get(bucket).events = true; },
+    async fileTags({ bucket }) { return bucket === SOURCES.bucket ? { scan: "clean" } : s3.loseTags ? {} : { scan: "clean" }; },
     async deleteObjects({ bucket, objects }) { writes.push(["deleteObjects", bucket]); for (const o of objects) buckets.get(bucket).current.delete(o.key); },
     async deleteBucket({ bucket }) { writes.push(["deleteBucket", bucket]); buckets.delete(bucket); },
     async listBuckets() { return [...buckets.keys()]; },
@@ -138,8 +139,9 @@ function world({ thenRows, nowRows, objects = defaultObjects(), restoreWith } = 
       if (type === "DynamoDB") put(target, then.map((i) => structuredClone(i)), { status: "CREATING" });
       else {
         assert.ok(buckets.get(target).versioned, "AWS Backup refuses a bucket without versioning");
-        const { picked } = pickVersionsAt(objects.versions, objects.markers, T);
-        for (const p of picked) buckets.get(target).current.set(p.key, { body: objects.versions.find((v) => v.key === p.key && v.versionId === p.versionId).body, at: new Date().toISOString() });
+        const source = buckets.get(TO.copy);
+        assert.ok(source.versioned && source.events, "AWS Backup refuses a source without versioning and events");
+        for (const [key, o] of source.current) buckets.get(target).current.set(key, o);
       }
       return id;
     },
@@ -218,7 +220,7 @@ describe("names", () => {
   });
 
   it("makes drill names only from a stamp", () => {
-    assert.deepEqual(targetsFor(STAMP), { table: "1neon-dev-drill-20261222t2330z", bucket: "neon1-1neon-docs-dev-drill-20261222t2330z" });
+    assert.deepEqual(targetsFor(STAMP), { table: "1neon-dev-drill-20261222t2330z", bucket: "neon1-1neon-docs-dev-drill-20261222t2330z", copy: "neon1-1neon-docs-dev-drill-20261222t2330z-src" });
     assert.throws(() => targetsFor("x; rm"), DrillError);
     assert.ok(TO.bucket.length <= 63);
   });
@@ -501,9 +503,9 @@ describe("runDrill from a backup", () => {
     const r = await runDrill(w.aws, fromBackup);
     assert.equal(r.error, undefined);
     assert.ok(r.ok, JSON.stringify(r.checks, null, 2));
-    assert.deepEqual(r.teardown, { table: "deleted", bucket: "deleted", vault: "deleted" });
-    assert.deepEqual(Object.keys(r.seconds).sort(), ["bucketBackup", "bucketRestore", "tableBackup", "tableRestore", "total"]);
-    assert.ok(!w.tables.has(TO.table) && !w.buckets.has(TO.bucket) && w.vaults.size === 0);
+    assert.deepEqual(r.teardown, { table: "deleted", bucket: "deleted", copy: "deleted", vault: "deleted" });
+    assert.deepEqual(Object.keys(r.seconds).sort(), ["bucketBackup", "bucketRestore", "sourceCopy", "tableBackup", "tableRestore", "total"]);
+    assert.ok(!w.tables.has(TO.table) && !w.buckets.has(TO.bucket) && !w.buckets.has(TO.copy) && w.vaults.size === 0);
     onlyDrillWrites(w.writes);
   });
 
