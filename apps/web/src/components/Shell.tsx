@@ -45,6 +45,9 @@ import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { rowCut } from "../lib/portal/rowcut.ts";
 import { useHelpInMenu } from "../lib/barfit.ts";
+import { LoadLine } from "@neon1llc/portal/load-line";
+import "@neon1llc/portal/load-line.css";
+import { line } from "../lib/whole.ts";
 import { PasskeyNote, showPasskeyNote } from "./PasskeyNote.tsx";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
@@ -1312,6 +1315,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="kbd hide-sm" aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span>
           </button>
           <button ref={helpButton} hidden={helpInMenu} className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page">{HELP_MARK}</button>
+          <LoadLine line={line} />
         </Top>
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">

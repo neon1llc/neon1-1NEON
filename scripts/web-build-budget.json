@@ -1,7 +1,7 @@
 {
   "allowancePercent": 10,
   "entryBytes": 160320,
-  "firstLoadGzipBytes": 260500,
+  "firstLoadGzipBytes": 261600,
   "firstLoadAllowancePercent": 2,
   "baselineBytes": {
     "BillDetails": 2044,
@@ -138,6 +138,7 @@
     "dev 2026-12-21 invoice discussion": "Invoice adds the existing-authorized comment list, composer, deletion confirmation, and secret warning (+2,211 raw bytes). Rollup extracts the shared secret detector into a 434-byte group. The total build remains below its existing cap.",
     "dev 2026-12-24 chat recipient": "PublicTalk grew from 15,767 to 17,611 bytes: the box remembers who a message is for, and asks when that is unclear (private answers, release review 2 and 3).",
     "dev 2026-12-29 whole pages": "A page is held until its reads are in (lib/whole.ts, about 300 bytes gzipped in the first download), so firstLoadGzipBytes went from 259,890 to 260,500.",
+    "dev 2026-12-29 loading line": "The top bar's loading line (@neon1llc/portal/load-line, about 1,100 bytes gzipped with its styles), so firstLoadGzipBytes went from 260,500 to 261,600.",
     "dev 2026-12-29 framework chunk": "React, the router and the query library are a chunk of their own (vendor), so SignUp's preload list grew by 64 bytes, 29 past its old cap (12,109 -> 13,349, most of it on dev before).",
     "dev 2026-12-22 lighter entry": "The entry fell from 788,188 to 742,725 bytes (gzip 248 KB to 235 KB): sign-up, the signed-in Neo panel, the public chat launcher (with Talk and Trin), and \"Confirm it's you\" load when first needed. Confirm, Neo, PublicTalk, and SignUp are those chunks. engine's baseline takes the 528,097 bytes dev already built (it had passed its cap with the approver-limit work).",
     "dev 2026-12-22 domain tree-shaking": "@1neon/domain declares \"sideEffects\": false and the web build treats z.* calls as pure, so Rollup drops domain modules and schemas a chunk never uses. The entry fell from 742,725 to 658,757 bytes (gzip 235 KB to 209 KB). The domain modules the lazy pages share (agreement, api, archive, billing, chat, clients, decisions, lifecycle, outline, pairings, proposal, requests, workflows) are now chunks of their own; BoardLayout and SheetLayout take a few hundred bytes of shared helpers Rollup placed there.",
