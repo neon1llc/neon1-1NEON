@@ -15,6 +15,10 @@ describe("the login box", () => {
     expect(Math.min(...at)).toBeGreaterThan(-1);
     expect(at).toEqual([...at].sort((a, b) => a - b));
   });
+  it("says what every neon1 login says", () => {
+    const signIn = read("components/Shell.tsx");
+    for (const words of ["Email address", "A code was sent", "A new code was sent", "Send a new code", "Use a different email"]) expect(signIn, words).toContain(words);
+  });
   it("is styled by the shared sheet alone", () => {
     for (const file of sheets) expect(read(`styles/${file}`), file).not.toMatch(/\.n1-(login|lead|field|or|hint|aside|note|wide)\b/);
   });

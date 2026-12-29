@@ -479,7 +479,7 @@ dialog h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-2); }
 /* Sign-in: the one login box every neon1 login shares comes with the site's frame (neon1-site docs/DESIGN.md "The login box"). Here is only what 1NEON
    brings to it: its word, its demo people, and sign-up's two columns */
 /* Focus rings on the dark sign-in surface use the neon, so they stand out from the near-black */
-.signin { position: relative; flex: 1; display: grid; place-items: center; padding: var(--sp-5) 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
+.signin { position: relative; flex: 1; color: var(--m-ink, #EDF1ED); --focus: var(--neon); }
 /* Under a walkthrough's or the demo's bar, and over the sample project's own, the site's bar stays away */
 body:has(.live-bar) n1-frame::part(bar), n1-frame:has(> .example)::part(bar) { display: none; }
 body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--demo-h))); box-sizing: border-box; }

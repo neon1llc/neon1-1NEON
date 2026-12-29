@@ -498,7 +498,7 @@ function SignIn() {
               <span className="signin-limits">Up to {PROSPECT_LIMITS.projects} projects, kept {PROSPECT_FINAL_DAYS + PROSPECT_GRACE_DAYS} days after your last change.</span></>
             : wait ? "Signing you in…"
             : at.step === "choose" ? <>Signing in as <b>{email}</b></>
-            : at.step === "code" ? <>{resent ? "We sent a new code" : "We sent a code"} to <b>{email}</b>.</>
+            : at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</>
             : at.step === "totp" ? "Type the code from your authenticator app."
             : "Sign in to your 1NEON account."}
         </p>
