@@ -17,6 +17,8 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- Sign-in and security emails call it your neon1 account, the one sign-in that also opens bright. A 1NEON account is what you have in 1NEON.
+- The contact form takes Tutoring as a topic.
 - Three alarms on throttling are gone: neon1-aws-core watches refused calls for every function at once, and the table can't realistically refuse any.
 - Sign-in tries are limited by address and by network, codes and passkeys alike, and the screen says how long to wait.
 - Sign-in is by emailed code, passkey, or Google only, and passkeys always ask for a face, fingerprint, or device PIN. When one can't, the screen says what to do.

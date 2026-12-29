@@ -88,7 +88,7 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
   const mail = factMail({
     kicker: "security notice",
     title: `${opts.what} was ${opts.how}`,
-    sub: `${{ added: "to", removed: "from", replaced: "on", used: "on" }[opts.how]} your 1NEON account`,
+    sub: `${{ added: "to", removed: "from", replaced: "on", used: "on" }[opts.how]} your neon1 account`,
     preheader: `${opts.what} was just ${opts.how} on your account.`,
     intro: [opts.effect],
     facts: [
@@ -99,7 +99,7 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
     action: opts.notMe ? { label: "This wasn't me", url: opts.notMe } : { label: "Open your profile", url: opts.url },
     why: "Every sign-in change is emailed to you, even your own.",
   });
-  return { subject: subjectOf(`${opts.what} was ${opts.how}`, "your 1NEON account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
+  return { subject: subjectOf(`${opts.what} was ${opts.how}`, "your neon1 account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
 }
 
 
@@ -144,7 +144,7 @@ export function newDeviceEmail(opts: { email: string; device: string; place: str
   const mail = factMail({
     kicker: "security notice",
     title: "New sign-in",
-    sub: "to your 1NEON account",
+    sub: "to 1NEON",
     preheader: `${opts.device}${opts.place ? `, ${opts.place}` : ""}. Wasn't you? Sign every device out.`,
     facts: [
       { k: "Account", v: opts.email },

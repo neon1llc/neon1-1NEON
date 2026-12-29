@@ -539,7 +539,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
             : at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</>
             : at.step === "totp" ? "Type the code from your authenticator app."
             : unused ? "You were signed out because 1NEON hadn't been used for a while."
-            : "Sign in to your 1NEON account."}
+            : "Sign in with your neon1 account."}
         </p>
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
         {problem === "not_invited" && <p role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
