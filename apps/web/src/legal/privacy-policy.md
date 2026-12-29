@@ -95,10 +95,10 @@ Clients' projects and files are never deleted on a schedule.
 | Information | Kept |
 |---|---|
 | Projects, items, comments, uploads, and trashed projects (hidden but kept) | Until your organization asks for deletion, even after our work ends |
-| Files you delete | Removed at once; earlier copies of deleted or replaced files erased after 90 days |
+| Files you delete | Removed at once; earlier copies of deleted or replaced files, and their names in storage, erased after 90 days. Activity records still name them, for the time below |
 | Database backups | 35 days |
 | Signatures, issued invoices, payments, and the project record behind them (decisions, updates, proposals, constraints, time, agreements) | Write-protected seven years (neon1's business practice, subject to obligations and legal holds); only an administrator with special permission can shorten it |
-| Audit records of sign-ins and changes | Up to 3 years; sooner if the account or organization is deleted |
+| Audit records of sign-ins and changes, including the names of files added, moved, opened, or deleted | Up to 3 years; sooner if the account or organization is deleted |
 | Opens of an invoice, file, agreement, or sensitive-data project, and anything neon1 opens in your organization | Up to 3 years; what neon1 opens in a free account, 90 days |
 | Other opens of projects and items | 90 days |
 | Your browser list | 180 days after last use |
@@ -109,11 +109,11 @@ Clients' projects and files are never deleted on a schedule.
 | Email and text delivery records | 30 days |
 | Server logs (time, page or route, IP address, browser, country, network, status, errors, never content) | 90 days, or up to a year after an attack |
 | Chat network-address counters | Two days |
-| AI credit records (date, tool, tokens, cost) | 7 years |
+| AI credit records (date, tool, tokens, cost, payments) | 7 years, then erased within about a month. Credit you bought and haven't used stays yours, as one balance |
 | Information copied from your systems | Deleted when the project ends, unless you ask neon1 to keep it |
 | Unconfirmed sign-up; sign-up counters | One day; two days |
-| Blocked addresses and the list's change record | Until no longer needed, or you ask and neon1 agrees |
-| Refused sign-up review requests | One year |
+| Blocked addresses | Until no longer needed, or you ask and neon1 agrees |
+| The list's change record, refused sign-up review requests, and an address let in after a review | One year |
 
 **Free accounts** and everything in them are deleted 30 days after anyone's last change, unless we're working together or neon1 has told you it is keeping it. Home shows the date; **Keep it** adds 30 days, once. Check-ins come after 7 and 14 days, a final notice after 21. Suspended accounts wait for neon1's review; turned-off, suspended, or legally held ones are kept meanwhile and warned before deletion. You can ask neon1 to delete one sooner.
 
