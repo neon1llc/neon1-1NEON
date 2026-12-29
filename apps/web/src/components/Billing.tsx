@@ -11,7 +11,7 @@ import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type ReactNode, useRef } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
-import { api, DEMO, HttpError, NEW_TAB, send } from "../lib/api.ts";
+import { api, DEMO, HttpError, NEW_TAB, send, apiOnce } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { logHours } from "../lib/work.ts";
 import { useDeleteItem } from "./deleteItem.ts";
@@ -834,7 +834,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     if (busy) return;
     setBusy(true);
     try {
-      await api(`${path}/invoices`, { method: "POST", body: { type, decisionId: phased ? d?.id : undefined, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" ? refund : undefined, termsDays: Number(terms), note: note.trim() } });
+      await apiOnce(`${path}/invoices`, { type, decisionId: phased ? d?.id : undefined, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" ? refund : undefined, termsDays: Number(terms), note: note.trim() });
       toast("Draft saved. Check it, then Issue.");
       setNote("");
       onClose();

@@ -28,7 +28,7 @@ export const COUNTER_KEEP_S = 24 * 60 * 60;
 // What each topic is called in the email: the site's services, plus "something else" (kept so
 // an older page still sends). A visitor may pick any number, or none, and name their own in `other`
 export const TOPICS = {
-  // The seven services, as the corpus Services page names them
+  // The seven services, as the corpus Services page names them, then tutoring through bright
   software: "Custom software",
   workflows: "Workflow automation",
   cloud: "Cloud, DevOps, and AI",
@@ -36,6 +36,7 @@ export const TOPICS = {
   networks: "Networks, connected devices, and IoT",
   security: "Security readiness and awareness",
   support: "General tech support",
+  tutoring: "Tutoring",
   // Older keys a cached page may still send
   ai: "Cloud, DevOps, and AI",
   devices: "Networks, connected devices, and IoT",

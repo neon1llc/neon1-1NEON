@@ -1,11 +1,11 @@
 // apps/web/src/components/ui.tsx - Small shared pieces: avatars, health, the 1NEON rings mark,
-// layer badges, toasts, the are-you-sure dialog, conflict dialog.
+// toasts, the are-you-sure dialog, conflict dialog.
 
 
 // Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
 import type { Health as HealthT, Layer, MetricFields, Step } from "@1neon/domain";
 import { withUnit } from "../lib/withunit.ts";
-import { LAYER_LETTER, LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
+import { LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
 import { betterWhen, isFinished, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type * as React from "react";
@@ -87,16 +87,6 @@ export const layerFromSlug = (s?: string): Layer | undefined => LAYERS.find((l) 
 export const LAYER_COLOR: Record<Layer, string> = { needs: "var(--l1)", execution: "var(--l2)", observation: "var(--l3)", next: "var(--l4)" };
 
 
-/** The layer's letter on its color; decorative next to the layer's name */
-export function LayerBadge({ layer }: { layer: Layer }) {
-  return (
-    <span className="badge" style={{ background: LAYER_COLOR[layer] }} aria-hidden="true" title={LAYER_NAMES[layer]}>
-      {LAYER_LETTER[layer]}
-    </span>
-  );
-}
-
-
 /** The 1NEON mark: four rings, an onion from above, Needs at the core and each layer one ring out; the current layer is lit */
 export function Rings({ active, title }: { active?: Layer; title?: string }) {
   const r = [4, 12, 20, 28];
@@ -135,29 +125,6 @@ export function layerProgress(items: { kind: string; status: string }[], layerOf
     if (options.some((o) => o.status === "approved")) out[ol][0]++;
   }
   return out;
-}
-
-
-/** The onion as a progress chart: each layer's ring fills clockwise as its items get done, Needs at the core */
-export function OnionProgress({ progress, size = 40 }: { progress: Record<Layer, [number, number]>; size?: number }) {
-  const r = [6, 13, 20, 27];
-  const label = LAYERS.map((l) => `${layerName(l)}: ${progress[l][0]} of ${progress[l][1]} done`).join(". ");
-  return (
-    <svg className="onion-progress" width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={label}>
-      <title>{label}</title>
-      {LAYERS.map((l, i) => {
-        const [done, total] = progress[l];
-        const c = 2 * Math.PI * r[i]!;
-        const part = total ? done / total : 0;
-        return (
-          <g key={l}>
-            <circle cx="32" cy="32" r={r[i]} fill="none" stroke="var(--line)" strokeWidth="5" />
-            {part > 0 && <circle cx="32" cy="32" r={r[i]} fill="none" stroke={`var(--l${i + 1})`} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${c * part} ${c}`} transform="rotate(-90 32 32)" />}
-          </g>
-        );
-      })}
-    </svg>
-  );
 }
 
 

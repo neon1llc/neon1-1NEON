@@ -35,22 +35,21 @@ function FeedbackGlyph() {
  * button for the profile and Settings */
 export function ReportBug({ kind = "link" }: { kind?: "row" | "feedbackRow" | "link" | "button" | "buttons" }) {
   if (LIVE) return null;
-  const arrow = <span className="out-arrow" aria-hidden="true" />;
   // The title is the only name a mini rail icon shows on hover, so it names the place as well as the new tab
   const props = { href: reportBug(), target: "_blank", rel: "noopener", title: "Report a bug (opens in a new tab)" } as const;
   const fprops = { href: sendFeedback(), target: "_blank", rel: "noopener", title: "Feedback (opens in a new tab)" } as const;
   return kind === "row" ? (
-    <a className="out cap bug-link bug-row" {...props}><span className="ico" aria-hidden="true"><BugGlyph /></span><span className="lbl">Report a bug{arrow}</span></a>
+    <a className="ext cap bug-link bug-row" {...props}><span className="ico" aria-hidden="true"><BugGlyph /></span><span className="lbl">Report a <span className="ext-end">bug</span></span></a>
   ) : kind === "feedbackRow" ? (
-    <a className="out cap bug-link bug-row" {...fprops}><span className="ico" aria-hidden="true"><FeedbackGlyph /></span><span className="lbl">Feedback{arrow}</span></a>
+    <a className="ext cap bug-link bug-row" {...fprops}><span className="ico" aria-hidden="true"><FeedbackGlyph /></span><span className="lbl"><span className="ext-end">Feedback</span></span></a>
   ) : kind === "buttons" ? (
     <span className="bug-buttons">
-      <a className="out cap btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
-      <a className="out cap btn btn-ghost bug-link" {...fprops}><FeedbackGlyph />Feedback{arrow}</a>
+      <a className="ext cap btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug</a>
+      <a className="ext cap btn btn-ghost bug-link" {...fprops}><FeedbackGlyph />Feedback</a>
     </span>
   ) : kind === "button" ? (
-    <a className="out cap btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
+    <a className="ext cap btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug</a>
   ) : (
-    <a className="out cap bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
+    <a className="ext cap bug-link" {...props}><BugGlyph />Report a <span className="ext-end">bug</span></a>
   );
 }

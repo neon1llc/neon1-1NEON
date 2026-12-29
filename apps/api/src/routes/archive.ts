@@ -58,6 +58,9 @@ interface ArchiveRow {
   // Stored files whose records the reset cleared; removed at the purge unless restored
   files: string[];
   test: boolean;
+  // Who a reset shut out, and when it finished: its notice is sent after their memberships are gone (outbox.ts)
+  people?: { userId: string; access: string; off?: unknown }[];
+  clearedAt?: string;
   // The organization's own record as it was, for putting its settings back
   meta?: Row;
 }
@@ -264,7 +267,7 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   }
   // Every copy, those of rows cleared before an interruption too
   const gone = (await repo.table.query(rowsPk(t.id, stamp))).map((c) => c.row as Row);
-  const done: ArchiveRow = { ...head, state: "cleared", version: (head.version ?? 0) + 2, rows: gone.length, files: [...new Set([...filesOf(gone)])] };
+  const done: ArchiveRow = { ...head, state: "cleared", version: (head.version ?? 0) + 2, rows: gone.length, files: [...new Set([...filesOf(gone)])], clearedAt: ts, people: t.test ? [] : gone.filter((r) => r.SK.startsWith("MEMBER#") && r.status === "joined").map((r) => ({ userId: String(r.userId), access: String(r.access), ...(r.off ? { off: r.off } : {}) })) };
   await settling(async () => {
     const fresh = (await repo.getTenant(t.id))!;
     const next: Tenant = {

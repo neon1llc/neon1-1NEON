@@ -11,6 +11,7 @@ let reply: unknown = {};
 vi.mock("./api.ts", () => ({
   HttpError: class extends Error {},
   api: async (path: string) => { calls.push(path); return reply; },
+  apiOnce: async (path: string, body: unknown) => { calls.push(path, JSON.stringify(body)); return reply; },
 }));
 
 const work = await import("./work.ts");
@@ -35,12 +36,12 @@ describe("planning reads", () => {
   it("refuses a reply that isn't the shape the page reads", async () => {
     reply = { labels: "nope" };
     await expect(work.fetchLabels("t1", "p1")).rejects.toThrow();
-    reply = { items: {} };
-    await expect(work.fetchProgress("t1", "p1")).rejects.toThrow();
+    reply = { parts: {} };
+    await expect(work.fetchParts("t1", "p1")).rejects.toThrow();
   });
 
   it("keeps a project's reads under the project key, so a write's refresh covers them", () => {
-    for (const key of [work.wk.labels("t1", "p1"), work.wk.deliverables("t1", "p1"), work.wk.parts("t1", "p1"), work.wk.progress("t1", "p1")]) {
+    for (const key of [work.wk.labels("t1", "p1"), work.wk.deliverables("t1", "p1"), work.wk.parts("t1", "p1")]) {
       expect(key.slice(0, 3)).toEqual(["project", "t1", "p1"]);
     }
   });
@@ -163,14 +164,9 @@ describe("the projects a copy can go to", () => {
   });
 
   it("asks the duplicate path with the version read and the project it goes to", async () => {
-    const seen: { path: string; init?: unknown }[] = [];
     reply = { item: { id: "n" }, copied: 2, to: { id: "p2", key: "B-1", name: "B" }, left: { labels: 0 } };
-    const api = (await import("./api.ts")) as unknown as { api: (p: string, i?: unknown) => Promise<unknown> };
-    const was = api.api;
-    api.api = async (path, init) => { seen.push({ path, init }); return reply; };
     const r = await work.duplicateItem("t1", "p1", "i1", 4, "p2");
-    api.api = was;
     expect(r.copied).toBe(2);
-    expect(seen).toEqual([{ path: expect.stringMatching(/\/projects\/p1\/items\/i1\/duplicate$/), init: { method: "POST", body: { version: 4, toProjectId: "p2" } } }]);
+    expect(calls).toEqual([expect.stringMatching(/\/projects\/p1\/items\/i1\/duplicate$/), JSON.stringify({ version: 4, toProjectId: "p2" })]);
   });
 });

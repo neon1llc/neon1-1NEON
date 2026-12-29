@@ -18,6 +18,7 @@ import { itemQuota } from "../lib/guards.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
 import { replayKey } from "./items.ts";
+import { Named, once } from "../lib/once.ts";
 
 
 // What one project may hold of each, so a list stays a screenful and a partition stays small
@@ -63,14 +64,18 @@ export function workRoutes(app: App, k: Kit) {
     need(c, "write");
     const p = await project(c);
     const input = await body(c, CreateLabelInput);
+    const { requestId } = await body(c, Named);
+    const made = await once(repo, p.tenantId, actorId(c), requestId, (id) => repo.getLabel(p.tenantId, p.id, id), async (claim) => {
     const have = await repo.listLabels(p.tenantId, p.id);
     if (have.length >= MAX_LABELS) fail(400, "too_many", `A project holds ${MAX_LABELS} labels at most.`);
     const problem = labelProblem(input, have);
     if (problem) fail(400, "invalid", problem);
     const ts = now();
     const label = Label.parse({ ...input, tenantId: p.tenantId, projectId: p.id, id: newId("l"), version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
-    await repo.table.write([repo.labelOp(label, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "label.created", target: label.id, summary: `${p.key}: added label "${label.name}"` })]);
-    return c.json(label, 201);
+    await repo.table.write([repo.labelOp(label, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "label.created", target: label.id, summary: `${p.key}: added label "${label.name}"` }), ...claim(label.id)]);
+      return label;
+    });
+    return c.json(made, 201);
   });
 
   app.patch("/t/:tid/projects/:pid/labels/:lid", async (c) => {
@@ -174,11 +179,15 @@ export function workRoutes(app: App, k: Kit) {
     neon1(c, "Deliverables");
     const p = await project(c);
     const input = await body(c, CreateDeliverableInput);
+    const { requestId } = await body(c, Named);
+    const made = await once(repo, p.tenantId, actorId(c), requestId, (id) => repo.getDeliverable(p.tenantId, p.id, id), async (claim) => {
     if ((await repo.listDeliverables(p.tenantId, p.id)).length >= MAX_DELIVERABLES) fail(400, "too_many", `A project holds ${MAX_DELIVERABLES} deliverables at most.`);
     const ts = now();
     const d = Deliverable.parse({ ...input, tenantId: p.tenantId, projectId: p.id, id: newId("d"), version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
-    await repo.table.write([repo.deliverableOp(d, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "deliverable.created", target: d.id, summary: `${p.key}: added deliverable "${d.name}"` })]);
-    return c.json(d, 201);
+    await repo.table.write([repo.deliverableOp(d, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "deliverable.created", target: d.id, summary: `${p.key}: added deliverable "${d.name}"` }), ...claim(d.id)]);
+      return d;
+    });
+    return c.json(made, 201);
   });
 
   app.patch("/t/:tid/projects/:pid/deliverables/:did", async (c) => {
@@ -223,13 +232,17 @@ export function workRoutes(app: App, k: Kit) {
     neon1(c, "Parts");
     const p = await project(c);
     const input = await body(c, CreatePartInput);
+    const { requestId } = await body(c, Named);
+    const made = await once(repo, p.tenantId, actorId(c), requestId, (id) => repo.getPart(p.tenantId, p.id, id), async (claim) => {
     const have = await repo.listParts(p.tenantId, p.id);
     if (have.length >= MAX_PARTS) fail(400, "too_many", `A project holds ${MAX_PARTS} parts at most.`);
     refusePart(input);
     const ts = now();
     const s = Part.parse({ ...input, tenantId: p.tenantId, projectId: p.id, id: newId("s"), version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
-    await repo.table.write([repo.partOp(s, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.created", target: s.id, summary: `${p.key}: added part "${s.name}"` })]);
-    return c.json(s, 201);
+    await repo.table.write([repo.partOp(s, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.created", target: s.id, summary: `${p.key}: added part "${s.name}"` }), ...claim(s.id)]);
+      return s;
+    });
+    return c.json(made, 201);
   });
 
   app.patch("/t/:tid/projects/:pid/parts/:sid", async (c) => {
@@ -405,6 +418,12 @@ export function workRoutes(app: App, k: Kit) {
     const p = await project(c);
     const item = await itemOf(p, c);
     const input = await body(c, DuplicateItemInput);
+    const { requestId } = await body(c, Named);
+    const answer = await once(repo, p.tenantId, actorId(c), requestId, async (id) => {
+      // The copy as it stands now, with what the first answer said about it
+      const copy = await repo.getItem(p.tenantId, input.toProjectId, id), to = await repo.getProject(p.tenantId, input.toProjectId);
+      return copy && to ? { item: copy, copied: moveSet(await repo.listItems(p.tenantId, p.id), item.id).length, to: { id: to.id, key: to.key, name: to.name }, left: { labels: 0 } } : undefined;
+    }, async (claim) => {
     if (input.version !== item.version) fail(409, "conflict", "This item changed since you opened it. Reload it and try again.");
     const to = input.toProjectId === p.id ? p : await repo.getProject(p.tenantId, input.toProjectId);
     if (!to || to.deletedAt) fail(404, "not_found", "That project doesn't exist or was deleted.");
@@ -435,8 +454,10 @@ export function workRoutes(app: App, k: Kit) {
       ...(lines.in ? [repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "item.duplicated", target: copies[0]!.id, summary: lines.in })] : []),
     ];
     if (ops.length > MOVE_WRITES) fail(400, "too_big", `That is more than one copy holds: ${set.length} ${set.length === 1 ? "item" : "items"}. Copy its sub-items in smaller groups.`);
-    await repo.table.write(ops);
-    return c.json({ item: copies[0], copied: copies.length, to: { id: to.id, key: to.key, name: to.name }, left: { labels: plan.lost } }, 201);
+    await repo.table.write([...ops, ...claim(copies[0]!.id)]);
+      return { item: copies[0]!, copied: copies.length, to: { id: to.id, key: to.key, name: to.name }, left: { labels: plan.lost } };
+    });
+    return c.json(answer, 201);
   });
 
   // --- Saved views ----------------------------------------------------------------

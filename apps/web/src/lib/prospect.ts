@@ -5,6 +5,7 @@
 
 // Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
 import type { Tenant } from "@1neon/domain";
+import { listWords } from "@1neon/domain/src/outline.ts";
 import { isProspect, isSuspended, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 
 
@@ -23,6 +24,13 @@ export function askBlocker(o: { chosen: number; several: boolean; note: string; 
   return undefined;
 }
 
+
+/** The line above Request assessment: the projects with any of their outline written, or that none has */
+export function outlineClosing(projects: { key: string; outline: { have: readonly unknown[] } }[]): string {
+  const begun = projects.filter((p) => p.outline.have.length > 0);
+  if (begun.length) return `You've started the outline for ${listWords(begun.map((p) => p.key))}. Request the assessment when you're ready.`;
+  return `${listWords(projects.map((p) => p.key))} ${projects.length === 1 ? "has" : "have"} no outline yet. You can still request an assessment.`;
+}
 
 /** Where a free account's project stands with its assessment: still to outline and ask for, asked for and
  * not yet sent, sent, or past asking (it has options, or the work has moved on) */

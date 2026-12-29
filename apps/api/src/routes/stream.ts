@@ -30,7 +30,7 @@ export type StreamEntry =
   | { type: "event"; id: string; at: string; by: string; authorId?: string; summary: string; action: string; target: string };
 
 // Changes that already appear as their own entries, or that say nothing about the work
-const QUIET = new Set(["message.created", "update.created", "member.signedin", "file.opened"]);
+const QUIET = new Set(["message.created", "update.created", "member.signedin", "member.signedout", "file.opened", "export.downloaded", "export.file_taken"]);
 const quiet = (action: string) => QUIET.has(action) || action.startsWith("comment.");
 
 

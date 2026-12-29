@@ -1,10 +1,10 @@
 // apps/web/src/lib/work.ts - Reads and writes for planning a project's work: labels, deliverables, parts,
-// roll-up progress, intake triage, archive, and neon1's saved views (apps/api/src/routes/work.ts).
+// intake triage, archive, and neon1's saved views (apps/api/src/routes/work.ts).
 
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type DatesHeld, archiveProblem, isOpenWork, STATUSES, WORK_STATUSES, type ItemKind, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
-import { api } from "./api.ts";
+import { type DatesHeld, archiveProblem, isOpenWork, STATUSES, WORK_STATUSES, type ItemKind, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { api, apiOnce } from "./api.ts";
 import { read } from "./reads.ts";
 
 
@@ -19,13 +19,6 @@ export type DeliverableRow = Deliverable & { progress: Progress };
 /** A part as the API lists it, with where it stands today and its progress */
 export type PartRow = Part & { state: "upcoming" | "current" | "past"; progress: Progress };
 
-/** GET /progress: roll-ups for items that have sub-items or hours, and each deliverable's and part's progress */
-export interface ProgressReply {
-  items: Record<string, Rollup>;
-  deliverables: Record<string, Progress>;
-  parts: Record<string, Progress>;
-}
-
 /** What a saved view keeps, as created or replaced */
 export interface ViewBody { name?: string; projectId?: string | null; visibility?: ViewVisibility; filter?: ViewFilter; group?: ViewGroup; sort?: ViewSort[] }
 
@@ -37,7 +30,6 @@ export const wk = {
   labels: (tid: string, pid: string) => ["project", tid, pid, "labels"] as const,
   deliverables: (tid: string, pid: string) => ["project", tid, pid, "deliverables"] as const,
   parts: (tid: string, pid: string) => ["project", tid, pid, "parts"] as const,
-  progress: (tid: string, pid: string) => ["project", tid, pid, "progress"] as const,
   dates: (tid: string, pid: string) => ["project", tid, pid, "dates"] as const,
   views: (tid: string) => ["views", tid] as const,
   relations: (tid: string, pid: string, iid: string) => ["project", tid, pid, "relations", iid] as const,
@@ -62,11 +54,6 @@ export async function fetchDeliverables(tid: string, pid: string): Promise<Deliv
 /** The project's parts in date order, each with its state and progress */
 export async function fetchParts(tid: string, pid: string): Promise<PartRow[]> {
   return (await read<{ parts: PartRow[] }>(`${base(tid, pid)}/parts`, { parts: "array" })).parts;
-}
-
-/** Roll-up progress and hours for the project */
-export function fetchProgress(tid: string, pid: string): Promise<ProgressReply> {
-  return read<ProgressReply>(`${base(tid, pid)}/progress`, { items: "object", deliverables: "object", parts: "object" });
 }
 
 /** The saved views in the organization this person may see: neon1's own and the shared ones, or a client's shared ones */
@@ -101,11 +88,6 @@ export function useParts(tid: string, pid: string | undefined) {
   return useQuery({ queryKey: wk.parts(tid, pid ?? ""), queryFn: () => fetchParts(tid, pid!), enabled: Boolean(pid) });
 }
 
-/** A project's roll-ups */
-export function useProgress(tid: string, pid: string | undefined) {
-  return useQuery({ queryKey: wk.progress(tid, pid ?? ""), queryFn: () => fetchProgress(tid, pid!), enabled: Boolean(pid) });
-}
-
 /** Which of a project's dates have moved since the work was approved */
 export function useDatesHeld(tid: string, pid: string) {
   return useQuery({ queryKey: wk.dates(tid, pid), queryFn: () => read<DatesHeld>(`${base(tid, pid)}/dates`, { dates: "array" }) });
@@ -134,7 +116,7 @@ function useProjectWrite<V, T = unknown>(tid: string, pid: string, run: (v: V) =
 export function useLabelWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/labels`;
   return {
-    create: useProjectWrite(tid, pid, (b: { name: string; color: Label["color"]; parentId?: string }) => api<Label>(p, { method: "POST", body: b })),
+    create: useProjectWrite(tid, pid, (b: { name: string; color: Label["color"]; parentId?: string }) => apiOnce<Label>(p, b)),
     update: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; name?: string; color?: Label["color"]; parentId?: string | null }) => api<Label>(`${p}/${id}`, { method: "PATCH", body: b })),
     remove: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api(`${p}/${id}?version=${version}`, { method: "DELETE" })),
   };
@@ -153,7 +135,7 @@ export function useRelationWrites(tid: string, pid: string) {
 export function useDeliverableWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/deliverables`;
   return {
-    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; dueDate?: string }) => api<Deliverable>(p, { method: "POST", body: b })),
+    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; dueDate?: string }) => apiOnce<Deliverable>(p, b)),
     update: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; name?: string; summary?: string; dueDate?: string | null }) => api<Deliverable>(`${p}/${id}`, { method: "PATCH", body: b })),
     remove: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api(`${p}/${id}?version=${version}`, { method: "DELETE" })),
   };
@@ -163,7 +145,7 @@ export function useDeliverableWrites(tid: string, pid: string) {
 export function usePartWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/parts`;
   return {
-    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; startDate: string; endDate: string }) => api<Part>(p, { method: "POST", body: b })),
+    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; startDate: string; endDate: string }) => apiOnce<Part>(p, b)),
     update: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; name?: string; summary?: string; startDate?: string; endDate?: string }) => api<Part>(`${p}/${id}`, { method: "PATCH", body: b })),
     remove: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api(`${p}/${id}?version=${version}`, { method: "DELETE" })),
   };
@@ -183,7 +165,7 @@ export const copyTargetsFor = (projects: readonly Project[] | undefined, pid: st
 };
 
 /** Copy an item (with its sub-items) into a project of the organization, its own included. The item stays */
-export const duplicateItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => api<DuplicateResult>(`${base(tid, pid)}/items/${id}/duplicate`, { method: "POST", body: { version, toProjectId } });
+export const duplicateItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => apiOnce<DuplicateResult>(`${base(tid, pid)}/items/${id}/duplicate`, { version, toProjectId });
 
 /** What a duplicate answers: the new top item, how many items were made, where, and what wasn't carried */
 export interface DuplicateResult { item: Item; copied: number; to: { id: string; key: string; name: string }; left: { labels: number } }
