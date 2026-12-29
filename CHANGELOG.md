@@ -12,8 +12,7 @@
 ### Added
 - A project's Overview answers **Have the dates held?**: its finish and each deliverable since the work was approved, how far each has moved, and who moved it. An edit to a deliverable now records the old and new date.
 - The audit trail says who downloaded the organization's data, who took a file from Trash, and who signed out. An organization's admins see them in the history they download.
-- neon1.tech's forms have neon1's human check: ordinary visitors see nothing new, and an email address is proved once per browser. Signing in passes the browser.
-- Where the human check is on, a form sent by a script or a headless browser is asked for it. An ordinary browser sees no change.
+- neon1.tech's forms can use neon1's human check, off in production for now. Where it is on, a form sent by a script or a headless browser is asked for it, and signing in passes the browser.
 - Your profile has **Your data**: a download of your profile, devices, sign-in history, messages, and activity, and a way to ask neon1 to delete your account. neon1 answers by email; nothing is deleted by itself.
 - A sign-in nobody uses ends: after 14 days with **remember me**, or 4 hours without it. An open page nobody touches doesn't count as use.
 - Every API route says who may use it, in one table (`apps/api/src/lib/allowed.ts`). A route without a line stops the API from starting, and `docs/api.md` is written from the same table.

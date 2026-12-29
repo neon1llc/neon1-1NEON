@@ -8,8 +8,8 @@ operator_emails = "pradeep@neon1.tech,neon1llc@gmail.com"
 alert_email     = "neon1llc@gmail.com"
 
 # Feature switches
-# neon1-verify's human check on the site forms. Needs its production stack and neon1-aws-core's ceiling first
-human_check  = true
+# neon1-verify's human check on the site forms, off until an ordinary browser never gets a puzzle because of its network
+human_check  = false
 bright       = true
 malware_scan = true
 # Off until carriers deliver, which waits on the toll-free registration
