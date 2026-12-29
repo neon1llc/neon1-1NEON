@@ -36,14 +36,21 @@ function reader(name: string) {
 const fromLive = reader(live), fromRestored = reader(restored);
 const tally = { opened: 0, same: 0, differ: 0, failed: 0 };
 
+/** An answer with every object's fields in one order: two tables can give the same values in a different one */
+function settled(body: string) {
+  const sort = (v: unknown): unknown => Array.isArray(v) ? v.map(sort) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sort(x)])) : v;
+  try { return JSON.stringify(sort(JSON.parse(body))); } catch { return body; }
+}
+
 /** Open one address on both; only its kind and the statuses are printed, never what it said */
 async function compare(kind: string, path: string) {
   const [a, b] = [await fromLive(path), await fromRestored(path)];
+  const same = settled(a.body) === settled(b.body);
   tally.opened++;
   if (b.status !== 200) tally.failed++;
-  else if (a.body === b.body) tally.same++;
+  else if (same) tally.same++;
   else tally.differ++;
-  if (b.status !== 200 || a.body !== b.body) console.log(`${kind}: live ${a.status} (${a.body.length} characters), restored ${b.status} (${b.body.length} characters)`);
+  if (b.status !== 200 || !same) console.log(`${kind}: live ${a.status} (${a.body.length} characters), restored ${b.status} (${b.body.length} characters)`);
   return b;
 }
 

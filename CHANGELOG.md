@@ -8,6 +8,7 @@
 - On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
 - Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 ### Added
+- The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
 - A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 when one is opened in production.
 
 ### Changed

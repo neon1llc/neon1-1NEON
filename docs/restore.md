@@ -23,6 +23,10 @@ moment is its newest version written at or before it; a key whose newest event t
 marker stays deleted. Copy those versions into a new bucket, or over the live keys, never by
 deleting newer versions.
 
+## If the table is gone
+
+Restore the newest backup under the table's own name, `1neon-prod`, so the API, its permissions, and its alarms need no change. Then apply `infra/envs/prod`, which puts back what a restore leaves off, and do steps 2 to 4 above before anyone signs in. Restore before applying: Terraform would otherwise make an empty table with that name.
+
 ## Rehearsing
 
 The [restore drill](restore-drill.md) runs this on dev: it restores the dev table and documents
