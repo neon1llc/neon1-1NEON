@@ -51,7 +51,7 @@ export const requestsRead = (tid: string) => ({
 
 /** The default grid has no charts. A direct link to the old Insights page reveals one */
 export const needsInsights = (shown?: string[], hash?: string) =>
-  hash === "#insights" || Boolean(shown?.some((id) => id === "pace" || id === "health" || id === "delivery"));
+  hash === "#insights" || /^#card-(pace|health|delivery)$/.test(hash ?? "") || Boolean(shown?.some((id) => id === "pace" || id === "health" || id === "delivery"));
 
 
 /** Start Home's reads for an organization the person is in: the page's own, the ones Home waits on, and the frame's.

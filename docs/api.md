@@ -31,7 +31,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/dev-files/:key` | Signed-in tenant member (route permission applies) | - | none detected |
 | PUT | `/dev-files/:key` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/feedback` | Signed-in tenant member (route permission applies) | none detected | none detected |
-| GET | `/me` | Signed-in tenant member (route permission applies) | - | member.joined, member.signedin |
+| GET | `/me` | Signed-in tenant member (route permission applies) | - | member.joined |
 | PATCH | `/me` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/me/ai-credit` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/me/confirm` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
