@@ -42,6 +42,8 @@ function Form({ saved }: { saved: BillingDetails }) {
   // Only what this person edits is kept apart from what's saved, so a colleague's change shows here and isn't undone
   const [edits, setEdits] = useState<Partial<BillingDetails>>({});
   const value = { ...saved, ...edits };
+  // Put back as it was saved, it's no longer an edit
+  const edit = (k: keyof BillingDetails, v: string) => setEdits(({ [k]: _, ...rest }) => (v === (saved[k] ?? "") ? rest : { ...rest, [k]: v }));
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const qc = useQueryClient();
@@ -61,14 +63,14 @@ function Form({ saved }: { saved: BillingDetails }) {
         .finally(() => setBusy(false));
     }}>
       <label htmlFor="bill-contactId">Billing contact</label>
-      <select id="bill-contactId" value={contact} disabled={!members.data} onChange={(e) => setEdits({ ...edits, contactId: e.target.value })}>
+      <select id="bill-contactId" value={contact} disabled={!members.data} onChange={(e) => edit("contactId", e.target.value)}>
         <option value="">{gets ? `${gets.name || gets.email}, who gets the invoices` : "Each project's approver"}</option>
         {joined.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
       </select>
       {FIELDS.map(([k, label, max, type]) => (
         <Fragment key={k}>
           <label htmlFor={`bill-${k}`}>{label}</label>
-          <input id={`bill-${k}`} type={type} value={value[k]} maxLength={max} autoComplete="off" onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} />
+          <input id={`bill-${k}`} type={type} value={value[k]} maxLength={max} autoComplete="off" onChange={(e) => edit(k, e.target.value)} />
         </Fragment>
       ))}
       <button className="btn" disabled={busy || !Object.keys(change).length}>Save</button>

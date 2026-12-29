@@ -389,7 +389,7 @@ export async function onlyPage(k: K, invoice: Item, id: string, items: Item[]) {
  */
 export async function nothingMoving(k: K, invoice: Item, items: Item[], today: string) {
   const number = String(invoice.fields.number ?? "A draft invoice");
-  if (heldOn(invoice)) fail(409, "money_moving", `${number} holds money on the client's card. Issue it, or delete the draft, first.`);
+  refuseHeld(invoice, today);
   if (invoice.status !== "issued") return;
   if (items.some((i) => i.kind === "payment" && i.status === "pending" && i.fields.invoiceId === invoice.id)) fail(409, "money_moving", `A bank payment is on its way for ${number}. Wait until it clears.`);
   await nothingLost(k, invoice, today, true);
@@ -741,6 +741,14 @@ export async function releaseHold(k: K, draft: Item) {
     console.error(JSON.stringify({ level: "error", message: "hold release failed", invoice: draft.id, error: String(e).slice(0, 200) }));
     return false;
   }
+}
+
+/** Refuse while an invoice holds money on a card. Past its last day the hold has lapsed, whatever the invoice still says */
+export function refuseHeld(invoice: Item, today: string) {
+  const hold = heldOn(invoice);
+  if (!hold || hold.until < today) return;
+  const number = String(invoice.fields.number ?? "A draft invoice");
+  fail(409, "money_moving", `${number} holds money on the client's card. ${invoice.status === "draft" ? "Issue it, or delete the draft, first." : `Wait until it's charged or let go, by ${longDay(hold.until)}.`}`);
 }
 
 /** What an invoice still holds on a card, if anything */

@@ -792,6 +792,30 @@ describe("money in a deleted project, and on a client's card", () => {
     expect((await archive()).status).toBe(201);
     expect(pay.released).toHaveLength(1);
   });
+
+  it("a hold whose last day has passed holds nothing up, even on a void invoice that still says held", async () => {
+    await settleSeed();
+    const path = await accepted(), i = (await invoices(path))[0]!, f = InvoiceFields.parse(i.fields);
+    const say = async (until: string) => { const on = (await repo.getItem(s.acme.id, i.projectId, i.id))!; await repo.saveItem({ ...on, status: "void", fields: { ...on.fields, hold: { ...f.hold!, until } }, version: on.version + 1 }, { version: on.version }); };
+    await say(plusDays(today(), 2));
+    expect((await downgrade()).json.message).toMatch(/Wait until/);
+    await say(plusDays(today(), -1));
+    expect((await downgrade()).status).toBe(200);
+  });
+
+  it("archiving a deleted project's invoice whose charge went through unheard records it first", async () => {
+    const path = await accepted(), i = (await invoices(path))[0]!, t = (await repo.getTenant(s.acme.id))!, held = InvoiceFields.parse(i.fields).hold!;
+    expect((await call(OP, "POST", `${path}/invoices/${i.id}/issue`, { version: i.version })).status).toBe(200);
+    // As it stood when Stripe's answer was lost
+    const on = (await repo.getItem(s.acme.id, i.projectId, i.id))!, f = InvoiceFields.parse(on.fields);
+    for (const x of await repo.listItems(s.acme.id, i.projectId)) if (x.kind === "payment") await repo.table.write([{ delete: { PK: `T#${s.acme.id}#P#${i.projectId}`, SK: `ITEM#${x.id}` } }]);
+    await repo.saveItem({ ...on, status: "issued", fields: { ...on.fields, hold: held, autopay: { ...f.autopay!, asked: { key: "lost", customer: "cus_x" }, status: "charging", since: new Date(Date.now() - 864e5).toISOString() } }, version: on.version + 1 }, { version: on.version });
+    await trash(path);
+    const r = await call(OP, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 3 });
+    expect(r.json.error).toBe("charge_found");
+    expect(pay.released).toHaveLength(0);
+    expect((await repo.listItems(s.acme.id, i.projectId)).filter((x) => x.kind === "payment")).toHaveLength(1);
+  });
 });
 
 describe("a discount drafted before discounts stopped naming other credits", () => {
