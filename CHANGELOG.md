@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- Pages and invoices have a History fold that says who changed what, and when. A page's edits, renames, and an invoice draft's edits are now recorded; draft edits stay with neon1.
 - Back, Forward, and reload keep your place on public pages too, including pages that rewrite their own address. Scroll memory is now the one every neon1 product shares. A section picked from the menu reopens where you left it, and pressing the one you're on goes to its top.
 - When any section in a group is open, an arrow under the group closes them all and returns to the top of it.
 - Home, Settings, and profile cards have their own addresses, and search opens them. Opening a Home card that is switched off switches it on.

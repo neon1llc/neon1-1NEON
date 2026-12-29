@@ -1028,6 +1028,9 @@ export const Page = z.object({
   text: z.string().max(40_000).default(""),
   // Who had it open in the last few seconds, by user ID
   seen: z.record(z.string(), z.object({ name: z.string().max(80), at: isoDate })).default({}),
+  // Each writer's open history entry: its ID and time, hashes of the lines they wrote, and of the
+  // earlier lines they removed or rewrote. Kept by the API, never sent to a browser
+  log: z.record(z.string(), z.object({ id: z.string(), at: isoDate, wrote: z.array(z.string()).max(500), gone: z.array(z.string()).max(500) })).optional(),
   ...versioned,
 });
 export type Page = z.infer<typeof Page>;

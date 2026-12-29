@@ -3,6 +3,7 @@
 // The API writes them into each audit event's summary and details; the web app shows the details.
 
 
+import { invoiceTotal, lineCents, type InvoiceFields, type InvoiceLine } from "./billing.ts";
 import type { Item, Project } from "./model.ts";
 
 
@@ -146,5 +147,96 @@ export function stageChanges(before: readonly { id: string; name: string; exit?:
   // Order: only when the stages kept in both lists come in a different order
   const kept = (l: typeof before) => l.filter((s) => was.has(s.id) && now.has(s.id)).map((s) => s.id).join();
   if (kept(before) !== kept(after)) out.push("reordered lanes");
+  return out;
+}
+
+
+const dollars = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const lineWords = (l: InvoiceLine) => `${l.qty === 1 ? "" : `${l.qty} × ${dollars(l.unitCents)} = `}${dollars(lineCents(l))}`;
+
+
+/** What changed on an invoice draft, one line each; empty when nothing did */
+export function invoiceChanges(before: InvoiceFields, after: InvoiceFields): string[] {
+  const out: string[] = [];
+  const same = (a: InvoiceLine, b: InvoiceLine) => a.text === b.text && a.qty === b.qty && a.unitCents === b.unitCents;
+  const gone = [...before.lines];
+  const added = after.lines.filter((l) => {
+    const i = gone.findIndex((x) => same(x, l));
+    if (i < 0) return true;
+    gone.splice(i, 1);
+    return false;
+  });
+  for (const l of added) {
+    // A line with the same words is the same line with new numbers
+    const i = gone.findIndex((x) => x.text === l.text);
+    if (i < 0) out.push(`added line ${quote(l.text)}, ${lineWords(l)}`);
+    else out.push(`line ${quote(l.text)} ${lineWords(gone.splice(i, 1)[0]!)} → ${lineWords(l)}`);
+  }
+  for (const l of gone) out.push(`removed line ${quote(l.text)}, ${lineWords(l)}`);
+  if (before.taxCents !== after.taxCents) out.push(`tax ${dollars(before.taxCents)} → ${dollars(after.taxCents)}`);
+  const total = invoiceTotal(before), next = invoiceTotal(after);
+  if (total !== next) out.unshift(`total ${dollars(total)} → ${dollars(next)}`);
+  if (before.termsDays !== after.termsDays) out.push(`due in ${before.termsDays} days → ${after.termsDays} days`);
+  if (before.note !== after.note) out.push(after.note ? `note now ${quote(after.note, 80)}` : "note cleared");
+  return out;
+}
+
+
+// --- Pages -----------------------------------------------------------------
+
+/** One writer's changes to a page since their entry began, as line hashes */
+export interface PageWork { wrote: string[]; gone: string[] }
+
+// FNV-1a: enough to tell one line of a page from another without keeping a copy of the page
+export function lineHash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16);
+}
+
+
+// What one list has that the other doesn't, counting repeats
+function extra(a: string[], b: string[]): string[] {
+  const left = [...b];
+  return a.filter((x) => {
+    const i = left.indexOf(x);
+    if (i < 0) return true;
+    left.splice(i, 1);
+    return false;
+  });
+}
+
+
+/** Add one save to a writer's work. Only what this save changed counts, so what others typed meanwhile
+ * isn't theirs; a half-typed line that grew, or a line put back, drops out */
+export function addPageWork(work: PageWork, before: string[], after: string[]): PageWork {
+  const was = before.map(lineHash), is = after.map(lineHash);
+  const wrote = [...work.wrote], gone = [...work.gone];
+  for (const h of extra(was, is)) {
+    const i = wrote.indexOf(h);
+    if (i >= 0) wrote.splice(i, 1);
+    else gone.push(h);
+  }
+  for (const h of extra(is, was)) {
+    const i = gone.indexOf(h);
+    if (i >= 0) gone.splice(i, 1);
+    else wrote.push(h);
+  }
+  return { wrote: wrote.slice(-500), gone: gone.slice(-500) };
+}
+
+
+/** A writer's work on a page, one line each, quoting what they wrote that is still there */
+export function pageChanges(work: PageWork, now: string[]): string[] {
+  const left = [...work.wrote];
+  const written = now.filter((l) => {
+    const i = left.indexOf(lineHash(l));
+    if (i < 0) return false;
+    left.splice(i, 1);
+    return true;
+  });
+  const out = written.slice(0, 8).map((l) => `wrote ${quote(l, 120)}`);
+  if (written.length > 8) out.push(`and ${written.length - 8} more lines`);
+  if (work.gone.length) out.push(`removed or rewrote ${work.gone.length} earlier ${work.gone.length === 1 ? "line" : "lines"}`);
   return out;
 }

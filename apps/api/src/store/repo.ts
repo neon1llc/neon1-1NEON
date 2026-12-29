@@ -866,8 +866,8 @@ export class Repo {
 
   // Audit rows sort by time within the tenant and expire after three years. `at` is passed only for a
   // moment already fixed elsewhere (a proposal's issue time, the seeded examples); everything else is now
-  auditOp(e: Omit<AuditEvent, "id" | "at">, at = timeNow().toISOString()): WriteOp {
-    const id = newId();
+  // An `id` with its `at` rewrites that entry: a page's entry grows while its writer keeps typing
+  auditOp(e: Omit<AuditEvent, "id" | "at">, at = timeNow().toISOString(), id: string = newId()): WriteOp {
     const ttl = Math.floor(Date.now() / 1000) + 3 * 365 * 24 * 3600;
     return { put: { PK: keys.audit(e.tenantId), SK: `${at}#${id}`, type: "audit", id, at, ttl, ...e }, guard: { always: true } };
   }

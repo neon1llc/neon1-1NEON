@@ -6,7 +6,7 @@
 // /t/:tid/projects/:pid/pages.
 
 
-import { actionOn, MAIN_PAGE, newId, type Page } from "@1neon/domain";
+import { actionOn, addPageWork, changeRecord, MAIN_PAGE, newId, pageChanges, type Page } from "@1neon/domain";
 import type { Context } from "hono";
 import * as Y from "yjs";
 import { z } from "zod";
@@ -20,6 +20,8 @@ const MAX_STATE = 300_000;
 // Someone counts as "here" this long after their last sync; their presence is rewritten at most this often
 const HERE_MS = 12_000;
 const RENEW_MS = 8_000;
+// One history entry covers one person's writing for this long; then the next one starts
+const ENTRY_MS = 30 * 60_000;
 // A merge that loses a version race tries again this many times
 const TRIES = 4;
 
@@ -45,9 +47,35 @@ const SyncInput = z.object({
 });
 
 
+/** The page's words, one line per paragraph, heading or list entry, read from the shared document
+ * itself so history never rests on what a browser says it changed */
+function linesOf(doc: Y.Doc): string[] {
+  const out: string[] = [];
+  const words = (n: unknown): string =>
+    n instanceof Y.XmlText ? (n.toDelta() as { insert?: unknown }[]).map((d) => (typeof d.insert === "string" ? d.insert : "")).join("")
+    : n instanceof Y.XmlElement ? (n.getAttribute("label") ?? "") + n.toArray().map(words).join("")
+    : "";
+  const walk = (n: unknown, mark: string) => {
+    if (!(n instanceof Y.XmlElement)) return;
+    if (n.nodeName === "paragraph" || n.nodeName === "heading" || n.nodeName === "codeBlock") {
+      const line = words(n).trim();
+      if (line) out.push(mark + line);
+      return;
+    }
+    const checked: unknown = n.getAttribute("checked");
+    const box = n.nodeName === "taskItem" ? (checked === true || checked === "true" ? "☑ " : "☐ ") : mark;
+    for (const child of n.toArray()) walk(child, box);
+  };
+  for (const n of doc.getXmlFragment("page").toArray()) walk(n, "");
+  return out;
+}
+
+// A project page's main page is "main" in every project, so its entries name the project too
+const targetOf = (x: Page) => (x.projectId ? `${x.projectId}/${x.id}` : x.id);
+
 /** A page without its content, for lists */
 function meta(x: Page) {
-  const { state: _s, text, seen: _p, ...rest } = x;
+  const { state: _s, text, seen: _p, log: _l, ...rest } = x;
   return { ...rest, preview: text.slice(0, 240) };
 }
 
@@ -61,6 +89,9 @@ function here(x: Page, me: string) {
 // Page routes, for the organization's pages and a project's
 export function pageRoutes(app: App, k: Kit) {
   const { repo, project } = k;
+
+  /** "FLOW-1: " on a project page's entries, so they show in the project's updates */
+  const prefix = async (c: Context<Env>) => (c.req.param("pid") ? `${(await project(c)).key}: ` : "");
 
   // Each route is registered for both scopes: the organization's pages and a project's
   const at = (rest = "") => [`/t/:tid/pages${rest}`, `/t/:tid/projects/:pid/pages${rest}`] as const;
@@ -122,6 +153,14 @@ export function pageRoutes(app: App, k: Kit) {
     return c.json({ ...meta(x), state: x.state, text: x.text, here: here(x, actorId(c)), file: await fileOf(x.tenantId, x.projectId, x.id) });
   });
 
+  // Who changed it, what, and when, newest first
+  for (const path of at("/:pgid/history")) app.get(path, async (c) => {
+    need(c, "read");
+    const x = await pageOf(c, await scopeOf(c));
+    const targets = new Set([targetOf(x), ...(x.id === MAIN_PAGE ? [] : [x.id])]);
+    return c.json(await repo.listChanges(x.tenantId, 40, (e) => e.action.startsWith("page."), targets));
+  });
+
   // Merge this browser's changes and return what it hasn't seen. Readers sync too (to see changes and
   // be seen) but can't change anything
   for (const path of at("/:pgid/sync")) app.post(path, async (c) => {
@@ -142,6 +181,12 @@ export function pageRoutes(app: App, k: Kit) {
         fail(400, "invalid", "That change couldn't be read. Reload the page.");
       }
       const changed = before !== undefined && !same(before, Y.encodeStateAsUpdate(doc));
+      let was: string[] = [];
+      if (changed) {
+        const old = new Y.Doc();
+        Y.applyUpdate(old, before!);
+        was = linesOf(old);
+      }
       const ts = now();
       const mine = x.seen[u.id];
       const renew = !mine || Date.now() - Date.parse(mine.at) > RENEW_MS;
@@ -154,8 +199,22 @@ export function pageRoutes(app: App, k: Kit) {
         const seen = Object.fromEntries(Object.entries(x.seen).filter(([, s]) => Date.parse(s.at) > cut));
         seen[u.id] = { name: (u.name || u.email).slice(0, 80), at: ts };
         next = { ...x, state, seen, version: x.version + 1, ...(changed ? { text: input.text ?? x.text, updatedAt: ts, updatedBy: u.id } : {}) };
+        // History: this person's open entry takes this save too, or a new one starts
+        const entry = [];
+        if (changed) {
+          const open = Object.fromEntries(Object.entries(x.log ?? {}).filter(([, e]) => Date.parse(ts) - Date.parse(e.at) < ENTRY_MS));
+          const mine = open[u.id] ?? { id: newId(), at: ts, wrote: [], gone: [] };
+          const lines = linesOf(doc);
+          const work = addPageWork(mine, was, lines);
+          // Only the latest few writers' entries stay open, so the page's row stays small
+          next.log = Object.fromEntries([[u.id, { id: mine.id, at: mine.at, ...work }] as const, ...Object.entries(open).filter(([id]) => id !== u.id)].slice(0, 6));
+          const head = `${await prefix(c)}edited the page "${x.title}"`;
+          const details = pageChanges(work, lines);
+          const record = changeRecord(head, details.length ? details : ["formatting or order only"]);
+          entry.push(repo.auditOp({ tenantId: x.tenantId, actorId: u.id, action: "page.edited", target: targetOf(x), ...record! }, mine.at, mine.id));
+        }
         try {
-          await repo.table.write([repo.pageOp(next, { version: x.version })]);
+          await repo.table.write([repo.pageOp(next, { version: x.version }), ...entry]);
         } catch (e) {
           if (!(e instanceof ConflictError)) throw e;
           // Someone else saved first: merge again on top of theirs
@@ -179,7 +238,8 @@ export function pageRoutes(app: App, k: Kit) {
     // The page's file in Files keeps the page's name, so the two never drift apart
     const f = (await repo.listDocs(x.tenantId, x.projectId)).find((d) => d.pageId === x.id);
     const name = `${title.replace(/[^\w .-]+/g, "").trim() || "Page"}.md`;
-    await repo.table.write([repo.pageOp(next, { version: x.version }), ...(f && f.name !== name ? [repo.docOp({ ...f, name, version: f.version + 1, updatedAt: now() }, { version: f.version })] : [])]);
+    const entry = title === x.title ? [] : [repo.auditOp({ tenantId: x.tenantId, actorId: actorId(c), action: "page.renamed", target: targetOf(x), summary: `${await prefix(c)}renamed the page "${x.title}" → "${title}"`.slice(0, 300) })];
+    await repo.table.write([repo.pageOp(next, { version: x.version }), ...(f && f.name !== name ? [repo.docOp({ ...f, name, version: f.version + 1, updatedAt: now() }, { version: f.version })] : []), ...entry]);
     return c.json(meta(next));
   });
 

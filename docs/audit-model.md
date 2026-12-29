@@ -25,6 +25,12 @@ Rules:
 5. **Nothing secret in a log.** No file contents, codes, tokens, card or bank numbers, message bodies beyond 120 characters, or search text in a sensitive project. Search queries keep the words but not results.
 6. **Same shape.** Both tiers use `AuditEvent` with two optional fields added: `tier: "audit" | "access"` (absent means audit, so old rows stay valid) and `session` (short hash of the session id, to group one sitting).
 
+## Edits to pages and invoice drafts
+
+A page is saved every few seconds while someone types, so `page.edited` keeps one entry per writer for each 30 minutes of their writing, and rewrites it in place as they go (the one entry that changes after it is written). It quotes the lines they wrote that are still there and counts the earlier lines they removed or rewrote, read from the shared document on the server, so one writer is never credited with another's words. It shows in the page's History, the project's updates, and Activity, and rings no bell or email. `page.renamed` records a new title.
+
+`invoice.updated` records what a draft edit changed (total, lines, tax, terms, note). It is neon1's alone, like `invoice.drafted`: a client never reads it, before or after the invoice is issued.
+
 ## Action names
 
 `<noun>.<verb past tense>`, max 40 characters, as today. New ones this spec adds:

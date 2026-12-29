@@ -53,7 +53,7 @@ export function notificationRoutes(app: App, k: Kit) {
     // shows in the bell); in neon1's own organization, its billing too
     const own = isOwnOrg(t.slug);
     // A notice for one person reaches only them
-    const mine = (op || own ? settledMoves(events) : clientEssentials(settledMoves(events))).filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && seesAccount(e, { operator: op, admin: c.get("access") === "admin", userId: me }) && groupOf(e.action).level !== "info").slice(0, 40);
+    const mine = (op || own ? settledMoves(events) : clientEssentials(settledMoves(events))).filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && e.action !== "page.edited" && seesAccount(e, { operator: op, admin: c.get("access") === "admin", userId: me }) && groupOf(e.action).level !== "info").slice(0, 40);
     const links = await eventLinks(repo, t.id, mine, op);
     // A quick fix's client reads a quote, so notices about its proposal revisions say "Quote" (the
     // stored record keeps its number as issued). Projects are read only when such a notice is listed
