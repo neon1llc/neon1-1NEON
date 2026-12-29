@@ -13,6 +13,9 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
+- Terraform: the API module is split into files by purpose, each environment's values are in its `terraform.tfvars`, and CI lints it (`scripts/check-infra.sh`). Plans are the same as before.
+- A deleted file's name leaves storage with its last copy, 90 days after the delete. It had stayed there for good. The activity record still names it, for up to three years.
+- AI credit entries end after seven years. Credit a person bought is carried forward, never lost.
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
@@ -20,6 +23,7 @@
 - Signing out a device or everywhere, or pressing This wasn't me, while neon1's form check is down still makes your browsers prove your email on neon1's forms again. The request is kept and retried until the check is back.
 - A contact form message is saved before it is emailed and removed once the email is taken, so a mail outage delays it instead of losing it. Before rolling back past this, check that no `OUTBOX` row starting `M#` is waiting: older code would remove it unsent.
 - On an iPhone, going Back to 1NEON from another page returns to where you left it. It had opened at the top.
+- On a phone, a link to a card opens at that card every time. It could stay at the top of the page.
 - On a phone, a request's decision ("Duplicate of ...") shows all its words in the work list and on cards instead of cutting off the end.
 - In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
 

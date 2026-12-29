@@ -76,6 +76,8 @@ describe("page history", () => {
     await dana(["Call notes, Tuesday", "Our floor is 40k"]);
     const read = async () => (await call("GET", `${page}/history`, undefined, DANA)).json as { summary: string; details: string[] }[];
     let h = await read();
+    // Each entry arrives signed, so the client needn't know its author
+    expect((h as unknown as { by?: string }[]).every((e) => e.by)).toBe(true);
     expect(h.map((e) => e.summary)).toEqual([
       'FLOW-1: edited the page "Project page": changed 1 line',
       'FLOW-1: edited the page "Project page": added 2 lines',

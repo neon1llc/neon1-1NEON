@@ -58,7 +58,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "docs" {
 }
 
 
-# Expire old versions after 90 days and clean up abandoned uploads
+# Expire old versions after 90 days and clean up abandoned uploads. A deleted file leaves a marker under its key, which
+# holds the file's name; the marker goes once the last version behind it has
 resource "aws_s3_bucket_lifecycle_configuration" "docs" {
   bucket = aws_s3_bucket.docs.id
   rule {
@@ -66,6 +67,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "docs" {
     status = "Enabled"
     filter {}
     noncurrent_version_expiration { noncurrent_days = 90 }
+    expiration { expired_object_delete_marker = true }
     abort_incomplete_multipart_upload { days_after_initiation = 2 }
   }
   # Bug-report screenshots go after 90 days, and the versioned copy the next day

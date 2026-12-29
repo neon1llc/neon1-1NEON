@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 
 it("lets the API's role run each Cognito admin command it sends", () => {
   const sent = [...read("./services.ts").matchAll(/new (Admin\w+)Command\(/g)].map((m) => `cognito-idp:${m[1]}`);
-  const module = read("../../../infra/modules/api/main.tf");
+  const role = read("../../../infra/modules/api/iam.tf");
   expect(sent).toContain("cognito-idp:AdminDeleteUser");
-  for (const action of sent) expect(module).toContain(`"${action}"`);
+  for (const action of sent) expect(role).toContain(`"${action}"`);
 });

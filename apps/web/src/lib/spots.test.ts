@@ -25,6 +25,7 @@ describe("shortLink", () => {
     expect(shortLink("#delivery", "acme")).toBe("/o/acme/workspace#card-delivery");
     expect(shortLink("#board", "acme")).toBe("/o/acme/projects?view=board");
     expect(shortLink("#security")).toBe("/me#security");
+    expect(shortLink("#devices", "acme")).toBe("/me#devices");
   });
   it("leaves anything else alone", () => {
     expect(shortLink("#no-such-card", "acme")).toBeUndefined();
