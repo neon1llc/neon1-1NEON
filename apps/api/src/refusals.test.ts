@@ -103,6 +103,18 @@ describe("failed sign-ins", () => {
     expect([(await repo.listChanges(tid, 200)).length, (await repo.listAllAudit(tid)).length]).toEqual([feed, audit]);
   });
 
+  it("lose nothing when one window can't be saved and a later one is waiting", async () => {
+    const at = (i: number, n: number) => ({ put: { PK: REFUSED_PK, SK: `${new Date(day(2) + i * 900_000).toISOString()}#signin.failed#${s.raj.id}#-`, n }, guard: { always: true as const } });
+    await repo.table.write([at(0, 7), at(1, 1)]);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const write = vi.spyOn(repo.table, "write").mockRejectedValueOnce(new Error("busy"));
+    expect(await record()).toEqual({ recorded: 0, failed: 1 });
+    write.mockRestore();
+    log.mockRestore();
+    expect(await record()).toEqual({ recorded: 2 });
+    expect(await own(s.raj.id)).toMatchObject([{ summary: "Signing in to your account failed 8 times" }]);
+  });
+
   it("show to an admin in the audit view and the export", async () => {
     await answer();
     await record();

@@ -99,15 +99,20 @@ function words(kind: Kind, n: number, user: User | undefined, exists: boolean): 
 export async function recordRefusals({ repo, cfg }: Store, opts: { now?: number; deadline?: number } = {}) {
   const now = opts.now ?? Date.now();
   let recorded = 0, failed = 0;
-  // Oldest window first, which `add` relies on
+  // Oldest window first, which `add` relies on. A count that couldn't be saved holds back its own later windows, or they
+  // would pass it and it would read as already counted
+  const waiting = new Set<string>();
   for (const row of await repo.table.query(REFUSED_PK)) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;
     const end = Date.parse(row.SK.split("#")[0]!) + WINDOW_MS;
     if (now < end + GRACE_MS) continue;
+    const key = row.SK.slice(row.SK.indexOf("#"));
+    if (waiting.has(key)) continue;
     try {
       await repo.table.write([...(await records({ repo, cfg }, row, end)), { delete: { PK: row.PK, SK: row.SK } }]);
       recorded++;
     } catch (e) {
+      waiting.add(key);
       // Another pass got to it first
       if (e instanceof ConflictError) continue;
       // Tried again next minute; one that keeps failing never holds up the rest

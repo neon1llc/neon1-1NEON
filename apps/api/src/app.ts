@@ -277,7 +277,7 @@ export function createApp(d: Deps) {
     // neon1 enters any organization, except one whose admins removed neon1's access
     if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) {
       // Someone just removed can have the page open, asking again every few seconds; that isn't an outsider
-      if (!member && !actor.operator) c.set("outside", { tenantId: tenant?.id });
+      if (!member) c.set("outside", { tenantId: tenant?.id });
       fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
     }
     // Turned off, the organization or this one account: nobody but neon1 opens it

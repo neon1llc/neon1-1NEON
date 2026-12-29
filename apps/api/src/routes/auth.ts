@@ -30,6 +30,8 @@ export function authRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
   const { refreshEnrolled } = assurance(k);
   const refused = refusals(k);
+  // An address nobody proved is counted, and held against no account
+  const proved = (v: Verified | undefined) => (v?.emailVerified ? v.email : undefined);
 
   /** Tell the person, in case it isn't theirs. A failed email never fails the sign-in */
   async function notLinked(user: User) {
@@ -89,7 +91,7 @@ export function authRoutes(app: App, k: Kit) {
     const verified = await d.auth.callback(c);
     const result = await admit(c, verified);
     // Without a proved address it's an old, cancelled, or made-up link, which anyone can open at will
-    if (verified && result !== "ok" && result !== "unknown_passkey") await refused.signIn(verified.email);
+    if (verified && result !== "ok" && result !== "unknown_passkey") await refused.signIn(proved(verified));
     return c.redirect(result === "ok" || result === "unknown_passkey" ? "/1NEON/" : `/1NEON/?signin=${result}`);
   });
 
@@ -111,7 +113,7 @@ export function authRoutes(app: App, k: Kit) {
     // Not invited: drop the cookies Cognito's tokens just set
     if (result === "unknown_passkey") return c.json({ step: "done", unknownPasskey: true });
     if (result !== "ok") {
-      await refused.signIn(verified?.email);
+      await refused.signIn(proved(verified));
       await d.auth.logout(c);
     }
     return c.json(result === "ok" ? { step: "done" } : { step: result });
