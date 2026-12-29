@@ -1,7 +1,7 @@
 // apps/web/src/lib/kickoff.ts - What a project needs settled before the work starts, read from its own records.
 
 
-import type { Item, Project } from "@1neon/domain";
+import { isApprover, type Item, type Project } from "@1neon/domain";
 
 
 /** One kickoff line: what should be true, whether it is, and where to settle it (a lens or layer slug) */
@@ -15,7 +15,7 @@ export interface KickoffStep { id: string; label: string; done: boolean; to: str
 export function kickoff(project: Project, items: Item[], deliverables: readonly { dueDate?: string }[] = []): KickoffStep[] {
   return [
     { id: "outcome", label: "What will be true when it's done is written", done: Boolean(project.outcome.trim()), to: "overview" },
-    { id: "decider", label: "A decision maker is named", done: project.people.some((x) => x.role === "decision_maker"), to: "overview#people" },
+    { id: "decider", label: "A decision maker is named", done: project.people.some(isApprover), to: "overview#people" },
     { id: "target", label: "A target date is set", done: Boolean(project.targetDate), to: "overview" },
     { id: "deliverable", label: "The first deliverable has a date", done: deliverables.some((d) => d.dueDate), to: "plan" },
     { id: "risk", label: "The first risk is written down", done: items.some((i) => i.kind === "risk"), to: "execute" },

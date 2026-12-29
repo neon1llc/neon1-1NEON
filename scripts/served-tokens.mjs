@@ -13,10 +13,11 @@ import { parseArgs } from "node:util";
 
 
 const { values: A } = parseArgs({ options: { site: { type: "string", default: process.env.SITE_ORIGIN || "https://dev.neon1.tech" } } });
-const SHARED = ["/shared/neon1.css", "/shared/chat.css"];   // linked by apps/web/index.html, and by main.tsx with Neo
+// Linked by apps/web/index.html, by the signed-out pages' frame (its sheet is inside the script), and by main.tsx with Neo
+const SHARED = ["/shared/neon1.css", "/shared/site-frame.js", "/shared/chat.css"];
 const ROOT = new URL("../apps/web/", import.meta.url).pathname;
 
-const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" || e.name === "dist" ? [] : e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" || /^dist/.test(e.name) ? [] : e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
 const own = files(ROOT).filter((f) => /\.(css|tsx?|jsx?|html)$/.test(f) && !/\.test\./.test(f));
 
 // Defined: "--name:" in any stylesheet, or a name the portal's code sets by hand (setProperty, a style object, @property)
@@ -27,8 +28,8 @@ for (const f of own) define(readFileSync(f, "utf8"));
 for (const name of ["--neo-fill"]) defined.add(name);
 for (const path of SHARED) {
   const res = await fetch(A.site + path).catch((e) => ({ ok: false, status: e.message }));
-  // The token sheet must be readable. Neo's sheet sits behind dev's sign-in, and the portal reads nothing from it without a fallback
-  if (!res.ok && path !== SHARED[0]) continue;
+  // The token sheet and the frame must be readable. Neo's sheet sits behind dev's sign-in, and the portal reads nothing from it without a fallback
+  if (!res.ok && path === "/shared/chat.css") continue;
   if (!res.ok) { console.error(`served-tokens: could not read ${A.site}${path} (${res.status})`); process.exit(2); }
   define(await res.text());
 }

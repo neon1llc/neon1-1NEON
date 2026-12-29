@@ -38,10 +38,11 @@ export function SiteFrame({ landing = false, children }: { landing?: boolean; ch
 }
 
 
-/** 1NEON's own public pages, at the end of each of them: the site's footer is the same everywhere, so it doesn't list them */
+/** 1NEON's own public pages, at the end of each of them: the site's footer is the same everywhere, so it doesn't list them. How the row looks
+    comes with the frame (neon1-site scripts/site-frame/login.css) */
 export function PublicLinks() {
   return (
-    <nav className="pub-links" aria-label="1NEON public pages" data-landing-quiet="">
+    <nav className="n1-links clear-of-neo" aria-label="1NEON public pages" data-landing-quiet="">
       <Link to="/faqs" viewTransition>FAQs</Link>
       <Link to="/example" viewTransition>Sample project</Link>
       <Link to="/agreement" viewTransition>Service agreement</Link>

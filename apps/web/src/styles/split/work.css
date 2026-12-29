@@ -53,6 +53,7 @@
 .act-facts { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); font-size: var(--t-label); }
 /* A closed project's handover: label and line pairs, the label above its line on a phone */
 .next-step .handover-list { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); margin: var(--sp-1) 0 var(--sp-1); }
+.next-step.handover > .add-form { grid-column: 1 / -1; }
 .next-step .handover-list dt { font-weight: 600; }
 .next-step .handover-list dd { margin: 0; }
 @media (max-width: 520px) {
@@ -70,7 +71,9 @@
   .pe-row select { grid-column: 1 / -1; grid-row: 2; }
 }
 /* level with the button that ends its row */
-.pe-limit { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-label); color: var(--muted); }
+.pe-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); }
+.people-edit .pe-more label.check { display: inline-flex; gap: var(--sp-1); min-height: var(--ctl-h-sm); align-items: center; }
+.pe-limit { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-label); color: var(--muted); }
 /* A column and a bit of the next, of the width the board really has: the icon rail takes some of the screen's */
 @media (max-width: 640px) {
   .board-in { --board-col: calc(var(--board-w, 100vw) * .82); }

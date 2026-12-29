@@ -5,7 +5,7 @@
 
 
 import { PageIndex } from "../components/PageIndex.tsx";
-import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, purchaseLine, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { atEnd, isQuickFix, buildSnapshot, decisionsInForce, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, purchaseLine, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
@@ -81,8 +81,9 @@ export function ProposalPage() {
     return <><h1 className="sr">Proposal</h1><Empty text="There's no proposal yet. It's ready once neon1 shares options for this project." action={<Link className="btn btn-ghost" to={`${base}/needs#options`}>Options</Link>} /></>;
   }
   // Decisions made on the revision shown, newest last; the one in force is marked
-  const inForce = currentDecision(items).decision?.id;
   const decided = shown ? items.filter((i) => i.kind === "decision" && i.fields.proposalId === shown.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)) : [];
+  const live = decisionsInForce(items).map((d) => d.id);
+  const inForce = decided.filter((d) => live.includes(d.id)).at(-1)?.id;
   return <Proposal snapshot={snapshot} rev={shown?.p} latestRev={revs.at(-1)?.p.rev} decided={decided} inForce={inForce} timeZone={org.timeZone} slug={summary.slug} base={base} quick={quick} />;
 }
 
@@ -221,6 +222,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
                   {f.timeline && <div><dt>Time to finish</dt><dd>{f.timeline}</dd></div>}
                   {f.hours && <div><dt>neon1's time</dt><dd>{f.hours}</dd></div>}
                 </dl>
+                {o.adds && <p><b>Adds to:</b> {o.adds}, which stays in force. This price is on top of it.</p>}
                 <Body text={o.body} />
                 {f.why && <p><b>{f.recommended ? "Why neon1 recommends it" : "When to pick it"}:</b> {f.why}</p>}
                 {f.result && <p><b>Target result:</b> {f.result}</p>}

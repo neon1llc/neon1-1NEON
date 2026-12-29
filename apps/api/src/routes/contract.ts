@@ -5,13 +5,13 @@
 // and invoices stay with the billing routes: nothing here accepts work or holds up an invoice.
 
 
-import { ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, linesLeftOn, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project } from "@1neon/domain";
+import { ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, linesLeftOn, invoiceTotal, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project, deciderIds } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { issueInvoice, notWhileCharging, withPagesClosed } from "../charges.ts";
-import { closingDrafts, currentDecision, draftInvoice } from "./items.ts";
+import { closingDrafts, draftInvoice } from "./items.ts";
 
 
 /** A date as people read it in a notice: "December 10, 2026" */
@@ -81,9 +81,7 @@ export function contractRoutes(app: App, k: Kit) {
     // A period already promised is never cut short by handing over again
     const least = s.defectsUntil ?? plusDays(today, DEFECT_DAYS);
     if (input.fixesThrough && input.fixesThrough < least) fail(400, "invalid", `${p.handover?.fixesThrough === least ? `Free fixes are already given through ${dateLabelOf(least)}.` : `Free fixes run at least ${DEFECT_DAYS} days from handover.`} Pick ${dateLabelOf(least)} or later.`);
-    const decision = currentDecision(items);
-    const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-    const drafts = decision ? Object.values(closingDrafts(p, decision, items, now(), actorId(c), hasFinal)) : [];
+    const drafts = closingDrafts(p, items, now(), actorId(c));
     const due = dateLabelOf(plusBusinessDays(today, REVIEW_BUSINESS_DAYS));
     // Handed over again (after fixes): the first delivery date stands, since the defect period runs from it
     const first = p.handover ? { ...p.handover, note: `${p.handover.note} ${input.note}`.trim().slice(0, 1000) } : event(c, input.note);
@@ -185,7 +183,7 @@ export function contractRoutes(app: App, k: Kit) {
     need(c, "read");
     const { actor } = who(c);
     const p = await project(c);
-    const isDecider = p.people.some((x) => x.userId === actorId(c) && x.role === "decision_maker");
+    const isDecider = deciderIds(p.people).includes(actorId(c));
     if (actor.operator || !(isDecider || c.get("access") === "admin" || c.get("access") === "editor")) fail(403, "not_allowed", "The decision maker, an admin, or an editor of your organization disputes an invoice.");
     const it = await issuedInvoice(c, p);
     const input = await body(c, DisputeInput);

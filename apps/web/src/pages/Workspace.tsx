@@ -309,9 +309,9 @@ export function WorkspacePage() {
     else if (x?.off) change((l) => ({ ...l, shown: show ? [...new Set([...(l.shown ?? []), id])] : (l.shown ?? []).filter((h) => h !== id) }));
     else change((l) => ({ ...l, hidden: show ? l.hidden.filter((h) => h !== id) : [...new Set([...l.hidden, id])] }));
   };
-  // A link to a hidden card (#next-step from a notification) shows it again
+  // A link to a hidden card (#card-pace from search, #next-step from a notification) shows it again
   useEffect(() => {
-    const id = ({ "#next-step": "next", "#coming-up": "coming", "#activity": "activity", "#insights": "pace", "#away": "away" } as Record<string, string>)[hash];
+    const id = hash.startsWith("#card-") ? hash.slice(6) : ({ "#next-step": "next", "#coming-up": "coming", "#activity": "activity", "#insights": "pace", "#away": "away" } as Record<string, string>)[hash];
     const x = id ? offered.find((y) => y.id === id) : undefined;
     if (x && !isShown(x)) setShown(x.id, true);
   }, [hash]); // eslint-disable-line react-hooks/exhaustive-deps
