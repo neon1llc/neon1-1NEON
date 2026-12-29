@@ -25,7 +25,7 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
   if (!part && !next) return null;
   const due = next && dueWords(next.dueDate, today, isComplete(next.progress));
   return (
-    <section className="card plan-glance" aria-labelledby="plan-g">
+    <section className="card plan-glance" id="card-plan" aria-labelledby="plan-g">
       <h2 className="card-h" id="plan-g">Plan</h2>
       <ul className="plan-g-list">
         {part && (
