@@ -71,9 +71,9 @@ describe("page history", () => {
     const op = writer(page, OP);
     await op(["Call no"]);
     await op(["Call notes"]);
-    await op(["Call notes", "Our floor is 40k"]);
+    await op(["Call notes", "Our floor is $40,000"]);
     const dana = writer(page, DANA);
-    await dana(["Call notes, Tuesday", "Our floor is 40k"]);
+    await dana(["Call notes, Tuesday", "Our floor is $40,000"]);
     const read = async () => (await call("GET", `${page}/history`, undefined, DANA)).json as { summary: string; details: string[] }[];
     let h = await read();
     // Each entry arrives signed, so the client needn't know its author
