@@ -18,7 +18,7 @@ import { PRADEEP } from "./seed.ts";
 const engine = async () => (await liveEngine())!;
 
 // Noor, who isn't a client of anyone yet, and her business as she types it at sign-up
-const NOOR = "noor@calderbuildingsupply.example";
+export const NOOR = "noor@calderbuildingsupply.example";
 const SHOP = "Calder Building Supply";
 // The project she writes down, and the request inside it
 const PROJECT = {

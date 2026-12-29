@@ -13,8 +13,10 @@ import { clearCache, navigate, refreshAll, REWIND } from "../lib/nav.ts";
 import { forgetScroll } from "../lib/scrollmemory.ts";
 import { clearStep, session } from "../lib/signin.ts";
 import { PRIVACY_POLICY } from "../lib/site.ts";
+import { NOOR } from "./journey.ts";
 import { opening } from "./opening.ts";
 import { S } from "./scenario.ts";
+import { PRADEEP } from "./seed.ts";
 import { SHORTS } from "./shorts.ts";
 import { FULL } from "./story.ts";
 import { FULL_LENGTH, PLAY, PROJECT, remember } from "./where.ts";
@@ -55,7 +57,11 @@ const host: Host = {
     navigate(path);
   },
   refresh: refreshAll,
-  who: () => S.owner.first,
+  // Whoever's screen it is: the sign-up story's Noor, neon1 when its side shows, a teammate, or the client's decision maker
+  who: () => {
+    const at = devUser.get();
+    return at === PRADEEP ? "neon1" : at === NOOR || PLAY.show === "free" ? "Noor" : at === S.colleague.email ? S.colleague.first : S.owner.first;
+  },
   // A single chapter remembers its chapter, so a refresh plays that chapter again
   remember: ({ show, section, alone }) => remember({ show: show as typeof PLAY.show, at: section, ...(alone ? { focus: true } : {}), scenario: S.id }),
   calm: lessMotion,

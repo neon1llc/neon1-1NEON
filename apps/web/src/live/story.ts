@@ -410,6 +410,8 @@ export const STORY: Section[] = [
       await s.click({ sel: ".cp-menu button", text: S.template.label }, 500);
       await s.click({ sel: "button.cp-prop", text: "Target date" }, 400);
       await s.choose(".cp-date input", inDays(S.project.dueDays));
+      // The calendar stands over Create until it is pressed shut
+      await s.click('button.cp-prop[aria-expanded="true"]', 300);
       await s.click({ sel: "button", text: "Create project" }, 1600);
       await s.say("What done looks like goes on Overview");
       // An action button: the first press opens its name, the second acts
@@ -702,6 +704,8 @@ export const STORY: Section[] = [
       await s.think("That's fair, and I'd rather know now than at the end.");
       await s.click({ sel: ".options article button", text: "Approve the revised terms" }, 700);
       await s.hover("dialog[open] .terms-list", 1200);
+      // A change to terms already in force asks why; without it the signature stays switched off
+      await s.type("#why", "The first test showed what was missing, and the new terms cover it.");
       await s.type("#approve-sign-name", S.owner.name);
       await s.click("#approve-sign-name ~ .sign-consent input", 400);
       await s.click({ sel: "dialog[open] .actions button", text: /^Sign and (approve|change)/ }, 1600);

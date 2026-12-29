@@ -19,3 +19,9 @@ body:has(.signin) .live-cursor { --c-fill: #0d0208; --c-line: #6cffa8; --c-glow:
 .search-btn.vhover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .side a.vhover, .tabbar a.vhover, .tabs a.vhover, .neon-path a.vhover { color: var(--accent); background: var(--accent-soft); }
 .item.vhover, .ptr.vhover, .pcard.vhover, .options article.vhover { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+
+/* The portal's dialogs count on the whole screen; here they have what is left of it under the narration */
+dialog.live-modal[open][open] { --live-room: calc(var(--vvh, 100dvh) - var(--live-top)); max-height: calc(var(--live-room) - 12px); }
+dialog.live-modal.settings-dialog[open][open]:not(.sheet) { max-height: min(var(--live-room) - 24px, 44rem); }
+dialog.live-modal.settings-dialog[open][open] .settings-dialog-body { max-height: inherit; }
+@media (min-width: 641px) { dialog.live-modal.sheet[open][open] { max-height: var(--live-room); } }
