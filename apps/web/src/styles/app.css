@@ -2176,7 +2176,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .side-head .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin: 0; flex: 1; }
 .menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: 0 calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
 .side .menu-footer .site-end { width: auto; min-width: 0; margin: 0; }
-.side:not(.open) .menu-footer .site-end { min-width: var(--hit); }
+.side:not(.open) :is(.side-head .brand, .menu-footer .site-end) { min-width: var(--hit); }
 .shell.mini .side:not(.open) .menu-footer .site-end { width: 100%; }
 .menu-theme-switch { --so: calc(28px * var(--ctl-k)); position: relative; flex: none; width: calc(var(--so) * 13 / 7); height: var(--so); margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
 /* Icons centered on the track by half their own height (the scale snap had turned a -7px margin into -8.5px,
@@ -2721,7 +2721,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
   --mark-in: calc((var(--rail-w) - var(--mark-ink)) / 2);
   --name-gap: calc(12px * var(--ctl-k));
   --so: calc(28px * var(--ctl-k)); --act-gap: calc(16px * var(--ctl-k));
-  --menu-w: max(208px, round(calc(232px * var(--ctl-k)), 2px)); /* words stop shrinking at 12px, so the menu stops where they still fit */
+  --menu-w: max(216px, round(calc(232px * var(--ctl-k)), 2px)); /* words stop shrinking at 12px, so the menu stops where they still fit */
 }
 /* On touch the round controls never go under 28px, and stand a whole target apart, middle to middle */
 @media (max-width: 640px), (pointer: coarse) { .side { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); --act-gap: max(calc(var(--hit) - var(--so)), calc(12px * var(--ctl-k))); --menu-w: max(232px, round(calc(232px * var(--ctl-k)), 2px)); } }
@@ -2760,6 +2760,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 @media (prefers-reduced-motion: reduce) { .roll-btn, .roll-name { transition: none; } }
 /* Open to its name, a button takes the room of the word neon1; the mark and the other button's place on the row stay */
 .side .menu-footer .site-end .lbl { transition: opacity var(--t-base) var(--ease); }
+.side.open .menu-footer:has(.roll-btn.armed) { gap: calc(var(--edge) * 1.5); }
 .side .menu-footer:has(.roll-btn.armed) .site-end { flex: 0 0 calc(var(--rail-in) + var(--box)); gap: 0; padding: 0; }
 .side .menu-footer:has(.roll-btn.armed) .site-end .lbl { width: 0; opacity: 0; overflow: hidden; }
 
