@@ -4,7 +4,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { archiveProblem, isOpenWork, STATUSES, WORK_STATUSES, type ItemKind, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
-import { api } from "./api.ts";
+import { api, apiOnce } from "./api.ts";
 import { read } from "./reads.ts";
 
 
@@ -128,7 +128,7 @@ function useProjectWrite<V, T = unknown>(tid: string, pid: string, run: (v: V) =
 export function useLabelWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/labels`;
   return {
-    create: useProjectWrite(tid, pid, (b: { name: string; color: Label["color"]; parentId?: string }) => api<Label>(p, { method: "POST", body: b })),
+    create: useProjectWrite(tid, pid, (b: { name: string; color: Label["color"]; parentId?: string }) => apiOnce<Label>(p, b)),
     update: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; name?: string; color?: Label["color"]; parentId?: string | null }) => api<Label>(`${p}/${id}`, { method: "PATCH", body: b })),
     remove: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api(`${p}/${id}?version=${version}`, { method: "DELETE" })),
   };
@@ -147,7 +147,7 @@ export function useRelationWrites(tid: string, pid: string) {
 export function useDeliverableWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/deliverables`;
   return {
-    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; dueDate?: string }) => api<Deliverable>(p, { method: "POST", body: b })),
+    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; dueDate?: string }) => apiOnce<Deliverable>(p, b)),
     update: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; name?: string; summary?: string; dueDate?: string | null }) => api<Deliverable>(`${p}/${id}`, { method: "PATCH", body: b })),
     remove: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api(`${p}/${id}?version=${version}`, { method: "DELETE" })),
   };
@@ -157,7 +157,7 @@ export function useDeliverableWrites(tid: string, pid: string) {
 export function usePartWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/parts`;
   return {
-    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; startDate: string; endDate: string }) => api<Part>(p, { method: "POST", body: b })),
+    create: useProjectWrite(tid, pid, (b: { name: string; summary?: string; startDate: string; endDate: string }) => apiOnce<Part>(p, b)),
     update: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; name?: string; summary?: string; startDate?: string; endDate?: string }) => api<Part>(`${p}/${id}`, { method: "PATCH", body: b })),
     remove: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api(`${p}/${id}?version=${version}`, { method: "DELETE" })),
   };
@@ -177,7 +177,7 @@ export const copyTargetsFor = (projects: readonly Project[] | undefined, pid: st
 };
 
 /** Copy an item (with its sub-items) into a project of the organization, its own included. The item stays */
-export const duplicateItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => api<DuplicateResult>(`${base(tid, pid)}/items/${id}/duplicate`, { method: "POST", body: { version, toProjectId } });
+export const duplicateItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => apiOnce<DuplicateResult>(`${base(tid, pid)}/items/${id}/duplicate`, { version, toProjectId });
 
 /** What a duplicate answers: the new top item, how many items were made, where, and what wasn't carried */
 export interface DuplicateResult { item: Item; copied: number; to: { id: string; key: string; name: string }; left: { labels: number } }

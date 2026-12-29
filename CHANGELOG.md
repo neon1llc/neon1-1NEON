@@ -36,6 +36,7 @@
 - Signing in with a passkey 1NEON didn't add now says so on screen, with the way to remove it and sign out everywhere. It was only an email before.
 
 ### Fixed
+- Pressing Save again on a slow connection, or retrying after a lost reply, no longer adds a second comment, calendar event, copied item, label, deliverable, part, or invoice draft.
 - An address neon1 blocked gets no emailed code from the contact, feedback, and bug report forms. They refused its message, but only after the code went out.
 - An organization's people get an email when it's deleted, with the day its records go, and when it's reset or restored. Each says what it means and until when it can be undone. Before, they were shut out with no word.
 - Someone who joins within a minute of being invited no longer gets a second email saying they were invited.
