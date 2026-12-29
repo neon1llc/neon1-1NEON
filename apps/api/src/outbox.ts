@@ -115,7 +115,7 @@ export async function keepUntilSent(d: Pick<OutboxDeps, "repo" | "mailer" | "pus
   }
   // Left behind, the worker would send it a second time, which is better than not at all
   // Tried even after a failed save, which may have landed late
-  await d.repo.table.write([{ delete: { PK: OUTBOX, SK: id } }]).catch((e) => logged("sent contact message not removed", e));
+  await beforeDeadline(d.repo.table.write([{ delete: { PK: OUTBOX, SK: id } }]), Date.now() + CONTACT_SAVE_MS).catch((e) => logged("sent contact message not removed", e));
   return true;
 }
 

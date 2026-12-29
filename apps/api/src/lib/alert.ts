@@ -23,7 +23,7 @@ export interface Alert {
   quiet?: boolean;
   to: string[];
   mail: { subject: string; text: string; html: string; replyTo?: string; as: SenderKind; attachments?: Attachment[]; replyThread?: { kind: "chat"; ref: string } };
-  // Narrows what the service sends; a retry of a kept message is email only, so the phone isn't pushed each time
+  // Narrows what the service sends; later retries of a kept message are email only, so the phone isn't pushed each time
   channels?: ("email" | "push")[];
   // Without the service, send a push too (chat alerts always did; the others did not)
   directPush?: boolean;
