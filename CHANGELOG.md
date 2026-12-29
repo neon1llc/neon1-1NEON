@@ -6,7 +6,7 @@
 
 ### Added
 - A next phase of work can add to what's approved instead of replacing it. Each phase keeps its own price, deposit, hours, and signature.
-- More than one person can approve: under People, an admin ticks Approver for a sponsor, stakeholder, or tech contact, who keeps their role. Naming the first approver no longer takes the right from an admin on the project who had it.
+- More than one person can approve: under People, an admin ticks Approver for a sponsor, stakeholder, or tech contact, who keeps their role. Naming the first approver no longer takes the right from the project's sponsor when they had it as an admin.
 - One person is asked to pay an invoice: the billing contact an admin chooses in Settings, else the project's approver, else the first admin. Everyone else sees that it's due and who has it, and can still pay it.
 - neon1 sets how long a proposal's prices hold when it issues one. A month is still the usual.
 - A vendor can be saved as one under Systems and accounts, and stays off the access a proposal asks for.

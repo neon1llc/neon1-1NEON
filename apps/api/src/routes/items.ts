@@ -487,7 +487,7 @@ export function itemRoutes(app: App, k: Kit) {
         try {
           const fresh = await repo.getProject(p.tenantId, p.id);
           if (fresh && !fresh.people.some((x) => x.userId === approver.id)) {
-            // The admins on the project who could approve until now still can (keepApprovers)
+            // A sponsor who could approve until now, as an admin, still can (keepApprovers)
             const people = keepApprovers(fresh.people, [...fresh.people, { userId: approver.id, role: "decision_maker" as const }], await k.clientAdmins(p.tenantId));
             await repo.table.write([repo.projectOp({ ...fresh, people, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version })]);
           }

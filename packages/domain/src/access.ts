@@ -92,13 +92,14 @@ export function approversOf<T extends OnProject>(people: readonly T[]): T[] {
 }
 
 /**
- * Who keeps the right to approve when a project gets its first named approver: its sponsor, stakeholders, and tech contacts
- * who could approve until then as the client's admins, unless the change says they don't. Naming one person never takes the
- * right from another without a word. `admins` are the client's own joined admins. Returns the list to store
+ * Who keeps the right to approve when a project gets its first named approver: its sponsor, who could approve until then as
+ * one of the client's admins, unless the change says they don't. Naming a decision maker never takes the right from whoever
+ * pays for the work without a word; anyone else is marked by hand. `admins` are the client's own joined admins. Returns the list to store
  */
 export function keepApprovers<T extends OnProject>(before: readonly OnProject[], after: readonly T[], admins: ReadonlySet<string>): T[] {
   if (before.some(isApprover) || !after.some(isApprover)) return [...after];
-  return after.map((p) => (holdsLimit(p.role) && p.approves === undefined && admins.has(p.userId) ? { ...p, approves: true } : p));
+  const named = new Set(deciderIds(after));
+  return after.map((p) => (p.role === "sponsor" && p.approves === undefined && admins.has(p.userId) && !named.has(p.userId) ? { ...p, approves: true } : p));
 }
 
 

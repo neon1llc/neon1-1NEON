@@ -911,7 +911,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
     }
   }, [open, dirty, people, version, base.version]);
   const active = members.data?.filter((m) => m.status !== "deactivated") ?? [];
-  // Naming the first approver leaves the right with the admins here who had it: their boxes come on, to untick if that's meant
+  // Naming the first approver leaves the right with a sponsor who had it as an admin: their box comes on, to untick if that's meant
   const admins = new Set(active.filter((m) => m.status === "joined" && m.access === "admin" && !m.neon1).map((m) => m.userId));
   const change = (next: Project["people"]) => setDraft(keepApprovers(draft, next, admins));
   const name = (uid: string) => active.find((m) => m.userId === uid)?.name || active.find((m) => m.userId === uid)?.email || "Former member";

@@ -111,7 +111,7 @@ describe("more than one approver", () => {
     expect((await people(s.raj.email, [{ userId: s.raj.id, role: "decision_maker" }, { userId: op.id, role: "stakeholder", approves: true }])).status).toBe(400);
     expect((await people(s.raj.email, [{ userId: s.raj.id, role: "decision_maker" }, { userId: s.dana.id, role: "observer", approves: true }])).status).toBe(400);
   });
-  it("naming the first approver leaves the right with an admin on the project who had it, unless the save says not", async () => {
+  it("naming the first approver leaves the right with a sponsor who had it as an admin, unless the save says not", async () => {
     await access(s.dana.id, "admin");
     const p = await flow();
     await repo.table.write([repo.projectOp({ ...p, people: [{ userId: s.dana.id, role: "sponsor" }], version: p.version + 1 }, { version: p.version })]);
@@ -119,6 +119,9 @@ describe("more than one approver", () => {
     expect(both.json.people[0]).toEqual({ userId: s.dana.id, role: "sponsor", approves: true });
     const only = [{ userId: "a", role: "sponsor", approves: false }, { userId: "b", role: "decision_maker" }];
     expect(keepApprovers([{ userId: "a", role: "sponsor" }], only, new Set(["a"]))).toEqual(only);
+    // A tech contact, or the sponsor's own second role, is left as it is
+    const two = [{ userId: "a", role: "sponsor" }, { userId: "a", role: "decision_maker" }, { userId: "t", role: "tech_contact" }];
+    expect(keepApprovers([], two, new Set(["a", "t"]))).toEqual(two);
     // An editor never had it, so naming someone gives them nothing
     expect(keepApprovers([], [{ userId: "c", role: "sponsor" }, { userId: "b", role: "decision_maker" }], new Set(["a"]))[0]).toEqual({ userId: "c", role: "sponsor" });
   });

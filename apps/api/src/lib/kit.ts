@@ -86,7 +86,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
 
   /**
    * The people a save sends, with who may approve settled: someone already marked to approve stays so while they keep the
-   * role and the save says nothing, and naming a project's first approver leaves the right with whoever on it had it as an
+   * role and the save says nothing, and naming a project's first approver leaves the right with its sponsor when they had it as an
    * admin of the client (keepApprovers)
    */
   async function settledApprovers<T extends PersonInput>(tid: string, before: Project["people"], sent: T[]): Promise<T[]> {
