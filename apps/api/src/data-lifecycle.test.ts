@@ -113,8 +113,11 @@ describe("how long records stay", () => {
     const tf = readFileSync(new URL("../../../infra/modules/storage/main.tf", import.meta.url), "utf8");
     const rule = tf.match(/id     = "tidy"[\s\S]*?\n  \}/)![0];
     expect(rule).toContain("noncurrent_version_expiration { noncurrent_days = 90 }");
-    // The only expiry for current objects here is the marker a delete leaves
-    expect(rule.match(/^\s*expiration \{.*$/gm)!.map((l) => l.trim())).toEqual(["expiration { expired_object_delete_marker = true }"]);
+    expect(rule).toContain("expiration { expired_object_delete_marker = true }");
+    // Across the whole bucket, only bug-report screenshots expire by age
+    const rules = tf.match(/^  rule \{\n    id[\s\S]*?^  \}/gm)!;
+    const byAge = rules.filter((r) => /^\s*expiration \{(?! expired_object_delete_marker = true \})/m.test(r));
+    expect(byAge.map((r) => r.match(/filter \{.*\}/)![0])).toEqual(['filter { prefix = "t/_bugs/" }']);
   });
 
   it("ends AI credit records after seven years, and keeps credit a person bought", async () => {
@@ -126,9 +129,10 @@ describe("how long records stay", () => {
     expect(await sweepCreditRecords({ ledger, topUpUrl: "" })).toEqual({ ended: 0 });
     now = new Date("2034-01-01T12:00:00Z");
     expect(await sweepCreditRecords({ ledger, topUpUrl: "" })).toEqual({ ended: 1 });
-    store.clear(now);
     expect(store.entries.has("buy:cs_1")).toBe(false);
     expect((await ledger.balance("a")).paid).toBe(4_500_000);
+    // The scheduled run does it
+    expect(readFileSync(new URL("./handlers/api.ts", import.meta.url), "utf8")).toContain("sweepCreditRecords(deps.credits,");
     // Without a ledger there is nothing to end
     expect(await sweepCreditRecords(undefined)).toBeUndefined();
   });
