@@ -22,6 +22,7 @@ MAP=(
   "ui:src/prefs.js:apps/web/src/lib/ui/prefs.js"
   "ui:src/privacy-state.js:apps/web/src/lib/ui/privacy-state.js"
   "ui:src/look.js:apps/web/src/lib/ui/look.js"
+  "tokens:src/email/fact-mail.ts:apps/api/src/lib/factmail.ts"
   "ui:src/pairs.js:apps/web/src/lib/ui/pairs.js"
   "ui:src/gear.js:apps/web/src/lib/ui/gear.js"
   "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"
