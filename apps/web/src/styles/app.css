@@ -92,7 +92,7 @@ small { font-size: var(--t-label); }
 .chip:hover, .chip[aria-pressed="true"] { color: var(--accent); border-color: var(--line-strong); }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration-line: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .linkish:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-@media (pointer: coarse) { .linkish, button.link { min-height: 24px; } } /* a finger's tap target */
+@media (pointer: coarse) { .linkish, button.link { min-height: var(--tap); } } /* a finger's tap target */
 /* Form fields */
 .field-label { display: block; font: var(--t-note)/1.4 var(--sans); color: var(--muted); }
 label.field { display: grid; gap: var(--sp-1); font-size: var(--t-note); color: var(--muted); }
@@ -234,7 +234,7 @@ a.org { text-decoration: none; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--frame-line); }
 .crumb { font: var(--t-label) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
-.crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--sp-5); min-height: var(--sp-5); color: var(--muted); text-decoration: none; }
+.crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); color: var(--muted); text-decoration: none; }
 .crumb a:hover { color: var(--accent); }
 /* The trail (Shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
 .crumb .trail-up, .crumb .trail-short { display: none; }
@@ -552,7 +552,7 @@ body:has(.live-bar) .signin { min-height: calc(100dvh - var(--live-top, var(--de
 .signin .btn-ghost { color: var(--neon); border-color: var(--neon); }
 .signin input.code { font: 600 var(--t-group) var(--mono); letter-spacing: .3em; }
 .signin .linkish { color: var(--m-muted, #CBD1CC); }
-.signin .fine .linkish { min-height: 24px; } /* a 24px tap target */
+.signin .fine .linkish { min-height: var(--tap); } /* a 24px tap target */
 .signin .dev { margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
 .signin .dev button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--r-md); padding: var(--sp-2); cursor: pointer; font: var(--t-ctl) var(--sans); }
 .signin .dev button:hover { border-color: var(--neon); }
@@ -834,7 +834,7 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .tabs { scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
 .tabs::-webkit-scrollbar { display: none; }
 @media (min-width: 760px) { .tabs { mask-image: none; } }
-.pcard .name { min-height: 24px; align-content: center; } /* still a full target with the card's menu open beside it */
+.pcard .name { min-height: var(--tap); align-content: center; } /* still a full target with the card's menu open beside it */
 .pcard .name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 /* The card's "..." menu (Move to) sits at the end of its first line and takes no height of its own; it rides above the name's link layer */
 .pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc(-1 * var(--sp-2)); margin-inline-start: auto; }
@@ -892,7 +892,7 @@ td > .act-slot { vertical-align: middle; }
 
 /* --- Item rows open a side panel --- */
 .item { grid-template-columns: auto minmax(0, 1fr) auto; }
-.item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: var(--sp-5); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: max(var(--tap), var(--sp-5)); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .item-open:hover, .item-open:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 .item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 /* A paragraph shown as a two-line teaser */
@@ -929,7 +929,7 @@ dialog.item-panel .dlg { display: grid; grid-template-columns: minmax(0, 1fr); g
 .comment-box { display: flex; align-items: flex-end; gap: var(--sp-2); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--field-line); border-radius: var(--r-sm); }
 .comment-box textarea { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; }
 .comment-box .btn { flex: none; }
-details.history summary { cursor: pointer; font: var(--t-label) var(--mono); color: var(--muted); padding: var(--sp-1) 0; }
+details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: border-box; cursor: pointer; font: var(--t-label) var(--mono); color: var(--muted); padding: var(--sp-1) 0; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: calc(-1 * var(--sp-1)); }
 .panel-head .eyebrow { margin: 0; }
 .props input, .props select { width: 100%; min-width: 0; }
@@ -1001,6 +1001,7 @@ details.history summary { cursor: pointer; font: var(--t-label) var(--mono); col
 .ptr-facts { display: contents; }
 @media (hover: hover) { .ptr:not(.head):hover { background: var(--accent-soft); } }
 .ptr.head { font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
+@media (max-width: 900px) { .ptr.head { letter-spacing: .03em; } } /* a column's name fits its column on a phone held sideways */
 .ptr .s { display: block; font: var(--t-label) var(--mono); color: var(--muted); }
 .ptr .t { display: block; font-weight: 500; }
 /* The list while it loads: the same rows, still and pale (ListWait.tsx) */
@@ -1310,7 +1311,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .notify-table td, .notify-table thead th + th { text-align: center; width: 72px; white-space: nowrap; }
 .notify-table tbody th > span { display: block; margin: var(--sp-0) 0; }
 .notify-table tbody th .tag { margin-left: var(--sp-1); }
-.notify-table input { width: var(--sp-5); height: var(--sp-5); min-height: 0; accent-color: var(--accent); }
+.notify-table input { width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); min-height: 0; accent-color: var(--accent); }
 .notify-table input:disabled { opacity: .4; cursor: not-allowed; }
 /* On a phone the labels wrap, so both switches stay on screen */
 @media (max-width: 640px) {
@@ -1321,7 +1322,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* On touch the box is a step larger than on a desktop and its label is the 44px target, so a tap lands without
    the box outweighing the text beside it (iOS and Material keep a small box in a large hit area the same way) */
 @media (pointer: coarse) {
-  input[type="checkbox"]:not(.sr), input[type="radio"]:not(.sr) { width: 24px; height: 24px; }
+  input[type="checkbox"]:not(.sr), input[type="radio"]:not(.sr) { width: var(--tap); height: var(--tap); }
 }
 
 /* The yes to texts: a checkbox with the carrier wording beside it */
@@ -1380,7 +1381,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    the top bar, page, and tab bar themselves in Default, which pad their contents past it. The same on
    the right edge, where the other side's inset is */
 :root { --inl: 0px; }
-@media (max-width: 900px) { :root { --gut: 16px; } }
+@media (max-width: 900px) { :root { --side: 16px; --gut: 16px; } }
 /* The page's column (--wrap) sits in the middle of the window, as on neon1.tech, and the menu's rail stands in its left margin. Everything that runs
    the page's width (the top bar, the content, the read-only bar) pads itself to that column */
 :root, .main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
@@ -1467,7 +1468,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The foot holds to the box's bottom, so the profile link never scrolls away; a day's heading is the menu's small section label */
 .bell-list .bell-foot { position: sticky; bottom: 0; background: var(--panel); }
 .bell-day { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
-.bell-pay { display: inline-grid; place-items: center; width: calc(24px * var(--k, 1)); height: calc(24px * var(--k, 1)); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
+.bell-pay { display: inline-grid; place-items: center; width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
 /* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
 @media (max-width: 640px) { body:has(.bell-list) :is(.n1chat-launch, .n1neo-launch) { visibility: hidden; } }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--t-label); padding: 0 var(--sp-1); }
@@ -1549,9 +1550,11 @@ body:has(.shell.example) { scroll-behavior: smooth; }
      hangs in the date column, so the details sit one gap under the title on every row */
   .cal .ag-group li > time { margin-bottom: -1lh; }
 }
+/* A link, a small button, or a fold's title that stands alone on its line is at least a 24px target too (WCAG 2.5.8) */
+:where(.rev-line, .ct-name, .invoice-head) > a, :where(.guide-chat, .wk-clear), summary { min-height: max(var(--tap), var(--sp-5)); align-content: center; }
 /* Each line's link or button is at least a 24px target */
-.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: var(--sp-5); line-height: inherit; }
-.lane h3 a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); line-height: inherit; }
+.lane h3 a { display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); }
 /* At 320px with enlarged text spacing the bar's three controls still fit */
 .cal-day-head .btn { white-space: nowrap; }
 
@@ -1695,7 +1698,7 @@ html.body-scrolls body { position: fixed; inset: 0; box-sizing: border-box; over
 html.body-scrolls .top { background: var(--bg); backdrop-filter: none; }
 html.body-scrolls:has(.signin) { background: var(--void); }
 html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 60%, var(--bg)); }
-.row-menu-btn { display: grid; place-items: center; flex: none; min-width: var(--sp-5); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .4; cursor: pointer; transition: opacity .15s ease; }
+.row-menu-btn { display: grid; place-items: center; flex: none; min-width: max(var(--tap), var(--sp-5)); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .4; cursor: pointer; transition: opacity .15s ease; }
 .ptr:hover .row-menu-btn, .tl-row:hover .row-menu-btn, .row-menu-btn:focus-visible, .row-menu.open .row-menu-btn { opacity: 1; }
 .row-menu-btn:hover, .row-menu.open .row-menu-btn { background: var(--accent-soft); color: var(--text); }
 .row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--t-ctl) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
@@ -2358,7 +2361,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 }
 
 /* Home's calendar with nothing dated keeps its month but not the height of a busy one; a day is still a 24px target (WCAG 2.5.8) */
-.strip.month.sparse .day { min-height: 24px; padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
+.strip.month.sparse .day { min-height: var(--tap); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
 .strip.month.sparse { margin-bottom: var(--sp-2); }
 
 /* Text fields at 16px on touch screens: iPhone browsers zoom the page in when a field under 16px takes focus */
@@ -2447,7 +2450,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   summary { padding-block: var(--sp-3); }
   .item-open { min-height: var(--hit); display: flex; align-items: center; }
   /* On a work card the title keeps its line and a clear layer takes the 44px, so a one-line title leaves no gap above its facts */
-  .wk-card .item-open { min-height: var(--sp-5); position: relative; }
+  .wk-card .item-open { min-height: max(var(--tap), var(--sp-5)); position: relative; }
   a.name { display: inline-flex; align-items: center; min-height: var(--hit); }
   .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }
   .site-link.site-end { min-width: var(--hit); }
@@ -2730,6 +2733,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
 .side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }
 .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
+.shell.mini .side:not(.open) .side-head .brand { flex: 1 0 auto; } /* the whole rail is the logo's target, as each row's is */
 .side .org-mini, .side.open .org-full { margin: var(--edge) 0 0; flex: none; } /* never squeezed when the menu scrolls */
 .side.open .org-full { display: flex; align-items: center; height: var(--row); }
 .side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); } /* its border is inside the edge */
@@ -2764,7 +2768,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .side .menu-footer:has(.roll-btn.armed) .site-end .lbl { width: 0; opacity: 0; overflow: hidden; }
 
 /* The shortest tab name still gives a 24px target */
-.n1chat-tab { min-width: 24px; }
+.n1chat-tab { min-width: var(--tap); }
 /* A tab's tag sits close to its own name, so three tabs fit beside the window's buttons */
 .n1chat .n1chat-tab { flex: none; gap: 0; }
 .n1chat .n1chat-tablist { gap: var(--sp-3); }
