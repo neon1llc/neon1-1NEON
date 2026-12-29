@@ -57,7 +57,7 @@ try {
       pieces.push(faq && m[1] === "###"
         ? { title: `1NEON help: ${m[2]}`, href: f.id === "faq-1neon-help" ? `/1NEON/faqs#${slug(m[2])}` : `${page}#${slug(m[2])}`, text: `${m[2]}\n${text}` }
         : faq ? { title: `1NEON help: ${m[2]}`, href: page, text: `${m[2]}\n${text}` }
-        : { title: `${f.title.replace(/^1NEON guide: /, "1NEON guide: ")} — ${m[2]}`, href: folder === "1neon" ? page : `${page}#${slug(m[2])}`, text: `${m[2]}\n${text}` });
+        : { title: `${f.title} — ${m[2]}`, href: folder === "1neon" ? page : `${page}#${slug(m[2])}`, text: `${m[2]}\n${text}` });
     }
   }
   if (!pieces.some((p) => p.href.startsWith("/1NEON/faqs#"))) throw new Error("no FAQ pieces");

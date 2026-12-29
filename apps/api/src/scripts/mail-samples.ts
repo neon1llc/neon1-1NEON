@@ -83,7 +83,7 @@ export function samples(): Sample[] {
   // 1NEON: invitations
   add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "neon1", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com" }));
 
-  // 1NEON Security: codes and sign-in method changes
+  // neon1 Security: codes and sign-in method changes
   add("1neon-security-signin-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/1NEON/", at }));
   add("1neon-security-gate-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/", at, gate: true }));
   add("1neon-security-approve-code", "security", approveCodeEmail({ code: "771204", portal: "https://dev.neon1.tech/1NEON/", at }));

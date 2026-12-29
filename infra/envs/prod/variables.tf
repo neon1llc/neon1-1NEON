@@ -62,6 +62,15 @@ variable "texts_live" {
   default     = false
 }
 
+variable "expected_account_id" {
+  description = "The only AWS account this stack may change. No default, so a plan without it stops."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]{12}$", var.expected_account_id))
+    error_message = "Use the 12-digit AWS account ID for this environment."
+  }
+}
 
 # neon1-bright's production stack must be applied first: it publishes /bright/prod/client_id, and this plan fails without it
 variable "bright" {
