@@ -64,6 +64,11 @@
 - In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
 - While you type to Neo on a phone, the chat window's buttons stay clear of its top edge, and the source links in the operator's Timers list are tall enough to tap.
 - The walkthrough's Start and next buttons center what is in them.
+### Changed
+- After 1NEON spells itself out on the sign-in and folds back, its rings pulse once. Each run plays to its end before a press starts another.
+
+### Fixed
+- On an iPhone in DuckDuckGo with its forced dark mode on, the sign-in keeps its box and its own colors. That browser had repainted half of each page.
 
 ## v0.31.0 - 2026-12-29
 

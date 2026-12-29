@@ -504,6 +504,12 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 /* Lost signal, in the sign-in's place: the same word at the same size, glitching */
 .signin .lost .word { --big: calc(3.25 * var(--site-rem)); font-size: var(--big); line-height: 1.2; color: var(--neon); }
 :root:not([data-effects="matrix"]) .signin .lost .word { color: var(--accent); }
+/* Folded back to 1NEON, the rings pulse once, core to outer ring, as bright's letters do. Shell.tsx's PULSE is this length */
+.signin :not(.signing) > .word.pulse .rings circle { animation: ring-play 1.6s ease-out both; }
+.signin :not(.signing) > .word.pulse .rings circle:nth-child(2) { animation-delay: .15s; }
+.signin :not(.signing) > .word.pulse .rings circle:nth-child(3) { animation-delay: .3s; }
+.signin :not(.signing) > .word.pulse .rings circle:nth-child(4) { animation-delay: .45s; }
+@keyframes ring-play { 0%, 100% { opacity: 1; } 20% { opacity: .15; } }
 /* Waiting on an answered sign-in: the mark drops to its unfinished look, then each layer takes its color from the core out, again and again */
 .signin .signing .word .rings circle { animation: ring-wait .3s ease forwards, ring-fill 2s ease-in-out .3s infinite; }
 .signin .signing .word .rings circle:nth-child(1) { --on: var(--l1); }

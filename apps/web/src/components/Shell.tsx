@@ -267,34 +267,54 @@ export type Step = { step: "email" | "choose" | "code" | "totp" | "passkey" | "d
 const SPELLED = [["1", "portal"], ["N", "eeds"], ["E", "xecute"], ["O", "bserve"], ["N", "ormalize"]] as const;
 
 
-/** 1NEON that spells itself out on one line and folds back: once after load, then on hover, focus,
- * or tap. Its accessible name stays "1NEON", described by the full meaning */
+// How long the wordmark's parts take, in milliseconds: how long a press keeps it open, the fold (.word's .6s transitions), and the
+// rings' pulse, core to outer ring (ring-play in styles/app.css)
+const SPELL = 4600, FOLD = 600, PULSE = 2050;
+
+
+/** 1NEON that spells itself out on one line, folds back, and then pulses its rings: once after load, then on hover, focus,
+ * or a press. A run plays to its end before another can start. Its accessible name stays "1NEON", described by the full meaning */
 function Wordmark() {
   const [open, setOpen] = useState(false);
+  const [pulse, setPulse] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  // Open now; with `hold`, fold back after that many milliseconds
-  const show = (hold?: number) => {
-    clearTimeout(timer.current);
-    setOpen(true);
-    if (hold) timer.current = window.setTimeout(() => setOpen(false), hold);
-  };
-  // Fold back now
-  const hide = () => {
-    clearTimeout(timer.current);
+  // A run is playing, or a mouse or the keyboard is holding the word open
+  const state = useRef<"rest" | "held" | "running">("rest");
+  const after = (ms: number, next: () => void) => { clearTimeout(timer.current); timer.current = window.setTimeout(next, ms); };
+  // Fold back, then the rings; with less motion the word just folds
+  const fold = () => {
+    state.current = "running";
     setOpen(false);
+    if (lessMotion()) { state.current = "rest"; return; }
+    after(FOLD, () => {
+      setPulse(true);
+      after(PULSE, () => { setPulse(false); state.current = "rest"; });
+    });
   };
-  // One unprompted spell-out shortly after load, skipped for reduced motion
+  const run = () => {
+    if (state.current === "running") return;
+    state.current = "running";
+    setOpen(true);
+    after(SPELL, fold);
+  };
+  const hold = () => {
+    if (state.current !== "rest") return;
+    state.current = "held";
+    setOpen(true);
+  };
+  const letGo = () => { if (state.current === "held") fold(); };
+  // One unprompted run shortly after load, skipped for reduced motion
   useEffect(() => {
     if (lessMotion()) return;
-    const start = window.setTimeout(() => show(4600), 900);
+    const start = window.setTimeout(run, 900);
     return () => { clearTimeout(start); clearTimeout(timer.current); };
   }, []);
   return (
-      <h1 className={`n1-logo word${open ? " open" : ""}`} tabIndex={0} aria-label="1NEON" aria-describedby="word-meaning"
+      <h1 className={`n1-logo word${open ? " open" : ""}${pulse ? " pulse" : ""}`} tabIndex={0} aria-label="1NEON" aria-describedby="word-meaning"
         // Hover is a mouse's only: a tap on a phone fires a hover that never ends, so it opens through the
-        // click's timed spell-out instead. Focus opens it only from the keyboard, for the same reason
-        onPointerEnter={(e) => e.pointerType === "mouse" && show()} onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
-        onFocus={(e) => e.currentTarget.matches(":focus-visible") && show()} onBlur={hide} onClick={() => show(4600)}>
+        // click's timed run instead. Focus opens it only from the keyboard, for the same reason
+        onPointerEnter={(e) => e.pointerType === "mouse" && hold()} onPointerLeave={(e) => e.pointerType === "mouse" && letGo()}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && hold()} onBlur={letGo} onClick={run}>
         <span className="wm" aria-hidden="true">
           {/* The 1NEON mark beside the word, sized with it so it stays beside it when the word spells out */}
           <Rings />
