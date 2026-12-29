@@ -154,7 +154,7 @@ async function save() {
 let session: LiveSession | undefined;
 // Sign-up is open in every walkthrough, as it is on the real sign-in, so "Start for free" works wherever a
 // visitor pauses and tries it; the demo's picker has no sign-up
-const cfg: Config = { env: "local", publicUrl: location.origin, operatorEmails: ["pradeep@neon1.tech"], devAuth: true, signup: live, requestDelayMs: 0 };
+const cfg: Config = { env: "local", publicUrl: location.origin, operatorEmails: ["hello@neon1.tech"], devAuth: true, signup: live, requestDelayMs: 0 };
 const ready = (async () => {
   const saved = live ? undefined : await load();
   if (live) {
@@ -167,9 +167,9 @@ const ready = (async () => {
     await exclusive(async () => {
       const first = await load();
       if (first?.rows.length) return adopt(first);
-      await seed(new Repo(table));
+      await seed(new Repo(table), "hello@neon1.tech");
       // A branch preview also carries the MATRIS fixture, the fullest client there is to look at
-      if (PREVIEW) await (await import("../../../api/src/fixtures/matris.ts")).seedMatris(new Repo(table), { operators: ["pradeep@neon1.tech"] });
+      if (PREVIEW) await (await import("../../../api/src/fixtures/matris.ts")).seedMatris(new Repo(table), { operators: ["hello@neon1.tech"] });
       await save();
     });
   }

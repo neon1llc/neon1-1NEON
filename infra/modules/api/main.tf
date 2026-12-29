@@ -15,6 +15,11 @@ variable "malware_scan" {
   type    = bool
   default = true
 }
+variable "split_passes" {
+  description = "Run the timed passes (charges, reminders) apart from the mail, as a second run each minute. Turn on only once code that reads the event's `pass` is live, and off before any rollback to older code: two runs of that code could charge an invoice while its payment is still being recorded."
+  type        = bool
+  default     = false
+}
 variable "public_url" { type = string }
 # The app client of a private site's sign-in gate on this pool, whose code emails link back to it (dev only)
 variable "gate_client_id" {
@@ -299,7 +304,7 @@ data "aws_iam_policy_document" "api" {
   }
   statement {
     sid       = "Directory"
-    actions   = ["cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser", "cognito-idp:AdminDisableUser", "cognito-idp:AdminEnableUser", "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminSetUserMFAPreference", "cognito-idp:AdminDeleteUser"]
+    actions   = ["cognito-idp:AdminGetUser", "cognito-idp:AdminCreateUser", "cognito-idp:AdminDisableUser", "cognito-idp:AdminEnableUser", "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminSetUserMFAPreference", "cognito-idp:AdminDeleteUser", "cognito-idp:AdminListGroupsForUser"]
     resources = [var.user_pool_arn]
   }
   # Texts only where this environment's sender is explicitly enabled
@@ -391,7 +396,8 @@ resource "aws_ssm_parameter" "stripe_key" {
   description = "Stripe restricted key (rk_live_...): write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods; read on Charges and Balance"
   type        = "SecureString"
   value       = "unset"
-  lifecycle { ignore_changes = [value] }
+  # A new description would write the key again, so that is left alone too
+  lifecycle { ignore_changes = [value, description] }
 }
 
 # The webhook endpoint's signing secret (whsec_...), from the Stripe Dashboard
@@ -672,19 +678,33 @@ resource "aws_lambda_permission" "apigw" {
 
 # --- Outbox worker ---
 
-# Once a minute the same function sends what the outbox holds (emails, texts, invitations). Requests
-# only queue messages, so a slow provider never holds one up. Scheduled rules cost nothing
+# Once a minute the same function sends what the outbox holds (emails, texts, invitations), and in a second run of its
+# own (split_passes) goes over every organization (automatic charges, reminders). Requests only queue messages, so a slow provider
+# never holds one up. Scheduled rules cost nothing
 resource "aws_cloudwatch_event_rule" "outbox" {
   name                = "${var.name}-outbox"
   description         = "Send queued 1NEON notifications and invitations"
   schedule_expression = "rate(1 minute)"
 }
 
-# The schedule's target is the API function; the handler tells the two callers apart by source
+# The schedule's target is the API function; the handler tells the callers apart by source, and the two runs by pass
 resource "aws_cloudwatch_event_target" "outbox" {
   rule = aws_cloudwatch_event_rule.outbox.name
   arn  = aws_lambda_function.api.arn
+  # Without the split, the plain schedule event: one run does everything, in order
+  input = var.split_passes ? jsonencode({ source = "aws.events", pass = "queue" }) : null
   # A missed minute is covered by the next one, so no retries of a stale pass
+  retry_policy {
+    maximum_event_age_in_seconds = 60
+    maximum_retry_attempts       = 0
+  }
+}
+
+resource "aws_cloudwatch_event_target" "sweeps" {
+  count = var.split_passes ? 1 : 0
+  rule  = aws_cloudwatch_event_rule.outbox.name
+  arn   = aws_lambda_function.api.arn
+  input = jsonencode({ source = "aws.events", pass = "sweeps" })
   retry_policy {
     maximum_event_age_in_seconds = 60
     maximum_retry_attempts       = 0

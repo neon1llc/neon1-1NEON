@@ -1,7 +1,7 @@
 {
   "name": "1neon",
   "private": true,
-  "version": "0.29.6",
+  "version": "0.30.2",
   "description": "The neon1 client portal.",
   "license": "MIT",
   "type": "module",
@@ -31,6 +31,7 @@
     "css:unused": "node scripts/css-unused.mjs",
     "layout:press": "node layout/press.mjs",
     "layout:pictures": "node layout/pictures.mjs",
+    "layout:menu": "node layout/menu-fit.mjs",
     "layout:size": "node layout/size-stress.mjs",
     "layout:scale": "node layout/scale.mjs",
     "layout:brand": "node layout/brand-still.mjs",

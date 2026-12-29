@@ -9,6 +9,8 @@
 import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, quietClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant, suspensionOf } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
+import { alertNeon1 } from "../lib/alert.ts";
+import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import { offNow } from "../lib/off.ts";
 import { ask } from "../lib/verify.ts";
@@ -47,7 +49,7 @@ async function shutOut(k: Pick<Kit, "repo" | "cfg">, t: Tenant) {
 
 
 /** A step that talks to another service, tried three times before it counts as failed */
-async function retried(step: () => Promise<void>) {
+async function retried(step: () => Promise<unknown>) {
   for (let i = 0; ; i++) {
     try {
       return await step();
@@ -115,6 +117,8 @@ interface Inventory {
 
 // An organization marked for deletion: when, why, and how far the purge has gone
 interface PurgeJob {
+  // The saved method neon1 has been told couldn't be detached
+  detachTold?: string;
   PK: string;
   SK: string;
   markedAt: string;
@@ -204,7 +208,7 @@ async function underContract(k: Pick<PurgeKit, "repo">, t: Tenant) {
 }
 
 
-/** A client's signatures and records, copied to the locked store before anything is removed */
+/** A client's signatures and records, and any locked copy still queued, saved to the locked store before anything is removed */
 export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `deleted/${t.id}/records.json`) {
   const items = [];
   for (const p of await k.repo.listProjectsWithTrash(t.id)) {
@@ -216,6 +220,11 @@ export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `dele
     return;
   }
   await k.d.records.put(path, copy);
+  // A copy still waiting to be tried again is saved now: its row goes with the organization
+  for (const r of await k.repo.table.query("OUTBOX")) {
+    const p = r.payload as { kind?: string; tenantId?: string; key?: string; record?: unknown } | undefined;
+    if (p?.kind === "record" && p.tenantId === t.id) await k.d.records.put(p.key!, p.record);
+  }
 }
 
 
@@ -320,7 +329,16 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const failed: string[] = [];
   // The saved card is detached at Stripe: nothing of a deleted organization stays chargeable
   const card = (await repo.getTenant(tid))?.payMethod?.id;
-  if (card) await d.payments?.detach(card).catch((e) => { console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) })); });
+  if (card) await d.payments?.detach(card).catch(async (e) => {
+    console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) }));
+    if (job.detachTold === card) return;
+    // The organization's rows go next, so neon1 gets what it needs to detach it by hand
+    const text = `A deleted organization's saved payment method (${card}) could not be detached at Stripe. Detach it there.`;
+    const mail = factMail({ kicker: "follow up", title: "Detach a saved payment method", sub: slug, preheader: text, intro: [text], facts: [], why: "You run 1NEON." });
+    await alertNeon1(d, { dedupeKey: `detach:${tid}:${card}`, testRun: false, severity: "important", title: "Saved payment method not detached", text, source: "purge", to: k.cfg.operatorEmails, mail: { subject: subjectOf("Detach payment method", slug), text: mail.text, html: mail.html, as: "alerts" } })
+      .then(() => true, (err) => { console.error(JSON.stringify({ level: "error", message: "detach alert failed", tenant: tid, error: String(err).slice(0, 200) })); return (err as Error).name === "NotifyError"; })
+      .then(async (said) => { if (said) job = await saveJob(k, job, { detachTold: card }); });
+  });
 
   // Files first, so no stored bytes outlive their records
   const filesDone = new Set(job.filesDone ?? []);
@@ -483,7 +501,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
       title: "Checking in",
       sub: t.name,
       preheader: "Add or update your needs any time, or reply to talk it through.",
-      intro: [`If your needs have changed, update them in 1NEON, then ask for an assessment from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and I'll find a time."],
+      intro: [`If your needs have changed, update them in 1NEON, then ask for an assessment from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and neon1 will find a time."],
       facts: [],
       action: { label: "Open 1NEON", url: portal },
       why: `You have a free 1NEON account for ${t.name}, and nothing has changed in it for a while.`,
@@ -515,20 +533,17 @@ const deleteOn = (pauses: PauseSpan[], p: NonNullable<Tenant["prospect"]>, last:
 
 /** The quiet-prospect pass, at most once a day: check-ins, the final notice, then deletion (prospect.ts quietStep) */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
-export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
+export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: PassOpts = {}) {
   const { repo, d, cfg } = k;
   // A pause stops every email and deletion; the clock stands still through it (afterPauses)
   if (await activePause(k)) return { nudged: 0, warned: 0, deleting: 0, failed: 0, paused: true };
   const pauses = await pauseSpans(k, at.toISOString());
   // One pass a day, claimed by a row only the first caller can create
-  if (!opts.only) try {
-    await repo.table.write([{ put: { PK: "CONFIG", SK: `QUIET#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
-  } catch {
-    return { nudged: 0, warned: 0, deleting: 0, failed: 0, skipped: true };
-  }
+  const pass = await takePass(repo, `QUIET#${at.toISOString().slice(0, 10)}`, at, opts, { mails: true, keepDays: 3 });
+  if (!pass) return { nudged: 0, warned: 0, deleting: 0, failed: 0, skipped: true };
   let nudged = 0, warned = 0, deleting = 0, failed = 0;
   const ts = at.toISOString();
-  for await (let t of repo.eachTenant(opts.only)) {
+  for await (let t of pass.each()) {
     // One organization's failure never holds up the others
     try {
       if (!isProspect(t) || (t.test && !opts.only)) continue;

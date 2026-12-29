@@ -70,6 +70,14 @@ module "mail" {
 }
 
 
+# bright's sign-in client on this pool (neon1-bright infra/envs/prod, applied after this stack), so that a code email
+# asked for at bright names bright and links to it
+data "aws_ssm_parameter" "bright_client_id" {
+  count = var.bright ? 1 : 0
+  name  = "/bright/prod/client_id"
+}
+
+
 # The API and the Cognito trigger, wired to everything above
 module "api" {
   source                = "../../modules/api"
@@ -82,6 +90,7 @@ module "api" {
   docs_bucket_arn       = module.storage.bucket_arn
   records_bucket        = module.records.bucket
   records_bucket_arn    = module.records.bucket_arn
+  split_passes          = var.split_passes
   public_url            = local.public_url
   auth_domain           = local.auth_domain
   mail_from             = module.mail.from
@@ -91,6 +100,7 @@ module "api" {
   user_pool_id          = module.auth.user_pool_id
   user_pool_arn         = module.auth.user_pool_arn
   client_id             = module.auth.client_id
+  bright_client_id      = var.bright ? data.aws_ssm_parameter.bright_client_id[0].value : ""
   # No sender, and so no permission to send, while texts are off
   sms_number_arn        = var.texts_live ? module.sms.number_arn : ""
   sms_number            = module.sms.number
@@ -106,6 +116,9 @@ module "api" {
   turnstile_site_key = "0x4AAAAAAGCHPE2pRvBUzJiO"
   # On since v0.16.1: neon1.tech sends the secret (neon1-aws-core v0.11.0), so anything else is refused
   origin_lock = true
+  # Who may not sign up (neon1-aws-core signup-guard-prod), managed in admin
+  guard_table_name = "neon1-signup-guard-prod"
+  guard_table_arn  = "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-signup-guard-prod"
 }
 
 

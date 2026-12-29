@@ -98,7 +98,9 @@ describe("saving a card or bank account", () => {
     expect((await call(s.raj.email, "POST", `${T()}/billing/method/setup`, { hash: "0".repeat(64), consent: true })).json.error).toBe("authorization_changed");
     const m = await saveMethod("card");
     expect(m).toMatchObject({ kind: "card", last4: "4242", name: expect.stringMatching(/Priya/), edition: "1.1", hash: await sha256Hex(AUTOPAY_TEXT) });
-    expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json.method).toMatchObject({ label: "Visa •••• 4242" });
+    // Only those who can pay see what is saved
+    expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json.method).toBeNull();
+    expect((await call(s.raj.email, "GET", `${T()}/billing/method`)).json.method).toMatchObject({ label: "Visa •••• 4242" });
     // The return to 1NEON saving the same method again changes nothing
     expect((await call(s.raj.email, "POST", `${T()}/billing/method/confirm`, { saved: pay.setups.at(-1)!.id })).json.method.label).toBe("Visa •••• 4242");
     expect((await repo.listAudit(s.acme.id)).filter((e) => e.action === "billing.method_saved")).toHaveLength(1);
@@ -165,6 +167,47 @@ describe("a quick fix", () => {
     // Stripe's own event for the capture, arriving after, changes nothing
     await hook("payment_intent.succeeded", { object: "payment_intent", id: hold.intent, status: "succeeded", amount: 25_000, metadata: { autopay: "1", tenantId: s.acme.id, projectId: inv!.projectId, invoiceId: inv!.id } });
     expect((await itemsOf(path)).filter((i) => i.kind === "payment")).toHaveLength(1);
+  });
+
+  it("tells someone who can't pay only that a method is saved, and shows them no card anywhere", async () => {
+    await saveMethod("card");
+    const org = (await call(s.dana.email, "GET", T())).json as { org?: { paySaved?: boolean; payMethod?: unknown }; paySaved?: boolean; payMethod?: unknown };
+    const seen = org.org ?? org;
+    expect(seen).toMatchObject({ paySaved: true });
+    expect(seen.payMethod).toBeUndefined();
+    expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json).toMatchObject({ saved: true, method: null });
+    for (const path of [`${T()}/activity`, `${T()}/workspace`, `${T()}/notifications`]) expect(JSON.stringify((await call(s.dana.email, "GET", path)).json)).not.toContain("4242");
+    expect(JSON.stringify((await call(s.raj.email, "GET", `${T()}/activity`)).json)).toContain("4242");
+  });
+
+  it("texts someone who can't pay that an invoice was charged, without the card", async () => {
+    await saveMethod("card");
+    const texter = deps.texter as MemoryTexter;
+    const me = await call(s.dana.email, "GET", "/me");
+    // A new number clears consent, so agreeing comes after it
+    const numbered = await call(s.dana.email, "PATCH", "/me", { version: me.json.user.version, phone: "(555) 010-2030", notify: { billing: { email: false, sms: true } } });
+    expect((await call(s.dana.email, "PATCH", "/me", { version: numbered.json.version, smsConsent: true })).status).toBe(200);
+    expect((await call(s.dana.email, "POST", "/me/phone/verify", {})).status).toBe(200);
+    expect((await call(s.dana.email, "POST", "/me/phone/confirm", { code: /code: (\d{6})/.exec(texter.sent.at(-1)!.body)![1]! })).status).toBe(200);
+    const { path, step } = await quickFix(25_000);
+    expect((await issue(path, await accepted(path, step))).status).toBe(200);
+    const texts = texter.sent.map((t) => t.body);
+    expect(texts.some((t) => /issued INV-/.test(t))).toBe(true);
+    expect(texts.join(" ")).not.toContain("4242");
+  });
+
+  it("keeps the card out of a project's Updates and an invoice's history for someone who can't pay", async () => {
+    await saveMethod("card");
+    const { path, step } = await quickFix(25_000);
+    const draft = await accepted(path, step);
+    expect((await issue(path, draft)).status).toBe(200);
+    for (const url of [`${path}/stream`, `${path}/items/${draft.id}/comments`]) {
+      const read = async (as: string) => JSON.stringify((await call(as, "GET", url)).json);
+      expect(await read(s.raj.email)).toContain("Charged to Visa •••• 4242 now");
+      const hers = await read(s.dana.email);
+      expect(hers).toContain("Charged to a saved card or bank account now");
+      expect(hers).not.toContain("4242");
+    }
   });
 
   it("frees the hold and charges afresh when the reviewed total is more by a change the client initialed", async () => {

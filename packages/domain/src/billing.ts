@@ -721,13 +721,53 @@ export function quickFixCap(items: Rec[], taxCents = 0): number | undefined {
   const quoted = (price.kind === "fixed" ? price.totalCents : price.highCents) - billedOn(d, items);
   // One already on another issued invoice was asked for there
   const asked = new Set(items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
-  // A change agreed before the quote in force was approved is inside that price
-  const since = String((d.fields as { approvedAt?: unknown }).approvedAt ?? "");
-  const inPrice = (i: Rec) => i.kind === "change" && String((i.fields.agreed as { at?: unknown }).at ?? "") <= since;
-  const agreed = items
-    .filter((i) => !asked.has(i.id) && (i.kind === "change" || (i.kind === "purchase" && i.fields.buyer === "neon1")) && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status) && !inPrice(i))
+  const agreed = [...agreedSince(d, items), ...items.filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status))]
+    .filter((i) => !asked.has(i.id))
     .reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
   return Math.max(0, quoted) + agreed + Math.max(0, taxCents);
+}
+
+/** Changes agreed after the decision's quote was approved and not dropped since. One agreed before is inside that price */
+function agreedSince(d: Decision, items: Rec[]): Rec[] {
+  const since = String(d.fields.approvedAt ?? "");
+  return items.filter((i) => i.kind === "change" && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status) && String((i.fields.agreed as { at?: unknown }).at ?? "") > since);
+}
+
+/**
+ * What a project's work costs the client, before sales tax and without purchases passed on or a care plan's retainer.
+ * `agreed` is the price in force (an estimate's hours earned so far) and the changes agreed on top of it. `final` is
+ * what invoices ask for, less every credit, once the final invoice is out or the work `ended` early; until then it is
+ * what was agreed, less every credit. Undefined when the price isn't in numbers
+ */
+export function workPrice(items: Rec[], ended = false): { agreed: number; final: number } | undefined {
+  const d = currentDecision(items).decision as Decision | undefined;
+  const terms = (d?.fields.terms ?? {}) as Terms;
+  const price = d && priceOf(terms);
+  if (!d || !price) return undefined;
+  const base = price.kind === "fixed" ? price.totalCents : hoursStanding(terms, items)!.earnedCents;
+  const purchases = new Set(items.filter((i) => i.kind === "purchase").map((i) => i.id));
+  const earlierCredits = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
+  const bills = items.filter((i) => i.kind === "invoice" && isIssued(i) && !["credit", "reimbursement", "retainer"].includes(String(i.fields.type)));
+  const lines = bills.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => !purchases.has(l.ref ?? ""));
+  const sum = (ls: InvoiceLine[]) => ls.reduce((n, l) => n + lineCents(l), 0);
+  // A credit on a voided invoice counts where a later bill passes it on, as a line that names it
+  const standing = new Set(bills.map((i) => i.id));
+  const credited = items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && standing.has(String(c.fields.appliesTo)))
+    .reduce((n, c) => n + Math.abs(sum(InvoiceFields.parse(c.fields).lines.filter((l) => !purchases.has(l.ref ?? "")))), 0)
+    - sum(lines.filter((l) => earlierCredits.has(l.ref ?? "")));
+  // A line that names its change is that change's price; an amount agreed but not billed yet is the price of the rest
+  const changes = new Set(items.filter((i) => i.kind === "change").map((i) => i.id));
+  const named = lines.filter((l) => changes.has(l.ref ?? ""));
+  const onBill = new Set(named.map((l) => l.ref));
+  const rest = agreedSince(d, items).filter((i) => !onBill.has(i.id));
+  const unbilled = rest.reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
+  // A change priced only in words has no amount to read: what bills already ask for past the price shows what it came to
+  const others = lines.filter((l) => !changes.has(l.ref ?? "") && !earlierCredits.has(l.ref ?? ""));
+  const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - base : 0;
+  const agreed = base + sum(named) + Math.max(worded, unbilled);
+  const settled = ended || bills.some((i) => i.fields.type === "final");
+  const asked = sum(lines.filter((l) => !earlierCredits.has(l.ref ?? "")));
+  return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited) };
 }
 
 /**
@@ -819,7 +859,7 @@ export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents
     const asked = named.filter((l) => l.ref === id).reduce((n, l) => n + Math.abs(lineCents(l)), 0);
     if (asked > -beforeTax(c.fields) - usedOf(id, issued, false)) return true;
   }
-  if (f.type !== "credit" || !f.refund) return false;
+  if (f.type !== "credit" || !isRefund({ fields: f } as unknown as Rec, items)) return false;
   const d = currentDecision(issued).decision as Decision | undefined;
   const own = -invoiceTotal({ ...f, taxCents: 0 }) - named.reduce((n, l) => n + Math.abs(lineCents(l)), 0);
   return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);

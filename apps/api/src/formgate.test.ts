@@ -72,6 +72,8 @@ describe.each([["feedback", good], ["bug", { where: "site", what: good.what, pag
     vi.advanceTimersByTime(GATE_MIN_MS + 500);
     expect((await post(form, { ...base, gate: g }, hdr({ origin: "https://evil.example" }))).status).toBe(403);
     expect((await post(form, { ...base, gate: g }, hdr({ "sec-fetch-site": "cross-site" }))).status).toBe(403);
+    // Another site's page can't ask for a challenge either
+    expect((await app.request(`/1NEON/api/form-gate/${form}`, { headers: { "sec-fetch-site": "cross-site" } })).status).toBe(403);
     expect((await post(form, "what=x", hdr({ "content-type": "application/x-www-form-urlencoded" }))).status).toBe(415);
   });
   it("refuses a body over the cap, whatever its length header says", async () => {

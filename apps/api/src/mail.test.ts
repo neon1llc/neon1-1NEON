@@ -312,6 +312,17 @@ describe("the mail layout's parts", () => {
     expect(credit.subject).toContain("Credit issued");
     expect(credit.text.split("\n").slice(0, 4)).toEqual(["Credit INV-0008", "FLOW-1 · Harborline", "-".repeat(60), "$15.00, comes off INV-0007"]);
     expect(credit.text).not.toMatch(/\bdue\b/i);
+    // An invoice that charges itself says so to everyone, or someone who can't see the card would pay it twice
+    const { hideMethod } = await import("@1neon/domain");
+    for (const method of ["Visa •••• 4242", "Bank of America, N.A. bank account •••• 6789", "First Snow Bank bank account •••• 6789"]) {
+      const says = `FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026. ${method} is charged that day unless you choose to pay another way`;
+      for (const [summary, name] of [[says, method], [hideMethod(says), "a saved card or bank account"]] as const) {
+        const auto = noticeEmail({ ...base, action: "invoice.issued", summary, projectKey: "FLOW-1" }).text;
+        expect(auto).toContain(`harged to ${name} on December 4, 2026`);
+        expect(auto).toContain("To pay another way, choose it on the invoice before December 4, 2026.");
+      }
+      expect(invoiceFacts("invoice.issued", hideMethod(`FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026. Charged to ${method} now`))?.charge).toBe("a saved card or bank account");
+    }
     // Without the numbers it is the general notice
     const bare = noticeEmail({ ...base, action: "invoice.issued", summary: "FLOW-1: issued INV-0007", projectKey: "FLOW-1" });
     expect(bare.text).toContain("Pradeep issued INV-0007");

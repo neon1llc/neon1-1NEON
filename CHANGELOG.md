@@ -4,20 +4,40 @@
 
 ## Unreleased
 
-- A failed automatic payment tells accounts payable when it will be retried and how to stop it.
-- Escape pressed more than once no longer closes a form with unsaved changes.
-- "This wasn't me" says that it removes sign-in methods added in the last seven days, and a removed one says why it no longer works.
-- A reported sign-in also holds resetting, archiving, and restoring a project, and issuing, sending, and voiding an invoice.
-- The Neo walkthrough scrolls a field out of Neo's way when his button has stepped aside for it, instead of stopping.
-- On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
-- Sign-in, the FAQs, the legal pages, and the sample project take neon1.tech's own footer and, but for the sample project, its bar, from the site's shared file. Sign-in stands over the landing's background in the theme in use. 1NEON's own pages (FAQs, sample project, service agreement) are linked under the sign-in card.
+### Changed
+- The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
+- Shorter 1NEON help.
+- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
+- An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
 
-- Adding or removing a sign-in method takes a confirmation from the last ten minutes, and waits while a reported sign-in is held.
-- "This wasn't me" also removes sign-in methods added in the last seven days, and holds moving a project to Trash.
-- Form and chat limits count one home connection as one sender.
-- Privacy, terms, and cookie pages are built from the corpus export, so each shows its summary, and a check fails if a page drops a block.
-- The Privacy page is now Privacy in 1NEON, one part of the privacy policy. Sign-up, the footer, and the agreement link to the whole policy.
-- Dev deploys refuse a commit that would undo newer work.
+### Fixed
+- Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
+- A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
+- Another site's page can't ask for a form's challenge in a visitor's name.
+- A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
+
+## v0.30.2 - 2026-12-29
+
+### Fixed
+- The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
+- A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
+- A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+
+## v0.30.1 - 2026-12-29
+
+What bright needs before it opens. neon1-aws-core's github stack goes first, then bright's production stack: this release's plan reads the sign-in client id it publishes.
+
+### Changed
+- A code email asked for at bright names bright and links to it.
+- The terms and the cookie notice cover bright now that it opens. Nobody has to accept the terms again.
+- Shorter help answers.
+
+### Fixed
+- Deleting an unconfirmed sign-up or a free organization keeps a sign-in account bright also uses. If that can't be checked, nothing is deleted and the next run tries again.
+- Resetting a lost passkey (`scripts/reset-sign-in.mjs`) keeps the person's place in bright, and works for someone who uses only bright.
+
+## v0.30.0 - 2026-12-28
+
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
 ### Added
@@ -32,11 +52,34 @@
 - A message to the contact, bug, or feedback form whose hidden spam trap was filled now arrives marked "possible spam" instead of being dropped, so a browser's autofill can't lose it.
 - neon1 can let a client's email domain through if a public blocklist ever catches it.
 - The public forms and the check each take at most five requests a second.
+- The restore drill runs on production with `--env prod`: copies are restored, checked, and deleted. First run: table back in 4 minutes.
+- Work, a new view of a project: list, board, timeline, and calendar, with priorities, labels, sub-items, relations, deliverables, and parts. Plan shows deliverables and their due dates.
+- Updates, shared pages, and saved views. Search finds work, people, and files.
+- Built-in and custom workflows, project types by service, and quick fixes that can grow into projects.
+- Change approvals, risks, care hours, a status report, and a closeout record.
+- Free accounts can invite two people and sign neon1's service agreement.
+- Billing details for organizations, credits marked as a discount or a refund, and automatic charges with notice.
+- Bank disputes and returns show on the invoice, and neon1 records money it sends back.
+- Settings: themes, size, and billing details.
+- Neo's Project tab, which answers about your work from AI credit, is built and not yet turned on.
+- For neon1: clients, chat, suspensions, access that can be turned off, and pausing all of 1NEON.
+- A failed automatic payment tells accounts payable when it will be retried and how to stop it.
+
+### Changed
+- Releases v0.29.1 and earlier can't be restored by a rollback.
+- **Download everything** includes your billing details and your chat with neon1.
+- Opening 1NEON shows its background alone until the session answers, then the whole screen; the word "Loading…" no longer comes and goes first.
+- Deleting a quiet free account now finishes by removing its sign-in.
+- "This wasn't me" says that it removes sign-in methods added in the last seven days, and a removed one says why it no longer works.
+- On a desktop (mouse, 1024px and wider) everything is 25% larger, and the Controls and Content sliders scale from that new 100%. Phones and print are unchanged.
+- Sign-in, the FAQs, the legal pages, and the sample project take neon1.tech's own footer and, but for the sample project, its bar, from the site's shared file. Sign-in stands over the landing's background in the theme in use. 1NEON's own pages (FAQs, sample project, service agreement) are linked under the sign-in card.
+- Privacy, terms, and cookie pages are built from the corpus export, so each shows its summary, and a check fails if a page drops a block.
+- The Privacy page is now Privacy in 1NEON, one part of the privacy policy. Sign-up, the footer, and the agreement link to the whole policy.
+- A saved card or bank account is named only to admins and neon1. Everyone else sees only that one is saved.
 
 ### Fixed
 - The accounts-payable address also hears when a charge is scheduled or a payment fails.
 - Money sent back on a credit now emails the client, like other invoice and payment news.
-- An invite link's email address no longer reaches access logs. 1NEON takes it out of the address once the sign-in form has it.
 - A status report no longer lists work as past due while its project is paused.
 - Files lists invoices and proposals before uploads, and work that is late but not yours sits under Project delays.
 - A payment the bank takes back reopens its invoice with the invoice's terms from that day, not already overdue.
@@ -48,40 +91,23 @@
 - Sign-in leads with the email field, a phone's sign-up asks for what's needed first, and the demo opens without the tour.
 - Escape pressed while search is still loading now cancels it, so it doesn't open afterwards.
 - The plan screen on iPhone no longer grows by a few pixels below the deliverables after a turn of the phone or a print.
-
-### Added
-- The restore drill runs on production with `--env prod`: copies are restored, checked, and deleted. First run: table back in 4 minutes.
-- Work, a new view of a project: list, board, timeline, and calendar, with priorities, labels, sub-items, relations, deliverables, and parts. Plan shows deliverables and their due dates.
-- Updates, shared pages, and saved views. Search finds work, people, and files.
-- Built-in and custom workflows, project types by service, and quick fixes that can grow into projects.
-- Change approvals, risks, care hours, a status report, and a closeout record.
-- Free accounts can invite two people and sign neon1's service agreement.
-- Billing details for organizations, credits marked as a discount or a refund, and automatic charges with notice.
-- Bank disputes and returns show on the invoice, and neon1 records money it sends back.
-- Settings: themes, size, and billing details. Neo's Project tab answers about your work, paid from AI credit.
-- For neon1: clients, chat, suspensions, access that can be turned off, and pausing all of 1NEON.
-
-### Changed
-- Releases v0.29.1 and earlier can't be restored by a rollback.
-- **Download everything** includes your billing details and your chat with neon1.
-
-### Fixed
 - Payments, credits, and invoices stay correct through double presses, lost replies, and changes made at the same moment.
 - A quick fix is never charged automatically before you accept the work, and a charge held by a pause or turn-off waits for a new day with notice.
 - Messages, emails, and saves are no longer duplicated, lost, or silently skipped.
 - Phone layout, offline, and dark theme faults.
 - Walkthroughs and the sample project show an estimate's two-week invoice, and say texts start once texting is on.
+- Escape pressed more than once no longer closes a form with unsaved changes.
+- The Neo walkthrough scrolls a field out of Neo's way when his button has stepped aside for it, instead of stopping.
+- A reset that stops partway can be resumed, stops edits until it ends, and alerts neon1.
 
 ### Security
 - Drafts, what neon1 wrote on them, chat reports, and private messages stay with neon1.
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, and offer a review request.
 - Free accounts with work, a hold, or a turn-off aren't deleted early. Deleting an organization removes its sign-in accounts.
-
-### Changed
-
-- Opening 1NEON shows its background alone until the session answers, then the whole screen; the word "Loading…" no longer comes and goes first.
-
-- Deleting a quiet free account now finishes by removing its sign-in.
+- A reported sign-in also holds resetting, archiving, and restoring a project, and issuing, sending, and voiding an invoice.
+- Adding or removing a sign-in method takes a confirmation from the last ten minutes, and waits while a reported sign-in is held.
+- "This wasn't me" also removes sign-in methods added in the last seven days, and holds moving a project to Trash.
+- Someone's suspension or turned-off sign-in shows only to them, their admins, and neon1.
 
 ## v0.29.6 - 2026-12-27
 

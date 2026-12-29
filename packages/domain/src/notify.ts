@@ -76,14 +76,25 @@ export const actorHears = (action: string, ownOrg: boolean) => RECEIPTS.has(acti
  * handling of prospects (sign-up, keeping, suspending), apart from a promotion to client */
 export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "invoice.autopay_held" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.tagged" || action === "org.held" || action === "org.unheld" || action === "org.kept" || action === "org.unkept";
 
-/** The organization as its own people get it: without neon1's tags and the reason for a legal hold */
-export const clientOrg = <T extends { tags?: unknown; hold?: unknown }>(t: T, operator: boolean): T => (operator ? t : { ...t, tags: undefined, hold: undefined });
+/** The organization as its own people get it: without neon1's tags and the reason for a legal hold,
+ * and the saved payment method only for those who can pay. Others are told just that one is saved */
+export const clientOrg = <T extends { tags?: unknown; hold?: unknown; payMethod?: unknown }>(t: T, operator: boolean, admin: boolean): T =>
+  operator ? t : { ...t, tags: undefined, hold: undefined, ...(admin ? {} : { payMethod: undefined, paySaved: Boolean(t.payMethod) || undefined }) };
 
-/** A member as another person may read them. The note on a suspension or a turned-off account is for that person,
- * the organization's admins, and super; colleagues see only that it's so */
+// What comes right before a method's name in a summary: the amount or date that ends a sentence, a colon, or one of these
+// words. A bank's name can hold commas, periods, and small words ("U.S. Bank", "Bank of America, N.A."), so the name is
+// all that follows the last of them
+const BEFORE_METHOD = String.raw`(?<=\d)\. |: |\b(?:to|saved|replacing|removed|so|on) `;
+const METHOD = new RegExp(`(^|${BEFORE_METHOD})(?:(?!${BEFORE_METHOD})[^•])+•••• \\w{4}`, "g");
+
+/** A notice as someone who can't pay reads it: which card or bank account is left out */
+export const hideMethod = (summary: string) => summary.replace(METHOD, (_, before: string) => `${before}${before === "" || before === ". " ? "A" : "a"} saved card or bank account`);
+
+/** A member as another person may read them. A suspension or a turned-off account is for that person,
+ * those who manage people, and super */
 export function memberView<T extends Pick<Member, "userId" | "suspended" | "off">>(m: T, viewer: { operator: boolean; admin: boolean; userId: string | undefined }): T {
   if (viewer.operator || viewer.admin || m.userId === viewer.userId) return m;
-  return { ...m, suspended: m.suspended && { ...m.suspended, note: undefined }, off: m.off && { ...m.off, note: undefined } };
+  return { ...m, suspended: undefined, off: undefined };
 }
 
 

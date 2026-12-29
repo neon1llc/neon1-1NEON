@@ -47,10 +47,12 @@ export const ArchiveInput = z.object({
   request: z.string().trim().max(400).optional(),
   days: z.number().int().min(0).max(ARCHIVE_MAX_TEST_DAYS).default(ARCHIVE_DEFAULT_DAYS),
 });
-export const ResetInput = ArchiveInput.extend({ keep: ResetKeep.default({ people: false, settings: false, files: false }) });
+export const ResetInput = ArchiveInput.extend({ resume: z.string().max(40).optional(), keep: ResetKeep.default({ people: false, settings: false, files: false }) });
 
 /** One archive, as super's list shows it */
 export interface ArchiveSummary {
+  /** A reset that stopped partway: its organization takes no writes until it is run again */
+  unfinished?: boolean;
   tenantId: string;
   stamp: string;
   name: string;

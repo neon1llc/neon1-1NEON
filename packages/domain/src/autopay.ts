@@ -59,6 +59,12 @@ export const brandName = (b: string | undefined) => (b ? BRANDS[b] ?? b.charAt(0
 /** "Visa •••• 4242" or "Chase bank account •••• 6789" */
 export const methodLabel = (m: Pick<PayMethod, "kind" | "brand" | "last4">) => (m.kind === "card" ? `${brandName(m.brand)} •••• ${m.last4}` : `${m.brand ? `${m.brand} ` : ""}bank account •••• ${m.last4}`);
 
+/** Is a card or bank account saved? Someone who can't pay is told only that */
+export const hasPayMethod = (org: { payMethod?: unknown; paySaved?: boolean | undefined }) => Boolean(org.payMethod || org.paySaved);
+
+/** What a price is held on, in words: named to those who can pay */
+export const heldOn = (org: { payMethod?: Parameters<typeof methodLabel>[0] | undefined }) => (org.payMethod ? methodLabel(org.payMethod) : "the saved card or bank account");
+
 /** Has this card expired by the given day (YYYY-MM-DD)? A card is good through the end of its month */
 export const cardExpired = (m: Pick<PayMethod, "kind" | "expMonth" | "expYear">, day: string) =>
   m.kind === "card" && m.expYear !== undefined && m.expMonth !== undefined && `${m.expYear}-${String(m.expMonth).padStart(2, "0")}` < day.slice(0, 7);

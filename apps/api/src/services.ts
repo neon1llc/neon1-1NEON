@@ -6,6 +6,7 @@ import {
   AdminCreateUserCommand,
   AdminDeleteUserCommand,
   AdminGetUserCommand,
+  AdminListGroupsForUserCommand,
   AdminSetUserMFAPreferenceCommand,
   AdminUserGlobalSignOutCommand,
   DeleteWebAuthnCredentialCommand,
@@ -31,8 +32,9 @@ export interface Directory {
   /** Create a passwordless user for an invited email; no-op if they already exist. True when this
    * call made the account (sign-up remembers that, so it only ever removes accounts it made) */
   ensureUser(email: string): Promise<boolean | void>;
-  /** Remove a sign-in account: a sign-up never confirmed, or a deleted prospect. Missing is fine */
-  removeUser?(email: string): Promise<void>;
+  /** Remove a sign-in account: a sign-up never confirmed, or a deleted prospect. Missing is fine. One that
+   * bright also uses is "kept". Throws when it can't tell, so nothing is deleted on a guess */
+  removeUser?(email: string): Promise<"deleted" | "kept">;
   /** The strong factors Cognito holds for this person. Throws when it can't tell, so callers can
    * treat the answer as unknown instead of as "none" */
   factors(accessToken: string): Promise<{ totp: boolean; passkeys: number }>;
@@ -210,8 +212,9 @@ export class LambdaNotifier implements Notifier {
   constructor(private fn: string) {}
   async notify(n: NotifyRequest, signal?: AbortSignal) {
     const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(n)) }), { abortSignal: signal });
-    // A function error carries its message in the payload; name only that it failed
-    if (r.FunctionError) throw Object.assign(new Error("notify failed"), { name: "NotifyError" });
+    // A function error carries its message in the payload; name only that it failed. It isn't a NotifyError
+    // (lib/alert.ts), which means the service took the alert: a crash may have said nothing, so it's sent again
+    if (r.FunctionError) throw Object.assign(new Error("notify failed"), { name: "NotifyCrash" });
     return JSON.parse(new TextDecoder().decode(r.Payload)) as NotifyResult;
   }
 }
@@ -353,13 +356,17 @@ export class CognitoDirectory implements Directory {
     }
   }
 
-  // Delete a sign-in account; one already gone counts as done
+  // Delete a sign-in account; one already gone counts as done. neon1's apps share these accounts, and bright
+  // puts everyone who signs in there in its group (neon1-bright, CognitoSignIn.claim)
   async removeUser(email: string) {
     try {
+      const r = await this.idp.send(new AdminListGroupsForUserCommand({ UserPoolId: this.userPoolId, Username: email }));
+      if (r.Groups?.some((g) => g.GroupName === "bright")) return "kept" as const;
       await this.idp.send(new AdminDeleteUserCommand({ UserPoolId: this.userPoolId, Username: email }));
     } catch (e) {
       if ((e as { name?: string }).name !== "UserNotFoundException") throw e;
     }
+    return "deleted" as const;
   }
 
   // Cognito's own authenticator setting and passkeys. Both lookups must answer: a failed passkey

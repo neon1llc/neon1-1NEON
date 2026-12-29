@@ -24,8 +24,9 @@ neon1.tech monitors its public pages for security and to see how they're used, a
 | `neon1_privacy` (cookie) | The same choices, so your browser doesn't drop them after a week away | 400 days after your last visit, or until you clear it |
 | `n1_keep` (cookie, on neon1.tech and its subdomains) | Whether you've switched off **sessions** or **preferences** | 400 days |
 | `neon1.privacy.keep` (local storage) | The same two choices | Until you clear it |
-| `neon1_device` (cookie) | Marks a browser you verified | 400 days, or until you choose **Turn off** |
-| `neon1.device` (local storage) | That this browser is verified | Until you choose **Turn off** or clear it |
+| `neon1_device` (cookie) | Marks a browser you connected to your email | 400 days, or until you choose **Turn off** |
+| `neon1.device` (local storage) | That this browser is connected | Until you choose **Turn off** or clear it |
+| `neon1_device_request` (cookie) | Limits how many codes one browser can ask for | 30 days |
 
 Your browser keeps preferences on your device only. The shared appearance choice is the `n1_look` cookie and the storage items below.
 
@@ -42,7 +43,7 @@ Your browser keeps preferences on your device only. The shared appearance choice
 | `neon1.fill.view` (local storage) | That you chose one column for forms and templates on a phone | Until you switch back, or clear it |
 | `neon1.reload:` and a page's path (session storage) | That a page whose styles failed to load was already reloaded once, so it can't loop | Until the page loads cleanly or the tab closes |
 
-With **preferences** off, the look and display items below aren't saved in your browser (they last only in that tab) and `n1_look` is removed. With **sessions** off, sign-in and browser cookies end when you close the browser, the check cookies below are removed, and `1neon.email` and `1neon.last` are cleared.
+With **preferences** off, the look and display items below aren't saved in your browser (they last only in that tab) and `n1_look` is removed. With **sessions** off, sign-in and browser cookies end when you close the browser, the check cookies below are removed, and `1neon.email` and `1neon.last` are cleared. In bright, **sessions** off keeps your email from being filled in. Its display choices and a child's sign-in don't follow these switches yet, and last as listed under bright.
 
 ## Forms and sign-in
 
@@ -59,7 +60,7 @@ The portal uses only the cookies it needs to sign you in and keep you signed in:
 
 | Cookie | What it's for | How long it lasts |
 |---|---|---|
-| `__Secure-1neon_at` | Keeps you signed in (access token) | 15 minutes |
+| `__Secure-1neon_at` | Keeps you signed in (access token, good for 15 minutes) | Until you close the browser |
 | `__Secure-1neon_rt` | Renews your sign-in without asking again | Up to 30 days, or until you sign out. Without "remember me", until you close the browser |
 | `__Secure-1neon_step` | Holds a sign-in in progress between steps | 5 minutes |
 | `__Secure-1neon_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
@@ -90,13 +91,16 @@ The portal also saves, on your device only:
 | `lens:` and a project's ID (local storage) | The view you last opened that project on | Until you clear it |
 | `1neon.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes, or you sign out |
 | `1neon.scroll` (session storage) | The older scroll record, kept per section; removed the next time the portal opens | Until then |
+| `1neon.recent.` and your and an organization's ID (local storage) | What you opened last, to list it on Home | Until you clear it |
+| `1neon.home.` and your and an organization's ID, also with `.unsent` (local storage) | How you arranged Home, and a change not yet saved to your account | Until you clear it |
+| `1neon.assessment.` and an organization's ID (session storage) | An assessment request you've started | Until the tab closes |
 | `1neon.chat.draft.` and an organization's ID (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it or clear it |
 | `1neon.peeked` (session storage) | That the chat button already showed its label once in this tab | Until the tab closes |
 | `1neon-export` (the browser's private file storage) | Admins only: the zip from **Download everything** while it's built, so a large export doesn't fill memory. Never sent anywhere; your browser copies it to your downloads | 30 minutes after it's saved; if you close the tab sooner, the next time you open Settings or start an export |
 
 Your other preferences are saved with your account.
 
-The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.tech/1NEON/live) run entirely in your browser. Once their pages and files have loaded from neon1.tech, they make no further calls: nothing you do in them is sent to me or to anyone else, and they use no analytics, fonts, or media from other sites. The interactive demo keeps your changes where your browser allows, and otherwise lasts until you close or reload the tab. The guided walkthrough starts from fresh fictional data on every load and never saves its data.
+The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.tech/1NEON/live) run entirely in your browser. Once their pages and files have loaded from neon1.tech, they make no further calls, with one exception: a question to Neo in the demo is sent as it is on the website. Nothing else you do in them is sent to neon1 or to anyone else, and they use no analytics, fonts, or media from other sites. The interactive demo keeps your changes where your browser allows, and otherwise lasts until you close or reload the tab. The guided walkthrough starts from fresh fictional data on every load and never saves its data.
 
 | Saved item | What it's for | How long it lasts |
 |---|---|---|
@@ -117,19 +121,28 @@ bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_rt` | Renews your sign-in without asking again | Up to 30 days, or until you sign out. Without "remember me", until you close the browser |
 | `__Secure-bright_step` | Holds a sign-in in progress between steps | 5 minutes |
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
+| `__Secure-bright_pf` | Notes that you confirmed with a passkey, so you can add another | 5 minutes |
+| `__Secure-bright_in` | Tells the page that you're signed in, so what it showed last time can appear at once. It holds nothing else | As long as your sign-in |
 | `__Secure-bright_age` | Remembers that a birth month under 13 was entered at sign-up, so it can't be changed to get past | A day |
 | `__Secure-bright_cs` | Keeps a child signed in on a device | Up to 30 days with a parent's code, or a day with a card or PIN. Ends when a parent signs the device out |
 
-These cookies are strictly necessary and can only be read by bright's own server. bright also saves these in your browser:
+These cookies are strictly necessary. All but `__Secure-bright_in` can only be read by bright's own server. bright also saves these in your browser:
 
 | Item | What it's for | How long it lasts |
 |---|---|---|
-| `bright.reading` (local storage) | Your motion and contrast for reading | Until you clear it |
-| `bright.invite` (local storage) | An invitation you open before signing in | Up to an hour |
+| `bright.reading` (local storage) | Your text size, motion, and contrast for reading | Until you clear it |
+| `bright.layout` (local storage) | The look you picked for bright, and what it shows on screen | Until you clear it |
+| `bright.email` (local storage) | Adults only: with "remember me" ticked, the email you signed in with, so it's filled in next time | Until you sign in with it unticked, or clear it |
+| `bright.remember` (local storage) | Your "remember me" choice while you sign in, without the address | Until the sign-in finishes. If you give up partway, until your next sign-in |
+| `bright.seen` (local storage) | What your Home last showed (your name, email, next step, and skill levels), so it opens at once | Until you sign out. If the sign-in runs out by itself, until your next visit |
+| `bright.team.` and your account's ID (local storage) | Your place and answers in a course for adults and teams, only when they can't be saved to your account | Until you clear it |
+| `bright.invite` (local storage) | An invitation you open before signing in | An hour, then removed at your next visit |
 | `bright.who` (local storage) | The initial shown at the top of the page, so the bar doesn't shift while your account loads | Until you sign out |
 | `bright.menu` and `bright.hold` (local storage) | The menu's rows and the height of page sections, so the page doesn't shift while it loads | Until you clear them |
 | `bright.roster.view` (local storage) | How a tutor's list of learners is shown | Until you clear it |
-| `bright.practice`, `bright.quiz`, `bright.explore`, and `bright.levels` (session storage) | Your place in a practice set, quiz, or lesson, and the skill levels you last saw | Until the tab closes, you sign out, or someone else signs in |
+| `bright.practice`, `bright.quiz`, `bright.explore`, `bright.guess`, and `bright.levels` (session storage) | Your place in a practice set, quiz, or lesson, your guess, and the skill levels you last saw | Until the tab closes, you sign out, or someone else signs in |
+| `bright.signin` (session storage) | Your email and the sign-in step in progress, so a reload returns to it. The code itself is never saved | 5 minutes, or until the tab closes |
+| `bright.trying` (session storage) | The look you're trying before choosing it | Until you stop trying it, or the tab closes |
 | `bright.person` (session storage) | Your account's ID, so the next person to sign in here doesn't get your unfinished work | Until the tab closes or you sign out |
 
 Any other optional cookie or storage will be listed here and will ask for your consent first.

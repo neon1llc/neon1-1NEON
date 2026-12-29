@@ -17,7 +17,7 @@ import { chromium } from "playwright";
 const ROLES = {
   priya: { name: "Priya Raman", email: "priya@harborlineoutfitters.example", orgs: ["harborline-outfitters"] },
   tomas: { name: "Tomas Greer", email: "tomas@harborlineoutfitters.example", orgs: ["harborline-outfitters"] },
-  pradeep: { name: "Pradeep", email: "pradeep@neon1.tech", orgs: ["neon1", "harborline-outfitters", "ridgeview-auto"] },
+  pradeep: { name: "neon1", email: "hello@neon1.tech", orgs: ["neon1", "harborline-outfitters", "ridgeview-auto"] },
 };
 
 // Each routed screen is checked after authentication; all project tabs and seeded project records

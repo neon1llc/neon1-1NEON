@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay } from "@1neon/domain";
+import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -26,7 +26,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     need(c, "read");
     // The suspension in force for this caller (the organization's, else their own account's); super sees the organization's
     const suspension = suspensionOf(c.get("tenant"), who(c).actor.operator ? undefined : c.get("member"));
-    return c.json({ org: clientOrg(c.get("tenant"), who(c).actor.operator), access: who(c).actor.operator ? "admin" : c.get("access"), ...(suspension ? { suspension } : {}) });
+    return c.json({ org: clientOrg(c.get("tenant"), who(c).actor.operator, c.get("access") === "admin"), access: who(c).actor.operator ? "admin" : c.get("access"), ...(suspension ? { suspension } : {}) });
   });
 
   // Where the organization is based and its website or public page: admins (prospects too, since it's
@@ -49,7 +49,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       ...(t.linkedin !== next.linkedin ? [`LinkedIn: ${next.linkedin || "removed"}`] : []),
     ]);
     if (record) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "org.profile", target: t.id, ...record })]);
-    return c.json(clientOrg(next, who(c).actor.operator));
+    return c.json(clientOrg(next, who(c).actor.operator, c.get("access") === "admin"));
   });
 
   // Workflow stages: admins only, and never remove a stage that still holds a project
@@ -67,7 +67,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // Which stages were added, renamed, hidden, reordered, or removed, in words
     const record = changeRecord("Updated workflow stages", stageChanges(t.stages, input.stages));
     if (record) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "org.stages", target: t.id, ...record })]);
-    return c.json(clientOrg(next, who(c).actor.operator));
+    return c.json(clientOrg(next, who(c).actor.operator, c.get("access") === "admin"));
   });
 
   // Workflows: the organization's own workflows, its lines for each project type, and the scheme, saved at
@@ -136,7 +136,7 @@ export function workspaceRoutes(app: App, k: Kit) {
         ]);
       });
     }
-    return c.json(clientOrg(next, who(c).actor.operator));
+    return c.json(clientOrg(next, who(c).actor.operator, c.get("access") === "admin"));
   });
 
   // Workspace landing: hub counts, what's waiting on the caller, and recent activity
@@ -261,7 +261,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       // What people did: sign-ins aren't doing anything, so the feed leaves them out (the
       // notification for them still goes to whoever asked for it). Each row names who did it
       // neon1's own records (drafts, how it handles a prospect) stay neon1's
-      activity: activity.map((a) => ({ ...a, summary: who(c).actor.operator ? a.summary : noticeSummary(a.summary, false), by: names.get(a.actorId) ?? (a.actorId === "system" ? "" : "neon1") })),
+      activity: activity.map((a) => ({ ...a, summary: who(c).actor.operator ? a.summary : noticeSummary(c.get("access") === "admin" ? a.summary : hideMethod(a.summary), false), by: names.get(a.actorId) ?? (a.actorId === "system" ? "" : "neon1") })),
     });
   });
 
@@ -385,6 +385,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       ])).flat().sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)).slice(0, 100)
       : await repo.listChanges(tid, 100, visible);
     // neon1's own account numbering stays in neon1's view of the record
-    return c.json(op ? all : all.map((a) => ({ ...a, summary: noticeSummary(a.summary, false) })));
+    const pays = c.get("access") === "admin";
+    return c.json(op ? all : all.map((a) => ({ ...a, summary: noticeSummary(pays ? a.summary : hideMethod(a.summary), false) })));
   });
 }

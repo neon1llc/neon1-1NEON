@@ -113,7 +113,7 @@ describe("minimum lengths", () => {
 
 describe("neon1's own names", () => {
   it("fills a blank name and keeps a given one", () => {
-    expect(withOwnName({ email: "Pradeep@neon1.tech", name: "" }).name).toBe("Pradeep Tathineni");
+    expect(withOwnName({ email: "Pradeep@neon1.tech", name: "" }).name).toBe("neon1");
     expect(withOwnName({ email: "pradeep@neon1.tech", name: "Deep T" }).name).toBe("Deep T");
     expect(withOwnName({ email: "lee@example.com", name: "" }).name).toBe("");
   });

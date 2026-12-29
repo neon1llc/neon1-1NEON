@@ -7,7 +7,7 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, RequestId, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
+import { actionOn, can, hideMethod, RequestId, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -35,8 +35,8 @@ const quiet = (action: string) => QUIET.has(action) || action.startsWith("commen
 
 
 /** Everything said and changed on one project, newest first, at most `limit` entries. Unissued invoices, and
- * what is said and done on them, reach only neon1 */
-export async function projectStream(repo: Repo, p: Project, operator: boolean, limit = 80): Promise<StreamEntry[]> {
+ * what is said and done on them, reach only neon1. Which card or bank account is saved is for those who can pay */
+export async function projectStream(repo: Repo, p: Project, operator: boolean, pays: boolean, limit = 80): Promise<StreamEntry[]> {
   const [all, members, audit, thread] = await Promise.all([
     repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listChanges(p.tenantId, 600, (e) => operator || !neon1Only(e.action)), repo.listComments(p.tenantId, p.id, THREAD),
   ]);
@@ -54,12 +54,13 @@ export async function projectStream(repo: Repo, p: Project, operator: boolean, l
   const signed = (id: string) => name(id) || staff.get(id) || "";
   const ids = new Set(items.map((i) => i.id));
   const prefix = `${p.key}: `;
+  const told = (summary: string) => { const s = summary.startsWith(prefix) ? summary.slice(prefix.length) : summary; return pays ? s : hideMethod(s); };
   const out: StreamEntry[] = [
     ...thread.map((c): StreamEntry => ({ type: "message", id: c.id, at: c.at, by: c.authorName, authorId: c.authorId, body: c.body, ...(c.via ? { via: c.via } : {}) })),
     ...items.filter((i) => i.kind === "update").map((i): StreamEntry => ({ type: "update", id: i.id, at: i.createdAt, by: signed(i.updatedBy) || "Someone", authorId: i.updatedBy, title: i.title, body: i.body, health: i.fields.health ? String(i.fields.health) : undefined })),
     ...onItems.map((c): StreamEntry => ({ type: "comment", id: c.id, at: c.at, by: c.authorName, authorId: c.authorId, body: c.body, itemId: c.itemId, itemTitle: byId.get(c.itemId)?.title ?? "", itemKind: byId.get(c.itemId)?.kind ?? "" })),
     ...audit.filter((e: AuditEvent) => !e.to && !quiet(e.action) && (e.summary.startsWith(prefix) || ids.has(e.target) || e.target === p.id))
-      .map((e): StreamEntry => ({ type: "event", id: e.id, at: e.at, by: signed(e.actorId), ...(signed(e.actorId) ? { authorId: e.actorId } : {}), summary: e.summary.startsWith(prefix) ? e.summary.slice(prefix.length) : e.summary, action: e.action, target: e.target })),
+      .map((e): StreamEntry => ({ type: "event", id: e.id, at: e.at, by: signed(e.actorId), ...(signed(e.actorId) ? { authorId: e.actorId } : {}), summary: told(e.summary), action: e.action, target: e.target })),
   ];
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
@@ -81,7 +82,7 @@ export function streamRoutes(app: App, k: Kit) {
   app.get("/t/:tid/projects/:pid/stream", async (c) => {
     need(c, "read");
     const p = await project(c);
-    return c.json({ entries: await projectStream(repo, p, who(c).actor.operator) });
+    return c.json({ entries: await projectStream(repo, p, who(c).actor.operator, who(c).actor.operator || c.get("access") === "admin") });
   });
 
   // Anyone who can comment may write to everyone on the project

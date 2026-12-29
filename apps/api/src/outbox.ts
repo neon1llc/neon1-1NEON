@@ -12,11 +12,12 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
+import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
+import type { Records } from "./payments.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
 import { alertNeon1 } from "./lib/alert.ts";
 import { offNow } from "./lib/off.ts";
@@ -66,6 +67,8 @@ export type OutboxPayload =
   | { kind: "chat-owner"; tenantId: string; at: string }
   | { kind: "chat-members"; tenantId: string; at: string; userIds: string[] }
   | { kind: "chat-flag"; tenantId: string; at: string; reason: string; name: string; messageId?: string }
+  // A locked copy that couldn't be saved with the change it records (charges.ts, keep)
+  | { kind: "record"; tenantId: string; key: string; record: unknown }
   | { kind: "invite"; tenantId: string; userId: string; email: string; orgName: string; inviter: string; url: string };
 
 
@@ -107,6 +110,8 @@ export interface OutboxDeps {
   notifier?: Notifier;
   // Optional: reply-by-email for project messages; without it their emails carry no Reply-To
   replies?: Replies;
+  // Optional: where locked copies go. A row that waits for one stays queued without it
+  records?: Records;
   cfg: Config;
   // Per-call provider time limit; tests shorten it
   sendTimeoutMs?: number;
@@ -249,7 +254,7 @@ function ageOf(rows: Row[]) {
 /** One recipient on one channel; `send` takes an abort signal the provider call should honor */
 interface Target {
   key: string;
-  channel: "email" | "sms" | "push";
+  channel: "email" | "sms" | "push" | "copy";
   send: (signal: AbortSignal) => Promise<void>;
   optedOut?: () => Promise<void>;
 }
@@ -265,6 +270,7 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
   const payload = row.payload as OutboxPayload;
   const targets: Target[] = payload.kind === "invite"
     ? [{ key: payload.email, channel: "email", send: (signal) => sendInvite(d, payload, signal) }]
+    : payload.kind === "record" ? [{ key: payload.key, channel: "copy", send: async () => { if (!d.records) throw new Error("no records bucket"); await d.records.put(payload.key, payload.record); } }]
     : payload.kind === "event" ? await eventTargets(d, payload.event, clock)
     : payload.kind === "chat-owner" || payload.kind === "chat-members" ? await chatTargets(d, payload)
     : payload.kind === "chat-flag" ? await chatFlagTargets(d, payload)
@@ -358,7 +364,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   }
   const path = `/t/${await shortCode(e.id)}`;
   const who = e.actorId === "stripe" || e.actorId === "system" ? undefined : actor?.name || undefined;
-  const text = textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary, by: who, link: `${cfg.publicUrl}/1NEON${path}` });
+  // The card or bank account is hidden before the text is made: a text drops the dots hideMethod looks for
+  const text = (pays: boolean) => textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary: pays ? summary : hideMethod(summary), by: who, link: `${cfg.publicUrl}/1NEON${path}` });
   // The one who acted hears only of what they signed (a copy for their records), or, in neon1's own
   // organization, the billing a client would hear of
   const selfToo = actorHears(e.action, isOwnOrg(tenant?.slug ?? ""));
@@ -436,7 +443,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       const mail = closing && !operator ? { ...closingMail({ ...closing, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` }), replyTo: undefined } : review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
-        action: e.action, summary, projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
+        action: e.action, summary: operator || m.access === "admin" ? summary : hideMethod(summary), projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,
         url: opens, button: invoiceUrl ? "See the invoice" : undefined,
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence
@@ -455,7 +462,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         send: async (signal) => {
           if (!(await smsSendAllowed(repo, u.id, u.smsPhone!, cfg.smsAllowedDestinations))) throw Object.assign(new Error("text budget reached"), { name: "TextBudget" });
           await repo.table.write([{ put: { PK: `SHORT#${path.slice(3)}`, SK: "SHORT", path: opens.slice(`${cfg.publicUrl}/1NEON`.length), ttl: Math.floor(Date.now() / 1000) + SHORT_S }, guard: { always: true } }]);
-          await texter.send(u.smsPhone!, text, signal);
+          await texter.send(u.smsPhone!, text(m.access === "admin" || cfg.operatorEmails.includes(u.email.toLowerCase())), signal);
         },
         optedOut: () => markOptedOut(repo, u),
       });

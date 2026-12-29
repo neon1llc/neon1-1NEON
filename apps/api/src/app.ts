@@ -355,7 +355,7 @@ function publicConflict(row: Row | undefined, viewer: ReturnType<typeof viewerOf
   if (!view) return undefined;
   const r = view.safeParse(row);
   if (!r.success) return undefined;
-  if (row!.type === "tenant") return clientOrg(r.data as Tenant, viewer.operator);
+  if (row!.type === "tenant") return clientOrg(r.data as Tenant, viewer.operator, viewer.admin);
   if (row!.type === "member") return memberView(r.data as Member, viewer);
   const item = r.data as { kind?: string; status?: string; neverShared?: boolean };
   if (row!.type === "item" && !viewer.operator && unshared({ kind: item.kind ?? "", status: item.status ?? "", neverShared: item.neverShared })) return undefined;

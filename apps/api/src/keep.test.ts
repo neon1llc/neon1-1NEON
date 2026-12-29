@@ -57,7 +57,10 @@ describe("the sessions choice", () => {
     expect(set).toContain("n1_keep=sp");
     expect(set).toContain("Domain=neon1.tech");
     expect(set).toContain("Max-Age=34560000");
+    // The panel may say when the choice was made, so the newer of two copies wins
+    expect(named(await cookies((c) => restateKeep(c, "https://neon1.tech"), "n1_keep=sp.1700000000000"), "n1_keep")).toContain("n1_keep=sp.1700000000000");
     expect(await cookies((c) => restateKeep(c, "https://neon1.tech"), "n1_keep=x")).toEqual([]);
+    expect(await cookies((c) => restateKeep(c, "https://neon1.tech"), "n1_keep=sp.x")).toEqual([]);
   });
 
   it("lets a passed check last only long enough to send, when off", async () => {
