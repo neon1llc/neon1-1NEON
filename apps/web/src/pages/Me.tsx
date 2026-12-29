@@ -427,7 +427,7 @@ export function MePage() {
                   <label id="smscode-label" htmlFor="smscode">Code from the text</label>
                   <input id="smscode" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
                   <button className="btn btn-primary btn-sm" type="submit" disabled={code.length !== 6}>Confirm code</button>
-                  <button className="linkish small" type="button" onClick={() => void sendCode()}>Send another</button>
+                  <button data-content="" className="linkish small" type="button" onClick={() => void sendCode()}>Send another</button>
                 </form>
               ))}
             {smsDirty && (draft.smsConsent || draft.phone !== me.user.phone) && draft.phone.trim() && <span className="muted">Save first, then confirm the number with a texted code.</span>}

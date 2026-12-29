@@ -3,7 +3,7 @@
 
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { desktopScale } from "./desktop-scale.mjs";
+import { desktopScale } from "../../scripts/desktop-scale.mjs";
 
 
 // The neon1.tech site serves the shared design files; set NEON1_SITE to a local site server instead

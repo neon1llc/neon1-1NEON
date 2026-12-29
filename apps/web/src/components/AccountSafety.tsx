@@ -85,7 +85,7 @@ export function AccountSafety({ zone }: { zone?: string }) {
       <div className="card small security" id="devices">
         <header className="card-top"><h2 className="card-h">Your devices</h2></header>
         {data.held && (
-          <p className="helper warn">Agreement, payment, and people changes are held until {when(data.held, zone)} after a reported sign-in. <button className="linkish small" type="button" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Use your passkey</button></p>
+          <p className="helper warn">Agreement, payment, and people changes are held until {when(data.held, zone)} after a reported sign-in. <button data-content="" className="linkish small" type="button" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Use your passkey</button></p>
         )}
         <ul className="factors">
           {devices.map((d) => (
@@ -105,7 +105,7 @@ export function AccountSafety({ zone }: { zone?: string }) {
               <li key={`${a.at}${a.action}`}><span>{a.summary}</span><span className="muted">{when(a.at, zone)}</span></li>
             ))}
           </ul>
-          {!all && data.activity.length > activity.length && <div className="actions"><button className="linkish small" type="button" onClick={() => setAll(true)}>Show all</button></div>}
+          {!all && data.activity.length > activity.length && <div className="actions"><button data-content="" className="linkish small" type="button" onClick={() => setAll(true)}>Show all</button></div>}
         </div>
       )}
     </>

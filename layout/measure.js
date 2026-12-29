@@ -85,9 +85,10 @@
   function offToken(tk, allow) {
     for (const el of all()) {
       if (el.matches("svg, img, video, br") || !visible(el) || el.closest(".wm")) continue; // the wordmark's letters are sized against each other
-      const s = css(el), r = rect(el);
+      // The bar and the menu take each step a size larger on a desktop (--view-k)
+      const s = css(el), r = rect(el), k = px(s.getPropertyValue("--view-k")) || 1;
       const check = (prop, v, scale) => {
-        if (!v || step(v, scale) || allow.some((a) => a.props.includes(prop) && el.matches(a.selector))) return;
+        if (!v || step(v, scale) || step(v / k, scale) || allow.some((a) => a.props.includes(prop) && el.matches(a.selector))) return;
         note("off-token", el, `${prop} ${r2(v)}px is not a step`);
       };
       if (ownText(el)) check("font-size", px(s.fontSize), tk.fs);
@@ -218,7 +219,7 @@
         if (gap < -2) continue;
         const host = css(el.parentElement);
         if (gap < 2) { if (!el.parentElement.matches(".joined, .wk-pill, [role=tablist], [role=group]")) note("gap-touching", el, `${r2(gap)}px from what is beside it`); }
-        else if (n.nodeType === 1 && !/grid|contents/.test(host.display) && !step(gap, tk.sp) && !(/flex/.test(host.display) && gap > px(host.columnGap) + EXACT)) note("gap-off-scale", el, `${r2(gap)}px from what is beside it is not a step`);
+        else if (n.nodeType === 1 && !/grid|contents/.test(host.display) && !step(gap, tk.sp) && !step(gap / (px(host.getPropertyValue("--view-k")) || 1), tk.sp) && !(/flex/.test(host.display) && gap > px(host.columnGap) + EXACT)) note("gap-off-scale", el, `${r2(gap)}px from what is beside it is not a step`);
       }
     }
   }

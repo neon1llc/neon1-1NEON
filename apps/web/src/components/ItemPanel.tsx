@@ -494,7 +494,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       ) : <h2>{item.title}</h2>}
       {/* Made with "Make a to-do" in a page (components/PageItems.tsx): back to the words it came from */}
       {typeof item.fields.page === "string" && (
-        <p className="helper"><button type="button" className="linkish" onClick={() => void leave().then((ok) => { if (ok) { onClose(); write.open({ pid: item.projectId, id: String(item.fields.page) }); } })}>Made from a page</button></p>
+        <p className="helper"><button data-content="" type="button" className="linkish" onClick={() => void leave().then((ok) => { if (ok) { onClose(); write.open({ pid: item.projectId, id: String(item.fields.page) }); } })}>Made from a page</button></p>
       )}
       {/* Status, owner, and due date as facts (Linear's issue page): the name on the left, the field on the right, no box until it is pointed at */}
       <div className="panel-facts">
