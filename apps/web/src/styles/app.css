@@ -2407,6 +2407,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 @media (pointer: coarse), (max-width: 700px) {
   /* Each keeps its own 44px, so two side by side never share a press */
   .n1chat .talk-edit-btn { min-inline-size: var(--hit); }
+  .n1chat .talk-row { min-height: var(--hit); align-content: center; }
 }
 /* neon1's box names who it writes to: where that would not fit beside the recipient and Send, it takes the line, and they go under it */
 .n1chat-extra .n1chat-form:has(.talk-to) { flex-wrap: wrap; justify-content: flex-end; }
@@ -2424,7 +2425,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .talk-row-name { display: flex; align-items: center; gap: var(--sp-2); }
 .talk-row.new .talk-row-name { font-weight: 700; }
 .talk-row-text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk-row small { color: var(--muted); }
+/* Sized from the row, not from Controls, so the time and the tag never outgrow the name */
+.talk-row small { color: var(--muted); font-size: .9em; }
 /* super's inbox: find an organization, and the divider before those with no messages yet */
 .talk-find { width: 100%; margin: var(--sp-2) 0; }
 .talk-sep { margin: var(--sp-3) 0 0; color: var(--muted); font-size: var(--t-label); text-transform: lowercase; }
