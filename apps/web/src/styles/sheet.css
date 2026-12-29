@@ -127,6 +127,8 @@
 .doc-sheet .sh-table :is(th, td):first-child { padding-left: 0; }
 .doc-sheet .sh-table :is(th, td):last-child { padding-right: 0; }
 .doc-sheet .sh-table .sh-num { text-align: right; white-space: nowrap; }
+/* The bars start a step clear of the number column before them */
+.doc-sheet .sh-table th.sh-pair-head, .doc-sheet .sh-table td.sh-pair-cell { padding-inline-start: var(--sp-5); }
 .doc-sheet .sh-table tbody tr.sh-total td, .doc-sheet .sh-table tbody tr.sh-total th { border-top: 1.5px solid var(--sh-ink); border-bottom: 0; font-weight: 700; }
 .doc-sheet .sh-table tfoot th { text-align: right; }
 .doc-sheet .sh-table tfoot tr.sh-strong :is(th, td) { border-bottom: 0; border-top: 1.5px solid var(--sh-ink); color: var(--sh-ink); font-weight: 700; }
