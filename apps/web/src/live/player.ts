@@ -9,6 +9,7 @@ import { clearCache, navigate, refreshAll, REWIND } from "../lib/nav.ts";
 import { clearStep, session } from "../lib/signin.ts";
 import { endTour } from "../components/Help.tsx";
 import { pageScroller } from "../lib/edge.ts";
+import { forgetScroll } from "../lib/scrollmemory.ts";
 import { keepAwake } from "./awake.ts";
 import { opening } from "./opening.ts";
 import { SHORTS } from "./shorts.ts";
@@ -670,6 +671,8 @@ export class Player {
         this.prepPath = location.pathname.replace(/^\/1NEON\/live/, "") || "/";
         devUser.set("");
         clearCache();
+        // Signing out forgets the pages she left open, so the menu opens each section at its front
+        forgetScroll();
         navigate("/");
         await sleep(300);
         this.snaps.set(0, { data: engine.snapshot(), path: "/", who: "" });
@@ -1115,7 +1118,7 @@ export class Player {
       /** Go to one of the menu's pages the way a person does: by its link in the menu, the mini rail, or
        * a phone's tab bar, opening the menu first when it's tucked away. The link is found by where it
        * leads (or by its label), so every move between pages is one the visitor sees her make */
-      go: async (path: string, label?: string) => {
+      go: async (path: string, label?: string, again = false): Promise<void> => {
         step();
         const want = BASE_PATH + path.split(/[?#]/)[0];
         // Already there: nothing to open or click (a menu opened onto its own page would stay open)
@@ -1167,6 +1170,8 @@ export class Player {
           find(".scrim")!.click();
           await pause(300);
         }
+        // The menu reopens a section where she left it; pressing it once more leads to its front
+        if (a && !again && location.pathname.startsWith(`${want}/`)) await p.stage(token).go(path, label, true);
       },
       /** Arrive at an address directly, as following a link from outside the portal would */
       open: async (path: string, after = 600) => {
