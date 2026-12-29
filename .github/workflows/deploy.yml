@@ -303,7 +303,7 @@ jobs:
       # Production Terraform is either run or explicitly skipped, never silently dropped
       - name: Check the Terraform switch
         env:
-          TERRAFORM_ROLE_ARN: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          TERRAFORM_ROLE_ARN: ${{ secrets.AWS_TERRAFORM_ROLE_ARN || vars.AWS_TERRAFORM_ROLE_ARN }}
         run: |
           if [ "$SKIP_TERRAFORM" = "true" ]; then
             echo "::warning::production Terraform is explicitly skipped for this release"
@@ -341,7 +341,7 @@ jobs:
       - if: env.SKIP_TERRAFORM != 'true'
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN || vars.AWS_TERRAFORM_ROLE_ARN }}
           mask-aws-account-id: true
           aws-region: us-east-1
 
@@ -385,7 +385,7 @@ jobs:
       - if: inputs.approve != ''
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
           mask-aws-account-id: true
           aws-region: us-east-1
 
@@ -394,7 +394,7 @@ jobs:
       - name: Check the target
         if: inputs.approve != ''
         env:
-          ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
         run: |
           expected=$(cut -d: -f5 <<<"$ROLE_ARN")
           actual=$(aws sts get-caller-identity --query Account --output text)
@@ -498,6 +498,7 @@ jobs:
     needs: ship
     if: ${{ !cancelled() && needs.ship.result == 'success' && inputs.approve != '' }}
     uses: ./.github/workflows/dev-sync.yml
+    secrets: inherit
     permissions:
       contents: write
       id-token: write
