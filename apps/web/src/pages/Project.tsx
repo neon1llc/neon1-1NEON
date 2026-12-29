@@ -11,6 +11,7 @@ import { lazyChunk } from "../lib/lazychunk.ts";
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { guideFor, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
+import { DatesHeld } from "../plan/DatesHeld.tsx";
 import { PlanGlance } from "../plan/PlanGlance.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
 import { ProjectWait } from "../components/ProjectWait.tsx";
@@ -660,6 +661,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
       <section>
         {!editing && <PlanGlance project={p} base={base} />}
         {!editing && <InMotion project={p} items={items} base={base} />}
+        {!editing && <DatesHeld project={p} items={items} today={clockDay(p, todayIn(org.timeZone), org.timeZone)} base={base} />}
         {/* Editors can change the summary and outcome in place */}
         {/* Editors change the basics in place, under the same questions the new-project form asked */}
         {editing ? (
