@@ -5,7 +5,7 @@
 
 const DEADLINE_MS = 6_000;
 // How long nothing may be on the way: one answer's parts start their own reads within this
-const QUIET_MS = 150;
+const QUIET_MS = 60;
 
 let waiting = 0;
 // The one page being waited for
