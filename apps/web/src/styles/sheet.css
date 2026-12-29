@@ -188,15 +188,9 @@
 /* Who approved what, and when: on mist, the last thing on the page */
 .doc-sheet .sh-accepted { margin: var(--sp-4) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); break-inside: avoid; }
 .doc-sheet .sh-accepted > :last-child { margin-bottom: 0; }
-<<<<<<< HEAD
-.doc-sheet .sh-accepted code { padding: 0 var(--sp-0); border-radius: var(--r-sm); background: #fff; font: var(--fs-sm) var(--mono); }
-.doc-sheet .sh-accepted .sign-name { font: italic var(--fs-xl)/1.2 Georgia, "Times New Roman", serif; }
-.doc-sheet .sh-fict { margin: 0 0 var(--sp-4); padding: var(--sp-1) var(--sp-4); outline: 1px solid #b07800; outline-offset: -1px; background: #fff8e6; color: var(--sh-warn); font-size: var(--fs-sm); break-inside: avoid; }
-=======
 .doc-sheet .sh-accepted code { padding: 0 var(--sp-0); border-radius: var(--r-sm); background: #fff; font: var(--t-label) var(--mono); }
 .doc-sheet .sh-accepted .sign-name { font: italic var(--t-group)/1.2 Georgia, "Times New Roman", serif; }
-.doc-sheet .sh-fict { margin: 0 0 var(--sp-4); padding: var(--sp-1) var(--sp-3); border: 1px solid #b07800; background: #fff8e6; color: var(--sh-warn); font-size: var(--t-label); break-inside: avoid; }
->>>>>>> origin/dev
+.doc-sheet .sh-fict { margin: 0 0 var(--sp-4); padding: var(--sp-1) var(--sp-4); outline: 1px solid #b07800; outline-offset: -1px; background: #fff8e6; color: var(--sh-warn); font-size: var(--t-label); break-inside: avoid; }
 
 
 /* ---- Needs, work lists, and the report's small parts ---- */

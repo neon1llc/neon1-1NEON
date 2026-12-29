@@ -277,17 +277,10 @@ a.org { text-decoration: none; }
 .field .helper, .form div > .helper { display: block; }
 .card > .actions + .helper { display: block; margin-top: var(--sp-3); }
 a.card { text-decoration: none; display: block; }
-<<<<<<< HEAD
-a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--shadow-pop); }
-.hub h3 { font-size: var(--fs-md); margin-bottom: var(--sp-2); display: flex; justify-content: space-between; }
-.hub p { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--fs-ui); }
-/* Row lists: a title, a mono subtitle, and trailing details. No side padding, so a row starts on its heading's line */
-=======
 a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--lift-2); }
 .hub h3 { font-size: var(--t-item); margin-bottom: var(--sp-2); display: flex; justify-content: space-between; }
 .hub p { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--t-note); }
-/* Row lists: a title, a mono subtitle, and trailing details */
->>>>>>> origin/dev
+/* Row lists: a title, a mono subtitle, and trailing details. No side padding, so a row starts on its heading's line */
 .rows { border-top: 1px solid var(--line); }
 /* A setting or fact in a card: its name at the start, its value or control at the end */
 .fact-line { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
@@ -418,12 +411,8 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .kind-group { margin-bottom: var(--sp-5); }
 .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 /* Holds the checkbox column in a row that has none */
-<<<<<<< HEAD
-.item-lead { width: 18px; }
-.item.invoice-row { grid-template-columns: minmax(0, 1fr) auto; }
-=======
 .item-lead { width: calc(18px * var(--k, 1)); }
->>>>>>> origin/dev
+.item.invoice-row { grid-template-columns: minmax(0, 1fr) auto; }
 .item .title { font-weight: 500; }
 .item .body { color: var(--muted); font-size: var(--t-note); white-space: pre-wrap; margin-top: var(--sp-0); }
 /* Centered on the first line of the name beside it, however many lines follow */
@@ -442,14 +431,9 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .options > article.option > * { min-width: 0; }
 .meter { display: grid; grid-template-columns: 64px 1fr; gap: var(--sp-2); align-items: center; font: var(--t-label) var(--mono); color: var(--muted); margin: var(--sp-1) 0; }
 .meter span.bar { display: flex; gap: var(--sp-0); }
-<<<<<<< HEAD
-.meter span.bar i { flex: 1; height: 6px; border-radius: var(--r-xs); background: var(--line); }
+.meter span.bar i { flex: 1; height: calc(6px * var(--k, 1)); border-radius: var(--r-xs); background: var(--line); }
 /* The bar is a 1px border with a 2px shade inside it, so the words start where a card's do, on the padding's own step */
 .decision { border-left: 1px solid var(--accent); box-shadow: inset 2px 0 0 var(--accent); padding: var(--sp-3) var(--pad-card, var(--sp-4)); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-bottom: var(--sp-4); }
-=======
-.meter span.bar i { flex: 1; height: calc(6px * var(--k, 1)); border-radius: var(--r-xs); background: var(--line); }
-.decision { border-left: 3px solid var(--accent); padding: var(--sp-3) var(--sp-4); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-bottom: var(--sp-4); }
->>>>>>> origin/dev
 /* Measure cards with progress bars */
 .scores { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .metric .range { font: var(--t-label) var(--mono); color: var(--muted); }
@@ -475,14 +459,9 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .diff div { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2); }
 .diff b { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 /* Toasts and inline notices */
-<<<<<<< HEAD
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; font: var(--fs-sm) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); }
-.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 10%, transparent); font-size: var(--fs-ui); margin-bottom: var(--sp-4); }
-.signin .notice { padding-inline: var(--sp-3); } /* the sign-in panel has no cards to line up with */
-=======
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); }
-.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 10%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
->>>>>>> origin/dev
+.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 10%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
+.signin .notice { padding-inline: var(--sp-3); } /* the sign-in panel has no cards to line up with */
 .md-table :is(th, td) { min-width: 9rem; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .md-summary { margin-inline: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-card); }
 .md-summary > :first-child { margin-top: 0; }
@@ -1071,11 +1050,7 @@ details.history summary { cursor: pointer; font: var(--t-label) var(--mono); col
 .timeline { --tl-name: clamp(calc(var(--sp-7) * 3), 30%, calc(var(--sp-7) * 8)); position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
 .tl-legend span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .tl-key.bar { background: var(--l2); }
-<<<<<<< HEAD
-.tl-key.diamond { width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg); background: var(--text); margin-inline: calc(9px * (1.4142 - 1) / 2); } /* the turned square's points, so its gap matches the other marks' */
-=======
-.tl-key.diamond { width: calc(9px * var(--k, 1)); height: calc(9px * var(--k, 1)); border-radius: 0; transform: rotate(45deg); background: var(--text); }
->>>>>>> origin/dev
+.tl-key.diamond { width: calc(9px * var(--k, 1)); height: calc(9px * var(--k, 1)); border-radius: 0; transform: rotate(45deg); background: var(--text); margin-inline: calc(9px * var(--k, 1) * (1.4142 - 1) / 2); } /* the turned square's points, so its gap matches the other marks' */
 .tl-key.late { background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); }
 .tl-key.now { width: 2px; height: calc(14px * var(--k, 1)); border-radius: 0; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); }
 .tl-row { position: relative; display: grid; grid-template-columns: var(--tl-name) minmax(360px, 1fr) 32px; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
