@@ -462,7 +462,7 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .diff b { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 /* Toasts and inline notices */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); }
-.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 10%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
+.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 8%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
 .signin .notice { padding-inline: var(--sp-3); } /* the sign-in panel has no cards to line up with */
 .md-table :is(th, td) { min-width: 9rem; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .md-summary { margin-inline: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-card); }
@@ -1612,7 +1612,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .handover-all.card { padding: var(--sp-3) var(--sp-3); max-width: 640px; }
 /* A signer's address is one long word on a phone */
 .agreement :is(.notice, li) { overflow-wrap: anywhere; }
-.notice.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.notice.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
 .basis { margin: 0 0 var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-2); }
 .basis > summary { cursor: pointer; font-size: var(--t-ctl); color: var(--accent); width: max-content; max-width: 100%; }
 .basis > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
@@ -1885,13 +1885,13 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 /* neon1's dropdown arrow, where the browser lets a page style the open list: the arrow points left, like
    "send me your use case" on neon1.tech, and turns down as the list opens. Elsewhere the same arrow sits still on the box, and the browser's own list opens */
 @supports (appearance: base-select) {
-  select { appearance: base-select; background-image: none; padding-right: var(--sel-in); display: inline-flex; align-items: center; gap: var(--sel-in); }
-  /* A long choice stays on the closed box's one line; the open list wraps it */
-  select { white-space: nowrap; overflow: clip; }
+  /* The arrow keeps its place at the right edge, and a long choice ends in an ellipsis before it. As a flex row the words
+     pushed the arrow out of the box. The open list wraps a long choice */
+  select { appearance: base-select; background-image: none; position: relative; display: inline-block; align-content: center; white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
   select option { white-space: normal; }
   /* The same drawn arrow as .arr, centered on the line beside sentence-case choices */
   /* No padding: the clip runs to the border box, so the browser's own padding stretched the shaft and made the arrow long */
-  select::picker-icon { content: ""; padding: 0; border: 0; width: .95em; height: .8em; font: var(--arr-fs-sm, var(--t-ctl)) var(--sans); background: var(--accent); clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); align-self: center; margin-left: auto; margin-right: 0; transition: rotate var(--t-base) var(--ease); }
+  select::picker-icon { content: ""; padding: 0; border: 0; width: .95em; height: .8em; font: var(--arr-fs-sm, var(--t-ctl)) var(--sans); background: var(--accent); clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); position: absolute; inset: 0 var(--sel-in) 0 auto; margin: auto 0; transition: rotate var(--t-base) var(--ease); }
   /* Safari 27.2 turns the arrow half way round with a transform of its own, which pointed it away from the list */
   select:open::picker-icon { rotate: -90deg; transform: none; }
   /* A select that can't open (read-only for this person) shows no arrow, so it never promises a list */
