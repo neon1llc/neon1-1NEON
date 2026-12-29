@@ -1,0 +1,10 @@
+# .trivyignore - Trivy findings accepted on purpose, each with its reason.
+
+
+# Files are encrypted with S3's own keys. A customer managed key adds a monthly cost and a key policy
+# for every reader, with no added protection inside one account
+AWS-0132
+
+# Alert messages carry names and numbers, never client data or secrets, so the topic keeps the default
+# encryption in transit without a paid key that every publishing service must be granted
+AWS-0095
