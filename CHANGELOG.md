@@ -2,10 +2,14 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## v0.31.0 - 2026-12-29
+## Unreleased
 
 ### Added
 - Pages and invoices have a History fold that says who changed what, and when. A page's edits, renames, and an invoice draft's edits are now recorded; draft edits stay with neon1.
+
+## v0.31.0 - 2026-12-29
+
+### Added
 - Back, Forward, and reload keep your place on public pages too, including pages that rewrite their own address. Scroll memory is now the one every neon1 product shares. A section picked from the menu reopens where you left it, and pressing the one you're on goes to its top.
 - When any section in a group is open, an arrow under the group closes them all and returns to the top of it.
 - Home, Settings, and profile cards have their own addresses, and search opens them. Opening a Home card that is switched off switches it on.
