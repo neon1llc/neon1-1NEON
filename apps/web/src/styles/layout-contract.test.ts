@@ -360,3 +360,15 @@ describe("Home's wait", () => {
     expect(wait).toMatch(/wide: \{[^}]+\},\s*tablet: \{[^}]+\},\s*phone: \{/);
   });
 });
+
+describe("the sign-in page", () => {
+  it("keeps a browser that forces Dark Reader off the page", () => {
+    expect(readFileSync(join(import.meta.dirname, "../../index.html"), "utf8")).toContain('<meta name="darkreader-lock" />');
+  });
+  it("pulses the rings for exactly as long as Shell waits for them", () => {
+    const shell = readFileSync(join(import.meta.dirname, "../components/Shell.tsx"), "utf8");
+    const pulse = Number(/PULSE = (\d+)/.exec(shell)?.[1]);
+    const run = Number(/ring-play ([\d.]+)s/.exec(css)?.[1]), last = Number(/word\.pulse \.rings circle:nth-child\(4\) \{ animation-delay: ([\d.]+)s/.exec(css)?.[1]);
+    expect(pulse).toBe(Math.round((run + last) * 1000));
+  });
+});
