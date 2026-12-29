@@ -10,6 +10,8 @@ import {
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
+import { takePass, type PassOpts } from "./lib/pass.ts";
+import { outboxOp } from "./outbox.ts";
 import { offNow } from "./lib/off.ts";
 import { activePause, pauseSpans } from "./lib/pause.ts";
 import { fail, now } from "./lib/http.ts";
@@ -23,9 +25,17 @@ import { ConflictError, StoreBusyError, type WriteOp } from "./store/types.ts";
 type K = Pick<Kit, "repo" | "d" | "cfg">;
 
 
-/** Keep a locked copy; the table is the source, so a failed copy is logged rather than undoing the change */
-export async function keep(k: Pick<Kit, "d">, key: string, record: unknown) {
-  try { await k.d.records?.put(key, record); } catch (e) { console.error(JSON.stringify({ level: "error", message: "record copy failed", key, error: String(e) })); }
+/** Keep a locked copy. The table is the source, so a copy that fails never undoes the change: it waits in the outbox, which
+ * tries again for hours and raises an alarm if it gives up. Every key starts `t/<organization>/`, so an organization's
+ * deletion finds the copies still waiting */
+export async function keep(k: Pick<Kit, "d" | "repo">, key: string, record: unknown) {
+  try {
+    await k.d.records?.put(key, record);
+  } catch (e) {
+    console.error(JSON.stringify({ level: "error", message: "record copy failed; queued", key, error: (e as Error).name || "Error" }));
+    await k.repo.table.write([outboxOp(`R#${key}`, { kind: "record", tenantId: key.split("/")[1]!, key, record })])
+      .catch((x) => console.error(JSON.stringify({ level: "error", message: "record copy not queued", key, error: (x as Error).name || "Error" })));
+  }
 }
 
 
@@ -572,19 +582,16 @@ export const UNREAD = "PAYMISS#list";
  * on a weekday in working hours where the organization is. A try left "charging" past
  * CHARGE_MINUTES (a pass that died, or an answer that was lost) is looked up at Stripe, and runs again when nothing came of it
  */
-export async function sweepAutopay(k: K, at = new Date(), opts: { only?: Tenant } = {}) {
+export async function sweepAutopay(k: K, at = new Date(), opts: PassOpts = {}) {
   const { repo } = k;
   if (!k.d.payments) return { charged: 0 };
   // While Stripe's payments can't be read, one it already has could be missing here: nothing is charged until they can
   if (!opts.only && (await repo.table.get("CONFIG", UNREAD))) return { charged: 0, unread: true };
-  if (!opts.only) try {
-    await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#autopay#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
-  } catch {
-    return { charged: 0, skipped: true };
-  }
+  const pass = await takePass(repo, `REMIND#autopay#${at.toISOString().slice(0, 13)}`, at, opts);
+  if (!pass) return { charged: 0, skipped: true };
   const stale = new Date(at.getTime() - CHARGE_MINUTES * 60_000).toISOString();
   const counts: Record<string, number> = {};
-  for await (const t of repo.eachTenant(opts.only)) {
+  for await (const t of pass.each()) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || (!opts.only && !inSendingHours(at, t.timeZone))) continue;

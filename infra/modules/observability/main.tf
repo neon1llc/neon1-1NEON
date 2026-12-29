@@ -85,8 +85,45 @@ locals {
     outbox-failed = {
       namespace = "1NEON", metric = "OutboxFailed", stat = "Sum", threshold = 1
       dims      = { Env = var.env }
-      what      = "A notification or invitation gave up after its retries. The failed row stays in the OUTBOX partition for 30 days."
+      what      = "A notification, invitation, or record copy gave up after its retries. The failed row stays in the OUTBOX partition for 30 days."
     }
+    # Errors the API handled and logged, which no other alarm sees: a charge that couldn't run, a pass that died, an
+    # alert service that is down. One alone is often a single refused email, so three in five minutes
+    logged-errors = {
+      namespace = "1NEON", metric = "LoggedErrors-${var.env}", stat = "Sum", threshold = 3
+      dims      = {}
+      what      = "The 1NEON API logged three or more errors in five minutes. Search its log group for ERROR."
+    }
+    # A charge or a payment record that failed is worth one alone
+    money-errors = {
+      namespace = "1NEON", metric = "MoneyErrors-${var.env}", stat = "Sum", threshold = 1
+      dims      = {}
+      what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment, or record copy."
+    }
+  }
+}
+
+
+# Each error line the API logs, counted. Lambda's JSON logs give console.error the level ERROR and put the API's own JSON
+# line in `message`, so its words are matched as text
+locals {
+  log_metrics = {
+    LoggedErrors = "{ $.level = \"ERROR\" }"
+    MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check failed*\" || $.message = \"*read Stripe's payments*\" || $.message = \"*record copy*\") }"
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "this" {
+  for_each       = local.log_metrics
+  name           = "${var.name}-${each.key}"
+  log_group_name = "/aws/lambda/${var.api_function}"
+  pattern        = each.value
+
+  metric_transformation {
+    namespace = "1NEON"
+    # Named by environment, since a log line doesn't carry one to label it with
+    name  = "${each.key}-${var.env}"
+    value = "1"
   }
 }
 
