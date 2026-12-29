@@ -63,7 +63,7 @@ export function exportRoutes(app: App, k: Kit) {
     const x = await repo.getDoc(p.tenantId, p.id, c.req.param("did")!);
     if (!x) fail(404, "not_found", "That file no longer exists.");
     const link = await downloadLink(k, x);
-    await recordFile(c, repo, x, link.inline);
+    await recordFile(c, repo, x, link.inline, true);
     return c.json(link);
   });
 }

@@ -221,6 +221,19 @@ describe("your devices", () => {
     repo.securityEvent = async () => { throw new Error("table down"); };
     expect((await phone.send("POST", "/auth/logout", "s3", {})).status).toBe(200);
     expect((await phone.me("s3")).status).toBe(401);
+    // The organization still hears of it
+    expect((await signOuts()).orgs).toEqual(["signed out", "signed out"]);
+  });
+
+  it("records one for two sign-outs at once, and none when the session couldn't be ended", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await Promise.all([1, 2].map(() => phone.send("POST", "/auth/logout", "s1", {})));
+    expect((await signOuts()).own).toEqual(["signout"]);
+    await phone.signIn("s2");
+    repo.endSession = async () => { throw new Error("table down"); };
+    expect((await phone.send("POST", "/auth/logout", "s2", {})).status).toBe(200);
+    expect((await signOuts()).own).toEqual(["signout"]);
   });
 
   it("removes a passkey only from a confirmed session", async () => {

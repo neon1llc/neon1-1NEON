@@ -7,9 +7,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Part } from "@1neon/domain";
 import { createApp } from "./app.ts";
+import { outboxForAudit } from "./outbox.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
+import { StoreBusyError } from "./store/types.ts";
 import { Repo } from "./store/repo.ts";
 
 
@@ -105,7 +107,7 @@ describe("export: files in trashed projects", () => {
     const r = await call(PRIYA, "GET", `/t/${s.acme.id}/export/trash/${p.id}/docs/${doc.id}/download`);
     expect(r.status).toBe(200);
     expect(r.json.url).toContain("/dev-files/");
-    expect((await repo.listAudit(s.acme.id, 5)).filter((e) => e.action === "file.opened")).toMatchObject([{ actorId: priya.id, target: doc.id, summary: `${priya.name} downloaded "form.pdf"` }]);
+    expect((await repo.listAudit(s.acme.id, 5)).filter((e) => e.action === "export.file_taken")).toMatchObject([{ actorId: priya.id, target: doc.id, summary: `${priya.name} downloaded "form.pdf" from Trash` }]);
     // The normal download still refuses: the project is gone as far as it's concerned
     expect((await call(PRIYA, "GET", `/t/${s.acme.id}/docs/${doc.id}/download?p=${p.id}`)).status).toBe(404);
   });
@@ -197,6 +199,19 @@ describe("export: its own record", () => {
     // Someone else's is their own, neon1's included
     await call(OP, "GET", `/t/${s.acme.id}/export/history`);
     expect((await taken()).map((e) => e.actorId).sort()).toEqual([priya.id, s.pradeep.id].sort());
+  });
+
+  it("tells nobody by email, even someone who asked to hear of sign-ins and file opens", () => {
+    const queued = (action: string) => outboxForAudit([repo.auditOp({ tenantId: s.acme.id, actorId: priya.id, action, target: "x", summary: "x" })]).length;
+    expect(["export.downloaded", "export.file_taken", "member.signedout", "file.opened"].map(queued)).toEqual([0, 0, 0, 1]);
+  });
+
+  it("records one when two reads collide", async () => {
+    const write = repo.table.write.bind(repo.table);
+    let busy = true;
+    repo.table.write = async (ops) => { if (busy && ops.length === 2) { busy = false; throw new StoreBusyError("TransactionConflict"); } return write(ops); };
+    expect((await call(PRIYA, "GET", `/t/${s.acme.id}/export/history`)).status).toBe(200);
+    expect(await taken()).toHaveLength(1);
   });
 
   it("records nothing for one refused, and gives nothing that can't be recorded", async () => {

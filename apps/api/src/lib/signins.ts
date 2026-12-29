@@ -34,26 +34,29 @@ export async function notMeLink(k: Kit, uid: string) {
 }
 
 
-/** Add a sign-in or sign-out to the trail of each organization the person has joined */
+/** Add a sign-in or sign-out to the trail of each organization the person has joined. One that fails doesn't cost the others theirs */
 async function noteInOrgs(repo: Kit["repo"], user: User, event: { action: "member.signedin" | "member.signedout" }, did: string) {
-  for (const m of await repo.membershipsOf(user.id)) {
-    if (m.status !== "joined") continue;
-    await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, ...event, target: user.id, summary: `${user.name || user.email} ${did}` })]);
-  }
+  const joined = (await repo.membershipsOf(user.id)).filter((m) => m.status === "joined");
+  await Promise.all(joined.map((m) => quietly(`${event.action} record`, () =>
+    repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, ...event, target: user.id, summary: `${user.name || user.email} ${did}` })]))));
 }
 
 /** Organizations hear of a real sign-in only, never of someone coming back on a session they already had */
 export const noteSignIn = (repo: Kit["repo"], user: User) => noteInOrgs(repo, user, { action: "member.signedin" }, "signed in");
 
-/** Someone signed out of this browser: on their own account, and in their organizations. A session that ends by itself, unused
- * or expired, isn't a sign-out. Never blocks the sign-out */
-export async function noteSignOut(k: Kit, uid: string) {
-  await quietly("sign-out record", async () => {
-    const user = await k.repo.getUser(uid);
-    if (!user) return;
-    await k.repo.securityEvent(uid, "signout", "Signed out", SIGNIN_KEEP_DAYS);
-    await noteInOrgs(k.repo, user, { action: "member.signedout" }, "signed out");
-  });
+// How long a sign-out waits for its record
+const NOTE_MS = 3_000;
+
+/** Someone signed out: on their own account, and in their organizations. A session that ends by itself, unused or expired,
+ * isn't a sign-out. A table that is down or slow never holds up the sign-out */
+export async function noteSignOut(k: Kit, uid: string, what = "signout", summary = "Signed out", did = "signed out") {
+  await quietly("sign-out record", () => bounded(() => Promise.all([
+    quietly("sign-out account record", () => k.repo.securityEvent(uid, what, summary, SIGNIN_KEEP_DAYS)),
+    quietly("sign-out organization records", async () => {
+      const user = await k.repo.getUser(uid);
+      if (user) await noteInOrgs(k.repo, user, { action: "member.signedout" }, did);
+    }),
+  ]), NOTE_MS));
 }
 
 
@@ -102,10 +105,7 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
   await forget();
-  await quietly("sign-out record", async () => {
-    await k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS);
-    await noteInOrgs(k.repo, user, { action: "member.signedout" }, "was signed out everywhere");
-  });
+  await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
 }
 
 /**

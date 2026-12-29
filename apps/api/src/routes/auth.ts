@@ -184,11 +184,13 @@ export function authRoutes(app: App, k: Kit) {
   app.post("/auth/logout", async (c) => {
     // End the session first; its last access token would otherwise stay valid for minutes
     const ident = d.auth ? await d.auth.identify(c).catch(() => undefined) : undefined;
-    // Whose it was, read first: an ended session no longer says, and signing out of one twice isn't news
-    const uid = ident?.jti ? await repo.sessionOwner(ident.jti).catch(() => undefined) : undefined;
-    if (ident?.jti) await repo.endSession(ident.jti).catch(() => undefined);
-    if (uid) await noteSignOut(k, uid);
+    // Whose it was, if this is what ended it: signing out of one twice isn't news
+    const uid = ident?.jti ? await repo.signOut(ident.jti).catch((e: unknown) => {
+      console.error(JSON.stringify({ level: "error", message: "session not ended at sign-out", name: (e as Error).name }));
+      return undefined;
+    }) : undefined;
     const url = d.auth ? await d.auth.logout(c) : "/1NEON/";
+    if (uid) await noteSignOut(k, uid);
     return c.json({ redirect: url });
   });
 }

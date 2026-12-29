@@ -185,7 +185,7 @@ const LABELS: Record<string, string> = {
   "prospect.suspended": "Free account suspended", "prospect.resumed": "Free account resumed", "prospect.held": "Free account held", "prospect.released": "Free account released", "prospect.downgraded": "Became a potential",
   "access.suspended": "Organization suspended", "access.recommissioned": "Organization recommissioned", "account.suspended": "Account suspended", "account.recommissioned": "Account recommissioned",
   "recommission.requested": "Recommission requested", "org.archived": "Organization deleted", "org.reset": "Organization reset", "org.restored": "Organization restored", "org.kept": "Kept active", "org.unkept": "Back on the activity clock",
-  "member.invited": "Person invited", "member.joined": "Person joined", "member.updated": "Access changed", "member.signedin": "Signed in", "member.signedout": "Signed out", "file.opened": "File opened", "export.downloaded": "Data downloaded",
+  "member.invited": "Person invited", "member.joined": "Person joined", "member.updated": "Access changed", "member.signedin": "Signed in", "file.opened": "File opened",
   "doc.uploaded": "File uploaded", "doc.moved": "File moved", "doc.deleted": "File removed",
   "decision.approved": "Decision approved", "decision.changed": "Decision changed", "option.quoted": "Quote issued",
   "proposal.issued": "Proposal issued", "proposal.refresh_asked": "Refresh asked", "purchase.agreed": "Purchase agreed", "purchase.asked": "Purchase to agree", "change.approval_ended": "Approval ended", "purchase.approval_ended": "Agreement ended", "change.agreed": "Change approved", "change.asked": "Change to approve", "handoff.accepted": "Handover accepted",
