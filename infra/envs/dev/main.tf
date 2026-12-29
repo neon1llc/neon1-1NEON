@@ -210,7 +210,7 @@ module "machine_auth" {
 
 # Reads on an on-demand table never throttle, so a loop that reads it whole only shows on the bill (about $19 on
 # 2026-12-22). About 2 million read units an hour; a normal hour is under 100 thousand. It has no action of its
-# own: neon1-admin's watch reads every firing alarm and pages the owner
+# own: neon1-aws-core's dev-guard watches it by name, and neon1-admin only lists it
 resource "aws_cloudwatch_metric_alarm" "table_reads" {
   alarm_name          = "${local.name}-table-reads"
   alarm_description   = "The dev table is being read at over 2 million read units an hour, about $0.25 an hour. Something is reading it whole in a loop."
@@ -221,6 +221,25 @@ resource "aws_cloudwatch_metric_alarm" "table_reads" {
   period              = 300
   evaluation_periods  = 1
   threshold           = 170000
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+}
+
+# The two refusal alarms production has in modules/observability, so a change to the counting shows here first
+resource "aws_cloudwatch_metric_alarm" "refusals" {
+  for_each = {
+    signin-failures = { metric = "SignInFailed", threshold = 10, what = "Ten or more failed sign-ins or wrong codes on dev in five minutes." }
+    denied-requests = { metric = "RequestDenied", threshold = 60, what = "Sixty or more requests on dev in five minutes that the account isn't allowed." }
+  }
+  alarm_name          = "${local.name}-${each.key}"
+  alarm_description   = each.value.what
+  namespace           = "1NEON"
+  metric_name         = each.value.metric
+  statistic           = "Sum"
+  dimensions          = { Env = "dev" }
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = each.value.threshold
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
 }

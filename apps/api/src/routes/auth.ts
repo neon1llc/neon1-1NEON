@@ -17,6 +17,7 @@ import { afterSignIn, notMeLink, removeRecentFactors, shutEverything } from "../
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
+import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
 import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
@@ -28,6 +29,9 @@ import { machineRoutes } from "../machine.ts";
 export function authRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
   const { refreshEnrolled } = assurance(k);
+  const refused = refusals(k);
+  // An address nobody proved is counted, and held against no account
+  const proved = (v: Verified | undefined) => (v?.emailVerified ? v.email : undefined);
 
   /** Tell the person, in case it isn't theirs. A failed email never fails the sign-in */
   async function notLinked(user: User) {
@@ -84,7 +88,10 @@ export function authRoutes(app: App, k: Kit) {
 
   app.get("/auth/callback", async (c) => {
     if (!d.auth) return c.redirect("/1NEON/");
-    const result = await admit(c, await d.auth.callback(c));
+    const verified = await d.auth.callback(c);
+    const result = await admit(c, verified);
+    // Without a proved address it's an old, cancelled, or made-up link, which anyone can open at will
+    if (verified && result !== "ok" && result !== "unknown_passkey") await refused.signIn(proved(verified));
     return c.redirect(result === "ok" || result === "unknown_passkey" ? "/1NEON/" : `/1NEON/?signin=${result}`);
   });
 
@@ -99,11 +106,16 @@ export function authRoutes(app: App, k: Kit) {
     const b = await body(c, SignInBody);
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
     const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
+    if ("refused" in r && r.refused) await refused.signIn(r.refused);
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
-    const result = await admit(c, "verified" in r ? r.verified : undefined);
+    const verified = "verified" in r ? r.verified : undefined;
+    const result = await admit(c, verified);
     // Not invited: drop the cookies Cognito's tokens just set
     if (result === "unknown_passkey") return c.json({ step: "done", unknownPasskey: true });
-    if (result !== "ok") await d.auth.logout(c);
+    if (result !== "ok") {
+      await refused.signIn(proved(verified));
+      await d.auth.logout(c);
+    }
     return c.json(result === "ok" ? { step: "done" } : { step: result });
   });
 
