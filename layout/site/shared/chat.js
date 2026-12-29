@@ -29,11 +29,6 @@ const CHAT = "/1NEON/?signup=1";
 const EMAIL = "mailto:hello@neon1.tech";
 const PHONE = "tel:+14243263661";
 
-// These labels carry no conversation text and match the public event registry.
-function monitor(action) {
-  document.dispatchEvent(new CustomEvent("neon1:monitor", { detail: { action } }));
-}
-
 const SVG = "http://www.w3.org/2000/svg";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 // Read at each use, so a change to the setting applies without a reload
@@ -140,7 +135,7 @@ function el(tag, cls, text, attrs = {}) {
 // The bug's line drawing, the one the footer's and 1NEON's "report a bug" use (16px grid, outline, current text color)
 function bugMark() {
   const svg = document.createElementNS(SVG, "svg");
-  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", "aria-hidden": "true", class: "n1chat-bugmark" })) svg.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ viewBox: "0 -.55 16 16", "aria-hidden": "true", class: "n1chat-bugmark ink-x" })) svg.setAttribute(k, v);
   const path = document.createElementNS(SVG, "path");
   path.setAttribute("d", "M5.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2M4.4 6.2h7.2v3.6a3.6 3.6 0 0 1-7.2 0zM8 6.4v7M1.8 7.6l2.6.9M14.2 7.6l-2.6.9M2.2 12.2l2.5-1.2M13.8 12.2 11.3 11");
   svg.append(path);
@@ -150,7 +145,7 @@ function bugMark() {
 // The speech bubble the footer's "feedback" uses, in the same 16px outline style
 function feedbackMark() {
   const svg = document.createElementNS(SVG, "svg");
-  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", "aria-hidden": "true", class: "n1chat-bugmark" })) svg.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ viewBox: "0 0 16 16", "aria-hidden": "true", class: "n1chat-bugmark ink-x" })) svg.setAttribute(k, v);
   const path = document.createElementNS(SVG, "path");
   path.setAttribute("d", "M2.5 3h11v7.2H8.4L5.2 13v-2.8H2.5zM5.4 5.8h5.2M5.4 7.6h3.2");
   svg.append(path);
@@ -534,7 +529,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     folding = true;
     animate("n1chat-fold", FOLD_MS, done);
   }
-  launcher.addEventListener("click", () => { monitor("opened"); open(true); });
+  launcher.addEventListener("click", () => open(true));
   close.addEventListener("click", () => open(false));
   // Tabs hear when the window opens or closes (it is hidden at the start of each fold's end and shown at each open)
   new MutationObserver(() => { tell(); settleTuck(); }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
@@ -548,9 +543,6 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const first = stops[0], last = stops[stops.length - 1], at = document.activeElement;
     if (e.shiftKey && (at === first || at === panel)) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
-  });
-  panel.addEventListener("click", (e) => {
-    if (e.target instanceof Element && e.target.closest("a.n1chat-link")) monitor("answer_link_followed");
   });
   // aria-modal follows the same width rule, so assistive technology hears what the keyboard gets
   const narrow = matchMedia("(max-width: 600px)");
@@ -662,7 +654,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // Focus changes settle a frame later, when :focus-visible has its answer
   function settleTuck() { tuckApply(); requestAnimationFrame(tuckApply); }
   // Fields pass under the button as the page scrolls, so each scroll re-checks them (a frame at most)
-  document.addEventListener("scroll", queueFields, { capture: true, passive: true });
+  // A box that holds no field, such as a row of words that turns by itself, moves none
+  document.addEventListener("scroll", (e) => { if (!(e.target instanceof Element) || e.target.querySelector(`${FIELDS}, a[href], button`)) queueFields(); }, { capture: true, passive: true });
   launcher.addEventListener("focusin", settleTuck);
   launcher.addEventListener("focusout", settleTuck);
 
@@ -776,7 +769,6 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     input.value = "";
     chips.hidden = true;
     say(q, "you");
-    monitor("message_sent");
     const messages = fit(history, q);
 
     // This request owns the controls until it settles, "new" cancels it, or its deadline passes
