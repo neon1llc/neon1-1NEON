@@ -1042,6 +1042,8 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
      behind its fade, and nothing said it was there */
   .filters { flex-wrap: wrap; row-gap: var(--sp-2); }
   .filters > * { flex: none; max-width: 100%; }
+  /* Clear stands level with the first line of filters, not between two */
+  .filter-clear { align-self: flex-start; }
 }
 .pp-who > .s, .pp-id > .s { grid-column: 2; grid-row: 2; }
 .pp-role select { width: 100%; }
