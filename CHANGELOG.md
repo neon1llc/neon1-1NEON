@@ -61,6 +61,8 @@
 - On a phone, a link to a card opens at that card every time. It could stay at the top of the page.
 - On a phone, a request's decision ("Duplicate of ...") shows all its words in the work list and on cards instead of cutting off the end.
 - In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
+- While you type to Neo on a phone, the chat window's buttons stay clear of its top edge, and the source links in the operator's Timers list are tall enough to tap.
+- The walkthrough's Start and next buttons center what is in them.
 
 ## v0.31.0 - 2026-12-29
 

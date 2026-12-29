@@ -33,6 +33,8 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
     top: var(--at); bottom: auto; height: calc(var(--chat-end) - var(--at));
   }
   html.kb-open body:has(.shell) .n1chat :is(.n1chat-human, .n1chat-bug) { display: none; }
+  /* The conversation gives up a line first, so the window doesn't scroll its own buttons against its top edge */
+  html.kb-open body:has(.shell) .n1chat-log { min-height: 4rem; }
 }
 
 /* The smallest phone at large Controls stacks new over close, so both stay in the window */

@@ -148,7 +148,7 @@
 }
 /* Touch: each source link reaches 44px without making its row taller */
 @media (pointer: coarse) {
-  .timer-list dd a { position: relative; }
+  .timer-list dd a { position: relative; padding-top: var(--sp-1); }
   .timer-list dd a::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--hit)); height: var(--hit); translate: -50% -50%; }
 }
 .all-settings :is(.card, form) { justify-items: stretch; }
