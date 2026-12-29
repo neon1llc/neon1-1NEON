@@ -86,8 +86,9 @@ describe("page history", () => {
     // Taking a line off the page takes its words out of history, and no feed ever held them
     await dana(["Call notes, Tuesday"]);
     h = await read();
-    expect(JSON.stringify(h)).not.toContain("40k");
-    for (const path of [`${proj}/stream`, `${org}/activity`, `${org}/export/history`]) expect(JSON.stringify((await call("GET", path)).json)).not.toContain("40k");
+    // Words with a space, which no random record id can hold by chance
+    expect(JSON.stringify(h)).not.toContain("floor is");
+    for (const path of [`${proj}/stream`, `${org}/activity`, `${org}/export/history`]) expect(JSON.stringify((await call("GET", path)).json)).not.toContain("floor is");
     expect(JSON.stringify((await call("GET", `${proj}/stream`, undefined, DANA)).json)).toContain("edited the page");
     expect(JSON.stringify((await call("GET", `${org}/notifications`, undefined, DANA)).json)).not.toContain("edited the page");
   });
