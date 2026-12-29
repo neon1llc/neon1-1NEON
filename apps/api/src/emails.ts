@@ -307,14 +307,6 @@ export function parseChange(change: string): ChangeRow {
 }
 
 
-/**
- * A notification by email: what happened, who did it, where, and what to do. The sender says what part of 1NEON it is
- * from ("1NEON Reach" for an important action in a free account, to neon1 only; "1NEON Trial" for the rest of a free
- * account's changes; "neon1 Alerts" for neon1's own copy of a client's changes; "1NEON Billing" for invoices and
- * payments; "1NEON" for the rest of a client's). The subject is the kind of event and where, never the whole story.
- * The headline is the sentence; the project and organization sit under it; a figure carries the one thing worth seeing
- * (an amount, what changed), and a comment's own words come before anything else
- */
 /** To an organization's people when neon1 deletes, resets, or restores it: what that means for them, and until when it can
  *  be undone. A deleted organization has no page to open, so that mail asks for a reply instead */
 export function orgFateEmail(o: { action: string; orgName: string; until?: string; undone?: boolean; url: string; settingsUrl?: string }) {
@@ -339,6 +331,14 @@ export function orgFateEmail(o: { action: string; orgName: string; until?: strin
 }
 
 
+/**
+ * A notification by email: what happened, who did it, where, and what to do. The sender says what part of 1NEON it is
+ * from ("1NEON Reach" for an important action in a free account, to neon1 only; "1NEON Trial" for the rest of a free
+ * account's changes; "neon1 Alerts" for neon1's own copy of a client's changes; "1NEON Billing" for invoices and
+ * payments; "1NEON" for the rest of a client's). The subject is the kind of event and where, never the whole story.
+ * The headline is the sentence; the project and organization sit under it; a figure carries the one thing worth seeing
+ * (an amount, what changed), and a comment's own words come before anything else
+ */
 export function noticeEmail(o: NoticeOpts) {
   const at = o.at ?? new Date();
   const as = noticeSender(o);
