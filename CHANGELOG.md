@@ -19,7 +19,6 @@
 - Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
-- The emails that say an organization was deleted, reset, or restored say what it means for the person reading and until when it can be undone, and give someone who can't open it a way to reach neon1.
 - Icons, dots, and arrows stand on the middle of the words beside them on every screen, and a new check measures each one. The outbound arrow, the round menu buttons, and Home's card packing come from the shared portal package instead of copies.
 - Preferences matches neon1.tech: every choice has its (i), and an iPhone keeps its place when the panel closes.
 - Sign-in and security emails call it your neon1 account, the one sign-in that also opens bright. A 1NEON account is what you have in 1NEON.
@@ -46,7 +45,7 @@
 - Pressing Save again on a slow connection, or retrying after a lost reply, no longer adds a second comment, calendar event, copied item, label, deliverable, part, or invoice draft.
 - In the walkthroughs, what a person is thinking also keeps off buttons, such as Continue and Sign in.
 - An address neon1 blocked gets no emailed code from the contact, feedback, and bug report forms. They refused its message, but only after the code went out.
-- An organization's people get an email when it's deleted, with the day its records go, and when it's reset or restored. It reaches people a reset shut out, and a turned-off organization's people too. Before, they were shut out with no word.
+- An organization's people get an email when it's deleted, reset, or restored. It says what that means for the person reading, until when it can be undone, and how to reach neon1 for someone who can't open it. It reaches people a reset shut out, and a turned-off organization's people too. Before, they were shut out with no word.
 - Someone who joins within a minute of being invited no longer gets a second email saying they were invited.
 - The read-only page check opens written pages without an error, and no longer has the tour prompt over every page.
 - A run of partial credits ends at exactly the invoice's tax. Rounding could leave a cent that nothing could clear.
