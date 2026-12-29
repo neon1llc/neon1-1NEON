@@ -5,10 +5,13 @@
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs plan [--at ISO]       reads only: what a run would do
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs run --yes [--at ISO] [--prefix t/] [--sample 25]
 //                       [--max-objects 5000] [--live-rows 2000] [--keep] [--out file.json]
+//   Add --from backup to restore from an AWS Backup taken on the spot instead (dev only; needs the aws command)
 //   Add --env prod to any command to drill production: its table and bucket are only read, and the copy is deleted
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs teardown --stamp 20261222t2330z --yes
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs leftovers           drill tables and buckets still standing
 
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { writeFileSync } from "node:fs";
 import { DrillError, SOURCES, leftovers, planDrill, runDrill, teardown, useEnv } from "./restore-drill/lib.mjs";
 
@@ -23,7 +26,7 @@ const log = (line) => console.log(`restore-drill: ${line}`);
 
 const raw = {
   at: value("at"), stamp: value("stamp"), prefix: value("prefix"), sample: number("sample"),
-  maxObjects: number("max-objects"), liveRows: number("live-rows"), keep: flag("keep"), log,
+  maxObjects: number("max-objects"), liveRows: number("live-rows"), keep: flag("keep"), from: value("from"), role: value("role"), log,
 };
 
 try {
@@ -181,6 +184,12 @@ async function sdkAdapter(region) {
         throw e;
       }
     },
+    async putVersioning({ bucket }) {
+      await s3.send(new S.PutBucketVersioningCommand({ Bucket: bucket, VersioningConfiguration: { Status: "Enabled" } }));
+    },
+    async fileTags({ bucket, key, versionId }) {
+      return tagMap((await s3.send(new S.GetObjectTaggingCommand({ Bucket: bucket, Key: key, VersionId: versionId }))).TagSet);
+    },
     async copy({ srcBucket, key, versionId, dstBucket }) {
       await s3.send(new S.CopyObjectCommand({ Bucket: dstBucket, Key: key, CopySource: copySource(srcBucket, key, versionId) }));
     },
@@ -206,5 +215,49 @@ async function sdkAdapter(region) {
     },
   };
 
-  return { ddb, s3: s3api };
+  // AWS Backup through the aws command, so the drill adds no package to the portal's install
+  const cli = async (...args) => {
+    const { stdout } = await promisify(execFile)("aws", ["backup", ...args, "--region", region, "--output", "json"], { maxBuffer: 16 * 1024 * 1024 });
+    return stdout.trim() ? JSON.parse(stdout) : {};
+  };
+  let account;
+  const roleArn = async (role) => {
+    account ??= (await db.send(new D.DescribeTableCommand({ TableName: SOURCES.table }))).Table.TableArn.split(":")[4];
+    return `arn:aws:iam::${account}:role/${role}`;
+  };
+  const backup = {
+    async createVault({ vault, tags }) {
+      await cli("create-backup-vault", "--backup-vault-name", vault, "--backup-vault-tags", JSON.stringify(tags));
+    },
+    async start({ vault, arn, role }) {
+      return (await cli("start-backup-job", "--backup-vault-name", vault, "--resource-arn", arn, "--iam-role-arn", await roleArn(role), "--lifecycle", "DeleteAfterDays=1", "--recovery-point-tags", JSON.stringify(TAGS))).BackupJobId;
+    },
+    async job({ id }) {
+      const j = await cli("describe-backup-job", "--backup-job-id", id);
+      return { state: j.State, message: j.StatusMessage, point: j.RecoveryPointArn, bytes: j.BackupSizeInBytes };
+    },
+    async restore({ point, type, role, metadata }) {
+      return (await cli("start-restore-job", "--recovery-point-arn", point, "--resource-type", type, "--iam-role-arn", await roleArn(role), "--metadata", JSON.stringify(metadata))).RestoreJobId;
+    },
+    async restoreJob({ id }) {
+      const j = await cli("describe-restore-job", "--restore-job-id", id);
+      return { state: j.Status, message: j.StatusMessage };
+    },
+    async listPoints({ vault }) {
+      // Asking about a vault that isn't there answers "access denied", so look for it by name first
+      if (!(await backup.listVaults()).includes(vault)) return null;
+      return ((await cli("list-recovery-points-by-backup-vault", "--backup-vault-name", vault)).RecoveryPoints ?? []).map((p) => p.RecoveryPointArn);
+    },
+    async deletePoint({ vault, point }) {
+      await cli("delete-recovery-point", "--backup-vault-name", vault, "--recovery-point-arn", point);
+    },
+    async deleteVault({ vault }) {
+      await cli("delete-backup-vault", "--backup-vault-name", vault);
+    },
+    async listVaults() {
+      return ((await cli("list-backup-vaults")).BackupVaultList ?? []).map((v) => v.BackupVaultName);
+    },
+  };
+
+  return { ddb, s3: s3api, backup };
 }
