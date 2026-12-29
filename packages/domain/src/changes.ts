@@ -98,6 +98,8 @@ export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[]
   // Kind-specific fields, by name; a list (a measure's readings) says what was added or removed
   const keys = new Set([...Object.keys(before.fields ?? {}), ...Object.keys(after.fields ?? {})]);
   for (const k of keys) {
+    // An approval that ended has its own sentence in the entry, in whole words
+    if (k === "agreed" || k === "past") continue;
     const a = before.fields?.[k], b = after.fields?.[k];
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     if (k === "health") out.push(`health ${HEALTH[String(a)] ?? value(a)} → ${HEALTH[String(b)] ?? value(b)}`);

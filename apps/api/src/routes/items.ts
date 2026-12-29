@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding } from "@1neon/domain";
+import { type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -36,6 +36,9 @@ export function replayKey(s: string): string {
 
 // What a change does to the deal, for its activity lines: ", time: 1 week, cost: about 6 hours"
 const effect = (f: Pick<ChangeFields, "time" | "cost" | "amount">) => `${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : f.amount ? `, cost: ${dollars(f.amount * 100)}` : ""}`;
+
+// What an approval covered, as a short phrase: "1 week, $400"
+const terms = (f: NonNullable<Agreement["covers"]>) => [f.time, f.cost || f.estimate || (f.amount ? dollars(f.amount * 100) : ""), f.buyer === "neon1" ? "neon1 buying it" : ""].filter(Boolean).join(", ") || `"${f.title}"`;
 
 // The same two rules wherever a status is set: neon1 buys only with the client's initials on record (paid back at cost,
 // with the receipt), and a change to the time or cost is done only once the decision maker agreed
@@ -90,7 +93,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.kind === "proposal") fail(400, "invalid", "Proposal revisions are made by issuing the proposal.");
     if (input.kind === "invoice" || input.kind === "payment") fail(400, "invalid", "Invoices and payments are made through Billing.");
     // Agreements and acceptances are recorded by their own routes, by the people allowed to give them
-    if (input.kind === "purchase" || input.kind === "handoff" || input.kind === "change") { delete input.fields.agreed; delete input.fields.accepted; delete input.fields.amountBy; }
+    if (input.kind === "purchase" || input.kind === "handoff" || input.kind === "change") { delete input.fields.agreed; delete input.fields.past; delete input.fields.accepted; delete input.fields.amountBy; }
     // Options are neon1's proposals: neon1 writes, shares, and withdraws them; the client approves one
     if (input.kind === "option" && !who(c).actor.operator) fail(403, "neon1_only", "Options are proposed by neon1. Add a request instead, and they'll come back as options.");
     // Hours are neon1's own record of its work; which invoice bills them is set only by issuing one
@@ -188,7 +191,7 @@ export function itemRoutes(app: App, k: Kit) {
     const input = await body(c, UpdateItemInput);
     if (item.kind === "time" && input.fields) delete input.fields.invoiceId;
     // Agreements and acceptances only come from their routes; an edit keeps whatever was recorded
-    if (input.fields) { delete input.fields.agreed; delete input.fields.accepted; delete input.fields.amountBy; }
+    if (input.fields) { delete input.fields.agreed; delete input.fields.past; delete input.fields.accepted; delete input.fields.amountBy; }
     // An approved option is part of a decision's record: its terms and status don't change. A revised
     // proposal is a new option, approved on its own
     if (item.status === "approved" && (input.title !== undefined || input.body !== undefined || input.fields !== undefined)) fail(400, "immutable", "This option is approved. Propose a new option to change its terms.");
@@ -230,10 +233,18 @@ export function itemRoutes(app: App, k: Kit) {
         if (bad) fail(400, "one_price", bad);
       }
     }
+    // An approval covers the numbers it was given for. New ones need new initials, and the approval that ends stays
+    // on the item with what it covered. A change already invoiced keeps its numbers: anything different is a new change
+    const ended = item.kind === "change" || item.kind === "purchase" ? endsApproval(item, next.fields) : undefined;
+    if (ended) {
+      const billed = item.kind === "change" ? (await repo.listItems(p.tenantId, p.id)).find((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && (i.fields.lines as { ref?: string }[]).some((l) => l.ref === item.id)) : undefined;
+      if (billed) fail(409, "billed", `This change is on invoice ${String(billed.fields.number ?? "")}, so its time and cost stay as approved. Add a new change for anything different.`);
+      delete next.fields.agreed;
+      next.fields.past = [...((item.fields.past as PastAgreement[] | undefined) ?? []), { ...ended, covers: { ...coveredNow(item), ...ended.covers }, endedAt: next.updatedAt, endedBy: who(c).user.name || who(c).user.email }];
+    }
     // Who buys can change before anything is bought; a change of buyer drops an earlier agreement
     if (item.kind === "purchase") {
       const was = PurchaseFields.parse(item.fields), will = PurchaseFields.parse(next.fields);
-      if (was.buyer !== will.buyer || was.amount !== will.amount || was.estimate !== will.estimate) delete next.fields.agreed;
       if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
       if (will.buyer === "neon1" && !next.fields.agreed && bought(next.status)) {
         if (item.status !== next.status) fail(409, "needs_agreement", BUY_FIRST);
@@ -245,7 +256,6 @@ export function itemRoutes(app: App, k: Kit) {
     // and a change that touches either is done only once the decision maker has agreed
     if (item.kind === "change") {
       const was = ChangeFields.parse(item.fields), will = ChangeFields.parse(next.fields);
-      if (was.time !== will.time || was.cost !== will.cost || was.amount !== will.amount) delete next.fields.agreed;
       if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
       if (changeNeedsApproval(next.fields) && next.status === "done") {
         if (item.status !== "done") fail(409, "needs_agreement", AGREE_FIRST);
@@ -272,8 +282,14 @@ export function itemRoutes(app: App, k: Kit) {
     // A change that now carries a time or cost to approve tells the decision maker at once, not at the first reminder,
     // and its entry keeps what the save changed, from what to what
     const asked = item.kind === "change" && changeNeedsApproval(next.fields) && (!changeNeedsApproval(item.fields) || ["time", "cost", "amount"].some((k) => item.fields[k] !== next.fields[k]));
-    const ask = asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${next.title}" waits on the decision maker's initials${effect(f)}`, ...(record ? { details: record.details } : {}) })]; })() : [];
-    await repo.table.write([repo.itemOp(next, { version }), ...(record && !asked ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : []), ...ask, ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
+    const reask = item.kind === "purchase" && Boolean(ended) && PurchaseFields.parse(next.fields).buyer === "neon1";
+    // Whoever approved it hears that their approval ended, whether or not new initials are needed
+    const over = ended ? ` ${ended.name}'s ${item.kind === "change" ? "approval" : "agreement"} of ${dayWords(ended.at)} was for ${terms({ ...coveredNow(item), ...ended.covers }).slice(0, 80)} and no longer applies.` : "";
+    // The bell and emails show the summary alone, so it names the ended approval even when that leaves less room for the rest
+    const told = (main: string) => ({ summary: over ? `${main.slice(0, 299 - over.length)}.${over}` : main.slice(0, 300) });
+    if (record && over) { record.summary = told(record.summary).summary; record.details = [...record.details.slice(0, 11), over.trim().slice(0, 200)]; }
+    const ask = reask ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "purchase.asked", target: item.id, ...told(`${p.key}: the purchase "${next.title}" waits on the decision maker's initials again`), ...(record ? { details: record.details } : {}) })] : asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, ...told(`${p.key}: the change "${next.title}" waits on the decision maker's initials${ended ? " again" : ""}${effect(f)}`), ...(record ? { details: record.details } : {}) })]; })() : [];
+    await repo.table.write([repo.itemOp(next, { version }), ...(record && !asked && !reask ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : []), ...ask, ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
     await repo.clearEditing(p.tenantId, p.id, item.id, actorId(c));
     return c.json(next);
   });
@@ -388,7 +404,7 @@ export function itemRoutes(app: App, k: Kit) {
       last = rankBetween(last, "");
       return Item.parse({
         tenantId: p.tenantId, projectId: p.id, id: newId("i"), kind: "purchase", title: x.name, body: "", status: "open", rank: last,
-        fields: PurchaseFields.parse({ estimate: x.estimate, why: x.why, example: x.example, buyer: x.buyer, from: snap.code, agreed: x.buyer === "neon1" ? { by, name, initials, at: ts } : undefined }),
+        fields: PurchaseFields.parse({ estimate: x.estimate, why: x.why, example: x.example, buyer: x.buyer, from: snap.code, agreed: x.buyer === "neon1" ? { by, name, initials, at: ts, covers: { title: x.name, estimate: x.estimate || undefined, buyer: x.buyer } } : undefined }),
         version: 1, createdAt: ts, updatedAt: ts, updatedBy: by,
       });
     });
@@ -563,7 +579,7 @@ export function itemRoutes(app: App, k: Kit) {
     const input = await body(c, AgreeInput);
     if (input.version !== it.version) fail(409, "conflict", "This purchase changed since you read it. Review it again.", it);
     if (PurchaseFields.parse(it.fields).buyer !== "neon1") fail(400, "invalid", "Only items neon1 buys for you need your agreement.");
-    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
+    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}), covers: coveredNow(it) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([...approvalChecks(c, p), repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "purchase.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) agreed neon1 buys "${it.title}", paid back at cost${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
     return c.json(next);
   });
@@ -575,7 +591,7 @@ export function itemRoutes(app: App, k: Kit) {
     const f = ChangeFields.parse(it.fields);
     if (["done", "declined", "cancelled"].includes(it.status)) fail(409, "invalid_status", "This change is closed, so there's nothing to approve.");
     if (!changesTheDeal(f)) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
-    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
+    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}), covers: coveredNow(it) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([...approvalChecks(c, p), repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${effect(f)}${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
     return c.json(next);
   });

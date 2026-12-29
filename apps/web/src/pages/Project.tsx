@@ -29,7 +29,7 @@ import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type A
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoffSteps, handoverSummary, unownedSystems, withUnit } from "../lib/handover.ts";
 import { isWork, riskRating } from "../lib/statusReport.ts";
-import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
+import { ApprovalHistory, careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
 import { ContractStates } from "../components/Contract.tsx";
 import { measureUsed, numberProblem, optionalNumber } from "../lib/measures.ts";
 import { adminFix, adminWords } from "../lib/approver.ts";
@@ -2146,6 +2146,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
           {needsReceipt && <span className="tag warn">receipt missing</span>}
           {ready.map((d) => <span key={d.id} className="tag client">{d.name}</span>)}
         </div>
+        <ApprovalHistory item={item} />
         {waitsOnAgreement && decider && (
           <form className="line" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void agree(); }}>
             <label className="small" htmlFor={`ini-${item.id}`}>Your initials to agree neon1 buys it, paid back at cost:</label>

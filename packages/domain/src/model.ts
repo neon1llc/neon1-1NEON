@@ -796,7 +796,17 @@ export const UpdateFields = z.object({ health: Health });
 
 // Who agreed, by initials, that neon1 buys an item for the client and is paid back at cost
 // `limit` is set when the approval rests on a dollar limit the decision maker gave: the amount, and who gave it
-export const Agreement = z.object({ by: id, name: z.string().max(80), initials: z.string().trim().min(1).max(8), at: isoDate, limit: z.object({ upTo: z.number().int(), setBy: z.string().max(80) }).optional() });
+export const Agreement = z.object({ by: id, name: z.string().max(80), initials: z.string().trim().min(1).max(8), at: isoDate, limit: z.object({ upTo: z.number().int(), setBy: z.string().max(80) }).optional(),
+  // The wording and numbers the initials were given for, so an edit since then can always be read against them
+  covers: z.object({
+    title: z.string().max(200), body: z.string().max(20_000).optional(), time: z.string().max(120).optional(), cost: z.string().max(120).optional(), amount: z.number().int().optional(),
+    estimate: z.string().max(80).optional(), buyer: z.enum(["client", "neon1"]).optional(),
+  }).optional() });
+export type Agreement = z.infer<typeof Agreement>;
+
+/** Approvals an edit ended: each stays on record with what it covered, when it ended, and who made the edit */
+export const PastAgreement = Agreement.extend({ endedAt: isoDate, endedBy: z.string().max(80) });
+export type PastAgreement = z.infer<typeof PastAgreement>;
 
 
 /** A purchase in Execute: estimated and actual cost, where it was bought, who buys it, and the agreement
@@ -815,6 +825,7 @@ export const PurchaseFields = z.object({
   // The option it came from (0039-r2-B), when it came from an approval
   from: z.string().max(24).optional(),
   agreed: Agreement.optional(),
+  past: z.array(PastAgreement).optional(),
 });
 
 
@@ -852,6 +863,7 @@ export const ChangeFields = z.object({
   // Who last set `amount`, stamped by the API: an approval never rests on a limit when the approver set the amount
   amountBy: id.optional(),
   agreed: Agreement.optional(),
+  past: z.array(PastAgreement).optional(),
 });
 export type ChangeFields = z.infer<typeof ChangeFields>;
 
@@ -860,6 +872,27 @@ export function approvalAmount(item: { kind: string; fields: Record<string, unkn
   if (item.kind === "change") return ChangeFields.safeParse(item.fields).data?.amount;
   if (item.kind === "purchase") return PurchaseFields.safeParse(item.fields).data?.amount;
   return undefined;
+}
+
+// The fields an approval covers by kind: a new value in any of them needs new initials
+const COVERED: Record<string, readonly string[]> = { change: ["time", "cost", "amount"], purchase: ["buyer", "amount", "estimate"] };
+
+/** What initials given to this change or purchase now would cover */
+export function coveredNow(item: { kind: string; title: string; body?: string; fields: Record<string, unknown> }): NonNullable<Agreement["covers"]> {
+  return { title: item.title, ...(item.body ? { body: item.body } : {}), ...Object.fromEntries((COVERED[item.kind] ?? []).filter((k) => item.fields[k] !== undefined && item.fields[k] !== "").map((k) => [k, item.fields[k]])) };
+}
+
+/** The approval on record that saving `fields` would end, if it would: its time, cost, amount, or buyer changes */
+export function endsApproval(item: { kind: string; fields: Record<string, unknown> }, fields: Record<string, unknown>): Agreement | undefined {
+  const agreed = Agreement.safeParse(item.fields.agreed);
+  const next = { ...item.fields, ...fields };
+  return agreed.success && (COVERED[item.kind] ?? []).some((k) => (item.fields[k] ?? "") !== (next[k] ?? "")) ? agreed.data : undefined;
+}
+
+/** The words an approval was given for, when the title or description was edited since. Undefined when they still match */
+export function approvedWords(item: { title: string; body?: string; fields: Record<string, unknown> }): { title: string; body?: string } | undefined {
+  const c = Agreement.safeParse(item.fields.agreed).data?.covers;
+  return c && (c.title !== item.title || (c.body ?? "") !== (item.body ?? "")) ? { title: c.title, body: c.body } : undefined;
 }
 
 /** Whether a change states an effect on the agreed time or cost, in words or as a dollar amount alone */

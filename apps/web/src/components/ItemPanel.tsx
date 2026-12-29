@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { endsApproval, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -355,6 +355,9 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const save = (version: number) => runSave(async () => {
     await queue.current;
     const sent = draftNow.current;
+    // New numbers on something already approved end that approval: say so before saving, never after
+    const ends = endsApproval(baseNow.current, (changesFrom(sent, baseNow.current).fields ?? {}) as Record<string, unknown>);
+    if (ends && !await ask({ title: `This ends ${ends.name}'s approval`, body: `${ends.name} approved the numbers as they were on ${dateLabel(ends.at)}. That approval stays on record. The new numbers need new initials.`, yes: "Save and ask again" })) return;
     try {
       const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version: Math.max(version, baseNow.current.version), ...changesFrom(sent, baseNow.current) } });
       setConflict(undefined);
