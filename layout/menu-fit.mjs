@@ -3,7 +3,7 @@
 // from 50 to 150, and measures those lines: the picker and the rows share both edges, with the same space either side; the marks, icons,
 // and avatar share one middle, the collapsed rail's; the names share one start; the picker's name and arrow sit as far in as an icon does; and the
 // switch and the last row's buttons end as far from the right edge as the 1NEON mark starts from the left. It does so again with Sign out
-// and with Preferences opened to its name, checks nothing is cut or covered, and presses each control's middle.
+// and with Preferences opened to its name, checks nothing is cut or covered and that a menu which scrolls ends in the middle of a row, and presses each control's middle.
 // Usage: npm run layout:menu  (run npm run layout:build first)
 
 import { parseArgs } from "node:util";
@@ -25,8 +25,11 @@ const measure = async ([k, armed]) => {
   root.setAttribute("data-ctl-scale", String(Math.round(k * 100)));
   const side = document.querySelector(".side.open"), $ = (s) => side.querySelector(s);
   for (const b of side.querySelectorAll(".roll-btn")) if (b.classList.contains("armed") !== b.matches(armed || "none")) b.classList.contains("armed") ? b.blur() : b.click();
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  for (const a of document.getAnimations()) try { a.finish(); } catch { /* an endless one has no end */ }
+  // Twice: the bars and rows ease to their size, then the rows are fitted to the room that leaves
+  for (let i = 0; i < 2; i++) {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (const a of document.getAnimations()) try { a.finish(); } catch { /* an endless one has no end */ }
+  }
   const box = (e) => { const b = (typeof e === "string" ? $(e) : e).getBoundingClientRect(); return { x: b.left, right: b.right, mid: (b.left + b.right) / 2, w: b.width, y: b.top, h: b.height }; };
   // Where a name's letters start, not its box
   const text = (e) => { const r = document.createRange(); r.selectNodeContents(typeof e === "string" ? $(e) : e); return r.getBoundingClientRect().left; };
@@ -34,9 +37,12 @@ const measure = async ([k, armed]) => {
   const rows = [...side.querySelectorAll(".nav :is(a, button):not(.nav .nav a)")].filter((e) => e.checkVisibility() && e.querySelector(".ico"));
   const probe = document.createElement("i"); probe.style.cssText = "position:absolute;width:var(--rail)"; side.append(probe);
   const rail = probe.getBoundingClientRect().width; probe.remove();
+  // How much of a row's icon shows where the scrolling area's edge crosses it
+  const sc = $(".side-scroll"), edge = sc.getBoundingClientRect().bottom;
+  const cut = [...sc.querySelectorAll(".org-full .org, .nav .ico")].filter((e) => e.checkVisibility()).map((e) => box(e)).filter((b) => b.y < edge - 0.5 && b.y + b.h > edge + 0.5).map((b) => (edge - b.y) / b.h)[0];
   const act = [".menu-theme-switch", ".sign-out", ".preferences"];
   return {
-    left, right, rail, k: rail / 60, armed: [...side.querySelectorAll(".roll-btn.armed")].length,
+    cut, scrolls: sc.scrollHeight > sc.clientHeight + 1, left, right, rail, k: rail / 60, armed: [...side.querySelectorAll(".roll-btn.armed")].length,
     picker: box(".org-full .org"), pickerText: text(".org-full .org .nm"), arrow: box(".org-full .org .arr"),
     rows: rows.map((e) => ({ name: e.textContent.trim(), ...box(e.closest(".who-row") ?? e), ico: box(e.querySelector(".ico")), text: text(e.querySelector(".lbl")), end: box(e.querySelector(".lbl")).right })),
     mark: box(".brand .ico"), brand: text(".brand .lbl"), brandEnd: box(".brand .lbl").right, site: box(".site-mark"), siteName: text(".site-end .lbl"), siteEnd: armed ? box(".site-mark").right : box(".site-end .lbl").right,
@@ -78,6 +84,8 @@ await Promise.all(WINDOWS.map(async ([width, height, touch]) => {
       if (!armed) same("neon1 is off the names' column", m.siteName, m.brand);
       same("the picker's name is not as far in as an icon", m.pickerText - m.picker.x, inset);
       same("the picker's arrow is not as far in as its name", m.picker.right - m.arrow.right, inset);
+      if (m.cut !== undefined && (m.cut < 0.3 || m.cut > 0.7)) say(`the scrolling edge shaves a row: ${Math.round(m.cut * 100)}% of its icon shows`);
+      if (m.scrolls && m.cut === undefined) say("the menu scrolls, and no row is cut to show it");
       const [light, out, prefs] = m.act;
       same("the switch's space at the right is not the mark's at the left", m.right - light.right, m.mark.x - m.left);
       same("Preferences does not end where the switch does", prefs.right, light.right);
@@ -95,8 +103,38 @@ await Promise.all(WINDOWS.map(async ([width, height, touch]) => {
   }
   await page.context().close();
 }));
+// The Mini rail: every icon keeps its place, side to side, when the menu opens, and the rail's edge cuts a row the same way
+const rail = CASES.find((c) => c.name === "admin-home"); // keeps the Mini menu
+await Promise.all([[900, 700], [1440, 900]].map(async ([width, height]) => {
+  const page = await person(browser, { opts: { viewport: { width, height } } }, "sentinel-light", rail.as);
+  await open(page, site.base, rail);
+  const read = (size) => page.evaluate(async (size) => {
+    document.documentElement.style.setProperty("--ctl-user", String(size / 100));
+    document.documentElement.setAttribute("data-ctl-scale", String(size));
+    for (let i = 0; i < 2; i++) {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      for (const a of document.getAnimations()) try { a.finish(); } catch { /* an endless one has no end */ }
+    }
+    const side = document.querySelector(".side"), sc = side.querySelector(".side-scroll"), edge = sc.getBoundingClientRect().bottom;
+    const icons = [...side.querySelectorAll(".brand .ico, .nav .ico, .site-mark")].map((e) => e.getBoundingClientRect()).map((b) => ({ mid: (b.left + b.right) / 2, w: b.width }));
+    const cut = [...sc.querySelectorAll(".ico")].map((e) => e.getBoundingClientRect()).filter((b) => b.height && b.top < edge - 0.5 && b.bottom > edge + 0.5).map((b) => (edge - b.top) / b.height)[0];
+    return { icons, cut, middle: (side.clientWidth) / 2, open: side.classList.contains("open"), scrolls: sc.scrollHeight > sc.clientHeight + 1 };
+  }, size);
+  const shut = {};
+  for (const opened of [false, true]) {
+    if (opened) { await page.locator(".org-mini:visible").click(); await page.locator(".side.open .foot-acts").waitFor(); }
+    for (const size of SIZES) {
+      const m = await read(size), at = `${width}px Mini Controls ${size}${opened ? " open" : ""}`;
+      if (m.open !== opened) fails.push(`${at}: the menu is ${m.open ? "open" : "closed"}`);
+      if (m.scrolls && !(m.cut >= 0.3 && m.cut <= 0.7)) fails.push(`${at}: the scrolling edge shows ${Math.round((m.cut ?? 1) * 100)}% of a row's icon`);
+      if (!opened) { shut[size] = m; for (const i of m.icons) if (Math.abs(i.mid - m.middle) > NEAR) fails.push(`${at}: an icon is ${(i.mid - m.middle).toFixed(1)}px off the rail's middle`); }
+      else m.icons.forEach((i, n) => { const was = shut[size].icons[n]; if (Math.abs(i.mid - was.mid) > 0.1 || Math.abs(i.w - was.w) > 0.1) fails.push(`${at}: icon ${n + 1} moves or changes size as the menu opens`); });
+    }
+  }
+  await page.context().close();
+}));
 function act(i) { return [".sign-out", ".preferences"][i]; }
 await browser.close(); site.close();
 for (const f of fails) console.log(f);
-console.log(`\n${fails.length ? "FAIL" : "PASS"}: ${fails.length} findings, ${WINDOWS.length} windows, ${SIZES.length} sizes`);
+console.log(`\n${fails.length ? "FAIL" : "PASS"}: ${fails.length} findings, ${WINDOWS.length + 2} windows, ${SIZES.length} sizes`);
 process.exit(fails.length ? 1 : 0);

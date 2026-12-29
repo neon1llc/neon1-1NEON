@@ -11,6 +11,10 @@
 - Sign out and Preferences sit beside neon1 at the menu's foot. Each says its name on the first press and acts on the second.
 - What was called 1NEON settings is now Preferences, with a sliders icon. The cog is now the organization's Settings.
 
+### Fixed
+- Opening the menu puts the keyboard on the page you're in, and the menu shows a shadow where more rows lie above or below. Both had stopped working.
+- Where the menu has to scroll, its edge no longer shaves the last pixels off a row.
+
 ## v0.30.2 - 2026-12-29
 
 ### Fixed

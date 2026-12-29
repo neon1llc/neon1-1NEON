@@ -1423,7 +1423,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .top { height: var(--top-h); padding-top: 0; padding-bottom: 0; }
 /* What the keyboard moves to is scrolled out from under the sticky bar, not just into the window */
 .main :is(a, button, input, select, textarea, summary):focus-visible { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-3)); scroll-margin-bottom: var(--sp-7); }
-.top-brand { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: var(--menu-row); padding: 0 var(--sp-1); margin-left: calc((var(--rail) - 1px - var(--mark-ink)) / 2 - var(--sp-1) - var(--gut)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm); /* the mark sits where the drawer's mark does, centered in the rail column, so opening the menu moves nothing */
+.top-brand { flex: none; display: flex; align-items: center; gap: calc(12px * var(--ctl-k) + (var(--box) - var(--mark-ink)) / 2); /* the name starts where the menu's names do */ height: var(--menu-row); padding: 0 var(--sp-1); margin-left: calc((var(--rail) - 1px - var(--mark-ink)) / 2 - var(--sp-1) - var(--gut)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm); /* the mark sits where the drawer's mark does, centered in the rail column, so opening the menu moves nothing */
   color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; text-decoration: none; }
 .top-brand:hover { background: var(--accent-soft); }
 .top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -1439,8 +1439,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .side .brand { color: var(--accent); }
 /* The menu's ten rows (the picker, up to six pages, the profile, and the two reports) share what the mark row, the last row, and the three
    rules leave of the window's height, open or collapsed, so the icon boxes never change size or place. They give up a fifth of their
-   height at the most, which keeps an icon in proportion to its name; past that the menu scrolls */
-.side { --row: clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px)); }
+   height at the most, which keeps an icon in proportion to its name; past that the menu scrolls, and --row-cut
+   (lib/rowcut.ts) has its edge cut a row through the middle */
+.side { --row: var(--row-cut, clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px))); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -2170,7 +2171,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .side-head .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin: 0; flex: 1; }
 .menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: var(--sp-1) calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
 .side .menu-footer .site-end { width: auto; min-width: 0; margin: 0; }
-.shell.mini .side:not(.open) .menu-footer .site-end { width: 100%; }
+.side:not(.open) .menu-footer .site-end { width: 100%; }
 .menu-theme-switch { --so: calc(28px * var(--ctl-k)); position: relative; flex: none; width: calc(var(--so) * 13 / 7); height: var(--so); margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
 /* Icons centered on the track by half their own height (the scale snap had turned a -7px margin into -8.5px,
    lifting them 1.5px) */
@@ -2337,7 +2338,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .search-btn { min-height: var(--hit); min-width: var(--hit); flex: none; }
   .top-brand { min-width: var(--hit); height: var(--hit); }
   .top .crumb { min-width: 0; }
-  .side, .side.open, .shell.mini .side:not(.open) { --row: max(var(--hit), calc(37px * var(--ctl-k))); }
+  .side, .side.open, .shell.mini .side:not(.open) { --row: var(--row-cut, max(var(--hit), calc(37px * var(--ctl-k)))); }
   /* The picker stays one icon box tall, centered in its 44px row so it clears the rules above and below; the rest of the row is its hit area */
   .side .org-full .org { position: relative; }
   .side .org-full .org::after { content: ""; position: absolute; inset: -8px 0; }
@@ -2737,7 +2738,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* A round icon button that says its name before it acts (components/RollButton.tsx): the first press rolls the name out to the left,
    the icon keeps its place, and the second press does it. As tall as the light or dark switch */
 .roll-btn { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; flex: none; box-sizing: border-box; min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; transition: background var(--t-base) var(--ease), border-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
-.roll-btn::after { content: ""; position: absolute; inset: min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)) calc(var(--act-gap) / -2); } /* its tap area, up to halfway to the next */
+.roll-btn::after { content: ""; position: absolute; inset: min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)) calc(var(--act-gap) / -2 - 1px); } /* its tap area, up to halfway to the next */
 .roll-icon { flex: none; display: grid; place-items: center; width: calc(var(--so) - 2px); height: calc(var(--so) - 2px); }
 .roll-icon svg { width: calc(var(--so) * 4 / 7); height: calc(var(--so) * 4 / 7); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .roll-name { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: 600 min(var(--fs-xs), calc(var(--so) / 2)) var(--sans); transition: max-width var(--t-base) var(--ease), padding var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }

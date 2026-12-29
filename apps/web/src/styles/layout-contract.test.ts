@@ -109,7 +109,7 @@ describe("focus and touch", () => {
   it("gives a touch screen 44px targets in the top bar and the menu", () => {
     const block = /@media \(pointer: coarse\) \{\s*\.icon-btn, \.cal-nav \.icon-btn \{ width: var\(--hit\); height: var\(--hit\); flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
     expect(block).toMatch(/\.search-btn \{ min-height: var\(--hit\); min-width: var\(--hit\); flex: none; \}/);
-    expect(block).toMatch(/--row: max\(var\(--hit\), calc\(37px \* var\(--ctl-k\)\)\);/);
+    expect(block).toMatch(/--row: var\(--row-cut, max\(var\(--hit\), calc\(37px \* var\(--ctl-k\)\)\)\);/);
     // The picker stays one icon box tall; the row around it is its 44px hit area
     expect(block).not.toMatch(/\.org-full \.org[^{]*\{ height: 44px; \}/);
     expect(block).toMatch(/\.org-full \.org::after \{ content: ""; position: absolute; inset: -8px 0; \}/);
@@ -164,7 +164,7 @@ describe("text fields on a touch screen", () => {
 // The collapsed rail on a pointer screen
 describe("the mini rail", () => {
   it("shares its height among its ten rows, which keep their icons in proportion to their names", () => {
-    expect(css).toContain(".side { --row: clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px)); }");
+    expect(css).toContain(".side { --row: var(--row-cut, clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px))); }");
   });
 });
 
@@ -186,7 +186,7 @@ describe("the menu's mark rows", () => {
     expect(css).toContain(".side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
     expect(css).toContain(".side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); }");
     expect(css).toMatch(/\.side :is\(\.head-acts, \.foot-acts\) \{[^}]*margin-inline-end: var\(--mark-in\); \}/);
-    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toContain('setProperty("--');
+    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/setProperty\("--(?!row-cut")/);
   });
 });
 

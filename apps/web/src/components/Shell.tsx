@@ -42,6 +42,7 @@ import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
+import { rowCut } from "../lib/rowcut.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
@@ -935,9 +936,24 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
-    markEdges();
-    const watch = new ResizeObserver(markEdges);
+    // Rows that don't all fit take the height that puts the edge through the middle of one (lib/rowcut.ts), open or collapsed alike
+    const cut = () => {
+      const el = side.current;
+      if (!el) return;
+      el.style.removeProperty("--row-cut");
+      const zero = sc.getBoundingClientRect().top - sc.scrollTop;
+      const rows = [...sc.querySelectorAll<HTMLElement>(".org-full, .org-mini, .nav a, .nav button")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 2);
+      const row = rows.at(-1)?.height ?? 0;
+      const fit = rowCut(row, rows.map((r) => r.top - zero), sc.scrollHeight, sc.clientHeight, !matchMedia("(pointer: coarse)").matches);
+      if (fit) el.style.setProperty("--row-cut", `${fit}px`);
+      markEdges();
+    };
+    cut();
+    const watch = new ResizeObserver(cut);
     watch.observe(sc);
+    // The mark's size follows Controls, as the rows do
+    const mark = side.current?.querySelector(".brand .ico");
+    if (mark) watch.observe(mark);
     return () => watch.disconnect();
   });
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
@@ -1142,7 +1158,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         if (open && link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== "_blank") shut();
       }} onTransitionEnd={(event) => {
         if (!open && event.target === event.currentTarget && ["width", "transform", "clip-path"].includes(event.propertyName)) setScrimVisible(false);
-      }} open={open} leaving={leaving} inert={tucked}
+      }} open={open} leaving={leaving} inert={tucked} scrollRef={scroller} onScrollArea={keepRail}
         head={<>
           <Link className="brand" to={home} onClick={shut} title="Home" aria-label="1NEON, Home">
             <span className="ico mark" aria-hidden="true"><Rings /></span>
