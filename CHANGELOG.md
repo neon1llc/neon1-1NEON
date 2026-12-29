@@ -10,6 +10,7 @@
 - Cards inside a project have their own links, and search opens them: Overview cards, each group on the NEON tabs, hours, and invoices.
 - `scripts/rebuild-sign-ins.mjs` makes everyone's sign-in account again from the backed-up tables if the user pool is lost. It shares its steps with `reset-sign-in.mjs`, which now marks a person's bright record last, so a run that stops partway is seen and finished by the next.
 - The restore drill can restore from an AWS Backup (`--from backup`), and `apps/api/src/scripts/open-restored.ts` opens a restored table through the API's own code. First run on dev, December 29, 2026: passed.
+- Failed sign-ins, wrong confirmation codes, and refused requests are on the audit trail, one entry a day per person with a count, kept 90 days. Your own show under Recent activity, and neon1 is alerted to a burst.
 
 ### Changed
 - A deleted file's name leaves storage with its last copy, 90 days after the delete. It had stayed there for good. The activity record still names it, for up to three years.

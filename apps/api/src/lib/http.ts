@@ -22,7 +22,11 @@ export interface Who { locked?: boolean;
 
 
 // Per-request values set by middleware: who is calling, and the tenant a /t/:tid route resolved
-export type Env = { Variables: { who: Who; tenant: Tenant; access: AccessLevel | undefined; member: Member | undefined } };
+export type Env = { Variables: { who: Who; tenant: Tenant; access: AccessLevel | undefined; member: Member | undefined;
+  // Set when someone is turned away from an organization they don't belong to; no ID when it doesn't exist
+  outside?: { tenantId?: string };
+  // Set when a page only neon1 has answers as if it didn't exist
+  hidden?: true } };
 
 
 // Timestamps are ISO strings in UTC, as the schemas expect
@@ -33,9 +37,9 @@ export const now = () => timeNow().toISOString();
 export const nowFor = (_c: Context<Env>) => timeNow();
 
 
-/** Stop the request with a JSON error the web app can show as written */
+/** Stop the request with a JSON error the web app can show as written. `cause` lets lib/refusals.ts tell which it was */
 export function fail(status: 400 | 401 | 402 | 403 | 404 | 409 | 410 | 412 | 413 | 415 | 428 | 429 | 502 | 503, error: string, message: string, current?: unknown, detail?: unknown): never {
-  throw new HTTPException(status, { res: Response.json({ error, message, current, detail }, { status }) });
+  throw new HTTPException(status, { res: Response.json({ error, message, current, detail }, { status }), cause: error });
 }
 
 

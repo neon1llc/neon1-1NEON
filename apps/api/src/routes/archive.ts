@@ -134,7 +134,7 @@ async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep, projectIds: 
     out.push(r);
   }
   // The audit trail and access log are a real organization's record; a test organization's go too
-  if (t.test) for (const pk of [keys.audit(tid), keys.access(tid)]) out.push(...(await repo.table.query(pk)));
+  if (t.test) for (const pk of [keys.audit(tid), keys.access(tid), keys.refusals(tid)]) out.push(...(await repo.table.query(pk)));
   for (const r of await repo.table.query(`T#${tid}#P#_`)) if (!(keep.files && r.SK.startsWith("DOC#"))) out.push(r);
   for (const pk of [`T#${tid}#TRIN`, keys.chat(tid).PK, ...projectIds.map((id) => `T#${tid}#P#${id}`)]) out.push(...(await repo.table.query(pk)));
   // Rows elsewhere that point into what goes: reply-by-email tokens, a waiting request, recommission asks

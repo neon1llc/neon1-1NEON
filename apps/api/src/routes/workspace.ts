@@ -393,10 +393,12 @@ export function workspaceRoutes(app: App, k: Kit) {
     const tid = c.get("tenant").id;
     const visible = (a: { to?: string; action: string; target: string }) => !a.to && (op || !neon1Only(a.action)) && seesAccount(a, { operator: op, admin: c.get("access") === "admin", userId: actorId(c) });
     const matches = (a: Parameters<typeof visible>[0] & { actorId: string; target: string }) =>
-      visible(a) && (!person || a.actorId === person || (a.target === person && /^account\./.test(a.action)));
+      visible(a) && (!person || a.actorId === person || (a.target === person && /^(account\.|signin\.failed$)/.test(a.action)));
     const all = full
       ? (await Promise.all([
         ...(tier !== "access" ? [repo.listAuditMatching(tid, 100, matches, { exact: Boolean(person) })] : []),
+        // Failed sign-ins and refused requests: a few of the newest, so they never push out what people did
+        ...(tier !== "access" ? [repo.listRefusals(tid).then((x) => x.filter(matches).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20))] : []),
         ...(tier === "access" || (person && tier !== "audit") ? [repo.listAccessMatching(tid, 100, matches)] : []),
       ])).flat().sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)).slice(0, 100)
       : await repo.listChanges(tid, 100, visible);

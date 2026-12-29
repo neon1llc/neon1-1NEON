@@ -39,8 +39,25 @@ A page is saved every few seconds while someone types, so `page.edited` keeps on
 
 - Access tier: `project.viewed`, `item.viewed`, `page.viewed`, `view.switched` (details: from, to), `filter.applied`, `savedview.opened`, `search.run` (details: query), `report.viewed`, `calendar.viewed`.
 - Audit tier, reads: `file.opened` (exists), `file.downloaded`, `export.downloaded`, `invoice.opened`, `agreement.opened`, `project.opened_sensitive`, `members.listed`, `activity.viewed_person`.
-- Audit tier, account: `member.signedin` (exists), `member.signedout`, `signin.failed` (counted, not per attempt: one event per 15 minutes per person with a count).
+- Audit tier, account: `member.signedin` (exists), `member.signedout`, `signin.failed`, `code.failed`, and `request.denied` (counted, not per attempt: see Refusals).
 - Audit tier, changes that today have no event: filled in by the coverage test.
+
+## Refusals
+
+Failed sign-ins (`signin.failed`), wrong confirmation codes (`code.failed`), and requests an account isn't allowed (`request.denied`) are counted per person in 15-minute windows (`lib/refusals.ts`). About a minute after a window closes, the schedule adds it to that day's record: one row a day per person, kind, and organization, with the count so far. Anyone can cause a refusal, so records sit in their own partition (`T#<tid>#REFUSED`, 90 days), where they can't bury the trail or use up a feed's reads. Admins and super get the newest 20 with `tier=audit`, and all of them in the history export.
+
+| Refusal | Organizations that see it | Own Recent activity |
+|---|---|---|
+| Failed sign-in, wrong code | Each one the person joined. For neon1's staff, and addresses that can't sign in, neon1's only | Yes |
+| Refused inside an organization | That one | No |
+| Organization the person doesn't belong to | That one, without saying who | Yes |
+| Organization that doesn't exist, a page only neon1 has, or a change held after This wasn't me | neon1's | Yes |
+
+- Nobody proved who a failed sign-in was, so its actor is `system` and its target the account. A typed address is never stored or logged.
+- A failed sign-in counts only when Cognito judged the answer. The page's sign-in cookie can be written by the caller, so an answer without a live session is held against nobody.
+- Not counted: signed out, asked for a second step, an expired sign-in, a paused portal, a suspended or turned-off account, and an organization the person was just removed from. Those are ordinary answers.
+
+They stay out of the changes feed, the bell, email, and the inactivity clock. Each refusal also counts at once in the metrics `SignInFailed` (which includes codes) and `RequestDenied`. The alarms `signin-failures` (10 in five minutes) and `denied-requests` (60) watch them.
 
 ## Storage and cost
 

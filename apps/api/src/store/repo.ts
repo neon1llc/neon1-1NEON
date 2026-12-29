@@ -102,6 +102,8 @@ export const keys = {
   comment: (tid: string, pid: string, iid: string, at: string, cid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `COMMENT#${iid}#${at}#${cid}` }),
   audit: (tid: string) => `T#${tid}#AUDIT`,
   access: (tid: string) => `T#${tid}#ACCESS`,
+  // Failed sign-ins and refused requests, apart from the trail so nobody can crowd it (lib/refusals.ts)
+  refusals: (tid: string) => `T#${tid}#REFUSED`,
   // The marker expires independently of the access event it suppresses
   accessSeen: (tid: string, uid: string, action: string, target: string) => ({
     PK: `T#${tid}`, SK: `ACCESSSEEN#${uid}#${action}#${target}`,
@@ -451,6 +453,11 @@ export class Repo {
   // A person's security events, oldest first
   async listSecurityEvents(uid: string) {
     return (await this.table.query(`USER#${uid}`, "SEC#")).map((r) => ({ action: String(r.action), summary: String(r.summary), at: String(r.at) }));
+  }
+
+  // The newest days' failed sign-ins and refusals on a person's own account
+  async listOwnRefusals(uid: string, limit: number) {
+    return (await this.table.query(`USER#${uid}`, "REFUSED#", { limit, reverse: true })).map((r) => ({ action: String(r.action), summary: String(r.summary), at: String(r.at) }));
   }
 
   // User and email claim land together, so an email maps to exactly one person
@@ -996,6 +1003,11 @@ export class Repo {
     const all = (await this.table.query(keys.access(tid))).map((r) => entity<AuditEvent>(r)!);
     const viewer = this.viewer();
     return viewer ? all.filter(await seenEvents(this, viewer, tid, all)) : all;
+  }
+
+  /** An organization's failed sign-ins and refused requests, newest day first: one row a day per person and kind, 90 days */
+  async listRefusals(tid: string) {
+    return (await this.table.query(keys.refusals(tid), "", { reverse: true })).map((r) => entity<AuditEvent>(r)!);
   }
 
   // --- Organization chat ----------------------------------------------------

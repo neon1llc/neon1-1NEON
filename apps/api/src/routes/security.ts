@@ -15,6 +15,8 @@ import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/sig
 
 
 const SHOWN = 20;
+// Failed tries can come from anyone, so they never crowd out what the account itself did
+const FAILED_SHOWN = 5;
 
 
 export function securityRoutes(app: App, k: Kit) {
@@ -23,16 +25,18 @@ export function securityRoutes(app: App, k: Kit) {
 
   app.get("/me/security", async (c) => {
     const { user, jti } = who(c);
-    const [devices, events, here, passkeys] = await Promise.all([
+    const [devices, events, failed, here, passkeys] = await Promise.all([
       listDevices(repo, user.id),
       repo.listSecurityEvents(user.id),
+      repo.listOwnRefusals(user.id, FAILED_SHOWN),
       currentDeviceId(c, cfg),
       // A lookup that fails hides the list rather than showing an empty one
       Promise.resolve(d.directory.listPasskeys?.(tokenOf(c))).catch(() => undefined),
     ]);
+    const activity = [...events, ...failed].sort((a, b) => b.at.localeCompare(a.at)).slice(0, SHOWN);
     return c.json({
       devices: devices.map((x) => ({ ...x, current: x.id === here })),
-      activity: events.slice(-SHOWN).reverse(),
+      activity,
       passkeys: passkeys ?? null,
       held: (await heldUntil(repo, user.id, jti)) ?? null,
     });

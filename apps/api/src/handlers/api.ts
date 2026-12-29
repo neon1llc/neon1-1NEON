@@ -10,6 +10,7 @@ import { loadConfig, type Config } from "../config.ts";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
 import { LambdaVerifier } from "../lib/verify.ts";
+import { recordRefusals, type RefusalMetric } from "../lib/refusals.ts";
 import { sweepPassForgets } from "../lib/passforget.ts";
 import { sweepCreditRecords } from "../lib/credits.ts";
 import { sweepSignups } from "../routes/signup.ts";
@@ -155,6 +156,7 @@ const notifier = cfg.notifyFunction ? new LambdaNotifier(cfg.notifyFunction) : u
 const deps: Deps = {
   cfg,
   repo,
+  count: countRefusal,
   directory: guardDirectory(cfg, new CognitoDirectory(cfg.userPoolId)),
   mailer,
   storage,
@@ -270,13 +272,15 @@ async function queueRun(end: number) {
   const signups = await step("signups", end, () => sweepSignups({ repo, d: deps }, { deadline: end - 300 }));
   // Free-account deletions under way go on every minute until each is done and checked
   const purges = await step("purges", end, () => finishPurges({ repo, d: deps, cfg }, { deadline: end - 500 }));
+  // Failed sign-ins and refused requests counted in the last quarter hour go on the audit trail
+  const refusals = await step("refusals", end, () => recordRefusals({ repo, cfg }, { deadline: end - 500 }));
   // Browser passes a sign-out couldn't forget while neon1-verify was down. Last, so nothing waits on a service that isn't answering
   const passes = await step("passes", end, () => sweepPassForgets({ repo, d: deps }, { deadline: end - 7_000 }));
   // One line per pass in CloudWatch's embedded metric format: counts and queue age only, never
   // addresses or bodies. Written to stdout directly, because the JSON log wrapper would hide the
   // metric directive inside its message field
-  process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, purges, passes })}\n`);
-  return { ...result, files, bugs, requests, signups, purges, passes };
+  process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, purges, refusals, passes })}\n`);
+  return { ...result, files, bugs, requests, signups, purges, refusals, passes };
 }
 
 
@@ -314,6 +318,15 @@ async function sweepRun(end: number) {
   const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs, creditRecords };
   console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
   return result;
+}
+
+
+/** One failed sign-in or refused request as an embedded metric, for the spike alarms. Straight to stdout, as above */
+function countRefusal(metric: RefusalMetric, detail: object) {
+  process.stdout.write(`${JSON.stringify({
+    _aws: { Timestamp: Date.now(), CloudWatchMetrics: [{ Namespace: "1NEON", Dimensions: [["Env"]], Metrics: [{ Name: metric, Unit: "Count" }] }] },
+    level: "warn", message: "refused", ...detail, Env: cfg.env, [metric]: 1,
+  })}\n`);
 }
 
 
