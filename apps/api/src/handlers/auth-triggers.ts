@@ -45,7 +45,7 @@ const CODES: Record<string, { subject: string; kind: string; title: string; says
 
 
 /** Custom message: put the code in the 1NEON email design; any other message keeps Cognito's default. Cognito sends
- * the HTML only, from the "1NEON Security" address set in Terraform */
+ * the HTML only, from the "neon1 Security" address set in Terraform */
 export function message(event: CustomMessageTriggerEvent, at = new Date(), zone?: string) {
   // Sign-in codes share their template with the browser demo
   if ((event.triggerSource as string) === "CustomMessage_Authentication") {

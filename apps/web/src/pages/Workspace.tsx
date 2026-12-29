@@ -32,7 +32,7 @@ import { HomeGrid, type Counts, type Tile } from "../components/HomeGrid.tsx";
 import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx";
 import { HomeWait, keepBoxes, keptBoxes, measureBoxes, firstRowBoxes } from "../components/HomeWait.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
-import { compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
+import { atLeast, compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { dayName, dueSummary, groupNeeds } from "../lib/needs.ts";
 import { caughtUp, lateElsewhere, projectNews } from "../lib/attention.ts";
@@ -292,11 +292,14 @@ export function WorkspacePage() {
   }, []);
   const topH = bp === "wide" ? 64 : 60, gapPx = bp === "wide" ? 16 : 12;
   const capRows = Math.max(6, Math.floor((winH - topH * (bp === "wide" ? 1 : 2) - 32 + gapPx) / (24 + gapPx)));
-  const cellsNow = () => compact(reconcile(layout[bp], visible.map((x) => {
+  const placed = () => compact(reconcile(layout[bp], visible.map((x) => {
     const s = x.sizes[bp][0]!;
     const h = need(x.id);
     return { id: x.id, w: s.w, h: h === undefined ? s.h : Math.min(h, tallest(x)) };
   }), COLS[bp]).map((c) => ({ ...c, h: Math.min(c.h, capRows) })));
+  // A finger needs 44px of each of the calendar's seven days (382px of card: the days, their gaps, the insets), so on a
+  // touch screen a calendar placed narrower than that is drawn wider. Arranging shows the sizes as saved
+  const cellsNow = () => (bp === "wide" && !arranging && matchMedia("(pointer: coarse)").matches ? atLeast(placed(), "coming", 382, wrap.current?.clientWidth ?? 0, gapPx, COLS[bp]) : placed());
   // A saved size that is one of the card's presets fits its content; any other was dragged by hand and is kept
   const isFree = (x: Card) => { const c = layout[bp]?.find((k) => k.id === x.id); return Boolean(c) && !presetOf(c!, x.sizes[bp]); };
 

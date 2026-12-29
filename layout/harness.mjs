@@ -171,6 +171,8 @@ export async function open(page, base, c) {
   await page.goto("about:blank");
   await page.goto(`${base}/1NEON/#${c.path}`);
   await settle(page);
+  // An address the fixture doesn't know opens the demo's own door instead, and every check would then pass on that one page
+  if (c.as && c.as !== "nobody" && await page.locator(".demo-pick").count()) throw new Error(`${c.name}: ${c.as} is not signed in; PEOPLE in layout/cases.mjs no longer matches the fixture`);
   if (c.welcome) {
     await page.locator("dialog[open]").waitFor();
     await page.evaluate(() => localStorage.removeItem("layout.welcome"));
