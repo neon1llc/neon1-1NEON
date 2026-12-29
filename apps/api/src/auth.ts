@@ -292,8 +292,8 @@ export class CognitoAuth {
     let credentialId: string | undefined;
     if (kind === "passkey") {
       let parsed: { id?: unknown; rawId?: unknown };
-      try { parsed = JSON.parse(value) as typeof parsed; } catch { return { next: { step: "failed" } as SignInStep, refused: h.email }; }
-      if (typeof parsed?.id !== "string" || (parsed.rawId !== undefined && parsed.rawId !== parsed.id)) return { next: { step: "failed" } as SignInStep, refused: h.email };
+      try { parsed = JSON.parse(value) as typeof parsed; } catch { return { next: { step: "failed" } as SignInStep }; }
+      if (typeof parsed?.id !== "string" || (parsed.rawId !== undefined && parsed.rawId !== parsed.id)) return { next: { step: "failed" } as SignInStep };
       credentialId = parsed.id;
       value = JSON.stringify(parsed);
     }
@@ -311,8 +311,9 @@ export class CognitoAuth {
       // A wrong code keeps the step; anything else ends it
       const name = (e as { name?: string }).name;
       if (name === "CodeMismatchException") return { next: { step: kind === "totp" ? "totp" : "code" } as SignInStep, wrong: true, refused: h.email };
-      // Cognito said no to this answer, rather than being busy or down
-      const said = (e as { $fault?: string }).$fault === "client" && name !== "TooManyRequestsException";
+      // Only an answer Cognito judged is a failed try. The address comes from a cookie the caller can write, and a made-up,
+      // borrowed, or expired session gets this same error, so without a live one nothing is held against the address
+      const said = name === "NotAuthorizedException" && !/session/i.test((e as Error).message);
       return { next: { step: "failed" } as SignInStep, ...(said ? { refused: h.email } : {}) };
     }
   }

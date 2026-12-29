@@ -229,7 +229,7 @@ resource "aws_cloudwatch_metric_alarm" "table_reads" {
 resource "aws_cloudwatch_metric_alarm" "refusals" {
   for_each = {
     signin-failures = { metric = "SignInFailed", threshold = 10, what = "Ten or more failed sign-ins or wrong codes on dev in five minutes." }
-    denied-requests = { metric = "RequestDenied", threshold = 20, what = "Twenty or more requests on dev in five minutes that the account isn't allowed." }
+    denied-requests = { metric = "RequestDenied", threshold = 60, what = "Sixty or more requests on dev in five minutes that the account isn't allowed." }
   }
   alarm_name          = "${local.name}-${each.key}"
   alarm_description   = each.value.what

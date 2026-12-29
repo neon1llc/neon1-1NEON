@@ -24,7 +24,9 @@ export interface Who { locked?: boolean;
 // Per-request values set by middleware: who is calling, and the tenant a /t/:tid route resolved
 export type Env = { Variables: { who: Who; tenant: Tenant; access: AccessLevel | undefined; member: Member | undefined;
   // Set when someone is turned away from an organization they don't belong to; no ID when it doesn't exist
-  outside?: { tenantId?: string } } };
+  outside?: { tenantId?: string };
+  // Set when a page only neon1 has answers as if it didn't exist
+  hidden?: true } };
 
 
 // Timestamps are ISO strings in UTC, as the schemas expect

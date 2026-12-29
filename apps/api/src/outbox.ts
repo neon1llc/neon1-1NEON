@@ -123,9 +123,8 @@ export async function keepUntilSent(d: Pick<OutboxDeps, "repo" | "mailer" | "pus
 // Project, item, and invoice views stay in history even when an operator's view uses the audit tier.
 // What an organization's accounts-payable address hears about
 const PAYABLES = new Set(["invoice.issued", "invoice.voided", "invoice.autopay_set", "payment.failed"]);
-// Page edits are history, not news: an entry is rewritten as its writer types, and nobody is told. Nor of refusals, which
-// anyone could cause at will
-const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details", "page.edited", "page.renamed", "signin.failed", "code.failed", "request.denied"]);
+// Page edits are history, not news: an entry is rewritten as its writer types, and nobody is told
+const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details", "page.edited", "page.renamed"]);
 
 
 /** How long a lane move waits before it is sent. A project often moves again within moments (neon1 setting it up, a

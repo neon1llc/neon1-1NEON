@@ -397,6 +397,8 @@ export function workspaceRoutes(app: App, k: Kit) {
     const all = full
       ? (await Promise.all([
         ...(tier !== "access" ? [repo.listAuditMatching(tid, 100, matches, { exact: Boolean(person) })] : []),
+        // Failed sign-ins and refused requests: a few of the newest, so they never push out what people did
+        ...(tier !== "access" ? [repo.listRefusals(tid).then((x) => x.filter(matches).slice(0, 20))] : []),
         ...(tier === "access" || (person && tier !== "audit") ? [repo.listAccessMatching(tid, 100, matches)] : []),
       ])).flat().sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)).slice(0, 100)
       : await repo.listChanges(tid, 100, visible);

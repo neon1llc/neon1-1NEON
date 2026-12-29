@@ -88,8 +88,8 @@ export function authRoutes(app: App, k: Kit) {
     if (!d.auth) return c.redirect("/1NEON/");
     const verified = await d.auth.callback(c);
     const result = await admit(c, verified);
-    // Backing out of Google brings no code back, and isn't a try
-    if (result !== "ok" && result !== "unknown_passkey" && c.req.query("code")) await refused.signIn(verified?.email);
+    // Without a proved address it's an old, cancelled, or made-up link, which anyone can open at will
+    if (verified && result !== "ok" && result !== "unknown_passkey") await refused.signIn(verified.email);
     return c.redirect(result === "ok" || result === "unknown_passkey" ? "/1NEON/" : `/1NEON/?signin=${result}`);
   });
 

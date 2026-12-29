@@ -1,13 +1,13 @@
 // apps/api/src/lib/refusals.ts - What was refused: failed sign-ins, wrong codes, and requests an account isn't allowed.
 // Each one is counted as it happens, which the spike alarms watch (infra/modules/observability). Every 15 minutes the
-// counts become audit events, one per person and organization, so guessing can't flood the trail.
+// counts go on record, in one row a day per person and organization, so guessing can't flood or bury the audit trail.
 
 
 import { NEON1_SLUG, type User } from "@1neon/domain";
 import type { Context } from "hono";
 import type { HTTPException } from "hono/http-exception";
 import { keys } from "../store/repo.ts";
-import type { Row, WriteOp } from "../store/types.ts";
+import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import type { Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
 
@@ -19,10 +19,10 @@ const GRACE_MS = 60_000;
 // Counts normally live under 17 minutes; this only tidies up if the schedule stops
 const KEEP_S = 7 * 24 * 3600;
 // As long as other sign-in activity on the person's own page (signins.ts)
-const ACTIVITY_S = 90 * 24 * 3600;
+const RECORD_S = 90 * 24 * 3600;
 const NOBODY = "-";
 
-/** "outside" is a refused request for an organization the person doesn't belong to */
+/** "outside" is a refused request for an organization the person doesn't belong to, or one that doesn't exist */
 type Kind = "signin.failed" | "code.failed" | "request.denied" | "outside";
 export type RefusalMetric = "SignInFailed" | "RequestDenied";
 const METRIC: Record<Kind, RefusalMetric> = { "signin.failed": "SignInFailed", "code.failed": "SignInFailed", "request.denied": "RequestDenied", outside: "RequestDenied" };
@@ -66,7 +66,7 @@ export function refusals({ repo, d }: Pick<Kit, "repo" | "d">) {
       const at = { method: c.req.method, path: c.req.path };
       if (outside) await count("outside", uid, outside.tenantId, at);
       else if (WRONG_CODE.has(code)) await count("code.failed", uid, undefined, at);
-      else if (DENIED.has(code)) await count("request.denied", uid, (c.get("tenant") as Env["Variables"]["tenant"] | undefined)?.id, at);
+      else if (DENIED.has(code) || c.get("hidden")) await count("request.denied", uid, (c.get("tenant") as Env["Variables"]["tenant"] | undefined)?.id, at);
     },
   };
 }
@@ -75,7 +75,7 @@ export function refusals({ repo, d }: Pick<Kit, "repo" | "d">) {
 const times = (n: number) => (n === 1 ? "once" : `${n} times`);
 
 /** What an organization reads, and what the person reads on their own page */
-function words(kind: Kind, n: number, user: User | undefined): { org: string; own?: string } {
+function words(kind: Kind, n: number, user: User | undefined, exists: boolean): { org: string; own?: string } {
   const name = user?.name || user?.email;
   switch (kind) {
     case "signin.failed":
@@ -85,25 +85,31 @@ function words(kind: Kind, n: number, user: User | undefined): { org: string; ow
     case "code.failed":
       return { org: `${name} entered a wrong confirmation code ${times(n)}`, own: `A wrong confirmation code was entered ${times(n)}` };
     case "request.denied":
-      return { org: `${name} was refused something their access doesn't allow ${times(n)}` };
+      return { org: `${name} was refused something their access doesn't allow ${times(n)}`, own: `Your account was refused something its access doesn't allow ${times(n)}` };
     case "outside":
-      return { org: `Someone outside this organization was refused when they tried to open it ${times(n)}`, own: `Your account was refused an organization it can't open ${times(n)}` };
+      return {
+        org: exists ? `Someone outside this organization was refused when they tried to open it ${times(n)}` : `${name} was refused an organization that doesn't exist ${times(n)}`,
+        own: `Your account was refused an organization it can't open ${times(n)}`,
+      };
   }
 }
 
 
-/** Turn each closed window's counts into audit events; called by the scheduled worker */
+/** Put each closed window's counts on record; called by the scheduled worker */
 export async function recordRefusals({ repo, cfg }: Store, opts: { now?: number; deadline?: number } = {}) {
   const now = opts.now ?? Date.now();
   let recorded = 0, failed = 0;
+  // Oldest window first, which `add` relies on
   for (const row of await repo.table.query(REFUSED_PK)) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;
     const end = Date.parse(row.SK.split("#")[0]!) + WINDOW_MS;
     if (now < end + GRACE_MS) continue;
     try {
-      await repo.table.write([...(await eventsFor({ repo, cfg }, row, end)), { delete: { PK: row.PK, SK: row.SK } }]);
+      await repo.table.write([...(await records({ repo, cfg }, row, end)), { delete: { PK: row.PK, SK: row.SK } }]);
       recorded++;
     } catch (e) {
+      // Another pass got to it first
+      if (e instanceof ConflictError) continue;
       // Tried again next minute; one that keeps failing never holds up the rest
       failed++;
       console.error(JSON.stringify({ level: "error", message: "refusals not recorded", name: (e as Error).name }));
@@ -113,33 +119,43 @@ export async function recordRefusals({ repo, cfg }: Store, opts: { now?: number;
 }
 
 
-async function eventsFor({ repo, cfg }: Store, row: Row, end: number): Promise<WriteOp[]> {
-  const [, kind, uid, tid] = row.SK.split("#") as [string, Kind, string, string];
+async function records({ repo, cfg }: Store, row: Row, end: number): Promise<WriteOp[]> {
+  const [window, kind, uid, tid] = row.SK.split("#") as [string, Kind, string, string];
   const user = uid === NOBODY ? undefined : await repo.getUser(uid);
   // Deleted meanwhile
   if (uid !== NOBODY && !user) return [];
-  const at = new Date(end).toISOString();
-  const { org, own } = words(kind, Number(row.n), user);
-
-  const operator = Boolean(user && cfg.operatorEmails.includes(user.email));
-  const tenants = tid !== NOBODY ? [tid] : kind === "signin.failed" || kind === "code.failed" ? await about(repo, user, operator) : [];
-  // The same count always makes the same rows, so a pass that runs twice records it once
-  const id = `rf_${await digest(row.SK)}`;
-  // Nobody proved who a failed sign-in was, and an outsider's name isn't this organization's to read
-  const actorId = kind === "signin.failed" || kind === "outside" ? "system" : uid;
+  const exists = tid !== NOBODY;
+  // Nobody proved who a failed sign-in was, and an outsider's name isn't that organization's to read
+  const unnamed = kind === "signin.failed" || (kind === "outside" && exists);
   const action = kind === "outside" ? "request.denied" : kind;
+  // One row a day; the name says nothing about whose it is
+  const id = `rf_${await digest([window.slice(0, 10), kind, uid, tid].join("#"))}`;
+  const day = `${window.slice(0, 10)}#${id}`;
+
+  /** Add this window to a day's row. A window already in it is left alone, so a pass that runs twice counts once */
+  async function add(PK: string, SK: string, fields: Record<string, unknown>, say: (n: number) => string): Promise<WriteOp[]> {
+    const was = await repo.table.get(PK, SK);
+    if (was && String(was.window) >= window) return [];
+    const n = Number(was?.n ?? 0) + Number(row.n);
+    const next = { PK, SK, type: "refusal", id, action, ...fields, summary: say(n), at: new Date(end).toISOString(), n, window, version: Number(was?.version ?? 0) + 1, ttl: Math.floor(end / 1000) + RECORD_S };
+    return [{ put: next, guard: was ? { version: Number(was.version) } : { create: true } }];
+  }
+
+  const tenants = exists ? [tid] : await about(repo, kind, user, Boolean(user && cfg.operatorEmails.includes(user.email)));
   const live = (await Promise.all(tenants.map((t) => repo.getTenant(t)))).flatMap((t) => (t ? [t.id] : []));
-  return [
-    ...live.map((t) => repo.auditOp({ tenantId: t, actorId, action, target: kind === "outside" || !user ? t : user.id, tier: "audit", summary: org }, at, id)),
-    ...(user && own ? [{ put: { ...keys.security(user.id, at, id), type: "security", action, summary: own, at, ttl: Math.floor(end / 1000) + ACTIVITY_S }, guard: { always: true } } satisfies WriteOp] : []),
-  ];
+  const ops = await Promise.all(live.map((t) =>
+    add(keys.refusals(t), day, { tenantId: t, actorId: unnamed ? "system" : uid, target: unnamed && kind === "outside" ? t : user?.id ?? t, tier: "audit" }, (n) => words(kind, n, user, exists).org)));
+  // A refusal inside an organization is that organization's to see; the rest show on the person's own page too
+  if (user && !(kind === "request.denied" && exists)) ops.push(await add(`USER#${user.id}`, `REFUSED#${day}`, {}, (n) => words(kind, n, user, exists).own!));
+  return ops.flat();
 }
 
 
-/** The organizations that hear about someone's failed sign-in: the ones they joined. neon1's own staff are in every
- * organization and unknown addresses in none, so those go to neon1's alone */
-async function about(repo: Kit["repo"], user: User | undefined, operator: boolean) {
-  if (user && !operator) return (await repo.membershipsOf(user.id)).filter((m) => m.status === "joined").map((m) => m.tenantId);
+/** Who hears about a refusal that happened in no organization. A failed sign-in or code: the ones the person joined.
+ * neon1's own staff are in every organization, and unknown addresses in none, so theirs go to neon1's alone, as does
+ * reaching for something only neon1 has */
+async function about(repo: Kit["repo"], kind: Kind, user: User | undefined, operator: boolean) {
+  if (user && !operator && (kind === "signin.failed" || kind === "code.failed")) return (await repo.membershipsOf(user.id)).filter((m) => m.status === "joined").map((m) => m.tenantId);
   const own = await repo.tenantIdForSlug(NEON1_SLUG);
   return own ? [own] : [];
 }
