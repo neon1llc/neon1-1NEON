@@ -341,9 +341,9 @@ async function zoom(screen) {
     const panel = async (on) => { if (inPanel && (await page.locator(".wk-disp").isVisible()) !== on) { if (on) await page.locator(".wk-display button").first().click(); else await page.keyboard.press("Escape"); await page.waitForTimeout(100); } };
     const menu = page.locator(inPanel ? ".wk-disp .zoom select" : ".zoom select").first();
     const now = () => page.evaluate(() => { const b = document.querySelector(".board, .wk-bd"); return { z: +b.style.getPropertyValue("--zoom"), left: b.scrollLeft, top: b.scrollTop, wide: b.scrollWidth, room: b.clientWidth, tall: getComputedStyle(b).maxHeight === "none" ? 0 : b.clientHeight, page: (document.documentElement.classList.contains("body-scrolls") ? document.body : document.scrollingElement).scrollTop }; });
-    const lines = () => page.evaluate(() => [...document.querySelectorAll(".pcard .name, .wk-card .wk-title")].map((n) => Math.round(n.offsetHeight / parseFloat(getComputedStyle(n).lineHeight))).join());
+    const lines = () => page.evaluate(() => [...document.querySelectorAll(".pcard .name, .wk-card .item-open")].map((n) => Math.round(n.offsetHeight / parseFloat(getComputedStyle(n).lineHeight))).join());
     const check = async (where) => { await frame(page); states++; const got = await page.evaluate(read); for (const [rule, detail] of got.out) add(rule, detail, where); for (const p of page.problems.splice(0)) add("page-problem", p, where); };
-    const wrap = await lines();
+    const wrap = await lines(), text = await page.evaluate(() => { const n = document.querySelector(".pcard .name, .wk-card .item-open"); return n ? parseFloat(getComputedStyle(n).fontSize) : 0; });
 
     // The menu: every percent, then Fit, then back
     for (const v of ["50", "75", "125", "150", "200", "fit", "100"]) {
@@ -351,8 +351,8 @@ async function zoom(screen) {
       const s = await now(), where = `${at} at ${v}`;
       if (v !== "fit" && Math.abs(s.z - v / 100) > 0.001) add("zoom", `the menu's ${v}% gives ${s.z * 100}%`, where);
       if (v === "fit" && s.wide > s.room + 1) add("zoom", `Fit leaves ${s.wide - s.room}px of columns out of sight`, where);
-      // Under half size the names are not for reading, and Safari rounds such small letters
-      if (s.z >= 0.5 && await lines() !== wrap) add("zoom", "zooming breaks a name over other lines", where);
+      // Names drawn under 8px are not for reading, and Safari rounds such small letters
+      if (s.z >= 0.5 && text * s.z >= 8 && await lines() !== wrap) add("zoom", "zooming breaks a name over other lines", where);
       const words = await menu.evaluate((m) => m.selectedOptions[0].textContent).catch(() => `${Math.round(s.z * 100)}%`);
       if (parseInt(words, 10) !== Math.round(s.z * 100)) add("zoom", `the menu says ${words} at ${Math.round(s.z * 100)}%`, where);
       await check(where);
