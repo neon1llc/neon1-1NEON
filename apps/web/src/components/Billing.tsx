@@ -497,7 +497,7 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
           <div><label htmlFor="hours-n">Hours</label><input id="hours-n" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} required /></div>
           <div><label htmlFor="hours-free">Charge</label><select id="hours-free" value={free} onChange={(e) => setFree(e.target.value as typeof free)}><option value="">Billable</option>{(Object.keys(FREE_WORDS) as (keyof typeof FREE_WORDS)[]).map((k) => <option key={k} value={k}>No charge: {FREE_WORDS[k]}</option>)}</select></div>
           {all.length > 1 && <div><label htmlFor="hours-phase">Phase</label><select id="hours-phase" value={phase} onChange={(e) => setPhase(e.target.value)}>{all.map((x) => <option key={x.decision.id} value={x.decision.id}>{x.decision.title.replace(/^Approved: /, "")}</option>)}</select></div>}
-          <div className="grow"><label htmlFor="hours-what">Work done</label><input id="hours-what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} placeholder="e.g. Matched items across the POS and the web store" required /></div>
+          <div className="grow"><label htmlFor="hours-what">Work done</label><input id="hours-what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} placeholder="e.g. Matched stock counts" required /></div>
           <button className="btn btn-ghost" disabled={!ready || busy}>Log hours</button>
         </form>
       )}
