@@ -356,7 +356,7 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
         const cur = presetOf(c, sizesOf(t)) ?? viewFor(c, sizesOf(t));
         const open = cfg === t.id;
         return (
-          <div key={t.id} className={`tile${held ? " held" : ""}${pressing === t.id ? " pressing" : ""}${t.fit ? " fit" : ""}${fixed?.even ? " even" : ""}`} data-id={t.id} data-size={view}
+          <div key={t.id} id={`card-${t.id}`} className={`tile${held ? " held" : ""}${pressing === t.id ? " pressing" : ""}${t.fit ? " fit" : ""}${fixed?.even ? " even" : ""}`} data-id={t.id} data-size={view}
             style={{ width: w, height: h, transform: `translate(${x}px, ${y}px)` }}
             tabIndex={arranging ? 0 : undefined} role={arranging ? "group" : undefined}
             aria-label={arranging ? `${t.title}. Hold to move, or use the arrow keys` : undefined}

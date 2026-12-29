@@ -9,6 +9,7 @@
 import { isClosed, KIND_LAYER, stagesFor, type ItemKind, type Project } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { Link } from "react-router";
 import { arrange, leads, type Change, type Entry } from "./updatesFeed.ts";
 import { RowMenu } from "./RowMenu.tsx";
@@ -95,7 +96,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
       {/* Anyone who may comment may write here, viewers included, as on an item */}
       {!p.archived && (
         <section className="say-panel">
-          <div className="n1-settings-head"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x" aria-label="Close draft" onClick={() => setComposerOpen(false)}><span className="n1-close-cross" aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
+          <div className="n1-settings-head ink-row"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x ink-tap" aria-label="Close draft" onClick={() => setComposerOpen(false)}><X className="ink-cap" aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
           {composerOpen ? (
             <div className="n1-settings-body">
               <form className="say" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void send(); }}>

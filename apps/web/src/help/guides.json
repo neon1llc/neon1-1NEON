@@ -302,7 +302,7 @@
     "Most changes save by themselves. Phone and text settings have their own Save.",
     "**AI credit** shows what's left and your history, and takes more by bank or card.",
     "Choose what reaches you by email or text under Notifications.",
-    "Add a passkey, authenticator app, or text codes under Two-step verification. Admin actions need one.",
+    "Add a passkey or authenticator app under Two-step verification, or text codes where they're on. Admin actions need one.",
     "Under Help, replay the tour or bring back Get to know 1NEON. Sign out is below.",
     "Report a bug and Feedback, here, in Settings, and in the menu, open their forms in a new tab."
    ],
@@ -310,7 +310,7 @@
     {
      "at": "passkey",
      "title": "Two-step verification",
-     "text": "Add a passkey, authenticator app, or text codes. Admins need one to manage people and settings."
+     "text": "Add a passkey or authenticator app, or text codes where they're on. Admins need one to manage people and settings."
     }
    ]
   },

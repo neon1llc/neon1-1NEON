@@ -46,7 +46,15 @@ async function measure(page, a, cap) {
   return +((((ink[0] + ink[ink.length - 1] + 1) / 2) - (band[0] + band[band.length - 1] + 1) / 2) / sc).toFixed(2);
 }
 
-const site = await serve(); const fails = []; let n = 0, nc = 0;
+// A panel's close button: its X is centered on the title's capitals (tokens: "The cut line")
+const crosses = (page) => page.locator(".n1-settings-head:has(.n1-settings-x):visible").evaluateAll((heads) => heads.map((head) => {
+  const h = head.querySelector("h2"), x = head.querySelector(".n1-settings-x svg").getBoundingClientRect(), s = getComputedStyle(h);
+  const probe = document.createElement("span"); probe.style.display = "inline-block"; h.prepend(probe); const base = probe.getBoundingClientRect().bottom; probe.remove();
+  const cx = document.createElement("canvas").getContext("2d"); cx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+  return { label: h.textContent, off: +(x.top + x.height / 2 - base + cx.measureText("H").actualBoundingBoxAscent / 2).toFixed(2) };
+}));
+
+const site = await serve(); const fails = []; let n = 0, nc = 0, nx = 0;
 for (const [engine, name] of (process.env.INK_ONLY ? [[webkit, "webkit"]] : [[chromium, "chromium"], [webkit, "webkit"]])) {
   const b = await engine.launch();
   for (const screen of (process.env.INK_ONLY ? ["desktop"] : ["desktop", "iphone"])) {
@@ -67,10 +75,17 @@ for (const [engine, name] of (process.env.INK_ONLY ? [[webkit, "webkit"]] : [[ch
     }
     await page.context().close();
    }
+   if (!process.env.INK_ONLY) for (const cn of ["operator-item-panel", "operator-updates"]) {
+    const c = CASES.find((x) => x.name === cn), page = await person(b, screen, "sentinel-light", c.as); await open(page, site.base, c);
+    const write = page.locator(".say-panel .n1-settings-head .btn"); if (await write.count()) { await write.click(); await page.waitForTimeout(200); }
+    const found = await crosses(page); if (!found.length) fails.push(`${name} ${screen} ${cn}: no close button found`);
+    for (const { label, off } of found) { nx++; if (Math.abs(off) > LIMIT) fails.push(`${name} ${screen} close button beside "${label.slice(0, 30)}": ${off > 0 ? "+" : ""}${off}px`); }
+    await page.context().close();
+   }
   }
   await b.close();
 }
 site.close?.();
 const bad = fails;
-console.log(bad.length ? `ink: ${bad.length} of ${n} arrows beyond ${LIMIT}px of the label's midline (x-height midline beside lowercase, cap midline beside a capital)\n  ${bad.join("\n  ")}` : `ink: ${n} arrows (${nc} beside a capital) within ${LIMIT}px`);
+console.log(bad.length ? `ink: ${bad.length} of ${n + nx} arrows and close buttons beyond ${LIMIT}px of the label's midline (x-height midline beside lowercase, cap midline beside a capital)\n  ${bad.join("\n  ")}` : `ink: ${n} arrows (${nc} beside a capital) and ${nx} close buttons within ${LIMIT}px`);
 process.exit(bad.length ? 1 : 0);
