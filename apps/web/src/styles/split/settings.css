@@ -147,5 +147,4 @@
 .all-settings .field { display: grid; gap: var(--sp-1); }
 .all-settings .field > span { font: var(--t-label) var(--mono); color: var(--muted); }
 .all-settings .field :is(textarea, input) { width: 100%; }
-.all-settings .field input[type="datetime-local"] { max-width: 280px; }
 .all-settings .actions { display: flex; gap: var(--sp-2); }
