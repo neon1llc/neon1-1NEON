@@ -9,6 +9,7 @@
 - In Matrix's dark mode, the arrow on "Close all" and the line of an open fold show clearly.
 - The search icon stays in place when the text size changes on an open page.
 - On a phone, the workflows fold in Settings keeps its arrow beside its name.
+- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 
 ## v0.32.0 - 2026-12-29
 

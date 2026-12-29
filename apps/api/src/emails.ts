@@ -309,14 +309,15 @@ export function parseChange(change: string): ChangeRow {
 
 /** To an organization's people when neon1 deletes, resets, or restores it: what that means for them, and until when it can
  *  be undone. A deleted organization has no page to open, so that mail asks for a reply instead. `contact` is where someone
- *  goes who can't open the organization afterward: one a reset shut out (`cleared`), or whose access is turned off */
-export function orgFateEmail(o: { action: string; orgName: string; until?: string; undone?: boolean; url: string; settingsUrl?: string; contact?: string; cleared?: boolean }) {
+ *  goes who can't open the organization afterward: one a reset shut out (`cleared`), or whose access is turned off. `suspended` is what of theirs still
+ *  is: they can look around there, and change nothing */
+export function orgFateEmail(o: { action: string; orgName: string; until?: string; undone?: boolean; url: string; settingsUrl?: string; contact?: string; cleared?: boolean; suspended?: "org" | "account" }) {
   const gone = o.action === "org.archived", reset = o.action === "org.reset";
   const title = gone ? `${o.orgName} was deleted from 1NEON` : reset ? `${o.orgName} was reset on 1NEON` : `${o.orgName} is back on 1NEON`;
   const says = gone ? "Nobody can open it now. neon1 can bring it back until the day below, when its projects, files, and messages are erased. Signed, billed, and paid records are kept for seven years."
     : reset ? `neon1 cleared its records so it can start fresh${o.cleared ? ", and with them your access" : ""}. neon1 can bring them back until the day below.`
     : o.undone ? "The records cleared by its reset are back."
-    : o.contact ? "It has everything it had, but access is turned off, so you can't open it for now." : "You can open it again, with everything it had.";
+    : o.contact ? "It has everything it had, but access is turned off, so you can't open it for now." : `You can open it again, with everything it had.${o.suspended ? ` ${o.suspended === "org" ? "It's" : "Your account there is"} still suspended, so you can look around but not make changes until it's recommissioned.` : ""}`;
   const mail = factMail({
     kicker: noticeLabel(o.action).toLowerCase(),
     title,

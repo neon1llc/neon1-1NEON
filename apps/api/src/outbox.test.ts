@@ -216,6 +216,25 @@ describe("event notices", () => {
     expect(last).toContain("https://example.invalid/#contact");
   });
 
+  it("says a restored organization is still suspended, and whose suspension it is", async () => {
+    const app = appWith("worker");
+    const t = (await repo.getTenant(s.acme.id))!;
+    const back = async () => {
+      const made = await call(app, "POST", `/orgs/${t.id}/archive`, { confirm: t.name, request: "Asked by email", days: 14 }, OP);
+      expect((await call(app, "POST", `/archives/${t.id}/${made.json.stamp}/restore`, {}, OP)).status).toBe(200);
+      await pass();
+      return mailer.sent.filter((m) => m.to === s.raj.email).at(-1)!.text;
+    };
+    const now = new Date().toISOString();
+    await repo.saveTenant({ ...t, suspended: { at: now, why: "super" }, version: t.version + 1 } as typeof t, t.version);
+    const org = await back();
+    expect(org).toMatch(/It's still suspended, so you can look around but not make changes/);
+    expect(org).toContain("/o/");
+    const held = (await repo.getTenant(t.id))!;
+    await repo.saveTenant({ ...held, suspended: undefined, version: held.version + 1 }, held.version);
+    expect(await back()).not.toContain("suspended");
+  });
+
   it("says nothing of a deletion already undone when the email is late", async () => {
     const app = appWith("worker");
     const t = (await repo.getTenant(s.acme.id))!;
