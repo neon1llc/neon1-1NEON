@@ -4,7 +4,7 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { OutLink } from "./OutLink.tsx";
 import { api, BASE_PATH, HttpError } from "../lib/api.ts";
@@ -22,7 +22,7 @@ import type { Me, OrgResponse } from "../lib/types.ts";
 export function ProspectNote() {
   return (
     <p className="notice prospect-note" role="note">
-      <span>You're set up as a free account. <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> any time, or find other ways to reach neon1 on <Link to="/contact">Contact</Link>.</span>
+      <span>You're set up as a free account. <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> any time, or find other ways to reach neon1 on <Link to="/contact">Contact</Link>.</span>
     </p>
   );
 }
@@ -36,7 +36,7 @@ export function GuideCard({ me, prospect }: { me: Me; prospect: boolean }) {
     <section className="card guide-card" aria-labelledby="guide-h" data-tour="get-to-know">
       <h2 className="section-h" id="guide-h">Get to know 1NEON</h2>
       <ul className="guide-links">
-        <li><button data-content="" type="button" className="linkish guide-chat" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button><span className="muted small">Ask anything, right here in the chat</span></li>
+        <li><button type="button" className="linkish guide-chat" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button><span className="muted small">Ask anything, right here in the chat</span></li>
         <li><OutLink href={`${BASE_PATH}/example`}>A sample project</OutLink><span className="muted small">Three made-up clients, start to finish</span></li>
         {prospect
           ? <li><OutLink href="/1NEON/live?play=free">From sign-up to client</OutLink><span className="muted small">A six-minute walkthrough</span></li>
@@ -112,12 +112,12 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
     ? "An assessment is a written read of what's here, plausible approaches, and the first questions to settle."
     : "An assessment is a written read of what's here, plausible approaches, and the first questions to settle, before any options or prices.";
   // The chat with Pradeep opens in Neo's panel, wherever the person is (components/Neo.tsx listens)
-  const chat = <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>;
+  const chat = <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>;
   const call = !prospect
-    ? <span className="helper next-call">Rather talk it through? <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> or <Link to="/contact">contact neon1</Link></span>
+    ? <span className="helper next-call">Rather talk it through? <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> or <Link to="/contact">contact neon1</Link></span>
     : callAsked
       ? <span className="helper next-call" role="status">Call requested {dateLabel(callAsked.at)}. You can ask again from {dateLabel(callAsked.again)}. Or {chat}.</span>
-      : <span className="helper next-call">To talk first, <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button data-content="" type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask for an email</button>.</span>;
+      : <span className="helper next-call">To talk first, <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask for an email</button>.</span>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["requests", orgId] });
 
   const startEdit = () => {
@@ -205,17 +205,6 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   if (asked.data && list.length === 0) {
     // A client's projects are past outlining: the free account's outline prompt isn't theirs
     if (!prospect) return null;
-    // Every project already has its options: nothing is left to ask for
-    const answered = asked.data.projects;
-    if (answered.length) return (
-      <section id="next-step" className="card next-step-ask" aria-labelledby="next-step-h" data-tour="next-step-ask">
-        <h2 className="section-h" id="next-step-h">Next step</h2>
-        <p className="ns-note">neon1 has written options for {answered.map((p, i) => <Fragment key={p.key}>{i > 0 && ", "}<Link to={`${base}/projects/${p.key}`}>{p.key}</Link></Fragment>)}. Compare them on the project.</p>
-        {call}
-        {error && <p className="small warn-text" role="alert">{error}</p>}
-        {callDialog()}
-      </section>
-    );
     return (
       <section id="next-step" className="card next-step-ask is-waiting" aria-labelledby="next-step-h" data-tour="next-step-ask">
         <h2 className="section-h" id="next-step-h">Next step</h2>
@@ -235,8 +224,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const status = !saved || editing ? ""
     : saved.state === "waiting"
       ? `Saved ${whenLabel(saved.editedAt)}. It goes to neon1 ${whenLabel(saved.dueAt)}${wait > 0 ? `, ${wait} minutes after your last change` : ""}. Edit it as often as you like until then.`
-      // Once every project in it has options, the reply has come
-      : `Sent ${whenLabel(saved.sentAt)}.${saved.projects.some((k) => list.some((p) => p.key === k)) ? " The reply comes by email." : ""} Edit it to send an update.`;
+      : `Sent ${whenLabel(saved.sentAt)}. The reply comes by email. Edit it to send an update.`;
   const sentKeys = list.filter((p) => p.sentAt && !(saved?.state === "waiting" && saved.projects.includes(p.key)));
 
   return (
@@ -360,7 +348,7 @@ export function KeepCard({ orgId, slug, canKeep: mayKeep }: { orgId: string; slu
     return (
       <section className="card keep-card" aria-labelledby="keep-h">
         <h2 className="section-h" id="keep-h">Your account</h2>
-        <p className="small" role="alert">{problem(keep.error)} <button data-content="" type="button" className="linkish" onClick={() => void keep.refetch()}>Try again</button></p>
+        <p className="small" role="alert">{problem(keep.error)} <button type="button" className="linkish" onClick={() => void keep.refetch()}>Try again</button></p>
       </section>
     );
   }

@@ -336,7 +336,7 @@ export const STORY: Section[] = [
     title: "Sign in to Home",
     run: async (s) => {
       await s.say(S.voice.opens);
-      await s.think("neon1 said our project lives here. Let me sign in.");
+      await s.think("Pradeep said our project lives here. Let me sign in.");
       await s.wait(600);
       await signInWithCode(s);
       await s.say("Home shows what needs her and what's new");
@@ -426,7 +426,7 @@ export const STORY: Section[] = [
   {
     id: "needs",
     title: "Tell neon1 what's needed",
-    why: "I need to tell neon1 exactly what we need. Let me sign in and write it down.",
+    why: "I need to tell Pradeep exactly what we need. Let me sign in and write it down.",
     run: async (s) => {
       const n = S.needs;
       await s.say("In Needs, she builds her request from a few taps");
@@ -469,15 +469,15 @@ export const STORY: Section[] = [
   {
     id: "listen",
     title: "neon1 listens",
-    why: "neon1 asked me for a few things. Let me sign in and see what's new.",
+    why: "Pradeep asked me for a few things. Let me sign in and see what's new.",
     run: async (s) => {
-      await s.say("neon1 reads it, calls for thirty minutes, and writes down what it heard, limits included");
+      await s.say("Pradeep reads it, calls for thirty minutes, and writes down what he heard, limits included");
       await s.others(async () => {
         await moveTo("intake");
         await moveTo("listen");
         await listenNotes();
         await add("file_request", S.fileAsk.title, { body: S.fileAsk.body });
-      }, 1200, "neon1 asked for a file");
+      }, 1200, "Pradeep asked for a file");
       await s.say("The bell breathes: something's new");
       await s.click(".bell-btn", 1400);
       await s.think(S.voice.listenThink);
@@ -485,7 +485,7 @@ export const STORY: Section[] = [
       await s.click({ sel: ".bell-list a.note", text: S.fileAsk.bell }, 1000);
       await s.say("She drags the file in from her desktop");
       await dropFile(s, { sel: ".file-ask button", text: "Upload" }, S.fileAsk.name, S.fileAsk.text, { layer: "needs", itemId: (items) => items.find((i) => i.kind === "file_request")?.id });
-      await s.say("What neon1 learned goes into the project, where she can correct it");
+      await s.say("What he learned goes into the project, where she can correct it");
       await s.think(S.voice.listenWrote);
       await openDone(s, S.learned[1]![0]);
       await s.hover({ sel: ".item", text: S.learned[1]![0] }, 1100);
@@ -497,13 +497,13 @@ export const STORY: Section[] = [
   {
     id: "propose",
     title: "Options arrive",
-    why: "neon1 said the options are ready. Let me sign in and see where it's at.",
+    why: "Pradeep said the options are ready. Let me sign in and see where it's at.",
     run: async (s) => {
-      await s.say(live === 1 ? "neon1 writes up its recommendation, with its price and what it gets her" : `neon1 writes ${optionsWord}, each with its price and what it gets her${S.declined.length ? ", and sets one aside" : ""}`);
+      await s.say(live === 1 ? "Pradeep writes up his recommendation, with its price and what it gets her" : `Pradeep writes ${optionsWord}, each with its price and what it gets her${S.declined.length ? ", and sets one aside" : ""}`);
       await s.others(async () => {
         await nameDecider();
         await proposeOptions();
-      }, 1200, `neon1 proposed ${optionsWord}`);
+      }, 1200, `Pradeep proposed ${optionsWord}`);
       await s.click(".bell-btn", 1400);
       await s.click(".bell-btn", 300);
       await s.top();
@@ -517,7 +517,7 @@ export const STORY: Section[] = [
   {
     id: "decide",
     title: "Choose an option",
-    why: "I've thought about neon1's options. Let me sign in and approve one.",
+    why: "I've thought about Pradeep's options. Let me sign in and approve one.",
     run: async (s) => {
       await s.say(`${owner} compares the options side by side`);
       await s.click({ sel: "a, button", text: "Compare options" }, 1200);
@@ -543,7 +543,7 @@ export const STORY: Section[] = [
       } else {
         await s.hover(inForce, 1300);
       }
-      await s.say("The full proposal: what neon1 learned, scope, price, and who does what");
+      await s.say("The full proposal: what he learned, scope, price, and who does what");
       await s.click({ sel: "a", text: "Read the proposal" }, 1200);
       await s.scroll(700, 1400);
       await s.scroll(900, 1400);
@@ -586,10 +586,10 @@ export const STORY: Section[] = [
   {
     id: "pay",
     title: "Pay the deposit",
-    why: "neon1's email says the deposit invoice is ready. Let me sign in and pay it.",
+    why: "Pradeep's email says the deposit invoice is ready. Let me sign in and pay it.",
     run: async (s) => {
-      await s.say(`The deposit is ${MONEY.depositPct}% of ${MONEY.fixed ? "the price" : "the low estimate"}, so neon1 issues that invoice`);
-      await s.others(issueDeposit, 900, "neon1 issued the deposit invoice");
+      await s.say(`The deposit is ${MONEY.depositPct}% of ${MONEY.fixed ? "the price" : "the low estimate"}, so Pradeep issues that invoice`);
+      await s.others(issueDeposit, 900, "Pradeep issued the deposit invoice");
       await walkTo(s, `${base}/projects/${KEY}/execute`);
       await s.top();
       await s.say("Next step says it's ready, and when it's due");
@@ -631,8 +631,8 @@ export const STORY: Section[] = [
       await s.click({ sel: ".switch button", text: "Board" }, 700);
       await s.drag({ sel: "article.pcard", text: KEY }, '.col[aria-label^="Build"]');
       await s.wait(600);
-      await s.say("neon1 plans the work and posts an update");
-      await s.others(planWork, 900, "neon1 planned the work and posted an update");
+      await s.say("Pradeep plans the work and posts an update");
+      await s.others(planWork, 900, "Pradeep planned the work and posted an update");
       await s.click({ sel: "article.pcard a.name", text: S.project.name }, 1200);
       await s.say("Plan shows what's being delivered, and the work in parts with dates");
       await s.click('.lens-bar a[href$="/plan"]', 1000);
@@ -660,7 +660,7 @@ export const STORY: Section[] = [
         await dropFile(s, { sel: ".item:has(.purchase-meta) .file-ask button", text: "Attach the receipt" }, buy.receipt, buy.text, { layer: "execution", itemId: (items) => items.find((i) => i.kind === "purchase")?.id });
         await s.wait(700);
       }
-      await s.others(finishWork, 1200, "neon1 finished four tasks and added files");
+      await s.others(finishWork, 1200, "Pradeep finished four tasks and added files");
       await s.click('.lens-bar a[href$="/work"]', 900);
       if (!(await s.has({ sel: ".item-open", text: S.tasks[3]! }))) await s.click('button.wk-finished[aria-expanded="false"]', 700);
       await s.hover({ sel: ".item-open", text: S.tasks[3]! }, 900);
@@ -673,7 +673,7 @@ export const STORY: Section[] = [
       }
       if (MONEY.progressCents) {
         await s.say("On an estimate, the hours are billed every two weeks, less the deposit");
-        await s.others(issueProgress, 900, "neon1 billed the first two weeks");
+        await s.others(issueProgress, 900, "Pradeep billed the first two weeks");
         await s.click({ sel: ".invoice-row.is-open a.title", text: "INV-" }, 1200);
         await s.think(`${MONEY.progress}: the ${MONEY.loggedAfterBuild} so far, less my ${MONEY.deposit} deposit.`);
         await s.hover(".doc-sheet tbody", 1400);
@@ -686,13 +686,13 @@ export const STORY: Section[] = [
   ...(S.revision ? [{
     id: "change",
     title: "When the plan changes",
-    why: "neon1 says the first test found a problem. Let me sign in and see what needs to change.",
+    why: "Pradeep says the first test found a problem. Let me sign in and see what he wants to change.",
     run: async (s: Stage) => {
-      await s.say("neon1 replays a week of real data. The first dry run finds a wrong assumption of its own");
-      await s.others(async () => { await moveTo("verify"); await failedDryRun(); await reviseTerms(); }, 1200, "neon1 posted the failed dry run and revised terms");
+      await s.say("Pradeep replays a week of real data. The first dry run finds a wrong assumption of his");
+      await s.others(async () => { await moveTo("verify"); await failedDryRun(); await reviseTerms(); }, 1200, "Pradeep posted the failed dry run and revised terms");
       await openTab(s, "Overview", 1000);
-      await s.say("The update says what went wrong, including the wrong assumption");
-      await s.think("The dry run flagged too much because neon1 assumed the wrong thing.");
+      await s.say("His update says what went wrong, including that it was his assumption");
+      await s.think("He says the dry run flagged too much because he assumed the wrong thing.");
       await s.hover({ sel: ".in-motion li", text: S.updates.fail.title }, 1600);
       await s.say("The fix is outside what she approved, so it comes as revised terms, not a surprise invoice");
       await openTab(s, "Needs", 1000);
@@ -715,7 +715,7 @@ export const STORY: Section[] = [
     title: "Measure it",
     why: "Is any of this actually working? Let me sign in and check the numbers.",
     run: async (s) => {
-      await s.say(S.revision ? "neon1 reruns the dry run with the fix, then runs two weeks beside the old way and records the numbers" : "neon1 tests it for real, including what fails, then records the numbers");
+      await s.say(S.revision ? "Pradeep reruns the dry run with the fix, then runs two weeks beside the old way and records the numbers" : "Pradeep tests it for real, including what fails, then records the numbers");
       await s.others(async () => {
         if (!S.revision) await moveTo("verify");
         await dryRun();
@@ -727,7 +727,7 @@ export const STORY: Section[] = [
           await as(`/t/${t}/projects/${p.id}/items/${mm.id}`, "PATCH", { version: mm.version, fields: { ...mm.fields, readings: m.readings.map((value, k) => ({ at: daysAgo([10, 5, 1][k]!), value, note: "" })) } });
         }
         await uploadFiles("observe");
-      }, 900, "neon1 posted the test results and recorded the numbers");
+      }, 900, "Pradeep posted the test results and recorded the numbers");
       await openTab(s, "Overview", 1000);
       if (!S.revision && (await s.has({ sel: ".in-motion li", text: S.updates.fail.title }))) await s.hover({ sel: ".in-motion li", text: S.updates.fail.title }, 1500);
       await s.hover({ sel: ".in-motion li", text: S.updates.pass.title }, 1500);
@@ -748,10 +748,10 @@ export const STORY: Section[] = [
   {
     id: "handover",
     title: "Hand over",
-    why: "neon1 says it's ready to hand over. Let me sign in and go through it.",
+    why: "Pradeep says it's ready to hand over. Let me sign in and go through it.",
     run: async (s) => {
-      await s.say("neon1 hands over a runbook, a walkthrough, and the accounts in her name, and records the handover");
-      await s.others(handOver, 900, "neon1 recorded the handover");
+      await s.say("Pradeep hands over a runbook, a walkthrough, and the accounts in her name, and records the handover");
+      await s.others(handOver, 900, "Pradeep recorded the handover");
       await s.think(S.voice.handoverThink);
       await s.go(`${base}/projects`, "Projects");
       // The page remembers List or Timeline; the project row is in List
@@ -777,7 +777,7 @@ export const STORY: Section[] = [
       await s.others(async () => {
         await patch((i) => i.title === "Older tools it replaces retired or merged, and leftovers cleaned up", { status: "done" });
         await patch((i) => i.title === "neon1 access reduced or removed", { status: "done" });
-      }, 900, "neon1 finished its two handover steps");
+      }, 900, "Pradeep finished his two handover steps");
       await s.say("With every step done, she accepts the handover with one signature");
       await s.think(S.voice.trainedThink);
       await s.click('input[aria-label="Done: The people who use it are trained on it"]', 700);
@@ -803,10 +803,10 @@ export const STORY: Section[] = [
   {
     id: "final",
     title: "Pay the final invoice",
-    why: "neon1's email says the final invoice is ready. Let me sign in and check it.",
+    why: "Pradeep's email says the final invoice is ready. Let me sign in and check it.",
     run: async (s) => {
-      await s.say(MONEY.fixed ? "neon1 issues the final invoice: the fixed price, less her deposit" : "neon1 issues the final invoice: logged hours, less what she has paid");
-      await s.others(issueFinal, 900, "neon1 issued the final invoice");
+      await s.say(MONEY.fixed ? "Pradeep issues the final invoice: the fixed price, less her deposit" : "Pradeep issues the final invoice: logged hours, less what she has paid");
+      await s.others(issueFinal, 900, "Pradeep issued the final invoice");
       await walkTo(s, `${base}/projects/${KEY}/execute`);
       await s.top();
       await s.think(`${MONEY.final}. ${S.voice.finalThink}`);
@@ -834,7 +834,7 @@ export const STORY: Section[] = [
     title: "Ongoing care",
     why: "It's been running a while. Let me sign in and see how things look across everything.",
     run: async (s) => {
-      await s.others(async () => { await moveTo("care"); }, 700, "neon1 moved the project to Care");
+      await s.others(async () => { await moveTo("care"); }, 700, "Pradeep moved the project to Care");
       await s.say("The whole project, on a timeline");
       await s.go(`${base}/projects`, "Projects");
       await s.click({ sel: ".switch button", text: "Timeline" }, 1600);

@@ -2,11 +2,10 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, clientMayArchive, clientMayReopen, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared, awaitsChoice, isOver, holdsLimit } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, clientMayArchive, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { payers } from "../lib/clients.ts";
 import { projectQuota } from "../lib/guards.ts";
 import { recordView } from "../lib/read-access.ts";
 import { ConflictError } from "../store/types.ts";
@@ -14,22 +13,11 @@ import { ConflictError } from "../store/types.ts";
 
 // Project routes: list, create, change, move between organizations, and delete
 export function projectRoutes(app: App, k: Kit) {
-  const { repo, cfg, project, settledApprovers, deciderChange, limitChange, activeMembers } = k;
+  const { repo, project, deciderChange, limitChange, activeMembers } = k;
 
   app.get("/t/:tid/projects", async (c) => {
     need(c, "read");
-    const t = c.get("tenant");
-    const projects = await repo.listProjects(t.id);
-    // The lane says whose move it is from Decide on. Only a card still short of it can hide an issued option
-    // the client has yet to choose, so only those projects have their items read
-    const early = projects.filter((p) => {
-      const lanes = stagesFor(t, p);
-      const lane = lanes.find((s) => s.id === p.stageId);
-      return lane?.layer === "needs" && stepOf(lane) !== "decide" && !p.archived && !p.waiting && !p.paused && !isOver(p, lanes);
-    });
-    const choosing = new Set<string>();
-    for await (const { project: p, items } of repo.projectsWithItems(t.id, early)) if (awaitsChoice(items)) choosing.add(p.id);
-    return c.json(projects.map((p) => (choosing.has(p.id) ? { ...p, choosing: true } : p)));
+    return c.json(await repo.listProjects(c.get("tenant").id));
   });
 
   // New project: next key for the template (FLOW-3), first visible stage, top of that column
@@ -61,7 +49,7 @@ export function projectRoutes(app: App, k: Kit) {
     const days = print?.targetDays;
     // Its people join the project, in their roles, unless already named or no longer in the organization
     // A limit is the decision maker's to give later, never at creation
-    const people: Project["people"] = input.people.map((x) => ({ userId: x.userId, role: x.role, ...(x.approves && holdsLimit(x.role) ? { approves: true } : {}) }));
+    const people: Project["people"] = input.people.map((x) => ({ userId: x.userId, role: x.role }));
     for (const who of print?.people ?? []) {
       const m = people.some((x) => x.userId === who.userId) ? undefined : await repo.getMember(t.id, who.userId);
       if (m && m.status !== "deactivated") people.push(who);
@@ -151,9 +139,7 @@ export function projectRoutes(app: App, k: Kit) {
     // holds goes missing from a copy of it; ?archived=hide or only narrows the list
     const mode = c.req.query("archived");
     const shown = mode === "hide" ? drafts.filter((i) => !i.archivedAt) : mode === "only" ? drafts.filter((i) => i.archivedAt) : drafts;
-    // The one person asked to pay what's open here, by id; everyone else reads that it's with them
-    const payer = items.some((i) => i.kind === "invoice" && i.status === "issued") ? (await payers(repo, cfg, t))(p)?.userId : undefined;
-    const response = c.json({ project: p, items: shown.sort(byRank), docs, edits, ...(payer ? { payer } : {}) });
+    const response = c.json({ project: p, items: shown.sort(byRank), docs, edits });
     // Sensitive reads take precedence over ordinary views
     if (c.req.method === "GET") {
       const sensitive = (p.flags ?? []).some((flag) => flag === "pii" || flag === "phi" || flag === "payment");
@@ -177,9 +163,8 @@ export function projectRoutes(app: App, k: Kit) {
     // Work under way is under an agreement, so only neon1 shelves it; a client archives what hasn't started or has closed
     if (input.archived === true && !p.archived && !who(c).actor.operator && !clientMayArchive(stagesFor(c.get("tenant"), p), p.stageId)) fail(403, "not_allowed", "neon1 archives a project once work has started. Ask in Updates, or end the work under the agreement.");
     if (input.people) await activeMembers(p.tenantId, input.people.map((x) => x.userId));
-    const people = input.people ? await settledApprovers(p.tenantId, p.people, input.people) : undefined;
-    const named = people ? await deciderChange(c, p.people, people) : undefined;
-    const limits = people ? await limitChange(c, p.people, people) : undefined;
+    const named = input.people ? await deciderChange(c, p.people, input.people) : undefined;
+    const limits = input.people ? await limitChange(c, p.people, input.people) : undefined;
     const { version, targetDate, flow, people: _sent, ...patch } = input;
     const next: Project = { ...p, ...defined(patch), ...(limits ? { people: limits.people } : {}), version: p.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // Another workflow for this project (null: back to its type's or the organization's): it lands in the lane
@@ -205,7 +190,7 @@ export function projectRoutes(app: App, k: Kit) {
       // What changed, in words; a save that changed nothing records nothing
       ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.updated", target: p.id, ...record })] : []),
       ...(limits?.lines ?? []).map((summary) => repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.limit_changed", target: p.id, summary: `${p.key}: ${summary}` })),
-      ...(named ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.decider_changed", target: p.id, summary: `${p.key} ${[...p.people, ...next.people].some((x) => x.approves) ? "may be approved by" : "decision maker"}: ${named}` })] : []),
+      ...(named ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.decider_changed", target: p.id, summary: `${p.key} decision maker: ${named}` })] : []),
     ]);
     return c.json(next);
   });
@@ -252,8 +237,6 @@ export function projectRoutes(app: App, k: Kit) {
     const stage = lanes.find((s) => s.id === input.stageId);
     if (!stage) fail(400, "invalid", "That lane doesn't exist.");
     const stageChanged = stage.id !== p.stageId;
-    // A closed project neon1 worked on is neon1's to reopen; the client reports a problem on it, which neon1 hears of
-    if (stageChanged && isClosed(lanes, p.stageId) && !who(c).actor.operator && !clientMayReopen(t)) fail(403, "neon1_only", "neon1 reopens a closed project. Report a problem on it instead.");
     // Soft gate: moving on past Decide without an approved decision is allowed, but needs a reason.
     // Only crossing it forward asks: a project already past Decide (one being reopened from Closed,
     // say) moves among the later stages freely

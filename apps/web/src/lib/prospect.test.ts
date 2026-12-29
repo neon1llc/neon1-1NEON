@@ -3,7 +3,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { askBlocker, assessmentAt, fileLimitsLine, limitedProspect, prospectEverywhere, prospectState, stateLabel } from "./prospect.ts";
+import { askBlocker, fileLimitsLine, limitedProspect, prospectEverywhere, prospectState, stateLabel } from "./prospect.ts";
 import { elapsedSince, signUpBody, signUpGaps, signUpProblems, signUpReady } from "./signup.ts";
 import { widgetOptions } from "./turnstile.ts";
 
@@ -102,18 +102,6 @@ describe("why Request assessment is off", () => {
 describe("a free account's file limits", () => {
   it("states the numbers the API refuses at", () => {
     expect(fileLimitsLine()).toBe("Up to 10 files, 25 MB each and 50 MB in all.");
-  });
-});
-
-
-describe("assessmentAt", () => {
-  const at = { key: "PRJ-1", first: true, options: false };
-  it("asks for an outline only while nothing is asked, answered, or under way", () => {
-    expect(assessmentAt(at)).toBe("outline");
-    expect(assessmentAt({ ...at, saved: ["PRJ-1"] })).toBe("requested");
-    expect(assessmentAt({ ...at, saved: ["PRJ-1"], projects: [{ key: "PRJ-1", sentAt: "2026-12-01" }] })).toBe("sent");
-    expect(assessmentAt({ ...at, options: true, projects: [{ key: "PRJ-1", sentAt: "2026-12-01" }] })).toBe("past");
-    expect(assessmentAt({ ...at, first: false })).toBe("past");
   });
 });
 

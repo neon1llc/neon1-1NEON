@@ -70,7 +70,7 @@ export function NeonPath({ base, stages, stageId, since, closed, ended, progress
                   <span className="np-sub">
                     <span className="sr">, </span>
                     {/* The slim line says what each phase means; the full path says Done only where its work is done. A lane named for its phase says only how long, and nothing on the day it started */}
-                    {state === "now" && here ? (here.name === name ? (since ? <span className="np-since">{since.charAt(0).toUpperCase() + since.slice(1)}</span> : layerHint(l, closed || ended)) : <>{here.name}{since && <> <span className="np-since">{since}</span></>}</>) : state === "done" && !slim && finished ? "Done" : state === "done" && !slim && skipped ? "Skipped" : <>{state === "done" && finished && <span className="sr">Done, </span>}{layerHint(l, closed || ended)}</>}
+                    {state === "now" && here ? (here.name === name ? (since ? <span className="np-since">{since.charAt(0).toUpperCase() + since.slice(1)}</span> : layerHint(l)) : <>{here.name}{since && <> <span className="np-since">{since}</span></>}</>) : state === "done" && !slim && finished ? "Done" : state === "done" && !slim && skipped ? "Skipped" : <>{state === "done" && finished && <span className="sr">Done, </span>}{layerHint(l)}</>}
                   </span>
                 </span>
                 {total > 0 && !(state === "done" && skipped) && <span className="np-count">{done} of {total} done</span>}

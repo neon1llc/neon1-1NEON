@@ -171,12 +171,6 @@ export function createApp(d: Deps) {
   // --- Identity: every route below needs a signed-in, invited person ------
 
   app.use("*", async (c, next) => {
-    // The read-only page check sees what super sees; what it may read and that it changes nothing is settled below
-    // the routes, in its table and services (inspect.ts)
-    if (d.inspector) {
-      c.set("who", { user: d.inspector, actor: { userId: d.inspector.id, operator: true, strongSession: true } });
-      return next();
-    }
     const found = await resolveUser(c);
     if (!found) fail(401, "signed_out", "Sign in to continue.");
     const { user, jti, sub } = found;

@@ -31,7 +31,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/dev-files/:key` | Signed-in tenant member (route permission applies) | - | none detected |
 | PUT | `/dev-files/:key` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/feedback` | Signed-in tenant member (route permission applies) | none detected | none detected |
-| GET | `/me` | Signed-in tenant member (route permission applies) | - | member.joined |
+| GET | `/me` | Signed-in tenant member (route permission applies) | - | member.joined, member.signedin |
 | PATCH | `/me` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/me/ai-credit` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/me/confirm` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
@@ -129,7 +129,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/projects` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/t/:tid/projects` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | DELETE | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | version, confirm | project.trashed |
-| GET | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | - | project.opened_sensitive, project.updated |
+| GET | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | - | project.opened_sensitive, project.updated, project.limit_changed, project.decider_changed |
 | PATCH | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | none detected | project.updated, project.limit_changed, project.decider_changed |
 | GET | `/t/:tid/projects/:pid/contract` | Signed-in tenant member (route permission applies) | - | none detected |
 | GET | `/t/:tid/projects/:pid/deliverables` | Signed-in tenant member (route permission applies) | - | deliverable.created, deliverable.updated, deliverable.deleted, part.created |
@@ -149,7 +149,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/invoices/:iid/autopay/off` | Signed-in tenant member (route permission applies) | none detected | invoice.autopay_off, invoice.autopay_set |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute/resolve` | Signed-in tenant member (route permission applies) | none detected | invoice.dispute_resolved |
-| POST | `/t/:tid/projects/:pid/invoices/:iid/issue` | Signed-in tenant member (route permission applies) | none detected | none detected |
+| POST | `/t/:tid/projects/:pid/invoices/:iid/issue` | Signed-in tenant member (route permission applies) | none detected | invoice.voided |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/pay` | Signed-in tenant member (route permission applies) | none detected | billing.details |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/payments` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/sent` | Signed-in tenant member (route permission applies) | version, method, "ach", "check", "zelle", "wire", "other"]), ref, sentOn | invoice.money_sent |
@@ -174,7 +174,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/labels` | Signed-in tenant member (route permission applies) | none detected | label.created, label.updated, label.deleted |
 | DELETE | `/t/:tid/projects/:pid/labels/:lid` | Signed-in tenant member (route permission applies) | none detected | label.deleted, relation.created, relation.deleted |
 | PATCH | `/t/:tid/projects/:pid/labels/:lid` | Signed-in tenant member (route permission applies) | none detected | label.updated, label.deleted, relation.created |
-| POST | `/t/:tid/projects/:pid/move` | Signed-in tenant member (route permission applies) | none detected | project.moved, project.updated |
+| POST | `/t/:tid/projects/:pid/move` | Signed-in tenant member (route permission applies) | version, confirm | project.moved, project.updated |
 | GET | `/t/:tid/projects/:pid/parts` | Signed-in tenant member (route permission applies) | - | part.created, part.updated, part.deleted |
 | POST | `/t/:tid/projects/:pid/parts` | Signed-in tenant member (route permission applies) | none detected | part.created, part.updated, part.deleted |
 | DELETE | `/t/:tid/projects/:pid/parts/:sid` | Signed-in tenant member (route permission applies) | none detected | part.deleted, request.triaged, item.archived |
@@ -183,7 +183,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/pay-notice` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/t/:tid/projects/:pid/progress` | Signed-in tenant member (route permission applies) | - | request.triaged, item.archived, item.restored |
 | POST | `/t/:tid/projects/:pid/proposals` | Signed-in tenant member (route permission applies) | none detected | option.quoted, project.moved |
-| POST | `/t/:tid/projects/:pid/proposals/:iid/refresh` | Signed-in tenant member (route permission applies) | none detected | proposal.refresh_asked |
+| POST | `/t/:tid/projects/:pid/proposals/:iid/refresh` | Signed-in tenant member (route permission applies) | none detected | proposal.refresh_asked, purchase.agreed |
 | POST | `/t/:tid/projects/:pid/quote` | Signed-in tenant member (route permission applies) | none detected | option.quoted, project.moved, proposal.refresh_asked |
 | GET | `/t/:tid/projects/:pid/relations` | Signed-in tenant member (route permission applies) | - | relation.created, relation.deleted, deliverable.created |
 | POST | `/t/:tid/projects/:pid/relations` | Signed-in tenant member (route permission applies) | none detected | relation.created, relation.deleted, deliverable.created, deliverable.updated |
@@ -208,4 +208,4 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | DELETE | `/t/:tid/views/:vid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | PATCH | `/t/:tid/views/:vid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | PUT | `/t/:tid/workflows` | Signed-in tenant member (route permission applies) | none detected | org.stages, project.moved |
-| GET | `/t/:tid/workspace` | Signed-in tenant member (route permission applies) | - | pay, answer, issue, accept |
+| GET | `/t/:tid/workspace` | Signed-in tenant member (route permission applies) | - | pay, answer, issue, accept, review |

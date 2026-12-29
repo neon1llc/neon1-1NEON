@@ -111,7 +111,7 @@ export const NAME_MAX = 80;
 
 /** neon1's own people, by address: a record made for one without a name (an invite, or an automatic
  * membership) takes this one, so they never show as unnamed */
-const OWN_NAMES: Record<string, string> = { "pradeep@neon1.tech": "neon1" };
+const OWN_NAMES: Record<string, string> = { "pradeep@neon1.tech": "Pradeep Tathineni" };
 /** A record with its name filled in when it's one of neon1's own and has none */
 export const withOwnName = <T extends { email: string; name: string }>(r: T): T => {
   const own = r.name ? undefined : OWN_NAMES[r.email.toLowerCase()];

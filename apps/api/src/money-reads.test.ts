@@ -85,7 +85,7 @@ it.each(roles)("preserves project, bell and Home responses for %s", async (role)
   const waiting = op ? [{ itemId: "i2", title: "Check and issue the draft: private invoice", kind: "invoice", action: "issue" }]
     : role === "admin" ? [{ itemId: "i0", title: "Shared task", kind: "task", action: "do" }] : [];
   expect(await get("workspace")).toEqual({
-    counts: { projects: 1, archived: 0, deciding: 1, building: 0, people: 3, invited: 0, documents: visible(docs).length },
+    counts: { projects: 1, deciding: 1, building: 0, people: 3, invited: 0, documents: visible(docs).length },
     waiting: waiting.map((w) => ({ ...w, projectId: project.id, projectKey: project.key, projectName: project.name })),
     waitingTotal: waiting.length, assigned: { rows: [], total: 0, projects: [] }, updates: [], away: [],
     glance: [{ key: project.key, name: project.name, stage: "Decide", layer: "needs", closed: false, health: project.health, targetDate: project.targetDate, done: 0, total: op ? 2 : 1, overdue: 0, blocked: 0 }],

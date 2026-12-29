@@ -33,15 +33,6 @@ export async function notMeLink(k: Kit, uid: string) {
 }
 
 
-/** Organizations hear of a real sign-in only, never of someone coming back on a session they already had */
-export async function noteSignIn(repo: Kit["repo"], user: User) {
-  for (const m of await repo.membershipsOf(user.id)) {
-    if (m.status !== "joined") continue;
-    await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.signedin", target: user.id, summary: `${user.name || user.email} signed in` })]);
-  }
-}
-
-
 export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | undefined, method: Method, refresh?: string) {
   await quietly("sign-in record", async () => {
     const { device, unfamiliar } = await noteDevice(k.repo, c, k.cfg, user.id, jti, refresh);
@@ -61,7 +52,6 @@ export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | 
     }
     if (unfamiliar) await alerted(k.repo, user.id, device.id);
   });
-  await quietly("sign-in notice", () => noteSignIn(k.repo, user));
   if (k.d.pass && keepsSessions(c)) await quietly("pass", async () => {
     const value = await k.d.pass!.remember(user.email, jti && /^[A-Za-z0-9_-]{16,128}$/.test(jti) ? jti : newId("si").padEnd(16, "0"), getCookie(c, PASS_COOKIE));
     if (value) setCookie(c, PASS_COOKIE, value, { httpOnly: true, secure: true, sameSite: "Lax", path: "/", maxAge: 90 * 24 * 3600 });

@@ -20,8 +20,11 @@
     <link rel="apple-touch-icon" href="/1NEON/1neon-touch.png" vite-ignore />
     <!-- neon1.tech's shared design: fonts, brand tokens, rain layers, glass, and rain controls -->
     <link rel="stylesheet" href="/shared/neon1.css" vite-ignore />
-    <!-- Arriving from neon1.tech: marks the page before its first paint so it stays black,
-         and starts what the first screen needs before the app's own script arrives -->
+    <!-- The site's "ask neon1" window, loaded in main.tsx -->
+    <link rel="stylesheet" href="/shared/chat.css" vite-ignore />
+    <!-- The site's bar, footer, and landing background around the public screens, defined before the app draws them -->
+    <script type="module" src="/shared/site-frame.js" vite-ignore></script>
+    <!-- Arriving from neon1.tech: marks the page before its first paint so it stays black -->
     <script src="/arrive.js"></script>
     <!-- Figtree is used above the fold on every screen; the site serves it -->
     <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin vite-ignore />
@@ -32,8 +35,6 @@
       <noscript><p>1NEON needs JavaScript. Turn it on and reload, or email <a href="mailto:hello@neon1.tech">hello@neon1.tech</a>.</p></noscript>
       <p id="boot-failed" hidden>1NEON didn't finish loading. <a href="/1NEON/">Reload</a>, or email <a href="mailto:hello@neon1.tech">hello@neon1.tech</a> if it keeps happening.</p>
     </div>
-    <!-- Where the Preferences window goes once it loads (src/lib/preferences.ts) -->
-    <div id="preferences-window"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -128,7 +128,7 @@ export function SheetLayout(p: WorkLayoutProps) {
                 const i = o.of(src);
                 return (
                   <tr key={i.id} ref={keepRowFocus} className={`wk-sh-row${isFinished(i.status) ? " is-done" : ""}${nested.has(i.id) ? " is-child" : ""}`} data-state={i.status}>
-                    <th scope="row" className="wk-sh-title"><button data-content="" type="button" className="item-open wk-title" onClick={() => p.onOpen(src)}>{i.title}</button>{triageLine(i, p.items, p.today) && <span className="tag pl-decision">{triageLine(i, p.items, p.today)}</span>}</th>
+                    <th scope="row" className="wk-sh-title"><button type="button" className="item-open wk-title" onClick={() => p.onOpen(src)}>{i.title}</button>{triageLine(i, p.items, p.today) && <span className="tag pl-decision">{triageLine(i, p.items, p.today)}</span>}</th>
                     {view.props.map((k) => <td key={k} data-prop={k}>{cell(src, k)}</td>)}
                   </tr>
                 );

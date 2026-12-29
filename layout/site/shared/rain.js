@@ -83,8 +83,7 @@ function save(s) {
  * rabbit, when given, lets a rabbit drop in: { rate, every, hold, ok, avoid }. rate is the chance per
  * step; every, in ms, replaces it with a fixed beat: one rabbit at a time, and the next drops in that long after the last one is gone. every may be [min, max], a new random wait each time. hold its steps on screen, ok() allows one, and avoid() lists elements it must not sit under.
  * Without it there are no rabbits and the rain is unchanged.
- * idle() skips drawing while it returns true, such as while the rain is scrolled out of sight; call wake() when its answer may have changed.
- * The loop runs only while there is a step to draw: not while paused, held, idle, covered (js/frame.js, shared:cover), not displayed, or in a hidden tab.
+ * idle() skips drawing while it returns true, such as while the rain is scrolled out of sight.
  */
 export function rain({ canvas, lens = null, panes = () => [], lensOff = () => false, words = WORDS, rabbit = null, idle = () => false }) {
   const ctx = canvas.getContext("2d");
@@ -97,21 +96,9 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
   let size = 20, rows = 0, cols = [], dpr = 1, last = 0, raf = 0;
   let grid = saved.grid !== false;
   let set = Math.max(0, SETS.findIndex((s) => s.name === saved.set));
-  let paused = !!saved.paused, shown = canvas.clientWidth > 0, timer = 0, away = 0;
-  const root = document.documentElement, calm = () => reduce.matches || root.dataset.motion === "off";
-  let running = !paused && !calm();
+  let running = !saved.paused && !reduce.matches;
   // Reduced motion switched on mid-visit stops the rain, like on load; the saved choice is untouched
-  // The site's own motion setting does the same, and gives the saved choice back when motion returns
-  const calmed = () => { if (calm() && running) { running = false; emit(); } };
-  reduce.addEventListener?.("change", calmed);
-  let wasOff = root.dataset.motion === "off";
-  const setting = new MutationObserver(() => {
-    const off = root.dataset.motion === "off";
-    if (off === wasOff) return;
-    wasOff = off;
-    if (off) calmed(); else if (!calm() && !paused && !running) { running = true; emit(); wake(); }
-  });
-  setting.observe(root, { attributes: true, attributeFilter: ["data-motion"] });
+  reduce.addEventListener?.("change", (e) => { if (e.matches && running) { running = false; emit(); } });
   // The live rabbit, the step count, and a halt that is not saved as a pause
   let nextRabbit = 0, rabbitOut = false;
   const bunny = rabbit && { rate: 0.005, hold: 60, ok: () => true, avoid: () => [], ...rabbit };
@@ -176,14 +163,11 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
     }
   }
 
-  // The glass is a touch soft. On a sharp screen that comes from drawing it at half the detail, a quarter of the pixels, and letting the browser enlarge it; on a plain one it is blurred
-  function fitLens() { const d = dpr > 1 ? dpr / 2 : dpr; lens.width = W * d; lens.height = H * d; lctx.setTransform(d, 0, 0, d, 0, 0); lctx.imageSmoothingQuality = "medium"; }
-
   // Fits both canvases to the window and pixel ratio, then restarts every column
   function resize() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
     dpr = Math.min(devicePixelRatio || 1, 2);
-    if (lens) fitLens();
+    if (lens) { lens.width = W * dpr; lens.height = H * dpr; lctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     size = W < 640 ? 17 : 21;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -298,8 +282,7 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
 
   // Redraws every visible pane: a rim that bends the rain inward, then a magnified body
   function refract() {
-    if (!lens || !shown) return;
-    if (!lens.width) fitLens();
+    if (!lens) return;
     lctx.clearRect(0, 0, W, H);
     if (lensOff()) return;
     for (const el of panes()) {
@@ -307,7 +290,7 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
       if (!r.width || r.bottom < 0 || r.top > H) continue;
       lctx.save();
       lctx.fillStyle = VOID;
-      if (dpr <= 1) lctx.filter = "blur(0.6px)";
+      lctx.filter = "blur(0.6px)";
       // A pane's corner radius, 8 px unless its element says otherwise with data-lens-radius (0 for a bar edge to edge)
       const radius = el.dataset.lensRadius === undefined ? 8 : +el.dataset.lensRadius;
       lensRect(r, 0, 0.9, radius);
@@ -377,24 +360,17 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
     return () => els.forEach((el) => { el.style.transform = ""; el.style.filter = ""; });
   }
 
-  // Nothing to draw: the loop ends here, and wake() starts it again
-  const resting = () => document.hidden || !shown || (!glitch && (!running || held || !!window.n1Covered?.() || idle()));
-  function wake() { if (!raf && !timer && !resting()) raf = requestAnimationFrame(loop); }
-
-  // Steps the rain at the current gap. Between steps a timer waits until just before the next is due, so frames nobody would see drawn are not asked for
+  // Steps the rain at the current gap, and not while paused, held, idle, or the tab is hidden
   function loop() {
-    raf = 0;
-    if (resting()) return;
     const now = performance.now();
     const g = stepGap(now);
-    if (glitch) glitchStep(now);
-    else if (now - last >= g) {
+    if (glitch) { if (!document.hidden) glitchStep(now); }
+    else if (running && !held && !document.hidden && !idle() && now - last >= g) {
       // Carry the remainder past the frame boundary so the average pace holds at any refresh rate; resync after a long stall
       last = now - last > g * 2 ? now : last + g;
       draw(); refract();
     }
-    const wait = glitch || ramp ? 0 : last + g - now - 12;
-    if (wait > 8) timer = setTimeout(() => { timer = 0; wake(); }, wait); else raf = requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
   }
 
   // Keeps the live rabbit drawn at full strength while the rain stops around it
@@ -404,13 +380,12 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
   }
 
   // The controls: each change is saved and reported to subscribers
-  const persist = () => save({ grid, set: SETS[set].name, paused });
+  const persist = () => save({ grid, set: SETS[set].name, paused: !running });
   const api = {
     get running() { return running; },
     get mode() { return grid ? "grid" : "free"; },
     get charset() { return SETS[set].name; },
-    setRunning(on) { running = on; paused = !on; persist(); emit(); wake(); },
-    wake,
+    setRunning(on) { running = on; persist(); emit(); },
     toggleMode() {
       grid = !grid;
       cols.forEach((c) => { c.v = speed(); if (grid) c.y = Math.floor(c.y); });
@@ -445,7 +420,6 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
         ramp = null;
         if (!running) { held = true; done(); return; }
         glitch = { moves: GLITCH.map((m) => [...m]), until: 0, done, undo: null, onMove };
-        clearTimeout(timer); timer = 0; wake();
       });
     },
 
@@ -455,17 +429,11 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
       if (rab) { const c = cols[rab.col]; if (c && c.g === RABBIT) c.hold = 0; }
       rab = null;
       if (glitch) { if (glitch.undo) glitch.undo(); glitch = null; canvas.style.filter = ""; }
-      if (held && calm()) { held = false; onResize(); return; }
+      if (held && reduce.matches) { held = false; onResize(); return; }
       held = false;
       ramp = { from: HALT_MS, to: STEP_MS, t0: performance.now(), ms };
-      clearTimeout(timer); timer = 0; wake();
     },
-    stop() {
-      cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(away); raf = timer = 0; shown = false;
-      removeEventListener("resize", onResize); document.removeEventListener("visibilitychange", onTab); document.removeEventListener("n1:cover", wake);
-      reduce.removeEventListener?.("change", calmed); setting.disconnect(); box?.disconnect();
-      for (const c of [canvas, lens]) if (c) c.width = c.height = 0;
-    },
+    stop() { cancelAnimationFrame(raf); removeEventListener("resize", onResize); },
   };
 
   // Start: pre-fill so rain is already falling on first paint, which is also the
@@ -474,34 +442,18 @@ export function rain({ canvas, lens = null, panes = () => [], lensOff = () => fa
   // and only restarts when the window really changed size
   let lastW = 0, lastH = 0;
   const onResize = () => {
-    if (!shown || (window.visualViewport && visualViewport.scale > 1.01)) return;
+    if (window.visualViewport && visualViewport.scale > 1.01) return;
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     if (w === lastW && h === lastH) { refract(); return; }
     lastW = w; lastH = h;
     resize(); rab = null;
     for (let i = 0; i < 40; i++) draw(true);
-    if (bunny && calm() && !held) stillRabbit();
+    if (bunny && reduce.matches && !held) stillRabbit();
     refract();
   };
-  // Half a minute into a hidden tab the lens gives its memory back; one draw makes it again. The rain keeps its own, since its trails can't be redrawn at once
-  const onTab = () => {
-    clearTimeout(away);
-    if (document.hidden) { if (lens) away = setTimeout(() => { lens.width = lens.height = 0; }, 30000); }
-    else { if (lens && !lens.width) refract(); wake(); }
-  };
-  // A canvas that isn't displayed (another look is on) is neither sized nor drawn until it is
-  const box = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
-    const now = canvas.clientWidth > 0;
-    if (now === shown) return;
-    shown = now;
-    if (shown) { onResize(); wake(); }
-  }) : null;
-  if (box) box.observe(canvas); else shown = true;
   addEventListener("resize", onResize);
-  document.addEventListener("visibilitychange", onTab);
-  document.addEventListener("n1:cover", wake);
   onResize();
-  wake();
+  loop();
   return api;
 }
 

@@ -2,7 +2,7 @@
 // estimate near its high end, or to it, the project gets an activity line, neon1 gets its operator notice, and
 // the client's decision maker is told once, at the near line. Each line is crossed once per estimate: a marker
 // row keyed by the decision in force holds it, and a revised option, being a new decision, starts its own.
-import { BURN_RANK, askedToDecide, burnLine, currentDecision, hoursBurn, isOwnOrg, phases, type Item, type Project, type Tenant, type PriceTerms } from "@1neon/domain";
+import { BURN_RANK, askedToDecide, burnLine, currentDecision, hoursBurn, isOwnOrg, type Item, type Project, type Tenant, type PriceTerms } from "@1neon/domain";
 import { testRun } from "../dev-guard.ts";
 import type { Kit } from "./kit.ts";
 import type { WriteOp } from "../store/types.ts";
@@ -16,10 +16,7 @@ import { factMail, subjectOf } from "./factmail.ts";
 export async function noteHoursBurn(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenant, p: Project, entry: Item, items: Item[], by: { id: string; email?: string }) {
   try {
     if (entry.kind !== "time") return;
-    // With more than one phase in force, only the phase these hours are for is near its own high end
-    const phase = phases(items).find((ph) => ph.items.some((i) => i.id === entry.id));
-    const decision = phase?.decision ?? currentDecision(items).decision;
-    items = phase?.items ?? items;
+    const decision = currentDecision(items).decision;
     const terms = (decision?.fields.terms ?? {}) as PriceTerms;
     const now = hoursBurn(terms, items);
     if (!decision || !now) return;

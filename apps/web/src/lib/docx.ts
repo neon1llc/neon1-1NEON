@@ -5,10 +5,10 @@
 
 
 import { dateIn } from "@1neon/domain/src/timing.ts";
-import { atEnd, discoveryOf, findProposalRef, hoursRange, hoursText, noteHead, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { atEnd, findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import type { StatusReport } from "./statusReport.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
-import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, readerDate, runIn, standingOf, statusClosing, unpricedLine, usd, waitingCount } from "./reportText.ts";
+import { bindNumbers, closeoutClosing, withUnit, daysFrom, distance, runIn, statusClosing, usd, waitingCount } from "./reportText.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -55,19 +55,17 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
   out.push({ t: "title", text: `${s.orgName}: ${s.project.name}` });
   para(`Proposal ${ref} · Issued ${longDate(p.issuedAt)} · Prices checked ${longDate(p.issuedAt)}. Recheck after ${longDate(p.checkBy)}`, { color: "59625C" });
   if (opts.fictional) para(opts.fictional, { italics: true, color: "8A5A00" });
-  if (p.note) para(`${noteHead(p.rev)}: ${p.note}`, { italics: true });
+  if (p.note) para(`What changed in this revision: ${p.note}`, { italics: true });
   table([
-    ["Prepared for", s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName, "Prepared by", "neon1 LLC"],
+    ["Prepared for", s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName, "Prepared by", "Pradeep Tathineni, neon1"],
     ["Organization", s.orgName, "Proposal", ref],
     ["Contact", s.preparedFor?.email ?? "—", "Wanted by", s.project.targetDate ? longDate(s.project.targetDate) : "—"],
   ]);
 
   if (s.project.summary || s.requests.length || s.learned.length) bar("Discovery");
-  const { today, learned } = discoveryOf(s);
-  if (s.project.summary) { sub("What it is"); para(s.project.summary); }
-  if (today) { sub("How it works today"); para(today); }
+  if (s.project.summary) { sub("How it works today"); para(s.project.summary); }
   if (s.requests.length) { sub("What you asked for"); s.requests.forEach((r) => bullet(r.body ? `${r.title}. ${r.body}` : r.title)); }
-  if (learned.length) { sub("What we learned"); learned.forEach((q) => bullet(`${runIn(q.title)} ${q.body}`)); }
+  if (s.learned.length) { sub("What we learned"); s.learned.forEach((q) => bullet(`${runIn(q.title)} ${q.body}`)); }
 
   if (s.project.outcome || s.measures.length || s.requirements.length) bar("Objectives");
   if (s.project.outcome) { sub("The result"); para(s.project.outcome); }
@@ -81,11 +79,10 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
     const f = o.fields;
     const opt = o.code;
     out.push({ t: "head", code: o.code, title: o.title, recommended: f.recommended, opt, field: "title" });
-    if (o.adds) para(`Adds to: ${o.adds}, which stays in force. This price is on top of it.`, { opt, field: "adds" });
     body(o.body, opt);
     if (f.result) para(`Target result: ${f.result}`, { opt, field: "result" });
     para([f.hours && `neon1's time: ${f.hours}`, f.timeline && `Timeline: ${f.timeline}`, f.cost && `Price: ${f.cost}`, f.outsideCosts && `Paid directly by you: ${f.outsideCosts}`].filter(Boolean).join(" · "), { size: 18, opt, field: "meta" });
-    if (f.why) para(`${f.recommended ? "Why neon1 recommends it" : "When to pick it"}: ${f.why}`, { opt, field: "why" });
+    if (f.why) para(`${f.recommended ? "Why I recommend it" : "When to pick it"}: ${f.why}`, { opt, field: "why" });
     // The price, opened up: what kind it is, the work behind the hours, and when it's paid
     const price = priceOf(f);
     if (price) {
@@ -234,16 +231,15 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
   const k = await wordKit();
   const { needs, project } = report;
   const count = waitingCount(needs);
-  const day = (iso?: string) => (iso ? readerDate(iso) : undefined);
-  const standing = standingOf(report, (iso) => readerDate(iso, "long"));
+  const day = (iso?: string) => iso?.slice(0, 10);
   const children: Parameters<typeof k.file>[0]["children"] = [
     k.label("Status report"),
     k.label(`For ${orgName}`),
     k.title(project.name),
     k.line(`${project.key} · As of ${longDate(today)}`),
     k.table([
-      [standing.label, "Phase", ...(project.targetDate ? ["Target date"] : []), "Waiting on you"],
-      [[standing.value, standing.note].filter(Boolean).join("\n"), `${project.phase}\n${project.stage}, ${project.daysInStage} ${project.daysInStage === 1 ? "day" : "days"}`, ...(project.targetDate ? [`${longDate(project.targetDate)}${report.over ? "" : `\n${distance(daysFrom(today, project.targetDate))}`}`] : []), String(count)],
+      ["Health", "Phase", ...(project.targetDate ? ["Target date"] : []), "Waiting on you"],
+      [`${report.health.value}\n${report.health.assessedBy}${report.health.assessedAt ? `, ${longDate(report.health.assessedAt)}` : ""}`, `${project.phase}\n${project.stage}, ${project.daysInStage} ${project.daysInStage === 1 ? "day" : "days"}`, ...(project.targetDate ? [`${longDate(project.targetDate)}${project.closed ? "" : `\n${distance(daysFrom(today, project.targetDate))}`}`] : []), String(count)],
     ], { numeric: [false, false, false, false] }),
     ...(project.summary ? [k.para(project.summary)] : []),
     ...(project.outcome ? [k.para(`Done when: ${project.outcome}`)] : []),
@@ -260,13 +256,13 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
   ];
   const part = (title: string, rows: string[]) => { if (rows.length) children.push(k.head(title), ...rows.map((r) => k.bullet(r))); };
   if (report.latestUpdate) part("Latest update", [`${report.latestUpdate.title}${report.latestUpdate.at ? ` · ${day(report.latestUpdate.at)}` : ""}`, ...(report.latestUpdate.body ? [report.latestUpdate.body] : [])]);
-  part(doneHead(report), report.done.map((row) => [row.title, day(row.doneAt), row.owner].filter(Boolean).join(" · ")));
-  part("Past due", report.pastDue.map((row) => [row.title, `was due ${day(row.dueDate)}`, row.owner, "no new date yet"].filter(Boolean).join(" · ")));
-  part("Next up", report.next.map((row) => [row.title, day(row.dueDate), row.owner].filter(Boolean).join(" · ")));
+  part(`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`, report.done.map((row) => row.title));
+  part("Past due", report.pastDue.map((row) => [row.title, `was due ${row.dueDate}`, row.owner, "no new date yet"].filter(Boolean).join(" · ")));
+  part("Next up", report.next.map((row) => [row.title, row.dueDate, row.owner].filter(Boolean).join(" · ")));
   part("Blocked work", report.blocked.map((row) => row.title));
   part("Risks", report.risks.map((row) => `${row.rating}: ${row.title}. ${row.mitigation}`));
   part("Open changes", report.changes.map((row) => row.title));
-  if (report.measures.length) children.push(k.head("Measures"), k.table([["Measure", "Started", "Now", "Target"], ...report.measures.map((m) => [m.title, figure(m.baseline, m.unit), figure(m.latest, m.unit), figure(m.target, m.unit)])], { numeric: [false, true, true, true] }));
+  if (report.measures.length) children.push(k.head("Measures"), k.table([["Measure", "Started", "Now", "Target"], ...report.measures.map((m) => [m.title, value(m.baseline, m.unit), value(m.latest, m.unit), value(m.target, m.unit)])], { numeric: [false, true, true, true] }));
   if (report.budget) children.push(k.head("Hours and approved price"), k.para(budgetLine(report.budget)), ...(report.budget.kind === "estimate" && report.budget.burn?.line ? [k.para(`${report.budget.burn.line}.`, { color: MUTED })] : []));
   const closing = statusClosing(report);
   if (closing) children.push(k.para(closing, { color: MUTED }));
@@ -275,26 +271,32 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
 }
 
 
+/** A number and its written unit, or an em dash when no value exists */
+function value(amount: number | undefined, unit: string) {
+  return withUnit(amount, unit);
+}
+
+
 /** Approved price and actuals in one line for the Word report */
 export function budgetLine(budget: NonNullable<StatusReport["budget"]>) {
   const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
   return budget.kind === "estimate"
-    ? `${budget.loggedHours} hours logged of ${budget.highHours}; ${budget.lowHours} to ${budget.highHours} hours approved. Earned ${usd(budget.earnedCents)} of ${usd(budget.highCents)} high end.${budget.finalCents === budget.earnedCents ? "" : ` With changes and credits, ${usd(budget.finalCents)}.`}`
-    : `${budget.loggedHours} hours logged. Approved price ${usd(budget.totalCents)}; ${usd(budget.invoicedCents)} invoiced and ${usd(budget.paidCents)} paid.${budget.unpriced ? ` ${unpricedLine(budget.unpriced)}.` : ""}`;
+    ? `${budget.loggedHours} hours logged of ${budget.highHours}; ${budget.lowHours} to ${budget.highHours} hours approved. Earned ${usd(budget.earnedCents)} of ${usd(budget.highCents)} high end.`
+    : `${budget.loggedHours} hours logged. Approved price ${usd(budget.totalCents)}; ${usd(budget.invoicedCents)} invoiced and ${usd(budget.paidCents)} paid.`;
 }
 
 
 /** A measure in one line: where it started, where it is, and its target */
 export function measureLine(measure: StatusReport["measures"][number]) {
-  return `${measure.title}: ${figure(measure.baseline, measure.unit)} → ${figure(measure.latest, measure.unit)} · target ${figure(measure.target, measure.unit)}`;
+  return `${measure.title}: ${value(measure.baseline, measure.unit)} → ${value(measure.latest, measure.unit)} · target ${value(measure.target, measure.unit)}`;
 }
 
 
 /** Build and download the closeout record shown on its page, part for part, the empty ones folded into one closing line */
 export async function downloadCloseoutDocx(record: Closeout, orgName: string, timeZone?: string, today = dateIn(new Date().toISOString(), timeZone)) {
   const k = await wordKit();
-  // The same day the page shows for each date
-  const day = (iso?: string) => (iso ? readerDate(iso) : undefined);
+  // The organization's calendar date, as the page shows it
+  const day = (iso?: string) => (iso ? dateIn(iso, timeZone) : undefined);
   const line = (row: CloseoutLine) => [row.title, [row.by, day(row.at)].filter(Boolean).join(", "), row.note].filter(Boolean).join(" · ");
   const steps = record.accepted.length + record.notAccepted.length;
   const budget = record.budget;
@@ -305,8 +307,8 @@ export async function downloadCloseoutDocx(record: Closeout, orgName: string, ti
     k.title(record.project.name),
     k.line(`${record.project.key} · Record of ${longDate(today)}`),
     k.table([
-      ["Handed over", ...(steps > 0 ? ["Accepted"] : []), ...(record.ended ? ["Ended"] : []), ...(price ? [record.priceLabel] : [])],
-      [record.handover ? readerDate(record.handover.at, "long") : "Not yet", ...(steps > 0 ? [`${record.accepted.length} of ${steps}\nhandover steps`] : []), ...(record.ended ? [readerDate(record.ended.at, "long")] : []), ...(price ? [[price, ...record.priceNotes].join("\n")] : [])],
+      ["Handed over", "Accepted", ...(record.ended ? ["Ended"] : []), ...(price ? ["Final price"] : [])],
+      [record.handover ? longDate(record.handover.at) : "Not yet", `${record.accepted.length} of ${steps}\nhandover steps`, ...(record.ended ? [longDate(record.ended.at)] : []), ...(price ? [`${price}${budget && budget.loggedHours ? `\n${budget.loggedHours} ${budget.loggedHours === 1 ? "hour" : "hours"} logged` : ""}`] : [])],
     ], { numeric: [false, false, false, false] }),
     ...(record.project.summary ? [k.para(record.project.summary)] : []),
     ...(record.project.outcome ? [k.para(`Done when: ${record.project.outcome}`)] : []),
@@ -316,7 +318,7 @@ export async function downloadCloseoutDocx(record: Closeout, orgName: string, ti
   part("What was agreed", record.decisions.map(line));
   part("Approved changes", record.changes.map(line));
   part("Accepted", [...record.accepted.map(line), ...(record.acceptedNote ? [record.acceptedNote] : []), ...record.notAccepted.map((title) => `Not yet accepted: ${title}`)]);
-  if (record.measures.length) children.push(k.head("Results"), k.table([["Measure", "Started", "Now", "Target"], ...record.measures.map((m) => [m.title, figure(m.baseline, m.unit), figure(m.latest, m.unit), figure(m.target, m.unit)])], { numeric: [false, true, true, true] }));
+  if (record.measures.length) children.push(k.head("Results"), k.table([["Measure", "Started", "Now", "Target"], ...record.measures.map((m) => [m.title, value(m.baseline, m.unit), value(m.latest, m.unit), value(m.target, m.unit)])], { numeric: [false, true, true, true] }));
   part("Still open", record.open.map(line));
   part("Care from here", record.care.map(line));
   part("Files", record.files.map((file) => `${file.name} · ${file.phase}`));

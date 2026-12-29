@@ -51,7 +51,7 @@ export function Start({ projects, save, as, open }: LabProps) {
         <legend>How should we work?</legend>
         <div className="ways">{WAYS.map(card)}</div>
         {more && <div className="ways ways-more">{MORE.map(card)}</div>}
-        {!more && <button data-content="" type="button" className="linkish small" onClick={() => setMore(true)}>More ways</button>}
+        {!more && <button type="button" className="linkish small" onClick={() => setMore(true)}>More ways</button>}
       </fieldset>
       <div className="actions">
         <button type="submit" className="btn btn-primary" disabled={!name.trim()}>Start</button>

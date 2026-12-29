@@ -280,12 +280,6 @@ export const TEMPLATES: Template[] = [
 ];
 
 
-// Titles templates give their systems
-const SEEDED_SYSTEMS = new Set(TEMPLATES.flatMap((t) => t.items.filter((i) => i.kind === "asset").map((i) => i.title)));
-
-/** A template system nobody filled in: still under its seeded title, unassigned, and never finished */
-export const isPlaceholderSystem = (i: { title: string; assigneeId?: string; status: string }) => SEEDED_SYSTEMS.has(i.title) && !i.assigneeId && i.status !== "done";
-
 /** The template with this ID, or Blank for unknown IDs */
 export function templateById(id: string): Template {
   return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0]!;

@@ -449,23 +449,3 @@ describe("sensitive steps once a passkey exists", () => {
     }
   });
 });
-
-
-describe("the organization's sign-in notice", () => {
-  const heard = async () => {
-    let n = 0;
-    for (const m of await repo.membershipsOf(uid)) n += (await repo.listAudit(m.tenantId, 200)).filter((a) => a.action === "member.signedin" && a.actorId === uid).length;
-    return n;
-  };
-
-  it("follows a real sign-in, and not someone coming back on a session they had", async () => {
-    const phone = browser(PHONE);
-    const before = await heard();
-    await phone.signIn("s1");
-    const after = await heard();
-    expect(after).toBeGreaterThan(before);
-    for (const m of await repo.membershipsOf(uid)) await repo.saveMember({ ...m, lastSeenAt: new Date(Date.now() - 24 * 3600_000).toISOString(), version: m.version + 1 }, { version: m.version });
-    expect((await phone.me("s1")).status).toBe(200);
-    expect(await heard()).toBe(after);
-  });
-});

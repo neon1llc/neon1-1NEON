@@ -3,7 +3,6 @@
 // payment and brings the person back here, where the credit is booked. Where credit is off the API answers 404 and nothing shows.
 
 
-import { CloseAll } from "../lib/portal/close-all.tsx";
 import { useEffect, useState } from "react";
 import { api, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
@@ -157,7 +156,6 @@ export function AiCredit() {
           {(!all && state.history.length > FIRST || state.history.length < (state.total ?? 0)) && <button type="button" className="btn" onClick={() => void showAll()}>Show all {Math.max(state.total ?? 0, state.history.length)}</button>}
         </details>
       )}
-      <CloseAll />
     </section>
   );
 }

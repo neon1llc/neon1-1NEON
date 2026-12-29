@@ -33,9 +33,3 @@ export function daysToNextBusinessDay(today: string): number {
 export function assignedForEmail<T extends Assignable>(items: readonly T[], userId: string, today: string): T[] {
   return assignedDueSoon(items, userId, today, daysToNextBusinessDay(today));
 }
-
-/** A file asked of a named person is theirs alone; one with no name on it is everyone's */
-export const asksFileOf = (i: Pick<Assignable, "kind" | "status" | "assigneeId">, userId: string) => i.kind === "file_request" && !isFinished(i.status) && (!i.assigneeId || i.assigneeId === userId);
-
-/** A risk is watched, not done: it is asked of its owner only when its next review (its due date) is near */
-export const onlyWatched = (i: Pick<Assignable, "kind" | "dueDate">, today: string) => i.kind === "risk" && !(i.dueDate && i.dueDate <= plusDays(today, DUE_SOON_DAYS));

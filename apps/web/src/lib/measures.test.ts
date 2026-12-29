@@ -3,20 +3,10 @@
 
 
 import { describe, expect, it } from "vitest";
-import { checkMeasures, measureUsed, optionalNumber, numberWords, MEASURE_TITLE_MAX, MEASURE_UNIT_MAX } from "./measures.ts";
+import { checkMeasures, optionalNumber, numberWords, MEASURE_TITLE_MAX, MEASURE_UNIT_MAX } from "./measures.ts";
 
 
 const row = (patch: Partial<{ title: string; unit: string; baseline: string; target: string }>) => ({ title: "Hours on scheduling", unit: "hours", baseline: "", target: "", ...patch });
-
-
-describe("a measure someone used", () => {
-  it("has a starting number, a target, or a reading", () => {
-    expect(measureUsed({ readings: [] })).toBe(false);
-    expect(measureUsed({ baseline: 0, readings: [] })).toBe(true);
-    expect(measureUsed({ target: 5, readings: [] })).toBe(true);
-    expect(measureUsed({ readings: [1] })).toBe(true);
-  });
-});
 
 
 describe("measure values", () => {

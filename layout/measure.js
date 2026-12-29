@@ -85,10 +85,9 @@
   function offToken(tk, allow) {
     for (const el of all()) {
       if (el.matches("svg, img, video, br") || !visible(el) || el.closest(".wm")) continue; // the wordmark's letters are sized against each other
-      // The bar and the menu take each step a size larger on a desktop (--view-k)
-      const s = css(el), r = rect(el), k = px(s.getPropertyValue("--view-k")) || 1;
+      const s = css(el), r = rect(el);
       const check = (prop, v, scale) => {
-        if (!v || step(v, scale) || step(v / k, scale) || allow.some((a) => a.props.includes(prop) && el.matches(a.selector))) return;
+        if (!v || step(v, scale) || allow.some((a) => a.props.includes(prop) && el.matches(a.selector))) return;
         note("off-token", el, `${prop} ${r2(v)}px is not a step`);
       };
       if (ownText(el)) check("font-size", px(s.fontSize), tk.fs);
@@ -219,7 +218,7 @@
         if (gap < -2) continue;
         const host = css(el.parentElement);
         if (gap < 2) { if (!el.parentElement.matches(".joined, .wk-pill, [role=tablist], [role=group]")) note("gap-touching", el, `${r2(gap)}px from what is beside it`); }
-        else if (n.nodeType === 1 && !/grid|contents/.test(host.display) && !step(gap, tk.sp) && !step(gap / (px(host.getPropertyValue("--view-k")) || 1), tk.sp) && !(/flex/.test(host.display) && gap > px(host.columnGap) + EXACT)) note("gap-off-scale", el, `${r2(gap)}px from what is beside it is not a step`);
+        else if (n.nodeType === 1 && !/grid|contents/.test(host.display) && !step(gap, tk.sp) && !(/flex/.test(host.display) && gap > px(host.columnGap) + EXACT)) note("gap-off-scale", el, `${r2(gap)}px from what is beside it is not a step`);
       }
     }
   }
@@ -260,8 +259,8 @@
         const above = lines[i];
         const margins = (Math.max(...above.items.map((k) => px(k.s.marginBottom))) + Math.max(...line.items.map((k) => px(k.s.marginTop)))) * (box.currentCSSZoom ?? 1);
         const gap = line.top - above.bottom;
-        // A sticky head or foot lies over what scrolls under it
-        if (gap < 0 && [...above.items, ...line.items].some((k) => k.s.position === "sticky")) return;
+        // A sticky foot lies over what scrolls under it
+        if (gap < 0 && line.items.some((k) => k.s.position === "sticky")) return;
         // A margin that pushes the last group to the foot is the layout's own
         if (line.items.some((k) => k.el.matches("[data-push]")) || Math.abs(gap - set - margins) <= EXACT * 2) return;
         const transformed = [...above.items, ...line.items].some((k) => css(k.el).transform !== "none");

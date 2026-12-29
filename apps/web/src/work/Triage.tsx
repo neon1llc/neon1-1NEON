@@ -105,7 +105,7 @@ export function TriageInbox({ items, tid, pid, today, onOpen }: { items: readonl
       {waiting.map((i) => (
         <li key={i.id} className="pl-req">
           <div className="pl-req-main">
-            <button data-content="" type="button" className="item-open" data-wk-row onClick={() => onOpen(i)}>{i.title}</button>
+            <button type="button" className="item-open" data-wk-row onClick={() => onOpen(i)}>{i.title}</button>
             <p className="small muted">{[ago(i.createdAt), i.requestedTiming && `wants it ${i.requestedTiming}`, i.triage?.state === "snoozed" && "back from snooze"].filter(Boolean).join(" · ")}</p>
             {i.body && <p className="small pl-req-body">{i.body}</p>}
           </div>

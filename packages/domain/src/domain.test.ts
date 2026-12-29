@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { actionOn, allowed, can, canApprove, canNameDecider, deciderIds, itemRefusal, mayEditItem, stateRefusal, type Action, type Subject } from "./access.ts";
 import { initialRanks, rankBetween } from "./rank.ts";
 import { formatClientId, newId, slugify } from "./ids.ts";
-import { betterWhen, isRated, metricProgress, MetricFields, OptionFields, themeOf, User } from "./model.ts";
+import { betterWhen, metricProgress, MetricFields, themeOf, User } from "./model.ts";
 import { LAYER_NAMES } from "./defaults.ts";
 
 
@@ -365,9 +365,9 @@ describe("proposal references", () => {
   it("says which options changed since a revision, ignoring an approval of an issued one", () => {
     const snap = { options: [{ id: "a", version: 2, status: "proposed" }, { id: "b", version: 1, status: "proposed" }] } as never;
     const now = [
-      { id: "a", kind: "option" as const, status: "approved", version: 3, title: "A", fields: {} },
-      { id: "b", kind: "option" as const, status: "proposed", version: 2, title: "B", fields: {} },
-      { id: "c", kind: "option" as const, status: "proposed", version: 1, title: "C", fields: {} },
+      { id: "a", kind: "option" as const, status: "approved", version: 3, title: "A" },
+      { id: "b", kind: "option" as const, status: "proposed", version: 2, title: "B" },
+      { id: "c", kind: "option" as const, status: "proposed", version: 1, title: "C" },
     ];
     const r = changedSince({ snapshot: snap }, now);
     expect(r.edited.map((o) => o.id)).toEqual(["b"]);
@@ -400,13 +400,5 @@ describe("mayEditItem", () => {
     expect(mayEditItem({ ...task, archivedAt: "2026-12-01" }, true, true)).toBe(false);
     expect(mayEditItem({ kind: "time", status: "open" }, true, false)).toBe(false);
     expect(mayEditItem({ kind: "time", status: "open" }, true, true)).toBe(true);
-  });
-});
-
-describe("isRated", () => {
-  it("shows scores only when they set an option apart from an unrated one", () => {
-    expect(isRated(OptionFields.parse({ cost: "$900" }))).toBe(false);
-    expect(isRated(OptionFields.parse({ costScore: 3, qualityScore: 3, effortScore: 3 }))).toBe(false);
-    expect(isRated(OptionFields.parse({ qualityScore: 4 }))).toBe(true);
   });
 });

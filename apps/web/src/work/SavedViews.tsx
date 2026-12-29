@@ -58,9 +58,8 @@ export function useStrip<T extends HTMLElement>(selection?: string, views?: Save
     const reveal = () => {
       const pick = el.querySelector<HTMLElement>(".wk-tab.on, .wk-layouts > [aria-pressed=true]");
       if (pick && el.clientWidth) {
-        // The same place however the strip got here: at its start when the pick fits there, else with the pick in the middle
-        const x = el.scrollLeft + pick.getBoundingClientRect().left - el.getBoundingClientRect().left;
-        el.scrollLeft = x + pick.offsetWidth > el.clientWidth ? x + (pick.offsetWidth - el.clientWidth) / 2 : 0;
+        const x = pick.getBoundingClientRect().left - el.getBoundingClientRect().left;
+        if (x < 0 || x + pick.offsetWidth > el.clientWidth) el.scrollLeft += x + (pick.offsetWidth - el.clientWidth) / 2;
       }
       edges();
     };
@@ -90,7 +89,7 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
         )}
         <button type="button" className={`wk-tab${current || inbox ? "" : " on"}`} aria-pressed={!current && !inbox} onClick={() => onOpen(undefined)}>All work</button>
         {views.map((v) => (
-          <span key={v.id} data-ctl="" className={`wk-tab${current === v.id && !inbox ? " on" : ""}`}>
+          <span key={v.id} className={`wk-tab${current === v.id && !inbox ? " on" : ""}`}>
             <button type="button" aria-pressed={current === v.id && !inbox} onClick={() => onOpen(v)}>{v.visibility === "shared" && <Users size={14} aria-hidden="true" />}{v.name}{v.visibility === "shared" && <span className="sr">, shared with the project</span>}</button>
             {canChange && <RowMenu label={`More for ${v.name}`} actions={[
               { label: "Rename", run: () => setRenaming(v) },

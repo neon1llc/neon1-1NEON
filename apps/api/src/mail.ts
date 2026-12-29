@@ -20,8 +20,8 @@ export const MAIL_FROM = { name: "1NEON", address: "noreply@notify.neon1.tech" }
 // (an important action by someone on a free account, such as signing up or asking for an assessment), and "neon1
 // Alerts" (a client organization's change, as neon1 itself hears of it). Mail the portal sends to its people:
 // "1NEON Trial" (changes in a free account's own space, and its check-ins and closing notice), "1NEON" (a client's
-// changes and invitations), "1NEON Billing" (invoices and payments) and "neon1 Security" (sign-in codes,
-// which bright's people get too, and notices about sign-in methods). Dev adds "[DEV] " before the name and nowhere else. All send from the one
+// changes and invitations), "1NEON Billing" (invoices and payments) and "1NEON Security" (sign-in codes and
+// notices about sign-in methods). Dev adds "[DEV] " before the name and nowhere else. All send from the one
 // verified notify.neon1.tech domain, so SPF and DKIM stay aligned for every address
 export const SENDERS = {
   portal: { name: "1NEON", local: "noreply" },

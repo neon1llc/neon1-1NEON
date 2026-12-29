@@ -1,5 +1,5 @@
 // apps/web/src/lib/handover.test.ts - The closed project's handover summary: the agreement as approved,
-// agreed or finished changes, measures with something to compare, owners by name, and an empty project says so.
+// finished changes only, measures with something to compare, owners by name, and an empty project says so.
 
 import { describe, expect, it } from "vitest";
 import { handoffSteps, handoverSummary, unownedSystems, withUnit, type HandoverItem } from "./handover.ts";
@@ -16,20 +16,10 @@ describe("handover summary", () => {
     expect(handoverSummary([opt, dec], names).agreed).toBe("Orders typed once");
   });
 
-  it("lists agreed or finished changes, three and then how many more", () => {
+  it("lists finished changes only, three at most", () => {
     const items = ["A", "B", "C", "D"].map((t) => item("change", t, { status: "done" }));
-    items.push(item("change", "Only asked"), item("change", "Agreed", { fields: { agreed: { name: "Priya" } } }), item("change", "Dropped", { status: "cancelled", fields: { agreed: { name: "Priya" } } }));
-    expect(handoverSummary(items, names).changes).toEqual(["A", "B", "C", "and 2 more"]);
-    expect(handoverSummary(items.slice(0, 3), names).changes).toEqual(["A", "B", "C"]);
-  });
-
-  it("says how many more results and systems there are", () => {
-    const metrics = [1, 2, 3, 4, 5].map((n) => item("metric", `M${n}`, { fields: { unit: "hours", baseline: n } }));
-    const systems = [1, 2, 3, 4].map((n) => item("asset", `Owned ${n}`, { assigneeId: "u1" })).concat([1, 2, 3, 4, 5].map((n) => item("asset", `Bare ${n}`)));
-    const s = handoverSummary([...metrics, ...systems], names);
-    expect([s.results.length, s.moreResults]).toEqual([3, 2]);
-    expect(s.ownersLine).toBe("Owned 1: Maria Lopez. Owned 2: Maria Lopez. Owned 3: Maria Lopez, and 1 more. No owner named yet: Bare 1; Bare 2; Bare 3; and 2 more.");
-    expect(handoverSummary([], names).ownersLine).toBe("");
+    items.push(item("change", "Still open"));
+    expect(handoverSummary(items, names).changes).toEqual(["A", "B", "C"]);
   });
 
   it("shows a measure before and now in its unit, keeping zero", () => {

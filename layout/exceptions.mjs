@@ -3,13 +3,9 @@
 
 /** Computed values that come from something other than a spacing step on purpose */
 export const OFF_TOKEN = [
-  // The page's side margins on a wide window: the shared column's (--col-in), as wide as the window leaves it
-  { selector: ".content, .top, .readonly-bar, .toc-in", props: ["padding-left", "padding-right"] },
   // neon1.tech's shared stylesheet (shared/neon1.css) owns these and the site draws them the same way
   { selector: ".n1-logo, .n1-logo *", props: ["border-radius", "font-size"] },
-  // The room around the shared login and its row of links comes from the site's frame: it centers the group in the window, and the row ends at its words
-  { selector: "main.signin:has(> .n1-login), .n1-links", props: ["padding-top", "padding-bottom", "margin-bottom", "column-gap"] },
-  { selector: ".n1-login, .n1-login *", props: ["border-radius", "font-size", "padding-top", "padding-bottom", "padding-left", "padding-right", "margin-top", "row-gap", "column-gap"] },
+  { selector: ".signin .panel", props: ["border-radius"] },
   { selector: ".legal, .legal *", props: ["padding-top", "padding-bottom", "margin-top", "margin-bottom", "row-gap", "column-gap"] },
   { selector: ".pi-name", props: ["border-radius"] },
   // The page starts beside the mini rail, at the rail's own width
@@ -20,8 +16,6 @@ export const OFF_TOKEN = [
   { selector: ".tile :is(.updates, .feed, .glance ul, .todo)", props: ["margin-bottom"] },
   // Runs past the screen's bottom edge on an iPhone, whose browsers draw the page under their toolbar
   { selector: ".side, .tabbar", props: ["padding-bottom"] },
-  // A timeline's pinned name draws its own line over its row's, so the marks passing under the name pass under the line too
-  { selector: ".wk-tl-row > .wk-tl-title, .wk-tl-gh > span", props: ["margin-top"] },
   // Brings a one-line title to the height of a fingertip
   { selector: ".wk-title", props: ["padding-top", "padding-bottom"] },
   // A date that wraps adds no height to its row: one line, taken back
@@ -33,10 +27,8 @@ export const OFF_TOKEN = [
   // Takes its line's height, whatever the height of the button in it
   { selector: ".act-slot", props: ["margin-top", "margin-bottom"] },
   // The open menu keeps every icon and name where the rail had it, measured from the rail's own width
-  { selector: ".side :is(.head-acts, .foot-acts)", props: ["row-gap", "column-gap"] },
+  { selector: ".side-head .head-acts", props: ["row-gap", "column-gap"] },
   { selector: ".side .org", props: ["padding-left", "padding-right"] },
-  { selector: ".side :is(.brand, .nav a, .nav button, .site-link)", props: ["padding-right"] },
-  { selector: ".top-brand", props: ["row-gap", "column-gap"] },
   // The walkthrough bar's own height, measured, keeps the page and its cards clear of it
   { selector: "#root, .live-card-back", props: ["padding-top", "padding-bottom"] },
   // Pushed to the foot of a card that is as tall as its neighbour, and of a menu that is as tall as the screen
@@ -56,9 +48,7 @@ export const EXCEPTIONS = [
   { rule: "touch-target", at: "button.page-item-open", why: "It is a link inside a sentence and keeps the line's height (WCAG 2.5.8)" },
   { rule: "touch-target", at: "div.legal", why: "neon1.tech's footer small print, spaced so no two targets meet (WCAG 2.5.8)" },
   { rule: "touch-target", at: "a.n1-logo", why: "neon1.tech's own site bar" },
-  { rule: "gap-touching", at: "span.pal-t > mark", why: "Search bolds the letters typed, which can start or end inside a word" },
   { rule: "center-vertical", at: "button.page-item-open", why: "A page's item link sits on its sentence's baseline" },
-  { rule: "stack-gap", at: "div.option-acts", why: "Options side by side keep their assessments and buttons on shared lines, so a shorter card has room above its own" },
   { rule: "stack-gap", at: "main.signin", why: "The panel centers in the room above the footer, so what is left over is not a gap" },
 ];
 

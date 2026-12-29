@@ -8,7 +8,6 @@
 import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, endedSpans, isClosed, stagesFor, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type ServiceStatus, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
-import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { PAUSE_ROW, forgetPause, readEndedSpans, readPause } from "../lib/pause.ts";
@@ -326,15 +325,18 @@ export function clientAdminRoutes(app: App, k: Kit) {
 
 
 /** The hourly pass: suspensions and turn-offs whose end has come are lifted */
-export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: PassOpts = {}) {
+export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
   // One organization on its test clock (clock.ts): no hourly claim, and no read of every organization
-  const pass = await takePass(repo, `LIFT#${at.toISOString().slice(0, 13)}`, at, opts);
-  if (!pass) return { lifted: 0, skipped: true };
+  if (!opts.only) try {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: `LIFT#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
+  } catch {
+    return { lifted: 0, skipped: true };
+  }
   const ts = at.toISOString();
   let lifted = 0;
   const audit = (tid: string, action: string, target: string, summary: string) => repo.auditOp({ tenantId: tid, actorId: "system", action, target, summary } satisfies Omit<AuditEvent, "id" | "at">);
-  for await (const t of pass.each()) {
+  for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     const offDue = Boolean(t.off?.until && Date.parse(t.off.until) <= at.getTime());

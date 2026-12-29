@@ -28,19 +28,15 @@ async function requests(access: Access, operator = false, shown: string[] = [], 
 }
 
 
-// What every Home asks for: the page's own reads, and the frame's (members, notifications, projects, status)
-const HOME = ["/status", "/t/here", "/t/here/calendar", "/t/here/members", "/t/here/notifications", "/t/here/projects"];
-
-
 it.each(["admin", "editor", "viewer"] as const)("opens default Home without querying hidden charts for %s", async (access) => {
   expect(await requests(access)).toEqual([
-    ...HOME, ...(access === "viewer" ? [] : ["/t/here/requests"]), "/t/here/workspace",
-  ].sort());
+    "/t/here", "/t/here/calendar", ...(access === "viewer" ? [] : ["/t/here/requests"]), "/t/here/workspace",
+  ]);
 });
 
 
 it.each(["pace", "health", "delivery"])("starts the saved %s chart with the operator's other reads", async (card) => {
-  expect(await requests("admin", true, [card])).toEqual([...HOME, "/t/here/insights", "/t/here/workspace"].sort());
+  expect(await requests("admin", true, [card])).toEqual(["/t/here", "/t/here/calendar", "/t/here/insights", "/t/here/workspace"]);
 });
 
 
@@ -50,5 +46,7 @@ it("starts a chart linked from outside Home even when hidden in the saved layout
 
 
 it("prefetches only the full waiting list on View all", async () => {
-  expect(await requests("admin", true, ["pace"], "?needs=all")).toEqual([...HOME, "/t/here/insights", "/t/here/workspace?waiting=all"].sort());
+  expect(await requests("admin", true, ["pace"], "?needs=all")).toEqual([
+    "/t/here", "/t/here/calendar", "/t/here/insights", "/t/here/workspace?waiting=all",
+  ]);
 });

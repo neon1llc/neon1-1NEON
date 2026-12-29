@@ -4,7 +4,7 @@
 
 import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { emailProblem } from "../lib/vet.ts";
-import { clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
+import { clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
@@ -209,17 +209,15 @@ export function memberRoutes(app: App, k: Kit) {
     // A decision maker who leaves is no longer named on their projects, so approvals and their reminders fall
     // back to the organization's admins at once instead of waiting on someone who can't sign in (canApprove)
     if (next.status === "deactivated" && m.status !== "deactivated") {
-      const named = (p: Project) => p.people.some((x) => x.userId === m.userId && isApprover(x));
+      const named = (p: Project) => p.people.some((x) => x.userId === m.userId && x.role === "decision_maker");
       // A project someone saved at the same moment is read again
       for (const { id } of (await repo.listProjects(t.id)).filter(named)) await settling(async () => {
         const p = await repo.getProject(t.id, id);
         if (!p || !named(p)) return;
-        // Someone who approved beside their own role keeps the role on record
-        const people = p.people.filter((x) => !(x.userId === m.userId && x.role === "decision_maker")).map((x) => (x.userId === m.userId && x.approves ? (({ approves: _approves, ...rest }) => rest)(x) : x));
-        const others = people.some(isApprover);
+        const people = p.people.filter((x) => !(x.userId === m.userId && x.role === "decision_maker"));
         await repo.table.write([
           repo.projectOp({ ...p, people, version: p.version + 1, updatedAt: now(), updatedBy: actorId(c) }, { version: p.version }),
-          repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.updated", target: p.id, summary: `${p.key}: ${m.name || m.email} left${others ? ". The others named to approve still can" : ", so the organization's admins decide until a new decision maker is named"}` }),
+          repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.updated", target: p.id, summary: `${p.key}: ${m.name || m.email} left, so the organization's admins decide until a new decision maker is named` }),
         ]);
       });
     }

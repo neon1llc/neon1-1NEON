@@ -6,7 +6,7 @@
 // then a named approval); Accelo's retainer usage (hours used against hours included, per period).
 
 
-import { approvedWords, type PastAgreement, CareFields, ChangeFields, canApprove, changesTheDeal, dollars, isOwnOrg, type Item, type Project } from "@1neon/domain";
+import { CareFields, ChangeFields, canApprove, changesTheDeal, dollars, isOwnOrg, type Item, type Project } from "@1neon/domain";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -49,8 +49,8 @@ export function KickoffCard({ project, items, base, closed }: { project: Project
 
 
 /** Hours used this month against the hours each open care plan includes */
-export function CareHours({ items, today, timeZone }: { items: Item[]; today: string; timeZone?: string }) {
-  const plans = careBurn(items, today, timeZone);
+export function CareHours({ items, today }: { items: Item[]; today: string }) {
+  const plans = careBurn(items, today);
   if (!plans.length) return null;
   return (
     <div className="card care-hours">
@@ -67,26 +67,8 @@ export function CareHours({ items, today, timeZone }: { items: Item[]; today: st
 }
 
 
-/** Under a change or purchase: the words its approval was given for when they were edited since, and approvals an edit ended */
-export function ApprovalHistory({ item }: { item: Item }) {
-  const words = approvedWords(item);
-  const past = (item.fields.past as PastAgreement[] | undefined) ?? [];
-  if (!words && !past.length) return null;
-  return (
-    <div className="small muted">
-      {words && <details><summary>Wording edited since approval</summary><p>Approved as “{words.title}”{words.body ? `: ${words.body}` : ""}</p></details>}
-      {past.map((a) => {
-        const c = a.covers;
-        const terms = [c?.time, c?.cost || c?.estimate || (c?.amount ? dollars(c.amount * 100) : "")].filter(Boolean).join(", ");
-        return <p key={`${a.at}${a.endedAt}`} style={{ margin: "var(--sp-1) 0 0" }}>Earlier approval: {a.initials} ({a.name}), {dateLabel(a.at)}{terms && `, for ${terms}`}. Ended {dateLabel(a.endedAt)}, when {a.endedBy} changed it.</p>;
-      })}
-    </div>
-  );
-}
-
-
 /** Under a change: what it does to the agreed time and cost, and the decision maker's initials */
-export function ChangeApproval({ item, path, project, phase }: { item: Item; path: string; project: Project; phase?: string }) {
+export function ChangeApproval({ item, path, project }: { item: Item; path: string; project: Project }) {
   const { org, access } = useOrg();
   const me = useSession();
   const toast = useToast();
@@ -118,10 +100,8 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
       <div className="purchase-meta">
         {time && <span>Time: {time}</span>}
         {cost && <span>Cost: {cost}</span>}
-        {phase && <span>Added to: {phase}</span>}
         {agreed ? <span className="small muted">approved {agreed.initials} ({agreed.name}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
       </div>
-      <ApprovalHistory item={item} />
       {!agreed && !dropped && decider && (
         <form className="line to-approve" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>
@@ -129,7 +109,7 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
           <button className="btn btn-ghost" disabled={!initials.trim()}>Approve with initials</button>
         </form>
       )}
-      {!agreed && !dropped && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}
+      {!agreed && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}
     </>
   );
 }
@@ -138,5 +118,5 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
 /** A care plan's hours as one short phrase for its row, when it includes any */
 export function careTag(item: Item) {
   const f = CareFields.safeParse(item.fields);
-  return f.success && f.data.hours ? `${hours(f.data.hours)} ${f.data.hours === 1 ? "hour" : "hours"} a month` : undefined;
+  return f.success && f.data.hours ? `${hours(f.data.hours)} hours a month` : undefined;
 }

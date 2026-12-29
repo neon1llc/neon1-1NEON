@@ -1,267 +1,65 @@
 // src/app/public/shared/sea.js - Sentinel's landing sits on a dot lattice that behaves like a shallow rectangular pool seen from above. A slow swell of a few crossing waves
 // keeps the dots rising and falling; when the words of "engineering for" move (on their own, a swipe, a drag, a wheel, a key), the strip pushes the water the way it moves, so a
-// wave runs out left or right, weakens as it goes, and comes back off the pool's edges. A finger, or a mouse with its button held, leaves a smaller wake as it moves, and a click or tap a ring; a pointer only passing over does nothing. Dots grow and brighten on a crest and turn greener toward the middle word, never opaque.
+// wave runs out left or right, weakens as it goes, and comes back off the pool's edges. A moving cursor or finger leaves a smaller wake, and a tap a ring. Dots grow and brighten on a crest and turn greener toward the middle word, never opaque.
 // The water is a damped 2D wave equation on a grid twice as fine as the dots (the two-buffer height field of Hugo Elias's water and jQuery Ripples), with mirrored edges so waves
-// reflect. Steps run at a fixed 60 per second; the last frame holds off screen, in a hidden tab, and while something covers the page (js/frame.js, shared:cover). Under the Matrix look, or half a
-// minute into a hidden tab, the canvas gives its memory back, and it is drawn again before it shows. Reduced motion and the site's motion setting draw it once, still
+// reflect. Steps run at a fixed 60 per second; drawing pauses off screen, in a hidden tab, and under the Matrix look. Reduced motion and the site's motion setting draw it once, still
 // The landing (js/hero-sea.js) and every sign-in page (shared/site-frame.js) draw it from here. `hero` is the box it covers, `strip` the row of moving words, `center` the element
-// the dots turn greener toward where there is no strip, and `quiet` the elements whose words, logos, and icons the dots stay clear of, by their shape
+// the dots turn greener toward where there is no strip, and `quiet` the elements whose text the dots stay faint under
 export function sea({ hero, strip = null, center = () => null, quiet: words = () => [] }) {
   const cv = document.createElement("canvas");
   cv.className = "hero-sea"; cv.setAttribute("aria-hidden", "true");
   hero.prepend(cv);
+  const g = cv.getContext("2d", { alpha: true });
   const root = document.documentElement, reduceQ = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
 
-  const pool = water({ live: () => raf }), pen = dots(cv);
+  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, how fast its level evens out, the strength of the words' push,
+  // of a cursor's or finger's wake, of a tap's ring, and of the swell
+  const C2 = .35, KEEP = .982, LEVEL = 1e-4, PUSH = .1, WAKE = .085, TAP = 3, SWELL = .4, STEP = 1000 / 60;
+  // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
+  const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
 
-  let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0;
+  let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null;
+  let styles = [];
 
   // The stylesheet puts the two tokens on the canvas (its color and its outline color), so a theme's own values and light-dark() are worked out by the browser. They are read back as
   // sRGB numbers off a one-pixel canvas, whatever color syntax they came in
   const probe = document.createElement("canvas"); probe.width = probe.height = 1;
   const pc = probe.getContext("2d", { willReadFrequently: true });
   const rgb = (v) => { pc.clearRect(0, 0, 1, 1); pc.fillStyle = v; pc.fillRect(0, 0, 1, 1); return [...pc.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-  // Eight steps from the page's muted ink to its green, each with sixteen strengths: the dots pick from these, so a frame works out no new colors
+  // Eight steps from the page's muted ink to its green, each with sixteen strengths: the dots pick from these, so a frame makes no new color strings
   const LV = 8, AL = 16, AMAX = .8;
   const paint = () => {
     const cs = getComputedStyle(cv), ink = rgb(cs.outlineColor), green = rgb(cs.color);
-    const list = [];
+    styles = [];
     for (let i = 0; i < LV; i++) {
       const t = i / (LV - 1), c = ink.map((v, k) => Math.round(v + (green[k] - v) * t));
-      for (let j = 0; j < AL; j++) list.push([...c, AMAX * (j + 1) / AL]);
+      for (let j = 0; j < AL; j++) styles.push(`rgba(${c[0]},${c[1]},${c[2]},${(AMAX * (j + 1) / AL).toFixed(3)})`);
     }
-    pen.colors(list);
   };
 
-  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --dot-gap
+  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --sp-5
   // apart, three quarters of it on a phone; the water has half that spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there, so
   // the box opening under the line or a phone's toolbar does not blank it
   const size = () => {
     const r = hero.getBoundingClientRect(), w = root.clientWidth, h = Math.round(r.height), d = Math.min(2, devicePixelRatio || 1);
     cv.style.left = -r.left + "px";
-    if (w === W && h === H && d === dpr && cv.width) return false;
+    if (w === W && h === H && d === dpr) return false;
     W = w; H = h; dpr = d;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    cv.style.columnGap = "var(--dot-gap, var(--sp-5-0))"; // read back in pixels, whatever unit the token is in
+    cv.style.columnGap = "var(--sp-5-0)"; // read back in pixels, whatever unit the token is in
     gap = (parseFloat(getComputedStyle(cv).columnGap) || 24) * (W < 720 ? .75 : 1);
     cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
-    pool.fit({ cols, rows, gap, padX, W, H });
+    const ow = sw, oh = sh, oc = cur, op = prev;
+    sw = 2 * cols + 2; sh = 2 * rows + 2;
+    cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
+    if (oc) for (let y = 0; y < Math.min(oh, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[y * ow + x]; prev[y * sw + x] = op[y * ow + x]; }
     return true;
   };
 
-  // Where things are, read once a frame: the middle word's center, the strip's height, and the words that the dots stay faint under so they read
-  // cleanly: the small text most, the strip's own band (its letters, without the box's room above and below) less
-  let wx = 0, wy = 0, wh = 0, ox = 0, oy = 0, calm = [], stood = "";
-  const written = shape();
-  const place = () => {
-    const o = cv.getBoundingClientRect(), r = (strip ?? center())?.getBoundingClientRect() ?? o;
-    ox = o.left; oy = o.top;
-    wx = r.left + r.width / 2 - o.left; wy = r.top + r.height / 2 - o.top; wh = r.height;
-    const list = [...words()], now = list.map((el) => { const b = el.getBoundingClientRect(); return [b.left - ox, b.top - oy, b.width, b.height].map(Math.round); }).join("|") + [W, H, document.fonts.status];
-    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + scrollY, W, H); if (m) pen.mask(m); }
-    calm = [];
-    if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
-  };
-
-  // A frame: each dot reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the middle word
-  const draw = (now) => {
-    const R2 = (Math.max(W, H) * .3) ** 2, t = now / 1000, r0 = coarse ? 1.3 : 1.55;
-    pen.start(W, H, dpr, cols * rows);
-    const heights = pool.heights(t);
-    for (let j = 0; j < rows; j++) {
-      const y = (j + .5) * gap;
-      for (let i = 0; i < cols; i++) {
-        const x = i * gap + padX, e = Math.tanh(heights[j * cols + i]), slope = Math.tanh(2 * pool.slope(i, j));
-        const dx = x - wx, dy = (y - wy) * 1.25, near = R2 / (R2 + dx * dx + dy * dy);
-        let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
-        for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
-        const ai = Math.max(0, Math.min(AL - 1, Math.round(a / AMAX * AL) - 1)), li = Math.round(near ** .7 * (LV - 1));
-        pen.dot(x, y, r0 * (1 + .75 * e) * (1 + .25 * near), li * AL + ai);
-      }
-    }
-    pen.end();
-  };
-
-  // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws every other frame,
-  // which halves its work and is plenty for water this slow
-  // The swell keeps its own time, which stops with the drawing, so it goes on from where it held
-  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, odd = false, on = false, clock = performance.now(), away = 0;
-  const still = () => reduceQ.matches || root.dataset.motion === "off";
-  const shown = () => getComputedStyle(cv).display !== "none" && W > 0 && H > 0;
-  const loop = (now) => {
-    raf = requestAnimationFrame(loop);
-    const since = Math.min(100, now - (last || now)); last = now;
-    acc += since; clock += since;
-    const n = Math.min(4, Math.floor(acc / WATER_STEP));
-    if (n) {
-      acc = n === 4 ? 0 : acc - n * WATER_STEP;
-      // A jump of more than half the strip is the row being rewound to its middle copy, not motion
-      const left = strip?.scrollLeft ?? 0, d = left - lastLeft; lastLeft = left;
-      place();
-      const v = strip && Math.abs(d) < strip.clientWidth / 2 ? d / n : 0;
-      pool.stir(n, ox, oy, v);
-      for (let i = 0; i < n; i++) { if (v) pool.push(wx, wy, wh, v); pool.step(); }
-    } else return;
-    if (coarse && (odd = !odd)) return;
-    draw(clock);
-  };
-  const free = () => { cv.width = cv.height = 0; written.free(); };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; acc = 0; pool.drop(); };
-  const run = () => {
-    stop(); clearTimeout(away);
-    if (getComputedStyle(cv).display === "none") { free(); return; }
-    if (document.hidden) away = setTimeout(free, 30000); else if (!cv.width) { size(); place(); draw(still() ? 0 : clock); }
-    if (!shown()) return;
-    if (still()) { pool.level(); place(); draw(0); reveal(); return; }
-    if (!on && !document.hidden) { place(); draw(clock); reveal(); }
-    if (!seen || document.hidden || window.n1Covered?.()) return;
-    lastLeft = strip?.scrollLeft ?? 0;
-    raf = requestAnimationFrame(loop);
-  };
-  // Shown only once a frame is drawn, by a fade, so the first screen never shows an empty or half-drawn lattice
-  const reveal = () => { if (!on) { on = true; requestAnimationFrame(() => cv.classList.add("on")); } };
-
-  paint(); size(); run();
-  const resized = () => { if (document.hidden || getComputedStyle(cv).display === "none" || !size() || !shown()) return; place(); draw(still() ? 0 : clock); if (!raf) run(); };
-  // stop() takes every listener, observer, and the canvas away
-  const gone = new AbortController(), signal = gone.signal, eyes = [];
-  const watching = (o, ...on) => { eyes.push(o); o.observe(...on); };
-  watching(new ResizeObserver(resized), hero);
-  addEventListener("resize", resized, { signal });
-  watching(new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }), hero);
-  // Dots that stand still under a page that scrolls (a sign-in's) keep clear of its words as they move
-  addEventListener("scroll", () => { if (raf || !cv.width || !shown()) return; const was = stood; place(); if (was !== stood) draw(still() ? 0 : clock); }, { passive: true, signal });
-  document.addEventListener("visibilitychange", run, { signal });
-  document.addEventListener("n1:cover", run, { signal });
-  reduceQ.addEventListener("change", run, { signal });
-  // The look, the light or dark pair, and the motion setting all live on the root: a change repaints the colors (again once a theme's cross-fade has ended) and decides again
-  // whether to run, restarting only if that answer changed
-  let state = "", later = 0;
-  const key = () => [shown(), still()].join();
-  const repaint = () => { if (!raf && cv.width && shown() && (seen || still())) draw(still() ? 0 : clock); }; // a frame that stands takes the new colors too; one scrolled past gets them as it comes back
-  const changed = () => {
-    paint(); clearTimeout(later); later = setTimeout(() => { paint(); repaint(); }, 800);
-    const k = key(); if (k !== state) { state = k; run(); } else repaint();
-  };
-  state = key();
-  watching(new MutationObserver(changed), root, { attributes: true, attributeFilter: ["data-effects", "data-pair", "data-pair-mode", "data-motion", "class"] });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed, { signal });
-  return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); pool.stop(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
-}
-
-// Draws a frame of dots on a canvas, for anything that draws them: sea() above, and bright's backdrop. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
-// size and how many dots, dot(x, y, radius, color) for each, and end(). mask(canvas) keeps them out from under what is on it, stretched to fit: a dot there shrinks away whole, so none is ever cut in half. The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
-// 8 frames a second, since the browser cuts every circle into triangles first; that is still how they are drawn where there is no WebGL, or only a slow software one
-export function dots(cv) {
-  // A dot is a square point a pixel wider than itself; its edge fades over that pixel
-  const page = chip(cv, `attribute vec3 dot; attribute vec4 ink; uniform vec2 size; uniform float dpr; varying vec4 color; varying float rad;
-    void main() { rad = dot.z * dpr; color = vec4(ink.rgb * ink.a, ink.a); gl_Position = vec4(dot.xy / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); gl_PointSize = 2. * rad + 2.; }`,
-  `varying vec4 color; varying float rad;
-    void main() { gl_FragColor = color * clamp(rad + .5 - length(gl_PointCoord - .5) * (2. * rad + 2.), 0., 1.); }`, ["dot", "ink"]);
-  const pen = page ? onChip(page) : onCanvas(cv);
-  let words = null, sx = 1, sy = 1;
-  return {
-    ...pen,
-    mask(canvas) { words = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height); },
-    start(w, h, d, most) { if (words) { sx = words.width / w; sy = words.height / h; } pen.start(w, h, d, most); },
-    dot(x, y, r, color) {
-      const left = words ? 1 - (words.data[4 * (Math.min(words.height - 1, Math.max(0, y * sy | 0)) * words.width + Math.min(words.width - 1, Math.max(0, x * sx | 0))) + 3] || 0) / 255 : 1;
-      if (left > .5) pen.dot(x, y, r * left, color); // less than half a dot reads as a stray period
-    },
-  };
-}
-
-// The graphics chip, ready to draw one kind of thing on a canvas: dots() above, and bright's contours. Null where there is no WebGL, or only a slow software one. draw(put) clears the canvas and
-// calls put(gl, uniform) to draw on it; after the browser takes a drawing back and returns it, the last one is drawn again. mask(canvas) rubs the drawing out under whatever is on that canvas,
-// stretched to fit (bright's contours, under its words): a fragment shader multiplies by clear()
-export function chip(cv, vert, frag, attributes = []) {
-  const gl = cv.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
-  if (!gl) return null;
-  const HEAD = "precision highp float; uniform sampler2D words; uniform vec2 screen; float clear() { return 1. - texture2D(words, gl_FragCoord.xy / screen).a; }";
-  let places = {}, last = null, words = null, fresh = true;
-  const uniform = (name) => (places[name] ??= gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), name));
-  const build = () => {
-    const prog = gl.createProgram();
-    for (const [type, text] of [[gl.VERTEX_SHADER, "precision highp float; " + vert], [gl.FRAGMENT_SHADER, HEAD + frag]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); }
-    attributes.forEach((name, i) => gl.bindAttribLocation(prog, i, name));
-    gl.linkProgram(prog); gl.useProgram(prog); places = {}; fresh = true;
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [key, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  };
-  build();
-  const draw = (put) => {
-    last = put;
-    if (gl.isContextLost()) return;
-    if (fresh) { fresh = false; if (words) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
-    gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uniform("screen"), cv.width, cv.height);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    put(gl, uniform);
-  };
-  // The browser takes the oldest drawings back when a person has many open; one that is seen again is made again
-  cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  cv.addEventListener("webglcontextrestored", () => { build(); if (last) draw(last); });
-  return { draw, mask(canvas) { words = canvas; fresh = true; } };
-}
-
-function onChip(page) {
-  const BYTES = 16; // three numbers for the place and radius, and four bytes for the color
-  let n = 0, at = new Float32Array(0), ink = new Uint32Array(0), palette = new Uint32Array(0), w = 1, h = 1, d = 1;
-  const put = (gl, uniform) => {
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, BYTES, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, BYTES, 12);
-    gl.bufferData(gl.ARRAY_BUFFER, at, gl.DYNAMIC_DRAW);
-    gl.uniform2f(uniform("size"), w, h); gl.uniform1f(uniform("dpr"), d);
-    gl.drawArrays(gl.POINTS, 0, n);
-  };
-  return {
-    colors(list) { palette = new Uint32Array(Uint8Array.from(list.flatMap(([r, g, b, a]) => [r, g, b, a * 255])).buffer); },
-    start(...to) { let most; [w, h, d, most] = to; n = 0; if (at.length !== most * 4) { at = new Float32Array(most * 4); ink = new Uint32Array(at.buffer); } },
-    dot(x, y, r, color) { const k = 4 * n++; at[k] = x; at[k + 1] = y; at[k + 2] = r; ink[k + 3] = palette[color]; },
-    end() { page.draw(put); },
-  };
-}
-
-function onCanvas(cv) {
-  const g = cv.getContext("2d", { alpha: true });
-  let styles = [], paths = [];
-  return {
-    colors(list) { styles = list.map(([r, g, b, a]) => `rgba(${r},${g},${b},${a.toFixed(3)})`); },
-    start(w, h, d) { g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); paths = []; },
-    dot(x, y, r, color) { const path = paths[color] ||= new Path2D(); path.moveTo(x + r, y); path.arc(x, y, r, 0, 6.2832); },
-    // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
-    end() { paths.forEach((path, color) => { g.fillStyle = styles[color]; g.fill(path); }); },
-  };
-}
-
-// The water itself, for anything that draws it: sea() above, and bright's backdrop (neon1-bright apps/web/src/ui/backdrop.tsx). Fit it to a lattice, then on each frame stir() it with the
-// steps that are due, step() it that many times, and read heights() and slope(). `live` says whether it is being drawn, so a press while it rests is not saved up for later
-export const WATER_STEP = 1000 / 60;
-export function water({ live = () => true } = {}) {
-  // Tuning: wave speed (grid cells a step, squared, under the 0.5 stability bound), how much of its motion the water keeps a step, and how fast its level evens out
-  const C2 = .35, KEEP = .982, LEVEL = 1e-4;
-  // How strong each thing is that moves it: a moving row's push, a pressed mouse's or finger's wake, a tap's ring, and the swell
-  const FORCE = { push: .1, wake: .085, tap: 3, swell: .4 };
-  // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
-  const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
-  let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
-
-  // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there
-  const fit = (to) => {
-    ({ cols, rows, gap, padX, W, H } = to);
-    const ow = sw, oh = sh, oc = cur, op = prev;
-    sw = 2 * cols + 2; sh = 2 * rows + 2; sum = new Float32Array(cols * rows);
-    cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
-    if (oc) for (let y = 0; y < Math.min(oh, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[y * ow + x]; prev[y * sw + x] = op[y * ow + x]; }
-  };
-  const level = () => { cur?.fill(0); prev?.fill(0); quiet = true; };
-
   // One step of the water. Interior cells take the wave equation; the margin copies its inner neighbor first, so the slope at the edge is zero and a wave reflects upright
+  let quiet = true;
   const step = () => {
-    if (quiet) return;
     for (let x = 1; x < sw - 1; x++) { cur[x] = cur[sw + x]; cur[(sh - 1) * sw + x] = cur[(sh - 2) * sw + x]; }
     for (let y = 0; y < sh; y++) { cur[y * sw] = cur[y * sw + 1]; cur[y * sw + sw - 1] = cur[y * sw + sw - 2]; }
     let peak = 0;
@@ -272,24 +70,19 @@ export function water({ live = () => true } = {}) {
       }
     }
     const t = prev; prev = cur; cur = nxt; nxt = t;
-    if (peak < 6e-3) level();
+    if (peak < 6e-3) { cur.fill(0); prev.fill(0); quiet = true; }
   };
 
-  // The height at every dot, row by row: the water plus the swell at `t` seconds. Each swell wave splits into a part by column and a part by row (the sine of a sum), so a dot costs two
-  // products a wave, not a sine
-  const heights = (t) => {
-    const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
-    for (let j = 0, n = 0; j < rows; j++) {
-      const row = SEA.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
-      for (let i = 0; i < cols; i++, n++) {
-        let s = 0;
-        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
-        sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + FORCE.swell * s;
-      }
-    }
-    return sum;
+  // Where things are, read once a frame: the middle word's center, the strip's height, and the words that the dots stay faint under so they read
+  // cleanly: the small text most, the strip's own band (its letters, without the box's room above and below) less
+  let wx = 0, wy = 0, wh = 0, ox = 0, oy = 0, calm = [];
+  const place = () => {
+    const o = cv.getBoundingClientRect(), r = (strip ?? center())?.getBoundingClientRect() ?? o;
+    ox = o.left; oy = o.top;
+    wx = r.left + r.width / 2 - o.left; wy = r.top + r.height / 2 - o.top; wh = r.height;
+    calm = [...words()].map((el) => { const b = el.getBoundingClientRect(); return [b.left - o.left - 8, b.top - o.top - 8, b.right - o.left + 8, b.bottom - o.top + 8, .3]; }).filter((b) => b[3] - b[1] > 16);
+    if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
   };
-  const slope = (i, j) => { const k = (2 * j + 1) * sw + 2 * i + 1; return cur[k + 1] - cur[k - 1]; };
 
   // A wave sent one way, the way a paddle works: water piles up ahead and runs off that way as a crest, and a shallower dip runs off behind. A bump put in this step and, one step back
   // along its way, in the last one is a wave already traveling, so each half goes in its own direction. (x, y) is on the canvas in pixels, (ux, uy) the unit heading, and the last three
@@ -306,219 +99,116 @@ export function water({ live = () => true } = {}) {
     }
     quiet = false;
   };
+  // The strip's push grows with its speed (d, in pixels a step), less than in proportion, so a slow turn still shows and a hard fling does not swamp the pool
+  const push = (d) => wave(wx, wy, d > 0 ? -1 : 1, 0, PUSH * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, wh / gap), 2.6);
 
-  // The push of a row of words `tall` pixels high around (x, y). It grows with the row's speed (d, in pixels a step), less than in proportion, so a slow turn still shows and a hard fling does
-  // not swamp the pool
-  const push = (x, y, tall, d) => wave(x, y, d > 0 ? -1 : 1, 0, FORCE.push * Math.min(Math.abs(d), 80) ** .7, 2.4, Math.max(2, tall / gap), 2.6);
-
-  // The pressed mouse or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
+  // The cursor or finger: where it is in the window, where the water last felt it, and a tap waiting for the next frame. The listeners only take notes, and are passive, so scrolling, the
   // strip's swipe and the links behave as if they were not there. A finger is followed by its touch events, since its pointer events stop once the browser takes the move as a scroll
   let at = null, felt = null, held = false, tap = null, down = null;
   const note = (e) => { at = [e.clientX, e.clientY]; if (!felt) felt = at; };
   const lift = () => { at = felt = null; };
-  // (ox, oy) is where the water starts in the window, and `moving` says that something else already pushes the water while it is held
-  const stir = (n, ox, oy, moving = 0) => {
-    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, FORCE.tap, 2, 2, 0); }
+  const wake = (n, moving) => {
+    if (tap) { const [x, y] = tap; tap = null; if (y > oy && y < oy + H) wave(x - ox, y - oy, 0, 0, TAP, 2, 2, 0); }
     if (!at) return;
     const [x0, y0] = felt, dx = at[0] - x0, dy = at[1] - y0, far = Math.hypot(dx, dy); felt = at;
     // While a hand is moving the words, their own push is the wave
     if (far < 1 || (held && moving)) return;
     // One small wave for each cell and a half or so of the path (at most eight), sharing the strength of the whole move, so a quick stroke leaves a line and not a row of blobs.
     // Water already high there takes less: a hand moving just as fast as the waves would otherwise ride its own crest and pile it up past the words' waves
-    const m = Math.min(8, Math.ceil(far / gap)), amp = FORCE.wake * Math.min(far / n, 60) ** .9 * n / m;
-    for (let i = 1; i <= m; i++) {
-      const x = x0 + dx * i / m - ox, y = y0 + dy * i / m - oy;
+    const m = Math.min(8, Math.ceil(far / gap)), amp = WAKE * Math.min(far / n, 60) ** .9 * n / m;
+    for (let i = 1; i <= m; i++) { const x = x0 + dx * i / m - ox, y = y0 + dy * i / m - oy; 
       if (y <= 0 || y >= H || x <= 0 || x >= W) continue;
       const high = Math.abs(cur[Math.round(y / gap * 2) * sw + Math.round((x - padX) / gap * 2 + 1)]) || 0;
       if (high < 1.2) wave(x, y, dx / far, dy / far, amp * (1 - high / 1.2), 1.5, 1.7, 1.3);
     }
   };
-  const gone = new AbortController(), signal = gone.signal;
-  const heed = (type, f) => addEventListener(type, (e) => { if (live()) f(e); }, { passive: true, signal });
-  heed("pointermove", (e) => { if (e.pointerType !== "touch" && down && e.buttons & 1) note(e); });
-  heed("pointerdown", (e) => { if (!e.isPrimary) return; held = true; down = [e.clientX, e.clientY, e.timeStamp]; if (e.pointerType !== "touch") { lift(); if (!e.button) note(e); } });
-  heed("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 10 && e.timeStamp - down[2] < 500) tap = down; });
-  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") { held = false; lift(); } }, { signal });
-  heed("touchstart", (e) => { lift(); note(e.touches[0]); });
-  heed("touchmove", (e) => note(e.touches[0]));
-  for (const type of ["touchend", "touchcancel"]) addEventListener(type, (e) => { if (!e.touches.length) { held = false; lift(); } }, { passive: true, signal });
-  document.documentElement.addEventListener("pointerleave", lift, { signal });
 
-  return {
-    fit, level, step, heights, slope, push, stir,
-    // The pressed place in the window, or null
-    get at() { return at; },
-    // Forget what is pressed, when the drawing rests; and take the listeners away
-    drop() { tap = null; lift(); },
-    stop() { gone.abort(); },
-  };
-}
-
-// The shape of what is written on a background, for anything that moves behind words: every letter, logo, and icon with the same room around it, and that room run together between letters, words, and lines, with
-// no box. Map labels do the same with a halo (Mapbox's text-halo). shape() gives it as a mask for dots() and chip() above, solid where the background should be out:
-//   look(elements, skip) notes what is written in them, wherever the page is scrolled to, but not in what matches `skip` (what stays put as the page scrolls); call it again when the words or their places change. True when something did
-//   free()               gives its memory back while the page is out of sight
-//   lay(x, y, w, h)      the mask for that part of the page, w by h pixels of the page at half that size, or null when it is the one given last
-// Letters are drawn in the page's own fonts and grown by `room` and `join`; what that closes up (a gap between words, a notch at a line's end) is kept when the edge is taken back in by `join`, which leaves round corners.
-// Both need how far each spot is from the edge, worked out by Felzenszwalb and Huttenlocher's distance transform, as in Mapbox's tiny-sdf. (A wide canvas stroke would be shorter, but Chrome leaves holes in small round letters.)
-// The page is done in bands, each kept until its words change, and the next ones are made while the browser is idle, so a scroll finds them ready
-const SHAPE = { room: 9, join: 8, soft: 1.5, scale: .5, band: 256, hole: 28 }; // in pixels of the page: clear around a letter, the widest notch closed (as a radius), how soft the edge is, and the widest hole filled
-export function shape({ room = SHAPE.room, join = SHAPE.join } = {}) {
-  const { soft, scale: s, band } = SHAPE, reach = room + join, pad = Math.ceil((reach + join + soft + 2 + SHAPE.hole) * s) / s;
-  const sheet = () => { const c = document.createElement("canvas"); return [c, c.getContext("2d", { willReadFrequently: true })]; };
-  const [out, og] = sheet(), [pen, pg] = sheet();
-  const seen = (el) => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true }) || getComputedStyle(el).display === "contents"; // which has no box, though what is in it has
-  const unseen = (el) => (el.offsetWidth === 1 && el.offsetHeight === 1) || (el.localName === "a" && /^inset\((50|100)%/.test(getComputedStyle(el).clipPath)); // words for screen readers alone, and a skip link at rest
-  let bits = [], marks = "", bands = new Map(), wide = 0, given = "", view = [0, 0];
-
-  // What is written: each piece's box on the page, and how to draw it there. Words are only split up once their band is drawn
-  const look = (elements, skip = "script, style") => {
-    const range = document.createRange(), found = [], X = scrollX, Y = scrollY, styles = new Map();
-    const style = (el) => { let c = styles.get(el); if (!c) { const v = getComputedStyle(el); styles.set(el, c = { font: `${v.fontStyle} ${v.fontWeight} ${v.fontSize} ${v.fontFamily}`, gap: v.letterSpacing === "normal" ? "0px" : v.letterSpacing, turn: v.textTransform, line: v.textDecorationLine.includes("underline") ? parseFloat(v.fontSize) * .25 : 0 }); } return c; };
-    const add = (b, kind, node, more) => { if (kind === "line" || (b.width > 1 && b.height > 1)) found.push({ x: b.left + X, y: b.top + Y, w: b.width, h: b.height, kind, node, more }); };
-    for (const root of elements) {
-      if (!seen(root)) continue;
-      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => n.nodeType === 1 && (n.matches(skip) || (n.localName === "canvas" && n.closest("[aria-hidden=true]")) || unseen(n) || !seen(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
-      for (let n = root; n; n = walk.nextNode()) {
-        if (n.nodeType === 3) { if (!n.data.trim()) continue; range.selectNodeContents(n); add(range.getBoundingClientRect(), "text", n, style(n.parentElement)); continue; }
-        if (n instanceof SVGGeometryElement) { if (!n.closest("defs, mask, clipPath, symbol, pattern")) add(n.getBoundingClientRect(), "line", n); continue; }
-        // A picture, or something small on a ground or in a frame of its own (a button, a tag, a mark), is its box
-        const b = n.getBoundingClientRect(), picture = /^(img|video|canvas|iframe)$/.test(n.localName);
-        if (picture || (b.width > 2 && b.width < 480 && b.height > 2 && b.height < 96 && !(n instanceof SVGElement))) {
-          const cs = getComputedStyle(n), bare = (c) => /^(rgba\(.*, 0\)|transparent)$/.test(c) || / \/ 0\)$/.test(c);
-          if (picture || !bare(cs.backgroundColor) || cs.backgroundImage !== "none" || (parseFloat(cs.borderTopWidth) && parseFloat(cs.borderLeftWidth) && !bare(cs.borderTopColor))) add(b, "box", n, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, b.height / 2));
-        }
-        // An arrow drawn after a link's words has no box of its own to ask for: it is what is left of the link past them
-        if (n.localName === "a" && n.lastChild?.nodeType === 3) { const cs = getComputedStyle(n, "::after"), size = parseFloat(cs.width); if (cs.content === '""' && size > 2) { range.selectNodeContents(n.lastChild); const w = [...range.getClientRects()].at(-1), b = [...n.getClientRects()].at(-1); if (w && b && b.right - w.right > size * .6) add(new DOMRect(b.right - size, w.top + (w.height - size) / 2, size, size), "box", n, 0); } }
+  // A frame: each dot reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the middle word
+  const draw = (now) => {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const R2 = (Math.max(W, H) * .3) ** 2, t = now / 1000, r0 = coarse ? 1.3 : 1.55;
+    const paths = [];
+    // Each swell wave splits into a part by column and a part by row (the sine of a sum), so a dot costs two products a wave, not a sine
+    const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
+    for (let j = 0; j < rows; j++) {
+      const y = (j + .5) * gap, row = SEA.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
+      for (let i = 0; i < cols; i++) {
+        const x = i * gap + padX, k = (2 * j + 1) * sw + 2 * i + 1;
+        let s = 0;
+        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
+        const e = Math.tanh(cur[k] + SWELL * s), slope = Math.tanh(2 * (cur[k + 1] - cur[k - 1]));
+        const dx = x - wx, dy = (y - wy) * 1.25, near = R2 / (R2 + dx * dx + dy * dy);
+        let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
+        for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
+        const ai = Math.max(0, Math.min(AL - 1, Math.round(a / AMAX * AL) - 1)), li = Math.round(near ** .7 * (LV - 1));
+        const q = li * AL + ai, rad = r0 * (1 + .75 * e) * (1 + .25 * near);
+        const path = paths[q] || (paths[q] = new Path2D());
+        path.moveTo(x + rad, y); path.arc(x, y, rad, 0, 6.2832);
       }
     }
-    const now = found.map((b) => [b.x, b.y, b.w, b.h].map((v) => Math.round(v * 2)) + (b.kind === "text" ? b.node.data + b.more.font : b.kind)).join("|");
-    if (now === marks) return false;
-    marks = now; bits = found; bands = new Map(); given = "";
-    return true;
+    // Dots of one color go down in one fill, a few dozen a frame in place of one for each dot
+    paths.forEach((path, q) => { g.fillStyle = styles[q]; g.fill(path); });
   };
 
-  // One piece on the pen's sheet, which is in the page's pixels
-  const draw = {
-    text({ node, more: { font, gap, turn, line } }) {
-      pg.font = font; if ("letterSpacing" in pg) pg.letterSpacing = gap;
-      const range = document.createRange(), m = pg.measureText("x"), up = m.fontBoundingBoxAscent, tall = up + m.fontBoundingBoxDescent;
-      const put = (from, to) => {
-        range.setStart(node, from); range.setEnd(node, to);
-        const rects = range.getClientRects(); if (!rects.length) return;
-        // A word broken over two lines goes down a letter at a time, and so does a spaced one where a canvas can't space letters (Safari)
-        if ((rects.length > 1 || (gap !== "0px" && !("letterSpacing" in pg))) && to - from > 1) { for (let i = from; i < to; i++) put(i, i + 1); return; }
-        const b = rects[0], k = Math.abs(b.height / tall - 1) > .06 ? b.height / tall : 1; let t = node.data.slice(from, to);
-        if (turn === "uppercase") t = t.toUpperCase(); else if (turn === "lowercase") t = t.toLowerCase(); else if (turn === "capitalize") t = t[0].toUpperCase() + t.slice(1);
-        pg.save(); pg.translate(b.left + scrollX, b.top + scrollY + up * k); pg.scale(k, k); pg.fillText(t, 0, 0); if (line) pg.fillRect(0, line, b.width / k, 2); pg.restore();
-      };
-      for (const word of node.data.matchAll(/\S+/g)) put(word.index, word.index + word[0].length);
-    },
-    line({ node }) {
-      const at = node.getScreenCTM(); if (!at) return;
-      const n = (name) => parseFloat(node.getAttribute(name)) || 0, path = new Path2D(node.getAttribute("d") ?? undefined), cs = getComputedStyle(node), wide = cs.stroke === "none" ? 0 : parseFloat(cs.strokeWidth) || 0;
-      if (node.localName === "circle" || node.localName === "ellipse") path.ellipse(n("cx"), n("cy"), n("r") || n("rx"), n("r") || n("ry"), 0, 0, 6.2832);
-      else if (node.localName === "rect") path.rect(n("x"), n("y"), n("width"), n("height"));
-      else if (node.localName === "line") { path.moveTo(n("x1"), n("y1")); path.lineTo(n("x2"), n("y2")); }
-      else if (/^poly/.test(node.localName)) { const p = (node.getAttribute("points") ?? "").trim().split(/[\s,]+/).map(Number); for (let i = 0; i + 1 < p.length; i += 2) path.lineTo(p[i], p[i + 1]); if (node.localName === "polygon") path.closePath(); }
-      pg.save(); pg.translate(scrollX, scrollY); pg.transform(at.a, at.b, at.c, at.d, at.e, at.f);
-      if (wide) { pg.lineWidth = wide; pg.stroke(path); } if (cs.fill !== "none") pg.fill(path);
-      pg.restore();
-    },
-    box({ x, y, w, h, more }) { pg.beginPath(); pg.roundRect(x, y, w, h, more); pg.fill(); },
+  // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws every other frame,
+  // which halves its work and is plenty for water this slow
+  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, odd = false, on = false;
+  const still = () => reduceQ.matches || root.dataset.motion === "off";
+  const shown = () => getComputedStyle(cv).display !== "none" && W > 0 && H > 0;
+  const loop = (now) => {
+    raf = requestAnimationFrame(loop);
+    acc += Math.min(100, now - (last || now)); last = now;
+    const n = Math.min(4, Math.floor(acc / STEP));
+    if (n) {
+      acc = n === 4 ? 0 : acc - n * STEP;
+      // A jump of more than half the strip is the row being rewound to its middle copy, not motion
+      const left = strip?.scrollLeft ?? 0, d = left - lastLeft; lastLeft = left;
+      place();
+      const v = strip && Math.abs(d) < strip.clientWidth / 2 ? d / n : 0;
+      wake(n, v);
+      for (let i = 0; i < n; i++) { if (v) push(v); if (!quiet) step(); }
+    } else return;
+    if (coarse && (odd = !odd)) return;
+    draw(now);
   };
-
-  // A band of the page: its pieces, grown, then the edge taken back in by `join`. Only as wide as what is on it
-  const make = (n) => {
-    const top = n * band - pad, near = bits.filter((b) => b.y - pad < top + band + 2 * pad && b.y + b.h + pad > top);
-    if (!near.length) return null;
-    const left = Math.max(-pad, Math.floor((Math.min(...near.map((b) => b.x)) - pad) * s) / s), right = Math.min(wide + pad, Math.max(...near.map((b) => b.x + b.w)) + pad);
-    const w = Math.ceil((right - left) * s), h = Math.ceil((band + 2 * pad) * s); if (w < 2) return null;
-    pen.width = w; pen.height = h; pg.setTransform(s, 0, 0, s, -left * s, -top * s); pg.lineJoin = pg.lineCap = "round";
-    for (const b of near) draw[b.kind](b);
-    const img = pg.getImageData(0, 0, w, h), px = img.data, d = new Float32Array(w * h), far = reach * s + .5;
-    for (let i = 0; i < d.length; i++) { const a = px[4 * i + 3]; d[i] = a ? Math.max(0, .5 - a / 255) ** 2 : FAR; }
-    distance(d, w, h);
-    for (let i = 0; i < d.length; i++) { const a = far - Math.sqrt(d[i]); d[i] = a >= 1 ? FAR : Math.max(0, a - .5) ** 2; }
-    distance(d, w, h);
-    for (let i = 0; i < d.length; i++) px[4 * i + 3] = 255 * Math.max(0, Math.min(1, .5 + (Math.sqrt(d[i]) / s - join) / (2 * soft)));
-    fill(px, w, h, 2 * (SHAPE.hole * s) ** 2);
-    const c = document.createElement("canvas"), cut = Math.round(pad * s); c.width = w; c.height = Math.round(band * s);
-    c.getContext("2d").putImageData(img, 0, -cut, 0, cut, w, c.height);
-    return { c, left };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; acc = 0; tap = null; lift(); };
+  const run = () => {
+    stop();
+    if (!shown()) return;
+    if (still()) { cur.fill(0); prev.fill(0); quiet = true; place(); draw(0); reveal(); return; }
+    if (!seen || document.hidden) return;
+    lastLeft = strip?.scrollLeft ?? 0;
+    raf = requestAnimationFrame((t) => { place(); draw(t); reveal(); loop(t); });
   };
-  const get = (n) => { if (!bands.has(n)) bands.set(n, make(n)); return bands.get(n); };
-  // The bands just past the window, one at a time, while the browser has nothing better to do
-  const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 60));
-  let ahead = 0;
-  const next = () => { ahead = 0; const [y, h] = view, first = Math.floor(y / band), last = Math.floor((y + h) / band), n = [last + 1, first - 1, last + 2].find((k) => k >= 0 && !bands.has(k)); if (n !== undefined && bits.length) { get(n); ahead = idle(next); } };
+  // Shown only once a frame is drawn, by a fade, so the first screen never shows an empty or half-drawn lattice
+  const reveal = () => { if (!on) { on = true; requestAnimationFrame(() => cv.classList.add("on")); } };
 
-  const lay = (x, y, w, h) => {
-    const width = Math.max(wide, x + w); if (width !== wide) { wide = width; bands = new Map(); given = ""; }
-    const key = [x, y, w, h].join(); if (key === given) return null;
-    given = key;
-    out.width = Math.max(1, Math.round(w * s)); out.height = Math.max(1, Math.round(h * s));
-    for (let n = Math.floor(y / band); n * band < y + h; n++) { const b = get(n); if (b) og.drawImage(b.c, (b.left - x) * s, (n * band - y) * s); }
-    view = [y, h]; ahead ||= idle(next);
-    return out;
+  paint(); size(); run();
+  const resized = () => { if (!size() || !shown()) return; place(); draw(still() ? 0 : performance.now()); if (!raf) run(); };
+  new ResizeObserver(resized).observe(hero);
+  addEventListener("resize", resized);
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; run(); }).observe(hero);
+  document.addEventListener("visibilitychange", run);
+  const heed = (type, f) => addEventListener(type, (e) => { if (raf) f(e); }, { passive: true });
+  heed("pointermove", (e) => { if (e.pointerType !== "touch") note(e); });
+  heed("pointerdown", (e) => { if (!e.isPrimary) return; held = true; down = [e.clientX, e.clientY, e.timeStamp]; });
+  heed("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 10 && e.timeStamp - down[2] < 500) tap = down; });
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => { down = null; if (e.pointerType !== "touch") held = false; });
+  heed("touchstart", (e) => { lift(); note(e.touches[0]); });
+  heed("touchmove", (e) => note(e.touches[0]));
+  for (const type of ["touchend", "touchcancel"]) addEventListener(type, (e) => { if (!e.touches.length) { held = false; lift(); } }, { passive: true });
+  root.addEventListener("pointerleave", lift);
+  reduceQ.addEventListener("change", run);
+  // The look, the light or dark pair, and the motion setting all live on the root: a change repaints the colors (again once a theme's cross-fade has ended) and decides again
+  // whether to run, restarting only if that answer changed
+  let state = "", later = 0;
+  const key = () => [shown(), still()].join();
+  const changed = () => {
+    paint(); clearTimeout(later); later = setTimeout(() => { paint(); if (still() && shown()) draw(0); }, 800);
+    const k = key(); if (k !== state) { state = k; run(); } else if (still() && shown()) draw(0);
   };
-  // Give the memory back; what was given last stays good, and the next look() starts over
-  const free = () => { marks = given = ""; bits = []; for (const b of bands.values()) if (b) b.c.width = b.c.height = 0; bands = new Map(); for (const c of [out, pen]) c.width = c.height = 0; };
-  return { look, lay, free };
-}
-
-// The same room cut out of a background that isn't drawn here, such as Matrix's rain: a still sheet of the background's own flat color in `hero`, over the background and under the words, by their shape. `quiet` lists the
-// elements that hold them, and `shown` says whether that background is up. The page scrolls it along with the words, so it is drawn only when they change
-export function clearing({ hero, quiet, color, shown = () => true }) {
-  const cv = document.createElement("canvas"), g = cv.getContext("2d"), written = shape(), eyes = [], watched = new Set();
-  cv.className = "word-clearing"; cv.setAttribute("aria-hidden", "true"); cv.style.cssText = "position:absolute;z-index:-1;top:0;pointer-events:none"; hero.prepend(cv);
-  let soon = 0;
-  const draw = () => {
-    soon = 0;
-    if (!shown()) { cv.width = cv.height = 0; cv.style.display = "none"; return; }
-    const list = [...quiet()]; for (const el of list) if (!watched.has(el)) { watched.add(el); sizes.observe(el); }
-    const r = hero.getBoundingClientRect(), w = document.documentElement.clientWidth, h = Math.round(r.height);
-    Object.assign(cv.style, { display: "block", left: -r.left + "px", width: w + "px", height: h + "px" });
-    const news = written.look(list), m = written.lay(scrollX, r.top + scrollY, w, h);
-    if (!m && !news && cv.width) return;
-    if (m) { cv.width = m.width; cv.height = m.height; g.drawImage(m, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height); }
-  };
-  const again = () => { soon ||= requestAnimationFrame(draw); };
-  const sizes = new ResizeObserver(again); sizes.observe(hero); eyes.push(sizes);
-  const looks = new MutationObserver(again); looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-effects", "data-content-scale", "data-ctl-scale", "class"] }); eyes.push(looks);
-  document.fonts.addEventListener("loadingdone", again); again();
-  return { stop() { cancelAnimationFrame(soon); eyes.forEach((o) => o.disconnect()); document.fonts.removeEventListener("loadingdone", again); cv.remove(); } };
-}
-
-// The inside of an o is no place for one lone dot: each hole of at most `most` spots is filled, in place
-function fill(px, w, h, most) {
-  const been = new Uint8Array(w * h), list = new Int32Array(w * h);
-  for (let from = 0; from < been.length; from++) {
-    if (been[from] || px[4 * from + 3] === 255) continue;
-    let n = 1, edge = false; list[0] = from; been[from] = 1;
-    for (let k = 0; k < n; k++) {
-      const i = list[k], x = i % w;
-      if (!x || x === w - 1 || i < w || i >= w * (h - 1)) edge = true;
-      for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < been.length && !been[j] && px[4 * j + 3] !== 255 && Math.abs(j % w - x) < 2) { been[j] = 1; list[n++] = j; }
-    }
-    if (!edge && n <= most) for (let k = 0; k < n; k++) px[4 * list[k] + 3] = 255;
-  }
-}
-
-// How far, squared, each spot is from the nearest one that starts at 0, in place: down the columns, then along the rows
-const FAR = 1e12;
-function distance(d, w, h) {
-  const most = Math.max(w, h), f = new Float64Array(most), v = new Uint16Array(most), z = new Float64Array(most + 1);
-  const pass = (from, step, n) => {
-    let same = true; for (let q = 0; q < n; q++) { f[q] = d[from + q * step]; same &&= f[q] === f[0]; }
-    if (same) return;
-    let k = 0; v[0] = 0; z[0] = -FAR * 10; z[1] = FAR * 10;
-    for (let q = 1; q < n; q++) {
-      let r, at; do { r = v[k]; at = (f[q] - f[r] + q * q - r * r) / (q - r) / 2; } while (at <= z[k] && --k > -1);
-      v[++k] = q; z[k] = at; z[k + 1] = FAR * 10;
-    }
-    for (let q = 0, i = 0; q < n; q++) { while (z[i + 1] < q) i++; const r = v[i]; d[from + q * step] = f[r] + (q - r) ** 2; }
-  };
-  for (let x = 0; x < w; x++) pass(x, w, h);
-  for (let y = 0; y < h; y++) pass(y * w, 1, w);
+  state = key();
+  new MutationObserver(changed).observe(root, { attributes: true, attributeFilter: ["data-effects", "data-pair", "data-pair-mode", "data-motion", "class"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", changed);
 }

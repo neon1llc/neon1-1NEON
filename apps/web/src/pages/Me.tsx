@@ -427,7 +427,7 @@ export function MePage() {
                   <label id="smscode-label" htmlFor="smscode">Code from the text</label>
                   <input id="smscode" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
                   <button className="btn btn-primary btn-sm" type="submit" disabled={code.length !== 6}>Confirm code</button>
-                  <button data-content="" className="linkish small" type="button" onClick={() => void sendCode()}>Send another</button>
+                  <button className="linkish small" type="button" onClick={() => void sendCode()}>Send another</button>
                 </form>
               ))}
             {smsDirty && (draft.smsConsent || draft.phone !== me.user.phone) && draft.phone.trim() && <span className="muted">Save first, then confirm the number with a texted code.</span>}
@@ -458,7 +458,7 @@ export function MePage() {
         <div className="card small settings-rows" id="help">
           <h2 className="card-h">Help</h2>
           <div className="settings-row">
-            <span><b>Tutorial</b><br /><span className="muted">Each page also has its own guide: Help for this page.</span></span>
+            <span><b>Tutorial</b><br /><span className="muted">Each page also has its own guide under ?.</span></span>
             <span className="actions">
               <button className="btn btn-ghost btn-sm" type="button" onClick={help.welcomeTour}>Replay the tour</button>
               {me.user.guide === "hidden" && <button className="btn btn-ghost btn-sm" type="button" onClick={() => void showGuide()}>Show Get to know 1NEON on Home</button>}

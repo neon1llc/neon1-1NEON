@@ -25,8 +25,6 @@ export function checkRoutes(app: App, k: Kit) {
   const service = (): Verifier => d.verify ?? fail(404, "not_found", "Not found.");
 
   app.get("/check/challenge/:action", async (c) => {
-    // Another site's page can't ask on a visitor's behalf and use up their share
-    originCheck(c, k);
     const action = c.req.param("action");
     if (!["contact", "code", "bug", "feedback"].includes(action)) fail(404, "not_found", "No such form.");
     const { ip, device } = sender(c);

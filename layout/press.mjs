@@ -31,11 +31,10 @@ function add(rule, at, detail, where) {
 
 // Every control that can be pressed, with a name that is the same wherever the same control appears
 function controls() {
-  // How a page arrived (at-once, on a slow machine) is no part of a control's address
-  const steps = (el) => { const out = []; for (let n = el, i = 0; n && n.nodeType === 1 && i < 4; n = n.parentElement, i++) out.unshift(n.tagName.toLowerCase() + [...n.classList].filter((c) => !/^(is-|on$|active|at-once$)/.test(c)).slice(0, 2).map((c) => `.${c}`).join("")); return out.join(" > "); };
+  const steps = (el) => { const out = []; for (let n = el, i = 0; n && n.nodeType === 1 && i < 4; n = n.parentElement, i++) out.unshift(n.tagName.toLowerCase() + [...n.classList].filter((c) => !/^(is-|on$|active)/.test(c)).slice(0, 2).map((c) => `.${c}`).join("")); return out.join(" > "); };
   const words = (el) => (el.getAttribute("aria-label") ?? el.textContent).trim().replace(/\s+/g, " ");
-  // A window over the page, Neo's on a phone included, keeps what is under it out of reach
-  const dialog = [...document.querySelectorAll("dialog:modal, .n1chat[aria-modal=true]")].filter((e) => e.checkVisibility()).pop();
+  // A window over the page keeps what is under it out of reach
+  const dialog = [...document.querySelectorAll("dialog:modal")].pop();
   const set = [...document.querySelectorAll("button, summary, a[href], [role=button], [role=menuitem], [role=option], [role=switch], input[type=checkbox], input[type=radio]")];
   return set.map((el, i) => ({ el, i })).filter(({ el }) => !el.disabled && el.getAttribute("aria-disabled") !== "true" && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !(dialog && !dialog.contains(el)) && !el.closest("[inert], .demo-bar, .n1chat, .n1chat-launch, .skip") && el.getBoundingClientRect().width > 1)
     .map(({ el, i }) => {

@@ -71,7 +71,7 @@ export function Card({ item, p, skip, statusSaid, onDrag, onKeyDown, menu }: { i
   return (
     <div className={`lens-card wk-card${item.status === "done" ? " is-done" : ""}`} data-card={item.id} draggable={Boolean(onDrag)} onDragStart={onDrag} onKeyDown={onKeyDown}>
       <div className="wk-card-head">
-        <button data-content="" type="button" className="item-open" onClick={() => p.onOpen(item)}>{item.title}</button>
+        <button type="button" className="item-open" onClick={() => p.onOpen(item)}>{item.title}</button>
         {menu}
       </div>
       {why && <span className="small muted wk-card-wait">Waiting on {why}</span>}

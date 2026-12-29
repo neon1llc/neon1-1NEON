@@ -7,22 +7,22 @@
 /* --- In the item panel --- */
 .pl-row-labels, .pl-sec, .pl-triage { position: relative; display: grid; gap: var(--sp-1); min-width: 0; }
 .pl-sec { gap: var(--sp-2); }
-.pl-k { margin: 0; font: var(--t-label) var(--mono); color: var(--muted); }
+.pl-k { margin: 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .pl-k small { font: inherit; color: inherit; }
 .pl-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; }
-.pl-chip { display: inline-flex; align-items: center; gap: var(--sp-1); max-width: 100%; font: var(--t-label) var(--mono); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); min-height: max(var(--tap), var(--sp-5)); overflow-wrap: anywhere; }
+.pl-chip { display: inline-flex; align-items: center; gap: var(--sp-1); max-width: 100%; font: var(--fs-xs) var(--mono); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); min-height: var(--sp-5); overflow-wrap: anywhere; }
 .pl-chip i { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
-.pl-add { display: inline-flex; align-items: center; gap: var(--sp-1); border: 1px dashed var(--line-strong); border-radius: var(--r-pill); background: none; color: var(--muted); font: var(--t-label) var(--mono); padding: 0 var(--ctl-px-sm); min-height: max(var(--tap), var(--sp-5)); cursor: pointer; }
+.pl-add { display: inline-flex; align-items: center; gap: var(--sp-1); border: 1px dashed var(--line-strong); border-radius: var(--r-pill); background: none; color: var(--muted); font: var(--fs-xs) var(--mono); padding: 0 var(--ctl-px-sm); min-height: var(--sp-5); cursor: pointer; }
 .pl-add:hover, .pl-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 .pl-head { display: flex; align-items: center; gap: var(--sp-1); }
 .pl-blocked, .pl-sec > .pl-k { margin: 0; }
 .pl-group { display: grid; gap: var(--sp-1); min-width: 0; }
 .pl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
-.pl-list li { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--t-note); }
+.pl-list li { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-ui); }
 .pl-list .item-open { flex: 1; text-align: start; min-width: 0; overflow-wrap: anywhere; }
-.pl-list small { font: var(--t-label) var(--mono); white-space: nowrap; }
-.pl-list .icon-act { margin-inline-start: auto; width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); flex: none; }
-.pl-subadd input { font-size: var(--t-input); min-height: var(--ctl-h); }
+.pl-list small { font: var(--fs-xs) var(--mono); white-space: nowrap; }
+.pl-list .icon-act { margin-inline-start: auto; width: var(--sp-5); height: var(--sp-5); flex: none; }
+.pl-subadd input { font-size: max(var(--fs-input-min), var(--fs-md)); min-height: var(--ctl-h); }
 .pl-triage { grid-auto-flow: row; }
 .pl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
 .pl-triage .tag { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -30,21 +30,19 @@
 
 /* --- Popover contents --- */
 .pl-pick { display: grid; gap: var(--sp-2); min-width: 0; }
-.pl-pick > label { display: grid; gap: var(--sp-2); font: var(--t-label) var(--mono); color: var(--muted); margin: 0; }
+.pl-pick > label { display: grid; gap: var(--sp-2); font: var(--fs-xs) var(--mono); color: var(--muted); margin: 0; }
 .pl-pick input:not([type="checkbox"], [type="radio"]), .pl-pick select, .pl-pick textarea { width: 100%; min-width: 0; }
-/* The kind picker ends on the same edge as the search box under it */
-.pl-pick select.sel-sm { max-width: none; }
 .pl-pick .wk-menu { max-height: calc(var(--sp-7) * 5); overflow: auto; }
 .pl-pick .wk-menu button { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); min-width: 0; }
 .pl-pick .wk-menu button span { min-width: 0; overflow-wrap: anywhere; }
-.pl-pick .wk-menu button small { font: var(--t-label) var(--mono); white-space: nowrap; }
+.pl-pick .wk-menu button small { font: var(--fs-xs) var(--mono); white-space: nowrap; }
 /* Inside a dialog a label is a block; a choice in a picker keeps its row */
-dialog .pl-pick label.wk-opt { display: flex; align-items: center; gap: var(--sp-2); font: var(--t-note) var(--sans); color: var(--text); margin: 0; }
+dialog .pl-pick label.wk-opt { display: flex; align-items: center; gap: var(--sp-2); font: var(--fs-ui) var(--sans); color: var(--text); margin: 0; }
 .pl-opt svg { margin-inline-start: auto; color: var(--accent); flex: none; }
 .pl-nest { padding-inline-start: calc(var(--sp-2) + var(--sp-4)); }
-.pl-new { display: flex; align-items: center; gap: var(--sp-2); border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: var(--t-note) var(--sans); text-align: start; padding: var(--sp-2); cursor: pointer; overflow-wrap: anywhere; }
+.pl-new { display: flex; align-items: center; gap: var(--sp-2); border: 0; border-radius: var(--r-xs); background: none; color: var(--accent); font: var(--fs-ui) var(--sans); text-align: start; padding: var(--sp-2); cursor: pointer; overflow-wrap: anywhere; }
 .pl-new:hover:not(:disabled), .pl-new:focus-visible { background: var(--accent-soft); }
-.pl-manage { justify-self: start; padding: var(--sp-1) var(--sp-2); font-size: var(--t-label); }
+.pl-manage { justify-self: start; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-sm); }
 
 
 /* --- The label manager --- */
@@ -55,19 +53,19 @@ dialog.pl-mgr .dlg { display: grid; gap: var(--sp-3); }
 .pl-mrow input { min-height: var(--ctl-h); }
 .pl-mrow select { min-width: 0; }
 .pl-count { min-width: var(--sp-4); text-align: end; }
-.pl-swatch { width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); padding: 0; border-radius: 50%; border: 1px solid var(--line-strong); cursor: pointer; }
+.pl-swatch { width: var(--sp-5); height: var(--sp-5); padding: 0; border-radius: 50%; border: 1px solid var(--line-strong); cursor: pointer; }
 .pl-swatch:hover, .pl-swatch[aria-expanded="true"] { outline: 2px solid var(--line-strong); outline-offset: 2px; }
 .pl-colors { display: flex; flex-wrap: wrap; gap: var(--sp-2); border: 0; margin: 0; padding: var(--sp-1); }
 dialog .pl-colors label.pl-color { position: relative; display: inline-grid; margin: 0; }
 .pl-color input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.pl-color i { width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); border-radius: 50%; border: 1px solid var(--line-strong); }
+.pl-color i { width: var(--sp-5); height: var(--sp-5); border-radius: 50%; border: 1px solid var(--line-strong); }
 .pl-color input:checked + i { outline: 2px solid var(--text); outline-offset: 2px; }
 .pl-color input:focus-visible + i { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pl-madd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; }
 
 
 /* --- The strip's Triage tab and the inbox --- */
-.pl-count-pill { margin-inline-start: var(--sp-2); padding: 0 var(--sp-1); min-width: var(--sp-4); text-align: center; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--accent); font: var(--t-label) var(--mono); }
+.pl-count-pill { margin-inline-start: var(--sp-2); padding: 0 var(--sp-1); min-width: var(--sp-4); text-align: center; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--accent); font: var(--fs-xs) var(--mono); }
 .pl-inbox { list-style: none; margin: 0; padding: 0; }
 .pl-req { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--line); position: relative; }
 .pl-inbox > .pl-req:first-child { border-top-color: var(--line-strong); }
@@ -81,7 +79,7 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
 .pl-decision { min-width: 0; max-width: calc(var(--sp-7) * 4); overflow: hidden; text-overflow: ellipsis; }
 .row-menu-list button[aria-disabled="true"] { color: var(--muted); cursor: default; }
 .row-menu-list button[aria-disabled="true"]:hover { background: none; }
-.row-menu-list button small { display: block; font: var(--t-label) var(--sans); white-space: normal; max-width: calc(var(--sp-7) * 4); margin-top: var(--sp-0); }
+.row-menu-list button small { display: block; font: var(--fs-xs) var(--sans); white-space: normal; max-width: calc(var(--sp-7) * 4); margin-top: var(--sp-0); }
 
 
 /* --- Phone: the panel's pickers take the row's width, and a manager row takes two lines --- */
@@ -99,6 +97,6 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
   .pl-swatch { width: var(--hit); height: var(--hit); }
   .pl-color i { width: var(--hit); height: var(--hit); }
   .pl-new, .pl-pick .wk-menu button, .pl-manage { min-height: var(--hit); }
-  .pl-subadd input, .pl-mrow input { font-size: var(--t-input); }
+  .pl-subadd input, .pl-mrow input { font-size: max(var(--fs-input-min), var(--fs-md)); }
 }
 

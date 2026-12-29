@@ -5,13 +5,12 @@
 
 
 import { PageIndex } from "../components/PageIndex.tsx";
-import { atEnd, isQuickFix, buildSnapshot, decisionsInForce, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, purchaseLine, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, dollars, hoursRange, hoursText, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
 import { Figures, longDate, Part, Points, Sheet, Sub } from "../components/Sheet.tsx";
 import { runIn } from "../lib/reportText.ts";
-import { timeFigure } from "../lib/timeFigure.ts";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
@@ -81,9 +80,8 @@ export function ProposalPage() {
     return <><h1 className="sr">Proposal</h1><Empty text="There's no proposal yet. It's ready once neon1 shares options for this project." action={<Link className="btn btn-ghost" to={`${base}/needs#options`}>Options</Link>} /></>;
   }
   // Decisions made on the revision shown, newest last; the one in force is marked
+  const inForce = currentDecision(items).decision?.id;
   const decided = shown ? items.filter((i) => i.kind === "decision" && i.fields.proposalId === shown.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)) : [];
-  const live = decisionsInForce(items).map((d) => d.id);
-  const inForce = decided.filter((d) => live.includes(d.id)).at(-1)?.id;
   return <Proposal snapshot={snapshot} rev={shown?.p} latestRev={revs.at(-1)?.p.rev} decided={decided} inForce={inForce} timeZone={org.timeZone} slug={summary.slug} base={base} quick={quick} />;
 }
 
@@ -97,6 +95,15 @@ function acceptanceOf(d: Item): Acceptance | undefined {
 }
 
 
+// "2 weeks", "3 to 4 weeks", "a month": a timeline's size in days, when it is written as a number of days, weeks, or months
+const UNIT: Record<string, number> = { day: 1, week: 7, month: 30 };
+function span(text: string) {
+  const m = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(day|week|month)s?/i.exec(text);
+  if (!m) return undefined;
+  const unit = m[3]!.toLowerCase();
+  return { lo: Number(m[1]) * UNIT[unit]!, hi: Number(m[2] ?? m[1]) * UNIT[unit]!, n: [Number(m[1]), Number(m[2] ?? m[1])], unit, text };
+}
+
 /** The price across the options, the lowest to the highest, or the one price; undefined when none is written */
 function priceFigure(options: ProposalSnapshot["options"]) {
   const priced = options.map((o) => priceOf(o.fields));
@@ -109,6 +116,18 @@ function priceFigure(options: ProposalSnapshot["options"]) {
   const words = [...new Set(options.map((o) => o.fields.cost).filter(Boolean))];
   return words.length && words.length <= 2 ? words.join(" or ") : undefined;
 }
+
+/** The time to finish across the options, the shortest to the longest, or the one timeline */
+function timeFigure(options: ProposalSnapshot["options"]) {
+  const lines = [...new Set(options.map((o) => o.fields.timeline).filter(Boolean))];
+  if (lines.length <= 1) return lines[0];
+  const spans = lines.map((l) => span(l));
+  if (!spans.every(Boolean)) return undefined;
+  const short = spans.reduce((a, b) => (b!.lo < a!.lo ? b : a))!, long = spans.reduce((a, b) => (b!.hi > a!.hi ? b : a))!;
+  if (short === long) return short.text;
+  return short.unit === long.unit ? `${short.n[0]} to ${long.n[1]} ${long.unit}s` : `${short.text} to ${long.text}`;
+}
+
 
 /** The document itself, from a frozen snapshot (or the draft's); it reads top to bottom like the page */
 function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slug, base, quick = false }: { snapshot: ProposalSnapshot; rev?: ProposalFields; latestRev?: number; decided: Item[]; inForce?: string; timeZone?: string; slug: string; base: string; quick?: boolean }) {
@@ -136,23 +155,22 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
   };
   const prepared = s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName;
   const codes = s.options.map((o) => o.code).join(" / ");
-  const { today, learned } = discoveryOf(s);
   return (
     <>
       {/* Only on screen: the way back, print or save, and Word */}
       {/* A quick fix has no Word copy: the quote is read here, or printed */}
       <DocTools label="Proposal actions" back={{ to: `${base}/needs#options`, label: quick ? "Back to the quote" : "Back to options" }} onWord={rev && !quick ? () => void docx() : undefined} />
       {/* Where this copy stands: a draft, an earlier revision, or one past its price check */}
-      {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. neon1 issues it as a numbered revision before an option can be approved.</p>}
+      {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. I issue it as a numbered revision before an option can be approved.</p>}
       {older && <p className="pp-state" role="status">This is an earlier revision. <Link to={`${base}/proposal`}>Read the latest, r{latestRev}</Link>.</p>}
       {stale && <p className="pp-state warn" role="status">Prices may have changed since {longDate(rev!.issuedAt)}. Ask neon1 to refresh this proposal before choosing an option.</p>}
       <PageIndex key={rev ? rev.issuedAt : "draft"} within="article.proposal" />
       <Sheet
         className={`proposal${stale || older ? " pp-faded" : ""}`}
         kind={word} who={`For ${s.orgName}`} title={s.project.name} sweep
-        line={[[s.project.key, ref ? `ID ${ref}` : "Draft, not issued", rev && `Issued ${longDate(rev.issuedAt)}`], [`Prepared for ${prepared}, by neon1 LLC`]]}
+        line={[[s.project.key, ref ? `ID ${ref}` : "Draft, not issued", rev && `Issued ${longDate(rev.issuedAt)}`], [`Prepared for ${prepared}, by Pradeep Tathineni`]]}
         foot={{ kind: word, id: ref, title: s.project.name, date: rev ? longDate(rev.issuedAt) : "Draft, not issued", note: DEMO ? "Fictional sample" : undefined }}
-        end={<p>Prepared by neon1 LLC · hello@neon1.tech</p>}
+        end={<p>Prepared by neon1 LLC · Your tech: Pradeep Tathineni, pradeep@neon1.tech</p>}
       >
         {/* The fictional label, on screen and in every printed page's footer */}
         {DEMO && <p className="sh-fict">{FICTIONAL}</p>}
@@ -164,21 +182,20 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           { label: "Wanted by", value: s.project.targetDate && longDate(s.project.targetDate) },
           { label: "Prices good until", value: rev && longDate(rev.checkBy) },
         ].filter((f) => f.value)} />
-        {rev?.note && <p className="sh-note"><b>{noteHead(rev.rev)}:</b> {rev.note}</p>}
+        {rev?.note && <p className="sh-note"><b>What changed in r{rev.rev}:</b> {rev.note}</p>}
 
         {(s.project.summary || s.requests.length > 0 || s.learned.length > 0) && <Part title="Discovery">
-          {s.project.summary && <><Sub>What it is</Sub><p>{s.project.summary}</p></>}
-          {today && <><Sub>How it works today</Sub><p>{today}</p></>}
+          {s.project.summary && <><Sub>How it works today</Sub><p>{s.project.summary}</p></>}
           {s.requests.length > 0 && (
             <>
               <Sub>What you asked for</Sub>
               <Points>{s.requests.map((r, i) => <li key={i}>{r.title}{r.body ? `. ${r.body}` : ""}</li>)}</Points>
             </>
           )}
-          {learned.length > 0 && (
+          {s.learned.length > 0 && (
             <>
               <Sub>What we learned</Sub>
-              <Points>{learned.map((q, i) => <li key={i}><b>{runIn(q.title)}</b> {q.body}</li>)}</Points>
+              <Points>{s.learned.map((q, i) => <li key={i}><b>{runIn(q.title)}</b> {q.body}</li>)}</Points>
             </>
           )}
         </Part>}
@@ -222,9 +239,8 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
                   {f.timeline && <div><dt>Time to finish</dt><dd>{f.timeline}</dd></div>}
                   {f.hours && <div><dt>neon1's time</dt><dd>{f.hours}</dd></div>}
                 </dl>
-                {o.adds && <p><b>Adds to:</b> {o.adds}, which stays in force. This price is on top of it.</p>}
                 <Body text={o.body} />
-                {f.why && <p><b>{f.recommended ? "Why neon1 recommends it" : "When to pick it"}:</b> {f.why}</p>}
+                {f.why && <p><b>{f.recommended ? "Why I recommend it" : "When to pick it"}:</b> {f.why}</p>}
                 {f.result && <p><b>Target result:</b> {f.result}</p>}
                 {f.outsideCosts && <p><b>Paid directly by you:</b> {f.outsideCosts}</p>}
                 {f.ifEndedEarly && <p><b>If it ends early:</b> {f.ifEndedEarly}</p>}
@@ -248,7 +264,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
                 {f.purchases.length > 0 && (
                   <>
                     <Sub>Expected purchases</Sub>
-                    <Points>{f.purchases.map((x, i) => <li key={i}>{purchaseLine(x)}</li>)}</Points>
+                    <Points>{f.purchases.map((x, i) => <li key={i}>{x.name}{x.estimate ? `, ${x.estimate}` : ""}{x.example ? ` (${x.example})` : ""}. {x.buyer === "neon1" ? "neon1 buys it, paid back at cost with the receipt." : "You buy it."}{x.why ? ` ${x.why}.` : ""}</li>)}</Points>
                   </>
                 )}
               </div>
@@ -279,14 +295,14 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           <table className="sh-table halves">
             <thead><tr><th>You will</th><th>neon1 will</th></tr></thead>
             <tbody>
-              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when it's working and what it'll do, and answer your questions within one business day.</td></tr>
+              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when I'm working, what I'll do, and answer your questions within one business day.</td></tr>
               <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
               {s.files.length > 0 && <tr><td>Send what neon1 asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
               <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>
               <tr><td>Buy what the chosen option lists, in your name, and keep the receipts with the project.</td><td>Leave a runbook and every login in your name, and fix defects found in the first 30 days at no charge.</td></tr>
             </tbody>
           </table>
-          <p className="sh-note">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, neon1 will pause the timeline, tell you the same day, and give you a new date.</p>
+          <p className="sh-note">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, I'll pause the timeline, tell you the same day, and give you a new date.</p>
         </Part>
 
         <Part title="Comments and agreement">
@@ -314,7 +330,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
               <p>I, <span className="sh-blank" /> (print name), choose option {codes} for {atEnd(s.orgName)}</p>
               <ul className="sh-boxes" aria-label="Options">{s.options.map((o) => <li key={o.id}>{o.code}</li>)}</ul>
               <div className="sh-sign-blocks">
-                {[["Client", ""], ["neon1 LLC", ""]].map(([party, name]) => (
+                {[["Client", ""], ["neon1 LLC", "Pradeep Tathineni"]].map(([party, name]) => (
                   <div className="sh-sign" key={party}>
                     <p className="sh-party">{party}</p>
                     <div className="sh-f"><span className="sh-f-fill">{name}</span><span className="sh-f-label">Name</span></div>

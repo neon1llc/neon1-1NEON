@@ -2,86 +2,13 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## v0.31.0 - 2026-12-29
-
-### Added
-- Back, Forward, and reload keep your place on public pages too, including pages that rewrite their own address. Scroll memory is now the one every neon1 product shares. A section picked from the menu reopens where you left it, and pressing the one you're on goes to its top.
-- When any section in a group is open, an arrow under the group closes them all and returns to the top of it.
-- Home, Settings, and profile cards have their own addresses, and search opens them. Opening a Home card that is switched off switches it on.
-- A next phase of work can add to what's approved instead of replacing it. Each phase keeps its own price, deposit, hours, changes, and signature.
-- More than one person can approve: under People, an admin ticks Approver for a sponsor, stakeholder, or tech contact, who keeps their role. Naming the first approver no longer takes the right from the project's sponsor when they had it as an admin.
-- One person is asked to pay an invoice: the billing contact an admin chooses in Settings, else the member whose email gets the invoices, else the project's approver, else the first admin. Everyone else sees that it's due and who has it, and can still pay it.
-- neon1 sets how long a proposal's prices hold when it issues one. A month is still the usual.
-- A vendor can be saved as one under Systems and accounts, and stays off the access a proposal asks for.
-- A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 when one is opened in production.
-
-### Changed
-- In dialogs and Preferences, close buttons and switches are centered on the words beside them.
-- Organizations hear "Signed in" only when someone actually signs in, not when they come back on a session they already had.
-- Editing the time or cost of an approved change or purchase says first that it ends the approval, then tells whoever approved it. The approval that ended stays on record, and an approval shows the wording it was given for.
-- A proposal is prepared for the person who asked. On a request neon1 writes down for someone, it names them.
-- On a closed project the client has Report a problem. neon1 reopens it.
-- The examples beside each kind of entry fit the kind of project.
-- The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
-- Shorter 1NEON help.
-- The menu is narrower, and its parts line up at every Controls size: the organization picker and the rows share both edges, and the logos, icons, and names share their columns.
-- Sign out and Preferences sit beside neon1 at the menu's foot. Each says its name on the first press and acts on the second.
-- What was called 1NEON settings is now Preferences, with a sliders icon. The cog is now the organization's Settings.
-- On a phone, where the top bar has too little room for the organization's name, "?" moves into the menu as Help for this page.
-- On a desktop, everything keeps at least 1.5 inches from the window's sides, the top bar included, and the page is a quarter smaller. Phones are unchanged.
-- The Controls and Content sizes move icons, badges, dots, progress bars, arrows, and avatars with the words beside them. A card's title always stays larger than the text under it.
-- The project's Overview, Page, Updates, Work, and Plan buttons follow Controls.
-- Small buttons, checkboxes, and links on a desktop measure at least 24px, however small the size settings.
-- An item's title no longer collapses in its panel on a short window.
-- In dark mode, the sign-in card, dialogs, menus, and pop-ups have a soft glow in the theme's color instead of a black shadow.
-- Sign-in codes and security notices come from "neon1 Security", since bright uses the same codes. The address is unchanged.
-
-### Fixed
-- On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
-- Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
-- A proposal's expected purchases no longer end in two periods.
-- On a proposal, the two sides of "What each of us will do" get equal width.
-- A long email address in a proposal's acceptance box wraps inside the box.
-- Opening the menu puts the keyboard on the page you're in, and the menu shows a shadow where more rows lie above or below. Both had stopped working.
-- Where the menu has to scroll, its edge no longer shaves the last pixels off a row.
-- The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.
-- An alarm for errors the API logs, and one for any failed automatic charge, payment check, or record copy.
-- Home opens about a second sooner on a slow phone: on an emulated Pixel 7 on Slow 4G its main content shows at about 2.4 s, down from 3.3 s. Its data and page code start downloading as soon as the session answers, it is drawn once instead of several times, and the help sheet's words come after the first screen.
-- When 1NEON takes over a second to open, the first screen comes in with one short fade instead of two longer ones.
-- The bell for new notifications fades a tint instead of repainting itself, so a page left open uses less of the device.
-- Lists start on their heading's line, stacked cards, notices, and the next step start their words on one column, and the timeline key's gaps match.
-- Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
-- A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
-- Another site's page can't ask for a form's challenge in a visitor's name.
-- A pass that emails people never writes to the same organization twice after it is cut short, and two overlapping runs send a held bug report once.
-- A closeout record opened before the final invoice says "Price so far", not "Final price", and both reports say when a change without a set amount isn't in the price.
-- A closed or ended project no longer asks the client to accept, choose, or initial anything, and nothing on it shows as late. Unpaid invoices stay.
-- Cancelled, declined, and duplicate work no longer counts as done or open, and offers nothing to accept.
-- A fully credited invoice that nobody paid reads "credited", not "paid".
-- The hours card says what was billed past the high end, and no longer mentions a fixed price where none was agreed.
-- Client people are addressed directly about who can approve, and viewers aren't offered actions they can't take.
-- A proposal no longer asks for files already sent, or prints unanswered questions as what was learned.
-- Closeout records and status reports list only what's still open.
-- An option nobody rated shows no scores.
-- Care plan hours leave out free fixes and work done before the plan began.
-- A purchase invoice says a receipt is in Files only when one is.
-- A file asked of one person is no longer asked of everyone else.
-- A change already billed, or on a finished project, no longer reads "Not in this price yet".
-- With every project archived, 1NEON says so instead of "No projects yet".
-- A risk is listed for its owner under Needs you only when its review is due soon.
-- neon1 can give a later "Free fixes through" date when recording a handover, so the page shows the period that was promised.
-- The hours list names an invoice only when that invoice charges those hours, and otherwise just says "billed".
-- A fixed price with more than one dollar amount in it can't be saved, since only the first would be billed. A repeating fee written after the total, like $4,800 fixed + $85/month, still can.
-- Proposals, quotes, their Word copies, and the hours and price cards say that any sales tax that applies is added on the invoice.
-- The project list and board say a project is waiting on the client while an issued option waits for their choice, even before the card reaches Decide.
-
 ## v0.30.2 - 2026-12-29
 
 ### Fixed
 - The menu's top row fits at every Controls size: the light and dark switch is no longer cut off with Controls under 100%, on phones over 110%, or when Sign out opens to its name.
 - A closeout record's final price, on the page and in Word, includes the changes agreed along the way and takes off credits. Before, it repeated the first approved price.
-- An earlier phase that was invoiced to its end stays in both prices after a later one is approved.
 - A status report's approved price includes agreed changes, and its invoiced and paid figures leave out care plan months and purchases passed on.
+- An earlier phase that was invoiced to its end stays in both prices after a later one is approved.
 
 ## v0.30.1 - 2026-12-29
 

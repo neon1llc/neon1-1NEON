@@ -1,12 +1,12 @@
-// apps/web/src/components/BillDetails.tsx - What the organization's payables team needs on its invoices: who is asked to
-// pay, a PO number, where invoices go, and its tax ID. Its admins and neon1 see and change them; nobody else is asked for them.
+// apps/web/src/components/BillDetails.tsx - What the organization's payables team needs on its invoices: a PO
+// number, where invoices go, and its tax ID. Its admins and neon1 see and change them; nobody else is asked for them.
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import type { BillingDetails } from "@1neon/domain";
 import { api } from "../lib/api.ts";
-import { problem, useMembers } from "../lib/hooks.ts";
+import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { Loading, Problem } from "./Reads.tsx";
 import { useOrg, useSession } from "./Shell.tsx";
@@ -43,13 +43,7 @@ function Form({ saved }: { saved: BillingDetails }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const qc = useQueryClient();
-  const members = useMembers(org.id);
-  const joined = members.data?.filter((m) => m.status === "joined") ?? [];
-  // Someone who has left is no longer asked, so the choice reads as nobody's
-  const contact = joined.some((m) => m.userId === value.contactId) ? value.contactId : "";
-  // With nobody chosen: the person whose address already gets the invoices, else each project's approver
-  const gets = joined.find((m) => m.email.toLowerCase() === value.payablesEmail.trim().toLowerCase());
-  const changed = FIELDS.some(([k]) => value[k].trim() !== saved[k]) || (value.contactId ?? "") !== (saved.contactId ?? "");
+  const changed = FIELDS.some(([k]) => value[k].trim() !== saved[k]);
   return (
     <form className="agree-party" onSubmit={(e) => {
       e.preventDefault();
@@ -58,11 +52,6 @@ function Form({ saved }: { saved: BillingDetails }) {
         .then((r) => { qc.setQueryData(["billDetails", org.id], r); setValue((now) => ({ ...r, ...Object.fromEntries(FIELDS.filter(([k]) => now[k] !== value[k]).map(([k]) => [k, now[k]])) })); toast("Saved."); }, (err) => toast(problem(err)))
         .finally(() => setBusy(false));
     }}>
-      <label htmlFor="bill-contactId">Billing contact</label>
-      <select id="bill-contactId" value={contact} disabled={!members.data} onChange={(e) => setValue({ ...value, contactId: e.target.value })}>
-        <option value="">{gets ? `${gets.name || gets.email}, who gets the invoices` : "Each project's approver"}</option>
-        {joined.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
-      </select>
       {FIELDS.map(([k, label, max, type]) => (
         <Fragment key={k}>
           <label htmlFor={`bill-${k}`}>{label}</label>

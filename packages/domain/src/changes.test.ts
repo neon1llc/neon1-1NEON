@@ -141,16 +141,6 @@ describe("changesOutsidePrice()", () => {
     const later = { ...decision, id: "d2", fields: { approvedAt: "2026-12-09T00:00:00Z", supersedes: ["d1"] } };
     expect(changesOutsidePrice([decision, later, change] as never)).toHaveLength(0);
   });
-
-  it("drops a change an issued invoice names, and all of them once the final invoice is out", () => {
-    const decision = { id: "d1", kind: "decision", status: "done", fields: { approvedAt: "2026-12-01T00:00:00Z" } };
-    const change = (id: string) => ({ id, kind: "change", status: "open", title: id, fields: { cost: "$900", agreed: { by: "u", name: "Dana", initials: "DK", at: "2026-12-05T00:00:00Z" } } });
-    const bill = (status: string, type: string, ref?: string) => ({ id: `i-${type}`, kind: "invoice", status, fields: { type, lines: ref ? [{ ref }] : [] } });
-    const left = (...bills: unknown[]) => changesOutsidePrice([decision, change("c1"), change("c2"), ...bills] as never).map((i) => i.id);
-    expect(left(bill("issued", "progress", "c1"))).toEqual(["c2"]);
-    expect(left(bill("draft", "progress", "c1"), bill("void", "final"))).toEqual(["c1", "c2"]);
-    expect(left(bill("paid", "final"))).toEqual([]);
-  });
 });
 
 describe("opaque ids", () => {

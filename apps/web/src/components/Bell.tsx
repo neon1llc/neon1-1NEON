@@ -13,7 +13,7 @@ import type { AuditEvent, Layer, Level } from "@1neon/domain";
 import { NOTIFY_GROUPS } from "@1neon/domain/src/notify.ts";
 import { DEFAULT_TIME_ZONE, todayIn } from "@1neon/domain/src/timing.ts";
 import { api } from "../lib/api.ts";
-import { notesRead } from "../lib/homeReads.ts";
+import { read } from "../lib/reads.ts";
 import { gate, Stale } from "./Reads.tsx";
 import { useMembers } from "../lib/hooks.ts";
 import { Avatar, dateLabel, layerSlug } from "./ui.tsx";
@@ -66,7 +66,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
   // The caller's own signed records come back too, marked as theirs
   const myId = useSession().user.id;
   const tz = useOrg()?.org.timeZone ?? DEFAULT_TIME_ZONE;
-  const q = useQuery({ ...notesRead<Notes>(tid), refetchInterval: 20_000 });
+  const q = useQuery({ queryKey: ["notes", tid], queryFn: () => read<Notes>(`/t/${tid}/notifications`, { unread: "number", events: "array" }), refetchInterval: 20_000 });
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const unread = q.data?.unread ?? 0;
@@ -113,7 +113,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
     <div className="bell" ref={box} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && setOpen(false)}>
       <button className={`icon-btn bell-btn${unread ? " breathing" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="true"
         aria-label={unread ? `Notifications, ${unread > 9 ? `9+ (${unread})` : unread} unread` : "Notifications"} title="Notifications" data-tour="notifications">
-        <BellIcon size={18} aria-hidden="true" />
+        <BellIcon size={17} aria-hidden="true" />
         {unread > 0 && <span className="bell-count" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (
@@ -156,8 +156,8 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
                       // Each one opens what it's about; with nowhere left to go, an unread one can still be marked read
                       return (
                         <li key={e.id} className={`lvl-${e.level}${e.unread ? " new" : ""}`}>
-                          {href ? <Link to={href} className="note" data-ctl="" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
-                            : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note" data-ctl="">{body}</span>}
+                          {href ? <Link to={href} className="note" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
+                            : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note">{body}</span>}
                         </li>
                       );
                     })}

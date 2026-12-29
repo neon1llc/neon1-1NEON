@@ -14,7 +14,7 @@
 
 
 import { testRun } from "../dev-guard.ts";
-import { CALL_RESEND_DAYS, isOver, isProspect, MIN_ASSESSMENT_NOTE, requestAgainAt, assessmentNoteProblem, OUTLINE_PARTS, outlineOf, readinessOf, type Outline, type Project, type Tenant, stagesFor } from "@1neon/domain";
+import { CALL_RESEND_DAYS, isClosed, isProspect, MIN_ASSESSMENT_NOTE, requestAgainAt, assessmentNoteProblem, OUTLINE_PARTS, outlineOf, readinessOf, type Outline, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, who } from "../lib/http.ts";
@@ -102,7 +102,7 @@ const rowOf = (tid: string, a: Assessment) => {
 /** Every open project with its outline, newest first, and when each was last sent for assessment */
 async function projectsOf(repo: Kit["repo"], t: Tenant, history: Record<string, string>): Promise<{ list: RequestProject[]; byKey: Map<string, Project> }> {
   const first = (p: Project) => { const lanes = stagesFor(t, p); return (lanes.find((x) => !x.hidden) ?? lanes[0])?.id; };
-  const live = (await repo.listProjects(t.id)).filter((p) => !p.archived && !isOver(p, stagesFor(t, p)));
+  const live = (await repo.listProjects(t.id)).filter((p) => !p.archived && !isClosed(stagesFor(t, p), p.stageId));
   live.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const list = await Promise.all(live.slice(0, 20).map(async (p) => {
     const items = await repo.listItems(t.id, p.id);

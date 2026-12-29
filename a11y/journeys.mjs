@@ -13,7 +13,7 @@ import { serve } from "./serve.mjs";
 
 const O = "/1NEON/demo/o/harborline-outfitters";
 const PRIYA = "priya@harborlineoutfitters.example";
-const PRADEEP = "hello@neon1.tech";
+const PRADEEP = "pradeep@neon1.tech";
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : ""; };
 const only = arg("only").split(",").filter(Boolean);
 const verbose = process.argv.includes("--verbose");

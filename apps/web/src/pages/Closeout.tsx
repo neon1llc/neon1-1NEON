@@ -61,7 +61,7 @@ export function CloseoutPage() {
           { label: "Handed over", value: record.handover ? shortDate(record.handover.at) : "Not yet" },
           ...(steps > 0 ? [{ label: "Accepted", value: `${record.accepted.length} of ${steps}`, note: "handover steps" }] : []),
           ...(record.ended ? [{ label: "Ended", value: shortDate(record.ended.at) }] : []),
-          ...(price ? [{ label: record.priceLabel, value: price, note: record.priceNotes.join(". ") || undefined }] : []),
+          ...(price ? [{ label: "Final price", value: price, note: budget && budget.loggedHours ? `${budget.loggedHours} ${budget.loggedHours === 1 ? "hour" : "hours"} logged` : undefined }] : []),
         ]} />
         {record.project.summary && <p>{record.project.summary}</p>}
         {record.project.outcome && <p><b>Done when:</b> {record.project.outcome}</p>}

@@ -7,7 +7,6 @@
 // (closed): the events that come back every week or month.
 
 
-import { CloseAll } from "../lib/portal/close-all.tsx";
 import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,7 +61,7 @@ const covers = (e: CalEntry, d: string) => e.date === d || (Boolean(e.endDate) &
 // A time is in the organization's time zone; its short name goes beside it, so nobody reads it in their own
 function useAt() {
   const { org } = useOrg();
-  const zone = useMemo(() => new Intl.DateTimeFormat("en-US", { timeZone: org.timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value, [org.timeZone]);
+  const zone = new Intl.DateTimeFormat("en-US", { timeZone: org.timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value;
   return (time: string) => (zone ? `${time} ${zone}` : time);
 }
 
@@ -104,8 +103,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
   // The folds: what's late, what's passed this month, what's ahead, and what repeats
   const overdue = thisMonth ? [...data.overdue, ...data.entries.filter((e) => e.overdue)] : [];
   const past = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) < today);
-  // What's finished is no longer upcoming; another month's fold lists everything dated in it
-  const ahead = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) >= today && !(thisMonth && e.done));
+  const ahead = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) >= today);
   // Jump: a year back to two years ahead, plus the viewed month if arrows took us outside that range
   const jumps = [...new Set([...Array.from({ length: 37 }, (_, i) => shiftMonth(currentMonth, i - 12)), shown])].sort();
   const go = (m: string) => setMonth(m === currentMonth ? undefined : m);
@@ -176,7 +174,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
           {overdue.length > 0 && <Fold name="Overdue" count={overdue.length} open late><Entries base={base} list={overdue} /></Fold>}
           {past.length > 0 && <Fold name="Past" count={past.length}><Entries base={base} list={past} /></Fold>}
           <Fold name={thisMonth ? "Upcoming" : `In ${monthName(shown, "short")}`} count={ahead.length} open>
-            {ahead.length ? <Entries base={base} list={ahead} /> : <p className="muted small">Nothing else coming up this month.</p>}
+            {ahead.length ? <Entries base={base} list={ahead} /> : <p className="muted small">Nothing else dated this month.</p>}
           </Fold>
           <Fold name="Repeated" count={data.repeating.length}>
             {data.repeating.length ? (
@@ -184,14 +182,13 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
                 {data.repeating.map((r) => (
                   <li key={r.id}>
                     <time>{r.repeat === "weekly" ? new Date(r.date + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" }) : `${Number(r.date.slice(8))}${ordinal(Number(r.date.slice(8)))}`}</time>
-                    <button data-content="" type="button" className="linkish" onClick={() => { go(nextIn(r, today).slice(0, 7)); setPicked(nextIn(r, today)); }}>{r.title}</button>
+                    <button type="button" className="linkish" onClick={() => { go(nextIn(r, today).slice(0, 7)); setPicked(nextIn(r, today)); }}>{r.title}</button>
                     <span className="s">{REPEAT_WORD[r.repeat]}{r.time ? ` · ${at(r.time)}` : ""}{r.until ? ` · until ${short(r.until)}` : ""}</span>
                   </li>
                 ))}
               </ul>
             ) : <p className="muted small">Nothing repeats yet. Set a care plan call or check-in to repeat when you add it.</p>}
           </Fold>
-          <CloseAll />
         </div>
       )}
     </section>
@@ -247,7 +244,7 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
           </li>
         );
       })}
-      {list.length > limit && <li className="small"><button data-content="" type="button" className="linkish" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `and ${list.length - limit} more`}</button></li>}
+      {list.length > limit && <li className="small"><button type="button" className="linkish" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `and ${list.length - limit} more`}</button></li>}
     </ul>
   );
 }

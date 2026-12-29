@@ -43,7 +43,7 @@ export function Settings() {
           the stages need the full width, so they follow below. Every group is a titled section, in the order people look for them */}
       <div className="cols2">
         <div className="stack">
-          <section className="card" id="organization">
+          <section className="card">
           <h2 className="card-h">Organization</h2>
           <dl className="facts">
             <div><dt>Name</dt><dd>{org.name}</dd></div>
@@ -64,7 +64,7 @@ export function Settings() {
           {/* The organization's own copy of everything, any time, without asking neon1 */}
           <ExportData />
           {/* Same entry as the menu and the profile, where people look for it */}
-          <div className="card stack-tight" id="report-problem">
+          <div className="card stack-tight">
             <header className="card-top"><h2 className="card-h">Something not working?</h2><p>Say what happened, or what you think, on a page that opens in a new tab.</p></header>
             <ReportBug kind="buttons" />
           </div>

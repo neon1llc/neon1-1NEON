@@ -4,7 +4,6 @@
 
 import { describe, expect, it } from "vitest";
 import { Item, WORK_STATUSES, isFinished, settableStatus, type ItemKind } from "./model.ts";
-import { asShown } from "./shown.ts";
 import { MAX_DEPTH, archiveProblem, clockDay, datesProblem, isOpenWork, isOverdue, lateItems, parentProblem, priorityOf, rollups, triageOf, triageProblem } from "./work.ts";
 
 
@@ -163,24 +162,6 @@ describe("intake triage", () => {
   it("reads a request with no triage as pending, and other items as not triaged", () => {
     expect(triageOf({ kind: "request" }, "2026-12-15")).toBe("pending");
     expect(triageOf({ kind: "task" }, "2026-12-15")).toBeUndefined();
-  });
-
-  it("keeps a finished request with no decision out of Triage", () => {
-    expect(triageOf({ kind: "request", status: "done" }, "2026-12-15")).toBeUndefined();
-    expect(triageOf({ kind: "request", status: "cancelled" }, "2026-12-15")).toBeUndefined();
-    expect(triageOf({ kind: "request", status: "open" }, "2026-12-15")).toBe("pending");
-  });
-
-  it("shows a declined or duplicate request still marked to do as cancelled", () => {
-    const at = { note: "", by: "u", at: "2026-12-01T00:00:00.000Z" };
-    const rows = [
-      { kind: "request" as const, status: "open", triage: { state: "declined" as const, ...at } },
-      { kind: "request" as const, status: "backlog", triage: { state: "duplicate" as const, duplicateOf: "r2", ...at } },
-      { kind: "request" as const, status: "done", triage: { state: "declined" as const, ...at } },
-      { kind: "request" as const, status: "open", triage: { state: "accepted" as const, ...at } },
-    ];
-    expect(asShown(rows).map((r) => r.status)).toEqual(["cancelled", "cancelled", "done", "open"]);
-    expect(rows[0]!.status).toBe("open");
   });
 
   it("brings a snoozed request back on its day", () => {

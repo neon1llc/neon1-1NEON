@@ -92,17 +92,6 @@ describe("report a bug", () => {
     // Once sent, nothing is held, so a second pass sends nothing
     expect(await sweepBugs(deps)).toEqual({ held: 0, sent: 0 });
   });
-  it("sends a held report once when two runs overlap, and gives it back when the mail fails", async () => {
-    const { ref, token } = (await (await send({ ...good, images: 1 })).json()) as { ref: string; token: string };
-    await image(ref, token, png());
-    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const broken = { ...deps, mailer: { send: async () => { throw new Error("mailer down"); } } } as typeof deps;
-    expect((await sweepBugs(broken)).sent).toBe(0);
-    const runs = await Promise.all([sweepBugs(deps), sweepBugs(deps)]);
-    expect(runs.map((r) => r.sent).sort()).toEqual([0, 1]);
-    expect(mailer.sent).toHaveLength(1);
-    log.mockRestore();
-  });
   it("names a screenshot that scanned as a threat instead of attaching it, and sends late with what is ready", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const { ref, token } = (await (await send({ ...good, images: 3 })).json()) as { ref: string; token: string };

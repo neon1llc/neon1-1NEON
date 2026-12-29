@@ -112,7 +112,7 @@ export function Filters({ filter, onChange, options, operator, onManageLabels, l
           </label>
         );
       })}
-      {x.id === "label" && onManageLabels && <button data-content="" type="button" className="linkish pl-manage" onClick={() => { close(); onManageLabels(); }}>Manage labels</button>}
+      {x.id === "label" && onManageLabels && <button type="button" className="linkish pl-manage" onClick={() => { close(); onManageLabels(); }}>Manage labels</button>}
     </fieldset>
   );
 

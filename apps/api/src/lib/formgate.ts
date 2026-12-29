@@ -50,7 +50,7 @@ function allowedOrigins(k: Kit): string[] {
   return k.d.cfg.env === "local" ? [own, "http://localhost:5173", "http://localhost:8787", "http://127.0.0.1:5173"] : [own];
 }
 
-/** A browser names the page's origin on every POST, and says on every request whether it was a same-site request. When either is
+/** A browser names the page's origin on every POST, and says whether it was a same-site request. When either is
  * present it must be ours; a caller that sends neither is a script, which the challenge then has to cover */
 export function originCheck(c: Context, k: Kit) {
   const origin = c.req.header("origin");
@@ -108,7 +108,6 @@ export async function verifyGate(k: Kit, form: string, gate: { id: string; nonce
 /** GET /form-gate/:form, the challenge a form page asks for when it opens */
 export function gateRoutes(app: App, k: Kit) {
   app.get("/form-gate/:form", async (c) => {
-    originCheck(c, k);
     const form = c.req.param("form");
     if (form !== "bug" && form !== "feedback") fail(404, "not_found", "No such form.");
     return c.json(await issueGate(c, k, form));

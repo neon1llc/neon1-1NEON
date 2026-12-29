@@ -270,13 +270,7 @@ describe("invoices", () => {
     await call(s.raj.email, "POST", `${path}/items/${bought.id}/agree`, { version: bought.version, initials: "RP" });
     await call(OP, "PATCH", `${path}/items/${bought.id}`, { version: bought.version + 1, status: "bought" });
     const r = await call(OP, "POST", `${path}/invoices`, { type: "reimbursement" });
-    expect(r.json.fields.lines).toEqual([{ text: "Label printer (at cost)", qty: 1, unitCents: 18_999, ref: bought.id }]);
-    // Once its receipt is in, a new draft says so
-    expect((await call(OP, "DELETE", `${path}/items/${r.json.id}?version=${r.json.version}`)).status).toBe(200);
-    const at = new Date().toISOString();
-    await repo.saveDoc({ tenantId: s.acme.id, projectId: bought.projectId, itemId: bought.id, id: "d_receipt", name: "receipt.pdf", contentType: "application/pdf", size: 4, key: "k", scan: "clean", needsApproval: false, uploaded: true, state: "ready", version: 1, createdAt: at, updatedAt: at, updatedBy: s.raj.id }, { create: true });
-    const again = await call(OP, "POST", `${path}/invoices`, { type: "reimbursement" });
-    expect(again.json.fields.lines[0].text).toBe("Label printer (at cost, receipt in Files)");
+    expect(r.json.fields.lines).toEqual([{ text: "Label printer (at cost, receipt in Files)", qty: 1, unitCents: 18_999, ref: bought.id }]);
   });
 
   it("drafts the final invoice for the rest of the price when the last handover step is accepted", async () => {

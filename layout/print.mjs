@@ -1,6 +1,6 @@
 // layout/print.mjs - Prints one of each document the portal draws (proposal, quote, invoice, status report, closeout record), and two
 // pages that are not documents, from Chromium on the MATRIS fixture, and fails on a blank page, a page with the portal's gray or its
-// frame on it, a document with a button or field on it, words too pale for white paper, a page count that is not a number, or a font that is not inside the PDF. Each prints
+// frame on it, words too pale for white paper, a page count that is not a number, or a font that is not inside the PDF. Each prints
 // from a light look and from both dark ones, because paper is white whichever look the reader has.
 // Usage: npm run layout:print [-- --only <regex>] [--out <folder>]. Run npm run layout:build first.
 
@@ -105,13 +105,11 @@ for (const c of cases) {
         if ((hi + 0.05) / (lo + 0.05) < 4.5) pale.add(`${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} "${e.textContent.trim().slice(0, 24)}" ${((hi + 0.05) / (lo + 0.05)).toFixed(1)}:1`);
       }
       const canvasIsDark = /dark/.test(getComputedStyle(document.documentElement).colorScheme);
-      return { webFonts, pale: [...pale].slice(0, 6), canvasIsDark, fields: [...document.querySelectorAll("button, input, textarea, select")].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().height > 1).map((e) => e.getAttribute("aria-label") || e.textContent.trim() || e.tagName.toLowerCase()).slice(0, 4),
-        frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip", "dialog", ".vm-panel"].filter(shown), grounds,
+      return { webFonts, pale: [...pale].slice(0, 6), canvasIsDark, frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip", "dialog", ".vm-panel"].filter(shown), grounds,
         // Paper can't scroll, so a box that scrolls would lose what it hides
         cut: [...document.querySelectorAll(".hg .tile, .hg .tile *, .reader")].filter((e) => e.checkVisibility() && /auto|scroll|hidden/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 40).map((e) => e.className || e.tagName).slice(0, 4), words: (document.querySelector("main")?.innerText ?? "").trim().length, height: view?.getBoundingClientRect().height ?? 0 };
     });
     if (seen.frame.length) add("frame-on-paper", seen.frame.join(", "));
-    if (c.document && seen.fields.length) add("control-on-paper", `a document prints ${seen.fields.join(", ")}`);
     if (seen.grounds.length) add("gray-on-paper", seen.grounds.map(([n, c]) => `${n} ${c}`).join("; "));
     if (seen.canvasIsDark) add("dark-paper", "the page's margins print black, because its color scheme is dark");
     if (seen.pale.length) add("pale-on-paper", seen.pale.join("; "));

@@ -17,7 +17,7 @@ import { chromium } from "playwright";
 const ROLES = {
   priya: { name: "Priya Raman", email: "priya@harborlineoutfitters.example", orgs: ["harborline-outfitters"] },
   tomas: { name: "Tomas Greer", email: "tomas@harborlineoutfitters.example", orgs: ["harborline-outfitters"] },
-  pradeep: { name: "neon1", email: "hello@neon1.tech", orgs: ["neon1", "harborline-outfitters", "ridgeview-auto"] },
+  pradeep: { name: "Pradeep", email: "pradeep@neon1.tech", orgs: ["neon1", "harborline-outfitters", "ridgeview-auto"] },
 };
 
 // Each routed screen is checked after authentication; all project tabs and seeded project records
@@ -346,7 +346,7 @@ async function runVariant(browser, roleName, role, themeName, theme, viewportNam
   page.on("pageerror", (error) => failures.push({ type: "page-error", role: roleName, theme: themeName, viewport: viewportName, message: String(error).slice(0, 300) }));
   const first = `${BASE}/1NEON/demo/`;
   await page.goto(first, { waitUntil: "domcontentloaded" });
-  const picker = page.getByRole("button", { name: new RegExp(`^${role.name}`, "i") });
+  const picker = page.getByRole("button", { name: new RegExp(role.name, "i") });
   await picker.waitFor({ state: "visible", timeout: 20000 });
   await auditAxe(page, { route: "/1NEON/demo/ (person picker)", role: roleName, theme: themeName, viewport: viewportName }, "person-picker");
   await picker.click();

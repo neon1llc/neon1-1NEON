@@ -12,7 +12,7 @@ import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { budgetLine, downloadStatusReportDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
-import { daysFrom, distance, doneHead, standingOf, statusClosing, waitingCount } from "../lib/reportText.ts";
+import { daysFrom, distance, statusClosing, waitingCount } from "../lib/reportText.ts";
 import { statusReport } from "../lib/statusReport.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
@@ -43,10 +43,10 @@ export function StatusReportPage() {
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
   const report = statusReport(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today, org.timeZone);
   const { needs, project } = report;
-  const download = () => void downloadStatusReportDocx(report, org.name, today).catch(() => toast("The Word file couldn't be made. Try again."));
+  const download = () => void downloadStatusReportDocx(report, org.name).catch(() => toast("The Word file couldn't be made. Try again."));
   const count = waitingCount(needs);
   const target = project.targetDate;
-  const work = (rows: { title: string; dueDate?: string; doneAt?: string; owner?: string }[]) => <Rows rows={rows.map((r) => ({ text: r.title, meta: [shortDate(r.doneAt ?? r.dueDate), r.owner].filter(Boolean).join(" · ") }))} />;
+  const work = (rows: { title: string; dueDate?: string; owner?: string }[]) => <Rows rows={rows.map((r) => ({ text: r.title, meta: [shortDate(r.dueDate), r.owner].filter(Boolean).join(" · ") }))} />;
   const price = report.budget;
   return (
     <>
@@ -57,9 +57,9 @@ export function StatusReportPage() {
         foot={{ kind: "Status report", id: project.key, title: project.name, date: longDate(today) }}
       >
         <Figures label="Project standing" items={[
-          standingOf(report, (iso) => shortDate(iso)!),
+          { label: "Health", value: report.health.value, note: `${report.health.assessedBy}${report.health.assessedAt ? `, ${shortDate(report.health.assessedAt)}` : ""}` },
           { label: "Phase", value: project.phase, note: `${project.stage}, ${project.daysInStage} ${project.daysInStage === 1 ? "day" : "days"}` },
-          ...(target ? [{ label: "Target date", value: shortDate(target), note: report.over ? undefined : distance(daysFrom(today, target)) }] : []),
+          ...(target ? [{ label: "Target date", value: shortDate(target), note: project.closed ? undefined : distance(daysFrom(today, target)) }] : []),
           { label: "Waiting on you", value: String(count) },
         ]} />
         {project.summary && <p>{project.summary}</p>}
@@ -87,7 +87,7 @@ export function StatusReportPage() {
             </div>
           </Part>
         )}
-        {report.done.length > 0 && <Part title={doneHead(report)}>{work(report.done)}</Part>}
+        {report.done.length > 0 && <Part title={`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`}>{work(report.done)}</Part>}
         {report.pastDue.length > 0 && <Part title="Past due"><Rows rows={report.pastDue.map((r) => ({ text: r.title, meta: [`Was due ${shortDate(r.dueDate)}`, r.owner, "no new date yet"].filter(Boolean).join(" · ") }))} /></Part>}
         {report.next.length > 0 && <Part title="Next up">{work(report.next)}</Part>}
         {report.blocked.length > 0 && <Part title="Blocked work">{work(report.blocked)}</Part>}

@@ -10,7 +10,6 @@ import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, fo
 import type { Context } from "hono";
 import { z } from "zod";
 import { alertNeon1 } from "../lib/alert.ts";
-import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import { offNow } from "../lib/off.ts";
 import { ask } from "../lib/verify.ts";
@@ -208,7 +207,7 @@ async function underContract(k: Pick<PurgeKit, "repo">, t: Tenant) {
 }
 
 
-/** A client's signatures and records, and any locked copy still queued, saved to the locked store before anything is removed */
+/** A client's signatures and records, copied to the locked store before anything is removed */
 export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `deleted/${t.id}/records.json`) {
   const items = [];
   for (const p of await k.repo.listProjectsWithTrash(t.id)) {
@@ -220,11 +219,6 @@ export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `dele
     return;
   }
   await k.d.records.put(path, copy);
-  // A copy still waiting to be tried again is saved now: its row goes with the organization
-  for (const r of await k.repo.table.query("OUTBOX")) {
-    const p = r.payload as { kind?: string; tenantId?: string; key?: string; record?: unknown } | undefined;
-    if (p?.kind === "record" && p.tenantId === t.id) await k.d.records.put(p.key!, p.record);
-  }
 }
 
 
@@ -501,7 +495,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
       title: "Checking in",
       sub: t.name,
       preheader: "Add or update your needs any time, or reply to talk it through.",
-      intro: [`If your needs have changed, update them in 1NEON, then ask for an assessment from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and neon1 will find a time."],
+      intro: [`If your needs have changed, update them in 1NEON, then ask for an assessment from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and I'll find a time."],
       facts: [],
       action: { label: "Open 1NEON", url: portal },
       why: `You have a free 1NEON account for ${t.name}, and nothing has changed in it for a while.`,
@@ -533,17 +527,20 @@ const deleteOn = (pauses: PauseSpan[], p: NonNullable<Tenant["prospect"]>, last:
 
 /** The quiet-prospect pass, at most once a day: check-ins, the final notice, then deletion (prospect.ts quietStep) */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
-export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: PassOpts = {}) {
+export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
   // A pause stops every email and deletion; the clock stands still through it (afterPauses)
   if (await activePause(k)) return { nudged: 0, warned: 0, deleting: 0, failed: 0, paused: true };
   const pauses = await pauseSpans(k, at.toISOString());
   // One pass a day, claimed by a row only the first caller can create
-  const pass = await takePass(repo, `QUIET#${at.toISOString().slice(0, 10)}`, at, opts, { mails: true, keepDays: 3 });
-  if (!pass) return { nudged: 0, warned: 0, deleting: 0, failed: 0, skipped: true };
+  if (!opts.only) try {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: `QUIET#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
+  } catch {
+    return { nudged: 0, warned: 0, deleting: 0, failed: 0, skipped: true };
+  }
   let nudged = 0, warned = 0, deleting = 0, failed = 0;
   const ts = at.toISOString();
-  for await (let t of pass.each()) {
+  for await (let t of repo.eachTenant(opts.only)) {
     // One organization's failure never holds up the others
     try {
       if (!isProspect(t) || (t.test && !opts.only)) continue;

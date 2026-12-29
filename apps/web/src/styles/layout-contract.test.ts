@@ -26,19 +26,17 @@ describe("type and spacing scales", () => {
     const loose = [...css.matchAll(/(?<![\w-])font(?:-size)?:([^;{}]*)/g)].map((m) => m[0]).filter((d) => /\d(px|rem)\b/.test(d) && !/var\(--fs-/.test(d) && !/clamp\(|1em\/0/.test(d));
     expect(loose).toEqual([]);
   });
-  it("keeps card and section titles at the item title's size, above body text and field labels", () => {
-    expect(css).toMatch(/\.card-h \{[^}]*font-size: var\(--t-item\)/);
-    expect(css).toMatch(/\.section-h \{[^}]*font-size: var\(--t-item\)/);
-    expect(css).toMatch(/\.field-label \{[^}]*font: var\(--t-note\)/);
+  it("keeps card and section titles at the compact-body step, above the helper text step", () => {
+    expect(css).toMatch(/\.card-h \{[^}]*font-size: var\(--fs-md\)/);
+    expect(css).toMatch(/\.section-h \{[^}]*font-size: var\(--fs-md\)/);
+    expect(css).toMatch(/\.field-label \{[^}]*font: var\(--fs-sm\)/);
   });
 });
 
 describe("page content", () => {
-  it("sits in the shared column (--wrap), and so do the top bar and the read-only bar", () => {
-    expect(css).toMatch(/:root, \.main \{ --col-start: calc\(var\(--col-in\) \+ var\(--inl\)\); --col-end: calc\(var\(--col-in\) \+ env\(safe-area-inset-right\)\); \}/);
-    for (const bar of ["top", "content", "readonly-bar"]) expect(css).toContain(`.${bar} { padding-left: var(--col-start); padding-right: var(--col-end); }`);
-    // At least 1.5 inches stay clear at each side of a desktop window
-    expect(shared).toMatch(/--side: clamp\(1\.5in, 13vw, 2\.5in\);/);
+  it("is centered, with the gutter either side on top of the shared page width (1280px, stepping up with the desktop scale), so a wide screen leaves equal space", () => {
+    expect(css).toMatch(/\.content \{[^}]*max-width: calc\(var\(--page-max\) \+ 2 \* var\(--gut\)\); width: 100%; margin-inline: auto;/);
+    expect(shared).toMatch(/--page-max-base: 1280px;/);
   });
 });
 
@@ -111,7 +109,7 @@ describe("focus and touch", () => {
   it("gives a touch screen 44px targets in the top bar and the menu", () => {
     const block = /@media \(pointer: coarse\) \{\s*\.icon-btn, \.cal-nav \.icon-btn \{ width: var\(--hit\); height: var\(--hit\); flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
     expect(block).toMatch(/\.search-btn \{ min-height: var\(--hit\); min-width: var\(--hit\); flex: none; \}/);
-    expect(block).toMatch(/--row: var\(--row-cut, max\(var\(--hit\), calc\(37px \* var\(--ctl-k\)\)\)\);/);
+    expect(block).toMatch(/--row: var\(--hit\);/);
     // The picker stays one icon box tall; the row around it is its 44px hit area
     expect(block).not.toMatch(/\.org-full \.org[^{]*\{ height: 44px; \}/);
     expect(block).toMatch(/\.org-full \.org::after \{ content: ""; position: absolute; inset: -8px 0; \}/);
@@ -157,16 +155,16 @@ describe("color tokens", () => {
 
 
 describe("text fields on a touch screen", () => {
-  it("are at least 16px (--t-input over --input-floor), so iOS never zooms the page when one takes focus", () => {
-    expect(shared).toMatch(/--t-input: max\(var\(--input-floor[^;]*;/);
-    expect(css).toMatch(/textarea, select\) \{ font-size: var\(--t-input\); \} \}/);
+  it("are 16px (--fs-input-min), so iOS never zooms the page when one takes focus", () => {
+    expect(css).toMatch(/@media \(pointer: coarse\) \{ :root \{ --fs-input-min: 1rem; \} \}/);
+    expect(css).toMatch(/textarea, select\) \{ font-size: max\(var\(--fs-input-min\), var\(--fs-md\)\); \} \}/);
   });
 });
 
 // The collapsed rail on a pointer screen
 describe("the mini rail", () => {
-  it("shares its height among its ten rows, which keep their icons in proportion to their names", () => {
-    expect(css).toContain(".side { --row: var(--row-cut, clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px))); }");
+  it("shares its height among its thirteen rows, so the whole rail fits a desktop window without scrolling", () => {
+    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 13\), round\(calc\(46px \* var\(--ctl-k\)\), 2px\)\); \}/);
   });
 });
 
@@ -180,15 +178,8 @@ describe("the menu's site link", () => {
 describe("the menu's mark rows", () => {
   it("light as rounded pills that hug their content, like the other rows", () => {
     expect(css).toMatch(/\.side :is\(\.brand, \.site-end\)::before \{[^}]*inset: calc\(\(100% - var\(--row\)\) \/ 2\) 0;[^}]*border-radius: var\(--r-sm\)/);
-    expect(css).toContain(".side.open :is(.side-head .brand, .menu-footer .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }");
-  });
-  // Measured in a browser at every Controls size by layout/menu-fit.mjs; here, that no part has gone back to a margin of its own
-  it("take their places from the menu's shared lines", () => {
-    expect(css).toContain(".side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }");
-    expect(css).toContain(".side :is(.org-mini, .nav a, .nav button, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
-    expect(css).toContain(".side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); }");
-    expect(css).toMatch(/\.side :is\(\.head-acts, \.foot-acts\) \{[^}]*margin-inline-end: var\(--mark-in\); \}/);
-    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/setProperty\("--(?!row-cut")/);
+    expect(css).toMatch(/\.side\.open :is\(\.brand, \.site-end\), \.side\.open \.side-head \.brand \{ flex: none; width: auto; padding-left: var\(--sp-1\); padding-right: var\(--sp-1\); \}/);
+    expect(css).toMatch(/\.side\.open \.side-head \{ gap: var\(--sp-3\); justify-content: space-between; \}/);
   });
 });
 
@@ -237,25 +228,30 @@ describe("the still page on an iPhone", () => {
 });
 
 describe("the desktop root size", () => {
-  it("is set by the build (scripts/desktop-scale.mjs) and nowhere here", () => {
-    expect(css).not.toMatch(/(^|\})\s*(:root|html) \{[^}]*[^-]font-size:/m);
-    expect(css).not.toMatch(/--view-k:/);
+  it("steps up once, on the root, only for a wide screen with a mouse", () => {
+    expect(css).toMatch(/:root \{ font-size: calc\(100% \* var\(--u, 1\)\); \}/);
+    for (const [from, size] of [[1200, "106\\.67"], [1600, "116\\.67"], [1900, "125"]]) expect(css).toMatch(new RegExp(`min-width: ${from}px\\)[^{]*\\{ :root \\{ --view-k: 1 !important; font-size: calc\\(${size}%`));
+    // the steps themselves (1, 1.0667 from 1200, 1.1667 from 1600, 1.25 from 1900) are the shared tokens, mouse only
+    expect(shared).toMatch(/@media \(min-width: 1200px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.0667; \} \}/);
+    expect(shared).toMatch(/min-width: 1600px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.1667; \} \}/);
+    expect(shared).toMatch(/min-width: 1900px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.25; \} \}/);
+    expect(css.match(/^:root \{ font-size:/gm)).toHaveLength(1);
   });
 });
 
-describe("the menu's Sign out and Preferences", () => {
-  it("take a second press, after the button has opened to say what it does", () => {
-    const button = readFileSync(join(__dirname, "../components/RollButton.tsx"), "utf8");
-    expect(button).toContain("if (armedAt === null) { e.currentTarget.focus({ preventScroll: true }); setArmedAt(e.timeStamp); ready?.(); return; }");
+describe("the menu's sign out", () => {
+  it("takes a second press, after the button has opened to say what it does", () => {
+    const button = readFileSync(join(__dirname, "../components/SignOutButton.tsx"), "utf8");
+    expect(button).toContain("if (armedAt === null) { e.currentTarget.focus({ preventScroll: true }); setArmedAt(e.timeStamp); return; }");
     expect(button).toContain("onMouseDown={(e) => e.preventDefault()}");
     expect(button).toMatch(/e\.timeStamp - armedAt >= SETTLE_MS/);
-    for (const file of ["SignOutButton", "PreferencesButton"]) expect(readFileSync(join(__dirname, `../components/${file}.tsx`), "utf8")).toContain("<RollButton ");
+    expect(css).toMatch(/\.sign-out\.armed \{ width: 104px;/);
     // A long name truncates; without these the menu's grid grows the row and pushes the button out of sight
     expect(css).toMatch(/\.who-row \{[^}]*min-width: 0;/);
     expect(css).toContain(".who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }");
     // The row shows the first name only
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).toContain('<span className="lbl">{me.user.name.trim().split(/\\s+/)[0] || me.user.email}</span>');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.roll-btn, \.roll-name \{ transition: none; \} \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.sign-out, \.sign-out > \* \{ transition: none; \} \}/);
   });
 });
 
@@ -278,7 +274,7 @@ describe("the end of a portal page", () => {
 
 describe("the one row pattern", () => {
   it("puts a row's lead on line one and its details under the title, with equal padding above and below", () => {
-    expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) 0;/);
+    expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) var\(--sp-1\);/);
     expect(css).toContain(".rp > .rp-body { display: contents; }");
     expect(css).toContain(".rp > .rp-acts:not(:has(.act)) { display: none; }");
     expect(readFileSync(join(__dirname, "../components/Files.tsx"), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
@@ -317,7 +313,7 @@ describe("the open dropdown list", () => {
 
 describe("Home's calendar days on touch", () => {
   it("are 44px tall on a coarse pointer and take half the gap each side, while a sparse month stays 24px for a mouse", () => {
-    expect(css).toContain(".strip.month.sparse .day { min-height: var(--tap);");
+    expect(css).toContain(".strip.month.sparse .day { min-height: 24px;");
     expect(css).toContain("  .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }");
     expect(css).toContain('  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2); }');
   });

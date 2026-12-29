@@ -65,12 +65,12 @@ export const JOURNEY: Show = {
     heading: "Meet Noor",
     text: [
       "Noor runs Calder Building Supply, a fictional lumber and hardware yard with eleven employees. Her insurer sent a security questionnaire she can't fully answer. She isn't a client yet and would rather write things down before any call.",
-      "Watch her start a 1NEON account, write down what her project needs, and ask for an assessment. Then switch to neon1: it reads her request, answers in her project, and, after they talk, makes her account a client account.",
+      "Watch her start a 1NEON account, write down what her project needs, and ask for an assessment. Then switch to Pradeep at neon1: he reads her request, answers in her project, and, after they talk, makes her account a client account.",
     ],
   },
   length: "about six minutes",
   end: "An account, a written-down project, and a client.",
-  recap: "Noor saw what the account holds, signed up with a code by email, wrote down one project, and asked for an assessment. neon1 read it, asked her a question in the project, and promoted her account to a client once they'd talked. Everything she wrote stayed where it was.",
+  recap: "Noor saw what the account holds, signed up with a code by email, wrote down one project, and asked for an assessment. Pradeep read it, asked her a question in the project, and promoted her account to a client once they'd talked. Everything she wrote stayed where it was.",
   sections: [
     {
       id: "free-start",
@@ -171,7 +171,7 @@ export const JOURNEY: Show = {
         await s.go(`${await shop()}/workspace`, "Home");
         await s.waitFor(".outline-list li", 15000);
         await s.hover(".outline-list li", 1200);
-        await s.think("One project, so it's already chosen. A note, and she asks.");
+        await s.think("One project, so it's already chosen. A note for him, and she asks.");
         await s.type("#ask-note", "The insurer's deadline is the end of the month. Weekday mornings are best if a call helps.", 300);
         await s.click({ sel: ".request-ask button", text: "Request assessment" }, 1000);
         // The last look lists what could still be added, and she can send it anyway
@@ -182,9 +182,9 @@ export const JOURNEY: Show = {
     },
     {
       id: "free-pradeep",
-      title: "neon1 answers",
+      title: "Pradeep answers",
       run: async (s) => {
-        await s.say("Now neon1's side: the request reaches neon1's inbox");
+        await s.say("Now Pradeep's side: the request reaches neon1's inbox");
         const mail = await inbox(s, CONTACT_TO);
         try {
           await read(s, mail, "Assessment requested");
@@ -195,13 +195,13 @@ export const JOURNEY: Show = {
         }
         const base = await shop();
         await become(s, PRADEEP, `${base}/workspace`);
-        await s.say("neon1 opens her project, as it can in every account");
+        await s.say("He opens her project, as neon1 can in every account");
         await s.go(`${base}/projects`, "Projects");
         await s.click({ sel: ".ptr a, .tl-row a", text: PROJECT.name }, 1000);
         await openTab(s, "Needs", 900);
         await openDone(s, "One real example");
         await s.click({ sel: ".item-open", text: "One real example" }, 900);
-        await s.say("neon1 asks its question in a comment, which she sees in 1NEON and by email");
+        await s.say("He asks his question in a comment, which she sees in 1NEON and by email");
         await s.type('textarea[aria-label="Write a comment"]', "Thanks, Noor. How many people use the office PC, and is the register on the same network?");
         await s.click({ sel: ".comment-box button", text: "Send" }, 1000);
         await s.click('dialog[open] button[aria-label="Close dialog"]', 600);
@@ -230,7 +230,7 @@ export const JOURNEY: Show = {
       run: async (s) => {
         // Clients, filtered to free accounts, is where his screen opens
         await become(s, PRADEEP, "/all/clients?kind=free");
-        await s.say("neon1's side again: Clients, filtered to Free, lists everyone who signed themselves up");
+        await s.say("Pradeep's side again: Clients, filtered to Free, lists everyone who signed themselves up");
         await s.hover({ sel: ".ctr", text: SHOP }, 1200);
         await s.think("Calder Building Supply, Hudson, found us on Google Maps. Promote.");
         await s.click({ sel: ".ctr .row-menu-btn", text: SHOP }, 700);

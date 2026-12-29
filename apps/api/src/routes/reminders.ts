@@ -10,7 +10,6 @@ import {
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { alertNeon1 } from "../lib/alert.ts";
-import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
 import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
@@ -121,12 +120,15 @@ export function decisionEmail(t: Tenant, list: ClientDecision[], reminder: boole
 
 /** The reminder pass, at most once an hour */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
-export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: PassOpts = {}) {
+export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
   // Clients can't act while 1NEON is paused, so nothing asks them to
   if (await activePause(k)) return { sent: 0, alerted: 0, paused: true };
-  const pass = await takePass(repo, `REMIND#${at.toISOString().slice(0, 13)}`, at, opts, { mails: true });
-  if (!pass) return { sent: 0, alerted: 0, skipped: true };
+  if (!opts.only) try {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
+  } catch {
+    return { sent: 0, alerted: 0, skipped: true };
+  }
   let sent = 0, alerted = 0;
   const portal = `${cfg.publicUrl}/1NEON/`;
   const one = async (t: Tenant) => {
@@ -221,7 +223,7 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
     }
     await repo.table.write([{ put: { PK: `T#${t.id}`, SK: ROW, items: next, at: at.toISOString() }, guard: { always: true as const } }]);
   };
-  for await (const t of pass.each()) {
+  for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     // neon1 is its own client, a free account has nothing to approve, and one turned off can't be opened
@@ -243,16 +245,19 @@ export const OVERDUE_REMINDERS_FROM = "2026-12-28";
  * turned off or not
  */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
-export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date(), opts: PassOpts = {}) {
+export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
   // Clients can't act while 1NEON is paused, so nothing asks them to
   if (await activePause(k)) return { sent: 0, paused: true };
   // At most once an hour, like the decision reminders
-  const pass = await takePass(repo, `REMIND#inv#${at.toISOString().slice(0, 13)}`, at, opts);
-  if (!pass) return { sent: 0, skipped: true };
+  if (!opts.only) try {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#inv#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
+  } catch {
+    return { sent: 0, skipped: true };
+  }
   let sent = 0;
   const resumed = (await pauseSpans(k, at.toISOString())).at(-1)?.to;
-  for await (const t of pass.each()) {
+  for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || !inSendingHours(at, t.timeZone)) continue;
@@ -277,7 +282,7 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
           try {
             await repo.table.write([
               { put: { PK: `T#${t.id}`, SK: `REMIND#inv#${i.id}`, at: at.toISOString() }, guard: { create: true } },
-              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. It can be paid, or any part of it disputed, from the invoice` }),
+              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. Pay it from the invoice, or say which part you dispute` }),
             ]);
             sent++;
           } catch {

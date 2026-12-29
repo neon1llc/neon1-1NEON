@@ -151,7 +151,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
             <form className="actions" onSubmit={(e) => { e.preventDefault(); void byText(); }}>
               <input name="sms-code" aria-label="Code from the text" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the text" value={texted} onChange={(e) => setTexted(cleanCode(e.target.value))} style={{ maxWidth: "11.25rem" }} autoFocus />
               <button className="btn btn-ghost" disabled={busy || texted.length < 6}>Confirm code</button>
-              <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
+              <button className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
             </form>
           ))}
         {approving && me.passkeyOnly && <p className="helper">Lost it? Email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>}
@@ -161,7 +161,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
             <form className="actions" onSubmit={(e) => { e.preventDefault(); void byEmail(); }}>
               <input name="email-code" aria-label="Code from the email" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the email" value={emailed} onChange={(e) => setEmailed(cleanCode(e.target.value))} style={{ maxWidth: "11.25rem" }} autoFocus />
               <button className="btn btn-ghost" disabled={busy || emailed.length < 6}>Confirm code</button>
-              <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button>
+              <button className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button>
             </form>
           ))}
         <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Close</button>

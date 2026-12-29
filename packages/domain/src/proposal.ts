@@ -5,20 +5,13 @@
 
 
 import { z } from "zod";
-import { approversOf } from "./access.ts";
-import { isPlaceholderSystem } from "./defaults.ts";
-import { decisionsInForce, id, isFinished, isoDate, isVendor, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
-import { EXAMPLE_TITLE } from "./outline.ts";
-import { withUnit } from "./withunit.ts";
-import { untouchedStarters } from "./work.ts";
+import { id, isoDate, MetricFields, OptionFields, RequirementFields, type Item, type Project } from "./model.ts";
 
 
 // The first proposal number 1NEON issues: neon1's 2025 proposals reached 0038 (remappable later)
 export const PROPOSAL_FIRST = 39;
 // Estimates are checked when a revision is issued and rechecked after this many days
 export const PRICE_CHECK_DAYS = 30;
-/** The furthest ahead neon1 may say its prices hold, in days */
-export const PRICE_HOLD_MAX_DAYS = 365;
 
 
 // --- The frozen copy -------------------------------------------------------------
@@ -37,8 +30,6 @@ export const SnapshotOption = z.object({
   body: z.string().max(20_000).default(""),
   status: z.string().max(24),
   fields: OptionFields,
-  // What it adds to, by name, when it's a further phase of work already approved
-  adds: z.string().max(200).optional(),
 });
 export type SnapshotOption = z.infer<typeof SnapshotOption>;
 
@@ -99,18 +90,6 @@ export function optionLetter(title: string, index: number): string {
 }
 
 
-// --- How it prints -------------------------------------------------------------------
-
-/** Discovery as headed on paper: the real example of today, when one was answered, apart from the other answers */
-export function discoveryOf(s: Pick<ProposalSnapshot, "learned">) {
-  const today = s.learned.find((q) => q.title === EXAMPLE_TITLE);
-  return { today: today?.body, learned: s.learned.filter((q) => q !== today) };
-}
-
-/** What a revision's note is headed: nothing has changed yet on the first one */
-export const noteHead = (rev: number) => (rev === 1 ? "Note" : `What changed in r${rev}`);
-
-
 // --- Building and reading ------------------------------------------------------------
 
 /** One letter per option, never twice: a title's own letter first, then the next free one from its position */
@@ -144,48 +123,30 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
   // In the order the project shows them (by rank), never storage order
   const of = (kind: string) => items.filter((i) => i.kind === kind).sort((a, b) => (a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : 0));
   const byId = new Map(input.people.map((x) => [x.userId, x]));
-  const deciders = approversOf(p.people).map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
-  // Addressed to whoever asked first, else the approver, else a client admin
-  const asker = items.filter((i) => i.kind === "request" && i.status !== "cancelled" && i.requestedBy).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((i) => byId.get(i.requestedBy!)).find(Boolean);
-  const lead = asker ?? deciders[0] ?? input.people.find((x) => x.admin);
-  // Template requirements nobody kept or edited are suggestions, not what was asked
-  const unused = new Set(untouchedStarters(p, items).map((i) => i.id));
+  const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
+  const lead = deciders[0] ?? input.people.find((x) => x.admin);
   const options = of("option").filter((o) => o.status === "proposed" || o.status === "approved");
-  const base = (id: string | undefined) => (id ? items.find((i) => i.id === id && i.kind === "decision")?.title.replace(/^Approved: /, "") : undefined);
   const letters = optionLetters(options.map((o) => o.title));
   return ProposalSnapshot.parse({
     orgName: input.orgName,
     project: { key: p.key, name: p.name, summary: p.summary, outcome: p.outcome, targetDate: p.targetDate },
     preparedFor: lead ? { name: lead.name, title: lead.title || undefined, email: lead.email } : undefined,
     deciders: deciders.map((x) => x.name),
-    requests: of("request").filter((r) => r.status !== "cancelled" && r.triage?.state !== "declined" && r.triage?.state !== "duplicate").map((r) => ({ title: r.title, body: r.body })),
-    // A question can carry detail before anyone answers it, so only finished ones count
-    learned: of("discovery").filter((q) => q.status === "done" && q.body.trim()).map((q) => ({ title: q.title, body: q.body })),
-    measures: of("metric").flatMap((m) => {
+    requests: of("request").map((r) => ({ title: r.title, body: r.body })),
+    learned: of("discovery").filter((q) => q.body.trim()).map((q) => ({ title: q.title, body: q.body })),
+    measures: of("metric").map((m) => {
       const f = MetricFields.parse(m.fields);
-      if (f.baseline === undefined && f.target === undefined && !f.readings.length) return [];
-      return [f.baseline !== undefined && f.target !== undefined ? `${m.title}: from ${withUnit(f.baseline, f.unit)} to ${withUnit(f.target, f.unit)}` : m.title];
+      return f.baseline !== undefined && f.target !== undefined ? `${m.title}: from ${f.baseline} to ${f.target}${f.unit ? ` ${f.unit}` : ""}` : m.title;
     }),
-    requirements: of("requirement").filter((r) => r.status !== "cancelled" && !unused.has(r.id)).map((r) => ({ title: r.title, priority: RequirementFields.parse(r.fields).priority })),
+    requirements: of("requirement").map((r) => ({ title: r.title, priority: RequirementFields.parse(r.fields).priority })),
     constraints: of("constraint").map((c) => ({ title: c.title, body: c.body })),
-    assets: of("asset").filter((a) => a.status !== "cancelled" && !isPlaceholderSystem(a) && !isVendor(a)).map((a) => a.title),
-    // An uploaded file finishes its request, so only what's still wanted is asked for
-    files: of("file_request").filter((f) => !isFinished(f.status)).map((f) => f.title),
+    assets: of("asset").map((a) => a.title),
+    files: of("file_request").map((f) => f.title),
     options: options.map((o, i) => {
       const letter = letters[i]!;
-      return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields), adds: base(o.fields.adds as string | undefined) };
+      return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields) };
     }),
   });
-}
-
-// Ends a sentence once: typed words that already close themselves get no second period
-const closed = (words: string) => (/[.!?…]["'”’)\]]*$/.test(words.trim()) ? words.trim() : `${words.trim()}.`);
-
-/** One expected purchase as the proposal page words it */
-export function purchaseLine(x: { name: string; estimate: string; example: string; buyer: string; why: string }) {
-  const what = `${x.name}${x.estimate ? `, ${x.estimate}` : ""}${x.example ? ` (${x.example})` : ""}`;
-  const who = x.buyer === "neon1" ? "neon1 buys it, paid back at cost with the receipt." : "You buy it.";
-  return `${closed(what)} ${who}${x.why.trim() ? ` ${closed(x.why)}` : ""}`;
 }
 
 /** A project's issued revisions, oldest first */
@@ -196,27 +157,18 @@ export function revisions<T extends { kind: string; fields: Record<string, unkno
     .sort((a, b) => a.p.rev - b.p.rev);
 }
 
-/** An issued option the client has yet to choose: still shared, in the latest revision, and none approved */
-export function awaitsChoice(items: { id: string; kind: string; status: string; fields: Record<string, unknown> }[]): boolean {
-  if (items.some((i) => i.kind === "decision" || (i.kind === "option" && i.status === "approved"))) return false;
-  const issued = new Set(revisions(items).at(-1)?.p.snapshot.options.map((o) => o.id));
-  return items.some((i) => i.kind === "option" && i.status === "proposed" && issued.has(i.id));
-}
-
 /** Is a revision past its price check? `today` is a calendar date in the organization's time zone */
 export const priceCheckDue = (p: Pick<ProposalFields, "checkBy">, today: string) => today > p.checkBy;
 
 /**
  * What changed since a revision was issued, in the options a client would approve: options edited
- * (a newer version, or adding to an approval that was since replaced), shared since, or taken back. Approval waits for the next revision when any of the
+ * (a newer version), shared since, or taken back. Approval waits for the next revision when any of the
  * option being approved changed
  */
-export function changedSince<T extends Pick<Item, "id" | "kind" | "status" | "version" | "title" | "fields">>(p: Pick<ProposalFields, "snapshot">, items: T[]) {
+export function changedSince<T extends Pick<Item, "id" | "kind" | "status" | "version" | "title">>(p: Pick<ProposalFields, "snapshot">, items: T[]) {
   const now = items.filter((i) => i.kind === "option" && (i.status === "proposed" || i.status === "approved"));
   const was = new Map(p.snapshot.options.map((o) => [o.id, o]));
-  const live = new Set(decisionsInForce(items).map((d) => d.id));
-  const moved = (o: T) => o.status === "proposed" && Boolean(o.fields.adds) && !live.has(String(o.fields.adds));
-  const edited = now.filter((o) => was.has(o.id) && (moved(o) || was.get(o.id)!.version !== o.version && !(o.status === "approved" && was.get(o.id)!.status !== "approved")));
+  const edited = now.filter((o) => was.has(o.id) && was.get(o.id)!.version !== o.version && !(o.status === "approved" && was.get(o.id)!.status !== "approved"));
   const added = now.filter((o) => !was.has(o.id));
   const removed = p.snapshot.options.filter((o) => !now.some((x) => x.id === o.id));
   return { edited, added, removed, any: edited.length + added.length + removed.length > 0 };

@@ -1,7 +1,7 @@
 {
   "name": "1neon",
   "private": true,
-  "version": "0.31.0",
+  "version": "0.30.2",
   "description": "The neon1 client portal.",
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run typecheck && node scripts/theme-lint.mjs check && node scripts/size-check.mjs apps/web/src && npm run test && npm run build && node scripts/check-prod-build.mjs && node scripts/web-build-budget.mjs",
+    "check": "npm run typecheck && node scripts/theme-lint.mjs check && npm run test && npm run build && node scripts/check-prod-build.mjs",
     "a11y": "node a11y/portal.mjs",
     "a11y:screens": "node a11y/screens.mjs",
     "a11y:keys": "node a11y/keys.mjs",

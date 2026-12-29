@@ -6,12 +6,12 @@
 /* A card's top line: its tags or title on the left, its delete on the right */
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 /* A title beside an action is as tall as one on its own, and they share a middle */
-.card-head:has(> :is(.card-h, .section-h)) { font-size: var(--t-body); line-height: 1.25; }
-.strip .dow { font: var(--t-label) var(--mono); color: var(--muted); text-align: center; }
+.card-head:has(> :is(.card-h, .section-h)) { font-size: var(--fs-md); line-height: 1.25; }
+.strip .dow { font: var(--fs-xs) var(--mono); color: var(--muted); text-align: center; }
 .strip.month .day:not(.past):not(.today):not(.blank) .num { color: var(--text); }
 .ag-group.late h3 { color: var(--red); }
 .ag-group li:first-child { border-top: 0; }
-.ag-group time { font: var(--t-label) var(--mono); color: var(--muted); }
+.ag-group time { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .ag-group.late time { color: var(--red); }
 @media (max-width: 520px) {
   .ag-group ul { --ag-cols: 52px minmax(0, 1fr); }
@@ -22,7 +22,7 @@
 .strip.month .day.away { background: linear-gradient(to top, color-mix(in srgb, var(--amber) 22%, transparent) 4px, var(--bg) 4px); }
 .ag-group.fold > summary::-webkit-details-marker { display: none; }
 .ag-group.fold > summary .arr { top: 0; }
-.ag-group.fold > summary h3 small { margin-left: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
+.ag-group.fold > summary h3 small { margin-left: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
 .ag-group.fold[open] > summary .arr { transform: rotate(-90deg); }
 .ag-group li :is(a, .t, .s, .linkish) { max-width: 100%; }
 /* The arrow turns in exactly the time the group takes to open */
@@ -42,20 +42,15 @@
 @media (max-width: 520px) {
   .cal .ag-group li > .s { grid-column: 2; }
 }
-/* A narrow card in a wide window (a calendar placed four columns wide) stacks them too, or a title gets a word a line */
-@container tile (max-width: 22rem) {
-  .cal .ag-group ul { --ag-cols: 52px minmax(0, 1fr); }
-  .cal .ag-group li > .s { grid-column: 2; text-align: left; }
-}
 /* The date and the kind share the title's first line by a letter of the title's size in each, not by the grid's baseline:
    one WebKit build lines a wrapped title up by its last line, which lifted it over the row above */
 .ag-group li > time { line-height: inherit; }
-.ag-group li > time::before { content: "\200b"; font: var(--t-note)/1 var(--sans); }
+.ag-group li > time::before { content: "\200b"; font: var(--fs-ui)/1 var(--sans); }
 @media (min-width: 521px) {
   .ag-group li > .s { line-height: inherit; }
 }
 @media (min-width: 521px) {
-  .ag-group li > .s::before { content: "\200b"; font: var(--t-note)/1 var(--sans); }
+  .ag-group li > .s::before { content: "\200b"; font: var(--fs-ui)/1 var(--sans); }
 }
 .ag-group.fold[open] > summary { width: auto; margin-bottom: var(--sp-1); }
 /* A saved assessment request: read-only until Edit */

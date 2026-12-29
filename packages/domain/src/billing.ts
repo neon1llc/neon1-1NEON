@@ -4,11 +4,10 @@
 
 
 import { z } from "zod";
-import { approvalAmount, currentDecision, fileState, id, isoDate, Signature, type DocumentRecord, type Item } from "./model.ts";
+import { approvalAmount, currentDecision, id, isoDate, Signature, type Item } from "./model.ts";
 import { SIGN_CONSENT } from "./agreement.ts";
 import { Autopay, PayHold } from "./autopay.ts";
 import { isQuickFix } from "./defaults.ts";
-import { lineage, phaseFor, phaseItems, phases } from "./phases.ts";
 
 
 // --- Signatures ----------------------------------------------------------------------
@@ -107,8 +106,6 @@ export const InvoiceFields = z.object({
   note: z.string().max(1000).default(""),
   // A credit names the issued invoice it reduces
   appliesTo: id.optional(),
-  // The decision this is for, when more than one phase is in force (phases.ts)
-  phase: id.optional(),
   // Generated estimate invoices remember which time entries and amount they were drafted from
   sourceHours: z.array(z.object({ id, version: z.number().int().nonnegative() })).max(10_000).optional(),
   sourceCents: z.number().int().nonnegative().max(1_000_000_000).optional(),
@@ -253,24 +250,21 @@ export function failedOn(invoice: Rec, items: Rec[]): PaymentFields | undefined 
 
 /**
  * Where an invoice stands for people: draft, open, partly paid, clearing (a bank payment for all that
- * is owed is on its way, so it is neither open to pay nor overdue), overdue, paid, credited (credits cleared
- * it with no money received), void, or credit
+ * is owed is on its way, so it is neither open to pay nor overdue), overdue, paid, void, or credit
  */
-export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "bank_dispute" | "overdue" | "paid" | "credited" | "void" | "credit" {
+export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "bank_dispute" | "overdue" | "paid" | "void" | "credit" {
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "draft" || invoice.status === "void") return invoice.status;
   if (f.type === "credit") return "credit";
   const left = balanceOf(invoice, items);
-  const arrived = paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0);
-  // Nothing left, but only because a credit took it off: nobody paid
-  if (left === 0) return !arrived && creditRoomOn(invoice, items, true) < invoiceTotal(f) ? "credited" : "paid";
+  if (left === 0) return "paid";
   if (clearingOn(invoice, items) >= left) return "clearing";
   const bankHeld = bankHeldOn(invoice, items);
   if (bankHeld > 0 && clearingOn(invoice, items) + bankHeld >= left) return "bank_dispute";
   // Only an undisputed amount can be overdue; a disputed part waits for its answer
   if (f.dueDate && today > f.dueDate && undisputedOn(invoice, items) > 0) return "overdue";
   // Partly paid means money arrived: a credit alone lowers what is owed without anyone having paid
-  return arrived ? "partly_paid" : "open";
+  return paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0) ? "partly_paid" : "open";
 }
 
 
@@ -342,20 +336,6 @@ export function priceOf(t: PriceTerms): Price | undefined {
   return undefined;
 }
 
-// A charge that repeats, written after the total ("$4,800 fixed + $85/month"), is shown apart from it (web lib/cost.ts)
-const REPEATS = /\/\s*(mo|month|yr|year)\b|\b(per|a)\s+(month|year)\b|\b(monthly|yearly|annual(ly)?)\b/i;
-
-/** Why a fixed price's text can't be saved: priceOf reads its first amount as the whole price */
-export function priceTextProblem(f: PriceTerms): string | undefined {
-  const cost = f.cost ?? "";
-  const fixed = f.pricing === "fixed" || (f.pricing !== "estimate" && /fixed/i.test(cost));
-  const amounts = (text: string) => text.match(/\$\s?\d/g)?.length ?? 0;
-  if (!fixed || amounts(cost) <= 1) return undefined;
-  const [total = "", ...rest] = cost.split("+");
-  if (amounts(total) === 1 && !REPEATS.test(total) && rest.every((part) => amounts(part) === 1 && REPEATS.test(part))) return undefined;
-  return "Put one fixed total here, like $4,800 fixed, or $4,800 fixed + $85/month. Other costs go in Outside costs.";
-}
-
 /** 350000 → "$3,500"; cents show only when there are some ("$3,762.50") */
 export const dollars = (cents: number) => (cents % 100 === 0 ? money(cents).slice(0, -3) : money(cents));
 /** 21 → "21 hours", 1 → "1 hour", 2.5 → "2.5 hours" */
@@ -394,13 +374,10 @@ export function quoteFields(q: { pricing: "fixed" | "estimate"; priceCents?: num
   return alignPrice({ ...base, rateCents: q.rateCents, hoursLow: Math.min(q.hoursLow ?? high, high), hoursHigh: high, cost: "", hours: "" });
 }
 
-/** Said wherever a price or its cap is, since a price is before tax */
-export const SALES_TAX_WORDS = "Any sales tax that applies is added on the invoice.";
-
 /** What the kind of price means for the person paying, in a sentence or two */
 export function priceMeaning(p: Price, showRate = true): string {
-  if (p.kind === "fixed") return `A fixed price. It changes only if you approve a change to the work. ${SALES_TAX_WORDS}`;
-  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first. ${SALES_TAX_WORDS}`;
+  if (p.kind === "fixed") return "A fixed price. It changes only if you approve a change to the work.";
+  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first.`;
 }
 
 /** When the money is due, as short lines: the deposit at approval, and the rest at handover */
@@ -433,23 +410,6 @@ export function hoursStanding(terms: PriceTerms, items: Rec[]) {
   const logged = hoursLogged(items) - free;
   const billable = Math.min(logged, price.hoursHigh);
   return { price, logged, free, billable, over: logged - billable, earnedCents: Math.round(billable * price.rateCents) };
-}
-
-/**
- * May the hours list name the invoice these hours are marked with? Issuing an estimate's invoice marks every hour
- * not billed yet, whatever its lines ask for, so only when the lines charge that many hours: as listed at the
- * rate, or as the money left after what was asked before
- */
-export function chargesMarkedHours(invoice: Rec, items: Rec[]): boolean {
-  const marked = hoursLogged(items.filter((i) => i.kind === "time" && i.fields.invoiceId === invoice.id && !i.fields.noCharge));
-  const { lines } = InvoiceFields.parse(invoice.fields);
-  return items.filter((i) => i.kind === "decision").some((d) => {
-    const price = priceOf((d.fields.terms ?? {}) as PriceTerms);
-    if (price?.kind !== "estimate") return false;
-    const listed = lines.filter((l) => l.unitCents === price.rateCents).reduce((n, l) => n + l.qty, 0);
-    const net = lines.reduce((n, l) => n + lineCents(l), 0) / price.rateCents;
-    return [listed, net].some((h) => Math.abs(h - marked) < 0.01);
-  });
 }
 
 /** The share of the high end where an hourly estimate counts as near it */
@@ -505,6 +465,23 @@ type Terms = PriceTerms & { title?: string };
 
 // "0039-r1-B Solid setup": the option's ID in the proposal, then its name
 const named = (d: Decision) => `${typeof d.fields.code === "string" ? `${d.fields.code} ` : ""}${((d.fields.terms ?? {}) as Terms).title ?? d.title}`;
+/**
+ * A decision and every earlier one it replaced, directly or through another. Money invoiced on any of
+ * them counts toward it, so changing to a different option never asks for the same money twice
+ */
+export function lineage(d: Decision, items: Rec[]): Set<string> {
+  const byId = new Map(items.filter((i) => i.kind === "decision").map((i) => [i.id, i]));
+  const ids = new Set<string>();
+  const todo = [d.id];
+  while (todo.length) {
+    const id = todo.pop()!;
+    if (ids.has(id)) continue;
+    ids.add(id);
+    const replaced = (id === d.id ? d : byId.get(id))?.fields.supersedes;
+    if (Array.isArray(replaced)) todo.push(...(replaced as string[]));
+  }
+  return ids;
+}
 // The earlier invoices for this decision's work, or an earlier decision's it replaced (deposit and
 // progress lines name it), oldest first
 const earlier = (d: Decision, items: Rec[]) => {
@@ -562,7 +539,6 @@ export function isRefund(c: Rec, items: Rec[]): boolean {
  * on yet. `drafts` counts drafted credits too, so a refund is suggested once
  */
 export function workAccount(d: Decision, items: Rec[], drafts = false) {
-  items = phaseItems(d, items);
   const ids = lineage(d, items);
   const forWork = (i: Rec | undefined) => Boolean(i) && InvoiceFields.parse(i!.fields).lines.some((l) => ids.has(l.ref ?? ""));
   const gross = earlier(d, items).flatMap((f) => f.lines).filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
@@ -608,9 +584,9 @@ export function creditedLines(lines: InvoiceLine[], items: Rec[]): InvoiceLine[]
     const on = items.find((i) => i.id === c.fields.appliesTo && i.status === "void");
     if (!on) return [];
     // The same work under a later option counts too
+    const current = currentDecision(items).decision as Decision | undefined;
     const were = InvoiceFields.parse(on.fields).lines.flatMap((l) => l.ref ?? []);
-    const same = phases(items).map((p) => lineage(p.decision, items)).find((ids) => were.some((r) => ids.has(r)));
-    const line = same ? [...same, ...were] : were;
+    const line = current && were.some((r) => lineage(current, items).has(r)) ? [...lineage(current, items), ...were] : were;
     let owed = -beforeTax(c.fields) - usedOf(c.id, items, false);
     let take = 0;
     for (const ref of new Set(line)) {
@@ -636,7 +612,6 @@ const listed = (names: string[]) => (names.length > 2 ? `${names.slice(0, -1).jo
  * deposit, and no deposit is asked when it already covers it
  */
 export function depositLines(d: Decision, percent?: number, items: Rec[] = []): InvoiceLine[] {
-  items = phaseItems(d, items);
   const price = priceOf((d.fields.terms ?? {}) as Terms);
   if (!price) return [];
   // The share the decision agreed, unless the caller names another; none agreed asks for nothing
@@ -659,7 +634,6 @@ export function depositLines(d: Decision, percent?: number, items: Rec[] = []): 
  * less what was already invoiced; hours past the high end are shown, at no charge
  */
 export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
-  items = phaseItems(d, items);
   const terms = (d.fields.terms ?? {}) as Terms;
   const price = priceOf(terms);
   if (!price) return [];
@@ -704,9 +678,7 @@ export function voidedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec
 
 /** What an invoice asks for on the project's decision, what is left to bill on it, and the issued invoices for it */
 function asksFor(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]) {
-  const phase = phaseFor({ fields: f }, items);
-  const d = phase?.decision as Decision | undefined;
-  items = phase?.items ?? items;
+  const d = currentDecision(items).decision as Decision | undefined;
   const terms = (d?.fields.terms ?? {}) as Terms;
   const price = d && priceOf(terms);
   if (!d || !price || !["deposit", "final", "progress"].includes(f.type)) return undefined;
@@ -719,40 +691,19 @@ function asksFor(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]) {
   return asks > 0 ? { asks, ids, on, left: all - billedOn(d, items) } : undefined;
 }
 
-/**
- * The first change this draft bills past its agreed amount, once the invoices already issued for it are counted, and the
- * last of those. One credited in full is no longer billed, so it can be asked for again; less than that is a discount.
- * A change agreed in words alone has no amount to check against
- */
-export function changeBilledTwice(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]): { change: Rec; by: Rec } | undefined {
-  if (f.type === "credit") return undefined;
-  const cents = (lines: InvoiceLine[], id: string) => lines.filter((l) => l.ref === id).reduce((n, l) => n + lineCents(l), 0);
-  const issued = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").map((i) => ({ i, lines: InvoiceFields.parse(i.fields).lines, credits: items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && c.fields.appliesTo === i.id && isIssued(c)).map((c) => c.fields) }));
-  // What an invoice's credits took off a change: the lines that name it, or what the invoice's other lines couldn't take
-  const credited = (x: (typeof issued)[number], id: string) => Math.max(
-    x.credits.reduce((n, c) => n + Math.abs(cents(InvoiceFields.parse(c).lines, id)), 0),
-    x.credits.reduce((n, c) => n - beforeTax(c), 0) - x.lines.filter((l) => l.ref !== id).reduce((n, l) => n + lineCents(l), 0));
-  for (const change of items.filter((i) => i.kind === "change" && Number(i.fields.amount) > 0)) {
-    const asks = cents(f.lines, change.id), on = issued.filter((x) => { const billed = cents(x.lines, change.id); return billed > 0 && credited(x, change.id) < billed; });
-    if (asks > 0 && on.length && asks + on.reduce((n, x) => n + cents(x.lines, change.id), 0) > Number(change.fields.amount) * 100) return { change, by: on.at(-1)!.i };
-  }
-  return undefined;
-}
-
 /** The client accepted the work: every handover step. Ending the project afterwards doesn't undo that */
 export function workAccepted(items: Rec[]): boolean {
   const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
   return steps.length > 0 && steps.every((i) => Boolean(i.fields.accepted));
 }
 /** On a quick fix only a deposit is charged automatically before the client accepts the work; the rest is paid by hand */
-export function awaitsAcceptance(p: Grown, items: Rec[], type: unknown, invoice?: Pick<Rec, "fields"> & { createdAt?: string }): boolean {
-  return chargesOnAcceptance(p, items, type, invoice) && !workAccepted(items);
+export function awaitsAcceptance(p: Grown, items: Rec[], type: unknown): boolean {
+  return chargesOnAcceptance(p, items, type) && !workAccepted(items);
 }
 type Grown = { template?: string; grew?: { at: string; from?: string | undefined } | undefined };
-/** Whether an invoice falls under that rule. A quick fix grown into a project keeps it until a revised proposal replaces its quote;
- * with a further phase added, `invoice` says which phase's approval counts */
-export function chargesOnAcceptance(p: Grown, items: Rec[], type: unknown, invoice?: Pick<Rec, "fields"> & { createdAt?: string }): boolean {
-  const approved = String(((invoice ? phaseFor(invoice, items) : currentDecision(items))?.decision?.fields as { approvedAt?: unknown } | undefined)?.approvedAt ?? "");
+/** Whether an invoice falls under that rule. A quick fix grown into a project keeps it until a revised proposal replaces its quote */
+export function chargesOnAcceptance(p: Grown, items: Rec[], type: unknown): boolean {
+  const approved = String((currentDecision(items).decision?.fields as { approvedAt?: unknown } | undefined)?.approvedAt ?? "");
   const quick = isQuickFix(p) || (isQuickFix({ template: p.grew?.from }) && approved <= p.grew!.at);
   return quick && type !== "deposit" && type !== "credit";
 }
@@ -788,19 +739,9 @@ function agreedSince(d: Decision, items: Rec[]): Rec[] {
  * what invoices ask for, less every credit, once the final invoice is out or the work `ended` early; until then it is
  * what was agreed, less every credit. Work invoiced to its end before this decision was approved is a phase of its own:
  * what it billed counts too, unless those lines name the earlier decision, which the new price already takes them off.
- * `unpriced` counts the agreed changes whose cost is only in words and isn't in either figure yet, on a fixed price.
- * Undefined when the price isn't in numbers. Phases approved one on top of another are priced on their own and summed
+ * Undefined when the price isn't in numbers
  */
-export function workPrice(items: Rec[], ended = false): { agreed: number; final: number; unpriced?: number } | undefined {
-  const all = phases(items);
-  if (all.length < 2) return phasePrice(items, ended);
-  const each = all.map((p) => phasePrice(p.items, ended));
-  // One phase priced only in words leaves no total to state
-  if (each.some((x) => !x)) return undefined;
-  const sum = (k: "agreed" | "final" | "unpriced") => each.reduce((n, x) => n + (x![k] ?? 0), 0);
-  return { agreed: sum("agreed"), final: sum("final"), unpriced: sum("unpriced") || undefined };
-}
-function phasePrice(items: Rec[], ended: boolean): { agreed: number; final: number; unpriced?: number } | undefined {
+export function workPrice(items: Rec[], ended = false): { agreed: number; final: number } | undefined {
   const d = currentDecision(items).decision as Decision | undefined;
   const terms = (d?.fields.terms ?? {}) as Terms;
   const price = d && priceOf(terms);
@@ -831,19 +772,9 @@ function phasePrice(items: Rec[], ended: boolean): { agreed: number; final: numb
   const others = lines.filter((l) => !changes.has(l.ref ?? "") && !earlierCredits.has(l.ref ?? ""));
   const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - phase - base : 0;
   const agreed = base + phase + sum(named) + Math.max(worded, unbilled);
-  const settled = ended || invoicedToEnd(items);
+  const settled = ended || bills.some((i) => i.fields.type === "final" && !earlierBills.includes(i));
   const asked = sum(lines.filter((l) => !earlierCredits.has(l.ref ?? "")));
-  const inWords = rest.filter((i) => approvalAmount(i) === undefined && /\$\s?[1-9]/.test(String(i.fields.cost ?? ""))).length;
-  const unpriced = price.kind === "fixed" && !settled && worded <= unbilled && inWords ? inWords : undefined;
-  return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited), unpriced };
-}
-
-/** Is the work under the price in force invoiced to its end? Until then what it costs can still move */
-export function invoicedToEnd(items: Rec[]): boolean {
-  const all = phases(items);
-  if (all.length > 1) return all.every((p) => invoicedToEnd(p.items));
-  const since = String(currentDecision(items).decision?.fields.approvedAt ?? "");
-  return items.some((i) => i.kind === "invoice" && isIssued(i) && i.fields.type === "final" && String(i.fields.issuedAt ?? "9999") > since);
+  return { agreed, final: Math.max(0, (settled ? asked : agreed) - credited) };
 }
 
 /**
@@ -851,7 +782,6 @@ export function invoicedToEnd(items: Rec[]): boolean {
  * discounts if they come to more (a discount lowers what the client pays, so it never pays for an overcharge), and `waiting`, credits on voided invoices that no later bill has anything to come off
  */
 function owedBack(d: Decision, items: Rec[]) {
-  items = phaseItems(d, items);
   const terms = (d.fields.terms ?? {}) as Terms;
   const price = priceOf(terms);
   if (!price) return undefined;
@@ -894,7 +824,6 @@ export function refundLines(d: Decision, items: Rec[], cents: number, text: stri
  * replaced count. Credits already made for it count too, so it is suggested once
  */
 export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; lines: InvoiceLine[]; note: string; refund: true; taxCents: number } | undefined {
-  items = phaseItems(d, items);
   const owed = owedBack(d, items);
   if (!owed) return undefined;
   const { price, at, earned, account, waiting, excess, net } = owed;
@@ -926,7 +855,7 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
  * can be stale, and a credit on a voided invoice can have been passed on by something issued since. `items` leaves the
  * draft itself out
  */
-export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents" | "refund" | "appliesTo" | "phase">, items: Rec[]): boolean {
+export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents" | "refund">, items: Rec[]): boolean {
   const credits = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
   const issued = items.filter((i) => i.status !== "draft" || i.kind !== "invoice");
   const named = f.lines.filter((l) => credits.has(l.ref ?? ""));
@@ -938,20 +867,19 @@ export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents
     if (asked > -beforeTax(c.fields) - usedOf(id, issued, false)) return true;
   }
   if (f.type !== "credit" || !isRefund({ fields: f } as unknown as Rec, items)) return false;
-  const d = phaseFor({ fields: f }, issued)?.decision as Decision | undefined;
+  const d = currentDecision(issued).decision as Decision | undefined;
   const own = -invoiceTotal({ ...f, taxCents: 0 }) - named.reduce((n, l) => n + Math.abs(lineCents(l)), 0);
   return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);
 }
 
-/** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */
-export function reimbursementLines(items: (Rec & { title: string })[], docs: Pick<DocumentRecord, "itemId" | "state" | "uploaded">[] = []): InvoiceLine[] {
-  const receipted = new Set(docs.filter((d) => fileState(d) === "ready").map((d) => d.itemId));
+/** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice */
+export function reimbursementLines(items: (Rec & { title: string })[]): InvoiceLine[] {
   const billed = new Set(items.filter((i) => i.kind === "invoice" && i.status !== "void").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
   const lines = items
     .filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && (i.status === "bought" || i.status === "done") && !billed.has(i.id))
     .flatMap((i) => {
       const cents = parseMoney(String(i.fields.actual ?? ""));
-      return cents ? [{ text: `${i.title} (at cost${receipted.has(i.id) ? ", receipt in Files" : ""})`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
+      return cents ? [{ text: `${i.title} (at cost, receipt in Files)`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
     });
   return less(lines, items);
 }

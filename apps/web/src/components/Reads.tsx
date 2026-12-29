@@ -143,5 +143,5 @@ export function RouteError({ inFrame }: { inFrame?: boolean }) {
       </div>
     </div>
   );
-  return inFrame ? body : <main className="content" id="main" data-type="app">{body}</main>;
+  return inFrame ? body : <main className="content" id="main">{body}</main>;
 }

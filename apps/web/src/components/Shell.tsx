@@ -3,14 +3,13 @@
 
 
 import { keeps } from "../lib/ui/prefs.js";
-import { forgetScroll, useSectionPress } from "../lib/scrollmemory.ts";
 import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 // Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
 import type { Action } from "@1neon/domain";
 import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/access.ts";
@@ -18,12 +17,12 @@ import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
-import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
+import { orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "../lib/portal/passkey.ts";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
-import { Arrive } from "./Arrive.tsx";
+import { useEntryScroll } from "../lib/scrollmemory.ts";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
@@ -38,17 +37,15 @@ import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
 import { PauseBar, PauseNotice, useStatus } from "./PauseBar.tsx";
-import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, Settings as SettingsIcon, Sun, Users as UsersIcon } from "lucide-react";
+import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, SlidersHorizontal, Sun, Users as UsersIcon } from "lucide-react";
 import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
-import { rowCut } from "../lib/rowcut.ts";
-import { useHelpInMenu } from "../lib/barfit.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
-import { PreferencesButton } from "./PreferencesButton.tsx";
+import { SettingsButton } from "./SettingsButton.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, ClientView, Icon, initials, Rings, useAsk } from "./ui.tsx";
@@ -84,7 +81,8 @@ function ConfirmWhenAsked({ me }: { me: Me }) {
 
 /** The signed-in person and their organizations; a 401 here means "show sign-in" */
 export function useMe() {
-  return useQuery(meRead);
+  // A dropped connection (common on phones waking up) is retried a few times; an HTTP answer is final
+  return useQuery({ queryKey: ["me"], queryFn: () => read<Me>("/me", { user: "object", orgs: "array" }), retry: (n, e) => !(e instanceof HttpError) && n < 4, retryDelay: (n) => Math.min(800 * 2 ** n, 6000) });
 }
 
 
@@ -166,14 +164,12 @@ function App() {
     if (!me.data || IN_DEMO) return;
     const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
-    if (home && !home.off) void startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
+    if (home && !home.off) startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
   }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
-    // However the sign-in ended (Sign out everywhere, another tab, or time), the next person here gets none of its places
-    if (state === "out") forgetScroll();
   }, [me.data, me.error]);
   // Signed out on this visit: a later check (the tab regaining focus, a refresh of the session) keeps the
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over
@@ -208,9 +204,9 @@ function App() {
   return (
     <MeCtx.Provider value={data}>
       <ClientView.Provider value={!data.operator}>
-        <Arrive className="wake" style={{ height: "100%" }}>
+        <div className="wake" style={{ height: "100%" }}>
           <Outlet />
-        </Arrive>
+        </div>
       </ClientView.Provider>
     </MeCtx.Provider>
   );
@@ -240,7 +236,7 @@ function PasskeyFirst({ me }: { me: Me }) {
 const PEOPLE = [
   ["priya@harborlineoutfitters.example", "Priya Raman", "Harborline Outfitters' operations director: approves options and manages people"],
   ["tomas@harborlineoutfitters.example", "Tomas Greer", "Harborline Outfitters' inventory lead: adds requests, answers, and files"],
-  ["hello@neon1.tech", "neon1", "The engineering side: every client, proposals, and the work"],
+  ["pradeep@neon1.tech", "Pradeep", "neon1's engineer: every client, proposals, and the work"],
 ] as const;
 // The demo signs in by picking a person; the live playback always shows the real sign-in instead
 // (email, then a code from her email), answered in the browser
@@ -281,7 +277,8 @@ function Wordmark() {
     return () => { clearTimeout(start); clearTimeout(timer.current); };
   }, []);
   return (
-      <h1 className={`n1-logo word${open ? " open" : ""}`} tabIndex={0} aria-label="1NEON" aria-describedby="word-meaning"
+    <>
+      <h1 className={`word${open ? " open" : ""}`} tabIndex={0} aria-label="1NEON" aria-describedby="word-meaning"
         // Hover is a mouse's only: a tap on a phone fires a hover that never ends, so it opens through the
         // click's timed spell-out instead. Focus opens it only from the keyboard, for the same reason
         onPointerEnter={(e) => e.pointerType === "mouse" && show()} onPointerLeave={(e) => e.pointerType === "mouse" && hide()}
@@ -296,8 +293,9 @@ function Wordmark() {
             </span>
           ))}
         </span>
-        <span id="word-meaning" className="sr">1 portal: Needs, Execute, Observe, Normalize</span>
       </h1>
+      <p id="word-meaning" className="sr">1 portal: Needs, Execute, Observe, Normalize</p>
+    </>
   );
 }
 
@@ -456,6 +454,8 @@ function SignIn() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const codeInstead = () => { history.replaceState({ ...history.state, codeNext: { email: email.trim(), remember, at: Date.now() } }, ""); location.reload(); };
+  // Written into a line that's always there, so screen readers announce it
+  const waitNote = <p className="signing-note" role="status">{wait && "Signing you in…"}</p>;
   // A code link from the email: take the code from the fragment, clear it from the address, and
   // answer at once. The link only works in the browser holding the sign-in that sent the code
   const [fromLink, setFromLink] = useState(false);
@@ -483,117 +483,125 @@ function SignIn() {
   // Sign-in, the demo's person picker, and a walkthrough's sign-in all share neon1.tech's look, and stand in its frame over what is behind its
   // landing. That is dark in Matrix whatever the mode, so only a light Sentinel theme takes the light panel
   const [look] = useSiteTheme();
-  // Asking for the email: the first step, and where a try that stopped comes back to
-  const asking = at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited";
-  const registering = !PICKER && signingUp && asking;
   return (
     <SiteFrame landing>
     <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>
-      {/* The one login box every neon1 login shares (neon1-site docs/DESIGN.md "The login box"): its parts keep that order, and its look comes with the
-          frame. Signing up widens it on a wide screen, so the form fits without scrolling */}
-      <section className={`n1-login${registering ? " n1-wide signing-up" : ""}${wait ? " signing" : ""}`} aria-labelledby="login-name" data-landing-center="">
+      {/* Signing up widens the panel on a wide screen, so the form fits without scrolling */}
+      <div className={`panel glass${signingUp ? " signing-up" : ""}${wait ? " signing" : ""}`} data-landing-center="">
         <Wordmark />
-        <h2 id="login-name" className="n1-name">{PICKER ? "Interactive demo" : registering ? "Start in 1NEON" : "Client portal"}</h2>
-        {/* One line on this step, always there, so screen readers announce it as it changes */}
-        <p className="n1-lead" role="status">
-          {PICKER ? "A working copy of 1NEON with made-up clients. Everything you do stays in this browser."
-            : registering ? <>Free. Outline a project, chat with neon1, and ask for an assessment.
+        {/* Who this is for, worded and sized the same on the real sign-in and the demo's picker */}
+        {PICKER ? (
+          <>
+            <h2 className="signin-h">Interactive demo</h2>
+            <p className="signin-lead">A working copy of 1NEON with made-up clients. Everything you do stays in this browser.</p>
+          </>
+        ) : signingUp ? (
+          // Sign-up: who it's for and what happens next, in place of the sign-in note
+          <>
+            <h2 className="signin-h">Start in 1NEON</h2>
+            <p className="signin-lead">Free. Outline a project, chat with neon1, and ask for an assessment.
               {/* Before anything is typed: the project limit and how long it's kept (Pradeep: the other limits show in use) */}
-              <span className="signin-limits">Up to {PROSPECT_LIMITS.projects} projects, kept {PROSPECT_FINAL_DAYS + PROSPECT_GRACE_DAYS} days after your last change.</span></>
-            : wait ? "Signing you in…"
-            : at.step === "choose" ? <>Signing in as <b>{email}</b></>
-            : at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</>
-            : at.step === "totp" ? "Type the code from your authenticator app."
-            : "Sign in to your 1NEON account."}
-        </p>
+              <span className="signin-limits">Up to {PROSPECT_LIMITS.projects} projects, kept {PROSPECT_FINAL_DAYS + PROSPECT_GRACE_DAYS} days after your last change.</span>
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="signin-h">Client portal</h2>
+            <p className="signin-lead">Sign in to your 1NEON account.</p>
+          </>
+        )}
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
-        {problem === "not_invited" && <p role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
-        {problem === "removed" && <p role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
-        {unsure && <p role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
-        {problem === "failed" && <p role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
-        {wait === "slow" && <p role="alert">This is taking longer than usual. <button data-content="" className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button data-content="" className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</p>}
-        {at.wrong && <p role="alert">That code didn't match. Check it and try again.</p>}
+        {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
+        {problem === "removed" && <p className="notice" role="alert">That sign-in method can't be used after a reported sign-in. Use an emailed code.</p>}
+        {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
+        {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : why === "offline" ? "You're offline. Reconnect and try again." : why === "cancelled" ? "The passkey prompt was closed. Try again, or use an emailed code." : "Sign-in didn't finish. Try again."}</p>}
+        {wait === "slow" && <p className="notice" role="alert"><span>This is taking longer than usual. <button className="linkish" type="button" onClick={() => location.reload()}>Try again</button>{byPasskey && <> or <button className="linkish" type="button" onClick={codeInstead}>Email me a code instead</button></>}</span></p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (
-          <form className="demo-pick" aria-label="Demo people" onSubmit={(e) => e.preventDefault()}>
+          <div className="dev demo-pick" aria-label="Demo people">
             <TabOnly />
+            <p className="eyebrow">Try it as</p>
             {PEOPLE.map(([e, name, role]) => (
-              <button key={e} type="button" onClick={() => pick(e)}><b>{name}</b><span>{role}</span></button>
+              <button key={e} onClick={() => pick(e)}><b>{name}</b><span>{role}</span></button>
             ))}
-          </form>
+          </div>
         )}
-        {registering && (
+        {PICKER && <p className="fine"><a className="linkish" href="/1NEON/">Back to sign-in</a></p>}
+        {/* Step 1: the email */}
+        {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
           <Suspense fallback={null}><SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} /></Suspense>
         )}
-        {/* Step 1: the email */}
-        {!PICKER && !registering && asking && (
-          <form name="signin" onSubmit={(e) => { e.preventDefault(); keepEmail(email.trim(), remember); void send({ op: "start", email: email.trim(), remember }); }}>
-            <div className="n1-field">
-              {/* A label that stays on screen, so it survives autofill and typed text (the placeholder doesn't) */}
-              <label htmlFor="email">Email address</label>
+        {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
+          <form className="stack" name="signin" onSubmit={(e) => { e.preventDefault(); keepEmail(email.trim(), remember); void send({ op: "start", email: email.trim(), remember }); }}>
+            {/* A label that stays on screen, so it survives autofill and typed text (the placeholder doesn't) */}
+            <label className="field-label" htmlFor="email">Email address</label>
+            {/* Remember me opens under the email once it looks like a real address */}
+            <div className={`email-row${emailOk ? " ok" : ""}`}>
               {/* "username" is what password managers look for to offer a saved sign-in (passkeys included, through "webauthn") */}
               <input id="email" name="username" type="email" required autoComplete="username webauthn" placeholder="you@company.com" aria-describedby="email-next" value={email} onChange={(e) => setEmail(e.target.value)} />
-              {/* Remember me shows beside the label once the email looks like a real address; after the field, so Tab reaches it next */}
-              <span className="n1-aside">
-                <label aria-hidden={!emailOk}>
-                  <input type="checkbox" aria-label="Remember me" disabled={!emailOk} checked={remember} onChange={(e) => setRemember(e.target.checked)} tabIndex={emailOk ? 0 : -1} />
-                  remember me
-                </label>
-              </span>
+              <label className="remember" aria-hidden={!emailOk}>
+                <input type="checkbox" aria-label="Remember me" disabled={!emailOk} checked={remember} onChange={(e) => setRemember(e.target.checked)} tabIndex={emailOk ? 0 : -1} />
+                remember me
+              </label>
+              {waitNote}
             </div>
-            <button className="n1-go" type="submit" disabled={busy}>{busy ? "One moment…" : "Continue"}</button>
+            <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "One moment…" : "Continue"}</button>
             {/* What Continue leads to, worded the same whether or not the address has an account */}
-            <p id="email-next" className="n1-hint">{SIGN_IN_METHODS}</p>
+            <p id="email-next" className="fine next-hint">{SIGN_IN_METHODS}</p>
           </form>
         )}
         {/* Step 2a: a passkey or a code, when both are on offer */}
         {at.step === "choose" && (
-          <form onSubmit={(e) => e.preventDefault()}>
-            {at.methods?.includes("passkey") && <button className="n1-go" type="button" autoFocus disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
-            {at.methods?.includes("code") && <button className="n1-or" type="button" disabled={busy} onClick={() => void send({ op: "choose", method: "code" })}>Email me a code</button>}
-          </form>
+          <div className="steps-col">
+            <p className="fine">Signing in as <b>{email}</b></p>
+            {waitNote}
+            {at.methods?.includes("passkey") && <button className="btn btn-primary" autoFocus disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
+            {at.methods?.includes("code") && <button className="btn btn-ghost" disabled={busy} onClick={() => void send({ op: "choose", method: "code" })}>Email me a code</button>}
+          </div>
         )}
         {/* Step 2b: the emailed code, or an authenticator app's code */}
         {(at.step === "code" || at.step === "totp") && (
-          <form onSubmit={(e) => { e.preventDefault(); void send({ op: "answer", kind: at.step, value: code.trim() }); }}>
+          <form className="stack" onSubmit={(e) => { e.preventDefault(); void send({ op: "answer", kind: at.step, value: code.trim() }); }}>
+            <p className="fine" role="status">{at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</> : "Enter the code from your authenticator app."}</p>
+            {at.wrong && <p className="notice" role="alert">That code didn't match. Check it and try again.</p>}
             {/* Whose code this is, so a password manager picks the matching saved sign-in */}
             <input className="sr" type="text" name="username" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />
-            <div className="n1-field">
-              <label htmlFor="code">Code</label>
-              <input id="code" name="code" className="n1-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" required autoFocus value={code} onChange={(e) => setCode(cleanCode(e.target.value))} />
-            </div>
-            <button className="n1-go" type="submit" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
+            <label className="sr" htmlFor="code">Code</label>
+            <input id="code" name="code" className="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" required autoFocus placeholder="code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} />
+            {waitNote}
+            <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Checking…" : "Sign in"}</button>
+            {/* No email yet? Starting again with the same address sends a fresh code */}
+            {at.step === "code" && <button className="linkish fine" type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
           </form>
         )}
-        {/* Other ways in: on a later step, a fresh code or another address; before that an account of your own, the demo, or the walkthrough, under the
-            same names on every screen here. The demo, already one of them, offers the walkthrough in the same place */}
-        {PICKER ? (
-          <nav className="n1-more" aria-label="Another way to see it">
-            <a href="/1NEON/live">Walkthrough</a>
-            <a href="/1NEON/">Back to sign-in</a>
+        {at.step !== "email" && <p className="fine"><button className="linkish" onClick={restart}>Use a different email</button></p>}
+        {/* The demo, already one of them, offers the walkthrough in the same place */}
+        {PICKER && (
+          <nav className="signin-more" aria-label="Another way to see it">
+            <a href="/1NEON/live">Watch the walkthrough</a>
           </nav>
-        ) : !registering && (asking ? (
-          <nav className="n1-more" aria-label="Without an account">
-            {SIGNUP_HERE && signupOpen && <button type="button" onClick={() => fade(openSignUp)}>Create an account</button>}
+        )}
+        {/* Not a client yet: an account of your own, the demo, or the walkthrough, below the sign-in form and
+            under the same names on every screen here */}
+        {!PICKER && (
+          <nav className="signin-more" aria-label="Without an account">
+            {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "removed" || at.step === "not_invited") && (
+              <button className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
+            )}
             <a href="/1NEON/demo/">Try it yourself</a>
-            <a href="/1NEON/live">Walkthrough</a>
+            <a href="/1NEON/live">Watch the walkthrough</a>
           </nav>
-        ) : (
-          <nav className="n1-more" aria-label="Another way in">
-            {/* No email yet? Starting again with the same address sends a fresh code */}
-            {at.step === "code" && <button type="button" disabled={busy} onClick={() => { setResent(true); void send({ op: "start", email: email.trim(), remember }); }}>Send a new code</button>}
-            <button type="button" onClick={restart}>Use a different email</button>
-          </nav>
-        ))}
-      </section>
-      {/* Local builds also offer the demo people under the box */}
-      {pickPerson && !IN_DEMO && (
-        <div className="dev" aria-label="Local demo accounts">
-          {PEOPLE.map(([e, name]) => (
-            <button key={e} onClick={() => pick(e)}>{name}</button>
-          ))}
-        </div>
-      )}
+        )}
+        {/* Local builds also offer the demo people under the real form */}
+        {pickPerson && !IN_DEMO && (
+          <div className="dev" aria-label="Local demo accounts">
+            <p className="fine" style={{ margin: "var(--sp-1) 0 0" }}>Local demo: sign in as</p>
+            {PEOPLE.map(([e, name]) => (
+              <button key={e} onClick={() => pick(e)}>{name}</button>
+            ))}
+          </div>
+        )}
+      </div>
       <PublicLinks />
     </main>
     </SiteFrame>
@@ -637,7 +645,7 @@ export function OrgLayout() {
   // Opening on Home: its reads start now, beside the organization's, not after it
   const { pathname, search, hash } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
-  useEffect(() => { if (home) void startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
+  useEffect(() => { if (home) startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
   // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -752,10 +760,9 @@ export function useTopBar(node: ReactNode, deps: unknown[]) {
 
 /** One menu entry: its icon box and label line up with every other entry; picking it closes the full menu */
 function Item({ to, icon, label, sub, end, tour }: { to: string; icon: ReactNode; label: string; sub?: string; end?: boolean; tour?: string }) {
-  const press = useSectionPress();
   return (
     <MenuRow asChild icon={icon} title={sub ? `${label}: ${sub}` : label} label={<>{label}{/* A layer's plain subtitle rides on the same row, so every row keeps its height */}{sub && <small className="sub"><span className="sr">, </span>{sub}</small>}</>}>
-      <NavLink to={to} end={end} data-tour={tour} onClick={press(to)} />
+      <NavLink to={to} end={end} data-tour={tour} />
     </MenuRow>
   );
 }
@@ -804,8 +811,8 @@ function DemoBar() {
       <span className="demo-note">You're {me.user.name || me.user.email}. Everything stays in this browser.</span>
       <TabOnly />
       <span className="demo-acts">
-        <button data-content="" className="linkish" onClick={switchPerson}>Switch person</button>
-        <button data-content="" className="linkish" onClick={startOver}>Start over</button>
+        <button className="linkish" onClick={switchPerson}>Switch person</button>
+        <button className="linkish" onClick={startOver}>Start over</button>
       </span>
     </div>
   );
@@ -846,8 +853,6 @@ function anchorScroll(side: HTMLElement): number {
   return railScroll;
 }
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])";
-// The "?" in the top bar, and on its row where the menu holds it
-const HELP_MARK = <svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>;
 
 
 // The menu's switches use the same origin-wide family and mode as neon1.tech
@@ -857,7 +862,7 @@ function currentMenuLook(theme: string) {
 }
 
 
-// The menu's light/dark switch; the theme itself is chosen in Preferences
+// The menu's light/dark switch; the theme itself is chosen in Settings
 function MenuThemeControls({ theme }: { theme: string }) {
   // It redraws from the saved choice on any change, here or in another tab
   const [look, setLook] = useState(() => currentMenuLook(theme));
@@ -895,21 +900,12 @@ function EscapeCancels({ cancel }: { cancel: () => void }) {
   return null;
 }
 
-// The side menu's rows wait for the first screen: closed, the menu is off the screen and out of reach, and its rows are a
-// tenth of what a slow phone draws. Once drawn they stay, on every page after
-let menuDrawn = false;
-
 function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  // The frame and its page are drawn: what waits for the first screen may start (lib/settled.ts)
   useEffect(onScreen, []);
   const me = useSession();
   // The session query itself, for marking the frame when a background check of it fails
   const meRead = useMe();
   const help = useHelp();
-  // Where the bar has too little room for the page's name, "?" is a row in the menu instead (lib/barfit.ts)
-  const helpButton = useRef<HTMLButtonElement>(null);
-  const helpInMenu = useHelpInMenu(helpButton);
-  // Asked for from that row: help opens once the menu has closed, so closing help returns focus to what opened the menu
-  const helpAsked = useRef(false);
   // The person's choice: default opens the full menu from a button; mini also keeps the icon rail
   // on screen at every size. Either way the full menu opens over the page from the menu buttons
   // (the profile previews its pick here before it is saved: lib/preview.ts)
@@ -926,16 +922,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
   const inOrg = useContext(OrgCtx);
   const [open, setOpen] = useState(false);
-  const queries = useQueryClient();
-  const [menuIn, setMenuIn] = useState(menuDrawn);
-  const drawMenu = menuIn || open || mini;
-  useEffect(() => {
-    if (menuIn) return;
-    if (drawMenu) { menuDrawn = true; setMenuIn(true); return; }
-    let gone = false;
-    void settled(queries).then(() => { if (!gone) { menuDrawn = true; setMenuIn(true); } });
-    return () => { gone = true; };
-  }, [menuIn, drawMenu, queries]);
   const side = useRef<HTMLElement>(null);
   // The rows between the 1NEON row and the neon1 row scroll on their own; the two rows stay put
   const scroller = useRef<HTMLDivElement>(null);
@@ -949,28 +935,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
-    // Rows that don't all fit take the height that puts the edge through the middle of one (lib/rowcut.ts), open or collapsed alike
-    const cut = () => {
-      const el = side.current;
-      if (!el) return;
-      // Measured at their own height, at once: under reduced motion every change still takes a moment, and a row read during it is the old one
-      el.classList.add("measuring");
-      el.style.removeProperty("--row-cut");
-      const zero = sc.getBoundingClientRect().top - sc.scrollTop;
-      const rows = [...sc.querySelectorAll<HTMLElement>(".org-full, .org-mini, .nav a, .nav button")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 2);
-      const row = rows.at(-1)?.height ?? 0;
-      const fit = rowCut(row, rows.map((r) => r.top - zero), sc.scrollHeight, sc.clientHeight, !matchMedia("(pointer: coarse)").matches);
-      if (fit) el.style.setProperty("--row-cut", `${fit}px`);
-      void sc.scrollHeight; // drawn at the new height before changes may take time again
-      el.classList.remove("measuring");
-      markEdges();
-    };
-    cut();
-    const watch = new ResizeObserver(cut);
+    markEdges();
+    const watch = new ResizeObserver(markEdges);
     watch.observe(sc);
-    // The mark's size follows Controls, as the rows do
-    const mark = side.current?.querySelector(".brand .ico");
-    if (mark) watch.observe(mark);
     return () => watch.disconnect();
   });
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
@@ -1020,11 +987,13 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   }, [cache]);
   useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
-  const press = useSectionPress();
   const loc = useLocation();
   // Each page (a project counts as one, whatever its tab) eases in when you arrive
   const parts = loc.pathname.split("/");
   const section = parts.slice(0, parts[3] === "projects" && parts[4] && parts[4] !== "new" ? 5 : 4).join("/");
+  // Back, Forward, and reload return to where each history entry was left; a new page opens at its top
+  const how = useNavigationType();
+  useEntryScroll(loc.key, section, loc.hash, how);
   useLandOnHash();
   // The full menu closes after navigating, and on Escape
   useEffect(() => setOpen(false), [loc.pathname]);
@@ -1117,11 +1086,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     const lost = !document.activeElement || document.activeElement === document.body || !!el?.contains(document.activeElement);
     // preventScroll: refocusing the opener must not drag the rail to it, away from the row the menu showed
     if (back?.isConnected && !back.closest("[inert]") && lost) back.focus({ preventScroll: true });
-    if (!helpAsked.current) return;
-    helpAsked.current = false;
-    // A menu opened another way (the rail's organization box) has no opener to go back to: a menu button shows
-    if (!document.activeElement || document.activeElement === document.body || el?.contains(document.activeElement)) [...document.querySelectorAll<HTMLElement>(".menu-btn")].find((e) => e.checkVisibility())?.focus({ preventScroll: true });
-    help.open();
   }, [open, behind]);
   // The rail keeps its scroll through everything that remounts the frame (the profile and Contact neon1
   // sit outside the organization's pages, so reaching them rebuilds it) and through the open menu,
@@ -1158,6 +1122,32 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Remember the organization in view, so pages outside one (profile, FAQs) keep its menu and tabs
   useEffect(() => { if (org) prefs.set(LAST_ORG, org.slug); }, [org]);
   const navOrg = org ?? (all ? undefined : lastOrg(me.orgs));
+  // The open switcher's name and arrow sit as far inside its border as the initials sit inside the rail's
+  // organization square, so the name starts exactly where the initials did (--org-in, read by the CSS). The
+  // square holds a different pair of letters per organization, so it's measured, again when the letters or
+  // the font change size
+  useLayoutEffect(() => {
+    const el = side.current;
+    if (!el) return;
+    const measure = () => {
+      const ico = el.querySelector<HTMLElement>(".org-mini .ico");
+      const sw = el.querySelector<HTMLElement>(".org-full .org");
+      // Measured on the collapsed rail, where the square shows; open, the square is hidden
+      if (!ico || !sw || el.classList.contains("open")) return;
+      const r = document.createRange();
+      r.selectNodeContents(ico);
+      const text = r.getBoundingClientRect(), box = ico.getBoundingClientRect();
+      if (!text.width || !box.width) return;
+      const inset = text.left - box.left - (parseFloat(getComputedStyle(sw).borderLeftWidth) || 0);
+      el.style.setProperty("--org-in", `${Math.max(0, inset).toFixed(2)}px`);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    const ico = el.querySelector(".org-mini .ico");
+    const ro = ico ? new ResizeObserver(measure) : undefined;
+    if (ico) ro!.observe(ico);
+    return () => ro?.disconnect();
+  }, [navOrg?.id, all]);
   // A suspended person reads only, and the API refuses their questions, so Trin isn't offered
   const held = Boolean(useContext(OrgCtx)?.suspension) && !me.operator;
   const base = navOrg ? `/o/${navOrg.slug}` : "";
@@ -1178,24 +1168,25 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         if (open && link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== "_blank") shut();
       }} onTransitionEnd={(event) => {
         if (!open && event.target === event.currentTarget && ["width", "transform", "clip-path"].includes(event.propertyName)) setScrimVisible(false);
-      }} open={open} leaving={leaving} inert={tucked} scrollRef={scroller} onScrollArea={keepRail}
+      }} open={open} leaving={leaving} inert={tucked}
         head={<>
           <Link className="brand" to={home} onClick={shut} title="Home" aria-label="1NEON, Home">
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
           </Link>
-          {/* Light or dark; the theme is chosen in Preferences, at the menu's foot */}
-          {open && <span className="head-acts"><MenuThemeControls theme={me.user.theme} /></span>}
+          {/* The way out, then the light or dark switch at the row's end (the theme is chosen in Settings): a round control the
+              toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
+          {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} /></span>}
         </>}
-        switcher={drawMenu && <>
+        switcher={<>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
         <button className="org-mini" type="button" onClick={() => setOpen(true)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
           <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
         </>}
-        foot={drawMenu && <>
-        {/* The menu's foot: the signed-in person (their profile; the way out is in the last row), then under one line the
+        foot={<>
+        {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
         <div className="out-group">
@@ -1209,18 +1200,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </ul>
           <div className="gline" aria-hidden="true" />
           <ul className="nav">
-            {helpInMenu && <li><button type="button" className="help-row" title="Help for this page" onClick={() => {
-              // On the Mini rail there's no menu to close
-              if (!side.current?.classList.contains("open")) { help.open(); return; }
-              helpAsked.current = true;
-              shut();
-            }}><span className="ico" aria-hidden="true">{HELP_MARK}</span><span className="lbl">Help for this page</span></button></li>}
             <li><ReportBug kind="row" /></li>
             <li><ReportBug kind="feedbackRow" /></li>
           </ul>
         </div>
         </>}
-        footer={drawMenu && <>
+        footer={<>
           <a className="site-link site-end" href="/" title="neon1.tech">
             {/* The site logo's mark (v5 set), drawn in the theme's accent inside a round border */}
             <span className="ico site-mark" aria-hidden="true">
@@ -1228,12 +1213,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             </span>
             <span className="lbl"><Wm /></span>
           </a>
-          {/* The person's own two controls: round, and each says its name on the first press and acts on the second. They end where
-              the light or dark switch ends in the top row */}
-          {open && <span className="foot-acts"><SignOutButton /><PreferencesButton /></span>}
         </>}
       >
-        {drawMenu && (navOrg || all) && <MenuList>
+        {(navOrg || all) && <MenuList>
           {navOrg ? (
             <>
               <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
@@ -1252,7 +1234,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           )}
         </MenuList>}
         {/* super is neon1, so All clients has no way to reach it */}
-        {drawMenu && !all && <MenuList className="contact-nav">
+        {!all && <MenuList className="contact-nav">
           <MenuSep>Account</MenuSep>
           <Item to="/contact" icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
         </MenuList>}
@@ -1275,12 +1257,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             {" "}
             <span className="kbd hide-sm" aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span>
           </button>
-          <button ref={helpButton} hidden={helpInMenu} className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page">{HELP_MARK}</button>
+          <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
         </Top>
         <Crumbs.Provider value={setTop}>
-          <Content data-type="app">
+          <Content>
             <Stale reads={[meRead, ...reads]} />
-            <Arrive className="page-in" key={section}>{children}</Arrive>
+            <div className="page-in" key={section}>{children}</div>
           </Content>
         </Crumbs.Provider>
       </div>
@@ -1288,16 +1270,16 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       <TabBar inert={behind}>
         {navOrg ? (
           <>
-            <NavLink to={`${base}/workspace`} onClick={press(`${base}/workspace`)} data-tour="nav-home"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
-            <NavLink to={`${base}/projects`} onClick={press(`${base}/projects`)} data-tour="nav-projects"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
-            <NavLink to={`${base}/documents`} onClick={press(`${base}/documents`)} data-tour="nav-files"><FileIcon size={20} aria-hidden="true" /><span>Files</span></NavLink>
+            <NavLink to={`${base}/workspace`} data-tour="nav-home"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
+            <NavLink to={`${base}/projects`} data-tour="nav-projects"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
+            <NavLink to={`${base}/documents`} data-tour="nav-files"><FileIcon size={20} aria-hidden="true" /><span>Files</span></NavLink>
           </>
         ) : all ? (
           // All clients: the same three places as its menu rows
           <>
-            <NavLink to="/all/workflow" onClick={press("/all/workflow")}><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
-            <NavLink to="/all/clients" onClick={press("/all/clients")}><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
-            <NavLink to="/all/settings" onClick={press("/all/settings")}><SettingsIcon size={20} aria-hidden="true" /><span>Settings</span></NavLink>
+            <NavLink to="/all/workflow"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
+            <NavLink to="/all/clients"><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
+            <NavLink to="/all/settings"><SlidersHorizontal size={20} aria-hidden="true" /><span>Settings</span></NavLink>
           </>
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { contractStates, endProblem, isOver, ownerOf, waitingOn } from "./lifecycle.ts";
+import { contractStates, endProblem, ownerOf, waitingOn } from "./lifecycle.ts";
 
 
 const event = { at: "2026-12-01T10:00:00.000Z", by: "u1", name: "neon1", note: "" };
@@ -25,22 +25,9 @@ describe("whose move a project is", () => {
     expect(waitingOn({ waiting: { ...event, need: "A VPN account" } }, { id: "build" }, false)).toBe("client");
   });
 
-  it("is the client's while an issued option waits for their choice, whatever the lane", () => {
-    expect(waitingOn({ choosing: true }, { id: "propose" }, false)).toBe("client");
-  });
-
   it("says paused before anything else, and nothing once closed", () => {
     expect(waitingOn({ paused: { ...event, reason: "waiting" }, waiting: { ...event, need: "A VPN account" } }, { id: "decide" }, false)).toBe("paused");
     expect(waitingOn({ paused: { ...event, reason: "other" } }, { id: "closed" }, true)).toBeUndefined();
-  });
-
-  it("is nobody's once the project has ended", () => {
-    const ended = { ...event, reason: "other" as const };
-    expect(waitingOn({ ended }, { id: "build" }, false)).toBeUndefined();
-    const lanes = [{ id: "build" }, { id: "closed" }];
-    expect(isOver({ stageId: "build", ended }, lanes)).toBe(true);
-    expect(isOver({ stageId: "closed" }, lanes)).toBe(true);
-    expect(isOver({ stageId: "build" }, lanes)).toBe(false);
   });
 });
 
@@ -57,16 +44,6 @@ describe("a project's owner in a list", () => {
   it("is nobody when only contacts and observers are on it", () => {
     expect(ownerOf({ people: [person("t", "tech_contact"), person("o", "observer")] })).toBeUndefined();
     expect(ownerOf({ people: [] })).toBeUndefined();
-  });
-});
-
-
-describe("free fixes after handover", () => {
-  const until = (fixesThrough?: string) => contractStates({ waiting: undefined, paused: undefined, ended: undefined, payNotice: undefined, endNotice: undefined, handover: { ...event, ...(fixesThrough ? { fixesThrough } : {}) } }, [], "2026-12-02").defectsUntil;
-  it("run 30 days, or through a later day given at handover", () => {
-    expect(until()).toBe("2026-12-31");
-    expect(until("2027-01-30")).toBe("2027-01-30");
-    expect(until("2026-12-10")).toBe("2026-12-31");
   });
 });
 

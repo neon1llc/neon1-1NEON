@@ -39,7 +39,7 @@ function DayRow({ item: i, day, today, onOpen, onSet }: { item: Item; day: strin
   return (
     <li className={`wk-cal-row${i.status === "done" ? " is-done" : ""}`}>
       <span className="wk-cal-words">
-        <button data-content="" type="button" className="item-open" onClick={onOpen}>{i.title}</button>
+        <button type="button" className="item-open" onClick={onOpen}>{i.title}</button>
         {i.startDate && i.startDate < day && <span className="small muted">from {dateLabel(i.startDate)}</span>}
         {isOverdue(i, today) && <span className="small due-late">{daysLate(i.dueDate, false, today)}d late</span>}
       </span>
@@ -128,7 +128,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
         } : undefined}
       >
         <i className="wk-cal-dot" aria-hidden="true" />
-        <button data-content="" type="button" className="item-open" title={words} onClick={() => p.onOpen(i)}>
+        <button type="button" className="item-open" title={words} onClick={() => p.onOpen(i)}>
           {i.title}
           {late > 0 && <span className="sr">, {late}d late</span>}
         </button>
@@ -243,7 +243,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
                 onDragStart={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
               >
                 <i className="wk-cal-dot" aria-hidden="true" />
-                <button data-content="" type="button" className="item-open" onClick={() => p.onOpen(i)}>{i.title}</button>
+                <button type="button" className="item-open" onClick={() => p.onOpen(i)}>{i.title}</button>
                 {live && <DateMenu item={i} onSet={(body) => set(i, body)} />}
               </li>
             ))}

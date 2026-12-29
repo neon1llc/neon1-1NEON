@@ -28,7 +28,7 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
     id: newId("u"), email, name, title, phone: "", operator: false, strongAuth: strong, theme: "providence", menu: "default", version: 1, createdAt: t0, updatedAt: t0, updatedBy: "seed",
   });
   // People: the operator, an Harborline admin and editor, and a Ridgeview contact who hasn't joined yet
-  const pradeep = user(operatorEmail, "neon1", "Engineer", true);
+  const pradeep = user(operatorEmail, "Pradeep", "Engineer", true);
   const dana = user("tomas@harborlineoutfitters.example", "Tomas Greer", "Inventory lead");
   const raj = user("priya@harborlineoutfitters.example", "Priya Raman", "Operations director", true);
   const lee = user("lee@ridgeviewauto.example", "Lee Moreno", "Operations lead");
@@ -172,7 +172,7 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   await item(backup, "change", "Add the web store's database to the weekly test", { body: "Tomas asked to include the web store's database. It needs Priya's approval before the work starts.", fields: { time: "About 2 more days", cost: "About 3 more hours" }, ...weekly, ...repeat });
   // An open risk under Execute, so the demo shows the risk log beside the blocked restore test
   await item(backup, "risk", "The vendor may not issue the database login this week", { status: "open", assigneeId: pradeep.id, dueDate: day(4).slice(0, 10), fields: { likelihood: "medium", impact: "high", mitigation: "Call their support again in two days, and restore from the last manual export if the login hasn't come." } });
-  const blockedNote = await item(backup, "update", "Restore test blocked on vendor login", { body: "The files restored. The database export needs a login only the vendor can issue. neon1 called their support today and expects it this week.", fields: { health: "at_risk" }, createdAt: day(0), updatedAt: day(0) });
+  const blockedNote = await item(backup, "update", "Restore test blocked on vendor login", { body: "The files restored. The database export needs a login only the vendor can issue. I called their support today and expect it this week.", fields: { health: "at_risk" }, createdAt: day(0), updatedAt: day(0) });
   await repo.table.write([repo.commentOp({ tenantId: backup.tenantId, projectId: backup.id, itemId: blockedNote.id, id: newId("c"), at: day(0), authorId: dana.id, authorName: dana.name, body: "The vendor account is in my name, so I opened a ticket with them too." })]);
   await page(backup, [h2("Call with Priya and Tomas"), bullets(["The files restored, and Tomas opened three of them to check", "The database export needs a login from the vendor", "Priya wants to hear about a failed restore the same morning"]), chips([login])], pradeep, -1,
     `Call with Priya and Tomas\nThe files restored, and Tomas opened three of them to check\nThe database export needs a login from the vendor\nPriya wants to hear about a failed restore the same morning\n${login.title}`);
@@ -232,7 +232,7 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   await project(harbor, "NET-1", "Guest Wi-Fi separated from the shop network", "intake", "not_started", "", [], 1);
   const portal = await project(neon1, "PRJ-1", "Build 1NEON", "build", "on_track", "The neon1 client portal, built in the open with ourselves as the first client.", [{ userId: pradeep.id, role: "lead_engineer" }], 1, 1, "Clients write what they need, approve a priced option, and follow the work in one place.");
   await item(portal, "discovery", "One real example of how it works today", { status: "done", body: "A client's request arrives as an email thread, the estimate as a PDF, and the approval as a reply, so nobody can say later what was agreed." });
-  await item(portal, "discovery", "Who does this work, and which tools does it touch?", { status: "done", body: "neon1 does it today, across email, a spreadsheet, and the invoicing tool. Clients are small teams with no portal of their own." });
+  await item(portal, "discovery", "Who does this work, and which tools does it touch?", { status: "done", body: "Pradeep does it today, across email, a spreadsheet, and the invoicing tool. Clients are small teams with no portal of their own." });
   await item(portal, "metric", "Requests with an unclear scope at estimate time", { fields: { category: "performance", unit: "%", direction: "down", baseline: 40, target: 10, readings: [] } });
   await approve(portal, "Build the portal in the open", "One portal for needs, execution, measures, and handover, built with neon1 as its first client.", pradeep, 20);
 

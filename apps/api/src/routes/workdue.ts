@@ -7,7 +7,6 @@ import { KIND_LAYER, assignedForEmail, dateIn, daysToNextBusinessDay, isClosed, 
 import type { Kit } from "../lib/kit.ts";
 import { factMail, subjectOf, type ListRow } from "../lib/factmail.ts";
 import { linkUrl } from "../lib/links.ts";
-import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
 import { activePause } from "../lib/pause.ts";
 import { inSendingHours } from "./reminders.ts";
@@ -53,12 +52,15 @@ export function workDueEmail(t: Tenant, list: Due[], today: string, portal: stri
 
 /** The due-soon pass, at most once an hour, and each person at most once a day */
 // `only` runs the pass for one organization, test ones included, outside the hourly claim: dev's test clock (clock.ts)
-export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: PassOpts = {}) {
+export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
+  if (!opts.only) try {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: `WORKDUE#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
+  } catch {
+    return { sent: 0, skipped: true };
+  }
   // While 1NEON is paused nobody but neon1 acts, so nobody is nudged
   if (await activePause(k)) return { sent: 0, paused: true };
-  const pass = await takePass(repo, `WORKDUE#${at.toISOString().slice(0, 13)}`, at, opts);
-  if (!pass) return { sent: 0, skipped: true };
   let sent = 0;
   const portal = `${cfg.publicUrl}/1NEON/`;
   const one = async (t: Tenant) => {
@@ -99,7 +101,7 @@ export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
       }
     }
   };
-  for await (const t of pass.each()) {
+  for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     // One organization's failure never holds up the others

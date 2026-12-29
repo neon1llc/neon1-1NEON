@@ -3,7 +3,6 @@
 // src/help/faqs.md; parsing, anchors, and search are in lib/faq.ts.
 
 
-import { CloseAll } from "../lib/portal/close-all.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router";
 import { Markdown, marked } from "../components/Markdown.tsx";
@@ -74,7 +73,7 @@ export function Faqs() {
   }, [q, topics]);
   return (
     <SiteFrame>
-    <main id="main" data-type="reading" className="content legal-doc pub-page faqs" style={{ maxWidth: "47.5rem", margin: "0 auto" }}>
+    <main id="main" className="content legal-doc pub-page faqs" style={{ maxWidth: "47.5rem", margin: "0 auto" }}>
       <h1 className="page-title">FAQs</h1>
       <Markdown source={FAQ.intro} />
       <input type="search" aria-label="Search the FAQs" placeholder="Search the FAQs" value={q} onChange={(e) => setQ(e.target.value)} className="faq-search" />
@@ -91,7 +90,6 @@ export function Faqs() {
               <CopyLink item={i} />
             </details>
           ))}
-          <CloseAll />
         </section>
       ))}
       <PublicLinks />

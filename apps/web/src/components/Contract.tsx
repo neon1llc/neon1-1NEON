@@ -4,7 +4,7 @@
 // only from the client's signature, and nothing here holds up an invoice.
 
 
-import { contractStates, DEFECT_DAYS, plusDays, type Item, type Project } from "@1neon/domain";
+import { contractStates, type Item, type Project } from "@1neon/domain";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useOrg, useSession } from "./Shell.tsx";
@@ -15,7 +15,7 @@ import { todayIn } from "@1neon/domain";
 
 
 // The open form: which notice is being written, its text and reason
-type Form = { kind: "handover" | "waiting" | "pause" | "end"; text: string; reason: string; noticeSent?: string; fixesThrough?: string };
+type Form = { kind: "handover" | "waiting" | "pause" | "end"; text: string; reason: string; noticeSent?: string };
 
 
 /** The contract lines and, for neon1, the actions that record them */
@@ -46,7 +46,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
   const submit = () => {
     if (!form) return;
     const text = form.text.trim();
-    if (form.kind === "handover") return send("handover", { note: text, ...(form.fixesThrough ? { fixesThrough: form.fixesThrough } : {}) }, "Handover recorded. The client is asked to review it.");
+    if (form.kind === "handover") return send("handover", { note: text }, "Handover recorded. The client is asked to review it.");
     if (form.kind === "waiting") return send("waiting", { need: text }, "Recorded. The client is told what's needed.");
     if (form.kind === "pause") return send("pause", { reason: form.reason, note: text }, "Work paused. The client is told.");
     return send("end", { reason: form.reason, note: text, ...(form.reason === "notice" ? { noticeSent: form.noticeSent } : {}) }, "Project ended. The client is told.");
@@ -102,11 +102,6 @@ export function ContractStates({ project, items, path }: { project: Project; ite
           <label>{{ handover: "What was handed over (deliverables, documentation, access)", waiting: "What you need from the client", pause: "Note to the client (optional)", end: "Note to the client" }[form.kind]}
             <textarea rows={2} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} maxLength={form.kind === "waiting" ? 500 : 1000} required={form.kind !== "pause"} />
           </label>
-          {form.kind === "handover" && (
-            <label>Free fixes through (optional)
-              <input type="date" value={form.fixesThrough ?? ""} min={s.defectsUntil ?? plusDays(today, DEFECT_DAYS)} onChange={(e) => setForm({ ...form, fixesThrough: e.target.value })} />
-            </label>
-          )}
           <div className="line">
             <button className="btn btn-primary btn-sm" disabled={busy || (form.kind !== "pause" && form.text.trim().length < 3) || (form.kind === "end" && form.reason === "notice" && !form.noticeSent)}>{{ handover: "Record and tell the client", waiting: "Tell the client", pause: "Pause and tell the client", end: "End and tell the client" }[form.kind]}</button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm(undefined)}>Cancel</button>

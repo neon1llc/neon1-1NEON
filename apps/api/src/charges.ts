@@ -6,37 +6,26 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, isQuickFix, chargesOnAcceptance, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, isQuickFix, chargesOnAcceptance, creditedLines, finalLines, lineCents, overBilled, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
-import { takePass, type PassOpts } from "./lib/pass.ts";
-import { outboxOp } from "./outbox.ts";
 import { offNow } from "./lib/off.ts";
-import { payers } from "./lib/clients.ts";
 import { activePause, pauseSpans } from "./lib/pause.ts";
 import { fail, now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { ChargeResult, PaymentPage, SavedMethod } from "./payments.ts";
 import { inSendingHours } from "./routes/reminders.ts";
-import { ONE_PHASE, replayKey } from "./routes/items.ts";
+import { currentDecision, replayKey } from "./routes/items.ts";
 import { ConflictError, StoreBusyError, type WriteOp } from "./store/types.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
 
 
-/** Keep a locked copy. The table is the source, so a copy that fails never undoes the change: it waits in the outbox, which
- * tries again for hours and raises an alarm if it gives up. Every key starts `t/<organization>/`, so an organization's
- * deletion finds the copies still waiting */
-export async function keep(k: Pick<Kit, "d" | "repo">, key: string, record: unknown) {
-  try {
-    await k.d.records?.put(key, record);
-  } catch (e) {
-    console.error(JSON.stringify({ level: "error", message: "record copy failed; queued", key, error: (e as Error).name || "Error" }));
-    await k.repo.table.write([outboxOp(`R#${key}`, { kind: "record", tenantId: key.split("/")[1]!, key, record })])
-      .catch((x) => console.error(JSON.stringify({ level: "error", message: "record copy not queued", key, error: (x as Error).name || "Error" })));
-  }
+/** Keep a locked copy; the table is the source, so a failed copy is logged rather than undoing the change */
+export async function keep(k: Pick<Kit, "d">, key: string, record: unknown) {
+  try { await k.d.records?.put(key, record); } catch (e) { console.error(JSON.stringify({ level: "error", message: "record copy failed", key, error: String(e) })); }
 }
 
 
@@ -114,9 +103,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
   const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
   // Unless that much is still left to bill: another invoice for it was voided, or the work grew by the same amount
-  // The phase it bills: the project's one decision, or with a further phase added, the one this invoice is for
-  const forPhase = phaseFor(it, items);
-  const decision = f.type === "final" ? forPhase?.decision : undefined;
+  const decision = f.type === "final" ? currentDecision(items) : undefined;
   const stillOwed = decision && finalLines(decision as never, items).reduce((n, l) => n + lineCents(l), 0) >= f.lines.reduce((n, l) => n + lineCents(l), 0);
   if (twin && !stillOwed) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
   // A credit issued can't take its invoice below nothing, with the credits already issued counted
@@ -126,11 +113,10 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     if (on) notWhileCharging(on);
     if (on && Math.abs(invoiceTotal(f)) > creditRoomOn(on, items, true)) fail(409, "over_credit", `${String(on.fields.number)} has ${money(creditRoomOn(on, items, true))} left to credit. This credit is more than that.`);
   }
-  if (mixesPhases(f, items)) fail(409, "one_phase", ONE_PHASE);
   if (f.sourceHours) {
     const billed = f.sourceHours.some((source) => items.some((item) => item.id === source.id && Boolean(item.fields.invoiceId)));
     const changed = f.sourceHours.some((source) => !items.some((item) => item.id === source.id && item.version === source.version));
-    const decisionNow = forPhase?.decision;
+    const decisionNow = currentDecision(items);
     const currentCents = decisionNow ? finalLines(decisionNow as never, items).reduce((n, line) => n + lineCents(line), 0) : -1;
     if (!billed && (changed || currentCents !== f.sourceCents)) fail(409, "stale_estimate", "The hours or estimate changed since this invoice was drafted. Delete it and make a new invoice.");
   }
@@ -138,8 +124,6 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // made, can leave less to bill than it asks for
   const over = overBilled(f, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString());
   if (over) fail(409, "already_billed", `${over.by ? `${String(over.by.fields.number)} was issued for this work too, and this` : "This"} draft asks for more than is left to bill. Delete it and make a new one, with anything extra on its own line.`);
-  const twice = changeBilledTwice(f, items.filter((i) => i.id !== it.id));
-  if (twice) fail(409, "already_billed", `${String(twice.by.fields.number)} already bills "${String((twice.change as Item).title)}". Take that line off this draft, then issue it.`);
   // A credit on a voided invoice comes off the invoice that bills that work again
   if (f.type !== "credit" && creditedLines(f.lines, items).length) fail(409, "credited", "Part of this was credited on an invoice voided since. Delete this draft and make a new one, which takes the credit off.");
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
@@ -150,13 +134,15 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const first = revisions(items)[0];
   const base = first ? proposalNumber(first.p.number) : p.key;
   const seq = items.filter((i) => i.kind === "invoice" && i.fields.number).length + 1;
+  // Addressed to the project's decision maker, else a client admin
+  const members = (await repo.listMembers(p.tenantId)).filter((m) => m.status === "joined");
+  const dm = p.people.find((x) => x.role === "decision_maker");
+  const to = members.find((m) => m.userId === dm?.userId) ?? members.find((m) => m.access === "admin" && !cfg.operatorEmails.includes(m.email));
   // Billed to the party that signed the agreement: its legal name and address as given then
   const party = (t.agreements ?? []).filter((a) => a.party).at(-1)?.party;
   const bill = await repo.getBillDetails(p.tenantId);
-  // Addressed to the one person asked to pay it
-  const to = (await payers(repo, cfg, t))(p);
   const ts = now();
-  const method = awaitsAcceptance(p, items, f.type, it) ? undefined : chargeable(t, f.type, invoiceTotal(f), today);
+  const method = awaitsAcceptance(p, items, f.type) ? undefined : chargeable(t, f.type, invoiceTotal(f), today);
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
   const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
   const issued = InvoiceFields.parse({
@@ -167,13 +153,13 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const next: Item = { ...it, title: `${issued.type === "credit" ? "Credit" : "Invoice"} ${issued.number}`, status: "issued", fields: issued, version: it.version + 1, updatedAt: ts, updatedBy: by };
   // Hours this invoice bills are a record from here on: each is marked with the invoice, and stays
   // as logged (an invoice for the work bills every hour logged so far, less what was asked before)
-  const agreed = forPhase?.decision;
+  const agreed = currentDecision(items);
   const billsHours = (issued.type === "final" || issued.type === "progress") && Boolean(agreed) && priceOf((agreed!.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
   // Only hours logged by the draft's last edit: hours logged since aren't in its lines, so the next invoice bills them
   // Hours a voided invoice billed are free again, also when voiding couldn't unmark every one
   const gone = new Set(items.filter((i) => i.kind === "invoice" && i.status === "void").map((i) => i.id));
   const unbilled = (h: Item) => !h.fields.invoiceId || gone.has(String(h.fields.invoiceId));
-  const hours = billsHours ? forPhase!.items.filter((i) => i.kind === "time" && unbilled(i) && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
+  const hours = billsHours ? items.filter((i) => i.kind === "time" && unbilled(i) && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
   const stamp = (h: Item): Item | undefined => (unbilled(h) ? { ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: by } : undefined);
   // A credit moves its invoice on, as a payment does, and settles it when nothing is left owing
   const after = [...items.filter((i) => i.id !== it.id), next];
@@ -203,7 +189,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // Settled by this credit: what is held on the card for it isn't needed
   if (touched?.status === "paid") await freeHold(k, touched);
   // Not charged before acceptance, so a card hold from an earlier acceptance isn't kept either
-  if (awaitsAcceptance(p, items, f.type, next)) return freeHold(k, next);
+  if (awaitsAcceptance(p, items, f.type)) return freeHold(k, next);
   return next;
 }
 
@@ -476,10 +462,10 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     return "skipped";
   }
   // A quick fix whose work isn't accepted (a handover step added since, say) waits
-  if (awaitsAcceptance(p, items, f.type, invoice)) return "waiting";
+  if (awaitsAcceptance(p, items, f.type)) return "waiting";
   // Accepted only after its day had passed: it shows a new day first, with the usual notice
   const accepted = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.fields.accepted as { at?: string } | undefined)?.at ?? "").sort().at(-1);
-  if (chargesOnAcceptance(p, items, f.type, invoice) && accepted && todayIn(t.timeZone, new Date(accepted)) > ap.on) {
+  if (chargesOnAcceptance(p, items, f.type) && accepted && todayIn(t.timeZone, new Date(accepted)) > ap.on) {
     const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
     await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, dueDate: on, autopay: { ...ap, on } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_set", target: invoice.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
     return "waiting";
@@ -586,16 +572,19 @@ export const UNREAD = "PAYMISS#list";
  * on a weekday in working hours where the organization is. A try left "charging" past
  * CHARGE_MINUTES (a pass that died, or an answer that was lost) is looked up at Stripe, and runs again when nothing came of it
  */
-export async function sweepAutopay(k: K, at = new Date(), opts: PassOpts = {}) {
+export async function sweepAutopay(k: K, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
   if (!k.d.payments) return { charged: 0 };
   // While Stripe's payments can't be read, one it already has could be missing here: nothing is charged until they can
   if (!opts.only && (await repo.table.get("CONFIG", UNREAD))) return { charged: 0, unread: true };
-  const pass = await takePass(repo, `REMIND#autopay#${at.toISOString().slice(0, 13)}`, at, opts);
-  if (!pass) return { charged: 0, skipped: true };
+  if (!opts.only) try {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#autopay#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
+  } catch {
+    return { charged: 0, skipped: true };
+  }
   const stale = new Date(at.getTime() - CHARGE_MINUTES * 60_000).toISOString();
   const counts: Record<string, number> = {};
-  for await (const t of pass.each()) {
+  for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || (!opts.only && !inSendingHours(at, t.timeZone))) continue;

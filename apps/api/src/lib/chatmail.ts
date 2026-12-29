@@ -27,10 +27,10 @@ export function chatAlertMail(o: { name: string; email: string; org?: string; fr
 /** To the person: a reply is waiting. The reply is in the mail so a phone can read it without signing in */
 export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: string; private?: boolean }) {
   return {
-    subject: "Reply from neon1",
+    subject: "Reply from Pradeep at neon1",
     ...factMail({
       kicker: "chat reply",
-      title: "neon1 replied",
+      title: "Pradeep replied",
       preheader: gist(o.body, 90),
       blocks: [["", o.body]],
       facts: [],

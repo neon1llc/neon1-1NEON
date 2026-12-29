@@ -10,22 +10,21 @@
 
 /* --- Saved view tabs (neon1 only) --- */
 .wk-strip { position: relative; margin-bottom: var(--sp-2); }
-.wk-tabs { display: flex; gap: var(--sp-1); align-items: center; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-6); }
+.wk-tabs { display: flex; gap: var(--sp-1); align-items: center; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-5); }
 .wk-tab { flex: none; white-space: nowrap; }
 .wk-tabs button:focus-visible { outline-offset: calc(-1 * var(--sp-1)); }
 /* Fade only the ends with more views. Keep the menu outside the strip's clip */
-.wk-strip:has(.before)::before, .wk-strip:has(.after)::after { content: ""; position: absolute; inset-block: 0; width: var(--sp-6); z-index: 1; pointer-events: none; background: linear-gradient(to var(--to), var(--bg) 2px, transparent); }
-/* Each is painted from its own edge, solid for two pixels: turned around by rotate, a strip on a half pixel showed a sliver of a letter past the fade */
-.wk-strip::before { left: 0; --to: right; }
-.wk-strip::after { right: 0; --to: left; }
+.wk-strip:has(.before)::before, .wk-strip:has(.after)::after { content: ""; position: absolute; inset-block: 0; width: var(--sp-5); z-index: 1; pointer-events: none; background: linear-gradient(to right, var(--bg), transparent); }
+.wk-strip::before { left: 0; }
+.wk-strip::after { right: 0; rotate: 180deg; }
 .wk-tab .row-menu { position: static; }
-.wk-tab { display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
+.wk-tab { display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--fs-sm) var(--mono); }
 .wk-tab > button { font: inherit; display: inline-flex; align-items: center; gap: var(--sp-1); }
-.wk-share { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-note); }
+.wk-share { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-ui); }
 .wk-tab > button, button.wk-tab { border: 0; background: none; color: inherit; cursor: pointer; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: var(--ctl-h-sm); }
 .wk-tab:hover, .wk-tab:has(> button:focus-visible) { color: var(--accent); }
 .wk-tab.on { background: var(--accent-soft); color: var(--accent); border-color: var(--line-strong); }
-.wk-tab .row-menu-btn { opacity: .65; width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); min-width: 0; }
+.wk-tab .row-menu-btn { opacity: .65; width: var(--sp-5); height: var(--sp-5); min-width: 0; }
 
 
 /* --- Layout switch and Display --- */
@@ -71,7 +70,7 @@
   .wk-line .wk-search, .wk-line .wk-close, .wk-line .wk-add { display: grid; place-items: center; flex: none; width: var(--hit); height: var(--hit); padding: 0; background: none; border: 0; }
   .wk-line .wk-search { margin-inline-start: auto; }
   .wk-line .wk-display { margin: 0; }
-  .wk-line .wk-add small { display: grid; place-items: center; position: absolute; top: var(--sp-0); right: var(--sp-0); background: var(--accent); color: var(--accent-ink); border-radius: var(--r-pill); font-size: var(--t-label); width: var(--sp-4); height: var(--sp-4); }
+  .wk-line .wk-add small { display: grid; place-items: center; position: absolute; top: var(--sp-0); right: var(--sp-0); background: var(--accent); color: var(--accent-ink); border-radius: var(--r-pill); font-size: var(--fs-xs); width: var(--sp-4); height: var(--sp-4); }
   .wk-request > .btn { width: 100%; }
   .wk-line .wk-pop-wrap { position: static; }
   .wk-line { position: relative; }
@@ -85,7 +84,7 @@
     .wk-line .wk-layouts button > svg:first-child { margin: 0; }
   }
 }
-.wk-add { display: inline-flex; align-items: center; gap: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); font: var(--t-label) var(--mono); padding: 0 var(--ctl-px-sm); min-height: var(--ctl-h); cursor: pointer; }
+.wk-add { display: inline-flex; align-items: center; gap: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); font: var(--fs-sm) var(--mono); padding: 0 var(--ctl-px-sm); min-height: var(--ctl-h); cursor: pointer; }
 .wk-add:hover, .wk-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 
 
@@ -94,15 +93,13 @@
 .wk-pop { position: absolute; z-index: 20; top: calc(100% + var(--sp-1)); inset-inline-start: 0; display: grid; gap: var(--sp-1); min-width: calc(var(--sp-7) * 4); max-width: calc(var(--sp-7) * 8); max-height: min(var(--fit, 100vh), calc(var(--sp-7) * 9)); overflow: auto; overscroll-behavior: contain; padding: var(--sp-2); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
 .wk-display .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-values { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-0); min-width: 0; }
-.wk-values legend { font: var(--t-label) var(--mono); color: var(--muted); padding: 0 var(--sp-2); margin-bottom: var(--sp-1); }
-.wk-opt { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); cursor: pointer; font: var(--t-note) var(--sans); color: var(--text); margin: 0; transition: background var(--t-hover) var(--ease); }
+.wk-values legend { font: var(--fs-xs) var(--mono); color: var(--muted); padding: 0 var(--sp-2); margin-bottom: var(--sp-1); }
+.wk-opt { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); cursor: pointer; font: var(--fs-ui) var(--sans); color: var(--text); margin: 0; transition: background var(--t-hover) var(--ease); }
 .wk-opt:hover { background: var(--accent-soft); }
 .wk-opt span { min-width: 0; overflow-wrap: anywhere; }
 .wk-menu { list-style: none; margin: 0; padding: 0; display: grid; }
-.wk-menu button { width: 100%; text-align: start; border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--t-ctl) var(--sans); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+.wk-menu button { width: 100%; text-align: start; border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--fs-ui) var(--sans); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
 .wk-menu button:hover, .wk-menu button:focus-visible { background: var(--accent-soft); }
-/* A list that scrolls clips whatever reaches past it, so a row's focus ring is drawn inside the row */
-.wk-menu button:focus-visible { outline-offset: -2px; }
 .wk-disp { display: grid; gap: var(--sp-2); }
 /* The zoom is beside Display on a wide bar, and inside it on a narrow one */
 .wk-line > .zoom { margin-inline-start: auto; }
@@ -114,23 +111,23 @@
   .wk-disp > .zoom select { flex: 1; }
   .wk-disp > .wk-zoom-l { display: block; }
 }
-.wk-disp > :is(label:not(.wk-opt), .wk-zoom-l) { font: var(--t-label) var(--mono); color: var(--muted); margin: var(--sp-1) 0 calc(-1 * var(--sp-1)); }
+.wk-disp > :is(label:not(.wk-opt), .wk-zoom-l) { font: var(--fs-xs) var(--mono); color: var(--muted); margin: var(--sp-1) 0 calc(-1 * var(--sp-1)); }
 .wk-order { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .wk-order select { flex: 1 1 auto; min-width: 0; }
 
 
 /* --- Filter bar --- */
 .wk-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0; }
-.wk-pill { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); font: var(--t-label) var(--mono); color: var(--text); }
+.wk-pill { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); font: var(--fs-xs) var(--mono); color: var(--text); }
 .wk-pill-b, .wk-pill-x { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .wk-pill-b { padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: var(--ctl-h-sm); min-width: 0; max-width: calc(var(--sp-7) * 5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wk-pill-x { padding: 0; display: grid; place-items: center; width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); margin-inline-end: var(--sp-1); border-radius: 50%; color: var(--muted); }
+.wk-pill-x { padding: 0; display: grid; place-items: center; width: var(--sp-5); height: var(--sp-5); margin-inline-end: var(--sp-1); border-radius: 50%; color: var(--muted); }
 .wk-pill-b:hover, .wk-pill-x:hover { color: var(--accent); }
-.wk-clear { border: 0; background: none; color: var(--accent); font: var(--t-label) var(--mono); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; padding: var(--sp-1); }
+.wk-clear { border: 0; background: none; color: var(--accent); font: var(--fs-sm) var(--mono); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; padding: var(--sp-1); }
 
 
 /* --- Unsaved changes --- */
-.wk-unsaved { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--accent-soft); font-size: var(--t-label); }
+.wk-unsaved { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--accent-soft); font-size: var(--fs-sm); }
 .wk-unsaved > span { margin-inline-end: auto; }
 
 
@@ -138,40 +135,40 @@
 .wk-list { display: grid; gap: var(--sp-3); }
 .wk-group { min-width: 0; }
 .wk-group-h { margin: 0 0 var(--sp-1); }
-.wk-group-h button { all: unset; display: inline-flex; align-items: baseline; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
+.wk-group-h button { all: unset; display: inline-flex; align-items: baseline; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: var(--sp-5); }
 .wk-group-h .wk-finished { align-items: center; min-height: var(--ctl-h-sm); }
 .wk-finished .arr { top: 0; color: var(--accent); }
-.wk-finished small { font: var(--t-label) var(--mono); color: var(--muted); }
+.wk-finished small { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-rows { list-style: none; margin: 0; padding: 0; }
-.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-note); }
+.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
 .wk-rows > .wk-row:first-child { border-top-color: var(--line-strong); }
-.wk-state { display: grid; place-items: center; width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); }
+.wk-state { display: grid; place-items: center; width: var(--sp-5); min-height: var(--sp-5); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); }
 button.wk-state { cursor: pointer; }
 button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk-row[data-state="done"] .wk-state { color: var(--ok); }
 .wk-row[data-state="blocked"] .wk-state { color: var(--red); }
-.wk-main { display: flex; flex-wrap: wrap; align-items: center; align-content: center; min-height: max(var(--tap), var(--sp-5)); gap: var(--sp-1) var(--sp-2); min-width: 0; }
-.wk-main .btn { min-height: max(var(--tap), var(--sp-5)); padding-block: 0; }
+.wk-main { display: flex; flex-wrap: wrap; align-items: center; align-content: center; min-height: var(--sp-5); gap: var(--sp-1) var(--sp-2); min-width: 0; }
+.wk-main .btn { min-height: var(--sp-5); padding-block: 0; }
 /* Whatever sits beside or under the title takes a whole line step, so a second line is one height whether it holds a tag or labels */
-.wk-main > :not(.wk-title) { display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); }
+.wk-main > :not(.wk-title) { display: inline-flex; align-items: center; min-height: var(--sp-5); }
 .wk-title { min-width: 0; text-align: start; overflow-wrap: anywhere; }
 /* A whole-step line height, and padding that brings the title to the row's hit height, so the first line's center is the state icon's center and every row's height is whole pixels, however many lines a title takes */
-.wk-row { --wk-hit: max(var(--tap), var(--sp-5)); }
-.wk-row .wk-title { box-sizing: border-box; line-height: max(var(--tap), var(--sp-5)); padding-block: calc((var(--wk-hit) - max(var(--tap), var(--sp-5))) / 2); }
+.wk-row { --wk-hit: var(--sp-5); }
+.wk-row .wk-title { box-sizing: border-box; line-height: var(--sp-5); padding-block: calc((var(--wk-hit) - var(--sp-5)) / 2); }
 .wk-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
 .wk-row.is-child { padding-inline-start: var(--sp-5); }
 .wk-labels { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
-.wk-label { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); }
+.wk-label { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); }
 /* One size of tag on every row and card, with or without a color; a long one ends in an ellipsis */
 .wk .wk-label, .wk :is(.wk-main, .wk-card-props, td) > .tag { min-height: 0; padding: 0 var(--sp-2); line-height: var(--sp-4); }
 .wk :is(.wk-main, .wk-card-props, td) > .tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .wk-label i { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
 /* Each property is a column of one width for every row, so the same property sits at the same x down the list; the title takes the rest. Dates end at the column's right edge, the rest start at its left */
-.wk-rows { --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: max(var(--tap), var(--sp-5)); }
-.wk-meta { display: flex; align-items: center; justify-content: flex-end; min-height: max(var(--tap), var(--sp-5)); gap: var(--sp-3); min-width: 0; }
+.wk-rows { --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: var(--sp-5); }
+.wk-meta { display: flex; align-items: center; justify-content: flex-end; min-height: var(--sp-5); gap: var(--sp-3); min-width: 0; }
 .wk-meta:empty, .wk-meta:not(:has(> :not(:empty))) { display: none; }
-.wk-c { flex: none; min-width: 0; height: max(var(--tap), var(--sp-5)); line-height: max(var(--tap), var(--sp-5)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-c { flex: none; min-width: 0; height: var(--sp-5); line-height: var(--sp-5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk-c-prog { width: var(--wk-w-prog); text-align: end; }
 .wk-c-deliv, .wk-c-part { width: var(--wk-w-deliv); }
 .wk-c-prio { width: var(--wk-w-prio); }
@@ -189,7 +186,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 /* Pending layouts use their own rows, columns, and calendar tracks */
 .wk-wait { pointer-events: none; }
 .wk-wait i { display: block; width: 60%; height: var(--sp-3); border-radius: var(--r-sm); background: color-mix(in srgb, var(--muted) 16%, transparent); }
-.wk-wait .wk-row { align-items: center; min-height: calc(max(var(--tap), var(--sp-5)) + 2 * var(--sp-2)); grid-template-columns: max(var(--tap), var(--sp-5)) 1fr 25%; }
+.wk-wait .wk-row { align-items: center; min-height: calc(var(--sp-5) + 2 * var(--sp-2)); grid-template-columns: var(--sp-5) 1fr 25%; }
 .wk-wait .wk-row i:first-child { width: var(--sp-4); height: var(--sp-4); border-radius: 50%; }
 .wk-wait .wk-row i:last-child { justify-self: end; }
 .wk-wait .wk-tl { gap: 0; }
@@ -255,5 +252,5 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
   .wk-pill-x { width: var(--hit); height: var(--hit); }
   .wk-opt, .wk-menu button, .wk-share { min-height: var(--hit); }
   .wk-group-h button { position: relative; }
-  .wk-group-h button:not(.wk-finished)::after { content: ""; position: absolute; inset: calc((max(var(--tap), var(--sp-5)) - var(--hit)) / 2) 0; }
+  .wk-group-h button:not(.wk-finished)::after { content: ""; position: absolute; inset: calc((var(--sp-5) - var(--hit)) / 2) 0; }
 }

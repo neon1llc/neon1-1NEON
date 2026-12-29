@@ -1,13 +1,12 @@
 /* apps/web/src/styles/split/work.css - Rules only the work pages use, split from app.css so sign-in and the frame don't wait for them. */
 
 .page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.project-status { --fact-out: calc(-1 * var(--sp-3) - 1px); }
-.project-status .fact-control { margin-inline-end: var(--fact-out); border-color: transparent; background-color: transparent; text-align: end; }
+.project-status .fact-control { margin-inline-end: calc(-1 * var(--sp-3) - 1px); border-color: transparent; background-color: transparent; text-align: end; }
 /* no box at rest, so its words end where the other facts end */
 .project-status .fact-date { position: relative; display: flex; min-width: 0; }
 .project-status .fact-date.is-empty input::-webkit-datetime-edit, .project-status .fact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .project-status .fact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
-.project-status .fact-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font: var(--t-note) var(--sans); pointer-events: none; }
+.project-status .fact-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font: var(--fs-ui) var(--sans); pointer-events: none; }
 .project-status .fact-date:has(input:focus) .fact-none { display: none; }
 /* The picker's own icon gives way to the words; a press there still opens it */
 .project-status .fact-date:has(.fact-none):not(:focus-within) input::-webkit-calendar-picker-indicator { opacity: 0; }
@@ -33,27 +32,26 @@
 .options > article.option > .option-acts { grid-row: 4; margin-top: 0; }
 .options > article.option > .option-story { grid-row: 5; }
 /* A decision a later approval replaced: still readable as agreed, visibly not the current one */
-.decision.superseded { border-left-color: var(--line-strong); box-shadow: inset 2px 0 0 var(--line-strong); background: transparent; }
-.metric .val { font: 600 var(--t-group) var(--mono); color: var(--accent); }
+.decision.superseded { border-left-color: var(--line-strong); background: transparent; }
+.metric .val { font: 600 var(--fs-xl) var(--mono); color: var(--accent); }
 .drop-strip.over, .drop-strip:has(.drop-pick:hover) { border-color: var(--accent); background: var(--accent-soft); }
 .drop-pick:disabled { cursor: progress; }
-.drop-into { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; color: var(--muted); font-size: var(--t-note); }
+.drop-into { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; color: var(--muted); font-size: var(--fs-ui); }
 @media (pointer: coarse) {
-  .drop-pick { flex: none; padding: var(--sp-1) var(--ctl-px); border: 1px solid var(--accent); border-radius: var(--r-sm); font: 500 var(--t-label) var(--mono); }
+  .drop-pick { flex: none; padding: var(--sp-1) var(--ctl-px); border: 1px solid var(--accent); border-radius: var(--r-sm); font: 500 var(--fs-sm) var(--mono); }
 }
 /* A file's kind, from its name, in one width so the names start level (the rows' lead column) */
-.file-kind { display: inline-grid; place-items: center; width: var(--sp-7); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-xs); color: var(--muted); font: 600 var(--t-label) var(--mono); letter-spacing: .04em; }
+.file-kind { display: inline-grid; place-items: center; width: var(--sp-7); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-xs); color: var(--muted); font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; }
 .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 /* File and Actions headings over the rows, on the same columns */
-.files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) 0; font: var(--t-label) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+.files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 /* An action's dialog (components/MemberActs.tsx): who it's for, what happens, its choices, then the buttons */
 .act-dlg .dlg { display: grid; gap: var(--sp-3); }
 .act-dlg .dlg > .card-top:first-child { margin-bottom: var(--sp-1); }
 .act-who { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
-.act-facts { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); font-size: var(--t-label); }
+.act-facts { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
 /* A closed project's handover: label and line pairs, the label above its line on a phone */
 .next-step .handover-list { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); margin: var(--sp-1) 0 var(--sp-1); }
-.next-step.handover > .add-form { grid-column: 1 / -1; }
 .next-step .handover-list dt { font-weight: 600; }
 .next-step .handover-list dd { margin: 0; }
 @media (max-width: 520px) {
@@ -63,7 +61,7 @@
   .next-step .handover-list dd { margin-bottom: var(--sp-1); }
 }
 .people-edit { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-4); }
-.pe-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--sp-2); align-items: center; }
+.pe-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--sp-2); align-items: center; }
 @media (max-width: 520px) {
   .pe-row { grid-template-columns: 1fr auto; }
 }
@@ -71,9 +69,7 @@
   .pe-row select { grid-column: 1 / -1; grid-row: 2; }
 }
 /* level with the button that ends its row */
-.pe-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); }
-.people-edit .pe-more label.check { display: inline-flex; gap: var(--sp-1); min-height: var(--ctl-h-sm); align-items: center; }
-.pe-limit { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-label); color: var(--muted); }
+.pe-limit { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
 /* A column and a bit of the next, of the width the board really has: the icon rail takes some of the screen's */
 @media (max-width: 640px) {
   .board-in { --board-col: calc(var(--board-w, 100vw) * .82); }
@@ -95,8 +91,8 @@
    select or date input with no border or fill at rest; the ordinary border shows on hover and focus. Written under .panel-facts so the dialog's
    own label rule (block, small mono, a margin below) does not stack the name over the value */
 .panel-facts { --fact-k: calc(var(--sp-7) + var(--sp-6) + var(--sp-2)); display: grid; grid-template-columns: minmax(0, 1fr); }
-.panel-facts .pfact { display: grid; grid-template-columns: var(--fact-k) minmax(0, 1fr); align-items: center; gap: 0; margin: 0; min-height: var(--ctl-h); min-width: 0; font: var(--t-note) var(--sans); color: var(--text); }
-.panel-facts .pfact-k { font: var(--t-label) var(--mono); color: var(--muted); }
+.panel-facts .pfact { display: grid; grid-template-columns: var(--fact-k) minmax(0, 1fr); align-items: center; gap: 0; margin: 0; min-height: var(--ctl-h); min-width: 0; font: var(--fs-ui) var(--sans); color: var(--text); }
+.panel-facts .pfact-k { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .panel-facts .pfact-v { position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
 .panel-facts .pfact-mark { flex: none; color: var(--muted); }
 .panel-facts .pfact-t { min-width: 0; overflow-wrap: anywhere; }
@@ -104,7 +100,7 @@
 .panel-facts select { padding-inline: var(--sp-2) var(--sp-6); }
 .panel-facts .pfact-date.is-empty input::-webkit-datetime-edit, .panel-facts .pfact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .panel-facts .pfact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
-.panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--t-note) var(--sans); pointer-events: none; }
+.panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--fs-ui) var(--sans); pointer-events: none; }
 .panel-facts .pfact-v:has(input:focus) .pfact-none { display: none; }
 .title-input { resize: none; min-height: 0; line-height: 1.35; }
 .reading-add { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); flex-wrap: wrap; }
@@ -177,23 +173,23 @@
   .ptable.people .pp-role { grid-column: 2 / -1; grid-row: auto; justify-self: start; margin-top: var(--sp-1); }
 }
 .tl-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: var(--sp-0) 0 var(--sp-2); }
-.tl-key { display: inline-block; width: calc(18px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); }
+.tl-key { display: inline-block; width: 18px; height: 8px; border-radius: var(--r-pill); }
 /* The project's link stretches over the whole row, bars included; the menu sits above it */
 .tl-link { color: inherit; text-decoration: none; }
 .tl-link::after { content: ""; position: absolute; inset: 0; z-index: 3; }
 .tl-link:focus-visible { outline: none; }
 .tl-more { position: relative; z-index: 4; }
 .tl-rows .tl-row:first-child { border-top: 0; }
-.tl-name { display: grid; gap: var(--sp-0); font-size: var(--t-note); min-width: 0; }
-.tl-sub { font: var(--t-label) var(--mono); color: var(--muted); }
-.tl-track { position: relative; height: calc(26px * var(--k, 1)); }
+.tl-name { display: grid; gap: var(--sp-0); font-size: var(--fs-ui); min-width: 0; }
+.tl-sub { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.tl-track { position: relative; height: 26px; }
 .tl-tick { position: absolute; top: -10px; bottom: -10px; width: 0; border-left: 1px solid var(--line); }
-.tl-month { position: absolute; top: 4px; transform: translateX(-50%); font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
+.tl-month { position: absolute; top: 4px; transform: translateX(-50%); font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
 .tl-month.today { top: -12px; color: var(--accent); font-weight: 700; }
 /* Started before the range shown: square at the left edge, as if it runs on off the page */
 .tl-bar.cut { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 /* The date on a bar takes the layer greens' own ink, which holds 4.5:1 on --l2 in every look (white did not on Matrix dark) */
-.tl-date { padding: 0 var(--sp-2); font: 600 var(--t-label) var(--mono); color: var(--badge-ink); white-space: nowrap; }
+.tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--badge-ink); white-space: nowrap; }
 @container (max-width: 4.5rem) {
   .tl-date { position: absolute; right: 100%; padding: 0 var(--sp-1) 0 0; color: var(--muted); font-weight: 400; }
 }
@@ -217,8 +213,8 @@
 /* Requirement priority on each row: must stands out, nice to have recedes */
 .tag.prio-must { color: var(--accent); border-color: var(--accent); }
 .tag.prio-could { border-style: dashed; }
-.need-h { display: flex; justify-content: space-between; width: 100%; padding: 0; font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.chip-input { width: 160px; min-height: var(--ctl-h-sm); padding: var(--sp-0) var(--sp-3); border-radius: var(--r-pill); font: var(--t-label) var(--mono); }
+.need-h { display: flex; justify-content: space-between; width: 100%; padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.chip-input { width: 160px; min-height: var(--ctl-h-sm); padding: var(--sp-0) var(--sp-3); border-radius: var(--r-pill); font: var(--fs-xs) var(--mono); }
 /* The part that changes gets its own layer; it's clipped to its own box, so it slides out under the menu side */
 .slide-stage { view-transition-name: stage; }
 /* --- Rows that mix fields, chips, selects, and checks: every control on one centered line, one height --- */
@@ -228,13 +224,13 @@
    One-time and recurring charges on their own lines, then whose scores these are; the rubric sits
    once under the cards */
 .cost-split { display: grid; gap: var(--sp-0); margin: 0 0 var(--sp-2); }
-.cost-split dt { flex: none; width: calc(76px * var(--k, 1)); font: var(--t-label) var(--mono); color: var(--muted); padding-top: var(--sp-0); }
-.assess-h { margin: var(--sp-1) 0 var(--sp-0); font: var(--t-label) var(--mono); letter-spacing: .04em; color: var(--muted); }
+.cost-split dt { flex: none; width: 76px; font: var(--fs-xs) var(--mono); color: var(--muted); padding-top: var(--sp-0); }
+.assess-h { margin: var(--sp-1) 0 var(--sp-0); font: var(--fs-xs) var(--mono); letter-spacing: .04em; color: var(--muted); }
 .assess-rubric { margin: var(--sp-2) 0 0; max-width: 72ch; }
 .rev-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-2); }
-.opt-code { font-family: var(--mono); font-size: var(--t-label); color: var(--muted); }
+.opt-code { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); }
 /* A change of decision, said before it is signed: what it replaces and what happens to the money */
-.change-box { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--t-note); }
+.change-box { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-ui); }
 .accepted-quote { display: block; color: var(--muted); }
 /* How a price adds up: closed to one line on an option card, open in the approval */
 .option-why { margin: 0 0 var(--sp-2); }
@@ -248,9 +244,9 @@
 .option-story { margin-top: var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-1); }
 .option-story.n1-more > summary { width: auto; }
 .md-opt { border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-3); }
-.md-opt h3 { font-size: var(--t-item); margin: 0 0 var(--sp-2); display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
-.md-pick { display: flex !important; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-0) !important; font: var(--t-label) var(--mono) !important; color: var(--text) !important; }
-.md-line { margin: 0; font-size: var(--t-note); line-height: 1.55; overflow-wrap: anywhere; }
+.md-opt h3 { font-size: var(--fs-md); margin: 0 0 var(--sp-2); display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.md-pick { display: flex !important; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-0) !important; font: var(--fs-xs) var(--mono) !important; color: var(--text) !important; }
+.md-line { margin: 0; font-size: var(--fs-ui); line-height: 1.55; overflow-wrap: anywhere; }
 .md-line del { color: var(--red); text-decoration-thickness: 1.5px; }
 .md-line ins { text-decoration: none; background: var(--accent-soft); color: var(--text); border-radius: var(--r-xs); padding: 0 var(--sp-0); }
 :root .tag.prio-must { border-color: light-dark(var(--accent), var(--line-strong)); }
@@ -260,7 +256,7 @@
 .project-acts { margin-top: var(--sp-5); }
 .ready-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .ready-steps summary::-webkit-details-marker { display: none; }
-.ready-steps summary::after { font-size: var(--arr-fs-sm, var(--t-ctl)); color: var(--accent); }
+.ready-steps summary::after { font-size: var(--arr-fs-sm, var(--fs-md)); color: var(--accent); }
 .ready-parts { list-style: none; margin: var(--sp-2) 0 0 var(--sp-6); padding: 0; display: grid; gap: var(--sp-2); }
 .ready-parts .act-slot { align-self: center; }
 .ready-parts li > .tick { margin-top: calc((1lh - 16px) / 2); }
@@ -292,26 +288,26 @@
 }
 .cp-prop-v { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .cp-pop.wide .wk-pop { width: min(calc(var(--sp-7) * 9), calc(100vw - var(--sp-5) * 2)); max-width: none; }
-.cp-opt-name { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--t-label) var(--sans); color: var(--text); }
-.cp-opt-line, .cp-lanes { font: var(--t-label) var(--sans); color: var(--muted); line-height: 1.4; }
+.cp-opt-name { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--fs-sm) var(--sans); color: var(--text); }
+.cp-opt-line, .cp-lanes { font: var(--fs-xs) var(--sans); color: var(--muted); line-height: 1.4; }
 .cp-lanes { display: grid; gap: var(--sp-0); }
 .cp-phase b { font-weight: 600; color: var(--text); }
 .cp-opt-on { position: absolute; inset-inline-end: var(--sp-2); top: var(--sp-2); color: var(--accent); }
 .cp-acts { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-2); }
 .page-doc { display: grid; gap: var(--sp-2); align-content: start; position: relative; }
 .page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0); position: sticky; top: calc(-1 * var(--sp-5)); z-index: 1; background: var(--panel); padding: var(--sp-1) 0; border-bottom: 1px solid var(--line); }
-.page-text { min-height: 40vh; outline: none; font-size: var(--t-body); line-height: 1.6; color: var(--text); padding: var(--sp-2) 0 var(--sp-6); overflow-wrap: anywhere; }
+.page-text { min-height: 40vh; outline: none; font-size: var(--fs-base); line-height: 1.6; color: var(--text); padding: var(--sp-2) 0 var(--sp-6); overflow-wrap: anywhere; }
 .page-text > * + * { margin-top: var(--sp-2); }
-.page-text h1, .page-text h2 { font-size: var(--t-group); margin-top: var(--sp-5); }
-.page-text h3 { font-size: var(--t-item); margin-top: var(--sp-4); }
+.page-text h1, .page-text h2 { font-size: var(--fs-xl); margin-top: var(--sp-5); }
+.page-text h3 { font-size: var(--fs-lg); margin-top: var(--sp-4); }
 .page-text p { margin: 0; }
 .page-text blockquote { margin: 0; padding-left: var(--sp-3); border-left: 3px solid var(--line); color: var(--muted); }
-.page-text code { font-family: var(--mono); font-size: var(--t-label); background: var(--accent-soft); padding: 0 var(--sp-1); border-radius: var(--r-xs); }
+.page-text code { font-family: var(--mono); font-size: var(--fs-sm); background: var(--accent-soft); padding: 0 var(--sp-1); border-radius: var(--r-xs); }
 .page-text ul[data-type="taskList"] { list-style: none; padding-left: var(--sp-1); }
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 /* The box is a 24px target inside the editor, level with the first line */
-.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); font: inherit; }
-.page-text ul[data-type="taskList"] li > label > input { width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); }
+.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: 1lh; font: inherit; }
+.page-text ul[data-type="taskList"] li > label > input { width: 24px; height: 24px; }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 /* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
@@ -329,7 +325,7 @@
 /* The items a "#" finds, under the "#" (Linear's and Plane's mention menus) */
 .page-brief p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 /* A link standing on its own line under a list or card: a 24px target, 44px on touch */
-.tap-link { display: inline-flex; align-items: center; min-height: var(--tap); }
+.tap-link { display: inline-flex; align-items: center; min-height: 24px; }
 @media (pointer: coarse) {
   .tap-link { min-width: var(--hit); min-height: var(--hit); }
 }
@@ -368,7 +364,7 @@
 }
 .stream .s-body .pre { margin: var(--sp-1) 0 0; }
 .stream .s-message .s-body, .stream .s-update .s-body { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
-.stream .s-event { grid-template-columns: minmax(0, 1fr) auto; padding-left: calc(28px + var(--sp-3)); color: var(--muted); font-size: var(--t-label); }
+.stream .s-event { grid-template-columns: minmax(0, 1fr) auto; padding-left: calc(28px + var(--sp-3)); color: var(--muted); font-size: var(--fs-sm); }
 .stream .s-event b { color: var(--text); font-weight: 600; }
 .stream .s-fold { display: block; }
 .stream .s-fold summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
@@ -398,7 +394,7 @@
 .lens-card { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
 .lens-card[draggable="true"] { cursor: grab; }
 .lens-add { display: flex; gap: var(--sp-1); align-items: center; }
-.lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: var(--t-input); }
+.lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: max(var(--fs-input-min), var(--fs-md)); }
 .lens-add input[type="date"] { flex: none; width: auto; }
 /* ---- The NEON path (components/NeonPath.tsx): a project's four phases as one bar, after Salesforce Path and HubSpot's deal
    stages. Earlier phases are ticked, the current one is filled with its layer green, later ones are plain; the phase on
@@ -408,14 +404,11 @@
 .proj-head .page-title > * { vertical-align: middle; }
 /* a space sets it apart, so a tag that wraps starts at the edge */
 .proj-head .lens-bar { margin: 0; flex: none; }
-.neon-path .np-badge { width: calc(var(--sp-5) + var(--sp-1)); height: calc(var(--sp-5) + var(--sp-1)); border-radius: var(--r-md); display: inline-grid; place-items: center; font: 700 var(--t-label) var(--mono); background: var(--np); color: var(--badge-ink); }
+.neon-path .np-badge { width: calc(var(--sp-5) + var(--sp-1)); height: calc(var(--sp-5) + var(--sp-1)); border-radius: var(--r-md); display: inline-grid; place-items: center; font: 700 var(--fs-sm) var(--mono); background: var(--np); color: var(--badge-ink); }
 .neon-path .np-text { display: grid; min-width: 0; line-height: 1.3; }
-.neon-path .np-name { min-width: 0; font: 600 var(--t-body)/1.3 var(--sans); overflow-wrap: anywhere; }
-.neon-path .np-sub { font-size: var(--t-label); color: var(--muted); }
-/* A date reads whole: where it does not fit beside the lane it takes the next line */
-.neon-path .np-since { white-space: nowrap; }
-.neon-path.slim .np-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.neon-path .np-count { font: var(--t-label) var(--mono); color: var(--muted); }
+.neon-path .np-name { min-width: 0; font: 600 var(--fs-md)/1.3 var(--sans); overflow-wrap: anywhere; }
+.neon-path .np-sub { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.neon-path .np-count { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .neon-path .np-stages { position: absolute; inset: auto var(--sp-4) var(--sp-2) var(--sp-5); display: flex; align-items: flex-end; gap: var(--sp-1); }
 .neon-path li:first-child .np-stages { left: var(--sp-4); }
 .neon-path .np-stages i:is(.past, .here) { background: var(--np); }
@@ -431,18 +424,10 @@
   .neon-path .np-text { justify-items: center; }
 }
 @media (max-width: 760px) {
-  .neon-path .np-name { font-size: var(--t-label); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .neon-path .np-name { font-size: var(--fs-xs); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 760px) {
   .neon-path .np-now .np-sub { display: block; max-width: 100%; }
-}
-/* Beside its count, a phase has no room for the lane and its date, so the date goes first, and then the count */
-.neon-path:not(.slim) { container: path / inline-size; }
-@container path (max-width: 66rem) {
-  .np-since { display: none; }
-}
-@container path (max-width: 56rem) {
-  .neon-path .np-count { display: none; }
 }
 @media (max-width: 760px) {
   .neon-path .np-since { display: none; }
@@ -463,13 +448,11 @@
 @media (max-width: 520px) {
   .im-due .im-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 }
-.neon-path.slim .np-badge { width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-xs); font-size: var(--t-label); }
+.neon-path.slim .np-badge { width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-xs); font-size: var(--fs-xs); }
 .neon-path.slim .np-text { display: flex; align-items: baseline; gap: var(--sp-2); }
 .neon-path.slim .np-sub { min-width: 0; }
 .neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
-/* Measured in the page's text, so a larger Content size drops the words that no longer fit too */
-.neon-path.slim { container-type: inline-size; font-size: var(--t-body); }
-@container (max-width: 64em) {
+@media (max-width: 1000px) {
   .neon-path.slim li:not(.np-now) .np-sub { display: none; }
 }
 @media (max-width: 640px) {
@@ -479,7 +462,7 @@
   .neon-path.slim .np-text { justify-content: center; }
 }
 @media (max-width: 380px) {
-  .neon-path.slim .np-name { font-size: var(--t-label); }
+  .neon-path.slim .np-name { font-size: var(--fs-xs); }
 }
 /* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
 .kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
@@ -491,11 +474,11 @@
 .care-plan { display: grid; gap: var(--sp-1); }
 .care-plan p { margin: 0; }
 .care-plan + .care-plan { margin-top: var(--sp-3); }
-.care-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); font-size: var(--t-label); }
+.care-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-sm); }
 .care-line b { white-space: nowrap; }
 .care-line b.late { color: var(--red); }
 /* Two short fields side by side in an add form; stacked on a phone */
-.add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: end; }
+.add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: center; }
 @media (max-width: 640px) {
   .add-pair { grid-template-columns: 1fr; }
 }
@@ -517,14 +500,14 @@
 /* Boards by workflow: each workflow in use is its own board under its name; the Phases / Lanes switch sits
    with the page's other switch */
 .flow-board + .flow-board { margin-top: var(--sp-5); }
-.flow-name { margin: 0 0 var(--sp-2); font: 600 var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.flow-name { margin: 0 0 var(--sp-2); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .rp > .rp-lead { grid-column: 1; grid-row: 1; display: grid; place-items: center; }
 .rp > .rp-body { display: contents; }
 .rp > .rp-body > * { grid-column: 2; min-width: 0; justify-self: start; }
 .rp > .rp-body > * + * { margin-top: var(--sp-0); }
 .rp > .rp-acts { display: flex; justify-content: flex-end; grid-column: 3; grid-row: 1 / span 4; }
 .rp .rp-t { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
-.rp .rp-s { font: var(--t-label) var(--mono); color: var(--muted); min-width: 0; }
+.rp .rp-s { font: var(--fs-xs) var(--mono); color: var(--muted); min-width: 0; }
 .file .rp-t { display: block; position: relative; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 /* A row with no actions has no trailing row */
 .rp > .rp-acts:not(:has(.act)) { display: none; }
@@ -537,7 +520,7 @@
   .rp.rp-wrap > .rp-more { display: flex; grid-column: 3; grid-row: 1 / span 4; align-self: center; }
 }
 @media (pointer: coarse) {
-  :root:root .form.cp input.cp-name { font-size: var(--t-item); }
+  :root:root .form.cp input.cp-name { font-size: var(--fs-lg); }
 }
 /* --- All clients: Clients (pages/Clients.tsx) and Settings (pages/AllSettings.tsx), docs/clients.md ---------------
    One grid with a subgrid row per organization, as .ptable: pick, organization, alerts, access, people, age, last
@@ -545,7 +528,7 @@
 .ctable { display: grid; grid-template-columns: var(--hit) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(56px, .5fr) minmax(36px, .5fr) minmax(0, 1fr) var(--hit); column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .ct-pick { display: grid; place-items: center; min-height: var(--hit); }
 .ct-pick label { display: grid; place-items: center; width: var(--hit); height: var(--hit); cursor: pointer; }
-.ct-pick input { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin: 0; accent-color: var(--accent); }
+.ct-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .ct-org { display: grid; gap: var(--sp-1); min-width: 0; }
 .ct-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .ct-name > a { font-weight: 500; }
@@ -569,7 +552,7 @@
 .ct-more { display: grid; place-items: center; }
 .ct-detail { grid-column: 2 / -1; min-width: 0; display: grid; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
 .ct-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--sp-2) var(--sp-4); margin: 0; }
-.ct-facts dt { font: var(--t-label) var(--mono); color: var(--muted); }
+.ct-facts dt { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .ct-facts dd { margin: 0; overflow-wrap: anywhere; }
 .ct-facts .wide { grid-column: 1 / -1; }
 .ct-people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--soft); }
@@ -577,7 +560,7 @@
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
 .alert-dots { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .alert-dot { white-space: nowrap; text-decoration: none; }
-.alert-dot { display: inline-grid; place-items: center; min-width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--t-label) var(--mono); color: var(--badge-ink); }
+.alert-dot { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
 /* Under a finger each count is a link with a full-height press area */
 @media (pointer: coarse) {
   .alert-dots { row-gap: var(--sp-6); }
@@ -590,7 +573,7 @@
 .alert-dot.neon1 { background: var(--accent); color: var(--accent-ink); }
 /* The selection's actions, over the list while anything is picked (Primer's ActionBar) */
 .select-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow); }
-.select-bar b { margin-inline-end: var(--sp-2); font-size: var(--t-label); }
+.select-bar b { margin-inline-end: var(--sp-2); font-size: var(--fs-sm); }
 .tags-line { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; }
 .person-activity { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
 .person-activity li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
@@ -616,7 +599,7 @@
   .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
   /* The arrow and the name share the first line (the name wraps inside its own room, never under the arrow); the tags start under the name */
   .ct-name { flex-wrap: wrap; }
-  .ct-name > .ct-fold { flex: none; width: var(--hit); height: var(--hit); }
+  .ct-name > .ct-fold { flex: none; }
   .ct-name > a { flex: 1 1 0; min-width: calc(100% - var(--hit) - var(--sp-2)); }
   .ct-name > a + * { margin-left: calc(var(--hit) + var(--sp-2)); }
 }

@@ -171,15 +171,14 @@ export function rollups(items: readonly Node[]): Map<string, Rollup> {
 
 // --- Intake triage ----------------------------------------------------------------
 
-/** Where a request stands today. A snooze that has reached its date reads as pending again; finished
- * requests with no decision wait for none, and items that aren't requests have no triage */
-export function triageOf(i: Pick<Item, "kind" | "triage"> & { status?: string }, today: string): TriageState | undefined {
+/** Where a request stands today. A snooze that has reached its date reads as pending again; items that
+ * aren't requests have no triage */
+export function triageOf(i: Pick<Item, "kind" | "triage">, today: string): TriageState | undefined {
   if (i.kind !== "request") return undefined;
   const t = i.triage;
-  const state = !t || (t.state === "snoozed" && (!t.until || t.until <= today)) ? "pending" : t.state;
-  return state === "pending" && isFinished(i.status ?? "open") ? undefined : state;
+  if (!t) return "pending";
+  return t.state === "snoozed" && (!t.until || t.until <= today) ? "pending" : t.state;
 }
-
 
 
 /** Why a triage choice can't be recorded, or undefined when it can. `others` are the project's other requests */

@@ -12,8 +12,8 @@ import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 
 
-// hello@neon1.tech is the operator locally, whatever the environment says
-const cfg = { ...loadConfig(), operatorEmails: ["hello@neon1.tech"] };
+// Pradeep is the operator locally, whatever the environment says
+const cfg = { ...loadConfig(), operatorEmails: ["pradeep@neon1.tech"] };
 const repo = new Repo(new MemoryTable());
 const mailer = new MemoryMailer();
 // Texts print here instead of going out, so the phone check can be tried locally with made-up numbers
@@ -23,8 +23,8 @@ const texter = new (class extends MemoryTexter {
     console.log(`local text to ${to}: ${body}`);
   }
 })();
-await seed(repo, "hello@neon1.tech");
-// SEED_MATRIS=1 adds the MATRIS, Inc. client with every project-management state (docs/matris.md), for hello@neon1.tech and neon1llc.test@gmail.com as operators
-if (process.env.SEED_MATRIS === "1") await seedMatris(repo, { operators: ["hello@neon1.tech", "neon1llc.test@gmail.com"] });
+await seed(repo);
+// SEED_MATRIS=1 adds the MATRIS, Inc. client with every project-management state (docs/matris.md), for pradeep@neon1.tech and neon1llc.test@gmail.com as operators
+if (process.env.SEED_MATRIS === "1") await seedMatris(repo, { operators: ["pradeep@neon1.tech", "neon1llc.test@gmail.com"] });
 const app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter, storage: new MemoryStorage() });
 serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 8787) }, (i) => console.log(`1NEON API (memory) on http://localhost:${i.port}/1NEON/api`));

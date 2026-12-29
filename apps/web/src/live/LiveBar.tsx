@@ -150,7 +150,7 @@ export function LiveBar({ player }: { player: Player }) {
           <div className="live-mid">
             {/* Before it starts the one button says Start, as the card below it does */}
             <button className={`live-play${v.idle ? " start" : ""}${v.idle && intro ? " wait" : ""}`} inert={v.idle && intro} onClick={() => player.toggle()} aria-label={v.idle ? undefined : v.done ? "Watch again" : v.paused ? "Play" : "Pause"} title={v.done ? "Watch again" : undefined}>
-              {v.done ? <RotateCcw size={16} aria-hidden="true" /> : v.paused || v.idle ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+              {v.done ? <RotateCcw size={15} aria-hidden="true" /> : v.paused || v.idle ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
               {v.idle && <span>Start</span>}
             </button>
             {/* Speed: a slider from half to twice the calm default, remembered on this device */}
@@ -217,7 +217,7 @@ export function LiveBar({ player }: { player: Player }) {
             </>
           )}
           <div className="live-card-acts">
-            <button className="live-btn primary" data-first onClick={() => void player.start()}><Play size={16} aria-hidden="true" />{resumeAt !== undefined ? "Continue" : "Start"}</button>
+            <button className="live-btn primary" data-first onClick={() => void player.start()}><Play size={15} aria-hidden="true" />{resumeAt !== undefined ? "Continue" : "Start"}</button>
             {resumeAt !== undefined && <button className="live-btn" onClick={() => void player.start(0)}>Start from the beginning</button>}
             <a className="live-btn" href="/1NEON/demo/">Try it yourself instead</a>
             <button className="live-btn" onClick={() => setIntro(false)}>Close</button>
@@ -244,7 +244,7 @@ export function LiveBar({ player }: { player: Player }) {
             Prefer to read? <a href="/1NEON/example">See the sample project</a>.
           </p>
           <p className="live-card-foot">
-            Questions this didn't answer? <a href="/1NEON/faqs">Read the FAQs</a>, or <a href="/#contact">ask neon1</a>. <a href={exit.href}>{exit.label}</a>
+            Questions this didn't answer? <a href="/1NEON/faqs">Read the FAQs</a>, or <a href="/#contact">ask Pradeep</a>. <a href={exit.href}>{exit.label}</a>
           </p>
           {/* The public pages' policies, as the sign-in and every public page carry them */}
           <p className="live-card-foot">

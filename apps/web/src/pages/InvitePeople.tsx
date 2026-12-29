@@ -61,7 +61,7 @@ export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => v
       </div>
       <div>
         <label htmlFor="acc">Access</label>
-        <select id="acc" value={access} onChange={(e) => setAccess(e.target.value as AccessLevel)} disabled={busy}>
+        <select id="acc" value={access} onChange={(e) => setAccess(e.target.value as AccessLevel)} style={{ maxWidth: "22.5rem" }} disabled={busy}>
           {levels.map((a) => <option key={a} value={a}>{accessLabels[a]}</option>)}
         </select>
         {free && <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>A free account has you and up to two more editors, plus up to five viewers.</p>}

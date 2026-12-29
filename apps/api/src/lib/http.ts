@@ -54,8 +54,8 @@ export const REASONS = {
   forbidden: [403, "forbidden", "Your access level doesn't allow that."],
   strong_auth_required: [403, "strong_auth_required", "Confirm it's you with your passkey, authenticator app, or a texted code (or set one up on your profile), then try again."],
   read_only_view: [403, "read_only", "All clients is read only. Open the organization to make changes."],
-  not_decider: [403, "not_decider", "Only someone named to approve on this project can. An admin can name them under People."],
-  decider_admin_only: [403, "decider_admin_only", "Only an admin of this organization can change who approves."],
+  not_decider: [403, "not_decider", "Only this project's decision maker can approve. An admin can name one on the project."],
+  decider_admin_only: [403, "decider_admin_only", "Only an admin of this organization can name or change the decision maker."],
 } as const;
 
 

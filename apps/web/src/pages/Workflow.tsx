@@ -85,8 +85,6 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
       {/* Read-only board for viewers: no onMove */}
       {wait ?? (live.length === 0 && all.length > 0 ? (
         <Empty text="No project matches." action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />
-      ) : live.length === 0 && projects.data?.some((p) => p.archived) ? (
-        <Empty text="All projects are archived. The List view shows them under Archived." />
       ) : live.length === 0 ? (
         <Empty text="No projects yet." action={canWrite && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>New project</Link>} />
       ) : (

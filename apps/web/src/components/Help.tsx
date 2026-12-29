@@ -15,7 +15,7 @@ import type { Me, OrgResponse } from "../lib/types.ts";
 import { Dialog, useToast } from "./ui.tsx";
 import { lessMotion } from "../lib/motion.ts";
 import { limitedProspect } from "../lib/prospect.ts";
-import { settled } from "../lib/settled.ts";
+import help from "../help/guides.json";
 
 
 // --- What each page is for --------------------------------------------------------
@@ -28,8 +28,6 @@ export interface Step {
   text: string;
   // Another selector for the same element, where a page doesn't own it (the site's chat launcher)
   also?: string;
-  // The words to say when `also` stands in
-  alsoText?: string;
 }
 
 
@@ -47,13 +45,11 @@ export type PageKey = "home" | "projects" | "project" | "newproject" | "people" 
 
 
 // The words come from neon1-corpus (corpus/1neon/page-help.md) through scripts/help.mjs. The tours point at
-// data-tour names that pages put on their elements. A free account's own people see less on some pages, so their help differs
-interface Guides { pages: Record<PageKey, Guide>; free: Partial<Record<PageKey, { purpose?: string; howto: string[] }>> }
+// data-tour names that pages put on their elements
+export const GUIDES = help.pages as Record<PageKey, Guide>;
 
-// Every page's words are 23 KB, so they come once the first screen is in, or when first asked for if that is sooner.
-// A download that fails is asked for again the next time
-let words: Promise<Guides> | undefined;
-const guides = () => (words ??= import("../help/guides.json").then((m) => m.default as unknown as Guides, (e: unknown) => { words = undefined; throw e; }));
+// A free account's own people see less on these pages, so their help differs
+export const FREE: Partial<Record<PageKey, { purpose?: string; howto: string[] }>> = help.free;
 
 
 /** The guide for the page at this path */
@@ -95,11 +91,10 @@ function visible(steps: Step[]): DriveStep[] {
       const r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth;
     };
-    const own = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.at}"]`)].find(shown);
-    const el = own ?? (s.also ? [...document.querySelectorAll<HTMLElement>(s.also)].find(shown) : undefined);
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.at}"]`)].find(shown) ?? (s.also ? [...document.querySelectorAll<HTMLElement>(s.also)].find(shown) : undefined);
     if (!el || el === prev) return [];
     prev = el;
-    return [{ element: el, popover: { title: s.title, description: (!own && s.alsoText) || s.text } }];
+    return [{ element: el, popover: { title: s.title, description: s.text } }];
   });
 }
 
@@ -158,19 +153,16 @@ function drive(driver: typeof import("driver.js").driver, list: DriveStep[], onD
 }
 
 
-// Where the bar has no room for "?" it's a row in the menu (lib/barfit.ts), so those steps point at the Menu button
-const HELP_IN_MENU = { also: ".tabbar .menu-btn, .top .menu-btn" };
-
 // The welcome tour: the frame first (menu, search, help), then this page's own steps, then where to replay it
 const FRAME: Step[] = [
   // With the menu tucked away (a desktop's default), Home points at the 1NEON mark and Projects at the menu button
   { at: "nav-home", also: ".top-brand", title: "Home", text: "Start here. It shows what needs you." },
   { at: "nav-projects", also: "[data-tour=menu]", title: "Projects", text: "A project is one piece of work, with its requests, tasks, results, and files. Most move through Needs, Execute, Observe, and Normalize, which makes the result the normal way you work." },
-  { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. The sliders at its foot set theme, size, and motion. Choose Mini on your profile to keep the menu's icons on screen." },
+  { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. The gear at its top sets theme, size, and motion. Choose Mini on your profile to keep the menu's icons on screen." },
   { at: "search", title: "Search", text: "Find any project, task, person, or file, or start something new." },
-  { at: "help", ...HELP_IN_MENU, title: "Help", text: "Tap ? on any page for a short guide to it.", alsoText: "In Menu, Help for this page is a short guide to any page." },
+  { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },
 ];
-const LAST: Step = { at: "help", ...HELP_IN_MENU, title: "You're set", text: "Replay this tour anytime from ? or from your profile.", alsoText: "Replay this tour anytime from Help for this page, in Menu, or from your profile." };
+const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour anytime from ? or from your profile." };
 
 // The round button at the bottom right: Neo, who also answers about an organization's projects and how to use 1NEON where that is on
 function chatStep(trin: boolean, operator: boolean): Step {
@@ -199,12 +191,6 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   const [sheet, setSheet] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const key = pageKey(loc.pathname);
-  const [help, setHelp] = useState<Guides>();
-  useEffect(() => { void settled(qc).then(guides).then(setHelp).catch(() => undefined); }, [qc]);
-  // The sheet or the tour, once its words are here
-  const withWords = useCallback((then: (g: Guides) => void) => {
-    guides().then((g) => { setHelp(g); then(g); }, () => toast("Help didn't load. Check your connection and try again."));
-  }, [toast]);
 
   // The person's tour choice is kept with their account, so it follows them to every device
   const [name, setName] = useState("");
@@ -230,8 +216,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   const welcomeTour = useCallback(() => {
     setSheet(false);
     setWelcome(false);
-    withWords((h) => setTimeout(() => runTour([...FRAME, chatStep(withTrin, me.operator), ...h.pages[key].tour, LAST], () => void saveTour("done")), 250));
-  }, [key, saveTour, me.operator, withTrin, withWords]);
+    setTimeout(() => runTour([...FRAME, chatStep(withTrin, me.operator), ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
+  }, [key, saveTour, me.operator, withTrin]);
 
   // Offer the tour once per browser session while it's new or postponed
   useEffect(() => {
@@ -256,17 +242,17 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
     return () => clearTimeout(t);
   }, [me.user.tour]);
 
-  const value = useMemo(() => ({ open: () => withWords(() => setSheet(true)), welcomeTour }), [welcomeTour, withWords]);
+  const value = useMemo(() => ({ open: () => setSheet(true), welcomeTour }), [welcomeTour]);
   // The organization in the address, once loaded, says whether this person sees the free-account page
   const nameError = name.trim() ? nameProblem(name, { neon1: me.operator }) : undefined;
   const free = limitedProspect(orgId ? qc.getQueryData<OrgResponse>(["org", orgId])?.org : undefined, me.operator);
-  const merged = help && { ...help.pages[key], ...(free ? help.free[key] : undefined) };
-  const g = merged && withTrin && (key === "home" || key === "project") ? { ...merged, howto: [...merged.howto, TRIN_TIP] } : merged;
+  const merged = { ...GUIDES[key], ...(free ? FREE[key] : undefined) };
+  const g = withTrin && (key === "home" || key === "project") ? { ...merged, howto: [...merged.howto, TRIN_TIP] } : merged;
   return (
     <HelpCtx.Provider value={value}>
       {children}
       {/* The help sheet: what this page is for, a few how-tos, and its tour */}
-      {g && <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} title={g.title} className="sheet" settingsHeader>
+      <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} title={g.title} className="sheet" settingsHeader>
         <h2>{g.purpose}</h2>
         {/* What you can do leads: the tours sit right under what the page is for, then the list */}
         <div className="actions help-tours">
@@ -275,7 +261,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
         </div>
         <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>
         <p className="small muted"><Link to="/faqs" onClick={() => setSheet(false)}>FAQs</Link> · {!loc.pathname.startsWith("/all") && <><Link to="/contact" onClick={() => setSheet(false)}>Contact neon1</Link> · </>}<Link to="/example" onClick={() => setSheet(false)}>Sample project</Link> · <a href="/1NEON/live">Walkthrough</a></p>
-      </Dialog>}
+      </Dialog>
       {/* First sign-in: offer the tour, with remind-me and skip */}
       <Dialog open={welcome} onClose={() => setWelcome(false)} label="Welcome to 1NEON">
         <p className="eyebrow">Welcome to 1NEON</p>
@@ -293,7 +279,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
           <button className="btn" onClick={() => { setWelcome(false); void saveTour("later"); }}>Remind me later</button>
           <button className="btn" onClick={() => { setWelcome(false); void saveTour("done"); }}>Skip</button>
         </div>
-        <p className="small muted">You can replay it anytime from {document.querySelector(".top .help-btn[hidden]") ? <><b>Help for this page</b> in Menu</> : <><b>?</b> at the top right</>}, or from your profile.</p>
+        <p className="small muted">You can replay it anytime from <b>?</b> at the top right, or from your profile.</p>
       </Dialog>
     </HelpCtx.Provider>
   );

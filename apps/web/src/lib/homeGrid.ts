@@ -97,14 +97,6 @@ export function reconcile(saved: Cell[] | undefined, cards: { id: string; w: num
   return compact(flow(fresh, cols, compact(kept)));
 }
 
-/** One card given at least `px` of width, where the grid (`width` wide) can give it: it takes the columns that
- * needs, and whatever it then lands on packs below */
-export function atLeast(cells: Cell[], id: string, px: number, width: number, gap: number, cols: number): Cell[] {
-  const w = Math.min(cols, Math.ceil((px + gap) / ((width + gap) / cols)));
-  const c = cells.find((k) => k.id === id);
-  return !c || !width || c.w >= w ? cells : compact(cells.map((k) => (k === c ? { ...c, w, x: Math.min(c.x, cols - w) } : k)));
-}
-
 /** A free size while resizing: whole cells between the card's smallest and largest presets, pulled onto a
  * preset when within about a cell of one (a magnet, so presets are easy to hit). `preset` names it */
 export function resizeTo(w: number, h: number, sizes: Size[], cols: number): { w: number; h: number; preset?: string } {

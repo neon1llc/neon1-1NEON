@@ -12,7 +12,6 @@ import { CognitoDirectory, MemoryStorage } from "../services.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
 import { hold } from "../scripts/budget.ts";
-import { freshCase } from "./fresh.ts";
 import { allCaseIds, loadCase } from "./load.ts";
 import { OPERATOR, replayCase } from "./replay.ts";
 import type { Case } from "./schema.ts";
@@ -34,7 +33,7 @@ if (!ids.length || !args.includes("--yes")) {
 
 // Clients for the dev table, user pool and file bucket; each case's organization is tagged with its lane
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
-const repo = new Repo(new DynamoTable(TO.table, realTime(new DynamoDBClient({ region: "us-east-1" }))));
+const repo = new Repo(new DynamoTable(TO.table));
 const dir = new CognitoDirectory(TO.pool);
 const s3 = new S3Client({ region: "us-east-1" });
 const LANE_TAG = (lane: string) => `case-${lane.replaceAll("_", "-")}`;
@@ -49,7 +48,7 @@ for (const id of ids) {
   seeded++;
   const c = await loadCase(id);
   await removeEarlier(id);
-  const shifted = shift(await freshCase(c, repo), end);
+  const shifted = shift(c, end);
   const storage = new MemoryStorage();
   const report = await replayCase(shifted, { repo, storage });
   // The stand-in bytes of every file the case uploaded, so downloads on dev work
@@ -62,20 +61,8 @@ for (const id of ids) {
   for (const p of c.header.cast) if (p.access && p.email.toLowerCase() !== OPERATOR) await dir.ensureUser(p.email);
   const t = report.totals;
   console.log(`${id}: ${made.id} ${made.clientId ?? ""} [test] ${c.header.org.name}: ${t.events} events, ${t.native} native, ${t.workaround} workaround, ${t.gap} gap`);
-  // Steps the case expected to work and didn't, so a half-made copy shows at once
-  const missed = report.events.filter((e) => e.verdict === "gap" && e.authored === "native");
-  if (missed.length) console.log(`${id}: ${missed.length} steps didn't go as written: ${missed.slice(0, 5).map((e) => `#${e.seq} ${e.reason}`).join("; ")}`);
 }
 
-
-/**
- * Sign this client's requests with the machine's own time. A replay sets Date to each event's moment, and AWS refuses a
- * request signed days away from now. The SDK corrects by the gap it last measured, which is wrong again at the next event
- */
-function realTime<C extends { config: object }>(client: C): C {
-  Object.defineProperty(client.config, "systemClockOffset", { get: () => performance.timeOrigin + performance.now() - Date.now(), set: () => {}, configurable: true });
-  return client;
-}
 
 /** Every row of this case's earlier test organization, matched by its "[test] <ID> " name */
 async function removeEarlier(id: string) {

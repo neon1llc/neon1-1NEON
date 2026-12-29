@@ -3,10 +3,9 @@
 
 
 import { useEffect } from "react";
-import { useLocation, useNavigationType } from "react-router";
+import { useLocation } from "react-router";
 import { decodeHash } from "./hash.ts";
 import { lessMotion } from "./motion.ts";
-import { hasSpot } from "./scrollmemory.ts";
 
 
 // Pages that place themselves (the board layers' stages, the profile, the public FAQs) are left alone
@@ -19,11 +18,9 @@ const WAIT_MS = 8_000;
  * already is still scrolls */
 export function useLandOnHash() {
   const { hash, key, pathname } = useLocation();
-  const how = useNavigationType();
   useEffect(() => {
     const id = decodeHash(hash);
-    // Back, Forward, and reload return to where the entry was left, so they don't land again
-    if (!id || OWN.test(id) || pathname === "/me" || (how === "POP" && hasSpot(key))) return;
+    if (!id || OWN.test(id) || pathname === "/me") return;
     let done: Element | undefined;
     let off: number | undefined;
     const land = () => {
@@ -47,6 +44,5 @@ export function useLandOnHash() {
       window.clearTimeout(off);
       done?.classList.remove("flash");
     };
-    // `how` belongs to the entry that `key` names
   }, [hash, key, pathname]);
 }

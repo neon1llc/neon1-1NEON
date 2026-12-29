@@ -26,7 +26,6 @@ export const clashed = (e: unknown): e is HttpError => e instanceof HttpError &&
 // Who you're being in the demo and local development: memory first, storage optional (devuser.ts)
 export { devUser } from "./devuser.ts";
 import { devUser } from "./devuser.ts";
-import { takeEarly } from "./early.ts";
 
 
 // True only in Vite's dev server; production builds drop the dev paths
@@ -100,6 +99,11 @@ export class Unconfirmed extends Error {
 const deadline = (ms: number) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
 
 
+declare global {
+  interface Window { __n1me?: Promise<Response> }
+}
+
+
 /** Call the API. The x-1neon header satisfies the CSRF check; cookies ride along automatically */
 // Writes not yet answered, by what they say, so saying it again carries the same requestId
 const unanswered = new Map<string, string>();
@@ -125,8 +129,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   let r: Response;
   let text: string;
   try {
-    // The first reads arrive started by the page (public/arrive.js); this takes each answer once
-    const early = write || pickPerson ? undefined : takeEarly(path);
+    // The session check arrives started by the page (public/arrive.js); this takes its answer once
+    const early = path === "/me" && !pickPerson ? window.__n1me : undefined;
+    if (early) window.__n1me = undefined;
     r = (await early?.catch(() => undefined)) ?? (await send(BASE + path, {
       method,
       headers,

@@ -80,7 +80,7 @@ export function WorkflowLab() {
           <ThemeSwitch theme={look} onChange={setLook} />
         </span>
       </header>
-      <main className="content lab-body" id="main" data-type="app">
+      <main className="content lab-body" id="main">
         <nav className="tabs lab-tabs" aria-label="Prototype screens">
           {SCREENS.map((s) => (
             <button key={s.id} type="button" className={screen === s.id ? "active" : ""} aria-current={screen === s.id ? "page" : undefined} onClick={() => open(s.id)}>{s.name}</button>
@@ -106,7 +106,7 @@ export function WorkflowLab() {
           <div className="moved">
             <span>{moved.said}</span>
             {/* Undo moves the card back. A signature or issued revision stays on record */}
-            <button data-content="" type="button" className="linkish" onClick={() => { put({ ...moved.before, ticked: projects.find((x) => x.key === moved.before.key)?.ticked, approved: projects.find((x) => x.key === moved.before.key)?.approved ?? moved.before.approved }); setMoved(undefined); }}>Undo</button>
+            <button type="button" className="linkish" onClick={() => { put({ ...moved.before, ticked: projects.find((x) => x.key === moved.before.key)?.ticked, approved: projects.find((x) => x.key === moved.before.key)?.approved ?? moved.before.approved }); setMoved(undefined); }}>Undo</button>
           </div>
         )}
       </div>

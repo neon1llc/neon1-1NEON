@@ -30,7 +30,6 @@ jobs:
     # A name no other workflow uses, so branch rules can require exactly this check
     name: ci-secrets
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +50,6 @@ jobs:
     # A name no other workflow uses, so branch rules can require exactly this check
     name: ci-app
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       # Actions are pinned to commit SHAs; the checkout keeps no token
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,8 +75,7 @@ jobs:
       - name: Copies match the corpus commit they came from
         run: node scripts/corpus-copies.mjs check "$(node -p 'require("./apps/api/src/trin/help.json").commit')"
 
-      # Portal FAQs and page help are served copies of the corpus. A release keeps the words it was cut with (checked
-      # above), so the corpus moving on can't fail it
+      # Portal FAQs and page help are served copies of the corpus
       - name: Portal help matches the corpus
         if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/')
         run: node scripts/corpus-copies.mjs check-help content-clean
@@ -108,8 +105,6 @@ jobs:
       - run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      # A known serious flaw in anything that ships stops the change
-      - run: npm audit --omit=dev --audit-level=high
       - run: npm run api:doc:check
       - run: npm run check
       # Keep route and shared JavaScript chunks close to today's built sizes, on the build `check` just made
@@ -195,7 +190,6 @@ jobs:
   # a branch that passed and then merged into dev unchanged, or a release commit, needn't run them again
   layout-proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     permissions:
       contents: read
       # The shared @neon1llc packages install from GitHub Packages
@@ -323,7 +317,6 @@ jobs:
     # Skipped, not passed, on a push: release-control then runs this workflow on the commit it releases
     if: always() && github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       # The parts passed, or were skipped on a proof from an earlier run of the same inputs
       - id: result
@@ -344,7 +337,6 @@ jobs:
     needs: app
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     permissions:
       actions: write
     steps:
@@ -363,7 +355,6 @@ jobs:
   # again. Any other difference, an error, or a changed live site runs the whole suite
   proof:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     permissions:
       contents: read
       # The shared @neon1llc packages install from GitHub Packages
@@ -392,7 +383,7 @@ jobs:
   walkthrough-shard:
     needs: [app, proof]
     if: needs.proof.outputs.skip == 'false'
-    name: walkthroughs (shard ${{ matrix.shard }} of 6)
+    name: walkthroughs (shard ${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     # Playwright's own image carries Chromium and its system libraries, so no step installs them from the
@@ -400,11 +391,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --init --ipc=host
-    # Each shard plays a sixth of the walkthroughs on its own machine, so the slowest sixth sets the time
+    # Each shard plays a third of the walkthroughs on its own machine, so the slowest third sets the time
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3]
     steps:
       # Actions are pinned to commit SHAs; the checkout keeps no token
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -423,7 +414,7 @@ jobs:
       - run: npm run build --workspace @1neon/web
       - run: npm run walkthroughs
         env:
-          SHARD: ${{ matrix.shard }}/6
+          SHARD: ${{ matrix.shard }}/3
 
       # A failed run leaves a screenshot of where it stopped
       - if: failure()
@@ -434,14 +425,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # One result for the six shards, under the name branch rules and the release jobs already wait on
+  # One result for the three shards, under the name branch rules and the release jobs already wait on
   walkthroughs:
     # A name no other workflow uses, so branch rules can require exactly this check
     name: ci-walkthroughs
     needs: [proof, walkthrough-shard]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       # The shards passed, or were skipped on a proof from an earlier run of the same inputs, or on a branch push
       - id: result
@@ -463,7 +453,6 @@ jobs:
     # A name no other workflow uses, so branch rules can require exactly this check
     name: ci-terraform
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
       # Actions are pinned to commit SHAs; the checkout keeps no token
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -480,7 +469,3 @@ jobs:
       - run: terraform fmt -check -recursive -diff infra
       - run: terraform -chdir=infra/envs/prod init -backend=false -input=false
       - run: terraform -chdir=infra/envs/prod validate -no-color
-      - run: terraform -chdir=infra/envs/dev init -backend=false -input=false
-      - run: terraform -chdir=infra/envs/dev validate -no-color
-      # Misconfigurations, with the checks built into this Trivy version. Accepted findings are in .trivyignore
-      - run: docker run --rm -v "$PWD:/src" -w /src ghcr.io/aquasecurity/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c config --severity HIGH,CRITICAL --exit-code 1 --quiet --skip-check-update infra
