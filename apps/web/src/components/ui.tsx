@@ -38,7 +38,7 @@ export function initials(name: string) {
 export function Avatar({ id, name, editing, size = 26 }: { id: string; name: string; editing?: boolean; size?: number }) {
   const px = Math.max(24, size);
   return (
-    <span className={`av${px < 26 ? " sm" : ""}${editing ? " editing" : ""}`} style={{ background: colorFor(id), width: `${px / 16}rem`, height: `${px / 16}rem` }} title={editing ? `${name} is editing` : name} aria-label={editing ? `${name}, editing` : name} role="img">
+    <span className={`av${px < 26 ? " sm" : ""}${editing ? " editing" : ""}`} style={{ background: colorFor(id), width: `calc(${px / 16}rem * var(--k, 1))`, height: `calc(${px / 16}rem * var(--k, 1))` }} title={editing ? `${name} is editing` : name} aria-label={editing ? `${name}, editing` : name} role="img">
       {initials(name)}
     </span>
   );

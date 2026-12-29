@@ -113,7 +113,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
     <div className="bell" ref={box} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && setOpen(false)}>
       <button className={`icon-btn bell-btn${unread ? " breathing" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="true"
         aria-label={unread ? `Notifications, ${unread > 9 ? `9+ (${unread})` : unread} unread` : "Notifications"} title="Notifications" data-tour="notifications">
-        <BellIcon size={17} aria-hidden="true" />
+        <BellIcon size={18} aria-hidden="true" />
         {unread > 0 && <span className="bell-count" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && (

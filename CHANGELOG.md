@@ -5,6 +5,10 @@
 ## Unreleased
 
 ### Changed
+- On a desktop, everything keeps at least 1.5 inches from the window's sides, the top bar included, and the page is a quarter smaller. Phones are unchanged.
+- The Controls and Content sizes move icons, badges, dots, progress bars, arrows, and avatars with the words beside them. A card's title always stays larger than the text under it.
+- The project's Overview, Page, Updates, Work, and Plan buttons follow Controls.
+- In dark mode, the sign-in card, dialogs, menus, and pop-ups have a soft glow in the theme's color instead of a black shadow.
 - The portal, its emails, proposals, and walkthroughs speak as neon1. The service agreement is edition 2.7, with the same terms; a 2.5 or 2.6 signature still covers approvals.
 - Shorter 1NEON help.
 - The hourly and daily passes (automatic charges, payment checks, reminders, suspensions, check-ins) go money first and can run apart from the mail (`split_passes`, turned on once this code is live), and one that is cut short goes on from the organization it stopped at instead of skipping the rest until the next hour or day.

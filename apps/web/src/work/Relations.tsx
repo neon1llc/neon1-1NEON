@@ -81,7 +81,7 @@ export function Relations({ item, items, tid, pid, editable, onOpen }: { item: I
               const other = byId.get(r.itemId);
               return (
                 <li key={r.id}>
-                  <button type="button" className="item-open" onClick={() => onOpen(r.itemId)}>{other?.title ?? r.title}</button>
+                  <button data-content="" type="button" className="item-open" onClick={() => onOpen(r.itemId)}>{other?.title ?? r.title}</button>
                   {other && <small className="muted">{statusWord(other.kind, other.status)}</small>}
                   {editable && (
                     <Act icon={X} label="Remove" title={`Remove: ${RELATION_WORDS[g.type]} ${r.title}`} run={() => void writes.remove.mutateAsync(r.id).catch((e) => report(e, "this relation"))} />

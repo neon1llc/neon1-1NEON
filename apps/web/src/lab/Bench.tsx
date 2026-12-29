@@ -59,7 +59,7 @@ export function Bench({ projects, save, as, open, selected }: LabProps) {
         <button type="button" className="chip" onClick={() => setBall(ball === "neon1" ? "client" : "neon1")} aria-label="Change who it's waiting on">
           {done ? "Done" : `Waiting on ${ball === as ? "you" : ball === "neon1" ? "neon1" : p.org}`}
         </button>
-        <button type="button" className="linkish small" onClick={() => setSwitching(true)}>Change workflow</button>
+        <button data-content="" type="button" className="linkish small" onClick={() => setSwitching(true)}>Change workflow</button>
       </p>
       {cleared && (
         <div className="next-step" role="status">
@@ -108,7 +108,7 @@ export function Bench({ projects, save, as, open, selected }: LabProps) {
             <p className="small muted">None logged.</p>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => save({ ...p, stepId: done ? "open" : "finished" })}>{done ? "Reopen" : "Mark done"}</button>
-          <button type="button" className="linkish small" onClick={() => (p.archived ? save({ ...p, archived: undefined }) : setArchiving(true))}>{p.archived ? "Restore" : "Archive"}</button>
+          <button data-content="" type="button" className="linkish small" onClick={() => (p.archived ? save({ ...p, archived: undefined }) : setArchiving(true))}>{p.archived ? "Restore" : "Archive"}</button>
         </aside>
       </div>
       <ArchiveDialog open={archiving} onClose={() => setArchiving(false)} onArchive={(r) => { setArchiving(false); save({ ...p, archived: r }); }} />

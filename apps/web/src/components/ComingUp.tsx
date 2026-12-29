@@ -182,7 +182,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
                 {data.repeating.map((r) => (
                   <li key={r.id}>
                     <time>{r.repeat === "weekly" ? new Date(r.date + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" }) : `${Number(r.date.slice(8))}${ordinal(Number(r.date.slice(8)))}`}</time>
-                    <button type="button" className="linkish" onClick={() => { go(nextIn(r, today).slice(0, 7)); setPicked(nextIn(r, today)); }}>{r.title}</button>
+                    <button data-content="" type="button" className="linkish" onClick={() => { go(nextIn(r, today).slice(0, 7)); setPicked(nextIn(r, today)); }}>{r.title}</button>
                     <span className="s">{REPEAT_WORD[r.repeat]}{r.time ? ` · ${at(r.time)}` : ""}{r.until ? ` · until ${short(r.until)}` : ""}</span>
                   </li>
                 ))}
@@ -244,7 +244,7 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
           </li>
         );
       })}
-      {list.length > limit && <li className="small"><button type="button" className="linkish" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `and ${list.length - limit} more`}</button></li>}
+      {list.length > limit && <li className="small"><button data-content="" type="button" className="linkish" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `and ${list.length - limit} more`}</button></li>}
     </ul>
   );
 }
