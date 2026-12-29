@@ -64,6 +64,7 @@
 - In a browser with no saved preferences, Preferences shows the theme your account is using. Changing a size there no longer switches the theme.
 - While you type to Neo on a phone, the chat window's buttons stay clear of its top edge, and the source links in the operator's Timers list are tall enough to tap.
 - The walkthrough's Start and next buttons center what is in them.
+- On Home, a new account's "Request assessment" form always shows in full. It was squeezed under "Next step", down to its title on a small phone, which hid the note it asks for.
 ### Changed
 - After 1NEON spells itself out on the sign-in and folds back, its rings pulse once. Each run plays to its end before a press starts another.
 
