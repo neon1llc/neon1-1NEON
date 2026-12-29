@@ -37,9 +37,13 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
   html.kb-open body:has(.shell) .n1chat-log { min-height: 4rem; }
 }
 
-/* The smallest phone at large Controls stacks new over close, so both stay in the window */
-@media (max-width: 359px) {
-  body:has(.shell) .n1chat-tools { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+/* Where the tabs and the buttons don't fit on one line, new and close take their own line at the right. Beside them the tabs
+   stacked three high */
+@media (max-width: 640px) {
+  body:has(.shell) .n1chat-head { flex-wrap: wrap; row-gap: var(--sp-1); }
+  body:has(.shell) .n1chat-head > .n1chat-tabs { min-width: 0; max-width: 100%; }
+  body:has(.shell) .n1chat-tablist { row-gap: 0; }
+  body:has(.shell) .n1chat-tools { margin-left: auto; }
 }
 
 /* The note row carries the AI credit balance at its end (AiNote.tsx): the same small, muted text, wrapping under the note on a narrow window */
