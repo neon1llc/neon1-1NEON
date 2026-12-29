@@ -32,7 +32,7 @@ const log = (level: "info" | "warn", message: string, more: object) => console.l
 /** Who the pages say is signed in. Made here, never stored */
 export const INSPECTOR: User = {
   id: "u_inspector", email: "inspector@neon1.invalid", name: "Page check", title: "", phone: "", operator: false, strongAuth: false,
-  theme: "providence", menu: "default", version: 1, createdAt: "2026-12-28T00:00:00.000Z", updatedAt: "2026-12-28T00:00:00.000Z", updatedBy: "u_inspector",
+  theme: "providence", menu: "default", tour: "done", version: 1, createdAt: "2026-12-28T00:00:00.000Z", updatedAt: "2026-12-28T00:00:00.000Z", updatedBy: "u_inspector",
 };
 
 
@@ -86,6 +86,15 @@ export function readOnly(d: Deps, table: InspectTable): Deps {
   };
 }
 
+/** A written page is read by POST (routes/pages.ts), the one read that is; with anything to merge it's a change.
+ *  What it records about being read is dropped with every other write (store/inspect.ts) */
+async function reads(req: Request) {
+  if (req.method === "GET" || req.method === "HEAD") return true;
+  if (req.method !== "POST" || !/\/pages\/[^/]+\/sync$/.test(new URL(req.url).pathname)) return false;
+  const b = await req.clone().json().catch(() => undefined) as object | undefined;
+  return typeof b === "object" && b !== null && !("update" in b);
+}
+
 const cookieIn = (header: string | null) =>
   (header ?? "").split(";").map((x) => x.trim()).find((x) => x.startsWith(`${INSPECT_COOKIE}=`))?.slice(INSPECT_COOKIE.length + 1);
 
@@ -97,7 +106,7 @@ export function withInspector(app: Hono<Env>, d: Deps) {
   async function answer(req: Request, token: string, note: Record<string, unknown>, rest: unknown[]) {
     if (!(await isOpen(d.repo.table, token))) return refuse(401, "signed_out", "This check has ended.");
     note.open = true;
-    if (req.method !== "GET" && req.method !== "HEAD") return refuse(403, "read_only", "This is a read-only check. Nothing was changed.");
+    if (!(await reads(req))) return refuse(403, "read_only", "This is a read-only check. Nothing was changed.");
     const table = new InspectTable(d.repo.table, d.cfg.operatorEmails);
     const res = await (createApp(readOnly(d, table)).fetch as (r: Request, ...rest: unknown[]) => Response | Promise<Response>)(req, ...rest);
     if (table.dropped) note.dropped = table.dropped;

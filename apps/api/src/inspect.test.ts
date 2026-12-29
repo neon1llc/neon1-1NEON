@@ -64,8 +64,8 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
-const call = (path: string, method = "GET", cookie = `${INSPECT_COOKIE}=${token}`) =>
-  site.fetch(new Request(`https://neon1.tech/1NEON/api${path}`, { method, headers: { cookie, "content-type": "application/json", "x-1neon": "1" }, ...(["GET", "HEAD"].includes(method) ? {} : { body: "{}" }) }));
+const call = (path: string, method = "GET", cookie = `${INSPECT_COOKIE}=${token}`, body: object = {}) =>
+  site.fetch(new Request(`https://neon1.tech/1NEON/api${path}`, { method, headers: { cookie, "content-type": "application/json", "x-1neon": "1" }, ...(["GET", "HEAD"].includes(method) ? {} : { body: JSON.stringify(body) }) }));
 
 const routes = () => [...new Set(app.routes.filter((r) => r.method !== "ALL").map((r) => `${r.method} ${r.path.replace(/^\/1NEON\/api/, "")}`))].sort();
 
@@ -164,10 +164,29 @@ describe("what a page check may do, over every route", () => {
     const before = table.snapshot();
     const writes = routes().filter((r) => !r.startsWith("GET "));
     expect(writes.length).toBeGreaterThan(80);
+    const readsByPost = writes.filter((r) => r.endsWith("/pages/:pgid/sync"));
+    expect(readsByPost).toEqual(["POST /t/:tid/pages/:pgid/sync", "POST /t/:tid/projects/:pid/pages/:pgid/sync"]);
     for (const r of writes) for (const p of await paths(r, s.acme.id)) {
-      const res = await call(p, r.split(" ")[0]);
+      const res = await call(p, r.split(" ")[0], undefined, readsByPost.includes(r) ? { update: "AAA=" } : {});
       expect([r, res.status, (await res.json() as { error: string }).error]).toEqual([r, 403, "read_only"]);
     }
+    expect(table.snapshot()).toEqual(before);
+  });
+
+  it("reads a written page, the one read asked for by POST, and saves nothing", async () => {
+    const before = table.snapshot();
+    const [org] = await repo.listPages(s.acme.id, undefined);
+    const project = (await repo.listProjects(s.acme.id))[0]!.id;
+    for (const p of [`/t/${s.acme.id}/pages/${org!.id}/sync`, `/t/${s.acme.id}/projects/${project}/pages/main/sync`]) {
+      const res = await call(p, "POST");
+      expect([p, res.status]).toEqual([p, 200]);
+      expect(await res.json()).toHaveProperty("update");
+      for (const update of ["AAA=", "", null]) expect([update, (await call(p, "POST", undefined, { update })).status]).toEqual([update, 403]);
+    }
+    expect((await call(`/t/${s.harbor.id}/pages/main/sync`, "POST")).status).toBe(404);
+    // The same ending on anything else, or another method, is still refused
+    expect((await call(`/t/${s.acme.id}/pages/${org!.id}/sync`, "PUT")).status).toBe(403);
+    expect((await call(`/t/${s.acme.id}/pages/${org!.id}/sync/x`, "POST")).status).toBe(403);
     expect(table.snapshot()).toEqual(before);
   });
 
