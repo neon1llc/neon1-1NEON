@@ -18,6 +18,8 @@ export const OFF_TOKEN = [
   { selector: ".tile :is(.updates, .feed, .glance ul, .todo)", props: ["margin-bottom"] },
   // Runs past the screen's bottom edge on an iPhone, whose browsers draw the page under their toolbar
   { selector: ".side, .tabbar", props: ["padding-bottom"] },
+  // A timeline's pinned name draws its own line over its row's, so the marks passing under the name pass under the line too
+  { selector: ".wk-tl-row > .wk-tl-title, .wk-tl-gh > span", props: ["margin-top"] },
   // Brings a one-line title to the height of a fingertip
   { selector: ".wk-title", props: ["padding-top", "padding-bottom"] },
   // A date that wraps adds no height to its row: one line, taken back

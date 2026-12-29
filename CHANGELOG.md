@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Fixed
+- On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
 - Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 
 ### Changed
