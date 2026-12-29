@@ -55,6 +55,9 @@
 .plan-parts { list-style: none; margin: 0; display: grid; padding-block: 0; }
 .plan-part { display: grid; gap: var(--sp-2); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
 .plan-parts > .plan-part:first-child { border-top: 0; }
+/* Past parts sit in the agenda's fold, whose rows are a date and words in two columns: a part keeps its one */
+.plan-parts > li.plan-part { grid-template-columns: minmax(0, 1fr); padding: var(--sp-3) 0; font-size: inherit; line-height: inherit; }
+.plan-parts.card { padding-inline: var(--pad-card); }
 .plan-part .plan-bar { margin-top: 0; }
 
 

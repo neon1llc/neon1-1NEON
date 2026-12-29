@@ -42,6 +42,11 @@
 @media (max-width: 520px) {
   .cal .ag-group li > .s { grid-column: 2; }
 }
+/* A narrow card in a wide window (a calendar placed four columns wide) stacks them too, or a title gets a word a line */
+@container tile (max-width: 22rem) {
+  .cal .ag-group ul { --ag-cols: 52px minmax(0, 1fr); }
+  .cal .ag-group li > .s { grid-column: 2; text-align: left; }
+}
 /* The date and the kind share the title's first line by a letter of the title's size in each, not by the grid's baseline:
    one WebKit build lines a wrapped title up by its last line, which lifted it over the row above */
 .ag-group li > time { line-height: inherit; }

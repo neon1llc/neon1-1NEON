@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### Fixed
+- On a touch screen, Home's calendar keeps each day a full target: a card placed too narrow for seven of them is drawn wider. In a narrow card, the list under it puts each kind below its title.
+- Closing preferences keeps the page where you were. In a walkthrough it no longer steps back off the walkthrough.
 ### Added
 - A read-only page check for releases ([docs/page-check.md](docs/page-check.md)): it sees neon1's own and test organizations for up to an hour, changes nothing, can't open a client's, and emails neon1 when one is opened in production.
 
@@ -34,6 +37,9 @@
 - Home opens about a second sooner on a slow phone: on an emulated Pixel 7 on Slow 4G its main content shows at about 2.4 s, down from 3.3 s. Its data and page code start downloading as soon as the session answers, it is drawn once instead of several times, and the help sheet's words come after the first screen.
 - When 1NEON takes over a second to open, the first screen comes in with one short fade instead of two longer ones.
 - The bell for new notifications fades a tint instead of repainting itself, so a page left open uses less of the device.
+
+### Fixed
+- Lists start on their heading's line, stacked cards, notices, and the next step start their words on one column, and the timeline key's gaps match.
 - Contact messages, reports, and requests are emailed straight to neon1 when the alert service is down, slow, or can't send.
 - A locked copy of a signed or paid record that can't be saved waits and is tried again, instead of only being logged.
 - Another site's page can't ask for a form's challenge in a visitor's name.

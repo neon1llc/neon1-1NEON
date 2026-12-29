@@ -278,7 +278,7 @@ describe("the end of a portal page", () => {
 
 describe("the one row pattern", () => {
   it("puts a row's lead on line one and its details under the title, with equal padding above and below", () => {
-    expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) var\(--sp-1\);/);
+    expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) 0;/);
     expect(css).toContain(".rp > .rp-body { display: contents; }");
     expect(css).toContain(".rp > .rp-acts:not(:has(.act)) { display: none; }");
     expect(readFileSync(join(__dirname, "../components/Files.tsx"), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);

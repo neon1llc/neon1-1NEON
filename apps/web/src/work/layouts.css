@@ -130,6 +130,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-cal-more { all: unset; min-width: var(--tap); box-sizing: border-box; display: flex; align-items: center; height: max(var(--tap), var(--sp-5)); max-width: 100%; padding: 0 var(--sp-1); font: var(--t-label) var(--mono); color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: var(--r-xs); }
 .wk-cal-more:hover { background: var(--accent-soft); }
 .wk-cal-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wk-cal-pop .card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .wk-cal-pop .section-h { margin: 0; }
 .wk-cal-pop ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .wk-cal-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--t-note); }
@@ -183,13 +184,16 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl-title:focus-within { z-index: 4; }
 .wk-tl-corner { font: var(--t-label) var(--mono); color: var(--muted); }
 .wk-tl-ticks { position: relative; min-height: calc(var(--sp-5) * 3); }
-.wk-tl-tick { position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); padding: var(--sp-1) var(--sp-2); border-inline-start: 1px solid var(--line); overflow: clip; font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
+/* A month or week cut too short for its name shows none: the name wraps past the spacer before it, out of the box */
+.wk-tl-tick { display: flex; flex-wrap: wrap; align-content: flex-start; position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); padding: var(--sp-1) var(--sp-2); border-inline-start: 1px solid var(--line); overflow: clip; font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
 /* Every row is one height, so the titles, the tracks, and the marks line up */
 .wk-tl { --tl-row: calc(var(--sp-6) + var(--sp-2)); }
 .wk-tl-row { box-sizing: content-box; height: var(--tl-row); border-top: 1px solid var(--line); }
 /* The first row starts on the header's line */
 .wk-tl-group:first-child > :first-child { border-top-color: transparent; }
 .wk-tl-gh { margin: 0; border-top: 1px solid var(--line-strong); }
+/* The pinned names cover the rules between rows too, so the Today and Target lines pass under them */
+.wk-tl-row > .wk-tl-title, .wk-tl-gh > span { margin-block-start: -1px; border-block-start: 1px solid; border-block-start-color: inherit; }
 .wk-tl-gh > span { position: sticky; inset-inline-start: 0; z-index: 3; padding: var(--sp-2) var(--sp-3); background: var(--panel); border-inline-end: 1px solid var(--line); }
 .wk-tl-gh small { font: var(--t-label) var(--mono); color: var(--muted); }
 .wk-tl-track { position: relative; }
@@ -222,7 +226,8 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl-mark { position: absolute; top: 0; bottom: 0; z-index: 2; inset-inline-start: calc(var(--tl-title) + var(--tl-day) * var(--at)); border-inline-start: 1px solid var(--accent); pointer-events: none; }
 .wk-tl-mark.is-target { border-inline-start-style: dashed; border-inline-start-color: var(--amber); }
 /* Separate lines leave both labels legible even when the dates coincide */
-.wk-tl-tick > span { display: inline-block; position: sticky; inset-inline-start: calc(var(--tl-title) + var(--sp-2)); /* the month's name stays beside the title while its start is scrolled past */ }
+.wk-tl-tick::before { content: ""; height: calc(100% + var(--sp-1)); }
+.wk-tl-tick > span { align-self: flex-start; position: sticky; inset-inline-start: calc(var(--tl-title) + var(--sp-2)); /* the month's name stays beside the title while its start is scrolled past */ }
 .wk-tl-mark-l { position: absolute; bottom: var(--sp-1); inset-inline-start: calc(var(--tl-day) * var(--at)); padding: 0 var(--sp-1); border-inline-start: 1px solid var(--accent); font: var(--t-label) var(--mono); color: var(--accent); white-space: nowrap; }
 .wk-tl-mark-l.is-target { bottom: var(--sp-5); border-inline-start-style: dashed; border-inline-start-color: var(--amber); color: var(--amber); }
 .wk-tl-none { display: grid; gap: var(--sp-2); }
@@ -243,7 +248,8 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-cal-ag.is-today .section-h { color: var(--accent); }
   .wk-tl { --tl-title: calc(var(--sp-7) * 3); }
   .wk-tl-title { padding-inline: var(--sp-2); }
-  .wk-sh-table th.wk-sh-title { width: calc(var(--sp-7) * 3); min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
+  /* The sheet scrolls sideways, so a title keeps a readable width; large Content sizes stop short of the whole window */
+  .wk-sh-table th.wk-sh-title { width: min(calc(var(--sp-7) * 4), 55vw); min-width: min(calc(var(--sp-7) * 4), 55vw); max-width: min(calc(var(--sp-7) * 4), 55vw); }
   .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-4); }
   /* The name gets the whole column, over two lines, and the dates are set from the item's panel */
   .wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-2); }
