@@ -80,7 +80,7 @@ locals {
     outbox-age = {
       namespace = "1NEON", metric = "OutboxOldestAgeSec", stat = "Maximum", threshold = 900, missing = "breaching"
       dims      = { Env = var.env }
-      what      = "A notification or invitation has waited over 15 minutes, or the outbox worker isn't running."
+      what      = "A notification, invitation, or contact form message has waited over 15 minutes, or the outbox worker isn't running."
     }
     outbox-failed = {
       namespace = "1NEON", metric = "OutboxFailed", stat = "Sum", threshold = 1

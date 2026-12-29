@@ -19,7 +19,7 @@ import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Records } from "./payments.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
-import { alertNeon1 } from "./lib/alert.ts";
+import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { offNow } from "./lib/off.ts";
 import { payers } from "./lib/clients.ts";
 import { TEST_INBOXES, testRun } from "./dev-guard.ts";
@@ -70,7 +70,9 @@ export type OutboxPayload =
   | { kind: "chat-flag"; tenantId: string; at: string; reason: string; name: string; messageId?: string }
   // A locked copy that couldn't be saved with the change it records (charges.ts, keep)
   | { kind: "record"; tenantId: string; key: string; record: unknown }
-  | { kind: "invite"; tenantId: string; userId: string; email: string; orgName: string; inviter: string; url: string };
+  | { kind: "invite"; tenantId: string; userId: string; email: string; orgName: string; inviter: string; url: string }
+  // A contact form message neon1's inbox doesn't have yet (keepUntilSent)
+  | { kind: "contact"; alert: Alert };
 
 
 /** The outbox row for a payload, to add to the transaction that makes the change */
@@ -78,6 +80,43 @@ export function outboxOp(id: string, payload: OutboxPayload, holdMs = 0): WriteO
   // A held row is due, and its age counted, from the end of its hold
   const at = new Date(Date.now() + holdMs).toISOString();
   return { put: { PK: OUTBOX, SK: id, type: "outbox", state: "pending", payload, createdAt: at, nextAt: at, attempts: 0, version: 1 }, guard: { create: true } };
+}
+
+
+// A contact message is left to the request that saved it for this long, longer than the function may run
+const CONTACT_HOLD_MS = 60_000;
+// The request's own try: the alert service's limit and then the direct email. After a slow human check the page may
+// stop waiting first, and then says it couldn't confirm
+const CONTACT_SAVE_MS = 3_000;
+const CONTACT_SEND_MS = 8_000;
+
+
+/**
+ * Send a contact form message without being able to lose it: saved first, sent at once, and removed once the email is
+ * taken. One that isn't taken stays queued, and the worker tries it until it is: it is never given up on or expired.
+ * Returns whether it went out now. Throws only when it could be neither saved nor sent
+ */
+export async function keepUntilSent(d: Pick<OutboxDeps, "repo" | "mailer" | "pusher" | "notifier">, alert: Alert): Promise<boolean> {
+  const id = `M#${crypto.randomUUID()}`;
+  const logged = (message: string, e: unknown) => console.error(JSON.stringify({ level: "error", message, outbox: id, error: (e as Error).name || "Error" }));
+  // No dedupe key: the alert service answers "deduped" even while an earlier try has sent nothing yet, and a
+  // message counted as sent is removed. A second email is better than none
+  let saved = true;
+  // A store that refuses or hangs on the write still leaves the email to try. A conflict means the write had
+  // already landed (the id is new) and only its answer was lost
+  await beforeDeadline(d.repo.table.write([outboxOp(id, { kind: "contact", alert }, CONTACT_HOLD_MS)]), Date.now() + CONTACT_SAVE_MS)
+    .catch((e) => { if (e instanceof ConflictError) return; saved = false; logged("contact message not saved", e); });
+  try {
+    await alertNeon1(d, alert, AbortSignal.timeout(CONTACT_SEND_MS));
+  } catch (e) {
+    if (!saved) throw e;
+    logged("contact message kept for a later send", e);
+    return false;
+  }
+  // Left behind, the worker would send it a second time, which is better than not at all
+  // Tried even after a failed save, which may have landed late
+  await beforeDeadline(d.repo.table.write([{ delete: { PK: OUTBOX, SK: id } }]), Date.now() + CONTACT_SAVE_MS).catch((e) => logged("sent contact message not removed", e));
+  return true;
 }
 
 
@@ -213,12 +252,13 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
         return;
       }
       const attempts = Number(row.attempts ?? 0) + 1;
-      const give = attempts > BACKOFF_MS.length;
+      // A visitor's message is tried for as long as it takes, at the longest interval
+      const give = attempts > BACKOFF_MS.length && (row.payload as OutboxPayload).kind !== "contact";
       if (give) out.failed++;
       else out.retrying++;
       const next: Row = give
         ? { ...claimed, state: "failed", attempts, leaseUntil: undefined, failedAt: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + KEEP_S, version: claimed.version + 1 }
-        : { ...claimed, attempts, leaseUntil: undefined, nextAt: new Date(Date.now() + BACKOFF_MS[attempts - 1]!).toISOString(), version: claimed.version + 1 };
+        : { ...claimed, attempts, leaseUntil: undefined, nextAt: new Date(Date.now() + BACKOFF_MS[Math.min(attempts, BACKOFF_MS.length) - 1]!).toISOString(), version: claimed.version + 1 };
       await io(d.repo.table.write([{ put: next, guard: { version: claimed.version } }])).catch(ignoreConflict);
       if (give) await settleInvite(d, claimed, "failed", clock);
     };
@@ -272,6 +312,7 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
   const payload = row.payload as OutboxPayload;
   const targets: Target[] = payload.kind === "invite"
     ? [{ key: payload.email, channel: "email", send: (signal) => sendInvite(d, payload, signal) }]
+    : payload.kind === "contact" ? [{ key: "neon1", channel: "email", send: (signal) => alertNeon1(d, Number(row.attempts) ? { ...payload.alert, channels: ["email"] } : payload.alert, signal) }]
     : payload.kind === "record" ? [{ key: payload.key, channel: "copy", send: async () => { if (!d.records) throw new Error("no records bucket"); await d.records.put(payload.key, payload.record); } }]
     : payload.kind === "event" ? await eventTargets(d, payload.event, clock)
     : payload.kind === "chat-owner" || payload.kind === "chat-members" ? await chatTargets(d, payload)
