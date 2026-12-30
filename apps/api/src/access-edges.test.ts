@@ -119,3 +119,45 @@ describe("a project's sensitive data mark", () => {
     expect(said).toMatch(/sensitive data .+ → /);
   });
 });
+
+
+describe("where a signature was made", () => {
+  // The network address and browser kept with each signature, wherever an answer carries one
+  const found = (x: unknown): string[] => !x || typeof x !== "object" ? [] : Object.entries(x).flatMap(([k, v]) => [...("typedName" in x && ["ip", "ua"].includes(k) ? [k] : []), ...found(v)]);
+
+  it("is for the organization's admins and neon1, and everyone else sees who signed and when", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    const from = { ip: "203.0.113.9", ua: "Example browser" };
+    await repo.saveTenant({ ...t, agreements: t.agreements!.map((a) => ({ ...a, ...from })), version: t.version + 1 }, t.version);
+    const p = (await repo.listProjects(t.id)).find((x) => x.key === "FLOW-1")!;
+    const b = (await repo.listItems(t.id, p.id)).find((i) => i.kind === "option" && i.title.startsWith("B."))!;
+    expect((await app.request(`/1NEON/api${T()}/projects/${p.id}/items/${b.id}/approve`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": PRIYA, "user-agent": from.ua }, body: JSON.stringify({ version: b.version, signature: { typedName: "Priya Raman", consent: true } }) })).status).toBe(201);
+    const tomas = await member(s.dana.id);
+    const pages = [`${T()}/agreement`, `${T()}/projects/${p.id}`, `${T()}/workspace`];
+    for (const access of ["viewer", "editor"] as const) {
+      const m = await member(tomas.userId);
+      await repo.saveMember({ ...m, access, version: m.version + 1 }, { version: m.version });
+      for (const page of pages) expect([page, found((await call(TOMAS, "GET", page)).json)]).toEqual([page, []]);
+    }
+    const seen = (await call(TOMAS, "GET", pages[0]!)).json;
+    expect(seen.history.at(-1)).toMatchObject({ typedName: "Priya Raman" });
+    for (const who of [PRIYA, OP]) expect(found((await call(who, "GET", pages[0]!)).json)).toContain("ip");
+    expect(found((await call(PRIYA, "GET", pages[1]!)).json)).toContain("ua");
+  });
+
+  it("is left out of a refusal too, which carries the record as it now stands", async () => {
+    const from = { ip: "203.0.113.9", ua: "Example browser" };
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+    const step = (await repo.listItems(s.acme.id, p.id)).find((i) => i.kind === "handoff")!;
+    // Priya accepted this step, and Tomas, who may approve here as an editor, still has the page from before
+    const accepted = { by: s.raj.id, at: step.updatedAt, typedName: "Priya Raman", consent: true, hash: "x", ...from };
+    await repo.table.write([repo.itemOp({ ...step, fields: { ...step.fields, accepted }, version: step.version + 1 }, { version: step.version })]);
+    await repo.table.write([repo.projectOp({ ...p, people: [{ userId: s.dana.id, role: "decision_maker" }], version: p.version + 1 }, { version: p.version })]);
+    const tomas = (await repo.getUser(s.dana.id))!;
+    await repo.saveUser({ ...tomas, strongAuth: true, version: tomas.version + 1 }, tomas.version);
+    const r = await call(TOMAS, "POST", `${T()}/projects/${p.id}/items/${step.id}/accept`, { version: step.version, signature: { typedName: "Tomas Reyes", consent: true } });
+    expect([r.status, r.json.error]).toEqual([409, "conflict"]);
+    expect(r.json.current.fields.accepted.typedName).toBe("Priya Raman");
+    expect(found(r.json)).toEqual([]);
+  });
+});

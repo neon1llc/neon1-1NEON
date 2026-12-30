@@ -108,7 +108,7 @@ export function createApp(d: Deps) {
   app.onError(async (err, c) => {
     if (err instanceof HTTPException) {
       await refused.answered(c, err);
-      return err.getResponse();
+      return refusalFor(c, err.getResponse());
     }
     if (err instanceof ConflictError) {
       // Lost a race for a prospect quota's last place (lib/guards.ts): nothing was saved, and trying
@@ -220,6 +220,7 @@ export function createApp(d: Deps) {
     // The operator can open every organization, so their session must have proved a passkey or
     // authenticator, or a texted code. Until then: their own account pages, where one is added
     const locked = operator && !local && !session!.provedAt;
+    if (!operator) hideOrigins(c);
     if (locked && !/^\/1NEON\/api\/me(\/|$)/.test(c.req.path)) fail(403, "passkey_required", "Confirm it's you with your passkey to go on.");
     c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub, locked });
     if (heldChange(c.req.method, c.req.path)) {
@@ -375,6 +376,39 @@ const CONFLICT_VIEWS: Record<string, { safeParse(v: unknown): { success: boolean
   member: MemberSchema,
   tenant: TenantSchema,
 };
+
+
+/** A signature keeps the network address and browser it came from, as evidence. That is for the organization's admins and
+ * neon1, so every answer to anyone else leaves it out, whichever record carries the signature */
+function hideOrigins(c: Context<Env>) {
+  const json = c.json;
+  c.json = ((data: never, ...rest: [never]) => json(c.get("access") === "admin" ? data : withoutOrigins(data) as never, ...rest)) as unknown as typeof c.json;
+}
+
+/** A refusal is built where it's thrown, past `c.json`, and one about a stale page carries the record as it now stands */
+async function refusalFor(c: Context<Env>, res: Response) {
+  const who = c.get("who") as Env["Variables"]["who"] | undefined;
+  if (who?.actor.operator || c.get("access") === "admin" || !res.headers.get("content-type")?.includes("json")) return res;
+  return new Response(JSON.stringify(withoutOrigins(await res.json())), res);
+}
+
+/** `data` with `ip` and `ua` gone from each signature in it, copying only what holds one */
+function withoutOrigins(data: unknown): unknown {
+  if (Array.isArray(data)) {
+    const next = data.map(withoutOrigins);
+    return next.some((x, i) => x !== data[i]) ? next : data;
+  }
+  if (!data || typeof data !== "object" || (Object.getPrototypeOf(data) !== Object.prototype && Object.getPrototypeOf(data) !== null)) return data;
+  const signed = "typedName" in data && "consent" in data && "hash" in data;
+  let changed = false;
+  const next: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (signed && (key === "ip" || key === "ua")) { changed = true; continue; }
+    next[key] = withoutOrigins(value);
+    if (next[key] !== value) changed = true;
+  }
+  return changed ? next : data;
+}
 
 
 /** Who is asking, as the reads see them. A request that failed before sign-in is nobody's */
