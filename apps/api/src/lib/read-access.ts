@@ -35,11 +35,12 @@ export async function recordView(c: Context<Env>, repo: Repo, action: "project.v
 
 
 /** Record that someone was given a file, in the words for how: shown in the browser, or as a download. Either way they have it.
- * One in Trash is an admin's alone to take, so its record has its own name and notifies nobody */
+ * One in Trash is an admin's alone to take, so its record is a
+ * download of the organization's own data, which only admins see and nobody is notified of. An older version hides it too */
 export async function recordFile(c: Context<Env>, repo: Repo, file: { tenantId: string; id: string; name: string }, inline: boolean, trashed = false) {
   if (c.req.method !== "GET") return;
   const { user } = who(c);
-  await repo.table.write([repo.auditOp({ tenantId: file.tenantId, actorId: actorId(c), action: trashed ? "export.file_taken" : "file.opened", target: file.id, summary: `${user.name || user.email} ${inline ? "opened" : "downloaded"} "${file.name}"${trashed ? " from Trash" : ""}` })]);
+  await repo.table.write([repo.auditOp({ tenantId: file.tenantId, actorId: actorId(c), action: trashed ? "export.downloaded" : "file.opened", target: file.id, summary: `${user.name || user.email} ${inline ? "opened" : "downloaded"} "${file.name}"${trashed ? " from Trash" : ""}` })]);
 }
 
 

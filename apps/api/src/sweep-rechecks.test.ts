@@ -144,7 +144,7 @@ describe("archive purge", () => {
   });
 });
 
-describe("an assessment request edited as it comes due", () => {
+describe("a first read request edited as it comes due", () => {
   it("waits its new half hour and goes once", async () => {
     const mailer = new MemoryMailer();
     const cfg = { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [OP] };

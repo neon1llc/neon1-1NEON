@@ -5,7 +5,7 @@
    "purpose": "Your starting point: what needs you, and what changed lately.",
    "howto": [
     "Needs you lists what's waiting on you, most pressing first. A waiting decision is also emailed after 3 and 7 business days.",
-    "With projects waiting for an assessment, ask for one under Next step.",
+    "With projects waiting for a first read, ask for one under Next step.",
     "On the calendar, choose a day to see it. Editors add leave, closures, meetings, and care plan dates.",
     "View holds the other cards: To do, Movement, Visuals, and Shortcuts. A count on View means a hidden card holds something.",
     "Badges count what a card holds: red is urgent, amber suggested, green to know.",
@@ -16,7 +16,7 @@
     {
      "at": "next-step-ask",
      "title": "Next step",
-     "text": "Outline a project, then ask for an assessment of up to three. Add a note, then send. You can edit or withdraw it until it goes."
+     "text": "Outline a project, then ask for a first read of up to three. Add a note, then send. You can edit or withdraw it until it goes."
     },
     {
      "at": "needs-you",
@@ -113,7 +113,7 @@
     {
      "at": "readiness",
      "title": "Ready for Execute",
-     "text": "Before work starts: six outline sections, the assessment, options, and a decision."
+     "text": "Before work starts: six outline sections, the first read, options, and a decision."
     },
     {
      "at": "layers",
@@ -426,7 +426,7 @@
  "free": {
   "home": {
    "howto": [
-    "Outline up to three projects, then ask for an assessment under Next step.",
+    "Outline up to three projects, then ask for a first read under Next step.",
     "On the calendar, choose a day to see it or add to it.",
     "Your account shows how long it's kept, with Keep it 30 more days and Download a copy.",
     "View shows or hides any card. Arrange moves and resizes them, and Tidy up repacks them."

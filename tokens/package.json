@@ -3,8 +3,8 @@
   "private": true,
   "description": "Pins the @neon1llc package versions that scripts/tokens.sh copies from.",
   "devDependencies": {
-    "@neon1llc/tokens": "0.1.48",
-    "@neon1llc/ui": "0.3.40",
-    "@neon1llc/portal": "0.4.1"
+    "@neon1llc/tokens": "0.1.52",
+    "@neon1llc/ui": "0.3.41",
+    "@neon1llc/portal": "0.5.2"
   }
 }

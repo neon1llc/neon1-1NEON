@@ -375,7 +375,8 @@
 .stream .s-event { grid-template-columns: minmax(0, 1fr) auto; padding-left: calc(28px + var(--sp-3)); color: var(--muted); font-size: var(--t-label); }
 .stream .s-event b { color: var(--text); font-weight: 600; }
 .stream .s-fold { display: block; }
-.stream .s-fold summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+/* What happened, when, and the fold's arrow on one line */
+.stream .s-fold > details > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; width: auto; cursor: pointer; }
 .stream .s-fold > details > .stream { margin-top: var(--sp-2); gap: var(--sp-2); }
 .stream .s-fold > details > .stream > .s-event { padding-left: 0; }
 /* The project page reads as a document: one card at a reading measure */
