@@ -64,9 +64,26 @@ describe("A paid top-up whose notice never came", () => {
 
   it("is booked even when Stripe won't list refunds, and that still fails out loud", async () => {
     await paidPage();
-    checkout.refunds = async () => { throw new Error("stripe 403"); };
+    checkout.refunds = async () => { throw new Error("stripe 403: not allowed"); };
+    k.d.cfg = { ...k.d.cfg, env: "prod" };
     await expect(look()).rejects.toThrow("stripe 403");
     expect(await paid()).toBe(10 * MICRO);
+  });
+
+  it("is booked on dev with one warning a day when the key may not read refunds, and any other failure still fails", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    k.d.cfg = { ...k.d.cfg, env: "dev" };
+    checkout.refunds = async () => { throw new Error("stripe 403: not allowed"); };
+    const noon = Date.parse("2027-01-05T17:00:00Z"), later = (minutes: number) => sweepTopUps(k, new Date(noon + minutes * 60_000));
+    await paidPage();
+    expect(await later(0)).toEqual({ booked: 1, moved: 0, failed: 0, refunds: "unreadable" });
+    await later(5);
+    expect(warned).toHaveBeenCalledTimes(1);
+    await later(24 * 60);
+    expect(warned).toHaveBeenCalledTimes(2);
+    checkout.refunds = async () => { throw new Error("stripe 500: down"); };
+    await expect(later(24 * 60 + 5)).rejects.toThrow("stripe 500");
+    vi.restoreAllMocks();
   });
 
   it("doesn't hold up another one that can't be read", async () => {
