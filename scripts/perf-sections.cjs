@@ -2,7 +2,7 @@
 // phone and data every time, over HTTP/2 (scripts/perf-serve.cjs). Two ways in: "tap" opens Home, waits until it is idle, then moves to
 // the section as the menu does (the app's code cached as a browser keeps it); "load" opens the section's address from
 // nothing. Whole = the last moment the section's own content changed or was let in; the bars are not counted.
-// Usage: node scripts/perf-sections.cjs [runs] [--only name,name] [--load] [--waterfall] [--json]
+// Usage: node scripts/perf-sections.cjs [runs] [--only name,name] [--load | --tap] [--waterfall] [--json]
 // Needs: npm run build --workspace @1neon/web; API on :8787 with SEED_MATRIS=1; Playwright with Chromium.
 const { chromium, devices } = require("playwright");
 const { secure, throttle, as } = require("./perf-serve.cjs");
@@ -41,7 +41,7 @@ const WATCH = () => {
   const base = `https://127.0.0.1:${server.address().port}/1NEON`;
   const browser = await chromium.launch();
   const result = [];
-  for (const how of argv.includes("--load") ? ["load"] : ["tap", "load"]) {
+  for (const how of argv.includes("--load") ? ["load"] : argv.includes("--tap") ? ["tap"] : ["tap", "load"]) {
     for (const [name, path] of SECTIONS) {
       const out = [];
       for (let i = 0; i < runs; i++) {
@@ -53,6 +53,8 @@ const WATCH = () => {
         await throttle(cdp, { cache: how === "tap" });
         let busy = 0, last = Date.now();
         const reqs = [];
+        // A section that breaks is no timing at all
+        page.on("pageerror", (e) => { console.error(`${how} ${name}: page error: ${e.message}`); process.exitCode = 1; });
         page.on("request", (r) => { busy++; last = Date.now(); reqs.push({ r, url: r.url().replace(base, ""), start: Date.now() }); });
         const ended = (r) => { busy--; last = Date.now(); const q = reqs.find((x) => x.r === r); if (q) q.end = Date.now(); };
         page.on("requestfinished", ended);
