@@ -9,7 +9,8 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
-import { cite, EMBED_CHARS, gather, search, type TrinModel } from "./trin/trin.ts";
+import help from "./trin/help.json" with { type: "json" };
+import { accountKind, cite, EMBED_CHARS, gather, helpChunks, search, type TrinModel } from "./trin/trin.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -200,6 +201,25 @@ describe("how-to pieces", () => {
   it("tells the model they are how 1NEON works, not facts about the organization", async () => {
     await call("POST", `/t/${s.acme.id}/trin`, { question: "How do I invite someone?" });
     expect(seen.at(-1)!.system).toContain("1NEON help");
+  });
+
+  it("sends every part of the help whole, however long its section is", () => {
+    const pieces = helpChunks();
+    // material() sends the first 1,600 characters of a piece
+    expect(pieces.filter((p) => p.text.length > 1600).map((p) => p.title)).toEqual([]);
+    // Every line of the bundle is in a piece, but for one too long for any
+    const all = pieces.map((p) => p.text).join("\n");
+    for (const x of help.pieces) for (const line of x.text.split("\n").filter((l) => l.length < 1400)) expect(all).toContain(line.trim());
+    const prices = pieces.filter((p) => p.title.endsWith("Options and the proposal"));
+    expect(prices.length).toBeGreaterThan(1);
+    expect(prices.some((p) => p.text.includes("up to a year"))).toBe(true);
+    expect(prices.every((p) => p.text.startsWith("Options and the proposal\n"))).toBe(true);
+  });
+
+  it("says whether a client or a free account is asking", async () => {
+    await call("POST", `/t/${s.acme.id}/trin`, { question: "Who can reopen a closed project?" });
+    expect(seen.at(-1)!.text).toContain("This organization is a neon1 client.");
+    expect(accountKind({ slug: "a", prospect: {} })).toContain("is a free account");
   });
 
   it("embeds them once for everyone, not once for each organization", async () => {

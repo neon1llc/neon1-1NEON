@@ -9,7 +9,7 @@ import { isProspect, TrinAsk, type TrinReply, workflowsOf } from "@1neon/domain"
 import { HTTPException } from "hono/http-exception";
 import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { cite, gather, material, nudges, RULES, search, sha } from "../trin/trin.ts";
+import { accountKind, cite, gather, material, nudges, RULES, search, sha } from "../trin/trin.ts";
 import { EMBED_PER_MTOK, MODELS, typicalCost } from "@neon1llc/credits";
 import { accountOf, creditOf, priced, refuse, tokensIn } from "../lib/credits.ts";
 import { nowFor } from "../lib/http.ts";
@@ -114,7 +114,7 @@ export function trinRoutes(app: App, k: Kit) {
       const { top, embedChars } = await search(repo, d.trin.model, t.id, chunks, ask);
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
-      const question = `${material(top, nudges(projects, items, today, t.timeZone), today)}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
+      const question = `${material(top, nudges(projects, items, today, t.timeZone), today)}\n\n${accountKind(t)}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
       const r = await d.trin.model.answer(RULES, [...ask.history.map((h) => ({ role: h.role, text: h.text })), { role: "user" as const, text: question }]);
       // Millionths of a dollar. An embedding token is about four characters
       const price = priceFor(d.trin.modelId);

@@ -5,7 +5,7 @@
 // organization: every read is by its tenant ID.
 
 
-import { lateItems, KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk, unshared } from "@1neon/domain";
+import { clientMayReopen, lateItems, KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk, unshared } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
 import help from "./help.json" with { type: "json" };
 
@@ -81,7 +81,19 @@ export function split(text: string): string[] {
 
 /** 1NEON's how-to pieces: the guide, the FAQ, and how accounts work, cut at their headings when the bundle was made (scripts/trin-help.mjs) */
 export function helpChunks(): Chunk[] {
-  return help.pieces.map((x) => ({ title: x.title, href: x.href, text: x.text.slice(0, CHUNK * 4), shared: true, hash: sha(x.text) }));
+  // A long part is cut between its lines, each cut under the part's heading: sent whole, it lost everything past PIECE
+  return help.pieces.flatMap((x) => {
+    const base = { title: x.title, href: x.href, shared: true };
+    if (x.text.length <= PIECE) return [{ ...base, text: x.text, hash: sha(x.text) }];
+    const [heading = "", ...lines] = x.text.split("\n");
+    const room = PIECE - heading.length - 1;
+    const cuts = [""];
+    for (const line of lines.flatMap((l) => l.match(new RegExp(`.{1,${room}}`, "g")) ?? [""])) {
+      if (cuts.at(-1)!.length + line.length + 1 > room) cuts.push(line);
+      else cuts[cuts.length - 1] += `${cuts.at(-1) ? "\n" : ""}${line}`;
+    }
+    return cuts.map((t) => { const text = `${heading}\n${t.trim()}`; return { ...base, text, hash: sha(text) }; });
+  });
 }
 
 
@@ -212,6 +224,12 @@ export function cite(text: string, top: Chunk[]): { answer: string; sources: { t
 
 // What gather() never reads, said with each question: left unsaid, the model reads "I see none" as "there are none"
 const UNSEEN = "Not in this work: the organization's own invoices, payments, and balances (in the Invoices section of the project's Execute page, named Workbench on some projects), files (under Files in the menu), comments (on each item), chat (the other tab of this window), and issued proposal and quote documents (on the project's page). Asked what these hold or show, say you can't see them and name that place; never say there are none. How-to questions about them are still answered from the 1NEON help.";
+
+
+/** Which rules apply to the people asking: a free account does for itself some of what neon1 does for its clients */
+export const accountKind = (t: { slug: string; prospect?: unknown }) => t.slug === "neon1" ? "This organization is neon1 itself."
+  : clientMayReopen(t) ? "This organization is a free account. Where help says what a free account does, that is what applies here."
+  : "This organization is a neon1 client. Where help says what a free account does, that does not apply here: neon1 does it.";
 
 
 /** The material for one question: the pieces found, what looks stuck, and what isn't here */
