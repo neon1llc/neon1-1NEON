@@ -90,10 +90,16 @@ function fix([now, user, style, mode, once, skew]) {
     // The welcome window offers itself a moment after the first screen, so it stays away except where it is the case
     if (localStorage.getItem("layout.welcome")) sessionStorage.setItem("1neon.tour-offered", "ask");
     else sessionStorage.setItem("1neon.tour-offered", "1");
-    // The preview has no passkeys, so the one session answer that says 1NEON didn't add the one used is written in here
-    if (localStorage.getItem("layout.passkey")) {
+    // What the preview can't hold is written into its answers here: a passkey 1NEON didn't add, a second check already set up, and a client with
+    // no card saved
+    const [passkey, confirm, unsaved] = ["passkey", "confirm", "unsaved"].map((name) => localStorage.getItem(`layout.${name}`));
+    if (passkey || confirm || unsaved) {
       const parse = JSON.parse;
-      JSON.parse = (...a) => { const v = parse(...a); return v && typeof v === "object" && "factors" in v && "orgs" in v ? { ...v, unknownPasskey: true } : v; };
+      JSON.parse = (text, revive) => {
+        const v = parse(text, unsaved ? function (k, x) { return k === "payMethod" || k === "paySaved" ? undefined : revive ? revive.call(this, k, x) : x; } : revive);
+        if (!v || typeof v !== "object" || !("factors" in v && "orgs" in v)) return v;
+        return { ...v, ...(passkey && { unknownPasskey: true }), ...(confirm && { factors: { ...v.factors, totp: true, sms: true } }) };
+      };
     }
   } catch { /* about:blank has no storage */ }
 }
@@ -174,6 +180,7 @@ export async function open(page, base, c) {
   await page.goto(base + PLAIN); await page.evaluate(() => sessionStorage.removeItem("1neon.entries"));
   if (c.welcome) { await page.goto(base + PLAIN); await page.evaluate(() => localStorage.setItem("layout.welcome", "1")); }
   if (c.passkey) { await page.goto(base + PLAIN); await page.evaluate(() => localStorage.setItem("layout.passkey", "1")); }
+  for (const name of ["confirm", "unsaved"]) if (c[name]) { await page.goto(base + PLAIN); await page.evaluate((n) => localStorage.setItem(`layout.${n}`, "1"), name); }
   // Nothing remembered, as on a new device: no organization is open yet
   if (c.fresh) { await page.goto(base + PLAIN); await page.evaluate(() => localStorage.clear()); }
   await page.goto("about:blank");
@@ -187,6 +194,10 @@ export async function open(page, base, c) {
     await settle(page);
   }
   if (c.passkey) { await page.locator(".passkey-note").waitFor(); await page.evaluate(() => localStorage.removeItem("layout.passkey")); }
+  if (c.unsaved) await page.locator(".pay-method").waitFor();
+  // The second check an approval asks for, as the API's answer opens it, with an emailed code on its way
+  if (c.confirm) { await page.evaluate(() => dispatchEvent(new CustomEvent("1neon:confirm", { detail: { approve: true } }))); await page.getByRole("button", { name: "Email me a code" }).click(); await page.locator('input[name="email-code"]').waitFor(); }
+  for (const name of ["confirm", "unsaved"]) if (c[name]) await page.evaluate((n) => localStorage.removeItem(`layout.${n}`), name);
   // A field the page focuses on its own (New project's name) is focused again here, so a picture never depends on whether
   // something drawn later took focus first
   if (c.focus) { await page.locator(c.focus).first().focus(); await page.waitForTimeout(200); }

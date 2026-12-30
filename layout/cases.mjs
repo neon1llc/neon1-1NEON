@@ -110,6 +110,10 @@ export const CASES = [
     ["new-project", `${O}/projects/new`, { focus: ".cp-name" }],
     ["contact", "/contact"],
     ["quote", P("DOZER-1", "/overview")],
+    // Before a card is saved, the quote's step for it stands above the options
+    ["quote-unsaved", P("DOZER-1", "/needs"), { unsaved: true }],
+    // "Confirm it's you" before an approval, with an authenticator app and an emailed code
+    ["confirm", P("DOZER-1", "/overview"), { confirm: true }],
     ["not-found", "/nowhere"],
   ]),
   // Signed in with a passkey 1NEON didn't add

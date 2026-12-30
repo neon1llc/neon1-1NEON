@@ -1339,6 +1339,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
  * focus to the button, and focus leaving the chooser closes it */
 function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boolean; shown: boolean }) {
   const me = useSession();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -1378,7 +1379,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
     const at = items.indexOf(document.activeElement as HTMLElement);
     items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
   };
-  // People in one organization see its name, not a chooser
+  // People in one organization see its name, which goes to its Home, not a chooser
   const many = me.operator || me.orgs.length > 1;
   // Outside an organization (profile, FAQs): one organization reads as a way back to it; several, as a choice
   const only = !many ? me.orgs[0] : undefined;
@@ -1388,11 +1389,11 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
   const list = me.orgs.filter((o) => (q ? (o.name + o.clientId).toLowerCase().includes(q.toLowerCase()) : !o.test || o.id === current?.id));
   return (
     <div ref={ref} style={{ position: "relative" }} onKeyDown={keys} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && setOpen(false)}>
-      {!current && !all && only ? (
-        <Link className="org" to={`/o/${only.slug}/workspace`}><b><span className="nm">{label}</span></b><small>{sub}</small></Link>
+      {!all && only ? (
+        <Link className="org" to={`/o/${only.slug}/workspace`} aria-current={pathname === `/o/${only.slug}/workspace` ? "page" : undefined}><b><span className="nm">{label}</span></b><small>{sub}</small></Link>
       ) : (
-        <button ref={toggle} className={`org${all ? " all" : ""}`} onClick={() => many && setOpen(!open)} aria-expanded={many ? open : undefined} aria-controls={many ? "org-list" : undefined} disabled={!many && !current}>
-          <b><span className="nm">{label}</span>{many && <Arr />}</b>
+        <button ref={toggle} className={`org${all ? " all" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="org-list" disabled={!many}>
+          <b><span className="nm">{label}</span><Arr /></b>
           <small>{sub}</small>
         </button>
       )}
