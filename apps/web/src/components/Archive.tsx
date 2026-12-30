@@ -46,7 +46,7 @@ export function EndDialog({ mode, org, open, onClose, onDone }: { mode: "delete"
   const [busy, setBusy] = useState(false);
   const n = Number(days);
   const okDays = days.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= max;
-  const until = okDays ? dateLabel(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)) : "";
+  const until = okDays ? dateLabel(new Date(Date.now() + n * 86_400_000).toISOString()) : "";
   const ready = okDays && confirm.trim() === org.name && (org.test || request.trim().length >= 5) && !busy;
   const close = () => {
     setRequest("");
@@ -169,7 +169,7 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
             <span>
               <b>{a.name}</b>
               <span className="muted small">{a.kind === "delete" ? "Deleted" : "Reset"} {ago(a.at)}{a.kind === "reset" ? `, ${keepText(a.keep ?? { people: false, settings: false, files: false })}` : ""}{a.test ? " · test" : ""}</span>
-              <span className="small">{a.unfinished ? "Unfinished: it takes no changes" : a.held ? "On legal hold" : `Restorable until ${dateLabel(a.purgeOn.slice(0, 10))}`}{a.request ? ` · ${a.request}` : ""}</span>
+              <span className="small">{a.unfinished ? "Unfinished: it takes no changes" : a.held ? "On legal hold" : `Restorable until ${dateLabel(a.purgeOn)}`}{a.request ? ` · ${a.request}` : ""}</span>
             </span>
             <span className="clients-ask-acts">{a.unfinished && <button type="button" className="btn btn-sm" onClick={() => void resume(a)}>Resume</button>}<button type="button" className="btn btn-ghost btn-sm" onClick={() => void restore(a)}>Restore</button></span>
           </li>

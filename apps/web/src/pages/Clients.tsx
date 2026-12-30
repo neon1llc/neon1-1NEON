@@ -433,7 +433,7 @@ export function Clients() {
                       {r.firstJoinedAt && <div><dt>First joined</dt><dd>{dateLabel(r.firstJoinedAt)}</dd></div>}
                       <div><dt>Projects</dt><dd>{r.projects}</dd></div>
                       {p?.prospect.found && <div><dt>Found neon1 through</dt><dd>{FOUND_VIA[p.prospect.found as FoundVia] ?? p.prospect.found}</dd></div>}
-                      {p?.deleteOn && <div><dt>Deleted if quiet</dt><dd>{dateLabel(p.deleteOn.slice(0, 10))}</dd></div>}
+                      {p?.deleteOn && <div><dt>Deleted if quiet</dt><dd>{dateLabel(p.deleteOn)}</dd></div>}
                       {p && <div><dt>Files</dt><dd>{p.files}</dd></div>}
                       {r.accessNote && <div className="wide"><dt>{ACCESS_LABEL[r.access]} message</dt><dd>{r.accessNote}</dd></div>}
                     </dl>
