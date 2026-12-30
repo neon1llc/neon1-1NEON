@@ -153,7 +153,7 @@ export const TIMERS: Timer[] = [
   { id: "inactive-suspend", group: "Clients", label: "Suspended for inactivity", value: `${INACTIVE_DAYS} days`, stated: "1NEON FAQs" },
   { id: "inactive-gap", group: "Clients", label: "Least time from last reminder to suspension", value: `${INACTIVE_LAST_NOTICE_DAYS} days` },
   { id: "decision-reminders", group: "Decisions and requests", label: "Decision reminders", value: days(REMIND_BUSINESS_DAYS, "business days") },
-  { id: "assessment-again", group: "Decisions and requests", label: "Ask for an assessment again after", value: `${ASSESSMENT_RESEND_DAYS} days` },
+  { id: "assessment-again", group: "Decisions and requests", label: "Ask for a first read again after", value: `${ASSESSMENT_RESEND_DAYS} days` },
   { id: "call-again", group: "Decisions and requests", label: "Ask for a call again after", value: `${CALL_RESEND_DAYS} days` },
   { id: "price-check", group: "Decisions and requests", label: "Estimates rechecked after", value: `${PRICE_CHECK_DAYS} days, unless the proposal names a day` },
   { id: "review", group: "Agreement", label: "Review of handed-over work", value: `${REVIEW_BUSINESS_DAYS} business days`, stated: "Service agreement" },

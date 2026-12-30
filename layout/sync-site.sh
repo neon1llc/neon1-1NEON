@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # layout/sync-site.sh - Copy the shared site files the portal loads (styles, scripts, fonts) from a neon1-site checkout into
 # layout/site, so a check never depends on the live site. Run it after the site's shared files change.
-# The two stylesheets (neon1.css, doc.css) are the exception: scripts/tokens.sh copies them from the pinned @neon1llc/tokens package.
+# neon1.css is the exception: scripts/tokens.sh copies it from the pinned @neon1llc/tokens package.
 # Usage: layout/sync-site.sh <path to neon1-site> [ref, default origin/dev]
 
 
@@ -12,7 +12,7 @@ ref=${2:-origin/dev}
 out="$(cd "$(dirname "$0")" && pwd)/site"
 public=src/app/public
 files=(
-  shared/not-found.css shared/not-found.js shared/pause-banner.mjs shared/chat.css shared/chat.js
+  shared/doc.css shared/not-found.css shared/not-found.js shared/pause-banner.mjs shared/chat.css shared/chat.js
   shared/rain.js shared/motion.js shared/page-index.js shared/sea.js shared/site-frame.js
   shared/ui/gear.js shared/ui/look.js shared/ui/pairs.js shared/ui/prefs.js shared/ui/privacy-state.js shared/ui/settings.js
   shared/mail/neon1-mark.png shared/mail/neon1-mark-mid.png shared/mail/neon1-mark-v6-mid.png
@@ -34,6 +34,6 @@ missing=$(cd "$out" && grep -roE "(from|import)[[:space:]]*\(?[[:space:]]*[\"'](
   [ -f "${at%%\?*}" ] || echo "  $file imports $name"
 done)
 [ -z "$missing" ] || { printf 'layout/site misses files its own scripts import; add them to the list in %s:\n%s\n' "$0" "$missing" >&2; exit 1; }
-# neon1.css and doc.css come from the pinned @neon1llc/tokens package, not from the site checkout
+# neon1.css comes from the pinned @neon1llc/tokens package, not from the site checkout
 "$(dirname "$0")/../scripts/tokens.sh" sync
 echo "layout/site is neon1-site $(cat "$out/PIN")"

@@ -130,10 +130,15 @@ if (typeof addEventListener === "function") for (const sign of ["pointerdown", "
 /** Whether a request now would come from the page alone, with nobody at it: that doesn't keep a sign-in going */
 const nobodyHere = () => Date.now() - here > AWAY_MS || (typeof document !== "undefined" && document.hidden);
 
+const answered = new Set<string>();
+
 export function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const answer = ask<T>(path, init);
-  // A read counts toward its page appearing whole (lib/whole.ts)
-  return (init.method ?? "GET") === "GET" ? hold(answer) : answer;
+  // A first read counts toward its page appearing whole (lib/whole.ts). One made before is a refresh: the page already
+  // has that answer to show, and if it doesn't, it says it is loading, which holds it too
+  if ((init.method ?? "GET") !== "GET" || answered.has(path)) return answer;
+  void answer.then(() => answered.add(path), () => undefined);
+  return hold(answer);
 }
 
 async function ask<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {

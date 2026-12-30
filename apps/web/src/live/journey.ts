@@ -1,6 +1,6 @@
 // apps/web/src/live/journey.ts - The free-account journey, start to finish: Noor, who runs a fictional
 // building-supply yard, starts a free account from the sign-in screen, writes down what her project
-// needs, and asks for an assessment; Pradeep at neon1 reads the request, answers in her project, and,
+// needs, and asks for a first read; Pradeep at neon1 reads the request, answers in her project, and,
 // after they talk, makes her account a client. The cursor follows whoever is acting, and the line under
 // the controls says whose side it is. Every name, business, and form here is made up.
 
@@ -65,17 +65,17 @@ async function become(s: Stage, email: string, path: string) {
 export const JOURNEY: Show = {
   id: "free",
   title: "From sign-up to client",
-  blurb: "Sign up, write down a project, ask for an assessment, and become a client",
+  blurb: "Sign up, write down a project, ask for a first read, and become a client",
   intro: {
     heading: "Meet Noor",
     text: [
       "Noor runs Calder Building Supply, a fictional lumber and hardware yard with eleven employees. Her insurer sent a security questionnaire she can't fully answer. She isn't a client yet and would rather write things down before any call.",
-      "Watch her start a 1NEON account, write down what her project needs, and ask for an assessment. Then switch to neon1: it reads her request, answers in her project, and, after they talk, makes her account a client account.",
+      "Watch her start a 1NEON account, write down what her project needs, and ask for a first read. Then switch to neon1: it reads her request, answers in her project, and, after they talk, makes her account a client account.",
     ],
   },
   length: "about six minutes",
   end: "An account, a written-down project, and a client.",
-  recap: "Noor saw what the account holds, signed up with a code by email, wrote down one project, and asked for an assessment. neon1 read it, asked her a question in the project, and promoted her account to a client once they'd talked. Everything she wrote stayed where it was.",
+  recap: "Noor saw what the account holds, signed up with a code by email, wrote down one project, and asked for a first read. neon1 read it, asked her a question in the project, and promoted her account to a client once they'd talked. Everything she wrote stayed where it was.",
   sections: [
     {
       id: "free-start",
@@ -170,7 +170,7 @@ export const JOURNEY: Show = {
     },
     {
       id: "free-ask",
-      title: "Ask for an assessment",
+      title: "Ask for a first read",
       run: async (s) => {
         await s.say("Home's Next step shows how far her project is outlined, with a tip for what would help");
         await s.go(`${await shop()}/workspace`, "Home");
@@ -178,7 +178,7 @@ export const JOURNEY: Show = {
         await s.hover(".outline-list li", 1200);
         await s.think("One project, so it's already chosen. A note, and she asks.");
         await s.type("#ask-note", "The insurer's deadline is the end of the month. Weekday mornings are best if a call helps.", 300);
-        await s.click({ sel: ".request-ask button", text: "Request assessment" }, 1000);
+        await s.click({ sel: ".request-ask button", text: "Request a first read" }, 1000);
         // The last look lists what could still be added, and she can send it anyway
         await s.hover("dialog[open] .ns-quote", 900);
         await s.click({ sel: "dialog[open] button", text: /^Submit request( anyway)?$/ }, 1400);
@@ -192,7 +192,7 @@ export const JOURNEY: Show = {
         await s.say("Now neon1's side: the request reaches neon1's inbox");
         const mail = await inbox(s, CONTACT_TO);
         try {
-          await read(s, mail, "Assessment requested");
+          await read(s, mail, "First read requested");
           await s.hover(() => mail.link("Open the account"), 900);
           await s.click(() => mail.link("Open the account"), 500);
         } finally {

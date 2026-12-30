@@ -1,4 +1,4 @@
-// layout/measure.js - Geometry rules for one open screen, run in the page; defines window.__layout.
+// packages/tokens/src/tools/measure.js - Geometry rules for one open screen, run in the page; defines window.__layout.
 // Boxes, gaps, columns, and tokens are held to a tenth of a pixel, which is layout rounding and nothing else. Ink inside a
 // control (a label's caps, an icon's drawing) is held to half a pixel, the least a screen can move it.
 
@@ -9,6 +9,7 @@
   // Text sits on whole device pixels, so on an ordinary screen a centered line can round half a pixel further
   // (layout/harness.mjs adds the rounding Linux does to a font's own height)
   let INK_Y = INK * 2;
+  // Small readers of computed style and geometry, used by every rule below
   const px = (v) => parseFloat(v) || 0;
   const r2 = (n) => Math.round(n * 100) / 100;
   const css = (el, pseudo) => getComputedStyle(el, pseudo);
@@ -82,6 +83,7 @@
   }
   const step = (v, scale) => scale.some((t) => Math.abs(Math.abs(v) - t) <= EXACT);
 
+  // Font sizes, paddings, gaps, margins, and radii must land on a token step, unless a known exception allows it
   function offToken(tk, allow) {
     for (const el of all()) {
       if (el.matches("svg, img, video, br") || !visible(el) || el.closest(".wm")) continue; // the wordmark's letters are sized against each other
@@ -160,6 +162,7 @@
   // "chips" names a row of them; "chip" or "chip-x" names one
   const isBadge = (el) => el.matches(BADGE) && (el.matches("mark, kbd, .health") || [...el.classList].some((c) => /(^|-)(badge|chip|pill|tag)(-|$)/.test(c)));
 
+  // A filled control or badge centers its ink (text, icon, inner badge) vertically, and horizontally when it is centered
   function centering() {
     for (const el of all(`${CONTROL}, ${BADGE}`)) {
       if (!visible(el) || !(el.matches(CONTROL) || isBadge(el)) || !(filled(el) || el.matches("select"))) continue;
@@ -196,6 +199,7 @@
 
   /* --- Gaps --- */
 
+  // A badge beside text or another element on its line keeps a spacing step from it
   function badgeGaps(tk) {
     for (const el of all(BADGE)) {
       if (!isBadge(el) || !visible(el) || floats(el)) continue;
@@ -260,8 +264,8 @@
         const above = lines[i];
         const margins = (Math.max(...above.items.map((k) => px(k.s.marginBottom))) + Math.max(...line.items.map((k) => px(k.s.marginTop)))) * (box.currentCSSZoom ?? 1);
         const gap = line.top - above.bottom;
-        // A sticky head or foot lies over what scrolls under it
-        if (gap < 0 && [...above.items, ...line.items].some((k) => k.s.position === "sticky")) return;
+        // A sticky foot lies over what scrolls under it, and so does a sticky title once its card has been scrolled
+        if (gap < 0 && (line.items.some((k) => k.s.position === "sticky") || (box.scrollTop > 0 && above.items.some((k) => k.s.position === "sticky")))) return;
         // A margin that pushes the last group to the foot is the layout's own
         if (line.items.some((k) => k.el.matches("[data-push]")) || Math.abs(gap - set - margins) <= EXACT * 2) return;
         const transformed = [...above.items, ...line.items].some((k) => css(k.el).transform !== "none");
@@ -273,6 +277,7 @@
     }
   }
 
+  // Cards and dialogs pad both sides alike, a first child does not pad again, and a modal sits centered
   function insets() {
     for (const card of all(".card, dialog")) {
       if (!visible(card)) continue;
@@ -494,6 +499,7 @@
   const layered = (el) => { for (let n = el; n; n = n.parentElement) if (/fixed|sticky/.test(css(n).position)) return true; return false; };
   const clips = (n) => /hidden|clip|auto|scroll/.test(css(n).overflowX + css(n).overflowY);
 
+  // Nothing scrolls the page sideways, sticks out of its row or card, or overlaps other text
   function overflow() {
     const wide = document.documentElement;
     if (wide.scrollWidth > wide.clientWidth) note("page-scrolls-sideways", document.body, `${wide.scrollWidth}px of content in ${wide.clientWidth}px`);

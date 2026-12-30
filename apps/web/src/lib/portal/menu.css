@@ -9,7 +9,8 @@
 .roll-icon svg { width: calc(var(--so) * 4 / 7); height: calc(var(--so) * 4 / 7); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .roll-name { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: 600 min(var(--t-label), calc(var(--so) / 2)) var(--sans); transition: max-width var(--t-base) var(--ease), padding var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
 .roll-btn:disabled { cursor: default; opacity: .6; }
-.roll-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+/* Hover leaves a pressed button alone: its longer selector would outrank .armed and put accent words on the accent ground */
+.roll-btn:hover:not(:disabled, .armed) { border-color: var(--accent); color: var(--accent); }
 .roll-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .roll-btn.armed { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .roll-btn.armed .roll-name { max-width: 9em; padding-inline-start: calc(var(--so) * 5 / 14); opacity: 1; }

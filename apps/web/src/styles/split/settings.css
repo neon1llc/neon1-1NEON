@@ -53,6 +53,8 @@
 .flow-fold { margin-top: var(--sp-5); }
 .flow-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); width: fit-content; max-width: 100%; list-style: none; cursor: pointer; --fold-arrow: var(--accent); }
 .flow-fold > summary::-webkit-details-marker { display: none; }
+/* On a phone the note takes the second line, so the arrow stays beside the name */
+@media (max-width: 640px) { .flow-fold > summary { display: grid; grid-template-columns: auto auto; justify-content: start; } .flow-fold > summary > :not(.section-h) { grid-area: 2 / 1 / auto / -1; } .flow-fold > summary::after { grid-area: 1 / 2; } }
 .flow-fold > summary .section-h { margin: 0; }
 .flow-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r-xs); }
 .flow-scheme { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); align-items: flex-start; margin: var(--sp-3) 0; }

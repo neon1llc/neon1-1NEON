@@ -13,7 +13,7 @@ import { isProspect, isSuspended, PROSPECT_LIMITS } from "@1neon/domain/src/pros
 export const BOOK_A_CALL = "https://calendly.com/book-neon1/initial";
 
 
-/** Why "Request assessment" is off, in the words shown beside it; undefined when nothing stops it. A note that has a problem
+/** Why "Request a first read" is off, in the words shown beside it; undefined when nothing stops it. A note that has a problem
  * says so under its own box, so this only points there */
 export function askBlocker(o: { chosen: number; several: boolean; note: string; noteProblem?: string }): string | undefined {
   const noNote = !o.note.trim();
@@ -25,11 +25,11 @@ export function askBlocker(o: { chosen: number; several: boolean; note: string; 
 }
 
 
-/** The line above Request assessment: the projects with any of their outline written, or that none has */
+/** The line above Request a first read: the projects with any of their outline written, or that none has */
 export function outlineClosing(projects: { key: string; outline: { have: readonly unknown[] } }[]): string {
   const begun = projects.filter((p) => p.outline.have.length > 0);
-  if (begun.length) return `You've started the outline for ${listWords(begun.map((p) => p.key))}. Request the assessment when you're ready.`;
-  return `${listWords(projects.map((p) => p.key))} ${projects.length === 1 ? "has" : "have"} no outline yet. You can still request an assessment.`;
+  if (begun.length) return `You've started the outline for ${listWords(begun.map((p) => p.key))}. Request the first read when you're ready.`;
+  return `${listWords(projects.map((p) => p.key))} ${projects.length === 1 ? "has" : "have"} no outline yet. You can still request a first read.`;
 }
 
 /** Where a free account's project stands with its assessment: still to outline and ask for, asked for and

@@ -15,7 +15,7 @@
     "mail": 247,
     "kanban": 224,
     "Files": 12769,
-    "driver.js": 47117,
+    "tour": 47117,
     "docx": 16857,
     "Agreement": 6026,
     "AllSettings": 4206,
@@ -105,6 +105,7 @@
     "guides": 21028
   },
   "notes": {
+    "dev 2026-12-29 tour styles": "driver.js, its styles, and the portal's look over them load together with the first tour (tour, in place of driver.js, the same size), so the first load fell from 265,789 to 264,056.",
     "dev 2026-12-29 shared walkthrough player": "The walkthroughs load as one chunk, play (120,711), in place of player, LiveBar, story, shorts, and the old play (103,180 together): the player is now @neon1llc/portal/walkthrough, with the view framing and the thinking box. contact holds the one-time-code library the walkthroughs' pretend phone and the in-page API both use, which Rollup moved there. Neither loads outside /1NEON/live and the demo.",
     "dev 2026-12-29 close-all arrow": "The shared arrow under a group of dropdowns is its own chunk, close (2,106), loaded only by the screens that have a group. Workspace (83,795) is 43 bytes over its old cap with the one place the arrow is drawn there.",
     "dev 2026-12-28 approved price": "statusReport grew from 4,544 to 4,870 bytes: agreed changes and credits count in the approved price, and only its own bills and payments are set against it.",

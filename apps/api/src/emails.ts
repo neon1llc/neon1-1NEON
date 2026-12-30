@@ -194,7 +194,7 @@ const LABELS: Record<string, string> = {
   "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed", "payment.reversed": "Payment taken back", "payment.restored": "Payment restored", "payment.held": "Amount held",
   "project.moved": "Project moved", "project.created": "Project created", "project.trashed": "Project moved to Trash", "project.updated": "Project updated",
   "project.decider_changed": "Decision maker changed", "project.grown": "Quick fix grew into a project", "org.stages": "Stages changed", "org.profile": "Profile changed", "org.created": "Organization created",
-  "comment.created": "New comment", "request.assessment": "Assessment requested", "request.call": "Call requested",
+  "comment.created": "New comment", "request.assessment": "First read requested", "request.call": "Call requested",
   "calendar.created": "Calendar event added", "calendar.updated": "Calendar event changed", "calendar.deleted": "Calendar event removed",
 };
 
@@ -309,14 +309,15 @@ export function parseChange(change: string): ChangeRow {
 
 /** To an organization's people when neon1 deletes, resets, or restores it: what that means for them, and until when it can
  *  be undone. A deleted organization has no page to open, so that mail asks for a reply instead. `contact` is where someone
- *  goes who can't open the organization afterward: one a reset shut out (`cleared`), or whose access is turned off */
-export function orgFateEmail(o: { action: string; orgName: string; until?: string; undone?: boolean; url: string; settingsUrl?: string; contact?: string; cleared?: boolean }) {
+ *  goes who can't open the organization afterward: one a reset shut out (`cleared`), or whose access is turned off. `suspended` is what of theirs still
+ *  is: they can look around there, and change nothing */
+export function orgFateEmail(o: { action: string; orgName: string; until?: string; undone?: boolean; url: string; settingsUrl?: string; contact?: string; cleared?: boolean; suspended?: "org" | "account" }) {
   const gone = o.action === "org.archived", reset = o.action === "org.reset";
   const title = gone ? `${o.orgName} was deleted from 1NEON` : reset ? `${o.orgName} was reset on 1NEON` : `${o.orgName} is back on 1NEON`;
   const says = gone ? "Nobody can open it now. neon1 can bring it back until the day below, when its projects, files, and messages are erased. Signed, billed, and paid records are kept for seven years."
     : reset ? `neon1 cleared its records so it can start fresh${o.cleared ? ", and with them your access" : ""}. neon1 can bring them back until the day below.`
     : o.undone ? "The records cleared by its reset are back."
-    : o.contact ? "It has everything it had, but access is turned off, so you can't open it for now." : "You can open it again, with everything it had.";
+    : o.contact ? "It has everything it had, but access is turned off, so you can't open it for now." : `You can open it again, with everything it had.${o.suspended ? ` ${o.suspended === "org" ? "It's" : "Your account there is"} still suspended, so you can look around but not make changes until it's recommissioned.` : ""}`;
   const mail = factMail({
     kicker: noticeLabel(o.action).toLowerCase(),
     title,
@@ -335,9 +336,8 @@ export function orgFateEmail(o: { action: string; orgName: string; until?: strin
 
 /**
  * A notification by email: what happened, who did it, where, and what to do. The sender says what part of 1NEON it is
- * from ("1NEON Reach" for an important action in a free account, to neon1 only; "1NEON Trial" for the rest of a free
- * account's changes; "neon1 Alerts" for neon1's own copy of a client's changes; "1NEON Billing" for invoices and
- * payments; "1NEON" for the rest of a client's). The subject is the kind of event and where, never the whole story.
+ * from ("1NEON Reach" for an important action in a free account, to neon1 only; "neon1 Alerts" for neon1's own copy of a client's changes; "1NEON Billing" for invoices and
+ * payments; "1NEON" for the rest). The subject is the kind of event and where, never the whole story.
  * The headline is the sentence; the project and organization sit under it; a figure carries the one thing worth seeing
  * (an amount, what changed), and a comment's own words come before anything else
  */
@@ -454,7 +454,7 @@ export function prospectFacts(t: { place?: string; link?: string; prospect?: { k
 }
 
 
-/** The email to neon1 when someone asks for an assessment or a call from inside 1NEON; the reply goes to them */
+/** The email to neon1 when someone asks for a first read or a call from inside 1NEON; the reply goes to them */
 export function requestEmail(o: { kind: "assessment" | "call"; what: string; updated?: boolean; note: string; who?: string; email: string; org: string; ref?: string; free: boolean; place?: string; link?: string; projects?: string; url: string; at: Date }) {
   const name = o.who || o.email;
   const org = `${o.org}${o.ref ? ` (${o.ref})` : ""}`;
@@ -475,5 +475,5 @@ export function requestEmail(o: { kind: "assessment" | "call"; what: string; upd
     why: `You're super in 1NEON, and someone in ${o.free ? "a free account" : "a client organization"} asked for the next step.`,
     more: ["Reply to this email to answer them."],
   });
-  return { subject: subjectOf(o.kind === "assessment" ? (o.updated ? "Assessment request updated" : "Assessment requested") : "Call requested", `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
+  return { subject: subjectOf(o.kind === "assessment" ? (o.updated ? "First read request updated" : "First read requested") : "Call requested", `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
 }
