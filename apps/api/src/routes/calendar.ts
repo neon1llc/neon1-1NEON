@@ -1,10 +1,10 @@
-// apps/api/src/routes/calendar.ts - Home's calendar: one month of everything dated (work due, project
+// apps/api/src/routes/calendar.ts - Home's calendar: one month of everything dated (work due, invoices owed, project
 // targets, and the organization's own events such as leave, office closures, meetings, and care plan
 // calls), the work still overdue, and the repeating events; plus adding, changing, and removing the
 // organization's own events. Each change is in the activity record, worded with what changed.
 
 
-import { type CalEntry, CalEvent, CreateCalEventInput, clockDay, isFinished, UpdateCalEventInput, changeRecord, dayWords, asShown, isOver, RECORD_KINDS, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
+import { balanceOf, type CalEntry, CalEvent, dollars, InvoiceFields, invoiceState, CreateCalEventInput, clockDay, isFinished, UpdateCalEventInput, changeRecord, dayWords, asShown, isOver, RECORD_KINDS, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now } from "../lib/http.ts";
 import { Named, once } from "../lib/once.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -39,7 +39,19 @@ export function calendarRoutes(app: App, k: Kit) {
       const now = clockDay(p, today, t.timeZone);
       if (p.targetDate && p.targetDate >= from && p.targetDate <= to) entries.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: !open, overdue: open && p.targetDate < today, mine: false });
       else if (p.targetDate && open && p.targetDate < today && p.targetDate < from) overdue.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: false, overdue: true, mine: false });
-      for (const i of asShown(items)) {
+      const shown = asShown(items);
+      for (const i of shown) {
+        // An issued invoice with money still owed falls due on its day, for everyone who reads the project
+        // and not only the person asked to pay it. A credit note, a draft, and a paid invoice aren't shown
+        if (i.kind === "invoice") {
+          const f = InvoiceFields.safeParse(i.fields).data;
+          const left = i.status === "issued" && f?.type !== "credit" ? balanceOf(i, shown) : 0;
+          if (!f?.dueDate || left <= 0) continue;
+          const e: CalEntry = { date: f.dueDate, title: `${f.number ?? "Invoice"} due: ${dollars(left)}`, kind: "invoice", source: "work", projectKey: p.key, itemId: i.id, done: false, overdue: invoiceState(i, shown, today) === "overdue", mine: false };
+          if (f.dueDate >= from && f.dueDate <= to) entries.push(e);
+          else if (e.overdue && f.dueDate < from) overdue.push(e);
+          continue;
+        }
         // Records, such as a standing rule or an update, are not work that falls due
         if (!i.dueDate || RECORD_KINDS.has(i.kind)) continue;
         const done = isFinished(i.status) || i.status === "approved" || i.status === "declined";

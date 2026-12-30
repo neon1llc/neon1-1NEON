@@ -16,6 +16,7 @@ import { body, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { offNow } from "../lib/off.ts";
 import { keepUntilSent } from "../outbox.ts";
+import { ConflictError } from "../store/types.ts";
 
 
 // Copies a day: each reads the whole history of every organization the person is in
@@ -28,6 +29,10 @@ const DAY_MS = 24 * 3600 * 1000;
 
 const COPIED = "data.copied";
 const ASKED = "deletion.asked";
+// Requests still waiting for neon1's answer, one row a person
+const WAITING = "DELETION";
+// neon1 is reminded this many days before the answer is due, once each
+const REMIND_DAYS_LEFT = [7, 1];
 
 /** When this person's standing request to delete their account was made, if there is one */
 export const deletionAsked = (events: { action: string; at: string }[]): string | undefined =>
@@ -128,8 +133,58 @@ export function mydataRoutes(app: App, k: Kit) {
     // Saved before it's sent, so a request is never lost to a failed email
     await keepUntilSent({ ...d, repo }, { testRun: testRun(cfg, orgs[0]?.t, user.email), severity: "important", title: "Account deletion request", text: "Someone asked neon1 to delete their 1NEON account. The details come by email.", url: `${cfg.publicUrl}/1NEON/all/clients`, source: "deletion", to: [CONTACT_TO], mail: { subject: subjectOf("Account deletion request", user.email, 90), text: mail.text, html: mail.html, replyTo: user.email, as: "requests" } });
     await repo.securityEvent(user.id, ASKED, "You asked neon1 to delete your account");
+    // What the daily pass reads, to remind neon1 before the answer is due (sweepDeletionAnswers)
+    await repo.table.write([{ put: { PK: WAITING, SK: user.id, at: now(), reminded: 0, ttl: Math.floor(Date.now() / 1000) + (ASKED_DAYS + 30) * 24 * 3600 }, guard: { always: true } }])
+      .catch((e) => console.error(JSON.stringify({ level: "error", message: "deletion request not listed for its reminder", error: (e as Error).name })));
     const told = deletionAskedEmail({ email: user.email, zone: user.timeZone });
     await d.mailer.send(user.email, told.subject, told.text, told.html, told.replyTo, undefined, undefined, told.as).catch((e) => console.error(JSON.stringify({ level: "error", message: "deletion confirmation not sent", error: (e as Error).name })));
     return c.json({ askedAt: now() }, 201);
   });
+}
+
+
+/**
+ * The 30-day answer the privacy policy promises: neon1 is reminded 7 days and 1 day before a deletion request's
+ * answer is due, and once more if the day passes, for as long as the account still exists. Deleting the account
+ * ends it, and a row lasts 60 days at the most. Once a day
+ */
+export async function sweepDeletionAnswers(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date()) {
+  const { repo, d, cfg } = k;
+  // One pass a day, claimed by a row only the first caller can create
+  const claim = `REMIND#deletion#${at.toISOString().slice(0, 10)}`;
+  if (await repo.table.get("CONFIG", claim)) return { reminded: 0, skipped: true };
+  const claimed = await repo.table.write([{ put: { PK: "CONFIG", SK: claim, ttl: Math.floor(at.getTime() / 1000) + 3 * 24 * 3600 }, guard: { create: true } }])
+    .then(() => true, (e) => { if (e instanceof ConflictError) return false; throw e; });
+  if (!claimed) return { reminded: 0, skipped: true };
+  let reminded = 0;
+  for (const row of await repo.table.query(WAITING)) {
+    const key = { PK: WAITING, SK: String(row.SK) };
+    const user = await repo.getUser(key.SK);
+    // The account is gone: the request was carried out
+    if (!user) { await repo.table.write([{ delete: key }]); continue; }
+    const due = Date.parse(String(row.at)) + ASKED_DAYS * DAY_MS;
+    const left = Math.ceil((due - at.getTime()) / DAY_MS);
+    const sent = Number(row.reminded ?? 0);
+    // The reminders owed by now: one for each mark reached, and a last one once the day has passed
+    const owed = REMIND_DAYS_LEFT.filter((n) => left <= n).length + (left <= 0 ? 1 : 0);
+    if (owed <= sent) continue;
+    const dueDay = new Date(due).toISOString().slice(0, 10);
+    const words = left <= 0 ? `was due ${dueDay}` : `is due ${dueDay}, in ${left} ${left === 1 ? "day" : "days"}`;
+    const mail = factMail({
+      kicker: "deletion request",
+      title: left <= 0 ? "A deletion answer is late" : "A deletion answer is due soon",
+      sub: user.email,
+      preheader: `neon1's answer to ${user.name || user.email} ${words}.`,
+      facts: [{ k: "Account", v: `${user.name ? `${user.name}, ` : ""}${user.email}` }, { k: "Asked", v: String(row.at).slice(0, 10) }, { k: "Answer by", v: dueDay }],
+      action: { label: "Open Clients", url: `${cfg.publicUrl}/1NEON/all/clients` },
+      why: "This account asked to be deleted and still exists. neon1 answers within 30 days.",
+    });
+    const kept = await keepUntilSent({ ...d, repo }, { testRun: testRun(cfg, undefined, user.email), severity: "important", title: "Deletion answer due", text: `The answer to an account deletion request ${words}. The details come by email.`, url: `${cfg.publicUrl}/1NEON/all/clients`, source: "deletion", to: [CONTACT_TO], mail: { subject: subjectOf("Deletion answer due", user.email, 90), text: mail.text, html: mail.html, as: "requests" } })
+      .catch((e) => { console.error(JSON.stringify({ level: "error", message: "deletion reminder not sent", error: (e as Error).name })); return undefined; });
+    // Not kept and not sent: tomorrow's pass tries again
+    if (kept === undefined) continue;
+    await repo.table.write([{ put: { ...row, reminded: owed }, guard: { always: true } }]);
+    reminded++;
+  }
+  return { reminded };
 }
