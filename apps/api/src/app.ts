@@ -3,29 +3,14 @@
 // each feature's routes from routes/, registered in the order that decides which handler runs.
 
 
-import {
-  Deliverable as DeliverableSchema,
-  DocumentRecord,
-  Item,
-  Label as LabelSchema,
-  Member as MemberSchema,
-  Part as PartSchema,
-  Project as ProjectSchema,
-  Tenant as TenantSchema,
-  offText,
-  clientOrg,
-  memberView,
-  type Member,
-  type Tenant,
-  type User,
-  unshared,
-} from "@1neon/domain";
+import { offText, type User } from "@1neon/domain";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { asClient } from "./lib/viewer.ts";
-import { ConflictError, StoreBusyError, type Row } from "./store/types.ts";
+import { ConflictError, StoreBusyError } from "./store/types.ts";
 import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
+import { publicConflict, viewerOf } from "./lib/conflict-view.ts";
 import { declared } from "./lib/declared.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
@@ -66,6 +51,7 @@ import { notificationRoutes } from "./routes/notifications.ts";
 import { orgRoutes } from "./routes/orgs.ts";
 import { clientAdminRoutes, clientRoutes } from "./routes/clients.ts";
 import { offNow } from "./lib/off.ts";
+import { hideOrigins, refusalFor } from "./lib/origins.ts";
 import { pauseGuard } from "./lib/pause.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
@@ -361,73 +347,3 @@ export { e164 };
 
 // AWS SDK error names that mean "throttled or temporarily unavailable", not a failed guard
 const BUSY_ERRORS = new Set(["ProvisionedThroughputExceededException", "ThrottlingException", "RequestLimitExceeded", "TransactionInProgressException", "TransactionConflictException", "InternalServerError"]);
-
-
-// The public conflict policy: the only record kinds whose newer copy may go back to the browser, each
-// projected through its own schema so only declared fields leave (zod drops everything else). A new
-// kind, or a new field that isn't in the schema, stays private until it's added here on purpose
-const CONFLICT_VIEWS: Record<string, { safeParse(v: unknown): { success: boolean; data?: unknown } }> = {
-  project: ProjectSchema,
-  item: Item,
-  label: LabelSchema,
-  deliverable: DeliverableSchema,
-  part: PartSchema,
-  doc: DocumentRecord,
-  member: MemberSchema,
-  tenant: TenantSchema,
-};
-
-
-/** A signature keeps the network address and browser it came from, as evidence. That is for the organization's admins and
- * neon1, so every answer to anyone else leaves it out, whichever record carries the signature */
-function hideOrigins(c: Context<Env>) {
-  const json = c.json;
-  c.json = ((data: never, ...rest: [never]) => json(c.get("access") === "admin" ? data : withoutOrigins(data) as never, ...rest)) as unknown as typeof c.json;
-}
-
-/** A refusal is built where it's thrown, past `c.json`, and one about a stale page carries the record as it now stands */
-async function refusalFor(c: Context<Env>, res: Response) {
-  const who = c.get("who") as Env["Variables"]["who"] | undefined;
-  if (who?.actor.operator || c.get("access") === "admin" || !res.headers.get("content-type")?.includes("json")) return res;
-  return new Response(JSON.stringify(withoutOrigins(await res.json())), res);
-}
-
-/** `data` with `ip` and `ua` gone from each signature in it, copying only what holds one */
-function withoutOrigins(data: unknown): unknown {
-  if (Array.isArray(data)) {
-    const next = data.map(withoutOrigins);
-    return next.some((x, i) => x !== data[i]) ? next : data;
-  }
-  if (!data || typeof data !== "object" || (Object.getPrototypeOf(data) !== Object.prototype && Object.getPrototypeOf(data) !== null)) return data;
-  const signed = "typedName" in data && "consent" in data && "hash" in data;
-  let changed = false;
-  const next: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (signed && (key === "ip" || key === "ua")) { changed = true; continue; }
-    next[key] = withoutOrigins(value);
-    if (next[key] !== value) changed = true;
-  }
-  return changed ? next : data;
-}
-
-
-/** Who is asking, as the reads see them. A request that failed before sign-in is nobody's */
-function viewerOf(c: Context<Env>) {
-  const who = c.get("who") as Env["Variables"]["who"] | undefined;
-  return { operator: Boolean(who?.actor.operator), admin: c.get("access") === "admin", userId: who?.user.id };
-}
-
-
-/** The newer record for a conflict dialog, or undefined when this kind of row never leaves the API. It shows the
- * viewer no more than the reads do: neon1's tags and holds, other people's notes, and draft invoices stay out */
-function publicConflict(row: Row | undefined, viewer: ReturnType<typeof viewerOf>) {
-  const view = typeof row?.type === "string" ? CONFLICT_VIEWS[row.type] : undefined;
-  if (!view) return undefined;
-  const r = view.safeParse(row);
-  if (!r.success) return undefined;
-  if (row!.type === "tenant") return clientOrg(r.data as Tenant, viewer.operator, viewer.admin);
-  if (row!.type === "member") return memberView(r.data as Member, viewer);
-  const item = r.data as { kind?: string; status?: string; neverShared?: boolean };
-  if (row!.type === "item" && !viewer.operator && unshared({ kind: item.kind ?? "", status: item.status ?? "", neverShared: item.neverShared })) return undefined;
-  return r.data;
-}
