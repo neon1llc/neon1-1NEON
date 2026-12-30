@@ -26,6 +26,11 @@ export interface Checkout {
 
 const form = (fields: Record<string, string>) => new URLSearchParams(fields).toString();
 
+// What this reads of the rows Stripe lists
+type Listed = { id: string };
+type ListedSession = Listed & { payment_status: string; metadata: Record<string, string> | null };
+type ListedRefund = Listed & { amount: number; status: string; payment_intent: Listed & { metadata: Record<string, string> } | null };
+
 // Stripe over its REST API (Web fetch only); test mode or live depends on the key
 export class StripeCheckout implements Checkout {
   constructor(private key: () => Promise<string>) {}
@@ -38,8 +43,8 @@ export class StripeCheckout implements Checkout {
   }
 
   // Every row of a list, newest first
-  private async all(path: string, since: Date) {
-    const rows: any[] = [];
+  private async all<Row extends Listed>(path: string, since: Date) {
+    const rows: Row[] = [];
     for (let after = ""; ;) {
       const page = await this.call(`${path}&limit=100&created[gte]=${Math.floor(since.getTime() / 1000)}${after && `&starting_after=${after}`}`);
       rows.push(...page.data);
@@ -96,15 +101,15 @@ export class StripeCheckout implements Checkout {
   }
 
   async paid(since: Date) {
-    const rows = await this.all("/checkout/sessions?status=complete", since);
-    return rows.filter((s) => s.metadata?.kind === "ai_credits" && s.metadata.accountId && s.payment_status === "paid").map((s) => ({ id: s.id as string, accountId: String(s.metadata.accountId) }));
+    const rows = await this.all<ListedSession>("/checkout/sessions?status=complete", since);
+    return rows.flatMap(({ id, metadata, payment_status }) => (metadata?.kind === "ai_credits" && metadata.accountId && payment_status === "paid" ? [{ id, accountId: metadata.accountId }] : []));
   }
 
   async refunds(since: Date) {
-    const rows = await this.all("/refunds?expand[]=data.payment_intent", since);
-    return rows.filter((r) => r.payment_intent?.metadata?.kind === "ai_credits" && r.payment_intent.metadata.accountId).map((r) => ({
-      id: r.id as string, intent: r.payment_intent.id as string, accountId: String(r.payment_intent.metadata.accountId), amountMicro: Number(r.amount) * 10_000, failed: r.status === "failed" || r.status === "canceled",
-    }));
+    const rows = await this.all<ListedRefund>("/refunds?expand[]=data.payment_intent", since);
+    return rows.flatMap(({ id, amount, status, payment_intent: paid }) => (paid?.metadata.kind === "ai_credits" && paid.metadata.accountId
+      ? [{ id, intent: paid.id, accountId: paid.metadata.accountId, amountMicro: amount * 10_000, failed: status === "failed" || status === "canceled" }]
+      : []));
   }
 }
 
