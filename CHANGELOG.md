@@ -5,6 +5,7 @@
 ## v0.33.0 - 2026-12-30
 
 ### Added
+- Bringing back someone who never accepted their invitation says they are invited again and that no email goes out, where it said they were back. An invitation's "email sent" says when. The invitation screen names itself in the browser tab.
 - When neon1 resets a lost sign-in, the date goes in your security history and you get an email saying it was done.
 - neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
 - Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.

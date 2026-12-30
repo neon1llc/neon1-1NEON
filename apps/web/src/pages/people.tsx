@@ -15,6 +15,7 @@ import { Trail, useTopBar } from "../components/shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { dots } from "../lib/dots.ts";
+import { backWords, invitedAgain } from "../lib/member-words.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
 import { useOrg, useSession } from "../lib/context.ts";
@@ -37,6 +38,8 @@ const ACCESS: Record<AccessLevel, string> = {
 
 // How an invited person's email is doing, in plain words
 const INVITE_STATE = { queued: "email on its way", sent: "email sent", failed: "email didn't go out" } as const;
+// A sent email says when, so one from an earlier invitation isn't read as new
+const inviteState = (i: { state: keyof typeof INVITE_STATE; queuedAt: string; sentAt?: string }) => (i.state === "sent" ? `email sent ${ago(i.sentAt ?? i.queuedAt)}` : INVITE_STATE[i.state]);
 
 
 // The member table for everyone; invites and access changes for admins
@@ -76,7 +79,7 @@ export function People() {
     if (kind === "recommission") return act(`/orgs/${org.id}/members/${m.userId}/recommission`, `${who} is recommissioned`);
     try {
       await api(`/t/${org.id}/members/${m.userId}`, { method: "PATCH", body: { version: m.version, ...(kind === "deactivate" ? { status: "deactivated" } : { status: "joined", access: o.access }) } });
-      toast(kind === "deactivate" ? `${who} is deactivated` : `${who} is back, as ${o.access}`);
+      toast(kind === "deactivate" ? `${who} is deactivated` : backWords(m, who, org.name, o.access).done);
     } catch (e) {
       toast(problem(e));
       throw e;
@@ -130,7 +133,7 @@ export function People() {
             // Admins change others' access; nobody changes their own here, and neon1's access is neon1's to change
             const editable = canAdmin && m.userId !== me.user.id && (!m.neon1 || me.operator);
             const hasLinks = Boolean(m.linkedin || m.businessLinkedin || m.website);
-            const sub = dots(m.title, m.status === "joined" ? `seen ${ago(m.lastSeenAt)}` : m.status === "invited" && m.invite ? INVITE_STATE[m.invite.state] : "");
+            const sub = dots(m.title, m.status === "joined" ? `seen ${ago(m.lastSeenAt)}` : m.status === "invited" && m.invite ? inviteState(m.invite) : "");
             // The row's actions, each opening its own dialog or asking first
             const actions: RowAction[] = [
               ...(canAdmin && m.status === "invited" ? [{ label: "Resend", run: () => void ask({ title: `Resend the invitation to ${m.email}?`, body: "They get the invitation email again.", yes: "Resend" }).then((yes) => { if (yes) void resend(m); }) }] : []),
@@ -139,7 +142,7 @@ export function People() {
               // A client admin removes neon1's access once the work is done, or gives it back
               ...(admin && !prospect && !me.operator && m.neon1 ? [m.status === "deactivated" ? { label: "Give neon1 access again", run: () => void neon1Access(false) } : { label: "Remove neon1's access", run: () => void neon1Access(true) }] : []),
               // Deactivate keeps the person's history; reactivate restores their access
-              ...(editable ? [m.status === "deactivated" ? { label: "Reactivate", run: () => setActing({ kind: "reactivate", m }) } : { label: m.status === "invited" ? "Cancel invitation" : "Deactivate", run: () => setActing({ kind: "deactivate", m }) }] : []),
+              ...(editable ? [m.status === "deactivated" ? { label: invitedAgain(m) ? "Invite again" : "Reactivate", run: () => setActing({ kind: "reactivate", m }) } : { label: m.status === "invited" ? "Cancel invitation" : "Deactivate", run: () => setActing({ kind: "deactivate", m }) }] : []),
             ];
             return (
               <div key={m.userId} id={`member-${m.userId}`} className={`ptr${m.status === "deactivated" ? " gone" : ""}`} role="row">
@@ -163,7 +166,7 @@ export function People() {
                 </span>
                 {/* When they were last here; for someone invited, whether the email went out */}
                 <span role="cell" className="pp-seen small off-phone">
-                  {m.status === "joined" ? <span>{ago(m.lastSeenAt)}</span> : m.status === "invited" && m.invite ? <span className={`invite-${m.invite.state}`}>{INVITE_STATE[m.invite.state]}</span> : <span className="muted">–</span>}
+                  {m.status === "joined" ? <span>{ago(m.lastSeenAt)}</span> : m.status === "invited" && m.invite ? <span className={`invite-${m.invite.state}`}>{inviteState(m.invite)}</span> : <span className="muted">–</span>}
                 </span>
                 <span role="cell" className="pp-role">
                   {editable && m.status !== "deactivated" ? (

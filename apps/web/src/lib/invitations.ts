@@ -42,6 +42,10 @@ export async function untilListed(slug: string, read: () => Promise<Mine | undef
 }
 
 
+/** The invitation screen's name in the tab, in place of the page behind it */
+export const INVITED_TITLE = "You're invited · 1NEON";
+
+
 /** One press at a time: another while the first still runs does nothing */
 export function onePress() {
   let running = false;

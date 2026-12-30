@@ -8,7 +8,8 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { invitedHere, onePress, onward, untilListed } from "../lib/invitations.ts";
+import { invitedHere, INVITED_TITLE, onePress, onward, untilListed } from "../lib/invitations.ts";
+import { backWords, invitedAgain } from "../lib/member-words.ts";
 import type { Invitation, Me, OrgSummary } from "../lib/types.ts";
 
 
@@ -148,4 +149,31 @@ it("says a refusal beside its button and holds every button while one runs", () 
   expect(source.match(/<button[^>]*type="submit"|<button[^>]*onClick=\{(setUp|\(\) => accept)/g)).toHaveLength(4);
   expect(source.match(/disabled=\{Boolean\(busy\)\}/g)).toHaveLength(4);
   expect(source.match(/role="alert"/g)).toHaveLength(3);
+});
+
+
+describe("bringing someone back on People", () => {
+  // Someone who never accepted isn't back: they are invited again, and nothing emails them
+  it("says invited again, and that no email goes, for someone who never joined", () => {
+    const w = backWords({}, "Tank Ortiz", "MATRIS, Inc.", "viewer");
+    expect(invitedAgain({})).toBe(true);
+    expect(w.head).toBe("Invite Tank Ortiz again?");
+    expect(w.yes).toBe("Invite again");
+    expect(w.done).toBe("Tank Ortiz is invited again, as viewer. Use Resend to email them.");
+    for (const said of [w.head, w.lead, w.yes, w.done]) expect(said).not.toMatch(/is back|access to .* back|email sent/);
+    expect(w.lead).toContain("No email goes out");
+  });
+
+  it("keeps the words for someone who had joined, and for neon1's own people", () => {
+    const joined = backWords({ joinedAt: "2026-03-01T12:00:00Z" }, "Cypher Reyes", "MATRIS, Inc.", "admin");
+    expect(joined).toEqual({ head: "Reactivate Cypher Reyes?", lead: "They get access to MATRIS, Inc. back, at the level you choose.", yes: "Reactivate", done: "Cypher Reyes is back, as admin" });
+    expect(invitedAgain({ neon1: true })).toBe(false);
+  });
+
+  it("names the invitation screen in the tab", () => {
+    expect(INVITED_TITLE).toBe("You're invited · 1NEON");
+    // The screen sets it and gives the page's own name back when it goes
+    const shell = readFileSync(new URL("./shell.tsx", import.meta.url), "utf8");
+    expect(shell).toMatch(/document\.title = INVITED_TITLE;\s+return \(\) => applyHead\(headFor\(location\.pathname\)\);/);
+  });
 });

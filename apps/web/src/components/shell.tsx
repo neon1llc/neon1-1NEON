@@ -29,7 +29,8 @@ import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
-import { invitedHere } from "../lib/invitations.ts";
+import { applyHead, headFor } from "../lib/head.ts";
+import { invitedHere, INVITED_TITLE } from "../lib/invitations.ts";
 import type { Invitation, Me, OrgSummary } from "../lib/types.ts";
 import { limitedProspect } from "../lib/prospect.ts";
 import { Bell } from "./bell.tsx";
@@ -671,6 +672,11 @@ function SignIn({ unused = false }: { unused?: boolean }) {
 /** Signed in, with an invitation to answer first: the sign-in's own frame and box */
 function Invited({ me, invitations }: { me: Me; invitations: Invitation[] }) {
   const [look] = useSiteTheme();
+  // The tab names this screen, not the page waiting behind it, which gets its own name back once they're in
+  useEffect(() => {
+    document.title = INVITED_TITLE;
+    return () => applyHead(headFor(location.pathname));
+  }, []);
   return (
     <SiteFrame landing>
     <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>

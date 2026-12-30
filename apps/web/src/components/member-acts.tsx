@@ -7,6 +7,7 @@
 import type { AccessLevel } from "@1neon/domain";
 import { suspendText } from "@1neon/domain";
 import { useEffect, useState } from "react";
+import { backWords } from "../lib/member-words.ts";
 import type { MemberRow } from "../lib/types.ts";
 import { ago, Avatar, Dialog } from "./ui.tsx";
 
@@ -42,17 +43,17 @@ export function MemberActDialog({ kind, m, org, admins, onClose, go }: {
 
   const head = {
     deactivate: invited ? `Cancel ${who}'s invitation?` : `Deactivate ${who}?`,
-    reactivate: `Reactivate ${who}?`,
+    reactivate: backWords(m, who, org).head,
     suspend: `Suspend ${who}?`,
     recommission: `Recommission ${who}?`,
   }[kind];
   const lead = {
     deactivate: invited ? `The invitation stops working. You can invite them again any time.` : `They lose access to ${org} now. You can reactivate them any time.`,
-    reactivate: `They get access to ${org} back, at the level you choose.`,
+    reactivate: backWords(m, who, org).lead,
     suspend: `Their account reads only until super recommissions it. Nothing is removed.`,
     recommission: `Their account works again as it did before the suspension.`,
   }[kind];
-  const yes = { deactivate: invited ? "Cancel invitation" : "Deactivate", reactivate: "Reactivate", suspend: "Suspend", recommission: "Recommission" }[kind];
+  const yes = { deactivate: invited ? "Cancel invitation" : "Deactivate", reactivate: backWords(m, who, org).yes, suspend: "Suspend", recommission: "Recommission" }[kind];
   const danger = kind === "deactivate" || kind === "suspend";
 
   return (
