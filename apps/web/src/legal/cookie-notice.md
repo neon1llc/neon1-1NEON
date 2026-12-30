@@ -44,7 +44,7 @@ Your browser keeps preferences on your device only. The shared appearance choice
 | `neon1.reload:` and a page's path (session storage) | That a page whose styles failed to load was already reloaded once, so it can't loop | Until the page loads cleanly or the tab closes |
 | `neon1.retried:` and a page's path (session storage) | The same, for a Knowledge Center form or template that didn't finish loading | Until the page loads cleanly or the tab closes |
 
-With **preferences** off, the look and display items below aren't saved in your browser (they last only in that tab) and `n1_look` is removed. With **sessions** off, sign-in and browser cookies end when you close the browser, the check cookies below are removed, and `1neon.email` and `1neon.last` are cleared. In bright, **sessions** off keeps your email from being filled in. Its display choices and a child's sign-in don't follow these switches yet, and last as listed under bright.
+With **preferences** off, the look and display items below aren't saved in your browser (they last only in that tab) and `n1_look` is removed. With **sessions** off, sign-in and browser cookies end when you close the browser, the check cookies below are removed and a new one lasts 10 minutes, and `1neon.email` and `1neon.last` are cleared. In bright, **sessions** off keeps your email from being filled in. Its display choices and its sign-in, an adult's or a child's, don't follow these switches yet, and last as listed under bright. Neither do the cookies for a browser you connected to your email, which last until you choose **Turn off**.
 
 ## Forms and sign-in
 
@@ -96,7 +96,8 @@ The portal also saves, on your device only:
 | `1neon.recent.` and your and an organization's ID (local storage) | What you opened last, to list it on Home | Until you clear it |
 | `1neon.home.` and your and an organization's ID, also with `.unsent` (local storage) | How you arranged Home, and a change not yet saved to your account | Until you clear it |
 | `1neon.assessment.`, your organization's ID, and yours (session storage) | A first read request you've started | Until the tab closes |
-| `1neon.chat.draft.`, your organization's ID, and yours (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it or clear it |
+| `1neon.chat.draft.`, your organization's ID, and yours (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it, sign out, or clear it |
+| `n1.edge-pan` (local storage) | Whether **Pan at the edges** is on or off for a project's work. Saved even with **preferences** off | Until you clear it |
 | `1neon.peeked` (session storage) | That the chat button already showed its label once in this tab | Until the tab closes |
 | `1neon-export` (the browser's private file storage) | Admins only: the zip from **Download everything** while it's built, so a large export doesn't fill memory. Never sent anywhere; your browser copies it to your downloads | 30 minutes after it's saved; if you close the tab sooner, the next time you open Settings or start an export |
 
