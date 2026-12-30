@@ -115,8 +115,11 @@ async function pinWindow(ctx, { touch = false, opts: { viewport } }) {
     .replace(/\((min|max)-width: ?([\d.]+)px\)/g, (_, side, at) => ((side === "min" ? viewport.width >= at : viewport.width <= at) ? YES : NO)));
   await ctx.route(/\.css(\?|$)/, async (route) => {
     if (!route.request().url().startsWith("http://127.0.0.1")) return route.abort();
-    const res = await route.fetch({ maxRetries: 3 });
-    await route.fulfill({ response: res, body: pin(await res.text()) });
+    // A window that closes while a stylesheet is on its way takes the answer with it, and there is nothing left to style
+    try {
+      const res = await route.fetch({ maxRetries: 3 });
+      await route.fulfill({ response: res, body: pin(await res.text()) });
+    } catch (e) { if (!/disposed|has been closed/.test(e.message)) throw e; }
   });
   await ctx.addInitScript(([finger, yes, no]) => {
     const ask = window.matchMedia.bind(window);
