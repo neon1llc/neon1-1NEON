@@ -13,6 +13,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./se
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import { ConflictError, type WriteOp } from "./store/types.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -23,11 +24,7 @@ let payments: MemoryPayments;
 let path: string;
 let inv: Item;
 
-async function call(as: string, method: string, at: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${at}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 const project = async () => (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
 const items = async () => repo.listItems(s.acme.id, (await project()).id);

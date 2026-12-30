@@ -11,6 +11,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import type { TrinModel } from "./trin/trin.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -62,11 +63,8 @@ beforeEach(async () => {
   build(true);
 });
 
-const call = async (method: string, path: string, body?: unknown, as = TOMAS) => {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-};
+const http = caller(() => app);
+const call = (method: string, path: string, body?: unknown, as = TOMAS) => http(as, method, path, body);
 const trin = (as = TOMAS, org = s.acme.id) => call("POST", `/t/${org}/trin`, { question: "What's stuck?" }, as);
 const accountOf = async (email: string) => (await repo.getUser((await repo.userIdForEmail(email))!))!.id;
 // Spends an account's whole free allowance, so the next call has to be paid for

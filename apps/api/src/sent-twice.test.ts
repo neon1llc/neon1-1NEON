@@ -6,16 +6,14 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { caller } from "./test/api.ts";
 
 const OP = "pradeep@neon1.tech";
 let app: ReturnType<typeof createApp>;
 let tid: string, pid: string, item: { id: string; version: number };
 
-async function call(method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": OP }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const http = caller(() => app);
+const call = (method: string, path: string, body?: unknown) => http(OP, method, path, body);
 
 beforeEach(async () => {
   const repo = new Repo(new MemoryTable());

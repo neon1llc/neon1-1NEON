@@ -11,6 +11,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryPayments } from "./payments.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -44,11 +45,8 @@ beforeEach(async () => {
   build();
 });
 
-const call = async (method: string, path: string, body?: unknown, as = TOMAS) => {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-};
+const send = caller(() => app);
+const call = (method: string, path: string, body?: unknown, as = TOMAS) => send(as, method, path, body);
 const accountOf = async (email: string) => (await repo.getUser((await repo.userIdForEmail(email))!))!.id;
 
 

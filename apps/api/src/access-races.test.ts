@@ -15,6 +15,7 @@ import { DynamoTable } from "./store/dynamo.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import { ConflictError, type WriteOp } from "./store/types.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -33,11 +34,7 @@ beforeEach(async () => {
   app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage });
 });
 
-async function call(who: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": who }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 const flow1 = async () => (await repo.listProjects(s.acme.id)).find((p) => p.key === "FLOW-1")!;
 
 /** Let someone else save first, once, just before the first write that matches */

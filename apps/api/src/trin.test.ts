@@ -12,6 +12,7 @@ import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import help from "./trin/help.json" with { type: "json" };
 import { accountKind, cite, EMBED_CHARS, gather, helpChunks, IS_CLOSED, search, whole, type TrinModel } from "./trin/trin.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -43,11 +44,8 @@ beforeEach(async () => {
 });
 
 /** Call the API as someone */
-async function call(method: string, path: string, body?: unknown, as = OP) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const send = caller(() => app);
+const call = (method: string, path: string, body?: unknown, as = OP) => send(as, method, path, body);
 
 
 describe("trin", () => {

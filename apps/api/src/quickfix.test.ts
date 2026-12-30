@@ -11,6 +11,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { caller } from "./test/api.ts";
 
 
 // Priya signs as himself; he's an admin of Harborline, which has no decision maker named on new projects
@@ -30,11 +31,7 @@ beforeEach(async () => {
 });
 
 /** Call the API as a seeded person */
-async function call(as: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 /** A new project in Harborline from a template, with its path and starter items */
 async function create(template: string, name = "Printer won't print from the front desk", flow?: string) {

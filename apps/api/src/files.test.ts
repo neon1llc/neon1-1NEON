@@ -11,6 +11,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter, S3Storage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -31,11 +32,8 @@ afterEach(() => vi.useRealTimers());
 
 
 /** Call the API as the operator */
-async function call(method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": OP }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const send = caller(() => app);
+const call = (method: string, path: string, body?: unknown) => send(OP, method, path, body);
 
 /** A "file needed" item on FLOW-1 and a 4-byte upload started for it */
 async function start() {
