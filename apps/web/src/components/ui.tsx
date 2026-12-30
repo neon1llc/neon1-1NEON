@@ -10,7 +10,7 @@ import { betterWhen, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type * as React from "react";
 import { X } from "lucide-react";
-import { askedAbove } from "../lib/confirmWords.ts";
+import { askedAbove } from "../lib/confirm-words.ts";
 import { firstControl, needsInitialFocus } from "../lib/dialogfocus.ts";
 import "../lib/page-index-a11y.ts";
 

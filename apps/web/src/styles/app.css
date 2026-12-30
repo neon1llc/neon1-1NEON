@@ -513,6 +513,8 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 
 /* Plain labels in forms and dialogs */
 form label:not(.add-date):not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.agree-opt), dialog:not(.n1-settings) label:not(.agree-opt) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+/* A named field keeps its space above the box there too */
+dialog:not(.n1-settings) label.field:not(.agree-opt) { display: grid; gap: var(--sp-1); }
 fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--muted); }
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
@@ -585,7 +587,7 @@ dialog.sheet { margin: 0 0 0 auto; height: 100%; max-height: 100%; max-width: 42
 
 }
 /* A search field's clear mark is the products' own cross, not the browser's blue one */
-input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 1em; height: 1em; margin-inline-start: var(--sp-1); cursor: pointer; background: var(--muted); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat; }
+input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 1em; height: 1em; margin-inline-start: var(--sp-1); cursor: pointer; background: var(--muted); mask: linear-gradient(45deg, transparent 46%, black 46% 54%, transparent 54%) center / 70% 70% no-repeat, linear-gradient(-45deg, transparent 46%, black 46% 54%, transparent 54%) center / 70% 70% no-repeat; }
 input[type="search"]::-webkit-search-cancel-button:hover { background: var(--accent); }
 /* Search palette */
 dialog.palette { margin-top: 12vh; padding: 0; max-width: 600px; }
