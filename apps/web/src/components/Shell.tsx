@@ -16,7 +16,7 @@ import type { Action } from "@1neon/domain";
 import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/access.ts";
 import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
-import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
+import { api, type ConfirmAsk, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
 import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "../lib/portal/passkey.ts";
@@ -69,14 +69,24 @@ const ConfirmDialog = lazyChunk(() => import("./Confirm.tsx").then((m) => ({ def
 
 /** Mounts the confirm dialog on the first "1neon:confirm" ask and hands it that first ask, which fired before it was listening */
 function ConfirmWhenAsked({ me }: { me: Me }) {
-  const [first, setFirst] = useState<{ approve: boolean } | undefined>(undefined);
+  const [first, setFirst] = useState<ConfirmAsk | undefined>(undefined);
+  // One ask only: another made while the dialog loads isn't taken, so its request fails at once rather than waiting unheard
+  const held = useRef<ConfirmAsk | undefined>(undefined);
+  const from = useRef("");
   useEffect(() => {
-    if (first) return;
-    const ask = (e: Event) => setFirst({ approve: Boolean((e as CustomEvent<{ approve?: boolean }>).detail?.approve) });
+    const ask = (e: Event) => {
+      if (held.current) return;
+      const detail = (e as CustomEvent<ConfirmAsk | null>).detail ?? { approve: false };
+      detail.taken = true;
+      held.current = detail;
+      from.current = location.pathname;
+      setFirst(detail);
+    };
     addEventListener("1neon:confirm", ask);
-    return () => removeEventListener("1neon:confirm", ask);
-  }, [first]);
-  return first ? <Suspense fallback={null}><ConfirmDialog me={me} first={first} /></Suspense> : null;
+    // Gone, or the dialog never loaded: the request is given up. Once the dialog has settled it, this does nothing
+    return () => { removeEventListener("1neon:confirm", ask); held.current?.settle?.(false); };
+  }, []);
+  return first ? <Suspense fallback={null}><ConfirmDialog me={me} first={first} from={from.current} /></Suspense> : null;
 }
 
 
@@ -235,7 +245,7 @@ function PasskeyFirst({ me }: { me: Me }) {
         <button className="btn btn-primary" type="button" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Use passkey</button>
         <Link className="btn btn-ghost" to="/me#security">Add a passkey</Link>
       </div>
-      <ConfirmWhenAsked me={me} />
+      <ConfirmWhenAsked key={me.user.id} me={me} />
     </div>
   );
 }
@@ -1342,7 +1352,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         <button type="button" className="menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open}><MenuIcon size={20} aria-hidden="true" /><span>Menu</span></button>
       </TabBar>
       {searched && <Suspense fallback={search ? <EscapeCancels cancel={() => setSearch(false)} /> : null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
-      <ConfirmWhenAsked me={me} />
+      <ConfirmWhenAsked key={me.user.id} me={me} />
       {/* One Neo everywhere: the public window, with Trin and the chat with neon1 as tabs after it */}
       {ready && !me.locked && (IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
     </Shell>

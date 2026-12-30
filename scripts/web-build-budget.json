@@ -1,7 +1,7 @@
 {
   "allowancePercent": 10,
   "entryBytes": 160320,
-  "firstLoadGzipBytes": 260500,
+  "firstLoadGzipBytes": 260600,
   "firstLoadAllowancePercent": 2,
   "baselineBytes": {
     "BillDetails": 2044,

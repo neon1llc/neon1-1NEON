@@ -1734,13 +1734,17 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     }
     setApproving(undefined);
     try {
-      // Approvals are never retried on their own; a lost reply says so and the page re-reads
+      // A lost reply is never sent again: it says so and the page re-reads. Only "Confirm it's you" sends this once more (lib/api.ts)
       await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(`${inForce ? "Changed to" : "Approved"}: ${inRev(o)?.code ?? ""} ${o.title}`);
       setDraftFor(undefined);
     } catch (e) {
       if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("That option changed since you opened it. Review it again, then approve.");
-      else toast(problem(e));
+      else {
+        // Closing "Confirm it's you" brings the signed form back as it was
+        if (e instanceof HttpError && e.body.error === "fresh_auth_required") setApproving(o);
+        toast(problem(e));
+      }
     }
     refresh();
   };
@@ -2260,7 +2264,7 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const accept = async () => {
     setBusy(true);
     try {
-      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", once: true, body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(r.held === "held" ? "Accepted. The price is held on your card until neon1 sends the final invoice." : "Handover accepted");
       setOpen(false);
     } catch (e) {
