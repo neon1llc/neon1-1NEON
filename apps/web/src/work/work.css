@@ -111,7 +111,7 @@
 .wk-disp > :is(.zoom, .wk-zoom-l) { display: none; }
 /* Beside Display there isn't room for both steps on a 1440px window: the percent, a menu, stays, and the search gives a little,
    so the bar keeps one row */
-@container wk-bar (max-width: 76rem) {
+@container wk-bar (width <= 76rem) {
   .wk-line > .zoom .icon-act { display: none; }
   .wk-line:has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 3); }
 }

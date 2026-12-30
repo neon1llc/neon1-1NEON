@@ -11,7 +11,6 @@ import { MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryDirectory } from "./local.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
-import { AGREEMENT_EDITION, AGREEMENT_TEXT, sha256Hex } from "@1neon/domain";
 
 const OP = "pradeep@neon1.tech";
 const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Version/26.0 Mobile/15E148 Safari/604.1";
@@ -52,7 +51,6 @@ const br = (ua: string) => {
   return { jar, send, code: (s: string) => { method = {}; return send("POST", "/auth/step", s, { op: "start", email }); }, key: async (s: string, id: string) => { method = { id }; const r = await send("POST", "/auth/step", s, { op: "start", email }); method = {}; return r; } };
 };
 const tid = async () => (await repo.membershipsOf(uid)).find((m) => m.access === "admin")!.tenantId;
-const signBody = async () => { const u = (await repo.getUser(uid))!; return { edition: AGREEMENT_EDITION, hash: await sha256Hex(AGREEMENT_TEXT), typedName: u.name, legalName: "Synthetic Co", address: "1 Main St, Queens NY", consent: true, authority: true, choices: { caseStudies: "no", naming: "no" } }; };
 const T0 = Date.parse("2026-12-27T12:00:00Z");
 const at = (h: number) => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(T0 + h * 3600_000)); };
 const invite = () => ({ people: [{ email: "eve@example.com", name: "Eve Example", access: "admin", title: "" }] });
