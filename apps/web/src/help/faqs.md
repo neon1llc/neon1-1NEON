@@ -8,7 +8,7 @@ Signed in? Tap **?** at the top right of any page for help with that page.
 The portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](/1NEON/live).
 
 ### Is 1NEON free?
-Yes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How 1NEON accounts work](/knowledge/guides/free-accounts/) has the limits.
+Yes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How 1NEON accounts work](/knowledge/guides/free-accounts/) has the limits, and [Why 1NEON exists](/knowledge/products/1neon-why/) has the reasons.
 
 ### Who can see our projects?
 Your organization's members, the people you invite, and neon1. [Privacy in 1NEON](/knowledge/policies/privacy-1neon/) has the details.
@@ -295,7 +295,7 @@ No money moved. The invoice reopens with the failed payment listed, and 1NEON te
 No. The total is what you pay, however you pay, with no card surcharge, late fee, or interest. A late invoice shows as overdue, and you get a reminder the business day after it's due. Once an undisputed amount is more than 7 days overdue, neon1 may pause the affected work after at least 2 business days' written notice to pay.
 
 ### What if I think an invoice is wrong?
-Open it and choose **Dispute part of this invoice**, with the amount and why. neon1 answers on the invoice and fixes a real mistake with a credit, or voids it with a reason and issues a new one, on the record. The invoice shows the amount in dispute apart from the balance due, and only the balance can be overdue. The undisputed amount stays due on the original date.
+Open it and choose **Dispute part of this invoice**, with the amount and why. neon1 answers on the invoice and fixes a real mistake with a credit, or voids it with a reason and issues a new one, on the record. The invoice shows the amount in dispute apart from the balance due, and only the balance can be overdue. The undisputed amount stays due on the original date. If you don't agree with the answer, write to neon1 in the project's chat or by email.
 
 ### Can an invoice be changed?
 Not once issued. A mistake is fixed with a credit, or by voiding it with a reason, both on record. An invoice with a payment, or one clearing, can't be voided.
