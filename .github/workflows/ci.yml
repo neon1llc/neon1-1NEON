@@ -198,6 +198,36 @@ jobs:
       - run: node a11y/open-board.mjs
         if: always()
 
+  # Every layout case by keyboard alone and by axe's rules, which read what a screen reader is told. A report, not a gate
+  a11y-screens:
+    name: ci-a11y-screens
+    needs: [app, layout-proof]
+    if: needs.layout-proof.outputs.skip == 'false'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --init --ipc=host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run layout:build
+      - run: npm run a11y:screens -- --looks sentinel-light,matrix-dark
+      - run: npm run a11y:keys
+        if: ${{ !cancelled() }}
+      - run: npm run a11y:flows
+        if: ${{ !cancelled() }}
+
   # Every screen as every kind of person, measured: spacing, alignment, overlaps, touch targets. Every control pressed, and
   # the main screens compared with their baseline pictures. layout/README.md says how to read a failure
   # Whether these exact inputs already passed the layout checks in a push run (SUITE=layout in walkthroughs-proof.mjs):

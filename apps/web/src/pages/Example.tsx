@@ -125,9 +125,9 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
 
 
 /** A table the work produced, drawn in the portal's own table style */
-function PieceTable({ t }: { t: Table }) {
+function PieceTable({ t, under }: { t: Table; under: string }) {
   return (
-    <ScrollX label={`Table: ${t.head.join(", ")}; ${t.rows[0]?.[0]}`} className="piece-scroll">
+    <ScrollX label={`Table in ${under}: ${t.head.join(", ")}; ${t.rows[0]?.[0]}`} className="piece-scroll">
       <table className="piece-table">
         <thead><tr>{t.head.map((h, j) => <th key={h} className={t.rows.every((r) => typeof r[j] === "number") ? "num" : undefined}>{h}</th>)}</tr></thead>
         <tbody>{t.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={typeof c === "number" ? "num" : undefined}>{c}</td>)}</tr>)}</tbody>
@@ -166,7 +166,7 @@ function PieceView({ p }: { p: Piece }) {
       <p className="piece-kind"><span className={`tag ${p.kind === "working" ? "rec" : "warn"}`}>{p.kind === "working" ? "Working example" : "Illustration"}</span></p>
       <p className="small muted">{p.note}</p>
       {p.diagram === "network" && <NetworkDiagram />}
-      {p.table && <PieceTable t={p.table} />}
+      {p.table && <PieceTable t={p.table} under={p.title} />}
     </>
   );
 }

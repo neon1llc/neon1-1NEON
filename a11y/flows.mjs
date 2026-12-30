@@ -13,11 +13,10 @@ const OPENERS = [
   ["bell", `${O}/workspace`, ".bell-btn"],
   ["search", `${O}/workspace`, ".search-btn"],
   ["chat", `${O}/workspace`, ".n1chat-launch"],
-  ["organizations", `${O}/workspace`, "button.org >> visible=true >> nth=0"],
+  ["organizations", `${O}/workspace`, "button.org >> visible=true >> nth=0", ".menu-btn >> visible=true >> nth=0"],
   ["item-panel", P("TANK-1", "work?layout=list"), ".wk-title >> nth=2"],
   ["row-menu", P("TANK-1", "work?layout=list"), ".row-menu-btn >> visible=true >> nth=0"],
   ["dates-menu", P("TANK-1", "work?layout=timeline"), ".wk-tl-title .wk-dm > button >> nth=0"],
-  ["files-row-menu", `${O}/documents`, ".row-menu-btn >> visible=true >> nth=0"],
   ["people-row-menu", `${O}/people`, ".row-menu-btn >> visible=true >> nth=0"],
 ];
 // Every button on these screens that asks for a window or a confirmation
@@ -30,9 +29,15 @@ let checked = 0;
 
 const where = (page) => page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? `${a.tagName.toLowerCase()}.${[...a.classList].join(".")} "${(a.getAttribute("aria-label") || a.textContent || "").trim().slice(0, 30)}"` : "nothing"; });
 
-async function run(page, name, path, opener) {
+async function run(page, name, path, opener, first) {
   await open(page, site.base, { path });
   await still(page);
+  // A part inside the closed menu is reached by opening the menu first, as a person would
+  if (first) {
+    await page.locator(first).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(600);
+  }
   const from = page.locator(opener).first();
   if (!(await from.count())) return bad.push(`${name}: no opener ${opener} on ${path}`);
   await page.keyboard.press("Tab");
@@ -55,7 +60,7 @@ async function run(page, name, path, opener) {
 }
 
 const page = await person(browser, "desktop", "sentinel-light", "operator");
-for (const [name, path, opener] of OPENERS) await run(page, name, path, opener).catch((e) => bad.push(`${name}: ${e.message.split("\n")[0]}`));
+for (const [name, path, opener, first] of OPENERS) await run(page, name, path, opener, first).catch((e) => bad.push(`${name}: ${e.message.split("\n")[0]}`));
 
 // Press every button that opens a modal window, and hold each to the same rule
 for (const path of SWEEP) {

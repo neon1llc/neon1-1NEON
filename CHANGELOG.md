@@ -8,6 +8,8 @@
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
+- With the menu collapsed to icons, pressing the organization with the keyboard moves you into the list, and Escape brings you back. A screen reader hears a different name for each table on a sample.
+- On a client's board, the bar keeps Display and "Request something" on one row at every computer width.
 - The project board's tools keep one row at every computer width, in every theme, with "Request something" beside them.
 - Whoever can approve a proposal or quote can say yes at its end too, not only at the top.
 - A purchase you agreed to reads "Agreed by" with your name, then your initials, as an approved change does.

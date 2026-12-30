@@ -21,7 +21,11 @@ const site = await serve();
 const findings = new Map();
 let opened = 0;
 
+// Two dates a day apart are drawn where they fall (WCAG 2.5.8, essential place); the list layout holds the same items
+const ALLOWED = [/^target-size \| .*\.wk-tl-ms/];
+
 function add(rule, at, detail, where) {
+  if (ALLOWED.some((a) => a.test(`${rule} | ${at}`))) return;
   const key = `${rule} | ${at} | ${detail}`;
   const was = findings.get(key) ?? { rule, at, detail, where: new Set() };
   was.where.add(where);
