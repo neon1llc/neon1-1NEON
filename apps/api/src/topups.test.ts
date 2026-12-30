@@ -74,6 +74,22 @@ describe("A paid top-up whose notice never came", () => {
 });
 
 
+describe("A top-up's real fee", () => {
+  it("is taken up when Stripe has it a little after the payment", async () => {
+    const id = await paidPage();
+    checkout.sessions.get(id)!.feeMicro = undefined;
+    await look();
+    expect(await paid()).toBe(10 * MICRO);
+    checkout.sessions.get(id)!.feeMicro = TEN.fee + 10_000;
+    expect(await look()).toEqual({ booked: 0, moved: 0, failed: 0 });
+    expect(await paid()).toBe(10 * MICRO - 10_000);
+    const read = vi.spyOn(checkout, "read");
+    await look();
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
+
 describe("A refund made at Stripe", () => {
   it("takes the credit back once, booking the top-up first if it never was", async () => {
     const id = await paidPage();
@@ -95,6 +111,16 @@ describe("A refund made at Stripe", () => {
     expect(await look()).toMatchObject({ moved: 1 });
     expect(await look()).toMatchObject({ moved: 0 });
     expect(await paid()).toBe(10 * MICRO);
+  });
+
+  it("made again after one failed leaves the payer with the money and not the credit", async () => {
+    const id = await paidPage();
+    checkout.made = [refund(id, TEN.charge)];
+    await look();
+    // Stripe lists the newest first
+    checkout.made = [refund(id, TEN.charge, false, "re_2"), refund(id, TEN.charge, true)];
+    expect(await look()).toMatchObject({ moved: 2, failed: 0 });
+    expect(await paid()).toBe(0);
   });
 
   it("heard of only after it failed changes nothing, and is asked about once", async () => {
@@ -125,7 +151,16 @@ describe("A disputed top-up", () => {
     expect(await paid()).toBe(10 * MICRO);
     const texts = mailer.sent.map((m) => m.text).join("\n");
     expect(texts).toContain("Its credit was taken back.");
-    expect(texts).toContain("Its credit counts again.");
+    expect(texts).toContain("Its credit counts again, less anything refunded.");
+  });
+
+  it("keeps it when the win is heard before the dispute, and neon1 is told so", async () => {
+    const id = await paidPage();
+    await look();
+    expect(await notice("won", id)).toBe(200);
+    expect(await notice("needs_response", id)).toBe(200);
+    expect(await paid()).toBe(10 * MICRO);
+    expect(mailer.sent.at(-1)!.text).toContain("already decided it for neon1, so its credit is unchanged");
   });
 
   it("stays without it when the bank decides for the payer, and says how much was already used", async () => {

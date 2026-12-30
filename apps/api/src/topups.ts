@@ -14,6 +14,8 @@ type K = Pick<Kit, "repo" | "d">;
 // can fail up to 75 days after it was made (45 pending, then 30 at the bank)
 const EVERY_MINUTES = 5, LOOK_BACK_DAYS = 21, REFUND_DAYS = 80;
 const DAY = 86_400_000;
+// The fee Stripe really kept can be known, or saved, a little after the payment is booked. It is asked for again this long
+const FEE_SETTLES_MS = 3_600_000;
 
 
 /** Books one Checkout session if it is paid. Safe to repeat */
@@ -30,8 +32,9 @@ export async function bookTopUp(k: K, id: string) {
 async function moveCredit(k: K, intent: string, returnId: string, amountMicro: number, returned: boolean) {
   const credits = k.d.credits, topUp = await credits?.checkout?.ofIntent(intent);
   if (!credits || !topUp || !(await bookTopUp(k, topUp.id))) return undefined;
-  if (returned) return { given: await credits.ledger.giveBack(topUp.accountId, topUp.id, returnId), short: 0 };
-  return { given: 0, short: (await credits.ledger.takeBack(topUp.accountId, topUp.id, returnId, amountMicro)).short };
+  if (!returned) return credits.ledger.takeBack(topUp.accountId, topUp.id, returnId, amountMicro);
+  await credits.ledger.giveBack(topUp.accountId, topUp.id, returnId);
+  return { short: 0, closed: true };
 }
 
 
@@ -39,7 +42,8 @@ async function moveCredit(k: K, intent: string, returnId: string, amountMicro: n
 export async function disputedTopUp(k: K, intent: string, disputeId: string, amountMicro: number, won: boolean) {
   const moved = await moveCredit(k, intent, disputeId, amountMicro, won);
   if (!moved) return "Its top-up can't be found, so its credit is unchanged. Check it.";
-  if (won) return "Its credit counts again.";
+  if (won) return "Its credit counts again, less anything refunded.";
+  if (moved.closed) return "The bank had already decided it for neon1, so its credit is unchanged.";
   return `Its credit was taken back.${moved.short ? ` ${dollars(moved.short)} of it was already used, and the account's next top-up covers that first.` : ""}`;
 }
 
@@ -73,7 +77,9 @@ export async function sweepTopUps(k: K, at = new Date()) {
   };
   for (const p of paid) {
     await attempt("AI credit top-up", p.id, async () => {
-      if (!(await recorded(p.accountId)).has(`buy:${p.id}`) && await bookTopUp(k, p.id)) booked++;
+      const entries = await recorded(p.accountId), had = entries.get(`buy:${p.id}`);
+      if (had && (entries.has(`fee:${p.id}`) || at.getTime() - Date.parse(had.at) > FEE_SETTLES_MS)) return;
+      if (await bookTopUp(k, p.id) && !had) booked++;
     });
   }
   for (const r of refunds) {

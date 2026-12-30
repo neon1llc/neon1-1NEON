@@ -11,8 +11,9 @@ import type { Method } from "../auth.ts";
 import { newDeviceEmail } from "../emails.ts";
 import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
-import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
+import { PASS_COOKIE, alerted, noteDevice, notMeToken, notMeUrl, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
+import { dropPhone } from "../sms.ts";
 import { owePasses } from "./passforget.ts";
 import { RECENT_MS, revokeRecentPasskeys } from "./passkeys.ts";
 
@@ -28,9 +29,9 @@ const quietly = async (what: string, run: () => Promise<unknown>) => {
 };
 
 
-/** The "This wasn't me" link for an email; the token rides in the fragment, which no server sees */
+/** The "This wasn't me" link for an email */
 export async function notMeLink(k: Kit, uid: string) {
-  return `${k.cfg.publicUrl}/1NEON/not-me#${await notMeToken(k.repo, uid)}`;
+  return notMeUrl(k.cfg.publicUrl, await notMeToken(k.repo, uid));
 }
 
 
@@ -109,8 +110,8 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
 }
 
 /**
- * After "This wasn't me": whatever second step was added in the last seven days stops counting, since it may
- * be the intruder's. Older ones, and the person's emailed codes, carry on. Cognito's own authenticator is
+ * After "This wasn't me": whatever second step or phone number was added in the last seven days stops counting, since it
+ * may be the intruder's. Older ones, and the person's emailed codes, carry on. Cognito's own authenticator is
  * never set up by 1NEON, so it is always switched off: left on, it would stand in the owner's way
  */
 export async function removeRecentFactors(k: Kit, { id: uid, email }: User) {
@@ -122,7 +123,9 @@ export async function removeRecentFactors(k: Kit, { id: uid, email }: User) {
   const added = totp && (totp.addedAt ?? (await repo.listSecurityEvents(uid)).filter((e) => e.action === "totp.added" || e.action === "totp.replaced").map((e) => e.at).sort().at(-1));
   if (recent(added)) await repo.deleteTotp(uid);
   const user = await repo.getUser(uid);
-  if (user && recent(user.smsFactorAt)) await repo.saveUser({ ...user, smsFactorAt: undefined, version: user.version + 1, updatedAt: new Date().toISOString(), updatedBy: uid }, user.version);
+  // A number added in that time gets no more texts, and one still waiting for its YES can't be confirmed
+  if (user && recent(user.smsVerifiedAt ?? user.smsConsentAt)) await dropPhone(repo, user);
+  else if (user && recent(user.smsFactorAt)) await repo.saveUser({ ...user, smsFactorAt: undefined, version: user.version + 1, updatedAt: new Date().toISOString(), updatedBy: uid }, user.version);
   // Last, so a failure here can't keep the others from being removed; the link then stays usable
   await k.d.directory.dropTotp?.(email);
 }

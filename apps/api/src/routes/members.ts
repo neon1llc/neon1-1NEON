@@ -70,7 +70,10 @@ export function memberRoutes(app: App, k: Kit) {
       repo.table.increment("COUNTER", `INVITE#${t.id}#${day}`, n, at + 2 * 86_400),
       repo.table.increment("COUNTER", `INVITE#${t.id}#${month}`, n, at + 32 * 86_400),
     ]);
-    if (today > FREE_INVITES.daily || lately > FREE_INVITES.monthly) fail(429, "too_many_invites", `A free account sends up to ${FREE_INVITES.daily} invitations a day and ${FREE_INVITES.monthly} a month. Try again ${today > FREE_INVITES.daily ? "tomorrow" : "next month"}, or email hello@neon1.tech.`);
+    if (today <= FREE_INVITES.daily && lately <= FREE_INVITES.monthly) return;
+    // Nothing goes out, so nothing is counted
+    await Promise.all([repo.table.increment("COUNTER", `INVITE#${t.id}#${day}`, -n), repo.table.increment("COUNTER", `INVITE#${t.id}#${month}`, -n)]);
+    fail(429, "too_many_invites", `A free account sends up to ${FREE_INVITES.daily} invitations a day and ${FREE_INVITES.monthly} a month. Try again ${today > FREE_INVITES.daily ? "tomorrow" : "next month"}, or email hello@neon1.tech.`);
   }
 
   // Invite: create the person if new, add the membership, create the Cognito user, and email the link

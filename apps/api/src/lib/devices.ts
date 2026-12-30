@@ -208,6 +208,9 @@ export const NOT_ME_S = 7 * 24 * 3600;
 const notMeKey = async (token: string) => ({ PK: `NOTME#${await digest(token)}`, SK: "META" });
 
 
+/** The "This wasn't me" page for a token; it rides in the fragment, which no server sees */
+export const notMeUrl = (publicUrl: string, token: string) => `${publicUrl}/1NEON/not-me#${token}`;
+
 /** A single-use token for an email's "This wasn't me". It can only sign the person out, never in */
 export async function notMeToken(repo: Repo, uid: string): Promise<string> {
   const token = randomToken();

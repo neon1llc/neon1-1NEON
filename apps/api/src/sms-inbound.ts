@@ -61,6 +61,9 @@ async function applyInboundSms(repo: Repo, { from, id, body }: { from: string; i
   const ops = [repo.userOp(next, user.version), { put: marker, guard: { create: true as const } }];
   // A STOP releases the number, so no row keeps it after consent ends
   if (body !== "YES") ops.push({ delete: ownerKey, guard: { version: Number(owner!.version) } } as never);
-  if (body === "YES") ops.push(outboxOp(`S#${user.id}#ACK#${id}`, { kind: "sms-confirmed", userId: user.id, to: from, verifiedAt: at }));
+  if (body === "YES") ops.push(
+    outboxOp(`S#${user.id}#ACK#${id}`, { kind: "sms-confirmed", userId: user.id, to: from, verifiedAt: at }),
+    outboxOp(`S#${user.id}#NOTICE#${id}`, { kind: "phone-added", userId: user.id, last4: from.slice(-4), at }),
+  );
   await repo.table.write(ops);
 }

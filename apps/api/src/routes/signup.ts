@@ -15,6 +15,7 @@ import { APPEAL_NOT_SAVED, MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-gua
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { network, viewerIp } from "../lib/edge.ts";
 import { body, fail } from "../lib/http.ts";
+import { settling } from "../charges.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError, type Row } from "../store/types.ts";
 
@@ -217,20 +218,24 @@ export function signupRoutes(app: App, k: Kit) {
 export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpBody>, org: string, place: string, who: string, opts: { test?: boolean } = {}) {
   const { repo, d } = k;
   if (await repo.userIdForEmail(b.email)) return;
-  const before = await repo.table.get(SIGNUP_PK, b.email);
-  // Answers sent from another network for the same address are kept beside these. The form takes three a day for one
-  // address, so there are never many
-  const { others, ...first } = (before ?? {}) as { others?: Row[] } & Partial<Row>;
-  const kept = [...(before ? [first as Row] : []), ...(others ?? [])].filter((r) => r.from !== who && waiting(r));
   const made = (await d.directory.ensureUser(b.email)) === true;
-  await repo.table.write([{
-    put: {
-      PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who, ...(opts.test ? { test: true } : {}),
-      ...(kept.length ? { others: kept } : {}),
-      made: made || Boolean(before?.made), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + 3 * 24 * 3600,
-    },
-    guard: { always: true },
-  }]);
+  // Two sent at once: the second reads the first's row again and keeps its answers too
+  await settling(async () => {
+    const before = await repo.table.get(SIGNUP_PK, b.email);
+    // Answers sent from another network for the same address are kept beside these. The form takes three a day for one
+    // address, so there are never many
+    const { others, ...first } = (before ?? {}) as { others?: Row[] } & Partial<Row>;
+    const kept = [...(before ? [first as Row] : []), ...(others ?? [])].filter((r) => r.from !== who && waiting(r));
+    await repo.table.write([{
+      put: {
+        PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who, ...(opts.test ? { test: true } : {}),
+        ...(kept.length ? { others: kept } : {}),
+        version: Number(before?.version ?? 0) + 1, made: made || Boolean(before?.made), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + 3 * 24 * 3600,
+      },
+      // A row from before versions were kept is replaced as it stands
+      guard: !before ? { create: true } : before.version === undefined ? { always: true } : { version: Number(before.version) },
+    }]);
+  });
 }
 
 

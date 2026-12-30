@@ -10,6 +10,8 @@ import type { PassService } from "./services.ts";
 import { deviceName } from "./lib/devices.ts";
 import { handler } from "./handlers/auth-triggers.ts";
 import { MemoryTable } from "./store/memory.ts";
+import { drainOutbox } from "./outbox.ts";
+import { handleInboundSms } from "./sms-inbound.ts";
 import { keys, Repo } from "./store/repo.ts";
 import { FORGET_PK, sweepPassForgets } from "./lib/passforget.ts";
 import { heldChange } from "./lib/hold.ts";
@@ -165,6 +167,20 @@ describe("This wasn't me", () => {
     expect((await phone.me("s4")).status).toBe(200);
     await browser(PC).signIn("s5");
     expect((await phone.send("POST", "/auth/not-me", undefined, { token: token(alerts().at(-1)!.text) })).status).toBe(200);
+  });
+
+  it("comes by email when a number is confirmed by replying YES, and takes that number off", async () => {
+    const number = "+12125550123", sms = { env: "local" as const, publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false, smsNumber: "+12125550199" };
+    const u = (await repo.getUser(uid))!, at = new Date().toISOString();
+    await repo.table.write([repo.userOp({ ...u, phone: number, smsConsentAt: at, smsPendingPhone: number, smsPhone: undefined, smsVerifiedAt: undefined, smsOptedOutAt: undefined, version: u.version + 1 }, u.version), { put: { ...keys.smsOwner(number), type: "sms-owner", userId: uid, version: 1 }, guard: { create: true } }]);
+    await handleInboundSms(repo, sms as never, { originationNumber: number, destinationNumber: "+12125550199", messageBody: "YES", inboundMessageId: "in-1" });
+    expect((await repo.getUser(uid))!.smsPhone).toBe(number);
+    await drainOutbox({ repo, mailer, cfg: sms } as never);
+    const mail = mailer.sent.find((m) => m.to === email && m.text.includes("ending in 0123"))!;
+    expect((await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(mail.text) })).status).toBe(200);
+    const after = (await repo.getUser(uid))!;
+    expect([after.smsPhone, after.smsVerifiedAt, after.smsConsentAt]).toEqual([undefined, undefined, undefined]);
+    expect(await repo.table.get(keys.smsOwner(number).PK, "OWNER")).toBeUndefined();
   });
 
   it("refuses an expired or made-up token", async () => {

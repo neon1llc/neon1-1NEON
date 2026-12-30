@@ -82,6 +82,16 @@ describe("the sign-up form", () => {
     expect(await repo.table.get(SIGNUP_PK, form.email)).toBeUndefined();
   });
 
+  it("keeps both when two are sent at the same moment", async () => {
+    // Making the sign-in account takes a moment, as it does for real
+    const ensure = directory.ensureUser.bind(directory);
+    directory.ensureUser = async (email) => { const made = await ensure(email); await new Promise((r) => setTimeout(r, 20)); return made; };
+    await Promise.all([signup(form, "203.0.113.7"), signup({ ...form, org: "Not Kim Dental" }, "198.51.100.9")]);
+    const row = (await repo.table.get(SIGNUP_PK, form.email))!;
+    expect([row, ...(row.others as { org: string }[])].map((r) => r.org).sort()).toEqual(["Kim Dental", "Not Kim Dental"]);
+    expect(row.made).toBe(true);
+  });
+
   it("uses the newest answers when the code comes from a network that never signed up, and never a stale one's", async () => {
     await signup(form, "203.0.113.7");
     const row = (await repo.table.get(SIGNUP_PK, form.email))!;
@@ -1046,6 +1056,8 @@ describe("a free account's invitations", () => {
     expect(await refused.json()).toMatchObject({ error: "too_many_invites" });
     expect(await repo.userIdForEmail("one-more@example.com")).toBeUndefined();
     expect(mailer.sent.length).toBe(sent);
+    // What was refused doesn't use up the month
+    expect((await repo.table.get("COUNTER", `INVITE#${tid}#${new Date().toISOString().slice(0, 7)}`))!.n).toBe(10);
   });
 
   it("count resends too, and never hold neon1 back", async () => {
