@@ -4,8 +4,15 @@
 
 
 # Inputs: the bucket name and the distribution allowed to read it
-variable "name" { type = string }
-variable "distribution_arn" { type = string }
+variable "name" {
+  description = "Name of the bucket"
+  type        = string
+}
+
+variable "distribution_arn" {
+  description = "ARN of the distribution allowed to read the bucket"
+  type        = string
+}
 
 
 # Never force-destroy: a bad apply must not take the app down with its files
@@ -83,6 +90,17 @@ resource "aws_s3_bucket_policy" "app" {
 
 
 # The deploy workflow syncs here; the edge stack reads the domain from SSM
-output "bucket" { value = aws_s3_bucket.app.id }
-output "bucket_arn" { value = aws_s3_bucket.app.arn }
-output "bucket_domain" { value = aws_s3_bucket.app.bucket_regional_domain_name }
+output "bucket" {
+  description = "Name of the bucket"
+  value       = aws_s3_bucket.app.id
+}
+
+output "bucket_arn" {
+  description = "ARN of the bucket"
+  value       = aws_s3_bucket.app.arn
+}
+
+output "bucket_domain" {
+  description = "Host the edge reads the app's files from"
+  value       = aws_s3_bucket.app.bucket_regional_domain_name
+}

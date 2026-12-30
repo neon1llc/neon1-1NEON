@@ -3,18 +3,27 @@
 
 
 # Inputs: the bucket name, the scanning switch, and the origin allowed to upload
-variable "name" { type = string }
+variable "name" {
+  description = "Name of the bucket"
+  type        = string
+}
+
 variable "malware_scan" {
   description = "Turn on GuardDuty Malware Protection for this bucket (about $0.09 per GB scanned)."
   type        = bool
   default     = false
 }
-variable "allowed_origin" { type = string }
+
+variable "allowed_origin" {
+  description = "Web origin allowed to upload"
+  type        = string
+}
 
 # The permission ceiling on the scanner's role; dev has its own
 variable "boundary" {
-  type    = string
-  default = "neon1-boundary-1neon"
+  description = "Permission ceiling for the scanner's role"
+  type        = string
+  default     = "neon1-boundary-1neon"
 }
 
 
@@ -190,5 +199,12 @@ resource "aws_guardduty_malware_protection_plan" "docs" {
 
 
 # The API presigns uploads and downloads under t/{tenantId}/
-output "bucket" { value = aws_s3_bucket.docs.id }
-output "bucket_arn" { value = aws_s3_bucket.docs.arn }
+output "bucket" {
+  description = "Name of the bucket"
+  value       = aws_s3_bucket.docs.id
+}
+
+output "bucket_arn" {
+  description = "ARN of the bucket"
+  value       = aws_s3_bucket.docs.arn
+}

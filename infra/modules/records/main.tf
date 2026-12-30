@@ -4,15 +4,22 @@
 
 
 # Inputs: the bucket name and how long each copy is locked
-variable "name" { type = string }
-variable "retain_years" {
-  type    = number
-  default = 7
+variable "name" {
+  description = "Name of the bucket"
+  type        = string
 }
+
+variable "retain_years" {
+  description = "Years each record is locked"
+  type        = number
+  default     = 7
+}
+
 # Dev only: a lock in days instead of years, so test records don't outlive the test
 variable "retain_days" {
-  type    = number
-  default = null
+  description = "Days each record is locked, in place of years; dev only"
+  type        = number
+  default     = null
 }
 
 
@@ -90,5 +97,12 @@ resource "aws_s3_bucket_policy" "records" {
 
 
 # The API writes copies here
-output "bucket" { value = aws_s3_bucket.records.id }
-output "bucket_arn" { value = aws_s3_bucket.records.arn }
+output "bucket" {
+  description = "Name of the bucket"
+  value       = aws_s3_bucket.records.id
+}
+
+output "bucket_arn" {
+  description = "ARN of the bucket"
+  value       = aws_s3_bucket.records.arn
+}
