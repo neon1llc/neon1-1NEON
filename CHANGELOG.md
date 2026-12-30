@@ -8,6 +8,7 @@
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
+- On opening 1NEON, the bars are drawn once, and their names, buttons, and counts arrive with the page.
 - Opening a page from the Pages sheet with the keyboard keeps your place.
 - With the menu collapsed to icons, pressing the organization with the keyboard moves you into the list, and Escape brings you back. A screen reader hears a different name for each table on a sample.
 - On a client's board, the bar keeps Display and "Request something" on one row at every computer width.

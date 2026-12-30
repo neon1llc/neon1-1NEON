@@ -21,5 +21,7 @@ export function Arrive({ className, style, whole, children }: { className: strin
   useLayoutEffect(() => (held && box.current ? whenWhole(box.current, () => setHeld(false)) : undefined), [held]);
   // Kept from the first draw: taking the class away later would play the fade then
   const [late] = useState(() => first && performance.now() > LATE_MS);
-  return <div ref={box} className={className} data-late={late || undefined} data-held={held || undefined} style={style}>{children}</div>;
+  // The first screen's page: while it is held, the bars' contents wait with it (styles/entry/frame.css)
+  const [opening] = useState(() => first && Boolean(whole));
+  return <div ref={box} className={className} data-late={late || undefined} data-held={held || undefined} data-opening={(held && opening) || undefined} style={style}>{children}</div>;
 }
