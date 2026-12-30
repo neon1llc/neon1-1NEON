@@ -9,7 +9,7 @@
 // --- One person -------------------------------------------------------------
 
 /** Forget the passkeys 1NEON knew for someone and end their sessions, unless told to keep those. Safe to repeat */
-async function forgetProofs(store, uid, { keepSessions = false, now = new Date() } = {}) {
+export async function forgetProofs(store, uid, { keepSessions = false, now = new Date() } = {}) {
   const { passkeys, sessions } = await proofs(store, uid);
   const ttl = Math.floor(now.getTime() / 1000) + 31 * 24 * 3600;
   if (!keepSessions) for (const r of sessions) await store.put({ PK: `SESSION#${r.SK.slice("SESSIONREF#".length)}`, SK: "META", ended: true, strong: false, ttl });
@@ -19,7 +19,7 @@ async function forgetProofs(store, uid, { keepSessions = false, now = new Date()
 }
 
 /** The passkey and session rows 1NEON holds for someone */
-async function proofs(store, uid) {
+export async function proofs(store, uid) {
   const PK = `USER#${uid}`;
   return { passkeys: [...(await store.list(PK, "PASSKEY#")), ...(await store.list(PK, "PASSKEYS"))], sessions: await store.list(PK, "SESSIONREF#") };
 }
