@@ -10,11 +10,21 @@ const HOSTS = ["dev.neon1.tech"];
 // The demo and its playback send nothing anywhere, as they say
 export const hosts = (demo: boolean) => (demo ? [] : HOSTS);
 
-let route: () => readonly (string | undefined)[] = () => [];
-/** main.tsx hands over the router's matched route patterns, such as "o/:slug" and "projects/:key" */
-export const crashPlace = (paths: typeof route) => { route = paths; };
+type Match = { route: { path?: string } };
+let matched: () => readonly Match[] = () => [];
+/** main.tsx hands over the router's matched routes, whose patterns are such as "o/:slug" and "projects/:key" */
+export const crashPlace = (matches: typeof matched) => { matched = matches; };
 
-const place = () => `/${route().filter((p) => p && p !== "/").join("/")}`;
+// Counted by hand, so it still names the page when the crash broke the lists' own tools
+export const place = () => {
+  const matches = matched();
+  let path = "";
+  for (let i = 0; i < matches.length; i++) {
+    const part = matches[i]!.route.path;
+    if (part && part !== "/") path += `/${part}`;
+  }
+  return path || "/";
+};
 
 // An answer that said no, a dropped connection, and code that didn't download are not faults in a page
 const LOST = /^(Failed to fetch|Load failed|NetworkError)/;

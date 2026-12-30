@@ -6,11 +6,21 @@ import { describe, expect, it, vi } from "vitest";
 vi.stubGlobal("location", { hostname: "localhost", origin: "http://localhost", pathname: "/1NEON/", search: "", hash: "" });
 vi.stubGlobal("addEventListener", () => {});
 const { HttpError } = await import("./api.ts");
-const { expected, hosts } = await import("./crash.ts");
+const { crashPlace, expected, hosts, place } = await import("./crash.ts");
 
 it("the demo sends no crash report, and the public site none yet", () => {
   expect(hosts(true)).toEqual([]);
   expect(hosts(false)).toEqual(["dev.neon1.tech"]);
+});
+
+it("names the page by its pattern, even when the crash broke the lists' own tools", () => {
+  expect(place()).toBe("/");
+  crashPlace(() => [{ route: {} }, { route: { path: "/" } }, { route: { path: "o/:slug" } }, { route: {} }, { route: { path: "workspace" } }]);
+  const map = vi.spyOn(Array.prototype, "map").mockImplementation(() => { throw new TypeError("broken"); });
+  const filter = vi.spyOn(Array.prototype, "filter").mockImplementation(() => { throw new TypeError("broken"); });
+  const named = place();
+  map.mockRestore(); filter.mockRestore();
+  expect(named).toBe("/o/:slug/workspace");
 });
 
 describe("errors that are not a crash", () => {
