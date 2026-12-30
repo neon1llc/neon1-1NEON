@@ -26,8 +26,18 @@ describe("the release workflows", () => {
     expect(ships[0]).not.toMatch(/run: npm|npm ci|npm run/);
   });
 
+  it("change production only with an approval, and never on a push", () => {
+    const deploy = read(".github/workflows/deploy.yml");
+    expect(deploy.split(/^jobs:$/m)[0]).not.toMatch(/^ {2}(push|schedule|pull_request)/m);
+    const ship = deploy.split(/^ {2}(?=[a-z-]+:\n)/m).find((j) => j.startsWith("ship:"))!;
+    // Every step after the approval is offered writes to AWS, so each one needs it
+    const after = ship.split("# ---- Then the app")[1]!.split(/^ {6}- /m).slice(1);
+    expect(after.length).toBeGreaterThan(4);
+    for (const step of after) expect(step).toContain("inputs.approve != ''");
+  });
+
   it("keep what today's checks read when an earlier release's files come back", () => {
     const kept = /KEEP_PATHS: "(.+)"/.exec(read(".github/workflows/release-control.yml"))![1]!.split(" ");
-    for (const f of ["infra", ".trivyignore"]) { expect(kept).toContain(f); expect(existsSync(at(f))).toBe(true); }
+    for (const f of ["infra", ".trivyignore", "scripts/apply-stack.mjs"]) { expect(kept).toContain(f); expect(existsSync(at(f))).toBe(true); }
   });
 });

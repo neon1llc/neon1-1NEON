@@ -22,6 +22,8 @@
 
 ### Fixed
 - Sign out and Preferences at the foot of the menu keep their name and icon when pressed. With the pointer still on one, it had turned into a solid block, in every theme.
+### Changed
+- A push to `main` no longer deploys. Production takes two runs started by hand: one passes every check, plans, and prints an approval, and one ships exactly that plan and those files. A deploy never deletes what holds people's data or sign-ins.
 
 ## v0.32.0 - 2026-12-29
 
