@@ -28,7 +28,7 @@ const HOME: Out = { to: "/", label: "Go to my workspace" };
 
 
 /** Ask Root to check the session again; a 401 there shows sign-in */
-export const signInAgain = () => dispatchEvent(new CustomEvent("1neon:signed-out"));
+const signInAgain = () => dispatchEvent(new CustomEvent("1neon:signed-out"));
 
 
 // --- Pending and failed ---------------------------------------------------------

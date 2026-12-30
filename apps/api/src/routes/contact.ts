@@ -27,7 +27,7 @@ export const COUNTER_KEEP_S = 24 * 60 * 60;
 
 // What each topic is called in the email: the site's services, plus "something else" (kept so
 // an older page still sends). A visitor may pick any number, or none, and name their own in `other`
-export const TOPICS = {
+const TOPICS = {
   // The seven services, as the corpus Services page names them, then tutoring through bright
   software: "Custom software",
   workflows: "Workflow automation",

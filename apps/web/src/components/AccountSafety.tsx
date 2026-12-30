@@ -20,7 +20,7 @@ interface Safety {
   deletionAsked?: string | null;
 }
 
-export const useSafety = () => useQuery({ queryKey: ["safety"], queryFn: () => api<Safety>("/me/security") });
+const useSafety = () => useQuery({ queryKey: ["safety"], queryFn: () => api<Safety>("/me/security") });
 
 const when = (at: string, zone?: string) => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: zone });
 

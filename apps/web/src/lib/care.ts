@@ -5,7 +5,7 @@ import { CareFields, dateIn, isFinished, type Item } from "@1neon/domain";
 
 
 /** One care plan's month: the hours it includes, the hours logged in it, and when it renews */
-export interface CareBurn { id: string; title: string; included: number; used: number; left: number; over: boolean; from: string; renews: string; lapsed: boolean }
+interface CareBurn { id: string; title: string; included: number; used: number; left: number; over: boolean; from: string; renews: string; lapsed: boolean }
 
 /** The same day one month earlier, as a date-only string (Mar 31 → Feb 28) */
 function monthBefore(date: string) {

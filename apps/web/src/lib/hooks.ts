@@ -52,7 +52,7 @@ export function useMembers(tid: string) {
  * Coming up are computed from the same records, so they go stale with them (AUTH-P04). Files lives
  * under ["project", tid, "docs"] and is covered by the "project" prefix
  */
-export const ORG_QUERY_ROOTS = ["projects", "project", "workspace", "members", "insights", "upcoming", "calendar"] as const;
+const ORG_QUERY_ROOTS = ["projects", "project", "workspace", "members", "insights", "upcoming", "calendar"] as const;
 export function useRefresh(tid: string) {
   const qc = useQueryClient();
   return () => {
@@ -85,7 +85,7 @@ export function useSubmit() {
 
 
 /** What a page says when a write got no answer; the page re-reads, so the outcome shows up on screen */
-export const UNCONFIRMED = "Couldn't confirm whether this finished. What you entered is kept here. The page is checking now, so look for the change before trying again.";
+const UNCONFIRMED = "Couldn't confirm whether this finished. What you entered is kept here. The page is checking now, so look for the change before trying again.";
 
 
 /** A sentence a person can act on, whatever went wrong */

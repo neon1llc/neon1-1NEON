@@ -7,11 +7,11 @@ import { DEMO, LIVE } from "../lib/api.ts";
 
 
 // "Feedback" is its sibling: the site's /feedback page, for comments, complaints, and concerns, opened the same way
-export const sendFeedback = () => `/feedback/?from=${DEMO ? "demo" : "1neon"}`;
+const sendFeedback = () => `/feedback/?from=${DEMO ? "demo" : "1neon"}`;
 
 
 // ?from= tells the page where the reader came from; no noreferrer, since the page also reads document.referrer
-export const reportBug = () => `/report-bug/?from=${DEMO ? "demo" : "1neon"}`;
+const reportBug = () => `/report-bug/?from=${DEMO ? "demo" : "1neon"}`;
 
 
 // The bug's line drawing, the one the site's footer link uses (16px grid, outline, currentColor). Its ink runs from

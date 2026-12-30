@@ -48,8 +48,8 @@ export const DAILY = 50;
 // Screenshots: at most this many per report, this many bytes each, and caps per sender and per day
 export const MAX_IMAGES = 3;
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-export const IMAGES_PER_SENDER_HOURLY = 9;
-export const IMAGES_DAILY = 150;
+const IMAGES_PER_SENDER_HOURLY = 9;
+const IMAGES_DAILY = 150;
 // The upload session outlives a slow phone, not much more
 const SESSION_S = 2 * 60 * 60;
 // Reference characters: no 0/O or 1/I/L, so a reference read aloud or typed back stays unambiguous
@@ -99,7 +99,7 @@ const WAIT_MS = 15 * 60_000;
 const ATTACH_MAX = 18 * 1024 * 1024;
 
 /** PNG or JPEG by the file's own first bytes; anything else is undefined */
-export function imageKind(b: Uint8Array): { type: "image/png" | "image/jpeg"; ext: "png" | "jpg" } | undefined {
+function imageKind(b: Uint8Array): { type: "image/png" | "image/jpeg"; ext: "png" | "jpg" } | undefined {
   const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
   if (b.length > png.length && png.every((v, i) => b[i] === v)) return { type: "image/png", ext: "png" };
   if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { type: "image/jpeg", ext: "jpg" };

@@ -138,7 +138,7 @@ export interface Names {
 
 
 /** The section name for a group's key */
-export function groupLabel(group: WorkViewState["group"], key: string, n: Names): string {
+function groupLabel(group: WorkViewState["group"], key: string, n: Names): string {
   switch (group) {
     case "status": return n.status(key);
     case "priority": return n.priority[key] ?? key;

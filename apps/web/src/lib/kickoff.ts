@@ -5,7 +5,7 @@ import { isApprover, type Item, type Project } from "@1neon/domain";
 
 
 /** One kickoff line: what should be true, whether it is, and where to settle it (a lens or layer slug) */
-export interface KickoffStep { id: string; label: string; done: boolean; to: string }
+interface KickoffStep { id: string; label: string; done: boolean; to: string }
 
 /**
  * The kickoff checklist. Nothing here is ticked by hand: each line reads a record the project already

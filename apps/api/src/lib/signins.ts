@@ -21,7 +21,7 @@ import { revokeRecentPasskeys } from "./passkeys.ts";
 
 
 // Sign-ins are kept briefly; changes to the account keep the audit period
-export const SIGNIN_KEEP_DAYS = 90;
+const SIGNIN_KEEP_DAYS = 90;
 
 const HOW: Record<Method, string> = { passkey: "a passkey", code: "an emailed code", totp: "an authenticator code", hosted: "Google", machine: "automation" };
 

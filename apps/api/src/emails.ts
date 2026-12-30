@@ -218,7 +218,7 @@ export function noticeLabel(action: string): string {
 const ACTOR_VERBS = new Set(["added", "removed", "created", "uploaded", "moved", "asked", "changed", "approved", "quoted", "issued", "drafted", "voided", "invited", "updated", "deleted", "renamed", "assigned"]);
 
 /** One plain sentence: who did what. The stored summary has the project's key in front, which the Project row carries */
-export function noticeSentence(by: string, summary: string): string {
+function noticeSentence(by: string, summary: string): string {
   const s = summary.replace(/^[A-Z][A-Z0-9]*-\d+: /, "");
   if (!s) return summary;
   const first = /^([A-Za-z]+)/.exec(s)?.[1]?.toLowerCase();
@@ -227,7 +227,7 @@ export function noticeSentence(by: string, summary: string): string {
 
 
 /** What the outbox knows about one event and one reader */
-export interface NoticeOpts {
+interface NoticeOpts {
   orgName: string;
   trial: boolean; // a free account's space, not a client's
   ref?: string; // the organization's id, such as NP-0002
@@ -255,7 +255,7 @@ export interface NoticeOpts {
 
 
 /** Which sender an event goes out from: see SENDERS in mail.ts */
-export function noticeSender(o: Pick<NoticeOpts, "trial" | "operator" | "important" | "action">): SenderKind {
+function noticeSender(o: Pick<NoticeOpts, "trial" | "operator" | "important" | "action">): SenderKind {
   if (o.trial) return o.operator && o.important ? "reach" : "trial";
   if (o.operator) return "alerts";
   return /^(invoice|payment)\./.test(o.action) ? "billing" : "portal";

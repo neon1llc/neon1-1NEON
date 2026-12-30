@@ -36,7 +36,7 @@ export const SIGNUP_LIMITS = {
 } as const;
 // How long a sign-up waits for its code: the sweep removes the sign-in account after a day, and a
 // confirmation later than this is treated as a fresh visitor
-export const PENDING_MS = 24 * 60 * 60 * 1000;
+const PENDING_MS = 24 * 60 * 60 * 1000;
 // Counters only need to outlive the day they count
 const COUNTER_KEEP_S = 2 * 24 * 60 * 60;
 
@@ -79,7 +79,7 @@ export const SignUpBody = z.object({
 
 
 // What the request for another look sends
-export const AppealBody = z.object({
+const AppealBody = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(80),
   email: z.string().trim().toLowerCase().email("Enter a full email address.").max(254),
   note: z.string().trim().max(500).default(""),

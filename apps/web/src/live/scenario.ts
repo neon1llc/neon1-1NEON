@@ -13,5 +13,5 @@ export const OWNER = S.owner.email;
 export const COLLEAGUE = S.colleague.email;
 /** Its money, worked out from the option and the hours */
 export const MONEY = moneyOf(S);
-export const SUMMARY = summaryOf(S);
+const SUMMARY = summaryOf(S);
 export const CHOSEN = S.options[S.chosen]!;

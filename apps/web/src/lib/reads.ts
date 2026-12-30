@@ -15,7 +15,7 @@ import { api, HttpError } from "./api.ts";
  * - busy: 429 or 503, worth trying again in a moment
  * - broken: a server error, a dropped connection, or a reply that isn't what the page expects
  */
-export type ReadFailure = "session" | "unavailable" | "busy" | "broken";
+type ReadFailure = "session" | "unavailable" | "busy" | "broken";
 
 
 /** Sort a query's error into the bucket that decides what the page says */
@@ -62,7 +62,7 @@ const fits = (v: unknown, f: Field) => (f === "array" ? Array.isArray(v) : f ===
  * Only the fields a page reads before anything else are checked; deeper records are trusted to the
  * API's own schemas. A mismatch throws BadReply, which the page shows as "something went wrong"
  */
-export function expectShape<T>(path: string, data: unknown, shape: "array" | Record<string, Field>): T {
+function expectShape<T>(path: string, data: unknown, shape: "array" | Record<string, Field>): T {
   if (shape === "array") {
     if (!Array.isArray(data)) throw new BadReply(path);
     return data as T;

@@ -27,20 +27,20 @@ import { replayExempt } from "../replay.ts";
 
 
 // What can be asked for, as the email and the activity name it
-export const REQUEST_KINDS = { assessment: "a first read", call: "a call" } as const;
+const REQUEST_KINDS = { assessment: "a first read", call: "a call" } as const;
 /** How long a first read request waits after its last change before it's emailed: long enough to come
  * back and add the thing just remembered. Zero (the in-browser demo) sends on save */
-export const SEND_AFTER_MS = 30 * 60 * 1000;
+const SEND_AFTER_MS = 30 * 60 * 1000;
 /** The least time between two emails to neon1 from one organization's assessment request */
-export const EMAIL_GAP_MS = 60 * 60 * 1000;
+const EMAIL_GAP_MS = 60 * 60 * 1000;
 // A claim to send whose pass never finished (cut off, or its writes failed) is another pass's after this long
 const CLAIM_MS = 10 * 60 * 1000;
 // The same for a call, sent inside its request, which ends within half a minute
 const CALL_CLAIM_MS = 60 * 1000;
 // Saves per organization per hour: plenty for real editing, not a way to hammer the table
-export const SAVES_HOURLY = 30;
+const SAVES_HOURLY = 30;
 // The most projects one assessment request names
-export const REQUEST_PROJECTS = 3;
+const REQUEST_PROJECTS = 3;
 // Requests waiting for their hour, one row per organization, read by the scheduled pass
 const PENDING = "REQUEST#PENDING";
 

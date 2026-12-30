@@ -86,7 +86,7 @@ export function exceptionTable(secondFile: boolean): Table {
 // --- Quillwork Software: cost model, canary, rollback, and an evaluation --------------------------------
 
 /** Monthly cost of report generation, line by line, before and after the move (made-up usage and prices) */
-export const COST_LINES: { line: string; before: number; after: number }[] = [
+const COST_LINES: { line: string; before: number; after: number }[] = [
   { line: "Compute: six always-on workers, then tasks by the minute", before: 1580, after: 612 },
   { line: "Storage and snapshots for worker disks", before: 214, after: 0 },
   { line: "Container registry and report library image", before: 0, after: 14 },
@@ -134,7 +134,7 @@ export function canaryTable(): Table {
 }
 
 /** The docs-assistant evaluation: twenty made-up questions, three ways to answer, each judged by two people */
-export interface Evaluated { name: string; correct: number; cited: number; refused: number; cost: string }
+interface Evaluated { name: string; correct: number; cited: number; refused: number; cost: string }
 export const ASSISTANT_EVAL: Evaluated[] = [
   { name: "The helpdesk product's built-in assistant, as it is", correct: 17, cited: 17, refused: 2, cost: "Included in the plan they already pay for" },
   { name: "A custom prototype over the same documents", correct: 18, cited: 20, refused: 2, cost: "About 30 hours to build, plus hosting and upkeep" },
@@ -153,7 +153,7 @@ export function evalTable(): Table {
 // --- Fenwick & Marsh: the network plan, the restore test, the access review ------------------------
 
 /** The VLANs of the new floor: what lives on each and what it may reach */
-export interface Vlan { id: number; name: string; subnet: string; holds: string; reaches: string }
+interface Vlan { id: number; name: string; subnet: string; holds: string; reaches: string }
 export const VLANS: Vlan[] = [
   { id: 10, name: "Staff", subnet: "10.20.10.0/24", holds: "22 workstations, staff wireless", reaches: "File server, printers, internet" },
   { id: 20, name: "Servers", subnet: "10.20.20.0/24", holds: "File server and its backup target", reaches: "Staff (replies only), backup storage" },
@@ -183,7 +183,7 @@ export const RESTORE_FIRST: Restore[] = [
   { folder: "2025-031 Transit shelter", files: 2877, restored: 2877, minutes: 33, result: "restored, checksums match" },
   { folder: "2025-064 Fire station (Revit worksets)", files: 1932, restored: 1405, minutes: 0, result: "527 files missing: the shared Models share was never in the backup job" },
 ];
-export const RESTORE_AFTER: Restore[] = [...RESTORE_FIRST.slice(0, 2), { folder: "2025-064 Fire station (Revit worksets)", files: 1932, restored: 1932, minutes: 41, result: "restored, checksums match, after adding the share to the job" }];
+const RESTORE_AFTER: Restore[] = [...RESTORE_FIRST.slice(0, 2), { folder: "2025-064 Fire station (Revit worksets)", files: 1932, restored: 1932, minutes: 41, result: "restored, checksums match, after adding the share to the job" }];
 export const restoreTable = (rows: Restore[]): Table => ({
   head: ["Folder", "Files", "Restored", "Minutes", "Result"],
   rows: rows.map((r) => [r.folder, r.files, r.restored, r.minutes, r.result]),

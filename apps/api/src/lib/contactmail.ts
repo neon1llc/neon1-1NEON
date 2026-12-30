@@ -6,7 +6,7 @@ import { sentAt } from "../mail.ts";
 import { factMail, gist, replyTo, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 /** What the form sent and the route checked: everything one message holds */
-export interface ContactMessage {
+interface ContactMessage {
   name: string;
   email: string;
   company: string;

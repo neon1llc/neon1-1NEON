@@ -4,11 +4,11 @@
 
 
 // The script's address; render=explicit means nothing draws until the form asks
-export const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 
 /** The part of Turnstile's browser API used here */
-export interface TurnstileApi {
+interface TurnstileApi {
   render(el: HTMLElement, opts: Record<string, unknown>): string;
   reset(id?: string): void;
   remove(id?: string): void;

@@ -17,7 +17,7 @@ import { activePause } from "../lib/pause.ts";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Days after the last change that each tip email goes, in order; none after the last */
-export const NUDGE_DAYS = [3, 7] as const;
+const NUDGE_DAYS = [3, 7] as const;
 
 // A free account's own check-in (routes/prospects.ts) that went within this long holds the tips a day
 const QUIET_GAP_MS = 36 * 60 * 60 * 1000;

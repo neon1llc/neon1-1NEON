@@ -6,7 +6,7 @@
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 
-export const KEEP_COOKIE = "n1_keep";
+const KEEP_COOKIE = "n1_keep";
 export const keepsSessions = (c: Context) => !/^[a-z]*s/.test(getCookie(c, KEEP_COOKIE) ?? "");
 
 /** Set the choice again as a server cookie, on the whole of neon1.tech when served there */

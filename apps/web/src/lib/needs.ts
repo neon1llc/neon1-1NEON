@@ -4,7 +4,7 @@
 
 // When something is due, as Home groups it, and the order the groups show
 export type When = "late" | "today" | "week" | "later" | "none";
-export const WHEN_LABEL: Record<When, string> = { late: "Late", today: "Today", week: "This week", later: "Later", none: "No date" };
+const WHEN_LABEL: Record<When, string> = { late: "Late", today: "Today", week: "This week", later: "Later", none: "No date" };
 const ORDER: When[] = ["late", "today", "week", "later", "none"];
 
 // What a dated thing tells: its due date and whether it's late or failed

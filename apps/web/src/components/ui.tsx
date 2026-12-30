@@ -20,7 +20,7 @@ const PALETTE = ["#035704", "#1E6B8A", "#7A4FA0", "#A0522D", "#2E7D6B", "#8A6D1E
 
 
 /** A stable color per person, from their ID */
-export function colorFor(id: string) {
+function colorFor(id: string) {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return PALETTE[h % PALETTE.length]!;
@@ -608,7 +608,7 @@ const ICONS = {
   // neon1's mark: two arches of nested arcs falling into columns, on its own 64px grid
   site: "M6 6a24 24 0 0 1 24 24v30M6 18a12 12 0 0 1 12 12v30M34 6a24 24 0 0 1 24 24v30M34 18a12 12 0 0 1 12 12v30",
 } as const;
-export type IconName = keyof typeof ICONS;
+type IconName = keyof typeof ICONS;
 
 
 /** A menu icon in its rounded box, the same size as the layer badges */

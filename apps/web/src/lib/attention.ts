@@ -5,7 +5,7 @@
 import type { CalEntry, CalendarMonth, Workspace } from "./types.ts";
 
 /** One late thing the reader doesn't own */
-export interface LateRow { key: string; title: string; date: string; projectKey?: string; personId?: string; target: boolean }
+interface LateRow { key: string; title: string; date: string; projectKey?: string; personId?: string; target: boolean }
 
 /** Everything overdue on the calendar that isn't the reader's own work, oldest first, each once */
 export function lateElsewhere(cal: Pick<CalendarMonth, "entries" | "overdue"> | undefined, glanceLate = 0, waiting: { itemId: string }[] = []): { rows: LateRow[]; count: number } {
@@ -32,7 +32,7 @@ export function caughtUp(o: { loaded: boolean; waiting: number; calendarLoaded: 
 
 type Update = NonNullable<Workspace["updates"]>[number];
 type Glance = NonNullable<Workspace["glance"]>[number];
-export interface NewsRow { projectKey: string; projectName: string; title: string; at?: string; closed: boolean }
+interface NewsRow { projectKey: string; projectName: string; title: string; at?: string; closed: boolean }
 
 /** Project updates: each project's latest written update; with none, closed projects and the newest
  *  activity stand in, so a long history never reads "No updates yet" */

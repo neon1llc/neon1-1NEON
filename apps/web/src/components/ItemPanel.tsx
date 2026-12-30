@@ -36,15 +36,15 @@ import { useOrg, useSession } from "../lib/context.ts";
 // Plain words for every status a person can pick
 // An option's expected purchases edit as lines: "name | estimate | client or neon1 | why | example"
 export const linesOf = (list: PurchaseLine[]) => list.map((x) => [x.name, x.estimate, x.buyer, x.why, x.example].join(" | ").replace(/( \| )+$/, "")).join("\n");
-export function parseLines(text: string): PurchaseLine[] {
+function parseLines(text: string): PurchaseLine[] {
   return text.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0]).map(([name, estimate = "", buyer = "", why = "", example = ""]) =>
     PurchaseLine.parse({ name: name!.slice(0, 120), estimate: estimate.slice(0, 80), buyer: /^neon1$/i.test(buyer) ? "neon1" : "client", why: why.slice(0, 300), example: example.slice(0, 300) }));
 }
 
 
 // An option's hours by piece of work edit as lines: "work | hours"
-export const basisOf = (list: BasisLine[] = []) => list.map((x) => `${x.work} | ${x.hours}`).join("\n");
-export function parseBasis(text: string): BasisLine[] {
+const basisOf = (list: BasisLine[] = []) => list.map((x) => `${x.work} | ${x.hours}`).join("\n");
+function parseBasis(text: string): BasisLine[] {
   return text.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0] && Number.isFinite(Number(x[1]))).map(([work, hours]) => BasisLine.parse({ work: work!.slice(0, 160), hours: Number(hours) }));
 }
 
@@ -73,7 +73,7 @@ const draftOf = (i: Item): Draft => ({
 
 /** What a blocked item waits on, in the words its owner wrote, for the card face and lists. Only work kinds
  * with free-form fields keep it (a kind with its own schema would drop the key) */
-export const takesWait = (kind: ItemKind) => !itemFields[kind];
+const takesWait = (kind: ItemKind) => !itemFields[kind];
 export function waitsOn(i: Item) {
   const w = i.status === "blocked" && takesWait(i.kind) ? i.fields.waitingOn : undefined;
   return typeof w === "string" && w.trim() ? w.trim() : undefined;
@@ -132,7 +132,7 @@ function typed(key: string, v: string): unknown {
 
 const NUMBER_FIELDS = ["rateCents", "hoursLow", "hoursHigh", "depositPercent", "hours", "amount", "baseline", "target"];
 /** Why a changed field can't be saved as typed, if it can't */
-export function fieldsProblem(f: Record<string, string>, was: Record<string, string>, kind: ItemKind): string | undefined {
+function fieldsProblem(f: Record<string, string>, was: Record<string, string>, kind: ItemKind): string | undefined {
   // Only a price this save writes: one already stored never blocks another edit
   if (kind === "option" && (f.cost !== was.cost || f.pricing !== was.pricing)) {
     const bad = priceTextProblem({ pricing: (f.pricing || undefined) as "fixed" | "estimate" | undefined, cost: f.cost });
@@ -153,7 +153,7 @@ export function fieldsProblem(f: Record<string, string>, was: Record<string, str
 }
 
 /** The PATCH fields for what the draft changed from `from`; empty owner and due date clear them */
-export function changesFrom(draft: Draft, from: Item): Record<string, unknown> {
+function changesFrom(draft: Draft, from: Item): Record<string, unknown> {
   const was = draftOf(from);
   const out: Record<string, unknown> = {};
   if (draft.title !== was.title) out.title = draft.title;
@@ -183,7 +183,7 @@ export function useMayDelete(item: Item) {
 }
 
 /** Who may change an item's fields or state: writers, minus what the API refuses by kind, and put-away work */
-export function useMayEdit(item: Item) {
+function useMayEdit(item: Item) {
   const { canWrite } = useOrg();
   const me = useSession();
   return mayEditItem(item, canWrite, me.operator);

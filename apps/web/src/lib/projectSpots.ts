@@ -17,7 +17,7 @@ export const dueSoon = (project: Project, items: Item[], over: boolean) => over 
   .slice(0, 5);
 
 /** `where` is the part of the project it is on, so two cards of one name can be told apart */
-export type ProjectSpot = { to: string; title: string; where: string; words?: string };
+type ProjectSpot = { to: string; title: string; where: string; words?: string };
 // Kinds with a list of their own elsewhere on the tab, or none
 const NO_GROUP = new Set<ItemKind>(["decision", "proposal", "invoice", "payment", "time", "milestone"]);
 

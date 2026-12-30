@@ -15,7 +15,7 @@ import { deliverableWords, dueWords, isComplete, itemsIn, lateWords, orderDelive
 
 
 // The deliverables, their items, and what editing may do
-export interface DeliverablesProps {
+interface DeliverablesProps {
   rows: DeliverableRow[];
   // The project's work address: where the open items outside a deliverable are listed
   work?: string;

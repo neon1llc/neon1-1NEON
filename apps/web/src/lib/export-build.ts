@@ -23,16 +23,16 @@ export interface Source {
 export type Progress = (said: string) => void;
 
 /** One entry for the zip writer (client-zip's input shape) */
-export type ZipEntry = { name: string; input: Uint8Array; lastModified: Date };
+type ZipEntry = { name: string; input: Uint8Array; lastModified: Date };
 
 /** A comment on an item, as the export's history read gives it */
 export type Comment = { projectId: string; itemId: string; id: string; at: string; authorId: string; authorName: string; body: string };
 
 /** A page's plain copy, with the project it belongs to (none: the organization's) */
-export type PageCopy = { projectId?: string; id: string; title: string; text: string; updatedAt: string };
+type PageCopy = { projectId?: string; id: string; title: string; text: string; updatedAt: string };
 
 /** Everything read, with paths planned, before any file is downloaded */
-export type Gathered = { at: string; held: Held[]; files: Planned[]; members: MemberRow[]; comments: Comment[]; chat: ChatMessage[]; activity: AuditEvent[]; reads: Reads; expected: number; pages?: PageCopy[]; billing?: BillingDetails };
+type Gathered = { at: string; held: Held[]; files: Planned[]; members: MemberRow[]; comments: Comment[]; chat: ChatMessage[]; activity: AuditEvent[]; reads: Reads; expected: number; pages?: PageCopy[]; billing?: BillingDetails };
 
 
 // --- Reading the records ----------------------------------------------------------------------
@@ -180,7 +180,7 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
 // --- The zip's entries, in order --------------------------------------------------------------
 
 /** Where a file's download link comes from: the normal route, or the admin's Trash route */
-export function downloadPath(org: Tenant, f: Planned): string {
+function downloadPath(org: Tenant, f: Planned): string {
   const d = f.doc;
   if (f.trashed) return `/t/${org.id}/export/trash/${d.projectId}/docs/${d.id}/download`;
   return `/t/${org.id}/docs/${d.id}/download${d.projectId ? `?p=${d.projectId}` : ""}`;

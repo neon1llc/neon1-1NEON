@@ -28,7 +28,7 @@ type Note = AuditEvent & { group: string; level: Level; unread: boolean; link?: 
 
 
 /** The address a notification opens: a page and a spot on it, an invoice, a project, or one item on its layer's tab */
-export function hrefOf(slug: string, link: NoteLink | undefined) {
+function hrefOf(slug: string, link: NoteLink | undefined) {
   if (!link) return undefined;
   const hash = link.anchor ? `#${link.anchor}` : "";
   if (link.page === "prospects") return `/all/clients?kind=free${hash}`;
@@ -48,7 +48,7 @@ const GROUP_LABEL = new Map(NOTIFY_GROUPS.map((g) => [g.id, SHORT[g.id] ?? g.lab
 /** The day a moment falls on in the organization's time zone, as 2026-12-16 */
 const dayIn = (tz: string, iso: string) => todayIn(tz, new Date(iso));
 /** The notifications under one heading: Today, Yesterday, then the weekday within the week, else the date (GitHub's and Linear's inbox) */
-export function dayHeading(tz: string, day: string, now = new Date()) {
+function dayHeading(tz: string, day: string, now = new Date()) {
   const today = todayIn(tz, now);
   if (day === today) return "Today";
   const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);

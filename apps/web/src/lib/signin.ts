@@ -10,7 +10,7 @@ export const SIGNIN_TTL = 5 * 60 * 1000;
 
 
 /** A step worth coming back to, with when it was saved */
-export interface SavedStep {
+interface SavedStep {
   email: string;
   step: "choose" | "code" | "totp";
   methods?: ("code" | "passkey")[];

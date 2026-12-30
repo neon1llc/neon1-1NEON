@@ -26,7 +26,7 @@ import "../styles/split/home-public-work.css";
 
 // Where an upload is filed: nothing is organization level, a project alone is project level, and a layer
 // with it files under that layer. Optionally the "file needed" item it answers
-export interface FileTarget {
+interface FileTarget {
   layer?: Layer;
   projectId?: string;
   itemId?: string;
@@ -40,7 +40,7 @@ export interface FileTarget {
  * how it ended. A retry picks up where each file stopped: a file whose bytes arrived only needs its
  * "done" report again, and a finished file is never sent twice
  */
-export interface UploadJob {
+interface UploadJob {
   file: File;
   doc?: DocumentRecord;
   sent?: boolean;
@@ -52,7 +52,7 @@ export interface UploadJob {
 
 // How long one file's bytes may take to reach storage: a minute, plus time for the size at a slow
 // 32 KB/s, so a 100 MB file gets about an hour. A stall past it is cancelled and reported (AX-05)
-export const transferDeadline = (bytes: number) => 60_000 + Math.ceil(bytes / 32_768) * 1000;
+const transferDeadline = (bytes: number) => 60_000 + Math.ceil(bytes / 32_768) * 1000;
 
 /** Upload each file: make its record, send the bytes straight to storage, then report it done. Every file
  * gets its own outcome; one failure doesn't stop the rest, and nothing already finished is repeated.
@@ -102,7 +102,7 @@ export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTa
 
 
 /** Why a file isn't available, in plain words */
-export function fileProblem(d: DocumentRecord) {
+function fileProblem(d: DocumentRecord) {
   if (d.state === "rejected") return "the malware scan flagged it, so it can't be opened.";
   return { missing: "it never arrived. Upload it again.", size_mismatch: "it arrived incomplete. Upload it again.", scan_failed: "the malware scan couldn't finish. Upload it again.", scan_unsupported: "the malware scan can't read this kind of file (often a password-protected archive). Send it another way.", timeout: "the malware scan took too long. Upload it again." }[d.problem ?? "missing"];
 }
@@ -111,7 +111,7 @@ export function fileProblem(d: DocumentRecord) {
 /** Runs uploads for any control, reports the result, and refreshes the page's data. One batch at a time:
  * a second drop while one runs is refused at once (a ref, not just aria-busy). Files that didn't make it
  * stay listed with Retry and the batch can be cancelled (AX-04, AX-05) */
-export function useUpload(target: FileTarget, onDone?: () => void) {
+function useUpload(target: FileTarget, onDone?: () => void) {
   const { org, prospect } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);

@@ -13,7 +13,7 @@ export const NAME_ONE = "No decision maker is named yet. Name one on the project
 type Option = ProposalFields["snapshot"]["options"][number];
 
 /** What an issued revision changed in the options, against the one before it */
-export function optionChanges(before: Option[] | undefined, after: Option[]) {
+function optionChanges(before: Option[] | undefined, after: Option[]) {
   const was = new Map((before ?? []).map((o) => [o.id, o.version]));
   return {
     added: after.filter((o) => !was.has(o.id)),

@@ -212,7 +212,7 @@ function DemoCheckout({ session, onClose, onPaid }: { session?: DemoSession; onC
 }
 
 /** The demo has no bank, so the visitor plays it for a transfer on its way: it clears, or is refused */
-export function DemoBank({ payment, onDone }: { payment: Item; onDone: () => void }) {
+function DemoBank({ payment, onDone }: { payment: Item; onDone: () => void }) {
   const session = { id: String((payment.fields.stripe as { session?: string } | undefined)?.session ?? ""), amountCents: Number(payment.fields.amountCents), invoiceNumber: "", metadata: { tenantId: payment.tenantId, projectId: payment.projectId, invoiceId: String(payment.fields.invoiceId) } };
   if (!session.id) return null;
   const say = async (what: "bank_cleared" | "bank_refused") => {
@@ -378,7 +378,7 @@ export function PriceBasis({ terms, open = false }: { terms: Priced; open?: bool
 
 /** One estimate's hours: what they come to, what isn't in its price yet, and how near the high end they are. Every phase
  * says the same; `named` puts its title first when there is more than one. `items` are the phase's own, `all` the project's */
-export function HoursEstimate({ decision, items, all, named, projectKey, over }: { decision: Item; items: Item[]; all: Item[]; named?: boolean; projectKey?: string; over?: boolean }) {
+function HoursEstimate({ decision, items, all, named, projectKey, over }: { decision: Item; items: Item[]; all: Item[]; named?: boolean; projectKey?: string; over?: boolean }) {
   const { org } = useOrg();
   const me = useSession();
   const terms = (decision.fields.terms ?? {}) as Priced;

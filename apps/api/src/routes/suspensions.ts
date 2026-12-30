@@ -42,7 +42,7 @@ export async function lastActive(k: Pick<Kit, "repo" | "cfg">, t: Tenant): Promi
 }
 
 /** Work under way holds the inactivity clock: a paused project, a live care plan, or an invoice still owing (a credit never holds it) */
-export async function engaged(k: Pick<Kit, "repo">, t: Tenant): Promise<boolean> {
+async function engaged(k: Pick<Kit, "repo">, t: Tenant): Promise<boolean> {
   for (const p of (await k.repo.listProjects(t.id)).filter((x) => !x.deletedAt && !x.ended)) {
     if (p.paused) return true;
     const items = await k.repo.listItems(t.id, p.id);
@@ -76,7 +76,7 @@ export async function noticeSuspension(k: { d?: Pick<Kit["d"], "notifier"> }, so
 
 
 /** Suspend one account in an organization, for the abuse rule in chatguard as well as super */
-export async function suspendAccount(k: Pick<Kit, "repo">, tid: string, uid: string, s: Suspension, actorId: string, summary: string) {
+async function suspendAccount(k: Pick<Kit, "repo">, tid: string, uid: string, s: Suspension, actorId: string, summary: string) {
   const m = await k.repo.getMember(tid, uid);
   // A suspension that has run out doesn't stand in the way of a new one
   if (!m || suspensionOf(undefined, m)) return false;

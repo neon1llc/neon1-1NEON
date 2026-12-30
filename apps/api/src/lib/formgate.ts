@@ -14,13 +14,13 @@ import type { App, Kit } from "./kit.ts";
 import { COUNTER_KEEP_S } from "../routes/contact.ts";
 
 /** Leading zero bits the answer's hash needs: about 30,000 tries, a fraction of a second for a browser */
-export const GATE_BITS = 15;
+const GATE_BITS = 15;
 /** The challenge can't be answered sooner than this after it was issued: faster than a person fills a form */
 export const GATE_MIN_MS = 4_000;
 /** ... and goes stale after this */
-export const GATE_MAX_MS = 30 * 60_000;
+const GATE_MAX_MS = 30 * 60_000;
 /** Challenges one sender may ask for each hour */
-export const GATE_PER_SENDER_HOURLY = 30;
+const GATE_PER_SENDER_HOURLY = 30;
 /** The largest form body taken, in bytes: the longest text is 3,000 characters, so this is generous */
 export const FORM_MAX_BYTES = 16 * 1024;
 
@@ -42,7 +42,7 @@ function leadingZeroBits(h: Uint8Array, bits: number): boolean {
 // C0 controls except tab and line breaks, DEL, the Unicode line separators and bidi overrides
 const CONTROLS = new RegExp("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]", "g");
 /** Control characters (other than a line break or tab) have no place in what a person typed; drop them */
-export const stripControls = (s: string) => s.replace(CONTROLS, "");
+const stripControls = (s: string) => s.replace(CONTROLS, "");
 
 /** The addresses a form post may come from: this deployment's own site, and a local page when running locally */
 function allowedOrigins(k: Kit): string[] {
@@ -89,7 +89,7 @@ export function cleanPage(p: string): string {
 }
 
 /** Issue a challenge for one form. Counted per sender, so asking for many is capped too */
-export async function issueGate(c: Context, k: Kit, form: string) {
+async function issueGate(c: Context, k: Kit, form: string) {
   const { repo } = k;
   const who = await senderOf(c);
   const hour = new Date().toISOString().slice(0, 13);

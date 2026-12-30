@@ -13,9 +13,9 @@ import { keys, type Repo } from "../store/repo.ts";
 import { ConflictError, type Row } from "../store/types.ts";
 
 
-export const DEVICE_COOKIE = "__Secure-1neon_dv";
+const DEVICE_COOKIE = "__Secure-1neon_dv";
 // A device unused this long is forgotten, so its next sign-in alerts again
-export const DEVICE_KEEP_S = 180 * 24 * 3600;
+const DEVICE_KEEP_S = 180 * 24 * 3600;
 const COOKIE_S = DEVICE_KEEP_S;
 // A browser that drops its cookie adds a row each time, so the list is capped
 const MAX_DEVICES = 30;
@@ -31,7 +31,7 @@ export interface Device { id: string; name: string; place: string; firstSeen: st
 // Not Node's Buffer: the walkthroughs run this API inside the browser
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (x) => x.charCodeAt(0));
-export const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 
 
 /** "Safari on iPhone", from the user agent. Coarse on purpose: enough to recognize, nothing more */
@@ -44,7 +44,7 @@ export function deviceName(ua: string | undefined): string {
 
 
 /** Rough location from CloudFront's viewer headers: "Queens, New York, US". Empty when not sent */
-export function roughPlace(c: Context): string {
+function roughPlace(c: Context): string {
   const read = (h: string) => {
     const v = c.req.header(h)?.trim();
     if (!v) return "";
@@ -208,7 +208,7 @@ export async function signOutAll(repo: Repo, uid: string, revoke: Revoke) {
 }
 
 // --- "This wasn't me" ------------------------------------------------------------
-export const NOT_ME_S = 7 * 24 * 3600;
+const NOT_ME_S = 7 * 24 * 3600;
 const notMeKey = async (token: string) => ({ PK: `NOTME#${await sha256Hex(token)}`, SK: "META" });
 
 

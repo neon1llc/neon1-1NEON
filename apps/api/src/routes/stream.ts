@@ -37,7 +37,7 @@ const quiet = (action: string) => QUIET.has(action) || action.startsWith("commen
 
 /** Everything said and changed on one project, newest first, at most `limit` entries. Unissued invoices, and
  * what is said and done on them, reach only neon1. Which card or bank account is saved is for those who can pay */
-export async function projectStream(repo: Repo, p: Project, operator: boolean, pays: boolean, limit = 80): Promise<StreamEntry[]> {
+async function projectStream(repo: Repo, p: Project, operator: boolean, pays: boolean, limit = 80): Promise<StreamEntry[]> {
   const [all, members, audit, thread] = await Promise.all([
     repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listChanges(p.tenantId, 600, (e) => operator || !neon1Only(e.action)), repo.listComments(p.tenantId, p.id, THREAD),
   ]);

@@ -38,7 +38,7 @@ export function parseAdvance(s: string): number | undefined {
 }
 
 /** How far ahead this organization's clock runs, in milliseconds */
-export async function clockOffset(k: Pick<Kit, "repo">, tid: string) {
+async function clockOffset(k: Pick<Kit, "repo">, tid: string) {
   const row = await k.repo.table.get(clockKey(tid).PK, clockKey(tid).SK);
   return typeof row?.offsetMs === "number" ? row.offsetMs : 0;
 }

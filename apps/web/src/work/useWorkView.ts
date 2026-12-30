@@ -16,7 +16,7 @@ import { blankView, differs, fromSaved, hasViewParams, parseView, runWork, write
 const mine = (pid: string) => `work-layout:${pid}`;
 
 /** The layout a project opens on: the address, else this person's last choice, else what an old Board or Timeline link implied, else the list */
-export function layoutFor(pid: string, layouts: readonly string[], implied?: string): LayoutId {
+function layoutFor(pid: string, layouts: readonly string[], implied?: string): LayoutId {
   const own = prefs.get(mine(pid));
   if (own && layouts.includes(own)) return own as LayoutId;
   return (implied && layouts.includes(implied) ? implied : "list") as LayoutId;

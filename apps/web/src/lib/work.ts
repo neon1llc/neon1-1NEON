@@ -20,7 +20,7 @@ export type DeliverableRow = Deliverable & { progress: Progress };
 export type PartRow = Part & { state: "upcoming" | "current" | "past"; progress: Progress };
 
 /** What a saved view keeps, as created or replaced */
-export interface ViewBody { name?: string; projectId?: string | null; visibility?: ViewVisibility; filter?: ViewFilter; group?: ViewGroup; sort?: ViewSort[] }
+interface ViewBody { name?: string; projectId?: string | null; visibility?: ViewVisibility; filter?: ViewFilter; group?: ViewGroup; sort?: ViewSort[] }
 
 
 // --- Keys -------------------------------------------------------------------------
@@ -62,10 +62,10 @@ export async function fetchViews(tid: string): Promise<SavedView[]> {
 
 
 /** One of an item's relations, read from its side, with the other item's title (GET .../items/:iid/relations) */
-export interface RelationRow { id: string; type: RelationView; itemId: string; title: string }
+interface RelationRow { id: string; type: RelationView; itemId: string; title: string }
 
 /** A project's relations of one item, as the API lists them */
-export async function fetchRelations(tid: string, pid: string, iid: string): Promise<RelationRow[]> {
+async function fetchRelations(tid: string, pid: string, iid: string): Promise<RelationRow[]> {
   return (await read<{ relations: RelationRow[] }>(`${base(tid, pid)}/items/${iid}/relations`, { relations: "array" })).relations;
 }
 
@@ -162,10 +162,10 @@ export const copyTargetsFor = (projects: readonly Project[] | undefined, pid: st
 export const duplicateItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => apiOnce<DuplicateResult>(`${base(tid, pid)}/items/${id}/duplicate`, { version, toProjectId });
 
 /** What a duplicate answers: the new top item, how many items were made, where, and what wasn't carried */
-export interface DuplicateResult { item: Item; copied: number; to: { id: string; key: string; name: string }; left: { labels: number } }
+interface DuplicateResult { item: Item; copied: number; to: { id: string; key: string; name: string }; left: { labels: number } }
 
 /** What a move answers: the item as it now stands, how many items moved, where, and what stayed behind */
-export interface MoveResult { item: Item; moved: number; to: { id: string; key: string; name: string }; left: { relations: number; labels: number } }
+interface MoveResult { item: Item; moved: number; to: { id: string; key: string; name: string }; left: { relations: number; labels: number } }
 
 /** Triage a request (canTriage), and put finished work away or bring it back (neon1 only) */
 export function useItemWrites(tid: string, pid: string) {
@@ -203,7 +203,7 @@ export const isWorkKind = (kind: string) => isPlannable(kind) && !["option", "me
 export const RELATION_WORDS: Record<RelationView, string> = { blocks: "Blocks", blocked_by: "Blocked by", relates_to: "Relates to", duplicate_of: "Duplicate of", duplicated_by: "Duplicated by" };
 
 /** The order a panel lists them in; Duplicated by is only ever read, never chosen */
-export const RELATION_ORDER: readonly RelationView[] = ["blocks", "blocked_by", "relates_to", "duplicate_of", "duplicated_by"];
+const RELATION_ORDER: readonly RelationView[] = ["blocks", "blocked_by", "relates_to", "duplicate_of", "duplicated_by"];
 
 /** The four a person can add */
 export const RELATION_CHOICES: readonly RelationInput[] = ["blocks", "blocked_by", "relates_to", "duplicate_of"];

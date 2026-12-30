@@ -98,7 +98,7 @@ export class PurgeIncomplete extends Error {
 // signed and billed records are kept seven years.
 
 /** How long a deleted account's confirmed number stays taken, so it can't be reused to get around a limit */
-export const PHONE_HOLD_DAYS = 30;
+const PHONE_HOLD_DAYS = 30;
 
 /** The job rows, one per organization being deleted, outside every partition the deletion removes */
 export const PURGE_PK = "PURGE";

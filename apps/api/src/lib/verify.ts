@@ -56,7 +56,7 @@ export class LambdaVerifier implements Verifier {
 
 // Host-only, and readable by no script. The first is the 90-day device pass, the second a day's clearance
 export const PASS_COOKIE = "__Host-neon1_pass";
-export const CLEAR_COOKIE = "__Host-neon1_clear";
+const CLEAR_COOKIE = "__Host-neon1_clear";
 const COOKIE = { path: "/", secure: true, httpOnly: true, sameSite: "Lax" } as const;
 
 // With "sessions" off, a passed check lasts just long enough to send the form it was for
@@ -118,7 +118,7 @@ export async function checkForm(c: Context, verify: Verifier, action: "contact" 
 }
 
 // Possible spam gets a smaller share of a form's day, so scripts that fill the trap can't pause it for people
-export const SPAM_DAILY = 10;
+const SPAM_DAILY = 10;
 export async function spamShare(table: TableStore, form: string, keep: number) {
   const day = new Date().toISOString().slice(0, 10);
   // Refused out loud, so a person whose browser filled the field knows it didn't go

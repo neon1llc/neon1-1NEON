@@ -8,7 +8,7 @@ import type { Kit } from "./kit.ts";
 
 
 /** The planning fields an item create or edit may carry. null clears a field; undefined leaves it */
-export interface PlanChange {
+interface PlanChange {
   priority?: string;
   startDate?: string | null;
   labelIds?: string[];

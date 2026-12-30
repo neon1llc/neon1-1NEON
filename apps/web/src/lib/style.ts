@@ -48,7 +48,7 @@ const keepPair = (theme: string): Resolved["theme"] => (["harbor", "ember", "dus
 // Whether the person has chosen a browser-wide theme that takes priority over the saved profile
 export const sharedThemeChoice = () => prefs.hasRecord() || read(KEY_SHARED) === "1";
 // The browser's mode, with older saved looks used until a shared choice exists
-export const modeChoice = (): "light" | "dark" => {
+const modeChoice = (): "light" | "dark" => {
   if (prefs.hasRecord()) return prefs.resolved().dark ? "dark" : "light";
   const value = read(KEY_MODE);
   if (value === "light" || value === "dark") return value;

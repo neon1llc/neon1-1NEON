@@ -64,7 +64,7 @@ export function prospectEverywhere(orgs: (Pick<Tenant, "prospect"> | undefined)[
 
 
 /** Where a prospect stands, for the operator's list */
-export type ProspectState = "deleting" | "suspended" | "kept" | "final" | "checked" | "active";
+type ProspectState = "deleting" | "suspended" | "kept" | "final" | "checked" | "active";
 /** In this order: suspended is what the person sees, kept means no reminders or deletion, then the
  * quiet-prospect emails (the final notice, then check-ins), which a real change by them clears */
 export function prospectState(p: NonNullable<Tenant["prospect"]>): ProspectState {
