@@ -62,6 +62,13 @@ describe("A paid top-up whose notice never came", () => {
     expect(await sweepTopUps(k, at)).toEqual({ skipped: true });
   });
 
+  it("is booked even when Stripe won't list refunds, and that still fails out loud", async () => {
+    await paidPage();
+    checkout.refunds = async () => { throw new Error("stripe 403"); };
+    await expect(look()).rejects.toThrow("stripe 403");
+    expect(await paid()).toBe(10 * MICRO);
+  });
+
   it("doesn't hold up another one that can't be read", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const bad = await paidPage("sub-2");
