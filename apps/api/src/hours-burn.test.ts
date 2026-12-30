@@ -169,3 +169,22 @@ describe("hours near the high end", () => {
     expect(toNeon1()).toHaveLength(1);
   });
 });
+
+
+describe("hours corrected after they were logged", () => {
+  it("say so when the correction takes the estimate near its high end, or to it, once each", async () => {
+    const { path } = await approved();
+    const entry = (await log(path, 1)).json as Item;
+    expect(await lines("hours.near", "hours.at")).toEqual([]);
+    // 1 hour was a typo for 4.5: near the high end of 5
+    const near = await call(OP, "PATCH", `${path}/items/${entry.id}`, { version: entry.version, fields: { ...entry.fields, hours: 4.5 } });
+    expect(near.status).toBe(200);
+    expect((await lines("hours.near")).length).toBe(1);
+    expect((await lines("hours.warned")).length).toBe(1);
+    // Then to 5: at the high end, and the near line isn't said again
+    expect((await call(OP, "PATCH", `${path}/items/${entry.id}`, { version: near.json.version, fields: { ...entry.fields, hours: 5 } })).status).toBe(200);
+    expect((await lines("hours.near")).length).toBe(1);
+    expect((await lines("hours.at")).length).toBe(1);
+    expect(toNeon1()).toHaveLength(2);
+  });
+});
