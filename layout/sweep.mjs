@@ -409,8 +409,11 @@ async function zoom(screen) {
         if (Math.abs((await now()).left - a.left - 60) > 2) add("zoom", `dragging the board 60px moves it ${Math.round((await now()).left - a.left)}px`, at);
         if (await page.locator(".panning").count()) add("zoom", "letting go leaves the board held", at);
       }
-      const minus = page.locator(".zoom button").first(); await minus.click(); await page.waitForTimeout(260);
-      if (![0.5, 0.75, 1, 1.25, 1.5, 2].includes((await now()).z)) add("zoom", `the minus button stops at ${(await now()).z * 100}%`, at);
+      // A client's bar has no room for the two steps, so its percent menu is what zooms
+      const minus = page.locator(".zoom button").first(), menu = page.locator(".zoom select").first(), steps = await minus.isVisible();
+      if (steps) await minus.click(); else await menu.selectOption("75");
+      await page.waitForTimeout(260); const z = (await now()).z;
+      if (steps ? ![0.5, 0.75, 1, 1.25, 1.5, 2].includes(z) : z !== 0.75) add("zoom", `the ${steps ? "minus button" : "percent menu"} stops at ${z * 100}%`, at);
     }
     await check(`${at} after the gestures`);
     await page.context().close();

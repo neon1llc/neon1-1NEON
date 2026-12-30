@@ -1021,14 +1021,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     side.current?.classList.remove("leaving");
     document.querySelector(".scrim")?.classList.remove("closing");
   }, [open]);
-  // The collapsed rail's organization button gives way to the chooser, so a keyboard press follows it there; Escape brings it back
-  const openMenu = (from: HTMLButtonElement, byKey = false) => {
-    menuTrigger.current = trigger.current = from;
-    setOpen(true);
-    // The full menu is shown on the next frame
-    if (byKey) requestAnimationFrame(() => side.current?.querySelector<HTMLElement>(".org-full .org:not(:disabled)")?.focus());
-  };
-  const toggleMenu = (e: { currentTarget: HTMLButtonElement }) => (open ? shut() : openMenu(e.currentTarget));
   const [scrimVisible, setScrimVisible] = useState(false);
   // The page behind the open menu turns inert only once the menu has finished moving, and stays so until it has finished
   // closing: changing inert restyles the whole page, and in the frame the menu starts to move that was a visible stutter
@@ -1223,7 +1215,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </>}
         switcher={drawMenu && <>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
-        <button className="org-mini" type="button" onClick={(e) => openMenu(e.currentTarget, e.detail === 0)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
+        <button className="org-mini" type="button" onClick={(e) => {
+          menuTrigger.current = e.currentTarget;
+          setOpen(true);
+          // This button gives way to the chooser, so a keyboard press (no click count) follows it there; Escape brings it back
+          if (!e.detail) setTimeout(() => side.current?.querySelector<HTMLElement>(".org-full .org")?.focus(), 50);
+        }} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
           <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
@@ -1298,7 +1295,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         {/* Top bar: the menu button (always: it costs no room), the page's crumbs, then the page's own buttons, search, and help */}
         <Top
           brand={!mini ? <Link className="top-brand" to={home} title="Home" aria-label="1NEON, Home"><span className="mark-box" aria-hidden="true"><Rings /></span><span className="lbl">1NEON</span></Link> : undefined}
-          menuButton={<button className="icon-btn menu-btn" onClick={toggleMenu} aria-expanded={open} aria-label="Menu" title="Menu" data-tour="menu"><MenuIcon size={18} /></button>}
+          menuButton={<button className="icon-btn menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open} aria-label="Menu" title="Menu" data-tour="menu"><MenuIcon size={18} /></button>}
           crumbs={top}
         >
           {pen}
@@ -1338,7 +1335,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
         )}
-        <button type="button" className="menu-btn" onClick={toggleMenu} aria-expanded={open}><MenuIcon size={20} aria-hidden="true" /><span>Menu</span></button>
+        <button type="button" className="menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open}><MenuIcon size={20} aria-hidden="true" /><span>Menu</span></button>
       </TabBar>
       {searched && <Suspense fallback={search ? <EscapeCancels cancel={() => setSearch(false)} /> : null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
       <ConfirmWhenAsked key={me.user.id} me={me} />
