@@ -1,8 +1,8 @@
 {
- "ref": "0d694f43942971f80c8e2b48d2ed995b3517b6f1",
- "commit": "0d694f43942971f80c8e2b48d2ed995b3517b6f1",
- "digest": "sha256:682c59e8844a9348de3043ccfe1ce9602f775a840eef32c071d80ddcbf7ff13b",
- "chars": 96438,
+ "ref": "90358b3c230ffbfeaacc0590cd8c7e7ae4341e53",
+ "commit": "90358b3c230ffbfeaacc0590cd8c7e7ae4341e53",
+ "digest": "sha256:a8061d82dc4dd6958d8a5b2a70618b2e3c82292c8e4c5e869409a8b678619f6a",
+ "chars": 96770,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -117,7 +117,7 @@
   {
    "title": "1NEON help: What can search find?",
    "href": "/1NEON/faqs#what-can-search-find",
-   "text": "What can search find?\nProjects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more."
+   "text": "What can search find?\nProjects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more. On an open item or project, it also lists what you can do there, such as set the status or due date."
   },
   {
    "title": "1NEON help: Where is a status report?",
@@ -527,7 +527,7 @@
   {
    "title": "1NEON guide: projects, phases, lanes, and work — Phases, lanes, and the Projects board",
    "href": "/1NEON/faqs",
-   "text": "Phases, lanes, and the Projects board\nA project moves through four **phases**: Needs, Execute, Observe, and Normalize. A **workflow** lays out the **lanes** inside them, and 1NEON comes with four:\n\n- **Core**: Needs, Execute, Observe, Normalize, and Closed.\n- **Established**, the default: Intake, Listen, Propose, Decide, Build, Verify, Hand over, Care, and Closed.\n- **Full**: Intake, Discover, Baseline, Options, Proposal, Decision, Kickoff, Build, Review, Test, Measure, Accept, Hand over, Train, Care, Closeout, and Closed.\n- **Quick list**: To do and Done.\n\nBuilt-in workflows are read only. In **Settings**, an admin duplicates one and changes its lanes, their phase, order, limit, and \"Move on when\", a lane's guidance for when work is ready for the next one. A workflow can be the organization's default or belong to one project type.\n\nThe **Board** view of Projects shows each project as a card (key, name, health, time in its lane), by **Phases** or **Lanes**. Editors and admins drag cards or use **Move to**. Two lanes keep their roles under any name or position. The one that stands for **Decide** is the gate: moving past it without an approved option asks for a recorded reason, and so does moving back to it once one is approved. **Closed** ends a project and cancels the template items nobody used, and **Reopen** moves it to the lane before and opens them again. Moving never changes health.\n\nPick a workflow at **New project**. A **Quick list**, for a checklist or a small job with nothing to approve, opens on **Work** and moves to Done with no approved option and no reason.\n\n**All clients** (neon1 only) is the same board across every organization, read only."
+   "text": "Phases, lanes, and the Projects board\nA project moves through four **phases**: Needs, Execute, Observe, and Normalize. A **workflow** lays out the **lanes** inside them, and 1NEON comes with four:\n\n- **Core**: Needs, Execute, Observe, Normalize, and Closed.\n- **Established**, the default: Intake, Listen, Propose, Decide, Build, Verify, Hand over, Care, and Closed.\n- **Full**: Intake, Discover, Baseline, Options, Proposal, Decision, Kickoff, Build, Review, Test, Measure, Accept, Hand over, Train, Care, Closeout, and Closed.\n- **Quick list**: To do and Done.\n\nBuilt-in workflows are read only. In **Settings**, an admin duplicates one and changes its lanes, their phase, order, limit, and \"Move on when\", a lane's guidance for when work is ready for the next one. A workflow can be the organization's default or belong to one project type.\n\nThe **Board** view of Projects shows each project as a card (key, name, health, time in its lane), by **Phases** or **Lanes**. A card moves as the work does: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Editors and admins also drag cards or use **Move to**. Two lanes keep their roles under any name or position. The one that stands for **Decide** is the gate: moving past it without an approved option asks for a recorded reason, and so does moving back to it once one is approved. **Closed** ends a project and cancels the template items nobody used, and **Reopen** moves it to the lane before and opens them again. A card never moves back or closes by itself. Moving never changes health.\n\nPick a workflow at **New project**. A **Quick list**, for a checklist or a small job with nothing to approve, opens on **Work** and moves to Done with no approved option and no reason.\n\n**All clients** (neon1 only) is the same board across every organization, read only."
   },
   {
    "title": "1NEON guide: projects, phases, lanes, and work — The four phases and their work",

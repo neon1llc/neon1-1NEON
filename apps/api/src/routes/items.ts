@@ -367,6 +367,11 @@ export function itemRoutes(app: App, k: Kit) {
     return checks;
   }
 
+  /** Write an approval. If the project changed meanwhile, the answer never carries it: the change may be the approver's own access */
+  async function writeApproval(ops: WriteOp[]) {
+    await repo.table.write(ops).catch((e: unknown) => { throw e instanceof ConflictError && e.current?.type === "project" ? new ConflictError(undefined) : e; });
+  }
+
   /**
    * Approve an option of the issued proposal: records an immutable decision tied to the exact option
    * version and its ID in the revision (0039-r2-B). An option changed since the revision was issued, or
@@ -481,9 +486,9 @@ export function itemRoutes(app: App, k: Kit) {
     // Two approvals at the same moment can touch different phases (one adding, one replacing): after the first approval
     // the project's own version moves with each, so the second is told to look again
     const phased = live.length > 0;
-    // A quick fix's card moves to Build with its approval (the board's own move, in the same write)
-    const build = followWork(repo, tenant, p, "build", "quote approved", ts, by);
-    await repo.table.write([
+    // The card moves on from Decide with the approval (the board's own move, in the same write)
+    const build = followWork(repo, tenant, p, "build", isQuickFix(p) ? "quote approved" : "option approved", ts, by);
+    await writeApproval([
       ...approvalChecks(c, p, Boolean(build) || phased),
       ...(phased && !build ? [repo.projectOp({ ...p, version: p.version + 1, updatedAt: ts, updatedBy: by }, { version: p.version })] : []),
       repo.itemOp(approved, { version: option.version }),
@@ -532,7 +537,10 @@ export function itemRoutes(app: App, k: Kit) {
       const today = todayIn(c.get("tenant").timeZone, nowFor(c));
       if (input.goodUntil < today || input.goodUntil > plusDays(today, PRICE_HOLD_MAX_DAYS)) fail(400, "invalid", "Choose a day from today to a year from now.");
     }
-    const r = await issueProposal(repo, c.get("tenant"), p, { id: actorId(c), name: u.name }, input.note, nowFor(c), { goodUntil: input.goodUntil });
+    // The first choice is the client's from here, so the card moves up to Decide with it
+    const at = nowFor(c);
+    const moved = currentDecision(await repo.listItems(p.tenantId, p.id)) ? undefined : followWork(repo, c.get("tenant"), p, "decide", "proposal issued", at.toISOString(), actorId(c));
+    const r = await issueProposal(repo, c.get("tenant"), moved?.project ?? p, { id: actorId(c), name: u.name }, input.note, at, { goodUntil: input.goodUntil, ops: moved?.ops });
     if (r.error === "base_replaced") fail(409, "base_replaced", `"${r.title}" adds to work that has since been replaced. Open it, set again what it adds to, and then issue.`.slice(0, 400));
     if (r.error) fail(409, "no_options", "Share at least one option before issuing the proposal.");
     const issued = r.issued;
@@ -573,22 +581,19 @@ export function itemRoutes(app: App, k: Kit) {
       : Item.parse({ tenantId: p.tenantId, projectId: p.id, id: newId("i"), kind: "option", title: input.title, body: input.body, status: "proposed", rank: rankBetween(items.filter((i) => i.kind === "option").sort(byRank).at(-1)?.rank ?? "", ""), fields, version: 1, createdAt: ts, updatedAt: ts, updatedBy: by });
     // The card moves on to Decide with the quote, when the organization has that stage and it's ahead
     const t = c.get("tenant");
-    const lanes = stagesFor(t, p);
-    const at = lanes.findIndex((s) => s.id === p.stageId);
-    const decide = lanes.findIndex((s) => stepOf(s) === "decide");
-    const moved: Project | undefined = decide >= 0 && !lanes[decide]!.hidden && at >= 0 && at < decide ? { ...p, stageId: lanes[decide]!.id, stageEnteredAt: ts, version: p.version + 1, updatedAt: ts, updatedBy: by } : undefined;
+    const moved = followWork(repo, t, p, "decide", "quote issued", ts, by);
     const u = who(c).user;
-    const r = await issueProposal(repo, t, moved ?? p, { id: by, name: u.name }, input.note, new Date(ts), {
+    const r = await issueProposal(repo, t, moved?.project ?? p, { id: by, name: u.name }, input.note, new Date(ts), {
       items: [option],
       ops: [
         repo.itemOp(option, was ? { version: was.version } : { create: true }),
         repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "option.quoted", target: option.id, summary: `${p.key}: quoted "${option.title}" at ${String(fields.cost)}, nothing up front` }, ts),
-        ...(moved ? [repo.projectOp(moved, { version: p.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${lanes[decide]!.name} (quote issued)` }, ts)] : []),
+        ...(moved?.ops ?? []),
       ],
     });
     if (r.error === "base_replaced") fail(409, "base_replaced", `"${r.title}" adds to work that has since been replaced. Open it, set again what it adds to, and then issue.`.slice(0, 400));
     if (r.error) fail(409, "no_options", "Share at least one option before issuing the proposal.");
-    return c.json({ option, issued: r.issued, project: moved ?? p }, 201);
+    return c.json({ option, issued: r.issued, project: moved?.project ?? p }, 201);
   });
 
   /** A decision maker asks neon1 to refresh a revision past its price check (recorded once per revision) */
@@ -699,7 +704,7 @@ export function itemRoutes(app: App, k: Kit) {
       drafts = all ? closingDrafts(p, items, ts, by) : [];
       // A final drafted at handover, before this acceptance, gets the hold now
       drafted = all && billed?.status === "draft" ? billed : undefined;
-      // A quick fix's card moves to Hand over once its step is accepted; closing stays manual, after payment
+      // The card moves to Hand over once every step is accepted; closing stays manual, after payment
       const handed = all ? followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by) : undefined;
       try {
         await repo.table.write([...approvalChecks(c, p, Boolean(handed)), repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...drafts.map((d) => repo.itemOp(d, { create: true })), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
@@ -746,9 +751,9 @@ export function itemRoutes(app: App, k: Kit) {
     const billed = items.find((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
     const drafts = closingDrafts(p, items, ts, by);
     const final = drafts.find((d) => d.fields.type === "final");
-    // Every step is done here, so a quick fix's card moves to Hand over (closing stays manual)
+    // Every step is done here, so the card moves to Hand over (closing stays manual)
     const handed = followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by);
-    await repo.table.write([
+    await writeApproval([
       ...approvalChecks(c, p, Boolean(handed)),
       ...accepted.map((next, n) => repo.itemOp(next, { version: waiting[n]!.version })),
       repo.handoverRevOp(p.tenantId, p.id, rev),
@@ -801,17 +806,22 @@ export function currentDecision<T extends Pick<Item, "kind" | "id" | "fields" | 
 }
 
 /**
- * A quick fix's card follows its work on the board: the same move as the board's own (the project
- * moves, with a project.moved audit entry in the same write). The target stage must exist, be shown,
- * and be ahead of the card, so a hidden stage is never entered and a card never moves backward.
+ * A project's card follows its records on the board: the same move as the board's own (the project moves, with a
+ * project.moved audit entry in the same write). A proposal issued puts it in Decide, an approval in the first lane shown
+ * of Execute, and an accepted handover in Hand over. The lanes are the project's own workflow's, whichever it is; one
+ * without that step (Quick list), or with it hidden, leaves the card for a person to move. A card never moves backward,
+ * and never to Closed.
  * Returns the moved project and the ops to write, or nothing when the card stays where it is
  */
-function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "stages" | "workflows" | "scheme">, p: Project, step: Step, why: string, ts: string, by: string) {
-  if (!isQuickFix(p)) return undefined;
+function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "stages" | "workflows" | "scheme">, p: Project, step: "decide" | "build" | "handover", why: string, ts: string, by: string) {
   const lanes = stagesFor(t, p);
   const at = lanes.findIndex((s) => s.id === p.stageId);
-  const to = lanes.findIndex((s) => stepOf(s) === step);
-  if (to < 0 || at < 0 || to <= at || lanes[to]!.hidden) return undefined;
+  const decide = lanes.findIndex((s) => stepOf(s) === "decide");
+  // An approval finishes Decide, so the work goes to what follows it: Kickoff in Full, Build in Established
+  const to = step === "build"
+    ? lanes.findIndex((s, i) => decide >= 0 && i > decide && s.layer === "execution" && !s.hidden)
+    : lanes.findIndex((s) => stepOf(s) === step && !s.hidden);
+  if (to < 0 || at < 0 || to <= at) return undefined;
   const project: Project = { ...p, stageId: lanes[to]!.id, stageEnteredAt: ts, version: p.version + 1, updatedAt: ts, updatedBy: by };
   return { project, ops: [repo.projectOp(project, { version: p.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${lanes[to]!.name} (${why})` }, ts)] };
 }
