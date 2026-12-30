@@ -34,7 +34,7 @@ function linesOf(el: Y.XmlElement | Y.XmlText, Yjs: typeof Y): string[] {
 export function usePageBrief(p: Project) {
   const { org } = useOrg();
   const path = pagesPath(org.id, p.id);
-  // The same list the pen's sheet reads; the page itself loads only when it has words
+  // The same list the Pages sheet reads; the page itself loads only when it has words
   const list = useQuery({ queryKey: ["pages", org.id, p.id], queryFn: () => read<PageMeta[]>(path, "array") });
   const main = list.data?.find((x) => x.id === "main");
   const q = useQuery({

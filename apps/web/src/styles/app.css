@@ -1458,6 +1458,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .pay-auth > :first-child { margin-top: 0; }
 .pay-method .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--t-label); line-height: 1.4; }
 .pay-method .sign-consent input { margin-top: var(--sp-0); flex: none; }
+.proposal-strip + .pay-method { margin-bottom: var(--sp-3); } /* the step before the options, spaced as the strip above it is */
 .pay-method-saved { margin: 0; }
 .agree-choices fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; }
 .agree-choices legend { padding: 0; margin-bottom: var(--sp-1); font: 600 var(--t-label) / 1.4 var(--sans); color: var(--text); }

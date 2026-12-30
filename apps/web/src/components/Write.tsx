@@ -1,4 +1,4 @@
-// apps/web/src/components/Write.tsx - Pages, from anywhere: the pen in the top bar opens a sheet with
+// apps/web/src/components/Write.tsx - Pages, from anywhere: the page icon in the top bar opens a sheet with
 // the pages of the project in view (its own page first) and the organization's, and a new one is a
 // name away. A page opens in the same sheet, wide on a desktop and full screen on a phone. A page can be
 // downloaded as Markdown or saved into Files, where it keeps one file that each save updates; pages themselves list here. An
@@ -7,7 +7,7 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FilePlus2, FileText, FileUp, PenLine, Trash2, X } from "lucide-react";
+import { Download, FilePlus2, FilePenLine, FileText, FileUp, Trash2, X } from "lucide-react";
 import type { Action } from "@1neon/domain";
 import type { JSONContent } from "@tiptap/react";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
@@ -198,7 +198,7 @@ export interface WriteOrg {
 }
 
 
-/** Provides `useWrite()` and renders the top bar's pen and the sheet */
+/** Provides `useWrite()` and renders the top bar's button and the sheet */
 export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pen: ReactNode) => ReactNode }) {
   const [shown, setShown] = useState(false);
   const [at, setAt] = useState<Open>();
@@ -222,7 +222,7 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
     navigate({ pathname: loc.pathname, search: loc.search, hash: "" }, { replace: true, preventScrollReset: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linked, org?.id, waiting]);
-  const pen = org ? <button className="icon-btn" onClick={() => open()} aria-label="Pages" title="Pages"><PenLine size={18} aria-hidden="true" /></button> : null;
+  const pen = org ? <button className="icon-btn" onClick={() => open()} aria-label="Pages" title="Pages"><FilePenLine size={18} aria-hidden="true" /></button> : null;
   return (
     <WriteCtx.Provider value={{ open }}>
       {children(pen)}

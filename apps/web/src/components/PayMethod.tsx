@@ -132,7 +132,7 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
       ) : (
         <p className="small muted">{saved && !method ? "One is saved." : admin ? "None saved." : `None saved. An admin of ${org.name} saves one.`}</p>
       )}
-      {!online && <p className="small muted">Card saving is paused. Try again later.</p>}
+      {admin && !online && <p className="small muted">Card saving is paused. Try again later.</p>}
       {admin && online && (open ? (
         <form className="stack-tight" onSubmit={(e) => { e.preventDefault(); if (agreed && !busy) void save(); }}>
           <div className="pay-auth small"><Markdown source={authorization.text} /></div>

@@ -7,7 +7,7 @@
 import { allowed, InvoiceFields, invoiceState, invoiceTotal, type Item, money, todayIn, isOwnOrg, isOver, isProspect, stagesFor, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
-import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, Settings, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePenLine, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, Settings, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { useLocation, useNavigate } from "react-router";
@@ -24,6 +24,7 @@ import { projectSpots } from "../lib/projectSpots.ts";
 import { ActionsProvider, useActions, type ActionsData, type ActionsValue, type ActionsWays } from "./paletteCtx.ts";
 import { Avatar, Dialog, layerSlug } from "./ui.tsx";
 import { useMaybeOrg } from "../lib/context.ts";
+import { useWrite } from "./write-context.ts";
 
 
 // What an item is, in a word or two, beside its title
@@ -189,6 +190,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
     setQ("");
     fn();
   };
+  const write = useWrite();
   const base = org ? `/o/${org.slug}` : "";
   // The caller's access here; neon1's operator can do everything
   const access = me.orgs.find((o) => o.id === org?.id)?.access ?? org?.access;
@@ -334,6 +336,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
                 <Command.Item onSelect={go(() => nav(`${base}/projects?view=board`))}><Row icon={<Kanban size={I} />} title="Board" words={words} /></Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/projects`))}><Row icon={<Folder size={I} />} title="Projects" words={words} /></Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/documents`))}><Row icon={<FileText size={I} />} title="Files" words={words} /></Command.Item>
+                <Command.Item value="Pages" keywords={["write", "notes", "handbook", "document"]} onSelect={go(() => write.open())}><Row icon={<FilePenLine size={I} />} title="Pages" words={words} /></Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/people`))}><Row icon={<Users size={I} />} title="People" words={words} /></Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/settings`))}><Row icon={<Settings size={I} />} title="Settings" words={words} /></Command.Item>
               </>

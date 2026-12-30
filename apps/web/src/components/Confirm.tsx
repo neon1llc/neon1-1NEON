@@ -7,7 +7,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { api } from "../lib/api.ts";
+import { api, type ConfirmAsk } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { confirmWithPasskey, StepUpError, stepUpMessage } from "../lib/stepup.ts";
 import { cleanCode } from "../lib/signin.ts";
@@ -20,7 +20,7 @@ export const askToConfirm = () => dispatchEvent(new CustomEvent("1neon:confirm")
 
 
 /** The dialog itself; the frame mounts it on the first ask and passes that ask in as `first` */
-export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolean } }) {
+export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(Boolean(first));
@@ -34,14 +34,26 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
   // Opened for an approval: an emailed code counts too
   const [approving, setApproving] = useState(Boolean(first?.approve));
   const [emailed, setEmailed] = useState<string | undefined>(undefined);
+  // The refused requests waiting on the answer: sent again once confirmed, given up when this closes
+  const waiting = useRef<ConfirmAsk[]>(first?.settle ? [first] : []);
+  const here = useRef(true);
+  const answer = (yes: boolean) => { for (const w of waiting.current.splice(0)) w.settle?.(yes); };
   // The API's "needs a confirmed session" answer opens it
   useEffect(() => {
-    const show = (e: Event) => { setApproving(Boolean((e as CustomEvent<{ approve?: boolean }>).detail?.approve)); setOpen(true); };
+    const show = (e: Event) => {
+      const detail = (e as CustomEvent<ConfirmAsk | null>).detail;
+      if (detail?.settle) { detail.taken = true; waiting.current.push(detail); }
+      setApproving(Boolean(detail?.approve));
+      setOpen(true);
+    };
     addEventListener("1neon:confirm", show);
-    return () => removeEventListener("1neon:confirm", show);
+    here.current = true;
+    // Gone for good (signed out, say), not just React running this twice in development: nothing waits on it
+    return () => { removeEventListener("1neon:confirm", show); here.current = false; setTimeout(() => { if (!here.current) answer(false); }); };
   }, []);
+  const close = () => { setOpen(false); answer(false); };
   const f = me.factors;
-  // Either way, the session is confirmed and the person tries the action again
+  // Either way, the session is confirmed, and what the person asked for goes on by itself
   const finish = () => {
     setOpen(false);
     setCode("");
@@ -50,7 +62,8 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     setError("");
     setNoPasskey(false);
     qc.invalidateQueries({ queryKey: ["me"] });
-    toast("Confirmed. Try that again.");
+    if (!waiting.current.length) toast("Confirmed. Try that again.");
+    answer(true);
   };
   // A later failure is shown in its own words, not as the earlier missing passkey
   const failed = (e: unknown) => {
@@ -72,6 +85,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
   };
   const byCode = async () => {
     setBusy(true);
+    setError("");
     try {
       await api("/me/confirm", { method: "POST", body: { code } });
       finish();
@@ -86,7 +100,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     try {
       await api("/me/confirm/text", { method: "POST", body: {} });
       setTexted("");
-      toast("Code sent. It's good for 10 minutes.");
+      setError("");
     } catch (e) {
       failed(e);
     }
@@ -108,7 +122,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     try {
       await api("/me/confirm/email", { method: "POST", body: {} });
       setEmailed("");
-      toast(`Code sent to ${me.user.email}`);
+      setError("");
     } catch (e) {
       failed(e);
     }
@@ -125,32 +139,33 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     setBusy(false);
   };
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} label="Confirm it's you">
+    <Dialog open={open} onClose={close} label="Confirm it's you">
       <p className="eyebrow">One more step</p>
       <h2>Confirm it's you</h2>
       <p className="muted">{approving ? (me.passkeyOnly ? "This step asks for your passkey." : "This step asks for a new code, even if you just signed in.") : "Inviting people, changing access or settings, and downloading everything need a second check."}</p>
       {!approving && !f?.passkey && !f?.totp && !f?.sms && (
-        <p>Add a passkey, an authenticator app, or text codes on <Link to="/me" onClick={() => setOpen(false)}>your profile</Link> first. It takes a minute.</p>
+        <p>Add a passkey, an authenticator app, or text codes on <Link to="/me" onClick={close}>your profile</Link> first. It takes a minute.</p>
       )}
       {error && (
         <p className="helper warn" role="alert">
-          {noPasskey ? <>No passkey works on this site yet. Add one on <Link to="/me" onClick={() => setOpen(false)}>your profile</Link>, or use a code.</> : error}
+          {noPasskey ? <>No passkey works on this site yet. Add one on <Link to="/me" onClick={close}>your profile</Link>, or use a code.</> : error}
         </p>
       )}
       <div className="form" style={{ gap: "var(--sp-3)" }}>
         {(f?.passkey || (approving && me.passkeyOnly)) && <button className="btn btn-primary" disabled={busy} onClick={() => void byPasskey()}>Use my passkey</button>}
         {f?.totp && !(approving && me.passkeyOnly) && (
-          <form className="actions" onSubmit={(e) => { e.preventDefault(); void byCode(); }}>
-            <input name="totp" aria-label="Code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} style={{ maxWidth: "10rem" }} />
-            <button className="btn btn-ghost" disabled={busy || code.length < 6}>Confirm code</button>
+          <form className="code-line" onSubmit={(e) => { e.preventDefault(); void byCode(); }}>
+            <input name="totp" aria-label="Code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} />
+            <button className="btn btn-primary" disabled={busy || code.length < 6}>Confirm code</button>
           </form>
         )}
         {f?.sms && !(approving && me.passkeyOnly) && (texted === undefined
           ? <button className="btn btn-ghost" disabled={busy} onClick={() => void sendText()}>Text me a code</button>
           : (
-            <form className="actions" onSubmit={(e) => { e.preventDefault(); void byText(); }}>
-              <input name="sms-code" aria-label="Code from the text" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the text" value={texted} onChange={(e) => setTexted(cleanCode(e.target.value))} style={{ maxWidth: "11.25rem" }} autoFocus />
-              <button className="btn btn-ghost" disabled={busy || texted.length < 6}>Confirm code</button>
+            <form className="code-line" onSubmit={(e) => { e.preventDefault(); void byText(); }}>
+              <p className="helper" role="status">Code sent to your phone. It's good for 10 minutes.</p>
+              <input name="sms-code" aria-label="Code from the text" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={texted} onChange={(e) => setTexted(cleanCode(e.target.value))} autoFocus />
+              <button className="btn btn-primary" disabled={busy || texted.length < 6}>Confirm code</button>
               <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
             </form>
           ))}
@@ -158,13 +173,14 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
         {approving && !me.passkeyOnly && (emailed === undefined
           ? <button className={`btn ${f?.passkey ? "btn-ghost" : "btn-primary"}`} disabled={busy} onClick={() => void sendEmail()}>Email me a code</button>
           : (
-            <form className="actions" onSubmit={(e) => { e.preventDefault(); void byEmail(); }}>
-              <input name="email-code" aria-label="Code from the email" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the email" value={emailed} onChange={(e) => setEmailed(cleanCode(e.target.value))} style={{ maxWidth: "11.25rem" }} autoFocus />
-              <button className="btn btn-ghost" disabled={busy || emailed.length < 6}>Confirm code</button>
+            <form className="code-line" onSubmit={(e) => { e.preventDefault(); void byEmail(); }}>
+              <p className="helper" role="status">Code sent to {me.user.email}.</p>
+              <input name="email-code" aria-label="Code from the email" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={emailed} onChange={(e) => setEmailed(cleanCode(e.target.value))} autoFocus />
+              <button className="btn btn-primary" disabled={busy || emailed.length < 6}>Confirm code</button>
               <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button>
             </form>
           ))}
-        <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Close</button>
+        <button className="btn btn-ghost" type="button" onClick={close}>Close</button>
       </div>
     </Dialog>
   );

@@ -16,7 +16,7 @@ import type { Action } from "@1neon/domain";
 import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/access.ts";
 import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
-import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
+import { api, type ConfirmAsk, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf } from "../lib/reads.ts";
 import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "@neon1llc/portal/passkey";
@@ -72,10 +72,14 @@ const ConfirmDialog = lazyChunk(() => import("./Confirm.tsx").then((m) => ({ def
 
 /** Mounts the confirm dialog on the first "1neon:confirm" ask and hands it that first ask, which fired before it was listening */
 function ConfirmWhenAsked({ me }: { me: Me }) {
-  const [first, setFirst] = useState<{ approve: boolean } | undefined>(undefined);
+  const [first, setFirst] = useState<ConfirmAsk | undefined>(undefined);
   useEffect(() => {
     if (first) return;
-    const ask = (e: Event) => setFirst({ approve: Boolean((e as CustomEvent<{ approve?: boolean }>).detail?.approve) });
+    const ask = (e: Event) => {
+      const detail = (e as CustomEvent<ConfirmAsk | null>).detail ?? { approve: false };
+      detail.taken = true;
+      setFirst(detail);
+    };
     addEventListener("1neon:confirm", ask);
     return () => removeEventListener("1neon:confirm", ask);
   }, [first]);
@@ -785,7 +789,7 @@ function Frame({ org, all, reads, banner, children }: { org?: OrgSummary; all?: 
   const inOrg = useContext(OrgCtx);
   return (
     <HelpProvider me={me}>
-      {/* Pages from anywhere in an organization: the pen goes in the top bar */}
+      {/* Pages from anywhere in an organization: its button goes in the top bar */}
       <WriteProvider org={inOrg ? { id: inOrg.summary.id, name: inOrg.summary.name, canWrite: inOrg.canWrite, mayOn: inOrg.mayOn } : undefined}>
         {(pen) => <FrameBody org={org} all={all} reads={reads} banner={banner} pen={pen}>{children}</FrameBody>}
       </WriteProvider>

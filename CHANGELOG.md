@@ -5,6 +5,11 @@
 ## Unreleased
 
 ### Fixed
+- Pages has an icon that reads as a page, in the top bar and beside Edit in Pages, and search finds it.
+- An approval, invitation, or other step that asks to confirm it's you now finishes by itself once you do. It had closed the signed form and said to try again. Closing the check brings the signed form back.
+- Sending a request says it was sent and returns to the button. On a phone it had left you partway down the list with no word.
+- A quote waiting on a card or bank account tells an editor that an admin saves it, where it had told them to save one they can't.
+- Someone who can only view sees "Nothing written here yet." on an empty page, values in line with their names in an item's panel, and no note about saving a card.
 - Paid AI credit is added even when Stripe's notice never arrives. A refund or a dispute takes the credit back, and a refund that fails or a dispute that is won returns it. The history shows each.
 - A free account sends up to 10 invitations a day and 30 a month.
 - Pressing "This wasn't me" ends the links in earlier security emails too. A number confirmed for texts is announced by email, as other sign-in changes are. A sign-up is completed with the answers sent from the network that confirms it.

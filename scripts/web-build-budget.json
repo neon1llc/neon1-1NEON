@@ -1,6 +1,6 @@
 {
   "allowancePercent": 10,
-  "entryBytes": 161000,
+  "entryBytes": 161200,
   "firstLoadGzipBytes": 261600,
   "firstLoadAllowancePercent": 2,
   "baselineBytes": {

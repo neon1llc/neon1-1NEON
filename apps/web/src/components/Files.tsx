@@ -5,7 +5,7 @@
 import { dots } from "../lib/dots.ts";
 import { fileKind } from "../lib/fileKind.ts";
 import { fileLimitsLine } from "../lib/prospect.ts";
-import { Download, FolderInput, PenLine, RotateCw, Trash2, X } from "lucide-react";
+import { Download, FilePenLine, FolderInput, RotateCw, Trash2, X } from "lucide-react";
 import { uploadRefusal } from "../lib/uploads.ts";
 import { fileState, PROSPECT_ACCEPT, proposalRef, revisions, VIEWABLE, type DocumentRecord, type FileState, type Item, type Layer } from "@1neon/domain";
 import { proposalRefOf } from "../lib/docx.ts";
@@ -398,7 +398,7 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           </span>
           <span className="acts rp-acts">
             <Acts>
-              {d.pageId && <Act icon={PenLine} label="Edit in Pages" title={`Edit ${d.name} in Pages`} run={() => write.open({ pid: d.projectId, id: d.pageId! })} />}
+              {d.pageId && <Act icon={FilePenLine} label="Edit in Pages" title={`Edit ${d.name} in Pages`} run={() => write.open({ pid: d.projectId, id: d.pageId! })} />}
               <Act icon={Download} label={fileState(d) === "checking" ? "Checking…" : "Download"} title={`Download ${d.name}`} disabled={fileState(d) !== "ready"} run={() => void download(d)} />
               {fileState(d) === "ready" && !settled(d) && mayOn(d.updatedBy, "write") && <Act icon={FolderInput} label="Move" title={`Move ${d.name}`} run={() => openMove(d)} />}
               {!settled(d) && mayOn(d.updatedBy, "delete") && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${d.name}`} run={() => void remove(d)} />}

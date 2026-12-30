@@ -1299,6 +1299,15 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   // retry of the same draft (after a lost reply or a partial batch) is answered with the item already
   // made, while an edited draft counts as a new one (EP-04). A new form gets a new name
   const session = useRef("");
+  // The button that opened the form, brought back into view and focused once a request is sent: the form was taller than a phone
+  const opener = useRef<HTMLButtonElement>(null);
+  const [back, setBack] = useState(false);
+  useEffect(() => {
+    if (!back) return;
+    setBack(false);
+    opener.current?.focus({ preventScroll: true });
+    opener.current?.scrollIntoView({ block: "center" });
+  }, [back]);
   if (!session.current && open) session.current = Math.random().toString(36).slice(2, 12).padEnd(10, "0");
   const requestId = (d: unknown, n = 0) => `${session.current}-${n}-${hashText(JSON.stringify(d))}`;
 
@@ -1313,7 +1322,8 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
       }
       setOpen(false);
       session.current = "";
-      if (drafts.length > 1) toast(`${drafts.length} requests sent`);
+      setBack(true);
+      toast(drafts.length > 1 ? `${drafts.length} requests sent` : `Request sent: ${drafts[0]?.title ?? ""}`);
     } catch (e) {
       toast(sent ? `${sent} of ${drafts.length} sent. ${problem(e)} Send again to finish. The ones already sent won't repeat.` : problem(e));
     }
@@ -1347,7 +1357,7 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   // On an empty group, starters show even while closed, so the common answers are one tap away
   if (!open) {
     // A named button stands alone where the page has one thing to ask for
-    if (addLabel) return <button type="button" className={kind === "incident" ? "btn btn-ghost btn-sm" : "btn btn-primary"} onClick={() => setOpen(true)}>{addLabel}</button>;
+    if (addLabel) return <button ref={opener} type="button" className={kind === "incident" ? "btn btn-ghost btn-sm" : "btn btn-primary"} onClick={() => setOpen(true)}>{addLabel}</button>;
     return (
       <div className="add-row">
         <Act icon={Plus} label={`Add ${label.toLowerCase()}`} run={() => setOpen(true)} />
@@ -1753,13 +1763,17 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     }
     setApproving(undefined);
     try {
-      // Approvals are never retried on their own; a lost reply says so and the page re-reads
+      // A lost reply is never sent again: it says so and the page re-reads. Only "Confirm it's you" sends this once more (lib/api.ts)
       await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(`${inForce ? "Changed to" : "Approved"}: ${inRev(o)?.code ?? ""} ${o.title}`);
       setDraftFor(undefined);
     } catch (e) {
       if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("That option changed since you opened it. Review it again, then approve.");
-      else toast(problem(e));
+      else {
+        // Closing "Confirm it's you" brings the signed form back as it was
+        if (e instanceof HttpError && e.body.error === "fresh_auth_required") setApproving(o);
+        toast(problem(e));
+      }
     }
     refresh();
   };
@@ -1857,7 +1871,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               {/* The decision maker approves a proposed option of the issued revision; editors move drafts along */}
               <div className="option-acts">
                 {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided && !addsPhase(o) ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && live.some((d) => d.fields.optionId === f.revises) ? "Approve the revised terms" : addsPhase(o) ? "Approve this addition" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
-                {o.status === "proposed" && decider && !why && !finished && needsMethod && <span className="small muted">Save a card or bank account above first.</span>}
+                {o.status === "proposed" && decider && !why && !finished && needsMethod && <span className="small muted">{access === "admin" ? "Save a card or bank account above first." : `An admin of ${org.name} saves a card or bank account first.`}</span>}
                 {o.status === "proposed" && decider && why && !finished && <span className="small muted">Approval waits: {why}.</span>}
                 {/* A replaced option can be chosen again, once neon1 confirms it in a fresh revision */}
                 {replacedOpt(o) && decider && !finished && (heldAgain(o) ? <span className="small muted">Going back to it waits: {heldAgain(o)}.</span> : <button className="btn btn-ghost" onClick={() => startApprove(o)}>Go back to this option</button>)}
