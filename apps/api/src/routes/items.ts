@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { billedOnInvoice, receiptCents, plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, isProspect, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
+import { billedOnInvoice, receiptCents, plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptHandoverInput, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, isProspect, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -755,7 +755,7 @@ export function itemRoutes(app: App, k: Kit) {
     const p = await project(c);
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
     await approving(c);
-    const input = await body(c, AcceptInput.omit({ version: true }));
+    const input = await body(c, AcceptHandoverInput);
     const rev = await repo.handoverRev(p.tenantId, p.id);
     const items = await repo.listItems(p.tenantId, p.id);
     const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
@@ -763,6 +763,9 @@ export function itemRoutes(app: App, k: Kit) {
     if (open.length) fail(409, "not_done", `${open.length === 1 ? "One step isn't" : `${open.length} steps aren't`} done yet. Accept the finished ones one by one, or come back when every step is done.`);
     const waiting = steps.filter((i) => !i.fields.accepted);
     if (!waiting.length) fail(409, "nothing_to_accept", "Every handover step is already accepted.");
+    // The signature covers the steps the page showed, so one added or changed since is read first
+    const shown = input.steps;
+    if (shown && (shown.length !== waiting.length || waiting.some((i) => !shown.some((x) => x.id === i.id && x.version === i.version)))) fail(409, "conflict", "The handover steps changed since you read them. Review them again, then accept.");
     const u = who(c).user;
     const ts = now();
     const by = actorId(c);

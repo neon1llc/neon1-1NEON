@@ -303,6 +303,9 @@ export const AgreeInput = z.object({ version: z.number().int(), initials: z.stri
 
 // The client accepts a handover step, with an optional note
 export const AcceptInput = z.object({ version: z.number().int(), note: z.string().trim().max(500).default(""), quote: Quote.optional(), signature: SignInput });
+// The whole handover, with one signature. `steps`: the steps the signer was shown, so a signature never lands on
+// one added or changed since. Older pages don't send it
+export const AcceptHandoverInput = AcceptInput.omit({ version: true }).extend({ steps: z.array(z.object({ id: z.string().max(64), version: z.number().int() })).max(10_000).optional() });
 
 
 // --- Billing: the service agreement, invoices, and payments ---------------------------

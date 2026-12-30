@@ -15,6 +15,7 @@
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
 - A project card dragged a long way stays under the pointer.
+- Accepting the whole handover signs only for the steps you were shown. If one was added or changed since, it asks you to review them again first.
 - An approval sent while neon1 was issuing the next revision of the proposal asks you to read that revision first.
 - A purchase neon1 buys is billed at its receipt, never above it, also when the cost was typed without a dollar sign, and its cost stays once an invoice bills it.
 - An invoice that would come to nothing, or less, isn't issued. A payment by hand, or money sent back, can't be dated ahead.

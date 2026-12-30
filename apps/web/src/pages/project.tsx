@@ -2293,7 +2293,8 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const [note, setNote] = useState("");
-  const [open, setOpen] = useState(false);
+  // The steps as they stood when the form was opened. The signature is for these, also when the page refreshes under it
+  const [signing, setSigning] = useState<{ id: string; version: number }[]>();
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<QuoteValue>({ text: "", mayQuote: false });
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
@@ -2311,10 +2312,15 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const accept = async () => {
     setBusy(true);
     try {
-      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", once: true, body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", once: true, body: { steps: signing, note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(r.held === "held" ? "Accepted. The price is held on your card until neon1 sends the final invoice." : "Handover accepted");
-      setOpen(false);
+      setSigning(undefined);
     } catch (e) {
+      // The steps changed: close the form and clear the signature, so the current ones are read before signing again
+      if (clashed(e)) {
+        setSigning(undefined);
+        setSign({ typedName: "", consent: false });
+      }
       toast(problem(e));
     }
     setBusy(false);
@@ -2325,17 +2331,17 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
       {quick
         ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{hasPayMethod(org) && <> Accepting holds the price on {heldOn(org)} until neon1 sends the final invoice.</>}</p>
         : <p style={{ margin: 0 }}><b>Every step is done.</b> Accept the handover with one signature: it signs for {waiting.length === steps.length ? (steps.length === 1 ? "the one step" : `all ${steps.length} steps`) : `the ${waiting.length} ${waiting.length === 1 ? "step" : "steps"} not yet accepted`}, and neon1 prepares the final invoice.</p>}
-      {open ? (
+      {signing ? (
         <form className="accept-form" onSubmit={(e) => { e.preventDefault(); if (signReady(sign) && !busy) void accept(); }}>
           <input aria-label="What you checked (optional)" placeholder="What you checked (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
           <QuoteFields id="accept-handover" value={quote} onChange={setQuote} />
           <SignBox id="accept-handover" value={sign} onChange={setSign} />
           <div className="line">
             <button className="btn btn-primary btn-sm" disabled={!signReady(sign) || busy}>{quick ? "Sign and accept the fix" : "Sign and accept the handover"}</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSigning(undefined)}>Cancel</button>
           </div>
         </form>
-      ) : <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>{quick ? "Accept the fix" : "Accept the handover"}</button></div>}
+      ) : <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button type="button" className="btn btn-primary btn-sm" onClick={() => setSigning(waiting.map(({ id, version }) => ({ id, version })))}>{quick ? "Accept the fix" : "Accept the handover"}</button></div>}
     </div>
   );
 }
