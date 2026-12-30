@@ -382,7 +382,7 @@
 .stream .s-fold > details > .stream { margin-top: var(--sp-2); gap: var(--sp-2); }
 .stream .s-fold > details > .stream > .s-event { padding-left: 0; }
 /* The project page reads as a document: one card at a reading measure */
-.lens-page { margin-top: var(--sp-3); max-width: 760px; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.lens-page { margin: var(--sp-3) auto 0; max-width: 760px; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 @media (max-width: 640px) {
   .lens-page { padding: var(--sp-3); }
 }
@@ -646,3 +646,6 @@
 @media (max-width: 400px) {
   .ct-hit, .ct-hit > a { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 }
+/* "Confirm it's you": a code and its button on one line, what was sent above it, and another under it */
+.code-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; }
+.code-line > :is(.helper, .linkish) { grid-column: 1 / -1; justify-self: start; margin: 0; overflow-wrap: anywhere; }

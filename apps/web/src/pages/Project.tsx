@@ -1760,13 +1760,17 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     }
     setApproving(undefined);
     try {
-      // Approvals are never retried on their own; a lost reply says so and the page re-reads
+      // A lost reply is never sent again: it says so and the page re-reads. Only "Confirm it's you" sends this once more (lib/api.ts)
       await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(`${inForce ? "Changed to" : "Approved"}: ${inRev(o)?.code ?? ""} ${o.title}`);
       setDraftFor(undefined);
     } catch (e) {
       if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("That option changed since you opened it. Review it again, then approve.");
-      else toast(problem(e));
+      else {
+        // Closing "Confirm it's you" brings the signed form back as it was
+        if (e instanceof HttpError && e.body.error === "fresh_auth_required") setApproving(o);
+        toast(problem(e));
+      }
     }
     refresh();
   };

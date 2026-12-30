@@ -106,3 +106,57 @@ describe("apiOnce", () => {
     expect(ids[3]).not.toBe(ids[0]);
   });
 });
+
+describe("confirm it's you", () => {
+  const refusal = () => new Response(JSON.stringify({ error: "fresh_auth_required", message: "Confirm it's you" }), { status: 403 });
+  /** A page that answers the ask, and a server that refuses until the person has confirmed */
+  function page(answer?: boolean, refusals = 1) {
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(String(init.body));
+      return sent.length <= refusals ? refusal() : new Response(JSON.stringify({ ok: true }));
+    });
+    const asks: import("./api.ts").ConfirmAsk[] = [];
+    const listen = (e: Event) => {
+      const ask = (e as CustomEvent<import("./api.ts").ConfirmAsk>).detail;
+      asks.push(ask);
+      if (answer === undefined || !ask.settle) return;
+      ask.taken = true;
+      queueMicrotask(() => ask.settle!(answer));
+    };
+    events.addEventListener("1neon:confirm", listen);
+    return { sent, asks, done: () => events.removeEventListener("1neon:confirm", listen) };
+  }
+  const approve = () => api.api("/t/1/items/9/approve", { method: "POST", body: { version: 1 } });
+
+  it("sends a refused approval once more, unchanged, when the person confirms", async () => {
+    const p = page(true);
+    await expect(approve()).resolves.toEqual({ ok: true });
+    expect(p.sent).toEqual(['{"version":1}', '{"version":1}']);
+    p.done();
+  });
+
+  it("sends nothing more when they close it, or when no page can ask", async () => {
+    for (const answer of [false, undefined]) {
+      const p = page(answer);
+      await expect(approve()).rejects.toMatchObject({ status: 403 });
+      expect(p.sent).toHaveLength(1);
+      p.done();
+    }
+  });
+
+  it("asks again but never sends a third time if the server still refuses", async () => {
+    const p = page(true, 9);
+    await expect(approve()).rejects.toMatchObject({ status: 403 });
+    expect(p.sent).toHaveLength(2);
+    expect(p.asks).toHaveLength(2);
+    p.done();
+  });
+
+  it("lets a refused read fail at once", async () => {
+    const p = page(true);
+    await expect(api.api("/t/1/export")).rejects.toMatchObject({ status: 403 });
+    expect(p.sent).toHaveLength(1);
+    p.done();
+  });
+});
