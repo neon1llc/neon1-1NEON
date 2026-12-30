@@ -4,7 +4,7 @@
 // earlier text stays on it for the record. neon1 is alerted (email, and a push to its phone when configured) when a
 // member writes, and members are emailed when neon1 replies, unless they are reading. Replies come in the reply
 // hours (packages/domain/src/chat.ts).
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_ASIDE_DAYS, CHAT_PAGE, CHAT_READING_MS, ChatText, asideWaiting, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_ASIDE_DAYS, CHAT_PAGE, CHAT_READING_MS, ChatText, asideWaiting, RequestId, blockActive, chatVisibleTo, REPLY_HOURS_TEXT, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { once } from "../lib/once.ts";
 import { offNow } from "../lib/off.ts";
@@ -12,7 +12,7 @@ import type { Context } from "hono";
 import { body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { outboxOp } from "../outbox.ts";
-import { activeBlock, guardChat, pause, refuseIfBlocked } from "../lib/chatguard.ts";
+import { activeBlock, flagsFor, guardChat, pause, refuseIfBlocked, refuseWords } from "../lib/chatguard.ts";
 import { ConflictError, type WriteOp } from "../store/types.ts";
 
 
@@ -255,14 +255,19 @@ export function chatRoutes(app: App, k: Kit) {
     const m = await repo.getChatMessage(tid, c.req.param("mid")!);
     if (!m) fail(404, "not_found", "That message doesn't exist.");
     if (m.authorId !== user.id) fail(403, "forbidden", "You can edit your own messages.");
-    const problem = actor.operator ? undefined : chatJunk(text) ? "Say what you need in a few words." : chatProblem(text, isProspect(c.get("tenant")));
-    if (problem) fail(400, "invalid", problem);
+    const said = { tenant: c.get("tenant"), user, text, free: isProspect(c.get("tenant")) };
+    if (!actor.operator) await refuseWords(k, said);
     if (text === m.body) return c.json(chatShown(m, actor.operator));
     const history = [...(m.history ?? []), { at: m.editedAt ?? m.at, body: m.body }];
     if (history.length > CHAT_EDIT_HISTORY) fail(409, "edit_limit", `A message can be edited ${CHAT_EDIT_HISTORY} times. Write a new one instead.`);
-    const edited: ChatMessage = { ...m, body: text, editedAt: now(), history, version: (m.version ?? 1) + 1 };
+    // An edit is held to what a new message is, so neon1 hears of what it adds
+    const flags = actor.operator ? [] : await flagsFor(k, said, m.flags);
+    const edited: ChatMessage = { ...m, ...(flags.length ? { flags: [...(m.flags ?? []), ...flags] } : {}), body: text, editedAt: now(), history, version: (m.version ?? 1) + 1 };
     // The summary's preview follows when this is the latest message
-    await saveChat(k, tid, (t) => t && { thread: { ...t, preview: t.lastId === m.id ? gist(text) : t.preview }, extra: [repo.chatEditOp(tid, edited, m.version ?? 1)] });
+    await saveChat(k, tid, (t) => t && {
+      thread: { ...t, preview: t.lastId === m.id ? gist(text) : t.preview, ...(flags.length ? { ownerFlagged: (t.ownerFlagged ?? 0) + 1 } : {}) },
+      extra: [repo.chatEditOp(tid, edited, m.version ?? 1), ...(flags.length ? [outboxOp(`C#${tid}#F#${m.id}#E${edited.version}`, { kind: "chat-flag", tenantId: tid, at: edited.editedAt!, name: m.authorName, messageId: m.id, reason: `Flagged after an edit: ${flags.join(", ")}` })] : [])],
+    });
     return c.json(chatShown(edited, actor.operator));
   });
 
