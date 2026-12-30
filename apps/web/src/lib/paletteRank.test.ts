@@ -1,0 +1,22 @@
+// apps/web/src/lib/paletteRank.test.ts - Search lists what holds the words typed, and nothing else.
+
+
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+// The work reads the page address when it loads
+vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/work" });
+let rank: typeof import("./paletteRank.ts").rank;
+beforeAll(async () => { ({ rank } = await import("./paletteRank.ts")); });
+
+describe("search results", () => {
+  it("leaves out a row whose letters only happen to be in order", () => {
+    expect(rank("item i01 Billing server off the basement Task ZION-1", "inv")).toBe(0);
+    expect(rank("item i01 Construct: a staging copy of provisioning Task MORPH-1", "invoi")).toBe(0);
+  });
+  it("keeps a row holding every word typed, in its title or its keywords", () => {
+    expect(rank("item i01 Invoice INV-MORPH-1-02 Invoice MORPH-1", "inv")).toBeGreaterThan(0);
+    expect(rank("Invite people", "inv peo")).toBeGreaterThan(0);
+    expect(rank("Billing", "pay", ["payment", "card"])).toBeGreaterThan(0);
+  });
+  it("never matches the id that keeps a row unique", () => { expect(rank("file 01abcz Photos.zip", "abcz")).toBe(0); });
+});
