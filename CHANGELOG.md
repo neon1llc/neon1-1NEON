@@ -102,6 +102,7 @@
 - A minute's work that fails or runs out of time never holds up the rest, and the log says what was left out.
 
 ### Changed
+- The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
 - A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.
