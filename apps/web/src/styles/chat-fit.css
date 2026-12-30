@@ -42,7 +42,8 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
 @media (max-width: 640px) {
   body:has(.shell) .n1chat-head { flex-wrap: wrap; row-gap: var(--sp-1); }
   body:has(.shell) .n1chat-head > .n1chat-tabs { min-width: 0; max-width: 100%; }
-  body:has(.shell) .n1chat-tablist { row-gap: 0; }
+  /* Each tab reaches past its line above and below, so wrapped tabs keep that much between them */
+  body:has(.shell) .n1chat-tablist { row-gap: calc(2 * var(--sp-1)); }
   body:has(.shell) .n1chat-tools { margin-left: auto; }
 }
 

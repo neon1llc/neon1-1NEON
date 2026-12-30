@@ -105,8 +105,10 @@ export function docRoutes(app: App, k: Kit) {
     need(c, "comment");
     const t = c.get("tenant");
     const input = await body(c, CreateDocInput);
-    // A prospect adds only documents and pictures, within a count and size (lib/guards.ts)
-    const quota = await fileQuota(k, c, input);
+    // A prospect adds only documents and pictures, within a count and size (lib/guards.ts). A page saved again
+    // replaces its own file, so that one isn't counted twice
+    const saved = input.pageId ? (await repo.listDocs(t.id, input.projectId)).find((x) => x.pageId === input.pageId) : undefined;
+    const quota = await fileQuota(k, c, input, saved?.id);
     if (input.projectId) {
       const p = await repo.getProject(t.id, input.projectId);
       if (!p || p.deletedAt) fail(404, "not_found", "That project doesn't exist.");
@@ -199,10 +201,11 @@ export function docRoutes(app: App, k: Kit) {
       if (p.archived && projectId !== x.projectId) fail(409, "archived", "This project is archived. Unarchive it to add files.");
     }
     if (projectId === x.projectId && layer === x.layer) return c.json(x);
-    // A page's file that is moved becomes an ordinary file: the page makes a fresh one where it was
-    const next = DocumentRecord.parse({ ...x, projectId, layer, pageId: projectId === x.projectId ? x.pageId : undefined, version: x.version + 1, updatedAt: now() });
     // Changing project changes the record's key: drop the old one and write the new one together
     const moved = projectId !== x.projectId;
+    // A page's file that is moved becomes an ordinary file, under an ordinary ID: the page's own ID stays free for
+    // the fresh one the page makes where it was, here or wherever a page of the same name saves later
+    const next = DocumentRecord.parse({ ...x, id: moved && x.pageId ? newId("d") : x.id, projectId, layer, pageId: moved ? undefined : x.pageId, version: x.version + 1, updatedAt: now() });
     await repo.table.write([
       ...(moved ? [{ delete: keys.doc(x.tenantId, x.projectId, x.id) }] : []),
       repo.docOp(next, moved ? { create: true } : { version: x.version }),
