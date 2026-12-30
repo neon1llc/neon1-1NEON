@@ -12,30 +12,24 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   hero.prepend(cv);
   const root = document.documentElement, reduceQ = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)").matches;
 
-  const pool = water({ live: () => raf }), pen = dots(cv);
+  const pool = water({ live: () => raf }), field = lattice(cv, pool);
 
-  let W = 0, H = 0, dpr = 1, gap = 24, padX = 0, cols = 0, rows = 0;
+  let W = 0, H = 0, dpr = 1;
 
   // The stylesheet puts the two tokens on the canvas (its color and its outline color), so a theme's own values and light-dark() are worked out by the browser. They are read back as
   // sRGB numbers off a one-pixel canvas, whatever color syntax they came in
   const probe = document.createElement("canvas"); probe.width = probe.height = 1;
   const pc = probe.getContext("2d", { willReadFrequently: true });
   const rgb = (v) => { pc.clearRect(0, 0, 1, 1); pc.fillStyle = v; pc.fillRect(0, 0, 1, 1); return [...pc.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-  // Eight steps from the page's muted ink to its green, each with sixteen strengths: the dots pick from these, so a frame works out no new colors
-  const LV = 8, AL = 16, AMAX = .8;
+  // Eight steps from the page's muted ink to its green: a dot takes the one for how near the middle word it is
+  const LV = 8;
   const paint = () => {
     const cs = getComputedStyle(cv), ink = rgb(cs.outlineColor), green = rgb(cs.color);
-    const list = [];
-    for (let i = 0; i < LV; i++) {
-      const t = i / (LV - 1), c = ink.map((v, k) => Math.round(v + (green[k] - v) * t));
-      for (let j = 0; j < AL; j++) list.push([...c, AMAX * (j + 1) / AL]);
-    }
-    pen.colors(list);
+    field.colors(Array.from({ length: LV }, (_, i) => ink.map((v, k) => Math.round(v + (green[k] - v) * i / (LV - 1)))));
   };
 
-  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. Dots sit one --dot-gap
-  // apart, three quarters of it on a phone; the water has half that spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there, so
-  // the box opening under the line or a phone's toolbar does not blank it
+  // The lattice and the pool are as wide as the window (the hero stops at the page's width, so the canvas reaches past it on both sides) and as tall as the hero. A new size keeps the
+  // water already there, so the box opening under the line or a phone's toolbar does not blank it
   const size = () => {
     const r = hero.getBoundingClientRect(), w = root.clientWidth, h = Math.round(r.height), d = Math.min(2, devicePixelRatio || 1);
     cv.style.left = -r.left + "px";
@@ -43,10 +37,7 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     W = w; H = h; dpr = d;
     cv.style.width = W + "px"; cv.style.height = H + "px";
     cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
-    cv.style.columnGap = "var(--dot-gap, var(--sp-5-0))"; // read back in pixels, whatever unit the token is in
-    gap = (parseFloat(getComputedStyle(cv).columnGap) || 24) * (W < 720 ? .75 : 1);
-    cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
-    pool.fit({ cols, rows, gap, padX, W, H });
+    field.fit(W, H, dpr);
     return true;
   };
 
@@ -59,34 +50,21 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
     ox = o.left; oy = o.top;
     wx = r.left + r.width / 2 - o.left; wy = r.top + r.height / 2 - o.top; wh = r.height;
     const list = [...words()], now = list.map((el) => { const b = el.getBoundingClientRect(); return [b.left - ox, b.top - oy, b.width, b.height].map(Math.round); }).join("|") + [W, H, document.fonts.status];
-    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + scrollY, W, H); if (m) pen.mask(m); }
+    if (now !== stood) { stood = now; written.look(list); const m = written.lay(ox + scrollX, oy + down(), W, H); if (m) field.mask(m); }
     calm = [];
     if (strip) calm.push([r.left - o.left, wy - wh * .3, r.right - o.left, wy + wh * .3, .5]);
   };
 
-  // A frame: each dot reads the water under it plus the swell, grows and brightens on a crest (a little more on the side facing the light), and greens toward the middle word
+  // A frame: the dots are stronger, larger, and greener toward the middle word
   const draw = (now) => {
-    const R2 = (Math.max(W, H) * .3) ** 2, t = now / 1000, r0 = coarse ? 1.3 : 1.55;
-    pen.start(W, H, dpr, cols * rows);
-    const heights = pool.heights(t);
-    for (let j = 0; j < rows; j++) {
-      const y = (j + .5) * gap;
-      for (let i = 0; i < cols; i++) {
-        const x = i * gap + padX, e = Math.tanh(heights[j * cols + i]), slope = Math.tanh(2 * pool.slope(i, j));
-        const dx = x - wx, dy = (y - wy) * 1.25, near = R2 / (R2 + dx * dx + dy * dy);
-        let a = (.2 + .34 * near) * (1 + .7 * e) + .1 * Math.max(0, slope);
-        for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
-        const ai = Math.max(0, Math.min(AL - 1, Math.round(a / AMAX * AL) - 1)), li = Math.round(near ** .7 * (LV - 1));
-        pen.dot(x, y, r0 * (1 + .75 * e) * (1 + .25 * near), li * AL + ai);
-      }
-    }
-    pen.end();
+    const R2 = (Math.max(W, H) * .3) ** 2;
+    field.draw(now / 1000, { near: (x, y) => { const dx = x - wx, dy = (y - wy) * 1.25; return R2 / (R2 + dx * dx + dy * dy); }, tone: (x, y, e, near) => Math.round(near ** .7 * (LV - 1)), calm });
   };
 
-  // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws every other frame,
-  // which halves its work and is plenty for water this slow
+  // Running: steps at a fixed rate from an accumulator (at most four a frame, so a stalled tab does not race to catch up); a phone draws 30 frames a second,
+  // which halves its work and is plenty for water this slow. That is a time, not every other frame: an iPhone saving power gives a page only 30, and half of those would stutter
   // The swell keeps its own time, which stops with the drawing, so it goes on from where it held
-  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, odd = false, on = false, clock = performance.now(), away = 0;
+  let lastLeft = strip?.scrollLeft ?? 0, raf = 0, acc = 0, last = 0, seen = true, drawn = 0, on = false, clock = performance.now(), away = 0;
   const still = () => reduceQ.matches || root.dataset.motion === "off";
   const shown = () => getComputedStyle(cv).display !== "none" && W > 0 && H > 0;
   const loop = (now) => {
@@ -103,7 +81,8 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
       pool.stir(n, ox, oy, v);
       for (let i = 0; i < n; i++) { if (v) pool.push(wx, wy, wh, v); pool.step(); }
     } else return;
-    if (coarse && (odd = !odd)) return;
+    if (coarse && now - drawn < 25) return;
+    drawn = now;
     draw(clock);
   };
   const free = () => { cv.width = cv.height = 0; written.free(); };
@@ -150,7 +129,53 @@ export function sea({ hero, strip = null, center = () => null, quiet: words = ()
   return { stop() { stop(); clearTimeout(away); clearTimeout(later); gone.abort(); pool.stop(); eyes.forEach((o) => o.disconnect()); free(); cv.remove(); } };
 }
 
-// Draws a frame of dots on a canvas, for anything that draws them: sea() above, and bright's backdrop. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
+// The lattice of dots on water, for every surface that has one: sea() above, and bright's backdrop (neon1-bright apps/web/src/ui/backdrop.tsx). It alone says how far apart the dots
+// are, how big one is, and how strong, and it reads the water under each, so a dot is the same dot on every product; nothing that uses it sets a spacing, a radius, or a strength.
+//   spacing(width)      how far apart the dots are at that width: --dot-gap, three quarters of it under 720px
+//   fit(w, h, dpr, row) lays the lattice over w by h pixels and fits the water to it; `row` is the row of a longer page it starts at. Gives { gap, cols, rows, padX }
+//   colors(inks)        the colors a dot can take, each [red, green, blue]; the first is a dot at rest
+//   mask(canvas)        keeps the dots out from under what is on it (shape() below)
+//   draw(t, how)        a frame at `t` seconds. how.near(x, y), from 0 to 1, makes dots stronger and a little larger (the landing's middle word); without it every dot is as strong
+//                       as the landing's are a third of a window from that word, so a page of them has the landing's weight; how.tone(x, y, e, near) picks a dot's
+//                       color from colors() by its place, its height `e` from -1 to 1, and its nearness; how.calm lists boxes [left, top, right, bottom, share] where dots are fainter
+const LATTICE = { radius: 1.55, touch: 1.3, rest: .2, near: .34, even: .45, crest: .7, rise: .75, light: .1, strengths: 16, most: .8 };
+export function lattice(cv, pool) {
+  const pen = dots(cv), coarse = matchMedia("(pointer: coarse)").matches, L = LATTICE, AL = L.strengths;
+  let W = 0, H = 0, dpr = 1, gap = 24, cols = 0, rows = 0, padX = 0;
+  const spacing = (width) => {
+    cv.style.columnGap = "var(--dot-gap, var(--sp-5-0, 1.5rem))"; // read back in pixels, whatever unit the token is in
+    return (parseFloat(getComputedStyle(cv).columnGap) || 24) * (width < 720 ? .75 : 1);
+  };
+  return {
+    spacing, mask: (canvas) => pen.mask(canvas),
+    fit(w, h, d, row = 0) {
+      W = w; H = h; dpr = d; gap = spacing(W);
+      cols = Math.floor(W / gap) + 1; rows = Math.floor(H / gap) + 1; padX = (W - (cols - 1) * gap) / 2;
+      pool.fit({ cols, rows, gap, padX, W, H, row });
+      return { gap, cols, rows, padX };
+    },
+    // Each color in sixteen strengths, so a frame works out no new colors
+    colors(inks) { pen.colors(inks.flatMap((c) => Array.from({ length: AL }, (_, j) => [...c, L.most * (j + 1) / AL]))); },
+    // Each dot reads the water under it plus the swell, and grows and brightens on a crest (a little more on the side facing the light)
+    draw(t, { near = null, tone = null, calm = [] } = {}) {
+      const r0 = coarse ? L.touch : L.radius, heights = pool.heights(t);
+      pen.start(W, H, dpr, cols * rows);
+      for (let j = 0; j < rows; j++) {
+        const y = (j + .5) * gap;
+        for (let i = 0; i < cols; i++) {
+          const x = i * gap + padX, e = Math.tanh(heights[j * cols + i]), slope = Math.tanh(2 * pool.slope(i, j)), by = near ? near(x, y) : L.even;
+          let a = (L.rest + L.near * by) * (1 + L.crest * e) + L.light * Math.max(0, slope);
+          for (const b of calm) if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) { a *= b[4]; break; }
+          pen.dot(x, y, r0 * (1 + L.rise * e) * (1 + .25 * by), (tone ? tone(x, y, e, by) : 0) * AL + Math.max(0, Math.min(AL - 1, Math.round(a / L.most * AL) - 1)));
+        }
+      }
+      pen.end();
+    },
+  };
+}
+
+// Draws a frame of dots on a canvas, for lattice() above and nothing else. It is exported only for the bright release that is live now, which loads this file and still draws its own
+// dots; take the export away once bright's release that draws through lattice() is live. Give it colors([[red, green, blue, strength], ...]) once, then for each frame start() with the
 // size and how many dots, dot(x, y, radius, color) for each, and end(). mask(canvas) keeps them out from under what is on it, stretched to fit: a dot there shrinks away whole, so none is ever cut in half. The graphics chip draws them all in one call. As circles on a plain canvas the same frame held an Intel MacBook Pro to
 // 8 frames a second, since the browser cuts every circle into triangles first; that is still how they are drawn where there is no WebGL, or only a slow software one
 export function dots(cv) {
@@ -247,15 +272,17 @@ export function water({ live = () => true } = {}) {
   const FORCE = { push: .1, wake: .085, tap: 3, swell: .4 };
   // The swell: crossing waves of different length, heading and speed, so peaks build and fall where they meet. Lengths in dot spacings, speed in radians a second
   const SEA = [[9, .3, .55, .5], [6.5, 2.2, .8, .35], [14, -1.1, .38, .45], [4.3, 1.4, 1.05, .2]].map(([len, dir, w, a], i) => ({ kx: Math.cos(dir) * 2 * Math.PI / len, ky: Math.sin(dir) * 2 * Math.PI / len, w, a, p: i * 1.7 }));
-  let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
+  let cols = 0, rows = 0, gap = 1, padX = 0, W = 0, H = 0, row = 0, sw = 0, sh = 0, cur = null, prev = null, nxt = null, quiet = true, sum = new Float32Array(0);
 
-  // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there
+  // The water has half the lattice's spacing and a cell of margin all round for the mirrored edge. A new size keeps the water already there. `row` says which row of a longer page the
+  // lattice starts at (bright's covers the window and some way past it): when that changes, the water and the swell keep their places on the page
   const fit = (to) => {
-    ({ cols, rows, gap, padX, W, H } = to);
+    const down = 2 * ((to.row ?? 0) - row);
+    ({ cols, rows, gap, padX, W, H, row = 0 } = to);
     const ow = sw, oh = sh, oc = cur, op = prev;
     sw = 2 * cols + 2; sh = 2 * rows + 2; sum = new Float32Array(cols * rows);
     cur = new Float32Array(sw * sh); prev = new Float32Array(sw * sh); nxt = new Float32Array(sw * sh);
-    if (oc) for (let y = 0; y < Math.min(oh, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[y * ow + x]; prev[y * sw + x] = op[y * ow + x]; }
+    if (oc) for (let y = Math.max(0, -down); y < Math.min(oh - down, sh); y++) for (let x = 0; x < Math.min(ow, sw); x++) { cur[y * sw + x] = oc[(y + down) * ow + x]; prev[y * sw + x] = op[(y + down) * ow + x]; }
   };
   const level = () => { cur?.fill(0); prev?.fill(0); quiet = true; };
 
@@ -280,10 +307,10 @@ export function water({ live = () => true } = {}) {
   const heights = (t) => {
     const col = SEA.map((w) => Array.from({ length: cols }, (_, i) => [w.a * Math.sin(w.kx * i - w.w * t + w.p), w.a * Math.cos(w.kx * i - w.w * t + w.p)]));
     for (let j = 0, n = 0; j < rows; j++) {
-      const row = SEA.map((w) => [Math.cos(w.ky * j), Math.sin(w.ky * j)]);
+      const at = SEA.map((w) => [Math.cos(w.ky * (row + j)), Math.sin(w.ky * (row + j))]);
       for (let i = 0; i < cols; i++, n++) {
         let s = 0;
-        for (let q = 0; q < row.length; q++) s += col[q][i][0] * row[q][0] + col[q][i][1] * row[q][1];
+        for (let q = 0; q < at.length; q++) s += col[q][i][0] * at[q][0] + col[q][i][1] * at[q][1];
         sum[n] = cur[(2 * j + 1) * sw + 2 * i + 1] + FORCE.swell * s;
       }
     }
@@ -354,6 +381,9 @@ export function water({ live = () => true } = {}) {
   };
 }
 
+// How far down the page is. Where an iPhone's body scrolls in place of the window (html.body-scrolls, shared/ui/scroll.js), scrollY stays 0
+const down = () => document.documentElement.classList.contains("body-scrolls") ? document.body.scrollTop : scrollY;
+
 // The shape of what is written on a background, for anything that moves behind words: every letter, logo, and icon with the same room around it, and that room run together between letters, words, and lines, with
 // no box. Map labels do the same with a halo (Mapbox's text-halo). shape() gives it as a mask for dots() and chip() above, solid where the background should be out:
 //   look(elements, skip) notes what is written in them, wherever the page is scrolled to, but not in what matches `skip` (what stays put as the page scrolls); call it again when the words or their places change. True when something did
@@ -374,9 +404,33 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
 
   // What is written: each piece's box on the page, and how to draw it there. Words are only split up once their band is drawn
   const look = (elements, skip = "script, style") => {
-    const range = document.createRange(), found = [], X = scrollX, Y = scrollY, styles = new Map();
+    const range = document.createRange(), found = [], X = scrollX, Y = down(), styles = new Map();
     const style = (el) => { let c = styles.get(el); if (!c) { const v = getComputedStyle(el); styles.set(el, c = { font: `${v.fontStyle} ${v.fontWeight} ${v.fontSize} ${v.fontFamily}`, gap: v.letterSpacing === "normal" ? "0px" : v.letterSpacing, turn: v.textTransform, line: v.textDecorationLine.includes("underline") ? parseFloat(v.fontSize) * .25 : 0 }); } return c; };
-    const add = (b, kind, node, more) => { if (kind === "line" || (b.width > 1 && b.height > 1)) found.push({ x: b.left + X, y: b.top + Y, w: b.width, h: b.height, kind, node, more }); };
+    // What a box around it cuts off isn't on the page: a closed fold is no height at all, yet the field in it keeps its own, and would clear a blank block under the fold.
+    // Only hidden and clip count, since what a scroller holds comes into view. An absolute box is cut only from its containing block up
+    const cuts = new Map(), OPEN = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+    const cutBy = (el) => {
+      if (!el || el === document.body || el === document.documentElement) return OPEN;
+      let c = cuts.get(el); if (c) return c;
+      const v = getComputedStyle(el), x = /hidden|clip/.test(v.overflowX), y = /hidden|clip/.test(v.overflowY), r = (x || y) && el.getBoundingClientRect();
+      c = { ...within(el) };
+      if (x) { c.left = Math.max(c.left, r.left); c.right = Math.min(c.right, r.right); }
+      if (y) { c.top = Math.max(c.top, r.top); c.bottom = Math.min(c.bottom, r.bottom); }
+      cuts.set(el, c); return c;
+    };
+    const within = (el) => {
+      let up = el.parentElement; const at = getComputedStyle(el).position;
+      if (at === "fixed") return OPEN;
+      if (at === "absolute") while (up && getComputedStyle(up).position === "static") up = up.parentElement;
+      return cutBy(up);
+    };
+    const add = (b, kind, node, more) => {
+      if (kind !== "line" && !(b.width > 1 && b.height > 1)) return;
+      const c = node.nodeType === 3 ? cutBy(node.parentElement) : within(node);
+      const left = Math.max(b.left, c.left), top = Math.max(b.top, c.top), w = Math.min(b.right, c.right) - left, h = Math.min(b.bottom, c.bottom) - top, cut = w < b.width || h < b.height;
+      if (cut && !(w > 1 && h > 1)) return;
+      found.push({ x: left + X, y: top + Y, w, h, kind, node, more, cut });
+    };
     for (const root of elements) {
       if (!seen(root)) continue;
       const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => n.nodeType === 1 && (n.matches(skip) || (n.localName === "canvas" && n.closest("[aria-hidden=true]")) || unseen(n) || !seen(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
@@ -413,7 +467,7 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
         if ((rects.length > 1 || (gap !== "0px" && !("letterSpacing" in pg))) && to - from > 1) { for (let i = from; i < to; i++) put(i, i + 1); return; }
         const b = rects[0], k = Math.abs(b.height / tall - 1) > .06 ? b.height / tall : 1; let t = node.data.slice(from, to);
         if (turn === "uppercase") t = t.toUpperCase(); else if (turn === "lowercase") t = t.toLowerCase(); else if (turn === "capitalize") t = t[0].toUpperCase() + t.slice(1);
-        pg.save(); pg.translate(b.left + scrollX, b.top + scrollY + up * k); pg.scale(k, k); pg.fillText(t, 0, 0); if (line) pg.fillRect(0, line, b.width / k, 2); pg.restore();
+        pg.save(); pg.translate(b.left + scrollX, b.top + down() + up * k); pg.scale(k, k); pg.fillText(t, 0, 0); if (line) pg.fillRect(0, line, b.width / k, 2); pg.restore();
       };
       for (const word of node.data.matchAll(/\S+/g)) put(word.index, word.index + word[0].length);
     },
@@ -424,7 +478,7 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
       else if (node.localName === "rect") path.rect(n("x"), n("y"), n("width"), n("height"));
       else if (node.localName === "line") { path.moveTo(n("x1"), n("y1")); path.lineTo(n("x2"), n("y2")); }
       else if (/^poly/.test(node.localName)) { const p = (node.getAttribute("points") ?? "").trim().split(/[\s,]+/).map(Number); for (let i = 0; i + 1 < p.length; i += 2) path.lineTo(p[i], p[i + 1]); if (node.localName === "polygon") path.closePath(); }
-      pg.save(); pg.translate(scrollX, scrollY); pg.transform(at.a, at.b, at.c, at.d, at.e, at.f);
+      pg.save(); pg.translate(scrollX, down()); pg.transform(at.a, at.b, at.c, at.d, at.e, at.f);
       if (wide) { pg.lineWidth = wide; pg.stroke(path); } if (cs.fill !== "none") pg.fill(path);
       pg.restore();
     },
@@ -438,7 +492,10 @@ export function shape({ room = SHAPE.room, join = SHAPE.join, soft = SHAPE.soft 
     const left = Math.max(-pad, Math.floor((Math.min(...near.map((b) => b.x)) - pad) * s) / s), right = Math.min(wide + pad, Math.max(...near.map((b) => b.x + b.w)) + pad);
     const w = Math.ceil((right - left) * s), h = Math.ceil((band + 2 * pad) * s); if (w < 2) return null;
     pen.width = w; pen.height = h; pg.setTransform(s, 0, 0, s, -left * s, -top * s); pg.lineJoin = pg.lineCap = "round";
-    for (const b of near) draw[b.kind](b);
+    for (const b of near) {
+      if (!b.cut) { draw[b.kind](b); continue; }
+      pg.save(); pg.beginPath(); pg.rect(b.x, b.y, b.w, b.h); pg.clip(); draw[b.kind](b); pg.restore();
+    }
     const img = pg.getImageData(0, 0, w, h), px = img.data, d = new Float32Array(w * h), far = reach * s + .5;
     for (let i = 0; i < d.length; i++) { const a = px[4 * i + 3]; d[i] = a ? Math.max(0, .5 - a / 255) ** 2 : FAR; }
     distance(d, w, h);
@@ -483,7 +540,7 @@ export function clearing({ hero, quiet, color, shown = () => true }) {
     const list = [...quiet()]; for (const el of list) if (!watched.has(el)) { watched.add(el); sizes.observe(el); }
     const r = hero.getBoundingClientRect(), w = document.documentElement.clientWidth, h = Math.round(r.height);
     Object.assign(cv.style, { display: "block", left: -r.left + "px", width: w + "px", height: h + "px" });
-    const news = written.look(list), m = written.lay(scrollX, r.top + scrollY, w, h);
+    const news = written.look(list), m = written.lay(scrollX, r.top + down(), w, h);
     if (!m && !news && cv.width) return;
     if (m) { cv.width = m.width; cv.height = m.height; g.drawImage(m, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, cv.width, cv.height); }
   };
