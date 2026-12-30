@@ -205,7 +205,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/projects/:pid/progress` | Members | - | none detected |
 | POST | `/t/:tid/projects/:pid/proposals` | neon1 | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/proposals/:iid/refresh` | Members named to approve | none detected | proposal.refresh_asked |
-| POST | `/t/:tid/projects/:pid/quote` | neon1 | none detected | option.quoted, project.moved |
+| POST | `/t/:tid/projects/:pid/quote` | neon1 | none detected | option.quoted |
 | GET | `/t/:tid/projects/:pid/relations` | Members | - | none detected |
 | POST | `/t/:tid/projects/:pid/relations` | Editors and admins | none detected | relation.created |
 | DELETE | `/t/:tid/projects/:pid/relations/:rid` | Editors and admins | none detected | relation.deleted |
