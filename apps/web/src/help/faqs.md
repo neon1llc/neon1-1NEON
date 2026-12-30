@@ -43,7 +43,7 @@ The meter on a project's **Overview**, before the work starts. It fills as you w
 Under **Next step** on Home, write the note (required, a sentence or two), choose one to three projects, and choose **Request a first read**, then **Submit request**. neon1 gets it 30 minutes after your last change, so you can **Edit** or **Withdraw** it until then. An edit after that goes out as an update. neon1 replies by email.
 
 ### Do I need a call first?
-No. The first read and the call are separate ways in. **Next step** has **Book a 30-minute call**, or **ask for an email** (once a week).
+No. The first read and the call are separate ways in. On a free account, **Next step** has **Book a 30-minute call**, or **ask for an email** (once a week).
 
 ### Will I get emails about my outline?
 In a new account, yes: while an outline is unfinished and nothing is waiting on neon1, tips arrive about 3 and 7 days after your last change, then no more. Turn them off under **Outline tips** in your profile's **Notifications**. Clients don't get them unless they turn them on.
@@ -80,7 +80,7 @@ Everyone sees the same work, and your pick is remembered.
 They're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving lanes doesn't change it. Items have their own status: Backlog, To do, In progress, Blocked, Done, or Cancelled. [Watch it](/1NEON/live?play=build).
 
 ### What do Waiting on and Owner mean in the project list?
-**Waiting on** is whose move it is. A project waits on your decision maker while it sits in a lane that stands for a decision, or once neon1 has recorded that it needs something from you. Otherwise it waits on neon1. **Owner** is the project's sponsor, or its decision maker, or its engineer when it has neither.
+**Waiting on** is whose move it is. A project waits on your decision maker while it sits in a lane that stands for a decision, while an issued option waits for a choice, or once neon1 has recorded that it needs something from you. Otherwise it waits on neon1, and a paused project waits on no one. **Owner** is the project's sponsor, or its decision maker, or its engineer when it has neither.
 
 ### How do I know when something changes?
 The bell glows. Tap it to see what changed and who changed it. Important changes also email you, and you choose which under **Notifications** in your profile. [Watch it](/1NEON/live?play=listen).
@@ -124,7 +124,7 @@ Projects follow the new names and order. A hidden lane still shows while a proje
 ### Is there a simpler way for a small job?
 Yes. For a fix of a few hours, neon1 starts a **Quick fix**, with one quote: an estimate capped at the quoted hours, or a fixed price for a small, well-defined job.
 1. **Approve the quote.** An admin saves a card or bank account, and you sign once. Your organization signs the service agreement once before its first approval.
-2. **Accept the finished fix.** You sign, and the price is held on the card, not taken.
+2. **Accept the finished fix.** You sign, and the price is held on a saved card, not taken. A bank account isn't held.
 3. **The final invoice is charged.** neon1 reviews it, adds sales tax and extra hours you approved, and it's charged when issued. A total above what you approved waits three business days, and you can pay it another way.
 
 Nothing is charged automatically before you accept the fix. You can pay any invoice yourself by opening it.
@@ -241,7 +241,7 @@ You can still sign in with an emailed code. Admin actions wait, and if you have 
 Your email is how 1NEON knows you, so you can't change it on your profile. Ask an admin to invite the new address and deactivate the old one, or email [hello@neon1.tech](mailto:hello@neon1.tech). Earlier work stays under the old address.
 
 ### My account says it's suspended.
-You can still sign in, read everything, and change your profile. Nothing is deleted. Press Ask to recommission on the banner and say why. An admin can ask for the whole organization or a colleague. A client organization with no sign-in or change for 60 days is suspended too, after reminders by email at 30, 45, and 53 days. So is someone the chat has muted automatically three times in 30 days. See the [terms of use](/1NEON/terms).
+You can still sign in, read everything, and change your profile. Nothing is deleted. Press Ask to recommission on the banner and say why. An admin can ask for the whole organization or a colleague. A client organization with no sign-in or change for 60 days is suspended too, after reminders by email at 30, 45, and 53 days. A paused project, a care plan, or an invoice still owing holds that clock. So is someone the chat has muted automatically three times in 30 days. See the [terms of use](/1NEON/terms).
 
 ### Who do I ask for access?
 An admin of your organization. If you don't know who that is, email [hello@neon1.tech](mailto:hello@neon1.tech). An admin can remove neon1's access once every project is closed.
@@ -268,14 +268,14 @@ As your option's **When you pay** says. Usually:
 - **The final invoice** comes at handover, whether or not your review is finished. [Watch it](/1NEON/live?play=final).
 - **Purchases** are billed at cost with the receipt, and care plans monthly.
 
-Other invoices are due in 15 days unless the option says otherwise, and each is emailed to everyone in your organization with billing notices on.
+Other invoices are due in 15 days unless the invoice names another day, or on the day a saved card or bank account is charged, and each is emailed to everyone in your organization with billing notices on.
 
 ### Where are invoices and payments?
 **Files** lists every issued invoice, unpaid first, with its amount and project. A project's **Invoices**, under Execute, shows what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).
 
 ### Can we save a card or bank account?
 Yes. An admin saves one under **Settings**, through Stripe, and can replace or remove it there. 1NEON never sees your card or bank details.
-- **A quick fix** needs one. Accepting it holds the price on the card, and the reviewed invoice is charged when neon1 issues it, up to the quote plus extras you approved in writing.
+- **A quick fix** needs one. Accepting it holds the price on a saved card (a bank account can't be held), and the reviewed invoice is charged when neon1 issues it, up to the quote, extras you approved in writing, and sales tax.
 - **Other invoices,** except deposits, are charged three business days after they're issued. The invoice and its email show the day.
 - **To pay differently,** choose **Pay another way** before then, and it's due 15 days after it was issued.
 - **A disputed amount** isn't charged.
