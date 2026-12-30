@@ -9,6 +9,12 @@
 - An organization keeps at least one admin who has joined. A reply by email follows the page's rules during a reset and after neon1's access was removed. A request to recommission one account is listed for that person, the admins, and neon1. An archived project's files are moved or removed only once it is unarchived.
 - Reminders go out on business days, so not on a federal holiday, and a suspended organization isn't reminded of decisions it can't make. A deletion that fails is logged each time it's tried.
 - Correcting logged hours warns near an estimate's high end, as logging them does.
+- Moving logged hours from one piece of work to another warns when that takes the second near its estimate's high end.
+- An overpaid invoice's share for work, and a status report's budget, count sales tax on neither side, and leave out credits made on a voided invoice. A fixed price with tax on its invoices says "before sales tax".
+- With more than one piece of work, each estimate under Hours says what one alone does: sales tax, changes not in its price yet, hours at no charge, and how near the high end it is.
+- Confirming it's you with a passkey while signed in shows as a confirmation in the account's activity, not a new sign-in, and sends no notice of one.
+- Search offers Billing details only to those who can open them.
+- An older refund is called a refund on the invoice and in the list. "More" dates on a project's Overview fold with the same arrow as every other list.
 - A page keeps saving to Files after its file is moved to another project, and a free account can save a page to Files, also at its file limit.
 - With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.
 - On a small phone, Neo's tabs no longer reach over each other when they wrap, and a project's name on the timeline keeps clear of its menu button.

@@ -1,15 +1,40 @@
 // apps/web/src/lib/hoursWords.ts - What the hours card says about money: whether hours past an
 // estimate's high end were billed, and what a record of hours is when there's no hourly price.
 
-import { dollars, InvoiceFields, invoiceTotal, type Item, type PriceTerms, priceOf } from "@1neon/domain";
+import { dollars, InvoiceFields, invoiceTotal, type Item, netCents, type PriceTerms, priceOf } from "@1neon/domain";
 
 
-/** What issued invoices ask for the work itself: passed-on purchases, care plan months, and their credits are beside the price. A credit on the work comes off */
-export function billedForWork(items: readonly Item[]): number {
-  const issued = items.filter((i) => i.kind === "invoice" && i.status !== "draft" && i.status !== "void");
-  const beside = new Set(issued.filter((i) => i.fields.type === "reimbursement" || i.fields.type === "retainer").map((i) => i.id));
-  return issued.filter((i) => !beside.has(i.id) && !beside.has(String(i.fields.appliesTo)))
-    .reduce((sum, i) => sum + invoiceTotal({ ...InvoiceFields.parse(i.fields), taxCents: 0 }), 0);
+/** Issued invoices and credits for the work itself. Passed-on purchases, care plan months, and their credits are beside the
+ * price. A credit on a voided invoice takes nothing off: a later bill that passes it on carries it as a line of its own */
+function workInvoices(items: readonly Item[]): Item[] {
+  const invoices = items.filter((i) => i.kind === "invoice");
+  const out = new Set(invoices.filter((i) => i.status === "void" || i.fields.type === "reimbursement" || i.fields.type === "retainer").map((i) => i.id));
+  return invoices.filter((i) => i.status !== "draft" && !out.has(i.id) && !out.has(String(i.fields.appliesTo)));
+}
+
+const beforeTax = (invoices: Item[]) => invoices.reduce((sum, i) => sum + invoiceTotal({ ...InvoiceFields.parse(i.fields), taxCents: 0 }), 0);
+
+
+/** What issued invoices ask for the work, less its credits, before sales tax as the price is */
+export const billedForWork = (items: readonly Item[]): number => beforeTax(workInvoices(items));
+
+
+/** Whether those invoices carry sales tax, which the figures here leave out */
+export const taxOnWork = (items: readonly Item[]): boolean => workInvoices(items).some((i) => InvoiceFields.parse(i.fields).taxCents > 0);
+
+
+/** What has been paid on those invoices, without the share that was sales tax, so it compares with billedForWork */
+export function paidForWork(items: readonly Item[]): number {
+  const work = workInvoices(items);
+  const beside = new Set(items.filter((i) => i.kind === "invoice" && !work.includes(i)).map((i) => i.id));
+  const paid = new Map<string, number>();
+  for (const p of items) if (p.kind === "payment" && p.status === "done" && !beside.has(String(p.fields.invoiceId))) paid.set(String(p.fields.invoiceId), (paid.get(String(p.fields.invoiceId)) ?? 0) + netCents(p));
+  return [...paid].reduce((sum, [id, cents]) => {
+    const on = work.filter((i) => i.id === id || i.fields.appliesTo === id);
+    const total = on.reduce((n, i) => n + invoiceTotal(InvoiceFields.parse(i.fields)), 0);
+    // Credited in full, or no invoice on record: there is no tax share to read
+    return sum + (total > 0 ? Math.round((cents * beforeTax(on)) / total) : cents);
+  }, 0);
 }
 
 

@@ -3,7 +3,7 @@
 // decision maker; no-charge hours and a fixed price say nothing, and a revised option starts the count again.
 
 
-import { currentDecision, type Item } from "@1neon/domain";
+import { currentDecision, phases, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { drainOutbox } from "./outbox.ts";
@@ -186,5 +186,20 @@ describe("hours corrected after they were logged", () => {
     expect((await lines("hours.near")).length).toBe(1);
     expect((await lines("hours.at")).length).toBe(1);
     expect(toNeon1()).toHaveLength(2);
+  });
+
+  it("say so when they move to another phase and take that one near its high end", async () => {
+    const { path, items } = await approved();
+    const project = path.split("/").at(-1)!;
+    const first = currentDecision(await items()).decision!;
+    // A second hourly phase on top of the first, 2 to 5 hours too
+    const second = { ...structuredClone(first), id: "01SECONDPHASE0000000000000", title: "Approved: Second phase", fields: { ...first.fields, optionId: "01SECONDOPTION000000000000", adds: first.id, approvedAt: new Date().toISOString() } } as Item;
+    await repo.table.write([repo.itemOp(second, { create: true })]);
+    expect(phases(await items())).toHaveLength(2);
+    const entry = (await log(path, 4, { phase: first.id })).json as Item;
+    expect(await lines("hours.near")).toHaveLength(1);
+    const moved = await call(OP, "PATCH", `/t/${s.acme.id}/projects/${project}/items/${entry.id}`, { version: entry.version, fields: { ...entry.fields, phase: second.id } });
+    expect(moved.status).toBe(200);
+    expect(await lines("hours.near")).toHaveLength(2);
   });
 });

@@ -59,6 +59,12 @@ beforeEach(async () => {
       next: { step: "done" },
       verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: passkeyId ? "passkey" : "code", credentialId: passkeyId, accessToken: "t", refreshToken: `rt-${c.req.header("x-test-session")}` },
     }),
+    // The session in hand proves itself with a passkey and gets a new one
+    answer: async (c: { req: { header(n: string): string | undefined } }) => ({
+      next: { step: "done" },
+      verified: { sub: `sub-${email}`, jti: `${c.req.header("x-test-session")}-next`, email, emailVerified: true, method: "passkey", credentialId: passkeyId, accessToken: "t", refreshToken: "rt-next" },
+    }),
+    stepEmail: async () => email,
     logout: async () => "/1NEON/",
     revoke: async (t: string) => { if (revokeDown) throw new Error("down"); revoked.push(t); },
     accessToken: () => "t",
@@ -602,5 +608,21 @@ describe("the organization's sign-in notice", () => {
     for (const m of await repo.membershipsOf(uid)) await repo.saveMember({ ...m, lastSeenAt: new Date(Date.now() - 24 * 3600_000).toISOString(), version: m.version + 1 }, { version: m.version });
     expect((await phone.me("s1")).status).toBe(200);
     expect(await heard()).toBe(after);
+  });
+
+  it("isn't written when someone signed in confirms with a passkey, and their own record says confirmed", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    const after = await heard();
+    const confirm = (session: string) => phone.send("POST", "/auth/step", session, { op: "answer", kind: "passkey", value: "{}" });
+    expect((await confirm("s1")).status).toBe(200);
+    expect(await heard()).toBe(after);
+    const { activity } = await phone.safety("s1-next");
+    expect(activity.filter((a) => a.action === "signin")).toHaveLength(1);
+    expect(activity.find((a) => a.action === "confirmed")?.summary).toMatch(/^Confirmed it was you with a passkey on /);
+    // A session that has ended is nobody still signed in: this is a sign-in
+    await repo.endSession("s1");
+    expect((await confirm("s1")).status).toBe(200);
+    expect(await heard()).toBeGreaterThan(after);
   });
 });

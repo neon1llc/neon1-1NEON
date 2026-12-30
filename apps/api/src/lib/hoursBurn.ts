@@ -20,11 +20,14 @@ export async function noteHoursBurn(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenan
     // With more than one phase in force, only the phase these hours are for is near its own high end
     const phase = phases(items).find((ph) => ph.items.some((i) => i.id === entry.id));
     const decision = phase?.decision ?? currentDecision(items).decision;
+    // The entry before this save, in whichever phase it was in then: hours moved here from another phase are new to this one
+    const earlier = items.flatMap((i) => (i.id !== entry.id ? [i] : before ? [before] : []));
+    const then = phases(earlier).find((ph) => ph.decision.id === decision?.id)?.items ?? earlier;
     items = phase?.items ?? items;
     const terms = (decision?.fields.terms ?? {}) as PriceTerms;
     const now = hoursBurn(terms, items);
     if (!decision || !now) return;
-    const was = hoursBurn(terms, items.flatMap((i) => (i.id !== entry.id ? [i] : before ? [before] : [])))!;
+    const was = hoursBurn(terms, then)!;
     if (BURN_RANK[now.state] <= BURN_RANK[was.state]) return;
     const { repo, d, cfg } = k;
     const at = new Date().toISOString();

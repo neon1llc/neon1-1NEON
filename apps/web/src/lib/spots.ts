@@ -2,8 +2,8 @@
 // directly and a link to it can be kept. A card that only shows while something is pending is left out: search
 // must never offer a place that isn't there.
 
-/** Who is looking: what decides whether a place exists for them */
-export type Looking = { operator: boolean; canWrite: boolean; prospect: boolean; own: boolean };
+/** Who is looking: what decides whether a place exists for them. `admin` is an admin of the client organization */
+export type Looking = { operator: boolean; admin: boolean; canWrite: boolean; prospect: boolean; own: boolean };
 export type Spot = { to: string; title: string; page: "Home" | "Settings" | "Profile"; words?: string; for?: (who: Looking) => boolean };
 
 // A Home card's address is its own id on the grid; one that is switched off is switched on by opening it
@@ -27,7 +27,7 @@ export const SPOTS: Spot[] = [
   home("guide", "Get to know 1NEON", "guide tour help", (w) => !w.operator),
   { to: "settings#organization", title: "Organization", page: "Settings", words: "name client id address service agreement access" },
   { to: "settings#pay-method", title: "Card or bank account", page: "Settings", words: "payment billing autopay", for: (w) => !w.prospect },
-  { to: "settings#billing-details", title: "Billing details", page: "Settings", words: "invoice address purchase order", for: (w) => !w.prospect && !w.own },
+  { to: "settings#billing-details", title: "Billing details", page: "Settings", words: "invoice address purchase order", for: (w) => !w.prospect && !w.own && (w.admin || w.operator) },
   { to: "settings#your-data", title: "Your data", page: "Settings", words: "export download zip" },
   { to: "settings#report-problem", title: "Something not working?", page: "Settings", words: "bug feedback report" },
   { to: "settings#stages", title: "Workflows and blueprints", page: "Settings", words: "lanes stages templates" },
