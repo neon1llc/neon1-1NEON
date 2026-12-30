@@ -219,7 +219,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .reading-add input[type="date"] { order: 3; flex: 1 1 100%; }
 .trend { width: 100%; height: calc(48px * var(--k, 1)); display: block; margin: var(--sp-2) 0 var(--sp-1); }
 
-/* How a board is drawn: its columns, and its zoom (BoardZoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
+/* How a board is drawn: its columns, and its zoom (board-zoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
 .board-how { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
 .zoom { display: inline-flex; align-items: center; gap: var(--sp-0); flex: 0 1 auto; min-width: 0; }
 @media (width <= 640px), (pointer: coarse) { .zoom .icon-act { display: none; } }
@@ -261,7 +261,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .ptr .s { display: block; font: var(--t-label) var(--mono); color: var(--muted); }
 .ptr .t { display: block; font-weight: 500; }
 
-/* The list while it loads: the same rows, still and pale (ListWait.tsx) */
+/* The list while it loads: the same rows, still and pale (list-wait.tsx) */
 .wait-bar { display: inline-block; height: .75em; max-width: 100%; border-radius: var(--r-pill); background: var(--line); vertical-align: baseline; }
 
 /* Words a cell needs only where its column name is hidden (.on-phone), and their short form under the name (.off-phone) */
@@ -356,7 +356,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 /* A link, a small button, or a fold's title that stands alone on its line is at least a 24px target too (WCAG 2.5.8) */
 :where(.rev-line, .ct-name, .invoice-head) > a, :where(.guide-chat, .wk-clear), summary { min-height: max(var(--tap), var(--sp-5)); align-content: center; }
 
-/* The sheet's tools and notes (pages/Proposal.tsx, pages/Invoice.tsx): the sheet itself is styles/sheet.css */
+/* The sheet's tools and notes (pages/proposal.tsx, pages/invoice.tsx): the sheet itself is styles/sheet.css */
 .pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: center; max-width: 860px; margin: 0 auto var(--sp-3); }
 .pp-end { justify-content: end; margin-top: var(--sp-3); }
 

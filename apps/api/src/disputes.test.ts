@@ -6,7 +6,7 @@ import { plusDays, todayIn } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readEvent } from "./payments.ts";
 import { sweepMissedPayments } from "./settle.ts";
-import { alerts, call, cfg, dispute, inv, issueDeposit, items, mailer, notice, now, paidByCard, path, payments, pays, repo, s } from "./test/card-invoice.ts";
+import { alerts, call, cfg, dispute, inv, issueDeposit, items, mailer, now, paidByCard, path, payments, pays, repo, s } from "./test/card-invoice.ts";
 
 
 

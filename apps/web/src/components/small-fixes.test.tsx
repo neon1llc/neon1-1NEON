@@ -9,12 +9,12 @@ import { describe, expect, it, vi } from "vitest";
 
 // The component's module reads the address bar as it loads, which this run doesn't have
 vi.hoisted(() => vi.stubGlobal("location", new URL("https://example.invalid/1NEON/me")));
-const { AiCreditFailed } = await import("./AiCredit.tsx");
+const { AiCreditFailed } = await import("./ai-credit.tsx");
 
 const source = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
 describe("confirm it's you", () => {
-  const confirm = source("./Confirm.tsx");
+  const confirm = source("./confirm.tsx");
 
   it("frees authenticator setup's button when it opens again", () => {
     const opening = confirm.slice(confirm.indexOf("const mine = ++generation.current"), confirm.indexOf("if (!open) return;"));
@@ -30,7 +30,7 @@ describe("confirm it's you", () => {
 
 describe("sign-up", () => {
   it("stops waiting when the person check's script fails to load", () => {
-    expect(source("./SignUp.tsx")).toContain("() => { setNoCheck(true); setWaiting(false); setError(NO_CHECK); }");
+    expect(source("./sign-up.tsx")).toContain("() => { setNoCheck(true); setWaiting(false); setError(NO_CHECK); }");
   });
 });
 
@@ -39,21 +39,21 @@ describe("AI credit", () => {
     const html = renderToStaticMarkup(<AiCreditFailed error="Couldn't reach 1NEON." retry={() => {}} />);
     expect(html).toContain('role="alert"');
     expect(html).toContain("Try again");
-    expect(source("./AiCredit.tsx")).toContain("return error ? <AiCreditFailed");
+    expect(source("./ai-credit.tsx")).toContain("return error ? <AiCreditFailed");
   });
 });
 
 describe("words that follow the records", () => {
-  const project = source("../pages/Project.tsx");
+  const project = source("../pages/project.tsx");
 
   it("reads one hour and one handover step in the singular", () => {
-    expect(source("./Engagement.tsx")).toContain('f.data.hours === 1 ? "hour" : "hours"');
+    expect(source("./engagement.tsx")).toContain('f.data.hours === 1 ? "hour" : "hours"');
     expect(project).toContain('steps.length === 1 ? "When the step is done');
   });
 
   it("asks nothing for a cancelled step or change", () => {
     expect(project).toContain("if (!decider || isFinished(item.status)) return null;");
-    expect(source("./Engagement.tsx")).toContain("{!agreed && !dropped && !decider && <p");
+    expect(source("./engagement.tsx")).toContain("{!agreed && !dropped && !decider && <p");
   });
 
   it("offers a viewer no update to post, and calls a project handed over only when it was", () => {
@@ -62,14 +62,14 @@ describe("words that follow the records", () => {
   });
 
   it("drops finished entries from Upcoming, and options already out say no reply is coming", () => {
-    expect(source("./ComingUp.tsx")).toContain("!(thisMonth && e.done)");
-    expect(source("./Readiness.tsx")).toContain('{r.steps.options ? "Done." : sentAt ?');
+    expect(source("./coming-up.tsx")).toContain("!(thisMonth && e.done)");
+    expect(source("./readiness.tsx")).toContain('{r.steps.options ? "Done." : sentAt ?');
   });
 });
 
 
 describe("billing forms", () => {
-  const billing = source("./Billing.tsx");
+  const billing = source("./billing.tsx");
 
   it("picks neither Discount nor Refund for neon1, and can't save until one is", () => {
     expect(billing).toContain("useState<boolean>()");
@@ -85,24 +85,24 @@ describe("billing forms", () => {
 
 describe("one look and one word for one thing", () => {
   it("folds a project's other dates behind the shared arrow", () => {
-    expect(source("../plan/DatesHeld.tsx")).toContain('<details className="held-more n1-fold n1-more">');
+    expect(source("../plan/dates-held.tsx")).toContain('<details className="held-more n1-fold n1-more">');
   });
 
   it("calls a credit a refund by the shared rule, so an older one without the mark reads the same everywhere", () => {
-    for (const page of ["./Billing.tsx", "../pages/Invoice.tsx"]) {
+    for (const page of ["./billing.tsx", "../pages/invoice.tsx"]) {
       expect(source(page)).not.toMatch(/f\.refund \? "Refund"/);
       expect(source(page)).toMatch(/isRefund\((inv|it), items\) \? "Refund"/);
     }
   });
 
   it("names who is working in a proposal", () => {
-    expect(source("../pages/Proposal.tsx")).toContain("<td>Say when neon1 is working and what it will do");
+    expect(source("../pages/proposal.tsx")).toContain("<td>Say when neon1 is working and what it will do");
   });
 });
 
 describe("a proposal", () => {
   it("offers the decision above the document and again at its end, off the printed page", () => {
-    const page = source("../pages/Proposal.tsx");
+    const page = source("../pages/proposal.tsx");
     expect(page.split("{say}")).toHaveLength(3);
     expect(page).toMatch(/<\/Sheet>\s*\{\/\*[^*]*\*\/\}\s*\{say && <div className="pp-tools pp-end">/);
   });

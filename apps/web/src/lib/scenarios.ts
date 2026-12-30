@@ -100,10 +100,6 @@ const H_ID: BasisLine[] = [
   { work: "Dry run on a week of real exports, then two weeks beside Tomas's Monday count", hours: 4 },
   { work: "Runbook, training for Tomas and the store leads, and handover", hours: 3 },
 ];
-const H_REVISED = [...H_ID,
-  { work: "The warehouse's second file (receiving and allocations) read in, with reasons", hours: 6 },
-  { work: "A second dry run, and a week beside the Monday count", hours: 4 },
-];
 
 // Harborline's scenario
 const HARBORLINE: Scenario = {

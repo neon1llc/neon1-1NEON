@@ -21,7 +21,7 @@
 .avs { display: inline-flex; }
 :is(.board, .wk-bd).panning { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .board-in { --board-col: minmax(calc(var(--sp-7) * 4.25), 1fr); display: grid; grid-auto-flow: column; grid-template-rows: auto auto 1fr; gap: var(--sp-3); align-items: stretch; }
-/* Moving a card (Board.tsx): held, it lifts and follows the pointer; the slot it will land in is a solid
+/* Moving a card (board.tsx): held, it lifts and follows the pointer; the slot it will land in is a solid
    outline, as on Home. A press on its name never opens the phone's link preview */
 .pcard.movable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .pcard.movable a.name { -webkit-touch-callout: none; }
@@ -49,7 +49,7 @@
 .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 /* File and Actions headings over the rows, on the same columns */
 .files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) 0; font: var(--t-label) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
-/* An action's dialog (components/MemberActs.tsx): who it's for, what happens, its choices, then the buttons */
+/* An action's dialog (components/member-acts.tsx): who it's for, what happens, its choices, then the buttons */
 .act-dlg .dlg { display: grid; gap: var(--sp-3); }
 .act-dlg .dlg > .card-top:first-child { margin-bottom: var(--sp-1); }
 .act-who { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
@@ -245,9 +245,9 @@
 .accepted-quote { display: block; color: var(--muted); }
 /* How a price adds up: closed to one line on an option card, open in the approval */
 .option-why { margin: 0 0 var(--sp-2); }
-/* --- A row's quiet "more" menu (components/RowMenu.tsx) ---
+/* --- A row's quiet "more" menu (components/row-menu.tsx) ---
    Faint dots at the row's end, full strength when the row is hovered or the menu has focus; on a touch
-   screen a little stronger, since there's no hover. The list is a popover that RowMenu.tsx places under the dots, or
+   screen a little stronger, since there's no hover. The list is a popover that row-menu.tsx places under the dots, or
    over them near the window's end, so no table or board cuts it off */
 .row-menu { position: relative; display: flex; justify-content: flex-end; }
 .affix-after { right: 12px; }
@@ -289,7 +289,7 @@
   .kinds-cols:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); align-items: start; }
 }
 .contract-form { margin-top: var(--sp-3); }
-/* New project (NewProject.tsx), after Linear's and Plane's create dialogs: a title-sized name, a summary, and one
+/* New project (new-project.tsx), after Linear's and Plane's create dialogs: a title-sized name, a summary, and one
    row of property buttons whose menus hold the choices */
 .form.cp { max-width: 44rem; display: grid; gap: var(--sp-3); }
 .cp .field-error { margin-top: calc(-1 * var(--sp-2)); }
@@ -320,7 +320,7 @@
 .page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); font: inherit; }
 .page-text ul[data-type="taskList"] li > label > input { width: max(var(--tap), calc(18px * var(--k, 1))); height: max(var(--tap), calc(18px * var(--k, 1))); }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
-/* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
+/* An item named in a page (components/page-items.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
 .page-item { display: inline; }
 .page-item-open { display: inline-flex; align-items: center; gap: var(--sp-1); max-width: 100%; padding: 0 var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: inherit; line-height: inherit; text-align: left; vertical-align: baseline; cursor: pointer; overflow-wrap: anywhere; }
@@ -331,7 +331,7 @@
    check never strikes the line */
 .page-text ul[data-type="taskList"] li:has(> div > p .page-item) > label { visibility: hidden; }
 .page-text ul[data-type="taskList"] li[data-checked="true"]:has(> div > p .page-item) > div { color: inherit; text-decoration: none; }
-/* The page's opening lines on a project's Overview (components/PageBrief.tsx) */
+/* The page's opening lines on a project's Overview (components/page-brief.tsx) */
 .page-brief { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 /* The items a "#" finds, under the "#" (Linear's and Plane's mention menus) */
 .page-brief p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
@@ -407,7 +407,7 @@
 .lens-add { display: flex; gap: var(--sp-1); align-items: center; }
 .lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: var(--t-input); }
 .lens-add input[type="date"] { flex: none; width: auto; }
-/* ---- The NEON path (components/NeonPath.tsx): a project's four phases as one bar, after Salesforce Path and HubSpot's deal
+/* ---- The NEON path (components/neon-path.tsx): a project's four phases as one bar, after Salesforce Path and HubSpot's deal
    stages. Earlier phases are ticked, the current one is filled with its layer green, later ones are plain; the phase on
    screen carries the accent ring. Each segment's foot holds one tick per stage ---- */
 .proj-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); flex-wrap: wrap; }
@@ -560,7 +560,7 @@
 @media (pointer: coarse) {
   :root:root .form.cp input.cp-name { font-size: var(--t-item); }
 }
-/* --- All clients: Clients (pages/Clients.tsx) and Settings (pages/AllSettings.tsx), docs/clients.md ---------------
+/* --- All clients: Clients (pages/clients.tsx) and Settings (pages/all-settings.tsx), docs/clients.md ---------------
    One grid with a subgrid row per organization, as .ptable: pick, organization, alerts, access, people, age, last
    active, actions. On a phone each row is the name line, then the facts in one wrapping line */
 .ctable { display: grid; grid-template-columns: var(--hit) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(56px, .5fr) minmax(36px, .5fr) minmax(0, 1fr) var(--hit); column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }

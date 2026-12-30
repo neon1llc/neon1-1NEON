@@ -7,7 +7,7 @@ import type { JSONContent } from "@tiptap/react";
 import { describe, expect, it } from "vitest";
 import { dots } from "../lib/dots.ts";
 import { toMarkdown } from "../lib/pagemd.ts";
-import { parseBlocks } from "./Markdown.tsx";
+import { parseBlocks } from "./markdown.tsx";
 
 
 const para = (t: string): JSONContent => ({ type: "paragraph", content: t ? [{ type: "text", text: t }] : [] });

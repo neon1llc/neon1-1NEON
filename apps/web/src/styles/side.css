@@ -9,7 +9,7 @@
  * - the light or dark switch and the last row's buttons end as far from the menu's right edge as the 1NEON mark starts from its left (--mark-in)
  * The --*-in lengths are measured from a row's own edge.
  *
- * The rail shows from 641px up (Shell.tsx `mini`); a phone has the tab bar, and the full menu slides in over the page. */
+ * The rail shows from 641px up (shell.tsx `mini`); a phone has the tab bar, and the full menu slides in over the page. */
 
 /* --- The frame: the head row, the rows that scroll, and the foot row --- */
 .side {
@@ -78,7 +78,7 @@
    stutter. No letters show past the rail while it slides */
 @media (width <= 640px) { .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; } }
 .side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; }
-/* Rows are measured at their own height at once (Shell.tsx), so none of them moves there */
+/* Rows are measured at their own height at once (shell.tsx), so none of them moves there */
 .side.measuring :is(.nav a, .nav button, .org-full, .org-mini) { transition: none !important; }
 
 /* The icon's box: rounded, with a line around it; layer letters keep their fills at the same size. It shrinks with short rows */

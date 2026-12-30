@@ -139,11 +139,11 @@
 .kdot.urgent { --dot: var(--k-urgent); }
 .kdot.suggested { --dot: var(--k-suggested); }
 .kdot.general { --dot: var(--k-general); }
-/* The grid: 12 columns (4 on a phone), rows of 24px, and the gap between cards, read by HomeGrid.tsx.
+/* The grid: 12 columns (4 on a phone), rows of 24px, and the gap between cards, read by home-grid.tsx.
    Cards are placed by transform (react-grid-layout's way), so making room is one CSS glide, never a jump */
 .hg { --row: 24px; position: relative; column-gap: var(--sp-4); }
 .hg[data-bp="narrow"] { column-gap: var(--sp-3); }
-/* While Home's reads answer, each card waits in its box as a still card with its title (components/HomeWait.tsx) */
+/* While Home's reads answer, each card waits in its box as a still card with its title (components/home-wait.tsx) */
 .hg-wait .tile-body > .card { animation: none; }
 /* Cards glide only while arranging: on load and on return to Home, a saved layout is simply there */
 .tile { position: absolute; top: 0; left: 0; display: flex; }
@@ -166,7 +166,7 @@
 .tile.fit .tile-body > :is(section, nav, .card):last-of-type { flex: 0 1 auto; }
 /* A card levelled with its row-mates fills the height they share */
 .tile.even .tile-body > :is(section, nav, .card):last-of-type { flex: 1 1 auto; }
-/* Measuring (HomeGrid.tsx): the body at the height its cards need, for one synchronous read */
+/* Measuring (home-grid.tsx): the body at the height its cards need, for one synchronous read */
 .tile-body.measuring { flex: none; width: 100%; height: max-content; align-self: flex-start; }
 .tile-body.measuring > * { flex: none; }
 .cpills { display: inline-flex; align-items: center; gap: var(--sp-1); }
@@ -209,7 +209,7 @@
 .tile-edge:hover::after { background: var(--accent); }
 /* A card's own bar, docked inside its bottom right: closed to a gear in a circle; the gear turns a full
    counterclockwise turn as the bar eases open to the left, holding the preset sizes and hide */
-/* The bar opens to the measured width of its contents (HomeGrid.tsx) on the same clock and curve as the
+/* The bar opens to the measured width of its contents (home-grid.tsx) on the same clock and curve as the
    gear's turn, so both start and finish together, opening and closing */
 .tile-cfg { position: absolute; right: var(--sp-3); bottom: var(--sp-3); z-index: 4; display: flex; align-items: center; height: var(--ctl-h); padding: var(--sp-0); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); box-shadow: var(--shadow-pop); cursor: default; --cfg-t: .8s; --cfg-ease: cubic-bezier(.45, 0, .2, 1); }
 .tile-cfg button:hover, .tile-cfg button:focus-visible { color: var(--accent); background: var(--accent-soft); }

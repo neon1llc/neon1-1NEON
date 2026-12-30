@@ -33,8 +33,6 @@ export const authorizationHash = () => (autopayHash ??= sha256Hex(AUTOPAY_TEXT))
 
 /** Public: Stripe's webhook. Registered before the CSRF check and sign-in, because Stripe signs it instead */
 export function stripeWebhook(app: App, k: Kit) {
-  const { repo } = k;
-
   app.post("/billing/stripe", async (c) => {
     const pay = k.d.payments;
     if (!pay) fail(404, "not_found", "Not found.");

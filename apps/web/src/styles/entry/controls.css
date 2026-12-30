@@ -359,7 +359,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .form.wide { max-width: none; }
 
 /* Round actions: an icon in a circle that opens leftward to its name; pressed again, it acts */
-/* The action button (components/Act.tsx): a round icon that opens sideways to its name on the first press and acts
+/* The action button (components/act.tsx): a round icon that opens sideways to its name on the first press and acts
    on the second. Danger actions (suspend, deactivate) take red once open. --act-h is its one size */
 .vm-acts, .act-row { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .act-slot { --act-h: var(--ctl-h-sm); position: relative; display: inline-block; flex: none; width: var(--act-h); height: var(--act-h); }

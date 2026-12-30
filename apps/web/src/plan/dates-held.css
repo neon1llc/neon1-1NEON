@@ -1,4 +1,4 @@
-/* apps/web/src/plan/dates-held.css - Have the dates held? (DatesHeld.tsx). Each date is a filled mark on one shared scale; one that
+/* apps/web/src/plan/dates-held.css - Have the dates held? (dates-held.tsx). Each date is a filled mark on one shared scale; one that
    moved keeps a hollow mark where it was, with a line between, so the shape says it without color. */
 
 

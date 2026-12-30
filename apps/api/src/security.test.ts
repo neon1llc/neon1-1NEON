@@ -442,7 +442,7 @@ describe("text codes to confirm it's you", () => {
     it("sends an id-bound guard to DynamoDB as a condition on both version and id", async () => {
       const client = new DynamoDBClient({ region: "us-east-1", credentials: { accessKeyId: "x", secretAccessKey: "x" } });
       let seen: { ConditionExpression?: string; ExpressionAttributeValues?: Record<string, unknown> } | undefined;
-      client.middlewareStack.add((next) => async (args) => {
+      client.middlewareStack.add(() => async (args) => {
         seen = (args as { input: typeof seen }).input;
         return { output: { $metadata: {} } } as never;
       }, { step: "initialize" });

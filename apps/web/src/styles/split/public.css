@@ -78,7 +78,7 @@
 .signin .signup-form .whole { white-space: nowrap; }
 /* The FAQs and legal pages sit under the fixed bar */
 .pub-page { padding-top: var(--sp-6); }
-/* /1NEON/example: how the sample project got ready (pages/Example.tsx) */
+/* /1NEON/example: how the sample project got ready (pages/example.tsx) */
 .ready-pct { font: 600 var(--t-note) var(--mono); color: var(--accent); margin-left: var(--sp-1); }
 .ready-example { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
 .ready-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); }

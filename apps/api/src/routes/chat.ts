@@ -16,8 +16,6 @@ import { activeBlock, flagsFor, guardChat, pause, refuseIfBlocked, refuseWords }
 import { ConflictError, type WriteOp } from "../store/types.ts";
 
 
-// Counters only need to outlive the day they count
-const KEEP_S = 2 * 24 * 60 * 60;
 // A message's start, shown in the inbox list
 const PREVIEW = 140;
 
@@ -168,8 +166,7 @@ export function chatInboxRoutes(app: App, k: Kit) {
 
 /** One organization's chat, under /t/:tid (so the usual membership, free-account and write-limit rules apply first) */
 export function chatRoutes(app: App, k: Kit) {
-  const { d, repo } = k;
-  const inline = (d.outbox ?? "inline") === "inline";
+  const { repo } = k;
 
   /** When replies come in, as the page says it */
   function hours(): ChatView["hours"] {

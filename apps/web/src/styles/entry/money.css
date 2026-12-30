@@ -55,7 +55,7 @@
 .invoice-row.is-void .title { text-decoration: line-through; color: var(--muted); }
 
 /* The demo's stand-in payment page, and the row where a visitor plays the bank */
-/* The demo's stand-in payment page (Billing.tsx DemoCheckout).
+/* The demo's stand-in payment page (billing.tsx DemoCheckout).
    Laid out as a hosted checkout: the amount on a quiet panel at the left, the form at the right; one
    column on a phone, the amount on top. Plain white and neutral, so it reads as a payment page and
    not as part of the portal, with a ribbon that says it's a demo */
@@ -85,10 +85,10 @@ dialog.demo-checkout .dlg { padding: 0; }
 .affix:has(.affix-after) input { padding-right: var(--sp-6); }
 .hours-add input[type="date"] { width: 170px; }
 
-/* Delivery and review (Contract.tsx): the shared facts card, then neon1's actions below it */
+/* Delivery and review (contract.tsx): the shared facts card, then neon1's actions below it */
 .contract .actions { margin-top: var(--sp-2); flex-wrap: wrap; }
 
-/* An invoice's dispute (Dispute.tsx): above the letter, and left out of a printed or saved copy */
+/* An invoice's dispute (dispute.tsx): above the letter, and left out of a printed or saved copy */
 /* A dispute and its answer sit in the document's own column */
 .dispute { max-width: 860px; margin: 0 auto var(--sp-3); }
 .dispute .accept-form { padding-top: var(--sp-2); }

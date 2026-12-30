@@ -1,4 +1,4 @@
-// apps/web/src/lib/pageline.ts - Which words of a page "Make a to-do" takes (components/PageItems.tsx):
+// apps/web/src/lib/pageline.ts - Which words of a page "Make a to-do" takes (components/page-items.tsx):
 // the selection, else the whole line the cursor is on, without a checklist's box. Kept apart from the
 // editor's components so it tests without a browser.
 

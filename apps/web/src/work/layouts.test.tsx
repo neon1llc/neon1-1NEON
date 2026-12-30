@@ -5,15 +5,15 @@
 import { Item, Part } from "@1neon/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import * as m from "./layoutMath.ts";
-import { blankView } from "./viewState.ts";
+import * as m from "./layout-math.ts";
+import { blankView } from "./view-state.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
 // The item panel pulls in the whole app; the layouts use one thing from it
-vi.mock("../components/ItemPanel.tsx", () => ({ waitsOn: () => undefined }));
+vi.mock("../components/item-panel.tsx", () => ({ waitsOn: () => undefined }));
 vi.mock("../lib/context.ts", () => ({ useOrg: () => ({}), useSession: () => ({}) }));
 // The move picker reads the organization's projects, so the layouts' markup tests leave it out
-vi.mock("./MoveItem.tsx", () => ({ useMoveItem: () => ({ action: () => undefined, duplicate: () => undefined, picker: null }) }));
+vi.mock("./move-item.tsx", () => ({ useMoveItem: () => ({ action: () => undefined, duplicate: () => undefined, picker: null }) }));
 vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/work" });
 
 const TODAY = "2026-12-15";
@@ -314,7 +314,7 @@ const WORK = [
 
 describe("what the layouts draw", () => {
   it("shows the board's states as columns with a card's labels, priority, owner, late date, deliverable, and roll-up", async () => {
-    const { BoardLayout } = await import("./BoardLayout.tsx");
+    const { BoardLayout } = await import("./board-layout.tsx");
     const html = renderToStaticMarkup(<BoardLayout {...props({}, WORK)} />);
     for (const w of ["Backlog", "To do", "In progress", "Blocked", "Done", "Cancelled"]) expect(html).toContain(`>${w} `);
     expect(html).toContain("Wire the portal");
@@ -332,7 +332,7 @@ describe("what the layouts draw", () => {
   });
 
   it("follows Group by on the board, and leaves a client's board read-only", async () => {
-    const { BoardLayout } = await import("./BoardLayout.tsx");
+    const { BoardLayout } = await import("./board-layout.tsx");
     const byPriority = renderToStaticMarkup(<BoardLayout {...props({ view: { ...blankView("board"), group: "priority" } }, WORK)} />);
     expect(byPriority).toContain(">Urgent ");
     expect(byPriority).toContain(">No priority ");
@@ -343,7 +343,7 @@ describe("what the layouts draw", () => {
   });
 
   it("shows the spreadsheet with a header and a row for each item, editable cells for neon1, and group rows", async () => {
-    const { SheetLayout } = await import("./SheetLayout.tsx");
+    const { SheetLayout } = await import("./sheet-layout.tsx");
     const html = renderToStaticMarkup(<SheetLayout {...props({ view: blankView("sheet") }, WORK)} />);
     expect(html).toContain('aria-label="Priority of Wire the portal"');
     expect(html).toContain('aria-label="Due date of Write copy"');
@@ -360,8 +360,8 @@ describe("what the layouts draw", () => {
   });
 
   it("offers a client editor a state only where the API would take it: not on an accepted step, a record, or neon1's option", async () => {
-    const { SheetLayout } = await import("./SheetLayout.tsx");
-    const { ListLayout } = await import("./ListLayout.tsx");
+    const { SheetLayout } = await import("./sheet-layout.tsx");
+    const { ListLayout } = await import("./list-layout.tsx");
     const mixed = [
       item("t", { title: "Plain task", kind: "task", status: "open" }),
       item("h", { title: "Signed step", kind: "handoff", status: "done", fields: { accepted: { name: "F T-D", at: "2026-12-10T00:00:00.000Z" } } }),
@@ -384,7 +384,7 @@ describe("what the layouts draw", () => {
   });
 
   it("shows the calendar's month, its items on their days, and the tray of work with no date", async () => {
-    const { CalendarLayout } = await import("./CalendarLayout.tsx");
+    const { CalendarLayout } = await import("./calendar-layout.tsx");
     const html = renderToStaticMarkup(<CalendarLayout {...props({}, WORK)} />);
     expect(html).toContain("December 2026");
     expect(html).toContain("Mon</span>");
@@ -402,7 +402,7 @@ describe("what the layouts draw", () => {
   });
 
   it("opens the phone's list on today: the past folds into Earlier, except days with open late work", async () => {
-    const { CalendarLayout } = await import("./CalendarLayout.tsx");
+    const { CalendarLayout } = await import("./calendar-layout.tsx");
     const rows = [
       item("old", { title: "Old done", status: "done", dueDate: "2026-12-04" }),
       item("late", { title: "Late open", dueDate: "2026-12-08" }),
@@ -424,7 +424,7 @@ describe("what the layouts draw", () => {
   });
 
   it("draws three lanes and names only the open items that did not fit", async () => {
-    const { CalendarLayout } = await import("./CalendarLayout.tsx");
+    const { CalendarLayout } = await import("./calendar-layout.tsx");
     const crowd = ["w", "x", "y", "z", "v"].map((id) => item(id, { dueDate: "2026-12-16" }));
     const html = renderToStaticMarkup(<CalendarLayout {...props({}, crowd)} />);
     expect(html).toContain('aria-label="2 more on December 16"');
@@ -435,7 +435,7 @@ describe("what the layouts draw", () => {
   });
 
   it("shows the timeline with bars, a milestone, today and the target, and the work with no dates", async () => {
-    const { TimelineLayout } = await import("./TimelineLayout.tsx");
+    const { TimelineLayout } = await import("./timeline-layout.tsx");
     const html = renderToStaticMarkup(<TimelineLayout {...props({}, WORK)} />);
     expect(html).toContain("wk-tl-bar");
     expect(html).toContain("wk-tl-ms");
@@ -452,7 +452,7 @@ describe("what the layouts draw", () => {
   });
 
   it("names late work, uses measured progress, and marks finished and blocked milestones", async () => {
-    const { TimelineLayout } = await import("./TimelineLayout.tsx");
+    const { TimelineLayout } = await import("./timeline-layout.tsx");
     const html = renderToStaticMarkup(<TimelineLayout {...props({}, [...WORK,
       item("x", { status: "done", dueDate: TODAY }), item("y", { status: "blocked", dueDate: TODAY }),
     ])} />);
@@ -464,7 +464,7 @@ describe("what the layouts draw", () => {
   });
 
   it("waits in each layout's own tracks without exposing controls", async () => {
-    const { WorkWait } = await import("./WorkWait.tsx");
+    const { WorkWait } = await import("./work-wait.tsx");
     for (const [layout, shape] of [["list", "rows"], ["sheet", "sh"], ["board", "bd"], ["calendar", "cal-week"], ["timeline", "tl"]] as const) {
       const html = renderToStaticMarkup(<WorkWait layout={layout} today={TODAY} />);
       expect(html).toContain('aria-busy="true"');

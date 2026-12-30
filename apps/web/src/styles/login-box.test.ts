@@ -10,13 +10,13 @@ const sheets = readdirSync(new URL("styles", src), { recursive: true, encoding: 
 
 describe("the login box", () => {
   it("has its parts in the shared order: the logo, the name, one line on this step, an alert, the form, other ways in", () => {
-    const signIn = read("components/Shell.tsx").split("<section className={`n1-login")[1]!;
+    const signIn = read("components/shell.tsx").split("<section className={`n1-login")[1]!;
     const at = ["<Wordmark />", "n1-name", "n1-lead", 'role="alert"', "<form", "n1-more"].map((part) => signIn.indexOf(part));
     expect(Math.min(...at)).toBeGreaterThan(-1);
     expect(at).toEqual([...at].sort((a, b) => a - b));
   });
   it("says what every neon1 login says", () => {
-    const signIn = read("components/Shell.tsx");
+    const signIn = read("components/shell.tsx");
     for (const words of ["Email address", "A code was sent", "A new code was sent", "Send a new code", "Use a different email"]) expect(signIn, words).toContain(words);
   });
   it("is styled by the shared sheet alone", () => {

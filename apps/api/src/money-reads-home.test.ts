@@ -17,7 +17,7 @@ type Start = (client: QueryClient, me: { operator: boolean; user: { id: string; 
 
 async function requests(access: Access, operator = false, shown: string[] = [], search = "", hash = "") {
   // Load the web module at runtime so its DOM types stay in the web project
-  const { startHomeReads } = await vi.importActual<{ startHomeReads: Start }>("../../web/src/lib/homeReads.ts");
+  const { startHomeReads } = await vi.importActual<{ startHomeReads: Start }>("../../web/src/lib/home-reads.ts");
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, retry: false } } });
   const me = { operator, user: { id: "member", home: { here: { shown }, elsewhere: { shown: ["pace"] } } } };
   read.mockClear();

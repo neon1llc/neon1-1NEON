@@ -1,5 +1,5 @@
 // apps/web/src/components/pages-body.tsx - What the Pages sheet holds: the project's and the organization's pages,
-// and the page that is open. Loaded when the sheet first opens (Write.tsx).
+// and the page that is open. Loaded when the sheet first opens (write.tsx).
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,11 +14,11 @@ import type { PageMeta } from "../lib/pagesync.ts";
 import { read } from "../lib/reads.ts";
 import { dots } from "../lib/dots.ts";
 // The editor (Tiptap and Yjs) loads only when a page opens, so the rest of the app never carries it
-const PageEditor = lazyChunk(() => import("./PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
-const markdown = async (json: JSONContent) => (await import("./PageEditor.tsx")).toMarkdown(json);
-import { gate } from "./Reads.tsx";
+const PageEditor = lazyChunk(() => import("./page-editor.tsx").then((m) => ({ default: m.PageEditor })));
+const markdown = async (json: JSONContent) => (await import("./page-editor.tsx")).toMarkdown(json);
+import { gate } from "./reads.tsx";
 import { ago, Arr, useAsk, useToast } from "./ui.tsx";
-import { pagesPath, type WriteOrg } from "./Write.tsx";
+import { pagesPath, type WriteOrg } from "./write.tsx";
 import type { Open } from "./write-context.ts";
 
 
@@ -145,7 +145,7 @@ function OpenPage({ tid, at, canWrite, mayOn, onBack, toFiles }: { tid: string; 
           try {
             const text = await md();
             const file = fileName(title ?? name);
-            const { uploadFiles } = await import("./Files.tsx");
+            const { uploadFiles } = await import("./files.tsx");
             const [job] = await uploadFiles(tid, [{ file: new File([text], file, { type: "text/markdown" }) }], { projectId: at.pid, pageId: at.id });
             if (job?.error || !job?.result) toast(`Not saved to Files: ${job?.error ?? "it didn't finish"}`);
             else {
