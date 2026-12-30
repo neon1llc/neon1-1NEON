@@ -9,7 +9,6 @@
 import { cleanName, orgNameProblem, DEFAULT_STAGES, DESCRIBES, DESCRIBES_KEYS, FOUND_KEYS, FOUND_VIA, PORTAL_TERMS_EDITION, PublicFace, describesLabel, foundLabel, formatProspectId, MIN_TEXT, newId, slugify, type Member, type Tenant, type User, afterPauses } from "@1neon/domain";
 import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textProblem, type FieldProblems } from "../lib/vet.ts";
 import type { Vetting } from "../vetting/types.ts";
-import type { Context } from "hono";
 import { z } from "zod";
 import { APPEAL_NOT_SAVED, MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { isDev, neon1Only } from "../dev-guard.ts";
