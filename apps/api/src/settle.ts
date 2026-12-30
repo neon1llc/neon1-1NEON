@@ -238,19 +238,19 @@ async function matchByHand(k: K, e: PaymentEvent, invoice: Item) {
   if (payments.some((i) => Object.values((i.fields.stripe ?? {}) as Record<string, string>).some((x) => names.includes(x)))) return "same" as const;
   const named = (i: Item) => names.some((n) => String(i.fields.ref ?? "").includes(n));
   const hand = payments.filter((i) => !i.fields.stripe && (named(i) || (since !== undefined && i.createdAt >= since)));
-  if (!hand.length) return undefined;
+  const [only] = hand;
+  if (!only) return undefined;
   if (hand.filter(named).reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
   // Typed too low: raised only when there is nothing else it could be. A Checkout payment that has arrived, one record by
   // hand (not a check, Zelle, or wire) whose reference is only its Stripe number, and no more than the invoice is short by
   // in payments. Anything less certain is left as it is below
-  const [only] = hand;
-  const refs = String(only!.fields.ref ?? "").match(STRIPE_IDS) ?? [];
+  const refs = String(only.fields.ref ?? "").match(STRIPE_IDS) ?? [];
   // A reference that says anything besides the number ("check 4411, rest after pi_…") can be other money
-  const bare = !/[a-z0-9]/i.test(String(only!.fields.ref ?? "").replace(STRIPE_IDS, "").replace(/stripe/gi, ""));
-  const more = (amount ?? 0) - Number(only!.fields.amountCents);
+  const bare = !/[a-z0-9]/i.test(String(only.fields.ref ?? "").replace(STRIPE_IDS, "").replace(/stripe/gi, ""));
+  const more = (amount ?? 0) - Number(only.fields.amountCents);
   if (e.session && stateOf(e) === "paid" && !("refunded" in e && e.refunded) && invoice.status === "issued" && hand.length === 1
-    && bare && !OFF_STRIPE.includes(String(only!.fields.method)) && refs.length > 0 && refs.every((x) => names.includes(x)) && more > 0 && more <= balanceOf(invoice, payments)) {
-    await correct(k, e.session, invoice, only!, more);
+    && bare && !OFF_STRIPE.includes(String(only.fields.method)) && refs.length > 0 && refs.every((x) => names.includes(x)) && more > 0 && more <= balanceOf(invoice, payments)) {
+    await correct(k, e.session, invoice, only, more);
     return "same" as const;
   }
   if (invoice.status !== "issued") return "maybe" as const;

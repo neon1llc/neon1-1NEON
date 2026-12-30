@@ -58,7 +58,7 @@ export async function sweepTopUps(k: K, at = new Date()) {
   } catch {
     return { skipped: true };
   }
-  const [paid, refunds] = await Promise.all([checkout.paid(new Date(at.getTime() - LOOK_BACK_DAYS * DAY)), checkout.refunds(new Date(at.getTime() - REFUND_DAYS * DAY))]);
+  const paid = await checkout.paid(new Date(at.getTime() - LOOK_BACK_DAYS * DAY));
   // What the ledger holds already is read once per account, so nothing recorded is asked of Stripe again
   const held = new Map<string, Promise<Map<string, Entry>>>();
   const recorded = (accountId: string) => {
@@ -82,6 +82,8 @@ export async function sweepTopUps(k: K, at = new Date()) {
       if (await bookTopUp(k, p.id) && !had) booked++;
     });
   }
+  // Read only now, so refunds that can't be listed never keep a paid top-up from being booked
+  const refunds = await checkout.refunds(new Date(at.getTime() - REFUND_DAYS * DAY));
   for (const r of refunds) {
     await attempt("AI credit refund", r.id, async () => {
       const entries = await recorded(r.accountId), out = entries.get(`back:${r.id}:out`);
