@@ -27,7 +27,7 @@ const FIRST = 10;
 
 /** What a history line was for */
 const what = (e: Entry) => e.kind === "usage" ? `${WHAT[e.feature ?? ""] ?? "AI"}${e.freeMicro >= -e.micro ? ", free" : ""}`
-  : e.kind === "purchase" ? "Credit added" : e.kind === "grant" ? "Free this month" : e.kind === "refund" ? "Refund" : "Fee adjustment";
+  : e.kind === "purchase" ? "Credit added" : e.kind === "grant" ? "Free this month" : e.kind === "refund" ? (e.micro > 0 ? "Refund returned" : "Refund") : "Fee adjustment";
 
 
 export function AiCreditFailed({ error, retry }: { error: string; retry: () => void }) {
