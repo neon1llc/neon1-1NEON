@@ -9,6 +9,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { ListLayout } from "./list-layout.tsx";
 import type { LayoutId, WorkLayoutProps } from "./types.ts";
+import { whenRested } from "../lib/whole.ts";
 
 
 /** A layout: its address and stored name, its words and icon in the switch, and what draws it */
@@ -45,18 +46,10 @@ export const LAYOUTS: readonly Layout[] = [
 ];
 
 
-/** Mount inside the boundary so the first layout and its data take priority */
+/** The other layouts' code, once the one on screen and its data are in */
 export function WarmLayouts() {
-  useEffect(() => {
-    const warm = () => {
-      for (const layout of LAYOUTS) void layout.preload?.().catch(() => { /* retry on selection */ });
-    };
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(warm);
-      return () => cancelIdleCallback(id);
-    }
-    const timer = setTimeout(warm);
-    return () => clearTimeout(timer);
-  }, []);
+  useEffect(() => whenRested(() => {
+    for (const layout of LAYOUTS) void layout.preload?.().catch(() => { /* retry on selection */ });
+  }), []);
   return null;
 }
