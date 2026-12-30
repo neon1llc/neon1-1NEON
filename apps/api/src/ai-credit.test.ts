@@ -26,6 +26,7 @@ let ledger: Credits;
 let app: ReturnType<typeof createApp>;
 let failNext: boolean;
 let answerText: string;
+let usage: { inputTokens: number; outputTokens: number };
 // What the model waits for before it answers
 let wait: (() => Promise<void>) | undefined;
 let table: MemoryTable;
@@ -35,7 +36,7 @@ const trinModel: TrinModel = {
   async answer() {
     if (failNext) { failNext = false; throw new Error("bedrock down"); }
     await wait?.();
-    return { text: answerText, inputTokens: 3000, outputTokens: 200 };
+    return { text: answerText, ...usage };
   },
 };
 
@@ -59,6 +60,7 @@ beforeEach(async () => {
   ledger = new Credits(store, { freeMonthly: 750_000, freePool: 15_000_000, enabled: true, topUpUrl: TOP_UP });
   failNext = false;
   answerText = "Nothing yet.";
+  usage = { inputTokens: 3000, outputTokens: 200 };
   wait = undefined;
   build(true);
 });
@@ -173,9 +175,24 @@ describe("A question sent twice", () => {
     expect((await first).status).toBe(200);
   });
 
-  it("is charged on the second try when the first charge couldn't be saved", async () => {
+  it("is a new question when it is about another organization", async () => {
+    const ofOrg = (org: string) => call("POST", `/t/${org}/trin`, ask, OP);
+    const first = await ofOrg(s.acme.id), other = await ofOrg(s.harbor.id);
+    expect(other.status).toBe(200);
+    expect(other.json.cost.leftMicro).toBe(first.json.cost.leftMicro - other.json.cost.micro);
+  });
+
+  it("is charged when the charge is saved on a second try", async () => {
     const settle = ledger.settle.bind(ledger);
     ledger.settle = async () => { ledger.settle = settle; throw new Error("throttled"); };
+    const r = await send();
+    expect(r.json.cost.leftMicro).toBe(750_000 - r.json.cost.micro);
+  });
+
+  it("is charged when it is asked again, when the first charge couldn't be saved", async () => {
+    const settle = ledger.settle.bind(ledger);
+    let left = 2;
+    ledger.settle = async () => { if (!--left) ledger.settle = settle; throw new Error("throttled"); };
     expect((await send()).json.cost).toBeUndefined();
     const again = await send();
     expect(again.status).toBe(200);
@@ -212,6 +229,17 @@ describe("The balance", () => {
 
 
 describe("Trin on the AI credit ledger", () => {
+  it("never charges more than it set aside", async () => {
+    const reserve = ledger.reserve.bind(ledger);
+    let held = 0;
+    ledger.reserve = async (x) => { const r = await reserve(x); if (r.ok) held = r.heldMicros; return r; };
+    usage = { inputTokens: 900_000, outputTokens: 5_000 };
+    const r = await trin();
+    expect(r.status).toBe(200);
+    expect(held).toBeGreaterThan(0);
+    expect(r.json.cost.micro).toBeLessThanOrEqual(held);
+  });
+
   it("charges the answer and the embeddings it searched with, and says what it cost", async () => {
     const r = await trin();
     expect(r.status).toBe(200);

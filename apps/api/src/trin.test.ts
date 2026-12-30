@@ -3,7 +3,7 @@
 // hold. A fake model stands in for Bedrock.
 
 
-import { stagesFor } from "@1neon/domain";
+import { stagesFor, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -11,7 +11,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./se
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import help from "./trin/help.json" with { type: "json" };
-import { accountKind, cite, EMBED_CHARS, gather, helpChunks, IS_CLOSED, search, whole, type TrinModel } from "./trin/trin.ts";
+import { accountKind, cite, EMBED_CHARS, gather, helpChunks, IS_CLOSED, nudges, search, whole, type TrinModel } from "./trin/trin.ts";
 import { caller } from "./test/api.ts";
 
 
@@ -66,6 +66,14 @@ describe("trin", () => {
     const other = (await repo.listProjects(s.harbor.id)).map((p) => p.key);
     for (const key of other) expect(seen[0]!.text).not.toContain(`address="/1NEON/o/ridgeview-auto/projects/${key}`);
     expect(seen[0]!.system).toContain("You are Neo, here inside 1NEON");
+  });
+
+  it("shortens long titles in the list of what needs attention", async () => {
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+    const title = `Count ${"every shelf ".repeat(15)}`.trim();
+    const listed = nudges([p], new Map([[p.id, [{ kind: "task", status: "blocked", title, fields: {} } as unknown as Item]]]), "2026-12-30");
+    expect(listed.join()).toContain("Count every shelf");
+    expect(listed.join().length).toBeLessThan(300);
   });
 
   it("sends no invoice, and says where invoices are", async () => {

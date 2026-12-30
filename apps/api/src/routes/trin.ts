@@ -24,8 +24,14 @@ const FREE_ALL = 1_000_000;
 // What a question is held for on the ledger: the most that is sent to the model (ten pieces, the history, the rules) and the
 // most that is embedded (120 new pieces, and the how-to pieces the first time anyone asks), at the model's own prices
 const PIECES_CHARS = 10 * 1_800;
+// What goes along with the pieces: up to 12 lines on what needs attention, what isn't in this work, and which rules apply
+const ALONG_CHARS = 14_000;
 const NEW_EMBED_CHARS = 120 * 1_600 + 110_000;
 const ANSWER_TOKENS = 700;
+// Prices round up in parts, by up to a millionth of a dollar each
+const ROUNDING_TOKENS = 20;
+/** Embedding tokens as the same money in the answering model's input tokens */
+const asInput = (modelId: string, tokens: number) => Math.ceil(tokens * (EMBED_PER_MTOK / MODELS[modelId]!.inputPerMTok));
 
 
 // An answer lost on the way back is worked out again rather than kept, so its text is never stored. The question that was
@@ -66,17 +72,20 @@ export function trinRoutes(app: App, k: Kit) {
     // The ledger's refusal also comes before the day's count. The embedding is held as the same money in the answering model's
     // input tokens (Titan costs $0.02 a million, Qwen3 Next $0.14), since a hold has one price
     let held: string | undefined;
+    // The hold's input tokens, which the charge stays within
+    let heldTokens = 0;
     // What the question already cost, when it is sent again after its answer was charged and lost
     let paid: { micro: number; count: string } | undefined;
     // The ledger knows a request by what it asked, so an id sent again with other words is a new, charged question
-    const requestId = ask.requestId && `${ask.requestId.slice(0, 40)}_${sha(JSON.stringify([ask.requestId, ask.projectId, ask.history, ask.question]))}`;
+    const requestId = ask.requestId && `${ask.requestId.slice(0, 40)}_${sha(JSON.stringify([ask.requestId, t.id, ask.projectId, ask.history, ask.question]))}`;
     if (ai) {
       if (!priced(d.trin.modelId)) fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
+      heldTokens = tokensIn(RULES.length + PIECES_CHARS + ALONG_CHARS + ask.history.reduce((n, h) => n + h.text.length, 0) + ask.question.length) + asInput(d.trin.modelId, (NEW_EMBED_CHARS + ask.question.length) / 4);
       const r = await ai.ledger.reserve({
         accountId: accountOf(c),
         feature: "trin",
         model: d.trin.modelId,
-        inputTokens: tokensIn(RULES.length + PIECES_CHARS + ask.history.reduce((n, h) => n + h.text.length, 0) + ask.question.length) + Math.ceil(((NEW_EMBED_CHARS + ask.question.length) / 4) * (EMBED_PER_MTOK / MODELS[d.trin.modelId]!.inputPerMTok)),
+        inputTokens: heldTokens,
         maxOutputTokens: ANSWER_TOKENS,
         ...(requestId ? { requestId } : {}),
       });
@@ -132,8 +141,14 @@ export function trinRoutes(app: App, k: Kit) {
       let cost: TrinReply["cost"];
       if (ai && held) {
         const hold = held;
+        // Never more than was held. Text that takes more tokens than the hold allows for (not in Latin letters) can use more
+        const embedTokens = Math.min(Math.ceil(embedChars / 4), Math.floor(heldTokens * (MODELS[d.trin.modelId]!.inputPerMTok / EMBED_PER_MTOK)));
+        const usage = { inputTokens: Math.min(r.inputTokens, Math.max(0, heldTokens - asInput(d.trin.modelId, embedTokens) - ROUNDING_TOKENS)), outputTokens: Math.min(r.outputTokens, ANSWER_TOKENS), embedTokens };
+        if (usage.inputTokens < r.inputTokens || usage.outputTokens < r.outputTokens) console.log(JSON.stringify({ level: "warn", message: "trin used more than was held", input: r.inputTokens, output: r.outputTokens, held: heldTokens }));
         try {
-          const s = await ai.ledger.settle({ reservationId: hold, usage: { inputTokens: r.inputTokens, outputTokens: r.outputTokens, embedTokens: Math.ceil(embedChars / 4) } });
+          // A second try first: settling is recorded once per hold, however often it is asked
+          const settle = () => ai.ledger.settle({ reservationId: hold, usage });
+          const s = await settle().catch(settle);
           held = undefined;
           cost = { micro: s.chargedMicros, leftMicro: s.balanceMicros };
         } catch (settleError) {
