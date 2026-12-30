@@ -276,7 +276,7 @@ const SPELLED = [["1", "portal"], ["N", "eeds"], ["E", "xecute"], ["O", "bserve"
 
 
 // How long the wordmark's parts take, in milliseconds: how long a press keeps it open, the fold (.word's .6s transitions), and the
-// rings' pulse, core to outer ring (ring-play in styles/app.css)
+// rings' pulse, core to outer ring (ring-play in styles/entry/public.css)
 const SPELL = 4600, FOLD = 600, PULSE = 2050;
 
 

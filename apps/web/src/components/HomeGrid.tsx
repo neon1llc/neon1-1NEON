@@ -35,7 +35,7 @@ const scroller = () => (document.documentElement.classList.contains("body-scroll
 
 
 /** What each kind of count is called, urgent first. A pill reads its word where its card's head has room
-    (a container query on the tile, app.css) and always carries it for a screen reader */
+    (a container query on the tile, styles/entry/home.css) and always carries it for a screen reader */
 export type Words = [urgent: string, suggested: string, general: string];
 const WORDS: Words = ["urgent", "to do", "to know"];
 

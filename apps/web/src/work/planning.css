@@ -1,7 +1,7 @@
 /* apps/web/src/work/planning.css - The planning controls: an item's labels, relations, sub-items, and triage in the
    panel, the label manager, the triage inbox and its count on the view strip, and an archived row. Tokens only (the
    steps, --sp-*, --r, --r-sm, --ctl-*, status and layer colors), so every look and mode follows. Popovers reuse
-   work.css's .wk-pop; the panel's grid is app.css's .props. */
+   work.css's .wk-pop; the panel's grid is entry/projects.css's .props. */
 
 
 /* --- In the item panel --- */

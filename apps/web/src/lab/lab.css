@@ -59,8 +59,7 @@ body:has(.shell.lab) .n1chat-launch { display: none; }
 .fold { border-bottom: 1px solid var(--line); }
 .fold summary { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-1); cursor: pointer; font-weight: 500; list-style: none; }
 .fold summary::-webkit-details-marker { display: none; }
-.fold summary small { font: var(--t-label) var(--mono); color: var(--muted); }
-.fold summary small { margin-left: auto; align-self: center; }
+.fold summary small { font: var(--t-label) var(--mono); color: var(--muted); margin-left: auto; align-self: center; }
 .fold summary::after { font-size: var(--arr-fs-sm, var(--t-ctl)); align-self: center; color: var(--accent); }
 .fold ul { margin: 0 0 var(--sp-3); padding-left: var(--sp-5); color: var(--muted); font-size: var(--t-label); }
 

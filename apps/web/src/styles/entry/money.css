@@ -1,0 +1,129 @@
+/* apps/web/src/styles/entry/money.css - Proposals, contracts, invoices, payment, and hours.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+.cost-split div { display: flex; gap: var(--sp-2); }
+.cost-split dd { margin: 0; }
+
+/* A dispute's notice holds its one action, at the left under the words */
+.dispute-notice p { margin: 0; }
+.dispute-notice .actions { justify-content: flex-start; margin-top: var(--sp-2); }
+
+/* Proposals, purchases, and acceptance */
+/* One proposal revision in a list; replaced or past-price-check ones are grayed but still open */
+.revision { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.revision.faded, .revision.faded b { color: var(--muted); font-weight: 400; }
+
+/* The strip above the options: which revision, where it stands, and its actions */
+.proposal-strip { display: grid; gap: var(--sp-1); margin: 0 0 var(--sp-3); padding-block: var(--sp-3); }
+.proposal-strip.faded { background: var(--frame); }
+.proposal-strip .acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+.terms-list dd { margin: 0; }
+.change-box ul { margin: 0; padding-left: var(--sp-4); display: grid; gap: var(--sp-1); }
+@media (max-width: 480px) { .terms-list dd { margin-bottom: var(--sp-1); } }
+.accepted-note { margin-top: var(--sp-1); font-size: var(--t-label); color: var(--ok); }
+
+/* Stronger than a dialog's own label rule, which put the words under their box */
+:root :is(.sign-box, .agree-fields, .agreement-inline, dialog) .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--t-label); line-height: 1.4; }
+:root :is(.sign-box, .agree-fields, .agreement-inline, dialog) .sign-consent input { margin-top: var(--sp-0); flex: none; }
+
+/* The payment authorization before Stripe's page: read in place, scrolled when the card is short */
+.pay-auth { max-height: min(40vh, 320px); overflow-y: auto; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.pay-auth > :first-child { margin-top: 0; }
+.pay-method .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--t-label); line-height: 1.4; }
+.pay-method .sign-consent input { margin-top: var(--sp-0); flex: none; }
+.proposal-strip + .pay-method { margin-bottom: var(--sp-3); }
+/* the step before the options, spaced as the strip above it is */
+.pay-method-saved { margin: 0; }
+.agree-choices fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; }
+.agree-choices legend { padding: 0; margin-bottom: var(--sp-1); font: 600 var(--t-label) / 1.4 var(--sans); color: var(--text); }
+.agree-choices input { flex: none; margin: 0; }
+.sign-card .section-h { margin: 0; }
+.quote-fields textarea { min-height: 72px; }
+.accept-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); margin-top: var(--sp-1); max-width: 520px; }
+.handover-all.card { padding: var(--sp-3) var(--sp-3); max-width: 640px; }
+
+/* A signer's address is one long word on a phone */
+.agreement :is(.notice, li) { overflow-wrap: anywhere; }
+.agreement > .card + :not(.card) { margin-top: var(--sp-5); }
+.basis { margin: 0 0 var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-2); }
+.basis > summary { cursor: pointer; font-size: var(--t-ctl); color: var(--accent); max-width: 100%; }
+.basis > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.basis p { margin: var(--sp-2) 0; }
+.hours-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: var(--r-pill); }
+.hours-add label { display: block; font-size: var(--t-label); color: var(--muted); margin-bottom: var(--sp-0); }
+.invoice-head .title { font-weight: 600; }
+.invoice-row.is-void .title { text-decoration: line-through; color: var(--muted); }
+
+/* The demo's stand-in payment page, and the row where a visitor plays the bank */
+/* The demo's stand-in payment page (Billing.tsx DemoCheckout).
+   Laid out as a hosted checkout: the amount on a quiet panel at the left, the form at the right; one
+   column on a phone, the amount on top. Plain white and neutral, so it reads as a payment page and
+   not as part of the portal, with a ribbon that says it's a demo */
+dialog.demo-checkout { max-width: 880px; width: calc(100% - 32px); background: #fff; color: #1a1f36; }
+dialog.demo-checkout .dlg { padding: 0; }
+.dc-pay label, .dc-h { margin: var(--sp-2) 0 0; font-size: var(--t-label); font-weight: 500; color: #30313d; }
+.dc-pay input { width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-sm); background: #fff; color: #1a1f36; font: var(--t-ctl) var(--sans); }
+.dc-pay input::placeholder { color: inherit; opacity: .7; }
+.dc-pay input:focus { outline: 2px solid #7a9cff; outline-offset: 0; border-color: #7a9cff; }
+.dc-pay input[readonly] { background: #f6f8fa; color: #4f566b; }
+.dc-methods button, .dc-choice { padding: var(--sp-3) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-sm); background: #fff; color: #30313d; font: var(--t-ctl) var(--sans); text-align: left; cursor: pointer; }
+.dc-methods button.on, .dc-choice.on { border-color: #1a1f36; box-shadow: 0 0 0 1px #1a1f36; }
+.dc-methods button:hover, .dc-choice:hover { background: #f6f8fa; }
+.dc-done h2 { margin: 0; font-size: var(--t-group); }
+
+/* A phone: one column, the amount on top, the dialog filling the screen */
+@media (max-width: 700px) {
+  dialog.demo-checkout { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 0; }
+  .dc-summary .muted { margin: 0; }
+}
+.invoice-row .warn-text { color: var(--red); }
+
+/* Amounts and percents: a $ before the number, or a % after it, inside the box */
+.affix { position: relative; display: block; width: 100%; min-width: 0; }
+.affix input { width: 100%; }
+.affix:has(.affix-before) input { padding-left: var(--sp-5); }
+.affix:has(.affix-after) input { padding-right: var(--sp-6); }
+.hours-add input[type="date"] { width: 170px; }
+
+/* Delivery and review (Contract.tsx): the shared facts card, then neon1's actions below it */
+.contract .actions { margin-top: var(--sp-2); flex-wrap: wrap; }
+
+/* An invoice's dispute (Dispute.tsx): above the letter, and left out of a printed or saved copy */
+/* A dispute and its answer sit in the document's own column */
+.dispute { max-width: 860px; margin: 0 auto var(--sp-3); }
+.dispute .accept-form { padding-top: var(--sp-2); }
+.accept-form .field-error { margin: 0; }
+
+/* Involvement: four steps, each filled one stronger than the last */
+.effort { display: inline-flex; gap: var(--sp-0); }
+.effort i { width: calc(12px * var(--k, 1)); height: calc(12px * var(--k, 1)); border-radius: var(--r-xs); border: 1px solid var(--line-strong); }
+.effort i.on:nth-child(1) { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: transparent; }
+.effort i.on:nth-child(2) { background: color-mix(in srgb, var(--accent) 52%, transparent); border-color: transparent; }
+.effort i.on:nth-child(3) { background: color-mix(in srgb, var(--accent) 76%, transparent); border-color: transparent; }
+.effort i.on:nth-child(4) { background: var(--accent); border-color: transparent; }
+
+/* Wide enough for a whole email address, never wider than its card */
+form.agree-party { width: 100%; max-width: 26em; }
+.agree-party input, .agree-party textarea, .agree-party select { margin-bottom: var(--sp-3); }
+
+@media (max-width: 400px) {
+  .hours-table :is(.nowrap, .num) { white-space: normal; }
+  .hours-table .tag { white-space: normal; }
+}
+
+/* AI credit on the profile: the balance, the amount and how to pay as chips, and the exact sum before anything is charged */
+.ai-credit-left { margin: var(--sp-3) 0 0; font-variant-numeric: tabular-nums; }
+.ai-credit-add { margin: var(--sp-4) 0 0; padding: 0; border: 0; display: grid; gap: var(--sp-3); justify-items: start; }
+.ai-credit-add legend { padding: 0; font-weight: 600; margin-bottom: var(--sp-2); }
+.ai-credit-custom { display: grid; gap: var(--sp-1); }
+.ai-credit-custom input { width: 8em; }
+.ai-credit-sum { margin: 0; display: grid; gap: var(--sp-1); min-width: min(100%, 18em); font-variant-numeric: tabular-nums; }
+.ai-credit-sum > div { display: flex; justify-content: space-between; gap: var(--sp-4); }
+.ai-credit-sum dd { margin: 0; }
+.ai-credit-sum > div:last-child { border-top: 1px solid var(--line); padding-top: var(--sp-1); }
+.ai-credit-how, .ai-credit-log { margin-top: var(--sp-3); }
+.ai-credit-log table { width: 100%; margin: var(--sp-2) 0; border-collapse: collapse; }
+.ai-credit-log th, .ai-credit-log td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; text-align: left; vertical-align: top; }
+.ai-credit-log th { font-weight: 600; }
+.ai-credit-log td:first-child { white-space: nowrap; }
+.ai-credit-log .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }

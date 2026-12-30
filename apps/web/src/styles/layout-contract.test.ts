@@ -121,7 +121,7 @@ describe("focus and touch", () => {
 
 describe("the menu's two marks", () => {
   it("paint one size of ink, with the rings drawn 64/60 larger than the ink they paint", () => {
-    expect(css).toMatch(/:root \{ --mark-ink: round\(calc\(30px \* var\(--ctl-k\)\), 2px\); \}/);
+    expect(css).toMatch(/--mark-ink: round\(calc\(30px \* var\(--ctl-k\)\), 2px\);/);
     expect(css).toMatch(/\.top-brand \.mark-box \{[^}]*width: var\(--mark-ink\); height: var\(--mark-ink\);/);
     expect(css).toMatch(/\.side \.brand \.ico \{ width: var\(--mark-ink\); height: var\(--mark-ink\);/);
     expect(css).toMatch(/\.side \.brand \.ico svg, \.top-brand svg \{ width: calc\(var\(--mark-ink\) \* 64 \/ 60\); height: calc\(var\(--mark-ink\) \* 64 \/ 60\); margin: calc\(\(var\(--mark-ink\) - var\(--mark-ink\) \* 64 \/ 60\) \/ 2\);/);
@@ -201,7 +201,7 @@ describe("tapping a row on the collapsed rail", () => {
 
 describe("the frame's lines", () => {
   it("draws the menu's edge and rules, the top bar's line, and the tab bar's line in one color", () => {
-    expect(css).toContain(":root { --frame-line: var(--line-strong); }");
+    expect(css).toContain("--frame-line: var(--line-strong);");
     expect(css.match(/var\(--frame-line\)/g)).toHaveLength(6);
     expect(css).toMatch(/\.side \.gline::before \{ content: "";[^}]*background: var\(--frame-line\)/);
     expect(css).toMatch(/\.tabbar \{ box-sizing[^}]*border-top: 1px solid var\(--frame-line\)/);
@@ -287,7 +287,7 @@ describe("the open dropdown list", () => {
     expect(css).toMatch(/\.signin\.awake select option:checked \{[^}]*background-image: linear-gradient/);
   });
   it("insets a row so its text lines up with the closed field's text", () => {
-    expect(css).toMatch(/select option \{ --opt-in: calc\(var\(--sp-3\) - var\(--sp-1\)\); padding: var\(--sp-2\) var\(--opt-in\);/);
+    expect(css).toMatch(/select option \{[^}]*--opt-in: calc\(var\(--sp-3\) - var\(--sp-1\)\); padding: var\(--sp-2\) var\(--opt-in\);/);
   });
   it("gives each row of the list a 44px hit area on touch", () => {
     expect(css).toMatch(/@media \(pointer: coarse\) \{ select option \{ min-height: 44px;/);
@@ -313,7 +313,7 @@ describe("small print joins", () => {
 describe("Work's layout switch", () => {
   const work = readFileSync(join(__dirname, "../work/work.css"), "utf8");
   it("sizes its names by the bar, not the window, so it never runs past the bar with or without the rail", () => {
-    expect(work).toContain(".wk-bar { container: wk-bar / inline-size; }");
+    expect(work).toMatch(/\.wk-bar \{[^}]*container: wk-bar \/ inline-size; \}/);
     // Wider than the five names in mono (556px) and than the longest pressed one, Spreadsheet (332px on touch, under 21rem)
     expect(work).toMatch(/@container wk-bar \(max-width: 36rem\) \{\s*\.wk-layouts button:not\(\[aria-pressed="true"\]\) span \{ position: absolute;/);
     expect(work).toMatch(/@container wk-bar \(max-width: 22\.3rem\) \{\s*\.wk-layout \{ display: inline-flex; \}\s*\.wk-bar \.wk-layouts \{ display: none; \}/);

@@ -1,5 +1,5 @@
 // layout/menu-fit.mjs - The open menu's parts line up, and all fit, at every Controls size.
-// Every part takes its place from shared lines (app.css, "The menu's columns"). This opens the menu in each window, steps Controls
+// Every part takes its place from shared lines (styles/side.css, "The menu's columns"). This opens the menu in each window, steps Controls
 // from 50 to 150, and measures those lines: the picker and the rows share both edges, with the same space either side; the marks, icons,
 // and avatar share one middle, the collapsed rail's; the names share one start; the picker's name and arrow sit as far in as an icon does; and the
 // switch and the last row's buttons end as far from the right edge as the 1NEON mark starts from the left. It does so again with Sign out

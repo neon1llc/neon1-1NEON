@@ -1,4 +1,4 @@
-/* apps/web/src/styles/split/home-public-work.css - Rules only the home and public and work pages use, split from app.css so sign-in and the frame don't wait for them. */
+/* apps/web/src/styles/split/home-public-work.css - Rules only the home and public and work pages use, kept out of styles/entry so sign-in and the frame don't wait for them. */
 
 @supports (grid-template-rows: subgrid) {
   .board .col > .cards { grid-row: 3; }

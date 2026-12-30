@@ -1,0 +1,309 @@
+/* apps/web/src/styles/entry/cards.css - Cards, rows, lists, tables, and what stands in them.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+.section-h { font-size: var(--t-item); margin: var(--sp-6) 0 var(--sp-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.card-h:has(> small) { display: flex; align-items: center; gap: var(--sp-2); }
+:is(.section-h, .card-h) small { font: var(--t-label) var(--mono); color: var(--muted); font-weight: 400; }
+
+/* Cards and rows */
+/* Hub cards on the workspace */
+.grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: var(--pad-card, var(--sp-4)); box-shadow: var(--shadow); color: inherit; transition: border-color .2s, transform .2s, box-shadow .2s; }
+
+/* A card's content sits on its padding: nothing adds space past the last line, so the bottom inset matches the top.
+   A note under a card's buttons is its own line, one step below them (docs/DESIGN.md, Cards) */
+.card > :nth-last-child(1 of :not(:is(ul, ol, div, p):empty)) { margin-bottom: 0; }
+.card > .actions + .helper { display: block; margin-top: var(--sp-3); }
+a.card { text-decoration: none; display: block; }
+a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--lift-2); }
+.hub h3 { font-size: var(--t-item); margin-bottom: var(--sp-2); display: flex; justify-content: space-between; }
+.hub p { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--t-note); }
+
+/* Row lists: a title, a mono subtitle, and trailing details. No side padding, so a row starts on its heading's line */
+.rows { border-top: 1px solid var(--line); }
+
+/* A setting or fact in a card: its name at the start, its value or control at the end */
+/* At the largest text a value that can't stand beside its name goes under it, whole */
+.fact-line { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
+.fact-line > :is(select, input) { width: auto; min-width: 0; text-overflow: ellipsis; }
+.fact-line > :first-child { flex: none; }
+.fact-line > :last-child { margin-inline-start: auto; }
+.card.stack-tight { grid-template-columns: minmax(0, 1fr); --card-gap: var(--sp-2); }
+.two > * { display: flow-root; min-width: 0; }
+
+/* Both columns start on one line under Next step, and the column, not each card, keeps the gap between its cards */
+.two > :is(section, aside) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-content: start; }
+.two > :is(section, aside) > * { min-width: 0; margin: 0; }
+.two > aside > section > .section-h:first-child { margin-top: 0; }
+.rows-people > .row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.row { display: grid; gap: var(--sp-4); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+
+/* The tint reaches past the words on both sides, so they stay on the line */
+a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1)) 0 var(--accent-soft), var(--sp-1) 0 var(--accent-soft); }
+.row .t { font-weight: 500; }
+.row .s { font: var(--t-label) var(--mono); color: var(--muted); }
+
+/* Main and side columns, and empty states */
+.two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-5); }
+.empty { border: 1px dashed var(--line-strong); border-radius: var(--r); padding: var(--sp-5); text-align: center; color: var(--muted); }
+.empty p { margin: 0 0 var(--sp-3); }
+
+/* A read that failed: what happened, Try again, and a way out; compact inside cards and menus */
+.problem { border: 1px solid var(--amber); border-radius: var(--r); padding: var(--sp-4) var(--sp-4); background: color-mix(in srgb, var(--amber) 8%, transparent); max-width: 680px; }
+.problem p { margin: 0 0 var(--sp-3); }
+.problem-acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.problem.compact { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--t-note); margin: var(--sp-1) 0; }
+.problem.compact p { margin-bottom: var(--sp-2); }
+
+/* Data still on screen after a refresh failed */
+.passkey-note { justify-content: space-between; }
+.passkey-note p { margin: 0; }
+.passkey-note .icon-act { flex: none; }
+
+/* Avatars and status */
+/* Avatars stack; an outline marks someone editing */
+.av { width: calc(26px * var(--k, 1)); height: calc(26px * var(--k, 1)); border-radius: 50%; display: inline-grid; place-items: center; font: 600 var(--t-label) var(--mono); color: var(--on-color); border: 2px solid var(--panel); flex: none; }
+.avs .av + .av { margin-left: calc(-1 * var(--sp-2)); }
+.av.sm { border-width: 1px; letter-spacing: -0.02em; }
+.av.editing { outline: 2px solid var(--amber); outline-offset: 1px; }
+
+/* Health dots and tags */
+.health { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--t-label) var(--mono); white-space: nowrap; }
+.health i { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: 50%; display: inline-block; }
+.h-on_track i { background: var(--ok); }
+.h-at_risk i { background: var(--amber); }
+.h-off_track i { background: var(--red); }
+.h-not_started i { background: var(--muted); }
+
+/* Closed: finished work, a hollow ring rather than a health color */
+.h-closed i { background: transparent; border: 1.5px solid var(--muted); box-sizing: border-box; }
+.tag { font: var(--t-label) var(--mono); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
+.tag.client { color: var(--accent); }
+.tag.rec { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tag.warn { color: var(--amber); border-color: var(--amber); }
+
+.badge { font: 700 var(--t-label) var(--mono); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border-radius: var(--r-xs); display: inline-grid; place-items: center; color: var(--badge-ink); }
+
+/* Item groups and rows inside a layer tab */
+.kind-group { margin-bottom: var(--sp-5); }
+.meter { display: grid; grid-template-columns: 58px 84px 1fr; gap: var(--sp-2); align-items: center; font: var(--t-label) var(--mono); color: var(--muted); margin: var(--sp-1) 0; }
+.meter span.bar { display: flex; gap: var(--sp-0); }
+.meter span.bar i { flex: 1; height: calc(6px * var(--k, 1)); border-radius: var(--r-xs); background: var(--line); }
+
+/* Measure cards with progress bars */
+.scores { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.metric .range { font: var(--t-label) var(--mono); color: var(--muted); }
+.progress { height: calc(6px * var(--k, 1)); border-radius: var(--r-xs); background: var(--line); overflow: hidden; margin-top: var(--sp-2); }
+.progress i { display: block; height: 100%; background: var(--accent); }
+
+/* Wizard and dialogs */
+/* Step and stage progress strips */
+.steps { display: flex; gap: var(--sp-1); margin: 0 0 var(--sp-4); flex-wrap: wrap; position: relative; }
+.steps span { font: var(--t-label) var(--mono); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--muted); }
+.steps span.on { border-color: var(--accent); color: var(--accent); }
+.steps span.done { background: var(--accent-soft); }
+
+/* the sign-in panel has no cards to line up with */
+.md-table :is(th, td) { min-width: 9rem; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.md-summary { margin-inline: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--r-card); }
+.md-summary > :first-child { margin-top: 0; }
+.md-summary > :last-child { margin-bottom: 0; }
+.md-quote { margin-inline: 0; padding-left: var(--sp-3); border-left: 2px solid var(--line-strong); }
+.md-table th { font: var(--t-label) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+.md-table td { border-bottom: 1px solid var(--line); }
+.own-links > a { white-space: nowrap; }
+
+/* Neo's "About this" link wraps whole, never one word per line */
+.trin-about { white-space: nowrap; }
+.own-links { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-3); font-size: var(--t-label); }
+.who { display: flex; align-items: center; gap: var(--sp-2); }
+
+@media (max-width: 900px) {
+  /* Inside a card, a row, or a group, actions start where the content starts, like the rest of it */
+  :is(.card, .settings-row, .kind-group) .actions { justify-content: flex-start; text-align: start; }
+}
+@media (max-width: 900px) {
+  .two { grid-template-columns: 1fr; }
+}
+
+.eyebrow { font: var(--t-label) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 var(--sp-1); }
+
+/* Welcome: Start the tour across the dialog, then Remind me and Skip in two equal halves under it, on every width */
+.welcome-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-4); }
+.welcome-acts .btn-primary { grid-column: 1 / -1; }
+
+.card .section-h:first-child { margin-top: 0; }
+
+/* A card's head: its title, and its description when it has one (.card-top wraps the two), over a rule that runs
+   from edge to edge of the card. Rules inside the card stay inset, so the head's line reads as the card's own.
+   What follows starts one card inset under the rule, however the card lays out its parts: a card that spaces them by a
+   gap names it in --card-gap, and the head gives that much back */
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child { margin: calc(-1 * var(--pad-card, var(--sp-4))) calc(-1 * var(--pad-card, var(--sp-4))) calc(var(--pad-card, var(--sp-4)) - var(--card-gap, 0px));
+  padding: var(--sp-3) var(--pad-card, var(--sp-4)); border-bottom: 1px solid var(--line); justify-self: stretch; }
+
+/* (A head is a band: the same inset above and below its title, and the card's own inset at its sides and under its rule) */
+/* A card that is only its head has no rule under it and no empty inset */
+.card > :is(.card-top, .card-head):first-child:last-child { margin-bottom: calc(-1 * var(--pad-card, var(--sp-4))); border-bottom: 0; }
+.card-top > :is(h2, h3, .card-h, .section-h) { margin: 0; }
+.card-top > p { margin: var(--sp-1) 0 0; font-size: var(--t-label); color: var(--muted); }
+
+/* A list of rows right under the head starts on the head's rule, not a second one of its own, and the last row ends on the card's
+   inset. Any list whose rows carry their own padding is named here once */
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child:has(+ :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist)) { margin-bottom: calc(-1 * var(--card-gap, 0px)); }
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) { border-top: 0; }
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) > :first-child { border-top: 0; }
+.card > :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist):last-child > :last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* A linked part of a page (#security, #options) lands clear of the sticky top bar */
+.card[id], section[id], .item[id], .decision[id], [id^="card-"] { scroll-margin-top: 90px; }
+.empty-line { display: flex; gap: var(--sp-2); align-items: center; color: var(--ok); margin: var(--sp-1) 0; }
+.checklist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; padding: var(--sp-2) 0; }
+.checklist .tick { width: calc(20px * var(--k, 1)); height: calc(20px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); }
+.checklist li.done .tick { background: var(--accent); border-color: var(--accent); }
+.checklist li.done > span:nth-child(2) { color: var(--muted); }
+
+.feed li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-note); }
+.feed li:first-child { border-top: 0; }
+.feed time { font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
+
+/* Who did it, under what they did */
+.feed .by { display: block; margin-top: var(--sp-0); font-size: var(--t-label); color: var(--muted); }
+.meter b { font-weight: 600; color: var(--text); }
+.meter b.good { color: var(--ok); }
+.meter b.weak { color: var(--amber); }
+.flash { animation: flash 2s ease-out; border-radius: var(--r-sm); }
+
+/* A whole part of a page is marked from a step outside its words, which the line would touch */
+:is(section, article).flash { animation-name: flash-out; outline: 3px solid transparent; outline-offset: var(--sp-2); }
+@keyframes flash-out { 0%, 30% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
+@keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.section-h .link { margin-left: var(--sp-2); font-family: var(--sans, inherit); text-transform: none; letter-spacing: 0; }
+.card-head > :is(.card-h, .section-h) { margin: 0; }
+
+/* An action in a line of text takes the line's height, so a head or a message is as tall with one as without */
+:is(.card-head, .s-head, .card-h, .section-h, td) > .act-slot { margin-block: calc((1lh - var(--act-h)) / 2); }
+.s-head > .act-slot { margin-inline-start: auto; align-self: center; }
+.s-head > .row-menu { position: absolute; top: var(--sp-1); right: var(--sp-1); }
+.card-head .icon-act { margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; flex: none; }
+@media (max-width: 640px) { .steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .steps::-webkit-scrollbar { display: none; } .steps span { flex: none; } }
+
+/* Sign-in security: the two second steps, and the authenticator setup */
+/* In a two-column row the shorter card keeps its rows at the top */
+.card.security { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); align-content: start; }
+
+.updates { list-style: none; margin: 0; padding: 0; }
+.updates li { display: grid; gap: var(--sp-1); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.updates li:first-child { border-top: 0; }
+.updates a { color: inherit; text-decoration-line: underline; font-weight: 500; }
+.updates a:hover { color: var(--accent); }
+.updates .s { font: var(--t-label) var(--mono); color: var(--muted); }
+
+/* A project's key never breaks across lines, here or anywhere it leads a name */
+:is(.updates, .glance, .todo, .feed) .s, .todo-t small .mono { white-space: nowrap; }
+.updates p { margin: 0; font-size: var(--t-note); }
+.mark { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
+.mark.k-milestone { margin-inline: var(--sp-0); border-radius: var(--r-xs); transform: rotate(45deg); background: var(--l1); }
+.mark.mine { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--accent); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--sp-4); }
+.chart .section-h { margin-top: 0; }
+.cols { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--sp-2); height: 160px; align-items: end; }
+.cols .wk { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; height: 100%; align-items: end; justify-items: center; gap: var(--sp-1); }
+.cols .bar { width: 70%; min-height: 2px; border-radius: var(--r-xs) var(--r-xs) 0 0; background: var(--l2); align-self: end; }
+.cols .bar.now { background: var(--accent); }
+.cols .v { font: var(--t-label) var(--mono); color: var(--muted); }
+
+/* A week with nothing finished still says so, quieter than the weeks that did */
+.cols .v.zero { opacity: .45; }
+
+/* Every week's bar is the same width; a date label wider than its week spills over its neighbors evenly */
+.cols .x { justify-self: center; font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
+.split { display: flex; height: calc(18px * var(--k, 1)); border-radius: var(--r-pill); overflow: hidden; gap: var(--sp-0); background: var(--line); }
+.keys { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--sp-1) var(--sp-4); font-size: var(--t-label); }
+.keys li { display: flex; align-items: center; gap: var(--sp-2); }
+.keys i { width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); border-radius: var(--r-xs); display: inline-block; }
+.keys b { margin-left: auto; font-family: var(--mono); }
+.add-form .starters { margin: 0; gap: var(--sp-1); }
+.starters .chip { border-style: dashed; }
+.add-form .hint { margin: 0; }
+
+/* The request sentence: each line is words, then chips or a short field, wrapping on phones */
+.sentence { display: grid; gap: var(--sp-3); margin-top: var(--sp-2); padding: var(--sp-4); }
+.sentence .eyebrow { margin: 0; }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.line > span:first-child { font-size: var(--t-body); min-width: 88px; }
+.line input { flex: 1 1 220px; min-height: var(--ctl-h); }
+
+/* Longer answers wrap and grow instead of scrolling sideways */
+.line textarea { flex: 1 1 220px; min-height: var(--ctl-h); padding-top: var(--sp-1); padding-bottom: var(--sp-1); resize: none; field-sizing: content; }
+.answer { display: grid; gap: var(--sp-1); margin-top: var(--sp-1); justify-items: start; }
+.answer textarea { width: 100%; min-height: 0; }
+
+/* Repeatable needs: each is a borderless group; a second need gets a small header with Remove */
+.need { border: 0; padding: 0; margin: 0; display: grid; gap: var(--sp-3); min-width: 0; }
+.need + .need { border-top: 1px dashed var(--line-strong); padding-top: var(--sp-3); }
+.dates { display: inline-flex; align-items: center; gap: var(--sp-1); flex-wrap: wrap; }
+.dates input { flex: 0 0 auto; width: 160px; min-height: var(--ctl-h-sm); }
+.another { justify-self: start; }
+
+/* An edit's changes under its activity line, when there were more than the line could say */
+.changes { list-style: none; margin: var(--sp-1) 0 0; padding: 0 0 0 var(--sp-2); border-left: 2px solid var(--line); display: grid; gap: var(--sp-0); font-size: var(--t-label); color: var(--muted); }
+.mark.done { opacity: .45; }
+
+/* The one-line history ends in an ellipsis inside its card instead of widening the card, and the page with it,
+   on a phone: every box from the option card down may shrink below its content */
+.card.option, .option-story { min-width: 0; }
+ol.story { list-style: none; margin: var(--sp-1) 0 0; padding: 0 0 0 var(--sp-3); border-left: 2px solid var(--line); display: grid; gap: var(--sp-2); }
+ol.story li { position: relative; display: grid; gap: 0; font-size: var(--t-label); }
+ol.story li::before { content: ""; position: absolute; left: -18px; top: 6px; width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); border-radius: 50%; background: var(--panel); border: 2px solid var(--line-strong); }
+ol.story time { font: var(--t-label) var(--mono); color: var(--muted); }
+
+/* An edited proposal copy, compared: each option's changes with a box to keep each, then the rest */
+dialog.markup-review { max-width: 720px; }
+ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.markup-list ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); display: grid; gap: var(--sp-1); }
+
+/* The side menu's rows are navigation, with their own look */
+/* The place-and-link form, in Settings and on Home */
+/* A list of labelled facts: label above, value below; one style for Contact, Settings, and anywhere a card states what is true */
+.facts { display: grid; gap: var(--sp-3); margin: 0; }
+.facts dt { font: var(--t-label) var(--mono); color: var(--muted); }
+.facts dd { margin: var(--sp-0) 0 0; overflow-wrap: anywhere; }
+.stack-tight { display: grid; gap: var(--sp-2); justify-items: start; }
+.stack-tight > p { margin: 0; }
+
+:root .tag.prio-could { color: light-dark(var(--muted), var(--faint)); }
+:root :is(.tag.client, .tag.prio-must, .next-step .eyebrow, .bell-new) { color: light-dark(var(--accent), var(--muted)); }
+.cols2 > * { min-width: 0; }
+
+/* Cards side by side end on one line */
+.cols2 > .card { align-self: stretch; }
+.cols2 .form, .cols2 .card { max-width: none; }
+.card-h { font-size: var(--t-item); margin: 0 0 var(--sp-3); }
+
+/* A long line scrolls sideways in place instead of being cut with an ellipsis: the edges fade where more is hidden, as a wide table does.
+   --scroll-bg is the surface behind it, so the fade matches the card */
+.scroll-x { --scroll-bg: var(--panel); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap; min-width: 0;
+  background: linear-gradient(to right, var(--scroll-bg) 30%, transparent) left center / 24px 100% no-repeat local, linear-gradient(to left, var(--scroll-bg) 30%, transparent) right center / 24px 100% no-repeat local,
+    linear-gradient(to right, var(--line-strong), transparent) left center / 6px 100% no-repeat scroll, linear-gradient(to left, var(--line-strong), transparent) calc(100% - 1px) center / 6px 100% no-repeat scroll; }
+/* one pixel in: Safari rounds the cover down on a fractional width, which left a hairline */
+.scroll-x::-webkit-scrollbar { display: none; }
+
+/* A table or other block in it wraps its own text, and the region shows a focus ring when the keyboard reaches it */
+.scroll-x-block { white-space: normal; max-width: 100%; }
+.scroll-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+
+.im-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.im-said li { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Coming up: no phase badge, since a letter can't tell Needs from Normalize; the link says where it goes */
+.im-due li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 0 var(--sp-2); }
+.im-due .im-meta > .tag { grid-column: 2; }
+@media (max-width: 520px) {
+  .im-due li { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+}
+.progress.over i { background: var(--red); }
+.kind-group > .item-list + .btn { margin-top: var(--sp-3); }
+
+/* Its Add and starter chips are the line's own items, so Add always sits by the name and chips wrap after it */
+.kind-group.headed > .add-row, .kind-group.headed > .add-row > .starters { display: contents; }

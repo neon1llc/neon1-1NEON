@@ -23,7 +23,7 @@ function measure(crumb: HTMLElement, help: HTMLElement) {
   help.hidden = false;
   const inMenu = tooNarrow(room(), natural, em, NAME_EMS);
   help.hidden = inMenu;
-  // Still no room for half a word: the name goes, unless it's the way back (styles/app.css)
+  // Still no room for half a word: the name goes, unless it's the way back (styles/entry/frame.css)
   crumb.toggleAttribute("data-tight", !crumb.querySelector(".trail-up") && tooNarrow(room(), natural, em, SHOWN_EMS));
   return inMenu;
 }

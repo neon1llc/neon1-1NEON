@@ -1,4 +1,4 @@
-/* apps/web/src/styles/split/work.css - Rules only the work pages use, split from app.css so sign-in and the frame don't wait for them. */
+/* apps/web/src/styles/split/work.css - Rules only the work pages use, kept out of styles/entry so sign-in and the frame don't wait for them. */
 
 .page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .project-status { --fact-out: calc(-1 * var(--sp-3) - 1px); }
@@ -420,7 +420,7 @@
 .neon-path .np-sub { font-size: var(--t-label); color: var(--muted); }
 /* A date reads whole: where it does not fit beside the lane it takes the next line */
 .neon-path .np-since { white-space: nowrap; }
-.neon-path.slim .np-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.neon-path.slim .np-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .neon-path .np-count { font: var(--t-label) var(--mono); color: var(--muted); }
 .neon-path .np-stages { position: absolute; inset: auto var(--sp-4) var(--sp-2) var(--sp-5); display: flex; align-items: flex-end; gap: var(--sp-1); }
 .neon-path li:first-child .np-stages { left: var(--sp-4); }
@@ -477,7 +477,6 @@
 }
 .neon-path.slim .np-badge { width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-xs); font-size: var(--t-label); }
 .neon-path.slim .np-text { display: flex; align-items: baseline; gap: var(--sp-2); }
-.neon-path.slim .np-sub { min-width: 0; }
 .neon-path.slim .np-name { flex: none; }
 .neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
 /* Measured in the page's text, so a larger Content size drops the words that no longer fit too */
@@ -598,8 +597,7 @@
 .ct-people li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
 .alert-dots { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
-.alert-dot { white-space: nowrap; text-decoration: none; }
-.alert-dot { display: inline-grid; place-items: center; min-width: max(var(--tap), calc(18px * var(--k, 1))); height: max(var(--tap), calc(18px * var(--k, 1))); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--t-label) var(--mono); color: var(--badge-ink); }
+.alert-dot { white-space: nowrap; text-decoration: none; display: inline-grid; place-items: center; min-width: max(var(--tap), calc(18px * var(--k, 1))); height: max(var(--tap), calc(18px * var(--k, 1))); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--t-label) var(--mono); color: var(--badge-ink); }
 /* Under a finger each count is a link with a full-height press area */
 @media (pointer: coarse) {
   .alert-dots { row-gap: var(--sp-6); }
@@ -635,11 +633,10 @@
   .ct-detail { grid-area: 3 / 2 / 4 / 6; min-width: 0; padding: 0 0 var(--sp-3); }
 }
 @media (max-width: 640px) {
-  .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
+  .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); flex: 1 1 0; min-width: calc(100% - var(--hit) - var(--sp-2)); }
   /* The arrow and the name share the first line (the name wraps inside its own room, never under the arrow); the tags start under the name */
   .ct-name { flex-wrap: wrap; }
   .ct-name > .ct-fold { flex: none; width: var(--hit); height: var(--hit); }
-  .ct-name > a { flex: 1 1 0; min-width: calc(100% - var(--hit) - var(--sp-2)); }
   .ct-name > a + * { margin-left: calc(var(--hit) + var(--sp-2)); }
 }
 

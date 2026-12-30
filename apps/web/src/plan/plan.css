@@ -1,5 +1,5 @@
 /* apps/web/src/plan/plan.css - Plan, the lens beside Work, and its glance card on the Overview. Tokens only (the type steps,
-   --sp-*, --r, --lift-1, status colors), so every look and mode follows; the bar is app.css's .progress and the fold is
+   --sp-*, --r, --lift-1, status colors), so every look and mode follows; the bar is entry/cards.css's .progress and the fold is
    its .ag-group.fold, the same as Coming up's. */
 
 

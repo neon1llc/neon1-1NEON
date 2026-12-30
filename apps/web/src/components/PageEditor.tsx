@@ -78,7 +78,7 @@ function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc:
       Collaboration.configure({ document: doc, field: "page" }),
     ],
     editable: canEdit,
-    // The editor's base rules live in app.css: an injected <style> breaks the strict style-src policy
+    // The editor's base rules live in styles/entry/pages.css: an injected <style> breaks the strict style-src policy
     injectCSS: false,
     editorProps: { attributes: { class: "page-text", "aria-label": "Page" } },
   }, [doc, canEdit, project?.id]);

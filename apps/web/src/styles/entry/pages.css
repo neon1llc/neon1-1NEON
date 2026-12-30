@@ -1,0 +1,67 @@
+/* apps/web/src/styles/entry/pages.css - Pages: the writing sheet, the editor, and the reader.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+/* The one toolbar over every document (components/DocTools.tsx): back on the left, Word and Print or PDF on the right, on one line.
+   It keeps `pp-tools` so the print rules still hide it */
+.doc-back { min-width: 0; }
+.doc-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+
+/* On a phone the arrow says "back to", as in the top bar, and the place keeps its whole name */
+.doc-back-w { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+@media (max-width: 480px) { .doc-back-to { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .doc-back-w::first-letter { text-transform: uppercase; } .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } .doc-acts button.btn > svg:first-child { margin-inline-start: 0; } }
+
+/* Where a copy stands: a draft, an earlier revision, or one past its price check (grayed, still readable) */
+.pp-state { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); background: var(--frame); color: var(--text); font-size: var(--t-label); }
+
+/* Pages (components/Write.tsx, PageEditor.tsx): the sheet widens once a page is open (a reading measure,
+   like Plane's and Notion's pages) and can go full width; phones get the whole screen, since a page is
+   for writing, not a glance. The text is the reading size on the site's steps */
+dialog.write-sheet .dlg { display: grid; gap: var(--sp-3); align-content: start; }
+dialog.write-sheet.wide { max-width: min(760px, 100%); width: 100%; }
+dialog.write-sheet.full { max-width: 100%; border-radius: 0; }
+@media (max-width: 640px) {
+  dialog.write-sheet { inset: 0; height: var(--vvh, 100dvh); max-height: var(--vvh, 100dvh); border-radius: 0; }
+  dialog.write-sheet .dlg { padding: var(--sp-4); }
+}
+dialog.write-sheet .panel-head > span { display: inline-flex; gap: var(--sp-1); }
+dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
+.page-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.page-row { display: grid; grid-template-columns: var(--sp-5) minmax(0, 1fr); gap: var(--sp-0) var(--sp-2); align-items: center; width: 100%; text-align: left; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; font-size: var(--t-note); cursor: pointer; }
+.page-row:hover, .page-row:focus-visible { border-color: var(--accent); }
+
+/* The icon sits on the title's line, as a mark that opens a row does */
+.page-row > svg { grid-row: 1; color: var(--muted); }
+.page-row .helper { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-new { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.page-new input { flex: 1; min-width: 0; font-size: var(--t-input); }
+.doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; }
+.doc-head .doc-saved { flex-basis: 100%; margin: 0; }
+
+/* Scoped to a page's own head: unscoped, it squeezed every page title beside its controls (Projects) */
+.doc-head .page-title { flex: 1; min-width: 0; margin: 0; font-size: var(--t-group); font-weight: 600; border: 0; background: none; color: var(--text); padding: var(--sp-1); border-radius: var(--r-sm); }
+.doc-head input.page-title:hover, .doc-head input.page-title:focus { background: var(--accent-soft); outline: none; }
+.page-here { display: inline-flex; align-items: center; margin-left: auto; padding-right: var(--sp-1); }
+.page-here > * + * { margin-left: calc(-1 * var(--sp-1)); }
+.page-bar .icon-act.on { color: var(--accent); background: var(--accent-soft); }
+
+/* Tiptap's own base rules (injectCSS is off in PageEditor.tsx, since the policy allows no inline \3c style>) */
+.ProseMirror { position: relative; overflow-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
+.ProseMirror [contenteditable="false"] { white-space: normal; }
+.ProseMirror [contenteditable="false"] [contenteditable="true"], .ProseMirror pre { white-space: pre-wrap; }
+img.ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; width: 0 !important; height: 0 !important; }
+.ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; margin: 0; }
+.ProseMirror-gapcursor::after { content: ""; display: block; position: absolute; top: calc(-1 * var(--sp-0)); width: var(--sp-5); border-top: 1px solid var(--text); animation: pm-blink 1.1s steps(2, start) infinite; }
+@keyframes pm-blink { to { visibility: hidden; } }
+.ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection * { caret-color: transparent; }
+.page-text ul, .page-text ol { padding-left: var(--sp-5); margin: 0; }
+.page-text a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.page-item.is-done .page-item-open { color: var(--muted); text-decoration: line-through; }
+.page-brief a { justify-self: start; margin-top: var(--sp-1); font-size: var(--t-label); }
+.page-mentions li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); font-size: var(--t-label); color: var(--text); cursor: pointer; overflow-wrap: anywhere; }
+.page-mentions li .helper { grid-column: 2; font-size: var(--t-label); }
+
+.reader { max-height: 60vh; overflow: auto; margin: var(--sp-3) 0; overflow-wrap: anywhere; }
+.reader > * + * { margin-top: var(--sp-2); }

@@ -1,13 +1,12 @@
-/* apps/web/src/styles/split/public.css - Rules only the public pages use, split from app.css so sign-in and the frame don't wait for them. */
+/* apps/web/src/styles/split/public.css - Rules only the public pages use, kept out of styles/entry so sign-in and the frame don't wait for them. */
 
 .hub .big { font: 600 var(--t-h2) var(--mono); color: var(--accent); }
 /* --- FAQs --- */
 .faq-search { margin: var(--sp-2) 0 var(--sp-2); }
 .example .top-acts { display: flex; gap: var(--sp-2); align-items: center; }
 /* Each button keeps one line; on a phone the crumb wraps instead */
-.example .top-acts .btn { white-space: nowrap; }
 /* The bar's buttons and the mode switch are one set: the same 28px height and pill, each with a 44px touch area */
-.example .top-acts .btn { position: relative; box-sizing: border-box; height: max(1.5em, calc(28px * var(--k, 1))); min-height: 0; padding-block: 0; border-radius: var(--r-pill); }
+.example .top-acts .btn { white-space: nowrap; position: relative; box-sizing: border-box; height: max(1.5em, calc(28px * var(--k, 1))); min-height: 0; padding-block: 0; border-radius: var(--r-pill); }
 .example .top-acts .btn::after { content: ""; position: absolute; inset: -9px 0; }
 /* A phone has room for the buttons and the switch only: the crumb keeps "1NEON" and the demo button says "Demo" */
 .example .top-acts .narrow-only { display: none; }

@@ -286,7 +286,7 @@ export function WorkspacePage() {
   const tallest = (x: Card) => Math.max(...x.sizes[bp].map((s) => s.h));
   // No card is taller than the section area (the window less the top bar and the phone tab bar), so a card's own scroll
   // always fits on screen beside the page's. Two cards in one place (`stacked`) are the exception. A row is 24px plus the
-  // grid gap (.hg in app.css)
+  // grid gap (.hg in styles/entry/home.css)
   const [winH, setWinH] = useState(() => window.visualViewport?.height ?? window.innerHeight);
   useEffect(() => {
     const vv = window.visualViewport;
@@ -684,7 +684,7 @@ export function WorkspacePage() {
     const due = d.work.onTime + d.work.late;
     const rate = due ? Math.round((d.work.onTime / due) * 100) : undefined;
     const strip = (
-      <div className="stats delivery" aria-label="Delivery">
+      <div className="stats" aria-label="Delivery">
         <span title="Items not done, not approved options, and not status updates"><b>{d.work.open}</b> open{d.work.overdue > 0 && <small className="warn">{d.work.overdue} overdue</small>}</span>
         <span title={due ? `${d.work.onTime} of ${due} finished on or before their due date` : "Nothing with a due date has finished yet"}><b>{rate === undefined ? "–" : `${rate}%`}</b> finished on time</span>
         <span title={`Average over ${d.decisions.count} decided`}><b>{d.decisions.avgDays ?? "–"}</b> days to decide</span>

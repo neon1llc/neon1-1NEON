@@ -11,7 +11,7 @@
 /* --- Saved view tabs (neon1 only) --- */
 .wk-strip { position: relative; margin-bottom: var(--sp-2); }
 .wk-tabs { display: flex; gap: var(--sp-1); align-items: center; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-6); }
-.wk-tab { flex: none; white-space: nowrap; }
+.wk-tab { flex: none; white-space: nowrap; display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
 .wk-tabs button:focus-visible { outline-offset: calc(-1 * var(--sp-1)); }
 /* Fade only the ends with more views. Keep the menu outside the strip's clip */
 .wk-strip:has(.before)::before, .wk-strip:has(.after)::after { content: ""; position: absolute; inset-block: 0; width: var(--sp-6); z-index: 1; pointer-events: none; background: linear-gradient(to var(--to), var(--bg) 2px, transparent); }
@@ -19,7 +19,6 @@
 .wk-strip::before { left: 0; --to: right; }
 .wk-strip::after { right: 0; --to: left; }
 .wk-tab .row-menu { position: static; }
-.wk-tab { display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
 .wk-tab > button { font: inherit; display: inline-flex; align-items: center; gap: var(--sp-1); }
 .wk-share { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-note); }
 .wk-tab > button, button.wk-tab { border: 0; background: none; color: inherit; cursor: pointer; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: var(--ctl-h-sm); }
@@ -29,7 +28,10 @@
 
 
 /* --- Layout switch and Display --- */
-.wk-bar { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+/* The layout switch never runs past its bar, rail or no rail: a narrow bar shows only the pressed layout's
+   name, a phone's shows icons only, and where five fingertips don't fit beside the other controls (a 360px phone, or the rail
+   beside the page) it is a dropdown with the layout's name. Names stay for screen readers */
+.wk-bar { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); container: wk-bar / inline-size; }
 /* Larger words take a second row instead of standing on each other */
 .wk-line { flex: 1; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--sp-2); }
 .wk-layouts { flex: none; }
@@ -42,10 +44,6 @@
 .wk-line .wk-add, .wk-request > .btn { white-space: nowrap; }
 .wk-line .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-line .wk-display { margin-inline-start: auto; }
-/* The layout switch never runs past its bar, rail or no rail: a narrow bar shows only the pressed layout's
-   name, a phone's shows icons only, and where five fingertips don't fit beside the other controls (a 360px phone, or the rail
-   beside the page) it is a dropdown with the layout's name. Names stay for screen readers */
-.wk-bar { container: wk-bar / inline-size; }
 @container wk-bar (max-width: 36rem) {
   .wk-layouts button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wk-layouts button:not([aria-pressed="true"]) > svg { margin: 0; }
@@ -64,7 +62,7 @@
   .wk-bar, .wk-bar:has(.wk-request .card) { flex-flow: column; align-items: stretch; }
   .wk-request:has(.card) { flex-basis: auto; }
   .wk-layouts button:focus-visible { outline-offset: calc(-1 * var(--sp-0)); }
-  .wk-line { flex-wrap: nowrap; gap: 0; --ctl-h: var(--hit); }
+  .wk-line { flex-wrap: nowrap; gap: 0; --ctl-h: var(--hit); position: relative; }
   .wk-line .wk-layouts { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 0; }
   .wk-layouts button { flex: none; min-width: var(--hit); padding-inline: var(--sp-2); }
   .wk-layouts button:not([aria-pressed="true"]) span, .wk-line .wk-add span { display: none; }
@@ -75,7 +73,6 @@
   .wk-line .wk-add small { display: grid; place-items: center; position: absolute; top: var(--sp-0); right: var(--sp-0); background: var(--accent); color: var(--accent-ink); border-radius: var(--r-pill); font-size: var(--t-label); width: var(--sp-4); height: var(--sp-4); }
   .wk-request > .btn { width: 100%; }
   .wk-line .wk-pop-wrap { position: static; }
-  .wk-line { position: relative; }
   .wk-line .wk-pop { inset-inline: 0; min-width: 0; max-width: none; }
   .wk-line .wk-add { position: relative; }
   .wk-line .wk-query, .searching .wk-line > :not(.wk-query) { display: none; }
@@ -147,8 +144,10 @@
 .wk-finished .arr { top: 0; color: var(--accent); }
 .wk-finished small { font: var(--t-label) var(--mono); color: var(--muted); }
 .wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.wk-rows { list-style: none; margin: 0; padding: 0; }
-.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-note); }
+/* Each property is a column of one width for every row, so the same property sits at the same x down the list; the title takes the rest. Dates end at the column's right edge, the rest start at its left */
+.wk-rows { list-style: none; margin: 0; padding: 0; --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: max(var(--tap), var(--sp-5)); }
+/* A whole-step line height, and padding that brings the title to the row's hit height, so the first line's center is the state icon's center and every row's height is whole pixels, however many lines a title takes */
+.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-note); --wk-hit: max(var(--tap), var(--sp-5)); }
 .wk-rows > .wk-row:first-child { border-top-color: var(--line-strong); }
 .wk-state { display: grid; place-items: center; width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); }
 button.wk-state { cursor: pointer; }
@@ -160,8 +159,6 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 /* Whatever sits beside or under the title takes a whole line step, so a second line is one height whether it holds a tag or labels */
 .wk-main > :not(.wk-title) { display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); }
 .wk-title { min-width: 0; text-align: start; overflow-wrap: anywhere; }
-/* A whole-step line height, and padding that brings the title to the row's hit height, so the first line's center is the state icon's center and every row's height is whole pixels, however many lines a title takes */
-.wk-row { --wk-hit: max(var(--tap), var(--sp-5)); }
 .wk-row .wk-title { box-sizing: border-box; line-height: max(var(--tap), var(--sp-5)); padding-block: calc((var(--wk-hit) - max(var(--tap), var(--sp-5))) / 2); }
 .wk-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
 .wk-row.is-child { padding-inline-start: var(--sp-5); }
@@ -171,8 +168,6 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk .wk-label, .wk :is(.wk-main, .wk-card-props, td) > .tag { min-height: 0; padding: 0 var(--sp-2); line-height: var(--sp-4); }
 .wk :is(.wk-main, .wk-card-props, td) > .tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .wk-label i { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
-/* Each property is a column of one width for every row, so the same property sits at the same x down the list; the title takes the rest. Dates end at the column's right edge, the rest start at its left */
-.wk-rows { --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: max(var(--tap), var(--sp-5)); }
 .wk-meta { display: flex; align-items: center; justify-content: flex-end; min-height: max(var(--tap), var(--sp-5)); gap: var(--sp-3); min-width: 0; }
 .wk-meta:empty, .wk-meta:not(:has(> :not(:empty))) { display: none; }
 .wk-c { flex: none; min-width: 0; height: max(var(--tap), var(--sp-5)); line-height: max(var(--tap), var(--sp-5)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -241,7 +236,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 
 /* --- Touch: the controls reach a 44px target --- */
 @media (pointer: coarse) {
-  .wk-row { --wk-hit: var(--hit); }
+  .wk-row { --wk-hit: var(--hit); column-gap: 0; }
   /* Unarchive is a whole target, so the second line it sits on is one height for every archived row */
   .wk-main .btn { min-height: var(--hit); }
   .wk-clear, .wk-tab .row-menu-btn { min-height: var(--hit); }
@@ -250,7 +245,6 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
   .wk-main { min-height: var(--hit); }
   /* The target reaches into the page inset so the mark can sit close to its title */
   .wk-state { width: var(--hit); min-height: var(--hit); margin-inline-start: calc(-1 * var(--sp-3)); }
-  .wk-row { column-gap: 0; }
   .wk-state svg { justify-self: end; margin-inline-end: var(--sp-2); }
   button.wk-state:hover { background: none; } /* a tap leaves hover on, and the mark isn't centered in this wider target */
   /* The row carries the indent, so a child's mark sits centered in its own target */

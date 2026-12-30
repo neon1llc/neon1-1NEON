@@ -1,4 +1,4 @@
-/* apps/web/src/styles/split/home.css - Rules only the home pages use, split from app.css so sign-in and the frame don't wait for them. */
+/* apps/web/src/styles/split/home.css - Rules only the home pages use, kept out of styles/entry so sign-in and the frame don't wait for them. */
 
 .todo-groups > .todo:first-child > li:first-child { padding-top: 0; }
 .todo-ico { color: var(--accent); }
@@ -58,7 +58,7 @@
 .mark.k-meeting { background: transparent; border: 2px solid var(--l2); width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); }
 .mark.k-care { background: transparent; border: 2px solid var(--accent); border-radius: var(--r-xs); width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); }
 .mark.k-other { background: var(--muted); }
-.cal-day-head { display: flex; align-items: center; gap: var(--sp-2); }
+.cal-day-head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .cal-day-head .spacer { flex: 1; }
 .cal-day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-0); }
 .cal-form .row2, .cal-form .row3 { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -70,7 +70,6 @@
 .glance .g-name { grid-area: name; color: inherit; text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .glance .g-bar { grid-area: bar; height: calc(6px * var(--k, 1)); border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
 .glance .g-meta { grid-area: meta; font-size: var(--t-label); color: var(--muted); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-1); align-items: center; }
-.cal-day-head { flex-wrap: wrap; }
 /* On a phone the close button keeps the day's line, and the way to add takes the next */
 @media (width <= 640px) { .cal-day-head .btn { order: 1; flex: 1 0 100%; } }
 .ns-closing { margin: 0; }
@@ -148,19 +147,21 @@
 .hg-wait .tile-body > .card { animation: none; }
 /* Cards glide only while arranging: on load and on return to Home, a saved layout is simply there */
 .tile { position: absolute; top: 0; left: 0; display: flex; }
-.hg.arranging { transition: height var(--t-base) var(--ease); }
+.hg.arranging { transition: height var(--t-base) var(--ease); background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc((100% + var(--sp-4)) / 12) 100%; background-position: calc(-1 * var(--sp-4) / 2) 0; }
 /* No inner scroll: a card is always as tall as its content, so the page scrolls, never the card */
-.tile-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+/* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a
+   container, and its lists, strips, and calendar lay out for the width they have. Height never changes a
+   layout; what doesn't fit scrolls inside the card */
+.tile-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); container: tile / inline-size; }
 /* A card holding more than its size scrolls inside, up and down and, for a long line, sideways. Its title stays
    at the top while the rest moves under it. At either end the page takes over the same swipe (overscroll
    chains), so a card never traps the page; a fade at the bottom edge shows there's more until the end is reached */
-.tile-body > :is(section, nav, .card):last-of-type { overflow-x: hidden; overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; }
+.tile-body > :is(section, nav, .card):last-of-type { overflow-x: hidden; overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; flex: 1 1 auto; }
 /* Sideways scrolling belongs to a long line's own list (Coming up), never to the whole card, so a card's edges and dates stay put */
 .tile-body > .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child { position: sticky; top: calc(-1 * var(--pad-card, var(--sp-4))); left: 0; z-index: 2; background: var(--panel); }
 @supports (animation-timeline: scroll()) {
   .tile-body > .card:last-of-type { animation: more-below linear both; animation-timeline: scroll(self block); }
 }
-.tile-body > :is(section, nav, .card):last-of-type { flex: 1 1 auto; }
 /* A card nobody has sized ends where its content ends, so its bottom inset matches its top; the grid's row step stays below it */
 .tile.fit .tile-body > :is(section, nav, .card):last-of-type { flex: 0 1 auto; }
 /* A card levelled with its row-mates fills the height they share */
@@ -195,7 +196,6 @@
 .hg.arranging .tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r); }
 .hg.holding, .hg.holding .tile { cursor: grabbing; }
 .tile-ghost.preset { border-style: solid; }
-.hg.arranging { background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc((100% + var(--sp-4)) / 12) 100%; background-position: calc(-1 * var(--sp-4) / 2) 0; }
 .hg.arranging[data-bp="narrow"] { background-size: calc((100% + var(--sp-3)) / 4) 100%; background-position: calc(-1 * var(--sp-3) / 2) 0; }
 /* Resizing: the right edge, the bottom edge, and the corner */
 .tile-edge { position: absolute; z-index: 3; touch-action: none; }
@@ -209,10 +209,9 @@
 .tile-edge:hover::after { background: var(--accent); }
 /* A card's own bar, docked inside its bottom right: closed to a gear in a circle; the gear turns a full
    counterclockwise turn as the bar eases open to the left, holding the preset sizes and hide */
-.tile-cfg { position: absolute; right: var(--sp-3); bottom: var(--sp-3); z-index: 4; display: flex; align-items: center; height: var(--ctl-h); padding: var(--sp-0); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); box-shadow: var(--shadow-pop); cursor: default; }
 /* The bar opens to the measured width of its contents (HomeGrid.tsx) on the same clock and curve as the
    gear's turn, so both start and finish together, opening and closing */
-.tile-cfg { --cfg-t: .8s; --cfg-ease: cubic-bezier(.45, 0, .2, 1); }
+.tile-cfg { position: absolute; right: var(--sp-3); bottom: var(--sp-3); z-index: 4; display: flex; align-items: center; height: var(--ctl-h); padding: var(--sp-0); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); box-shadow: var(--shadow-pop); cursor: default; --cfg-t: .8s; --cfg-ease: cubic-bezier(.45, 0, .2, 1); }
 .tile-cfg button:hover, .tile-cfg button:focus-visible { color: var(--accent); background: var(--accent-soft); }
 .tile-cfg .tile-gear { width: var(--ctl-h-sm); padding: 0; color: var(--accent); }
 .tile-cfg.open .tile-gear svg { rotate: -360deg; }
@@ -244,16 +243,17 @@
 }
 .layers.v-B .layers-body { display: flex; align-items: center; gap: var(--sp-4); }
 .layers.v-B .layer-bar { flex: 1; margin: 0; }
-/* Delivery: the same strip, read-only numbers in four cells */
-.stats.delivery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* A strip inside its card: as many across as fit, never a lone cell stretched under a ruled row */
-.numbers .stats { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--sp-2) 0; border: 0; background: none; }
-.stats.delivery small { font-size: var(--t-label); }
-.stats.delivery small.warn { color: var(--red); }
-/* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a
-   container, and its lists, strips, and calendar lay out for the width they have. Height never changes a
-   layout; what doesn't fit scrolls inside the card */
-.tile-body { container: tile / inline-size; }
+/* Numbers and Delivery: a number above its word in each cell. Across the page they are one ruled strip of equal cells; in a card, as many
+   across as fit, never a lone cell stretched under a ruled row */
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+.stats > :is(a, span) { display: grid; justify-items: center; align-content: start; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); color: var(--muted); text-decoration: none; font-size: var(--t-label); text-align: center; }
+.stats > :not(:first-child) { border-left: 1px solid var(--line); }
+.stats > a:is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--text); }
+.stats b { color: var(--accent); font: 600 var(--t-item) var(--mono); }
+.numbers .stats { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--sp-2) 0; border: 0; background: none; }
+.numbers .stats > * { border: 0; }
+.stats small { color: var(--muted); font-size: var(--t-label); }
+.stats small.warn { color: var(--red); }
 /* Lists take as many columns as fit a readable line; the rule under the last row is clipped away */
 .tile :is(.updates, .feed, .glance ul, .todo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: var(--sp-6); align-content: start; overflow-y: clip; margin-bottom: -1px; }
 .tile :is(.updates, .feed, .glance ul, .todo) > li, .tile :is(.updates, .feed, .glance ul, .todo) > li:first-child { border-top: 0; box-shadow: 0 1px 0 var(--line); }
@@ -271,7 +271,7 @@
 :root[data-motion="off"] .vm-btn:hover .arr { translate: none; }
 .needs .late-elsewhere { margin-top: var(--sp-4); }
 
-/* A zoomed window (app.css's .top) keeps card headings from holding its height too */
+/* A zoomed window (entry/frame.css's .top) keeps card headings from holding its height too */
 @media (max-width: 640px) and (max-height: 320px) {
   .tile-body > .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child { position: static; }
 }

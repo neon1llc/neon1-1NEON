@@ -1,0 +1,189 @@
+/* apps/web/src/styles/entry/base.css - The portal's own tokens, page elements, and small helpers.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+/* 1NEON stands on neon1.tech's /shared/neon1.css, which supplies the fonts, brand tokens, rain, and glass */
+/* Design tokens, as a lineage. neon1.tech's shared/neon1.css is the parent: it defines the type scale (--fs-xs to --fs-3xl), the
+   spacing scale (--sp-0 to --sp-7), and .helper, and 1NEON inherits all of them. This file adds only what is the portal's own, built
+   on those steps, and a component below overrides a step only where it must, with a comment saying why. The rule: helper, caption,
+   and meta text never exceed 13px; a card or section title is never below 15px */
+:root {
+  --fs-title: clamp(1.375rem, 2.6vw, 1.875rem);   /* the page title, 22 to 30 */
+  /* A touch screen's text fields stay at 16px or larger so iOS never zooms the page on focus */
+  /* Three named radii (decision A): small controls, cards, and pills. --r stays as the card radius */
+  --amber: #8F5500; --red: #B3261E; --ok: #18692C; --info: #2F6DAF;
+  /* Lifted surfaces and the dim behind a dialog; ink on a colored chip */
+  --shadow-pop: var(--lift-float); --shadow-float: var(--lift-float); --scrim: rgba(13, 2, 8, .45); --on-color: #FFFFFF;
+
+  /* Awake (light) is the working surface */
+  --bg: var(--paper); --frame: #E8ECE8; --panel: #FFFFFF; --text: var(--ink); --muted: #56665C;
+  --line: rgba(3, 87, 4, .16); --line-strong: rgba(3, 87, 4, .32); --accent: var(--brand); --accent-ink: #FFFFFF;
+  --accent-soft: rgba(3, 87, 4, .08); --focus: var(--brand);
+  /* Layer greens, each at least 4.5:1 against the white letter on its badge */
+  --faint: var(--muted); --field-line: var(--line-strong);
+  --l1: #003B00; --l2: #17562A; --l3: #267038; --l4: #3A8550; --badge-ink: #FFFFFF;
+  color-scheme: only light; /* a browser that darkens light pages leaves the light looks alone */
+  /* The same values as the site's shared/neon1.css, which sets them first; these stand in where the shared file is older (delete once the site's release carries them) */
+  --lift-1: 0 1px 2px rgb(18 36 26 / .06), 0 6px 14px -6px rgb(18 36 26 / .14), 0 18px 36px -20px rgb(18 36 26 / .24); --lift-2: 0 1px 2px rgb(18 36 26 / .07), 0 10px 20px -8px rgb(18 36 26 / .18), 0 28px 48px -22px rgb(18 36 26 / .3); --shadow: var(--lift-1);
+  /* Control padding, one rule for every pressable thing: --ctl-px inside a full-size control (a button), --ctl-px-sm
+   inside a small one (a small button, a chip, a segment), and --ctl-inset between a group's edge and the control it
+   holds (a segmented switch), the same on every side so the pressed segment sits evenly in its track */
+  --ctl-px: var(--sp-4); --ctl-px-sm: var(--sp-3); --ctl-inset: var(--sp-0); --ctl-track: calc(var(--ctl-inset) + 1px);
+  /* Control heights, two and no others: --ctl-h for a button, a field, a dropdown, a switch, or a round icon button, so anything in one
+   row is one height, and --ctl-h-sm for the same things inside a row or a card. --hit is what a finger needs, and on a touch
+   screen all three are that (npm run layout fails on two heights in one row). --r-in rounds a part set inside a --r-sm box */
+  --r-in: calc(var(--r-sm) - var(--ctl-track)); --rail: round(calc(60px * var(--ctl-k)), 2px); --box: round(calc(34px * var(--ctl-k)), 2px);
+  /* One color for every line of the app's frame: the menu's edge and rules, the top bar's and the tab bar's. Each look sets it through its --line-strong */
+  --frame-line: var(--line-strong);
+  /* A required field's asterisk: its shape is shared with neon1.tech (.req in shared/neon1.css); 1NEON colors
+   it green, in the accent, and the neon on the dark sign-in screen */
+  --req-color: var(--accent);
+  /* Phones sideways: the camera cutout.
+   The screen runs edge to edge (viewport-fit=cover), and whatever sits beside the cutout fills the
+   space under it in its own color: the menu rail in Mini (its width already includes the inset), or
+   the top bar, page, and tab bar themselves in Default, which pad their contents past it. The same on
+   the right edge, where the other side's inset is */
+  --inl: 0px;
+  /* 1NEON's mark leads Home.
+   The top bar is one fixed height, and the menu's mark row is that height too, so the mark and name sit
+   at the same spot in the top bar (Default), on the Mini rail, and in the open menu: opening the menu
+   lays its mark exactly over the top bar's. Both lead to Home */
+  --top-h: max(round(calc(60px * var(--ctl-k)), 2px), calc(var(--ctl-floor, 0px) + 2 * var(--sp-2)));
+  /* A highlight eases in and out (Smooth motion): whatever a pointer rests on or a finger presses shifts its background,
+   text, and border over --t-hover, quick but seen. Low weight (:where), so a control with its own transition keeps it;
+   Reduced motion turns it off with everything else */
+  --t-hover: .2s;
+  /* Above the keyboard.
+   On a phone, a dialog stays inside the part of the screen that's showing: between the browser's
+   bars, and above the keyboard when it's up (--vvt and --vvh are that area's top and height). A tall
+   dialog scrolls inside itself, and a panel's head (its name and the close button) stays put at its
+   top, so it can always be closed. With the keyboard up, every dialog sits at the top of what's
+   showing, as a box above the keyboard, and the line being typed is kept in view inside it */
+  --chrome-top: 0px; interpolate-size: allow-keywords;
+  /* Dark text and controls: written once from the pair's tokens; a light side keeps what the base rules say.
+   Values light-dark() cannot take (a spacing, an opacity) multiply the pair's --dark (0 or 1). The browser's own controls
+   take the accent, selected text takes an accent wash, the list of an unstyled dropdown takes the panel, autofill keeps the
+   field's own fill (Chrome paints it pale blue), a disabled field reads as faint text (never fainter than --faint), a
+   disabled button stays at .6 or above, and the All clients banner takes the amber as a tint instead of a bright stripe */
+  --dim: calc(.75 + .25 * var(--dark, 0)); --btn-off: calc(.5 + .1 * var(--dark, 0)); --field-off: calc(.7 + .3 * var(--dark, 0)); accent-color: var(--accent);
+  /* 30px: the mark's drawn ink is 60 of its 64 viewBox units, so a 30px ink makes the svg exactly 32px and the bar (64px) centers it on a whole pixel; 29px left every edge on a half pixel */
+  --mark-ink: round(calc(30px * var(--ctl-k)), 2px);
+  /* Every portal page ends with room for Neo's button: scrolled to the bottom, the content stops one gap above it, the same
+   gap the button keeps from the screen's side and from the edge or the tab bar under it */
+  --neo-gap: 16px; --neo-size: 48px;
+  /* What a card holds, as pills on its top edge (like a badge on an app icon). Three kinds, drawn from the
+   look's own status inks so they sit in Sentinel and Matrix, light or dark: urgent in the look's red,
+   suggested in its amber, to-know in its accent green. Each pill is the ink on a soft tint of itself, as
+   the portal's tags are, so the number keeps the ink's contrast with the panel */
+  --k-urgent: var(--red); --k-suggested: var(--amber); --k-general: var(--accent);
+}
+
+/* Depth, two steps: --lift-1 under a card or a bar that rests on the page, --lift-2 under one that answers the pointer
+   or holds the next thing to do. A light look lifts with a short contact shadow and a long soft one; a dark look can't cast a
+   shadow on near-black, so it lifts with a lit top edge. Surfaces differ from the page by lightness first (--panel against --bg),
+   shadow second. --shadow stays as the name older rules use and now reads --lift-1 */
+
+/* The dark palettes, depth steps and the rest of a theme come from the pair (@neon1llc/tokens pairs.css); the paper is white, so a page prints in the light colors whatever the look */
+/* Base elements and utilities */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+
+/* iPhone browsers enlarge text when the phone turns to landscape and keep it enlarged on the way back; text stays the size the page sets (neon1.tech does the same) */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--t-body)/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+
+/* Links, one rule (as on neon1.tech): a link that stays in 1NEON is underlined thinly at 55% of its color and takes the full color on hover and focus; a link
+   that leaves (a.ext) is never underlined and moves its arrow instead. It holds in every look and mode, so nothing below restates it per theme */
+a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+
+/* Bare words get a rounded ring. Anything with corners of its own keeps them: :where carries no weight, so focus never reshapes a control */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:where(:focus-visible) { border-radius: var(--r-xs); }
+h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; margin: 0; }
+
+/* Screen-reader text: pinned to its containing block's start, so it can never sit past a narrow screen's edge
+   and widen the page (it did on phones, from inside the board and the option list) */
+.sr { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; font-size: var(--t-label); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* The skip target takes focus only so the next Tab starts inside the page; it needs no ring of its own */
+#main:focus { outline: none; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.small { font-size: var(--t-label); }
+small { font-size: var(--t-label); }
+
+/* Buttons: one system (primary, ghost, chip, danger), same as the site */
+:where(input[type=checkbox], input[type=radio]) { margin: 0; }
+:where(p, ul, ol, dl, blockquote, figure) { margin-block: var(--sp-4); }
+:where(p, ul, ol).small, :where(.small) :where(p, ul, ol) { margin-block: var(--sp-3); }
+:where(ul, ol) { padding-inline-start: var(--sp-5); }
+
+/* Placeholders: muted in awake, the shared faint text (Lc 62) in matrix */
+::placeholder { color: var(--faint); opacity: 1; }
+:root[data-keys] :is(input, textarea, select):focus, :root[data-keys] input[type="date"]:focus-within { box-shadow: inset 0 0 0 1px var(--focus); }
+
+/* A dropdown closed by a tap or a click is at rest again: an accent border would read as a filter that is on */
+:root:not([data-keys]) select:focus:not(:open, [data-on], [aria-invalid="true"]) { border-color: var(--field-line) !important; }
+
+/* Since the four layer rows left the menu the rail has room: larger icon boxes and rows */
+
+/* Required fields: a small superscript asterisk after the label, keyed once on the form */
+@media (max-width: 900px) { :root { --side: 16px; --gut: 16px; } }
+
+/* The page's column (--wrap) sits in the middle of the window, as on neon1.tech, and the menu's rail stands in its left margin. Everything that runs
+   the page's width (the top bar, the content, the read-only bar) pads itself to that column */
+:root, .main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
+
+/* Desktop: the same 64px top bar as neon1.tech */
+@media (min-width: 901px) { :root { --top-h: var(--chrome-h); } }
+
+/* Read by screen readers, not drawn */
+.sr-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Under the browser's own controls.
+   Some phone browsers (DuckDuckGo on iPhone) pin a fixed element's bottom above their floating toolbar
+   yet draw the page below it, so the page scrolled by underneath, in view. Whatever is fixed and should
+   reach the screen's edge runs --under past it, as the tab bar does: the menu (the mini rail and the
+   open menu) and the dimmed backdrop behind it. The extra is padding, so nothing inside moves; on
+   other browsers it sits off screen */
+@media (hover: none) and (pointer: coarse) {
+  :root { --under: 40vh; }
+}
+
+/* The four actions: one row where they fit; on a phone two by two (Promote, Suspend / Keep, Delete),
+   each half the card wide, so the card stays short */
+/* Motion.
+   One timing for every change, defined once in shared/neon1.css (neon1.tech's, loaded before this file):
+   --t-fast for small things (a menu, a message), --t-base for things that arrive (a dialog, a revealed
+   field, a dropdown), --t-slow for whole screens, and --t-open with --ease-open for folds. The copies here
+   are only a fallback with no weight (:where), so the shared values always win. All of it is off with
+   reduced motion, from the device or the profile's "Reduced" (html[data-motion="off"]) */
+/* Dark to awake: eyes coming up into the light (Pradeep, 2026-11-17; same as neon1.tech's css/frame.css).
+   Going dark stays quick. Going light is slow: the dark screen stays and the light one comes up over it in a long ease-out, a little too
+   bright at first and settling, so glow, text and lines ease together. lib/dawn.ts sets html.dawn-vt around a view transition (html.theme-dawn
+   on a slow color transition where there are none). Reduced motion never sets either */
+:where(:root) { --ease: cubic-bezier(.28, .11, .32, 1); --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --ease-open: cubic-bezier(.25, .8, .25, 1); --dawn: 2.2s; --dawn-ease: cubic-bezier(.3, .05, .2, 1); }
+
+/* Dialogs rise in, sheets slide in from their edge, the backdrop fades */
+/* A closed dialog is never drawn, whatever its parent asks of its children */
+:root dialog:not([open]) { display: none; }
+
+/* The profile's "Reduced" motion turns everything off, the same as the device setting */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+:root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { animation: none !important; }
+:root ::selection { background: rgb(var(--accent-rgb, 108 255 168) / .3); color: var(--text); }
+:root :is(input, textarea, select):-webkit-autofill, :root :is(input, textarea, select):-webkit-autofill:is(:hover, :focus) { -webkit-text-fill-color: var(--text); caret-color: var(--n1-caret, var(--text)); box-shadow: 0 0 0 100px var(--panel) inset; transition: background-color 9999s; }
+#session { align-self: start; }
+/* The two menu marks (1NEON's rings, neon1.tech's ring) paint the same size, 29px of ink, so the clear space above and below each is
+   equal in its row: the top bar and the menu's top row are 63px of room above a 1px rule, the footer 63px below one. An odd size
+   in an odd room leaves whole pixels either side (17 and 17 on desktop, 15 and 15 on a phone). The rings' outer stroke ends 2 units
+   inside a 64-unit box, so the svg is drawn 64/60 larger than the ink it paints */
+
+/* A heading that takes focus when a page arrives is a landing place, not a control: it shows no ring, as the page body doesn't */
+h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
+
+/* Text fields at 16px on touch screens: iPhone browsers zoom the page in when a field under 16px takes focus */
+@media (pointer: coarse) { :root:root :is(input:not([type=file], [type=range], [type=color]), textarea, select) { font-size: var(--t-input); } }
+
+@supports (animation-timeline: scroll()) {
+  @keyframes more-below { from, 96% { mask-image: linear-gradient(#000 calc(100% - 28px), transparent); } to { mask-image: none; } }
+}

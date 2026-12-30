@@ -1,0 +1,468 @@
+/* apps/web/src/styles/entry/projects.css - Projects: the board, the list, the timeline, and a project's layers and items.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+.project-status .fact-date.is-empty input { color: transparent; }
+.item-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); container: items / inline-size; }
+.item-list > .item { grid-column: 1 / -1; grid-template-columns: subgrid; }
+
+/* A list with nothing to tick starts its titles on the heading's edge */
+.item-list:not(:has(> .item > .item-check)) { grid-template-columns: 0 minmax(0, 1fr) auto; column-gap: 0; }
+.item-list:not(:has(> .item > .item-check)) > .item { column-gap: 0; }
+.item-list:not(:has(> .item > .item-check)) > .item > .item-lead { width: 0; }
+.item-list:not(:has(> .item > .item-check)) > .item > .item-meta { margin-inline-start: var(--sp-3); }
+
+/* Board */
+/* Columns scroll sideways; drop targets and over-limit counts are highlighted */
+/* One row of columns that share their head rows (subgrid), so a "Done when" that wraps to two or three lines pushes every
+   column's first card down with it and the cards begin on one line. Without subgrid the heads size on their own. */
+/* The board is a window over a sheet: the window (.board) pans, and the sheet inside it (.board-in) is drawn at the zoom. lib/zoom.ts keeps
+   --board-w, the window's width, so the sheet is laid out as at 100% and only then scaled: zooming never moves a card to another line.
+   One finger pans and two pinch (touch-action), and a card's menu keeps its size at any zoom */
+.board { position: relative; overflow-x: auto; padding-bottom: var(--sp-3); }
+:is(.board, .wk-bd) { touch-action: pan-x pan-y; }
+
+/* Letters keep their exact widths at every zoom (no pixel hinting), so a name wraps at 50% where it wraps at 100% */
+:is(.board-in, .wk-bd-in) { zoom: var(--zoom, 1); width: var(--board-w, 100%); text-rendering: geometricPrecision; }
+@media (hover: hover) { :is(.board, .wk-bd)[data-pans] { cursor: grab; } }
+.board .col { grid-row: 1 / span 3; min-width: 0; }
+@supports (grid-template-rows: subgrid) {
+  .board .col:not(.empty) { display: grid; grid-template-rows: subgrid; row-gap: 0; }
+  .board .col > header { grid-row: 1; }
+  .board .col > .exit { grid-row: 2; }
+}
+
+/* An empty stage folds to a slim strip with its name running down it, so the whole process fits on
+   screen and the columns with work get the room; it still takes a dropped card */
+.board .col.empty { padding: var(--sp-2) var(--sp-1); }
+
+/* Down the strip, evenly spaced: layer badge, count, then the name reading bottom to top (like a book
+   spine). The heading's box is dissolved so its badge and name sit in the same column as the count;
+   once the stage has cards, the count goes back to the top-right corner */
+.col.empty header { flex-direction: column; justify-content: flex-start; align-items: center; padding: var(--sp-0) 0 0; gap: var(--sp-3); }
+.col.empty header h3 { display: contents; }
+.col.empty header h3 .badge { order: 0; }
+.col.empty header .n { order: 1; line-height: 1; }
+.col.empty header h3 .nm { order: 2; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; line-height: 1.25; }
+.col.empty .exit, .col.empty .none { display: none; }
+.col { background: var(--frame); border: 1px solid var(--line); border-radius: var(--r); padding: var(--sp-2); min-height: 160px; }
+.col.over { border-color: var(--accent); background: var(--accent-soft); }
+.col header { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-0) var(--sp-1) var(--sp-2); gap: var(--sp-2); }
+.col header h3 { font-size: var(--t-body); display: flex; align-items: center; gap: var(--sp-2); }
+.col header .n { font: var(--t-label) var(--mono); color: var(--muted); }
+.col header .n.over { color: var(--amber); font-weight: 700; }
+.col .exit { font-size: var(--t-label); color: var(--muted); padding: 0 var(--sp-1) var(--sp-2); }
+
+/* Project cards */
+.pcard { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-3); margin-bottom: var(--sp-2); cursor: grab; box-shadow: var(--shadow); }
+.pcard[aria-disabled="true"] { cursor: pointer; }
+
+/* A finger leaves :hover behind on what it last touched, so only a pointer that hovers gets it */
+@media (hover: hover) { .pcard:hover { border-color: var(--line-strong); } }
+.pcard.dragging { position: relative; z-index: 30; cursor: grabbing; scale: 1.02; border-color: var(--accent); box-shadow: var(--shadow-float); pointer-events: none; }
+.board.holding, .board.holding .pcard { cursor: grabbing; }
+.pcard-slot { margin-bottom: var(--sp-2); border: 2px solid var(--accent); border-radius: var(--r-md); background: var(--accent-soft); animation: fade-in var(--t-fast) var(--ease); }
+
+/* The key never breaks; chips wrap under it and shorten with an ellipsis before they leave the card */
+.pcard .k { font: var(--t-label) var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-1); }
+.pcard .k .tag { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pcard .note { font-size: var(--t-label); color: var(--muted); margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); overflow-wrap: anywhere; }
+.pcard a.name { display: block; font-weight: 600; color: var(--text); text-decoration: none; margin: var(--sp-1) 0 var(--sp-2); line-height: 1.35; }
+@media (hover: hover) { .pcard a.name:hover { color: var(--accent); } }
+.pcard .meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-0) var(--sp-2); font: var(--t-label) var(--mono); color: var(--muted); }
+
+/* All clients lanes, one board per organization */
+.lanes { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
+.lanes, .lane { min-width: 0; }
+
+/* All clients as a list: the Projects table's columns without its menu column */
+.ptable.all { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .8fr); }
+
+/* One set of column names for the whole list: after the first client they stay for screen readers only */
+.lane ~ .lane .ptr.head { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lane h3 a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); }
+.lane h3 a:hover { text-decoration: underline; }
+.lane h3 { font-size: var(--t-body); margin: 0 0 var(--sp-2); display: flex; gap: var(--sp-2); align-items: baseline; }
+
+/* Layers */
+.rings { flex: none; }
+
+/* Project tabs and layer badges */
+.tabs { display: flex; gap: var(--sp-1); border-bottom: 1px solid var(--line); margin: var(--sp-4) 0 var(--sp-5); overflow-x: auto; position: relative; scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
+/* relative: the screen-reader text inside stays in the scroller, not past a phone's edge */
+.tabs a { padding: var(--sp-2) var(--sp-3); font: var(--t-ctl) var(--mono); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; display: inline-flex; gap: var(--sp-2); align-items: center; white-space: nowrap; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--sp-2) var(--sp-3); font: var(--t-ctl) var(--mono); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tabs a.active, .tabs button.active { color: var(--accent); border-color: var(--accent); }
+.item { display: grid; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+
+/* Holds the checkbox column in a row that has none */
+.item-lead { width: calc(18px * var(--k, 1)); }
+.item.invoice-row { grid-template-columns: minmax(0, 1fr) auto; }
+.item .title { font-weight: 500; }
+.item .body { color: var(--muted); font-size: var(--t-note); white-space: pre-wrap; margin-top: var(--sp-0); }
+
+/* Centered on the first line of the name beside it, however many lines follow */
+.item input[type="checkbox"] { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); min-height: 0; font: inherit; margin-top: calc((1lh - 18px * var(--k, 1)) / 2); accent-color: var(--accent); }
+
+/* Option cards with their meters, and decision banners */
+.options { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.option { position: relative; }
+.item-meta .late { color: var(--red); font-weight: 600; }
+.option.rec { border-color: var(--accent); }
+.option h4 { margin: var(--sp-2) 0 var(--sp-1); font: 600 var(--t-item) var(--sans); }
+.option-terms > h4:first-child { margin-top: 0; }
+
+/* Options compare across: the head, terms, assessment, actions, and history each share a row with the options beside them */
+.options:has(> article.option) { row-gap: 0; margin-bottom: calc(-1 * var(--sp-3)); }
+.options > article.option { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; margin-bottom: var(--sp-3); }
+.options > article.option > .assess { grid-row: 3; }
+.options > article.option > * { min-width: 0; }
+
+/* The bar is a 1px border with a 2px shade inside it, so the words start where a card's do, on the padding's own step */
+.decision { border-left: 1px solid var(--accent); box-shadow: inset 2px 0 0 var(--accent); padding: var(--sp-3) var(--pad-card, var(--sp-4)); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+
+/* Why a file failed its check, under its name */
+.file .s.warn-text { color: var(--red); white-space: normal; }
+
+.pe-row select { min-height: var(--ctl-h-sm); padding-block: var(--sp-0); }
+.pe-limit input { width: 7rem; min-height: var(--ctl-h-sm); padding-block: var(--sp-0); }
+.tabs::-webkit-scrollbar { display: none; }
+@media (min-width: 760px) { .tabs { mask-image: none; } }
+.pcard .name { min-height: var(--tap); align-content: center; }
+/* still a full target with the card's menu open beside it */
+.pcard .name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+
+/* The card's "..." menu (Move to) sits at the end of its first line and takes no height of its own; it rides above the name's link layer */
+.pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc(-1 * var(--sp-2)); margin-inline-start: auto; }
+@media (pointer: coarse) { .pcard .k .row-menu { margin-block: calc(-1 * var(--sp-3)); } }
+.pcard .move { position: relative; z-index: 1; display: inline-block; margin-top: var(--sp-2); }
+
+/* On a phone the board is one surface the finger pans freely, any direction at once, like a map: it scrolls both
+   ways inside itself (no column snapping, which pinned a drag to one axis) and is no taller than the section's
+   viewport, so all of it is reachable. At its top or bottom edge the same swipe moves the page */
+@media (max-width: 640px) {
+  .board { overflow: auto; overscroll-behavior: auto; scroll-snap-type: none; max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); }
+}
+.item .title.is-done { color: var(--muted); }
+
+/* Item rows open a side panel */
+.item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: max(var(--tap), var(--sp-5)); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.item-open:hover, .item-open:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
+.item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+
+/* A paragraph shown as a two-line teaser */
+.snip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.item .body.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* What someone is asked to approve is never cut off */
+.item:has(.to-approve) .body.clamp { display: block; }
+.item-meta { display: inline-flex; gap: var(--sp-2); align-items: center; justify-content: flex-end; justify-self: end; }
+.item-delete { visibility: hidden; }
+.item:is(:hover, :focus-within) .item-delete { visibility: visible; }
+.item.settling { opacity: .7; translate: 0 var(--sp-1); transition: opacity var(--t-base) var(--ease), translate var(--t-base) var(--ease); }
+@media (pointer: coarse) { .item-delete { display: none; } }
+
+/* An item's facts (date, status, owner) flow with Delete in a wide list. In a narrow one (a phone, or half a page) they sit under the title, which
+   takes the row beside Delete, so no title is squeezed into a few words a line */
+.item-facts { display: contents; }
+@container items (max-width: 44rem) {
+  .item:has(.item-facts:not(:empty)) { row-gap: 0; }
+  /* A purchase's receipt button and its status picker keep the standard gap between them */
+  .item:has(.file-ask, .purchase-meta):has(.item-facts:not(:empty)) { row-gap: var(--sp-2); }
+  .item:has(.item-facts:not(:empty)) > .item-meta { display: contents; }
+  .item-facts:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); grid-column: 2 / -1; grid-row: 2; }
+  /* Delete spans both rows, so its height never pushes the facts away from the title */
+  .item:has(.item-facts:not(:empty)) > .item-meta > :not(.item-facts) { grid-column: 3; grid-row: 1 / span 2; }
+}
+dialog.item-panel { max-width: 520px; width: 100%; }
+dialog.item-panel .dlg { gap: var(--sp-3); }
+.title-input { field-sizing: content; min-height: 0; resize: none; font: 600 var(--t-item) var(--mono); border: 1px solid transparent; padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); background: transparent; }
+.props { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.props label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
+@media (max-width: 520px) { .props { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.comments { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.comments li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; }
+.comments p { margin: var(--sp-0) 0 0; }
+
+/* The comment box and its Send are one field: Send sits inside it, quiet until there is text (Linear's comment box) */
+.comment-box { display: flex; align-items: flex-end; gap: var(--sp-2); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--field-line); border-radius: var(--r-sm); }
+.comment-box textarea { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; min-height: var(--hit); }
+.comment-box .btn { flex: none; }
+details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: border-box; cursor: pointer; font: var(--t-label) var(--mono); color: var(--muted); padding: var(--sp-1) 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: calc(-1 * var(--sp-1)); }
+.panel-head .eyebrow { margin: 0; }
+.props input, .props select { width: 100%; min-width: 0; }
+
+/* A yes/no field in the grid (an option's Recommended): the box beside its word, at the row's foot */
+.props label.check, .check-row label.check { display: flex; align-items: center; gap: var(--sp-2); align-self: end; min-height: var(--ctl-h); }
+.props label.check input[type], .check-row label.check input[type] { width: var(--sp-4); height: var(--sp-4); min-height: 0; flex: none; }
+.props fieldset.ratings legend { padding: 0 var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
+@media (max-width: 520px) { .props fieldset.ratings select { --sel-in: var(--sp-2); font-size: var(--t-ctl); } .props label.check { grid-column: 1 / -1; } }
+
+/* A request's eyebrow names whose it is; its empty planning fields fold under one line */
+.item-panel .pl-whose { text-transform: none; letter-spacing: 0; }
+.panel-facts .pl-sched { grid-column: 1 / -1; }
+.panel-facts .pfact-mark[data-state="done"] { color: var(--ok); }
+.panel-facts .pfact-mark[data-state="blocked"] { color: var(--red); }
+.panel-facts .pfact.is-empty .pfact-t, .panel-facts .pfact.is-empty select, .panel-facts .pfact-none { color: var(--muted); }
+.panel-facts :is(select, input:where([type="date"])) { --sel-in: var(--sp-2); flex: 1; width: auto; min-width: 0; margin: 0; padding-inline: var(--sp-2); border-color: transparent; background-color: transparent; font: var(--t-ctl) var(--sans); }
+.panel-facts select { padding-inline-end: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); white-space: normal; }
+/* a long choice takes a second line, clear of the arrow */
+@media (hover: hover) { .panel-facts :is(select, input[type="date"]):hover { border-color: var(--field-line); } }
+.panel-facts input[type="date"] { cursor: pointer; }
+
+/* An empty date shows words, never today's date in pale digits; the segments come back while the field has focus */
+.panel-facts .pfact-date.is-empty input { color: transparent; }
+.reading-add input { flex: 1 1 0; min-width: 0; width: auto; }
+
+/* The day under the value and Add, so a narrow card keeps the number readable */
+.reading-add input[type="date"] { order: 3; flex: 1 1 100%; }
+.trend { width: 100%; height: calc(48px * var(--k, 1)); display: block; margin: var(--sp-2) 0 var(--sp-1); }
+
+/* How a board is drawn: its columns, and its zoom (BoardZoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
+.board-how { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.zoom { display: inline-flex; align-items: center; gap: var(--sp-0); flex: 0 1 auto; min-width: 0; }
+@media (max-width: 640px), (pointer: coarse) { .zoom .icon-act { display: none; } }
+
+/* One of a few views or choices, side by side in one track: a project's views, a list's layouts, a setting (Primer's and Linear's
+   segmented control). The chosen one is tinted, so the filled button stays the screen's one main action */
+.switch, .lens-bar { display: inline-flex; gap: var(--ctl-inset); padding: var(--ctl-track); box-shadow: inset 0 0 0 1px var(--line-strong); border-radius: var(--r-sm); background: var(--panel); width: fit-content; max-width: 100%; }
+.switch :is(button, label), .lens-bar a { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); position: relative; min-height: calc(var(--ctl-h) - 2 * var(--ctl-track)); padding: 0 var(--ctl-px-sm); border: 0; border-radius: var(--r-in); background: none; font: var(--t-ctl) var(--sans); color: var(--muted); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.switch :is(button, label):hover, .lens-bar a:is(:hover, :focus-visible) { color: var(--accent); }
+.switch label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+.switch label:has(:disabled) { cursor: default; }
+.switch button[aria-pressed="true"], .switch label:has(:checked), .lens-bar a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.filters { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; min-width: 0; }
+.filters input[type="search"] { width: 240px; max-width: 100%; }
+.filters select { width: auto; }
+/* The line is dropdowns and what stands beside them, so all of it has a dropdown's border and corners */
+.filters .chip { display: inline-flex; gap: var(--sp-1); align-items: center; min-height: var(--ctl-h); border-color: var(--field-line); border-radius: var(--r-sm); font: var(--t-body) var(--sans); color: var(--text); }
+.filters .chip .badge { width: calc(20px * var(--k, 1)); height: calc(20px * var(--k, 1)); font-size: var(--t-label); }
+
+/* A filter that is on is tinted, and its face reads the value picked, so a short list says why */
+.filters :is(select[data-on], .chip.on) { color: var(--accent); border-color: var(--accent); background-color: var(--accent-soft); font-weight: 600; }
+
+/* The field search opens on a phone covers the line, level with it; the cross is inside its end */
+.filter-bar { position: relative; display: flex; align-items: center; gap: var(--sp-1); margin: var(--sp-3) 0 var(--sp-4); }
+.filter-clear { flex: none; }
+.filter-field { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; background: var(--bg); animation: fade-in var(--t-fast) var(--ease); }
+.filter-field input { padding-inline-end: calc(var(--hit) + var(--sp-1)); }
+
+/* No clipping: a row's menu opens over its neighbors; the end rows round their own corners instead */
+.ptable { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, .8fr) 32px; column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ptr { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+
+/* The facts wrapper takes no box on a wide screen: each fact is its own column of the subgrid */
+.ptr-facts { display: contents; }
+@media (hover: hover) { .ptr:not(.head):hover { background: var(--accent-soft); } }
+.ptr.head { font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
+@media (max-width: 900px) { .ptr.head { letter-spacing: .03em; } }
+/* a column's name fits its column on a phone held sideways */
+.ptr .s { display: block; font: var(--t-label) var(--mono); color: var(--muted); }
+.ptr .t { display: block; font-weight: 500; }
+
+/* The list while it loads: the same rows, still and pale (ListWait.tsx) */
+.wait-bar { display: inline-block; height: .75em; max-width: 100%; border-radius: var(--r-pill); background: var(--line); vertical-align: baseline; }
+
+/* Words a cell needs only where its column name is hidden (.on-phone), and their short form under the name (.off-phone) */
+:is(.on-phone, .ptr .on-phone) { display: none; }
+
+/* Whose move it is, and the move itself under the name */
+.move { display: block; overflow-wrap: anywhere; }
+.stage-cell { display: inline-flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
+.stage-cell .badge { width: calc(20px * var(--k, 1)); height: calc(20px * var(--k, 1)); font-size: var(--t-label); }
+@media (max-width: 640px) {
+  /* With the column names hidden, the first project is the table's top: no rule over it, its corners rounded */
+  .ptr.head + .ptr { border-top: 0; border-radius: var(--r) var(--r) 0 0; }
+  .ptr { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-1) var(--sp-3); }
+  .ptr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; font-size: var(--t-label); }
+  /* The owner is on the project's Overview; the phone line keeps to lane, health, whose move, and target */
+  .ptr-facts > .none, .ptr-facts > .owner-cell { display: none; }
+  /* The move is a sentence, so it takes a line of its own after the short facts */
+  .ptr-facts > .move-cell:has(.move) { order: 1; flex: 0 0 100%; }
+  .ptr-facts .move { display: inline; }
+  .ptr-facts .move::before { content: " · "; }
+  /* A draft's link is one small line; a finger gets the whole height around it */
+  .ptr-facts > .small > a { position: relative; }
+  .ptr-facts > .small > a::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--hit); translate: 0 -50%; }
+  :is(.on-phone, .ptr .on-phone) { display: inline; }
+  .ptr .s.on-phone { display: block; }
+  :is(.off-phone, .ptr .off-phone) { display: none; }
+  /* The filters wrap onto a second line when they do not fit, so every one is in view; a line that scrolled hid the last one ("Sort: Phase")
+     behind its fade, and nothing said it was there */
+  .filters { flex-wrap: wrap; row-gap: var(--sp-2); }
+  .filters > * { flex: none; max-width: 100%; }
+  /* Clear stands level with the first line of filters, not between two */
+  .filter-clear { align-self: flex-start; }
+}
+.pp-who > .s, .pp-id > .s { grid-column: 2; grid-row: 2; }
+.pp-role select { width: 100%; }
+.ptr.gone :is(.t, .s) { color: var(--muted); }
+.ptr .health { min-width: 0; white-space: normal; }
+
+/* Beside the Mini rail on a small phone, access moves to its own line so a name isn't broken */
+/* Projects timeline: a legend, a dated grid, and one bar per project from start to target */
+/* The name column grows with the page, from 144px to 384px, so most names show whole and the track keeps the rest */
+.timeline { --tl-name: clamp(calc(var(--sp-7) * 3), 30%, calc(var(--sp-7) * 8)); position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
+.tl-legend span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.tl-key.bar { background: var(--l2); }
+.tl-key.diamond { width: calc(9px * var(--k, 1)); height: calc(9px * var(--k, 1)); border-radius: 0; transform: rotate(45deg); background: var(--text); margin-inline: calc(9px * var(--k, 1) * (1.4142 - 1) / 2); }
+/* the turned square's points, so its gap matches the other marks' */
+.tl-key.late { background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); }
+.tl-key.now { width: 2px; height: calc(14px * var(--k, 1)); border-radius: 0; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); }
+.tl-row { position: relative; display: grid; grid-template-columns: var(--tl-name) minmax(360px, 1fr) 32px; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.tl-row:has(.tl-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
+.tl-row.head { border-top: 0; padding: var(--sp-1) 0 var(--sp-2); }
+.tl-row:not(.head):hover .tl-link { color: var(--accent); }
+.tl-name > span, .tl-name > .tl-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-name .s { font: var(--t-label) var(--mono); color: var(--muted); }
+.tl-sub.late, .due-late { color: var(--red); }
+
+/* Today is a dashed line drawn as a background: WebKit draws a dashed border this thin as a single dot */
+.tl-now { position: absolute; top: -10px; bottom: -10px; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); z-index: 0; }
+/* under the bars, so a date inside one is never crossed by it */
+.tl-bar { position: absolute; top: calc(5px * var(--k, 1)); height: calc(16px * var(--k, 1)); border-radius: var(--r-pill); display: flex; align-items: center; container-type: inline-size; z-index: 1; background: var(--l2); }
+.tl-bar.open { background-image: linear-gradient(90deg, transparent 60%, var(--panel)); }
+
+/* A bar too short to hold its start date shows it just before the bar instead of cutting it off */
+/* At the start of the range there is no room before it, so the date follows the bar */
+/* Phones: each project's name sits above its bar, which takes the full width; every other date shows */
+@media (max-width: 640px) {
+  /* The month line holds under the top bar while the rows pass beneath it (a sticky row needs a box that does not scroll itself) */
+  .timeline { overflow-x: clip; }
+  .tl-row.head { position: sticky; top: calc(var(--top-h) + var(--demo-h, 0px)); z-index: 4; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .tl-row.head > span:first-child { display: none; }
+  /* The track sits under the name here, so its grid lines start at the track and stay off the line above */
+  .tl-row:not(.head) :is(.tl-tick, .tl-now) { top: 0; }
+}
+.tl-ahead { position: absolute; top: calc(5px * var(--k, 1)); height: calc(16px * var(--k, 1)); border-radius: 0 var(--r-pill) var(--r-pill) 0; background: var(--panel); opacity: .55; z-index: 1; pointer-events: none; }
+.tl-late { position: absolute; top: calc(5px * var(--k, 1)); height: calc(16px * var(--k, 1)); border-radius: 0 var(--r-pill) var(--r-pill) 0; background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); opacity: .8; z-index: 1; }
+.tl-target { position: absolute; top: calc(8px * var(--k, 1)); width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); margin-left: calc(-1 * var(--sp-1)); transform: rotate(45deg); background: var(--text); border: 2px solid var(--panel); z-index: 3; }
+
+.filters > *, .filters .chips > * { align-self: center; }
+.filters input[type="search"], .filters select, .filters .chip { min-height: var(--ctl-h); }
+
+.piece-table th { text-align: left; font: var(--t-label) var(--mono); color: var(--muted); font-weight: 400; padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.piece-table td { padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+.piece-table td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+
+/* A template card shows where keyboard focus is, apart from the selected border (AP-01) */
+.option:has(input[type="radio"]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+:where(a, button, summary, label, select, input, textarea, [role="button"], [role="menuitem"], [role="option"], [role="row"], [role="tab"], option,
+  .ptr, .vm-row, .chip, .icon-btn, .icon-act, .card, .pcard, .todo li, .feed li, .updates li, .ag-group li, .settings-row, .factors li) {
+  transition-property: background-color, color, border-color, box-shadow, opacity, text-decoration-color; transition-duration: var(--t-hover); transition-timing-function: var(--ease); }
+
+/* A link, a small button, or a fold's title that stands alone on its line is at least a 24px target too (WCAG 2.5.8) */
+:where(.rev-line, .ct-name, .invoice-head) > a, :where(.guide-chat, .wk-clear), summary { min-height: max(var(--tap), var(--sp-5)); align-content: center; }
+
+/* The sheet's tools and notes (pages/Proposal.tsx, pages/Invoice.tsx): the sheet itself is styles/sheet.css */
+.pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: center; max-width: 860px; margin: 0 auto var(--sp-3); }
+
+/* quiet, yet 3 to 1 on every ground it rests on */
+:is(.ptr, .tl-row, .pcard):hover .row-menu-btn, .row-menu-btn:focus-visible, .row-menu.open .row-menu-btn { opacity: 1; }
+.option-story summary > span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.option-story > summary { max-width: 100%; min-width: 0; }
+
+@keyframes fade-in { from { opacity: 0; } }
+
+.outline-list { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: grid; gap: var(--sp-1); }
+.outline-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.outline-list li:first-child { border-top: 0; }
+.outline-meter i { width: calc(14px * var(--k, 1)); height: calc(6px * var(--k, 1)); border-radius: var(--r-xs); background: var(--line-strong); }
+.outline-meter i.on { background: var(--accent); }
+@media (max-width: 520px) {
+  .outline-list li { grid-template-columns: minmax(0, 1fr); }
+}
+.outline-example li { display: grid; gap: var(--sp-0); }
+
+/* A task's tick box sits in a label, so on a touch screen the label is the 44px target and the box keeps its place */
+.item-check { display: contents; }
+
+.cp-field { display: grid; gap: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
+
+/* On a phone a menu opens across the row's full width, under the buttons */
+@media (max-width: 640px) {
+  .cp-props .wk-pop, .cp-pop.wide .wk-pop { inset-inline: 0; width: auto; min-width: 0; max-width: none; }
+}
+
+/* Phones: names without icons, so all five are named and fit without scrolling */
+@media (max-width: 520px) {
+  .lens-bar a { padding: 0 min(var(--sp-2), 2.5vw); font-size: min(var(--t-ctl), 4.7vw); }
+}
+
+/* Updates: the box to write in, then the stream, newest first. Messages, status updates, and comments are
+   rows with an avatar; changes are single muted lines between them, as in GitHub's timeline */
+.stream > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+.lens-card .item-open { text-align: left; font-size: var(--t-note); }
+.lens-card.is-done .item-open { color: var(--muted); text-decoration: line-through; }
+.neon-path li { min-width: 0; display: grid; }
+.neon-path a { --np-bg: var(--panel); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: calc(var(--sp-7) + var(--sp-4)); padding: var(--sp-3) var(--sp-4) var(--sp-4) var(--sp-5);
+  border: 1px solid var(--line-strong); background: var(--np-bg); color: var(--text); text-decoration: none; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.neon-path a:hover { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
+.neon-path a:hover .np-count, .neon-path li:not(.np-now) a:hover .np-sub { color: color-mix(in srgb, var(--muted) 65%, var(--text)); }
+.neon-path .np-stages i { flex: 1; height: var(--sp-0); border-radius: var(--r-pill); background: var(--line); }
+
+/* Later phases: an outlined letter until the project gets there */
+.neon-path .np-ahead .np-badge { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* On its own tint the accent alone falls just short of 4.5 to 1 in Ember */
+.neon-path .np-now .np-name { color: color-mix(in srgb, var(--accent) 85%, var(--text)); }
+.neon-path .np-now .np-sub { color: var(--text); }
+.neon-path .np-now .np-since { color: color-mix(in srgb, var(--muted) 65%, var(--text)); }
+
+/* The phase on screen */
+.neon-path a.np-open { z-index: 2; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* Where four phases share less room than their names and counts need, the counts go first */
+/* A narrow bar keeps the letter, the name, and the ticks; the stage and count move under the bar's current phase */
+@media (max-width: 760px) {
+  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-1) var(--sp-4); text-align: center; }
+  .neon-path :is(.np-sub, .np-count) { display: none; }
+}
+.decision .basis { margin-top: var(--sp-2); }
+p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.neon-path.slim .np-name { font: 500 var(--t-label)/1.3 var(--sans); color: var(--muted); }
+.neon-path.slim .np-now .np-name { color: var(--text); font-weight: 600; }
+.kickoff .settled { color: var(--muted); }
+.add-pair .add-date { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font: var(--t-label) var(--mono); }
+.decisions-earlier > summary { font-size: var(--t-ctl); color: var(--accent); padding: var(--sp-1) 0; }
+.kinds-late > summary { font-size: var(--t-ctl); color: var(--accent); padding: var(--sp-1) 0; }
+.done-items > summary { min-height: var(--ctl-h-sm); font-size: var(--t-ctl); color: var(--muted); cursor: pointer; }
+.switch:has(+ .flow-board) { margin-bottom: var(--sp-3); }
+.flow-scheme label { display: grid; gap: var(--sp-1); font-size: var(--t-label); color: var(--muted); }
+.flow-tabs .chip[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+@media (min-width: 761px) { .flow-lanes .stage { grid-template-columns: minmax(0, 1.2fr) 130px minmax(0, 2fr) 80px 236px; } }
+.flow-copy > label { display: grid; gap: var(--sp-1); font-size: var(--t-label); color: var(--muted); }
+.flow-copy .check { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--t-label); }
+.flow-copy .actions { margin-top: 0; }
+.map-spare .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.map-to label { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.map-open .muted.small, .map-spare > .small, .map-open .chip, .map-to .btn { display: inline-flex; align-items: center; gap: var(--sp-1); }
+
+/* A checklist read in Files or the reader: boxes kept, not editable */
+.tasks, ul:has(> li.task) { list-style: none; padding-left: var(--sp-1); }
+li.task { display: flex; gap: var(--sp-2); align-items: center; }
+li.task > input { margin: 0; flex: none; }
+li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line-through; }
+
+/* A page's file in Files: the tag, and its reader */
+.file .s .page-tag { width: auto; height: auto; padding: 0 var(--sp-1); margin-right: var(--sp-1); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* One row pattern: every list with row separators (Files, People, ...).
+   The lead (icon or avatar) sits on line one with the title; the meta lines sit under the title on its left edge
+   with one title-to-meta gap; the actions end the row (on a phone a row with a long list of them may take a trailing
+   row of their own). The row's padding is the same above and below, so a control never touches a separator.
+   The body's lines are the row grid's own, so the lead centers on line one whatever the lines below hold */
+.rp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.rp > .rp-body > :first-child { grid-row: 1; }
+.ct-people li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-bottom: 1px solid var(--soft); }
+.clients-asks { margin-bottom: var(--sp-4); }
+.clients-asks ul { list-style: none; margin: 0; padding: 0; }
+.clients-asks li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
+.clients-asks li > span:first-child { display: grid; gap: var(--sp-0); }
+.clients-ask-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); flex: none; }
+@media (max-width: 640px) {
+  .clients-asks li { flex-direction: column; align-items: stretch; }
+}
+.zoom select { min-width: 0; max-width: 100%; }

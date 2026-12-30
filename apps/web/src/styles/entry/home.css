@@ -1,0 +1,223 @@
+/* apps/web/src/styles/entry/home.css - Home: the greeting, what's next, the calendar, and the card grid.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+/* Home */
+.home { margin-top: var(--sp-2); }
+.todo, .checklist, .feed { list-style: none; margin: 0; padding: 0; }
+.todo li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.todo li:first-child { border-top: 0; }
+.todo-t small { font-size: var(--t-label); color: var(--muted); }
+.todo-t small .small { font-size: inherit; }
+.todo-t small .mono { font: var(--t-label) var(--mono); flex: none; }
+
+/* On a phone a third of the name is no name: it takes the line, and the date the next */
+@media (max-width: 640px) {
+  .todo-due > .todo-dot { display: none; }
+}
+.todo-groups > .todo-when:not(:first-child) { padding-top: var(--sp-4); }
+.todo-groups > :last-child > :last-child { padding-bottom: 0; }
+.todo li:has(.todo-go:focus-visible, .todo-t > a:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
+.todo-go:hover .todo-arr { color: var(--accent); }
+
+/* A narrow card: no button under the text, the whole row is the press, the arrow at its right */
+@container tile (max-width: 30rem) {
+  .todo li { padding: var(--sp-3) 0; min-height: calc(var(--hit) + var(--sp-3)); }
+}
+
+/* Project: next step, score words, deep-link flash, people editor */
+/* It holds the one thing to do now, so it sits a step higher than the cards under it */
+.next-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center; margin: var(--sp-1) 0 var(--sp-5); padding: var(--sp-3) var(--pad-card, var(--sp-4)); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); }
+.next-step .eyebrow { grid-column: 1 / -1; margin: 0; color: var(--accent); }
+.next-step p { margin: 0; }
+.next-step .handover-note { grid-column: 1 / -1; margin: var(--sp-1) 0 0; }
+@media (max-width: 520px) { .next-step { grid-template-columns: 1fr; } .next-step .btn { justify-self: start; margin-top: var(--sp-2); } }
+
+/* Home: Coming up */
+.strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-1); margin: var(--sp-3) 0 var(--sp-3); container-type: inline-size; }
+.strip .day { display: grid; gap: var(--sp-1); justify-items: center; align-content: start; min-height: var(--hit); padding: var(--sp-1) var(--sp-0); border-radius: var(--r-sm); background: var(--bg); border: 1px solid transparent; }
+
+/* A past day is quieter in color, never faded: faded numerals fell to 2.3:1 on the light looks */
+.strip .day.past { color: var(--muted); }
+.strip .day.past .num { color: var(--muted); }
+.strip .day.today { border-color: var(--accent); background: var(--accent-soft); }
+.strip .day.today .num { color: var(--accent); font-weight: 700; }
+.strip .num { font: min(var(--t-label), 6.5cqi) var(--mono); color: var(--muted); }
+.strip .marks { display: flex; gap: var(--sp-0); flex-wrap: wrap; justify-content: center; align-items: center; }
+.strip .marks b { font: var(--t-label) var(--mono); color: var(--muted); }
+.agenda { display: grid; gap: var(--sp-1); }
+.ag-group h3 { font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0; text-box: trim-both cap alphabetic; }
+
+/* Dates line up down the left and kinds down the right edge. Each row is its own grid, not a subgrid: one WebKit build sized a
+   subgrid's row by a wrapped title's first line, so the rest stood over the row below */
+.ag-group ul { list-style: none; margin: 0; padding: 0; }
+.ag-group li { display: grid; grid-template-columns: var(--ag-cols, 56px minmax(0, 1fr) auto); column-gap: var(--sp-2); align-items: start; padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--t-note); line-height: var(--sp-5); }
+.ag-group li > :only-child { grid-column: 1 / -1; }
+.ag-group a { color: inherit; text-decoration-line: underline; }
+.ag-group a:hover { color: var(--accent); }
+.ag-group .s { font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
+@media (min-width: 521px) { .ag-group li > .s { text-align: right; } }
+@media (max-width: 520px) { .ag-group .s { grid-column: 2; } }
+
+/* Home's calendar.
+   One whole month, named at the top, with arrows, Today, and a jump. Days are buttons; the picked one
+   opens a panel under the month with what's on it and the add form. Below, the folds: Past, Overdue,
+   Upcoming, and Repeated, each a label with an arrow that points left closed and down open */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
+.cal-head .section-h { margin: 0; }
+.cal-nav { display: flex; align-items: center; gap: var(--sp-1); }
+.cal-nav .icon-btn { width: var(--ctl-h-sm); height: var(--ctl-h-sm); }
+
+/* On a phone the counts take the line under the month and its arrows */
+@media (max-width: 520px) {
+  .cal-title > .head-counts-at > .head-counts { order: 1; flex: 1 0 100%; margin: 0; }
+}
+.strip.month .day { font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
+.strip.month .day.past { color: var(--muted); }
+.strip.month .day:hover { border-color: var(--line-strong); }
+.strip.month .day:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* The picked day */
+.cal-day { margin: 0 0 var(--sp-3); padding: var(--sp-3) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); display: grid; gap: var(--sp-2); animation: rise .2s ease both; }
+.cal-day-list li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: var(--sp-2); align-items: center; font-size: var(--t-note); }
+.cal-day-list .t small { display: block; font: var(--t-label) var(--mono); color: var(--muted); }
+.cal-day-list a { color: inherit; }
+.cal-form { max-width: none; gap: var(--sp-2); }
+.cal-form label { font-size: var(--t-label); }
+
+/* Folds: the label, its count, and an arrow beside it; open, the arrow turns to point down. Where the
+   browser can, the content eases open and shut */
+.ag-group.fold > summary { display: flex; align-items: center; gap: var(--sp-1); width: fit-content; list-style: none; cursor: pointer; padding: var(--sp-1) 0; user-select: none; -webkit-user-select: none; }
+
+/* Ink-centered like every control: the label trimmed to its cap height, the arrow without its inline nudge */
+.ag-group.fold .arr { color: var(--accent); transition: transform var(--t-open) var(--ease-open); }
+.ag-group.fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r-xs); }
+.ag-group.fold .fold-body { padding-top: var(--sp-0); }
+.ag-group li.done a, .ag-group li.done .t { color: var(--muted); }
+.ag-group .linkish { text-align: left; color: inherit; }
+.ag-group .linkish:hover { color: var(--accent); }
+
+/* The close-all arrow takes this gap back by itself, but measures it only when a dropdown moves; this follows the text size too */
+.agenda > .n1-closeall { margin-block-start: calc(-1 * var(--sp-1)) !important; }
+.agenda > .n1-closeall[data-on] { margin-block-start: calc(var(--sp-4) - var(--sp-1)) !important; }
+
+/* Home: projects at a glance, away this week */
+.glance ul { list-style: none; margin: 0; padding: 0; }
+.glance li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name stage health" "bar bar bar" "meta meta meta"; gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.glance li:first-child { border-top: 0; }
+.glance .g-name:hover { color: var(--accent); }
+.glance .g-name .s { font: var(--t-label) var(--mono); color: var(--muted); font-weight: 400; }
+.glance .g-stage { grid-area: stage; display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
+.glance li > .health, .glance li > [class*="health"] { grid-area: health; }
+.glance .g-bar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); transition: width .4s ease; }
+.glance .g-meta a { color: var(--text); }
+.glance .section-h small a { font: var(--t-label) var(--sans); color: var(--accent); }
+@media (max-width: 520px) { .glance li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name health" "stage stage" "bar bar" "meta meta"; } }
+.away .updates li { padding: var(--sp-1) 0; }
+
+/* Nothing in a Home card scrolls sideways. The date is a fixed column; the title and its meta wrap inside their own
+   columns (a grid item is allowed to shrink, and a long unbroken word breaks) */
+.cal .agenda > *, .cal .ag-group, .cal .ag-group .fold-body, .cal .ag-group ul, .cal .ag-group li { min-width: 0; }
+.cal .ag-group li > :is(a, .t, .s, .linkish) { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 520px) {
+  /* A date that wraps (a range) keeps its first line on the title's baseline and adds nothing to the row: its second line
+     hangs in the date column, so the details sit one gap under the title on every row */
+  .cal .ag-group li > time { margin-bottom: -1lh; }
+}
+
+/* Each line's link or button is at least a 24px target */
+.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); line-height: inherit; }
+
+/* At 320px with enlarged text spacing the bar's three controls still fit */
+.cal-day-head .btn { white-space: nowrap; }
+
+/* Home's Next step: outline projects, then ask for a first read (components/Prospect.tsx) */
+:is(.next-step-ask, .request-ask) > p { margin: 0 0 var(--sp-3); }
+
+/* A card's explanatory line: muted, one step below body, the same in every card */
+:is(.ns-note, .ns-intro) { color: var(--muted); font-size: var(--t-note); }
+.request-ask .field-label { font-size: var(--t-note); }
+.ns-projects legend { font: var(--t-label) var(--mono); color: var(--muted); padding: 0; margin-bottom: var(--sp-1); }
+.ns-quote { margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); background: var(--accent-soft); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw - 32px)); }
+.guide-links li { display: grid; gap: var(--sp-0); }
+
+/* A project's readiness for Execute (components/Readiness.tsx) */
+.readiness { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
+.readiness > p { margin: 0; }
+.ready-bar i { display: block; height: 100%; background: var(--accent); }
+.ready-steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
+.ready-steps > li:first-child { display: block; }
+.ready-steps summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); cursor: pointer; list-style: none; }
+.readiness .tick { width: calc(20px * var(--k, 1)); height: calc(20px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); }
+.readiness .tick.on { background: var(--accent); border-color: var(--accent); }
+.ready-parts li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; }
+.ready-parts .tick { width: calc(16px * var(--k, 1)); height: calc(16px * var(--k, 1)); }
+
+/* Each mark sits on the middle of its first line, however many lines follow */
+:is(.ready-steps > li, .ready-parts li, .ready-path li) > .tick { margin-top: calc((1lh - 20px) / 2); }
+.ready-example > p { margin: 0; }
+
+/* One set of columns for every row, so the counts line up */
+.ready-path li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; }
+.ready-example .tick { width: calc(20px * var(--k, 1)); height: calc(20px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); }
+.ready-example .tick.on { background: var(--accent); border-color: var(--accent); }
+.next-status { margin: 0; }
+
+/* Home's calendar with nothing dated keeps its month but not the height of a busy one; a day is still a 24px target (WCAG 2.5.8) */
+.strip.month.sparse .day { min-height: var(--tap); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
+.strip.month.sparse { margin-bottom: var(--sp-2); }
+
+/* Home's greeting row, View menu, and card grid (Workspace.tsx, HomeViews.tsx, HomeGrid.tsx) */
+/* The greeting takes what's left of the row and wraps there, long names included; the View button keeps its
+   size at the end of the row, level with the greeting's last line, on every screen */
+.home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-1); }
+.vm-btn .arr { transition: transform var(--t-open) var(--ease-open), translate var(--t-fast) var(--ease); }
+
+/* Faded words only, so a hidden card's counts stay readable */
+.vm-row[aria-pressed="false"] .vm-t { color: var(--muted); }
+.vm-row[aria-pressed="true"] .vm-tick { border-color: var(--accent); }
+.vm-key span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.hg.arranging .tile { transition: transform .32s cubic-bezier(.2, .8, .2, 1), width .32s cubic-bezier(.2, .8, .2, 1), height .32s cubic-bezier(.2, .8, .2, 1); }
+.hg .tile.held { z-index: 10; transition: none; }
+.tile-body > :is(section, nav, .card) { margin: 0; flex: 0 0 auto; overflow: hidden; }
+.tile-body > .card > :last-child { margin-bottom: 0; }
+.tile-body .face-form { max-width: none; }
+
+/* Something urgent hidden from view: the pill fills, so it reads before its number does */
+.cpill.urgent.part { background: var(--k); color: var(--panel); }
+/* whole pixels, so the pill centres on the title's line to the pixel in every engine */
+:is(h1, h2, h3, [data-count-host]):has(> .head-counts-at > .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }
+.hg.arranging .tile-body > * { border-style: dashed; border-color: var(--line-strong); }
+.tile.pressing .tile-body > * { border-color: var(--accent); transition: border-color var(--t-base); }
+.tile.held .tile-body > * { box-shadow: var(--shadow-float); border-color: var(--accent); border-style: solid; }
+.tile.held { scale: 1.015; }
+
+/* The cells the held card will take: solid on a preset, dashed in between */
+.tile-ghost { position: absolute; top: 0; left: 0; border: 2px dashed var(--accent); border-radius: var(--r); background: var(--accent-soft); pointer-events: none; transition: transform .18s ease, width .18s ease, height .18s ease; }
+.tile-cfg-items { display: flex; align-items: center; width: 0; overflow: hidden; transition: width var(--cfg-t) var(--cfg-ease); }
+.tile-cfg button { display: grid; place-items: center; min-width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer; }
+.tile-gear svg { transition: rotate var(--cfg-t) var(--cfg-ease); }
+.big-count b { color: var(--accent); font: 600 var(--t-group) var(--mono); }
+.layer-keys a { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--ctl-h-sm); color: var(--text); text-decoration: none; font-size: var(--t-label); }
+.layer-keys b { font: 600 var(--t-label) var(--mono); color: var(--accent); }
+.quick ul { display: grid; gap: var(--sp-0); margin: 0; padding: 0; list-style: none; }
+.quick:is(.v-M, .v-L) ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quick.v-B .section-h { margin: 0; white-space: nowrap; }
+.quick.v-B ul { flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.quick :is(a, button) { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--ctl-h); padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: var(--t-ctl) var(--sans); text-decoration: none; text-align: left; cursor: pointer; }
+.quick :is(a, button):hover, .quick :is(a, button):focus-visible { background: var(--accent-soft); color: var(--accent); }
+.quick svg { color: var(--accent); flex: none; }
+.quick .q-t { display: grid; min-width: 0; }
+@media (max-width: 520px) { .quick.v-B ul { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Overdue and blocked: a project and its counts on one line, wrapping when the card is narrow */
+.late .updates > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.late .big-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); }
+
+/* The calendar: the month beside its list once the card is wide enough for both */
+@container tile (min-width: 52rem) {
+  .cal { display: grid; grid-template-columns: minmax(22rem, 5fr) minmax(0, 7fr); column-gap: var(--sp-6); align-content: start; }
+  .cal > * { grid-column: 1; }
+  .cal > .cal-head { grid-column: 1 / -1; }
+  .cal > .agenda { grid-column: 2; grid-row: 2 / span 6; align-self: start; }
+}

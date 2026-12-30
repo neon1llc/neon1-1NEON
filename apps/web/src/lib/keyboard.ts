@@ -6,7 +6,7 @@
 // or resizing do this: scrolling away to read something leaves the page where the person put it, and
 // the next keystroke brings the line back. The visible area is also kept as two CSS variables, --vvt
 // and --vvh (top and height of what's on screen), so a dialog can sit in it as a box above the
-// keyboard (styles/app.css, "Above the keyboard").
+// keyboard (styles/entry/base.css, "Above the keyboard").
 
 
 // Boxes people type into: text inputs of every kind, text areas, and editable regions

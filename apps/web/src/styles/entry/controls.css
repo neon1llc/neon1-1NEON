@@ -1,0 +1,374 @@
+/* apps/web/src/styles/entry/controls.css - Buttons, links, fields, menus, notices, and dialogs.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+
+/* Native radios under chips: the chip shows the keyboard focus its hidden radio has */
+.chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pick label.chip { position: relative; display: inline-flex; align-items: center; }
+.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
+  border-radius: var(--r-sm); padding: var(--sp-1) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); transition: box-shadow .2s, background .2s, color .2s; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
+.btn-ghost { background: transparent; color: var(--accent); }
+.btn-ghost:hover { background: var(--accent-soft); }
+.btn-danger { background: transparent; color: var(--red); border-color: var(--red); display: inline-flex; align-items: center; gap: var(--sp-1); }
+.btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+/* A pill sizes to its label and centers it, whatever height it is given */
+.chip { font: var(--t-label) var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-pill); padding: var(--sp-1) var(--ctl-px-sm); cursor: pointer; min-height: var(--ctl-h-sm); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); }
+.chip:hover, .chip[aria-pressed="true"] { color: var(--accent); border-color: var(--line-strong); }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration-line: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.linkish:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+@media (pointer: coarse) { .linkish, button.link { min-height: var(--tap); } }
+
+/* a finger's tap target */
+/* Form fields */
+.field-label { display: block; font: var(--t-note)/1.4 var(--sans); color: var(--muted); }
+label.field { display: grid; gap: var(--sp-1); font-size: var(--t-note); color: var(--muted); }
+label.field > span { font-family: var(--mono); font-size: var(--t-note); }
+input, textarea, select { font: var(--t-ctl) var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--field-line); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-3); min-height: var(--ctl-h); width: 100%; }
+textarea { min-height: 96px; padding-block: var(--sp-2); resize: vertical; }
+
+/* Dropdowns: as wide as their choices (not the whole row), with the shared arrow (shared/neon1.css) in
+   the accent, so it suits both themes and never floats far off to the side */
+/* A dropdown's arrow sits well inside its box (room on both sides), in the accent. Browsers that can style
+   the open list get neon1's own arrow instead (Motion, at the end of this file) */
+/* Browser defaults that sit off the shared scale, set to its steps (decision A): a button's 1px 6px padding on
+   fixed-size icon buttons, a checkbox's 3px margins, a paragraph's or list's 1em margins, a list's 40px indent.
+   :where() keeps these at zero specificity, so every styled rule still wins */
+:where(.icon-act, .icon-btn, .row-menu-btn) { padding: 0; }
+
+/* A select's arrow sits as far in from its right edge as its text sits from its left: one inset, --sel-in, sets both, and
+   a smaller select (.sel-sm, a board card's stage) changes only that */
+select { --sel-in: var(--sp-3); appearance: none; -webkit-appearance: none; width: auto; max-width: 100%; padding-left: var(--sel-in); padding-right: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); cursor: pointer; text-overflow: ellipsis; --arr-color: var(--accent); }
+select.sel-sm { --sel-in: var(--sp-2); min-height: var(--ctl-h-sm); padding-block: var(--sp-0); max-width: 160px; }
+select:disabled { cursor: default; opacity: .7; }
+
+/* A field and a dropdown are one box in every state: the same border, corners, and size at rest, open, focused, and filtered. Only the
+   color of the border changes, and the keyboard's place adds a second line just inside it, so no edge can cut it off (Primer draws its fields this way).
+   The transparent outline is for high-contrast modes, which drop shadows */
+input:focus, textarea:focus, select:focus, select:open, input[type="date"]:focus-within { outline: 2px solid transparent; outline-offset: -2px; border-color: var(--focus); }
+
+/* Boxes and dots keep the brand color, and show a ring only for keyboard focus, never a square on click */
+/* Checkboxes and radios keep their own size: the full-width rule above is for text fields */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); min-height: 0; padding: 0; flex: none; border-radius: var(--r-xs); }
+input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; box-shadow: none; }
+input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Pop-up menus, such as the chooser's list */
+.menu { position: absolute; z-index: 30; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); padding: var(--sp-1); min-width: 228px; }
+.menu button, .menu a { display: flex; width: 100%; justify-content: space-between; gap: var(--sp-3); text-align: left; background: none; border: 0; border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2); cursor: pointer; color: var(--text); font: var(--t-ctl) var(--sans); text-decoration: none; }
+.menu button:hover, .menu a:hover, .menu [aria-selected="true"], .menu [aria-current="true"] { background: var(--accent-soft); }
+.menu small { font: var(--t-label) var(--mono); color: var(--muted); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-1) var(--sp-1); }
+
+/* A menu that ends on screen (--fit, @neon1llc/ui/menufit) and scrolls inside itself without moving what's behind */
+.menu-fit { display: flex; flex-direction: column; max-height: var(--fit, 70dvh); }
+.menu-fit > input { flex: none; }
+.menu-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* an empty list left at the end does not count */
+.field .helper, .form div > .helper { display: block; }
+
+.notice.stale, .notice.newer { justify-content: space-between; flex-wrap: wrap; }
+
+/* Forms, action rows, and native dialogs */
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); max-width: 640px; }
+/* one track that can shrink, so a wide field never widens a phone screen */
+.form > * { min-width: 0; }
+.form select { min-width: 0; width: 100%; }
+.actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+dialog { border: 1px solid var(--line-strong); border-radius: var(--r); padding: 0; background: var(--panel); color: var(--text); max-width: 560px; width: calc(100% - 32px); box-shadow: var(--shadow-float); }
+dialog::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
+dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
+
+/* Conflict dialog: yours and theirs side by side */
+.diff { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin: var(--sp-3) 0; font-size: var(--t-note); }
+.diff div { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2); }
+.diff b { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+
+/* Toasts and inline notices */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); animation: toast-in var(--t-base) var(--ease); }
+.notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 8%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
+
+.on-touch { display: none; }
+@media (pointer: coarse) {
+  .on-fine { display: none; }
+  .on-touch { display: inline; }
+}
+.chips .chip { display: inline-flex; align-items: center; gap: var(--sp-1); }
+
+/* Phones, upright or sideways: action buttons and the notes beside them sit centered at the end of a page */
+@media (max-width: 900px) {
+  .actions { justify-content: center; text-align: center; }
+  .actions .muted { flex-basis: 100%; }
+}
+
+/* Plain labels in forms and dialogs */
+form label:not(.add-date):not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.agree-opt), dialog:not(.n1-settings) label:not(.agree-opt) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+
+/* A named field keeps its space above the box there too */
+dialog:not(.n1-settings) label.field:not(.agree-opt) { display: grid; gap: var(--sp-1); }
+fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--muted); }
+.chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.icon-btn { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--panel); color: var(--accent); cursor: pointer; }
+.icon-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 640px) { /* room for half a word at most; the menu has the same way back */
+  .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* Dialog content carries the padding, so a tap on the backdrop (the dialog element) can close it */
+dialog .dlg { padding: var(--sp-5); }
+
+/* A dialog's head, like a card's: the title (and its one line of what happens) over a rule from edge to edge */
+dialog:not(.palette, .sheet, .item-panel) .dlg > :is(h2, .card-top):first-child { margin: calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)) var(--sp-4); padding: var(--sp-5) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); }
+.act-who > :last-child { grid-column: 2; }
+.act-stop { margin: 0; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); font-size: var(--t-label); }
+.act-dlg .actions { margin-top: var(--sp-2); }
+
+/* A dialog never grows past the window: a select takes the field's width, and its long choices are cut in the closed box, not the dialog */
+.act-dlg .dlg > * { min-width: 0; }
+.act-dlg .field { display: grid; gap: var(--sp-1); }
+.act-dlg select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+
+/* Help sheet: from the right on wide screens, from the bottom on phones */
+dialog.sheet { margin: 0 0 0 auto; height: 100%; max-height: 100%; max-width: 420px; border-radius: var(--r) 0 0 var(--r); }
+.actions.help-tours { justify-content: flex-start; margin: var(--sp-3) 0 var(--sp-4); }
+@media (max-width: 640px) {
+  dialog.sheet { inset: auto 0 0 0; margin: 0; height: fit-content; max-height: 85vh; width: 100%; max-width: 100%; border-radius: var(--r) var(--r) 0 0; }
+
+}
+
+/* A search field's clear mark is the products' own cross, not the browser's blue one */
+input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 1em; height: 1em; margin-inline-start: var(--sp-1); cursor: pointer; background: var(--muted); mask: linear-gradient(45deg, transparent 45%, black 45% 55%, transparent 55%) center / 56% 56% no-repeat,
+  linear-gradient(-45deg, transparent 45%, black 45% 55%, transparent 55%) center / 56% 56% no-repeat; }
+input[type="search"]::-webkit-search-cancel-button:hover { background: var(--accent); }
+
+/* Search palette */
+dialog.palette { margin-top: 12vh; padding: 0; max-width: 600px; }
+dialog.palette .dlg { padding: 0; }
+.palette [cmdk-input] { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: var(--sp-4) var(--sp-4); font-size: var(--t-ctl); background: transparent; outline: none; }
+.palette [cmdk-list] { max-height: min(60vh, 420px); overflow: auto; padding: var(--sp-2); }
+/* An action group's heading names its item or project, so a long title stops at the edge; touch rows reach 44px */
+.palette [cmdk-group-heading] { font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: var(--sp-2) var(--sp-2) var(--sp-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette [cmdk-item] { padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer; display: flex; gap: var(--sp-2); align-items: center; }
+.palette [cmdk-item][data-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+.palette :is([cmdk-empty], [cmdk-loading]) { padding: var(--sp-4); color: var(--muted); }
+
+/* A result's title takes a second line before it is cut, since results often begin with the same words; what it is and where follows, quieter */
+.palette .pal-t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.4; flex: 1 1 auto; }
+.palette [cmdk-item] > .small { flex: none; }
+
+/* A row: the place's icon, the title with the letters typed in bold, then its kind and key at the right edge */
+.palette .pal-i { flex: none; display: inline-grid; place-items: center; width: var(--sp-5); color: var(--muted); }
+.palette .pal-m { margin-inline-start: auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette mark { background: none; color: inherit; font-weight: 700; }
+.palette [cmdk-item][data-selected="true"] .pal-i { color: inherit; }
+@media (pointer: coarse) { .palette [cmdk-item] { min-height: var(--ctl-h); } }
+
+/* On a phone the palette is nearly the whole window, above the keyboard when it is up (--vvh), so no result hides under it */
+@media (max-width: 640px) {
+  dialog.palette { margin: var(--sp-2) auto 0; width: calc(100% - var(--sp-4)); height: calc(var(--vvh, 100dvh) - var(--chrome-top) - var(--sp-4)); max-height: none; }
+  dialog.palette .dlg, .palette [cmdk-root] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .palette [cmdk-list] { flex: 1; max-height: none; }
+  /* The title has the row to itself, with its kind and key under it */
+  .palette [cmdk-item] { flex-wrap: wrap; row-gap: 0; }
+  .palette .pal-t { flex: 1 1 0; }
+  .palette [cmdk-item] > .pal-m { flex: 0 0 100%; max-width: none; padding-inline-start: calc(var(--sp-5) + var(--sp-2)); }
+}
+
+.btn.btn-sm { min-height: var(--ctl-h-sm); padding: var(--sp-1) var(--ctl-px-sm); font-size: var(--t-note); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration-line: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); cursor: pointer; font: inherit; }
+button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+
+.pcard .move select { --sel-in: var(--sp-2); min-height: var(--ctl-h-sm); padding-block: var(--sp-0); font: var(--t-label) var(--mono); border-radius: var(--r-pill); color: var(--muted); background-color: transparent; }
+
+/* Item rows: quiet icon actions, and done items muted rather than struck out */
+.icon-act { display: inline-grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
+.icon-act:hover, .icon-act:focus-visible { color: var(--accent); background: var(--accent-soft); }
+
+/* Delete on a row or card turns red on hover, so it never reads as a harmless action */
+.icon-act.del:hover, .icon-act.del:focus-visible { color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); }
+td > .act-slot { vertical-align: middle; }
+
+.check-row { border: 0; padding: 0; margin: 0; display: flex; gap: 0 var(--sp-4); flex-wrap: wrap; }
+
+/* Unsaved typing: Save and Discard hold to the panel's foot, edge to edge */
+.save-bar { position: sticky; bottom: 0; z-index: 2; display: flex; gap: var(--sp-2); margin: 0 calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); background: var(--panel); border-top: 1px solid var(--line); }
+.form .switch label { display: inline-flex; margin: 0; }
+
+.pick { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
+
+/* The + chip opens a chip-sized field for the person's own action word */
+.chip.add { font-weight: 700; color: var(--accent); min-width: calc(32px * var(--k, 1)); border-style: dashed; }
+
+/* Where the body scrolls (iPhones, lib/edge.ts), WebKit adds its top padding to the sticky top bar's
+   offset; the room goes on #root there so the bar sticks right under the demo bar */
+html.body-scrolls body:has(.demo-bar) { padding-top: 0; }
+html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
+
+:where(.req) { margin-left: var(--sp-0); font: 700 1em/0 var(--sans); vertical-align: baseline; color: var(--req-color, currentColor); }
+
+/* Overview: the reminder to finish a project's basics, with its action at the end */
+.notice.finish { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; justify-content: space-between; }
+
+/* the text starts clear of a card above it */
+.notice.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+
+/* The agreement note reads as one sentence with its link; the way back sits beside the confirmation */
+.notice.agreement-needed, .notice.agreement-inline { display: block; }
+
+/* DuckDuckGo on iPhone clips anything fixed at its toolbar's top edge, overhang included, so the
+   overhang above can't reach the strip there. There the page stays still and the body scrolls inside
+   it (lib/edge.ts), and the strip shows the page's own background: the tab bar's color, or the dark
+   of the sign-in and of a walkthrough's card */
+html.body-scrolls { height: calc(100% + 1px); overflow-x: hidden; overscroll-behavior: none; background: linear-gradient(to bottom, var(--bg) 50%, var(--frame) 50%); }
+html.body-scrolls body { position: fixed; inset: 0; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: none; }
+
+/* The body is pinned between the browser's bars, so the strips past them show the page's own
+   background: the top bar's color above (the bar is solid here, so the two match), the tab bar's below,
+   and the dark of the sign-in on that page */
+html.body-scrolls .top { background: var(--bg); backdrop-filter: none; }
+html.body-scrolls:has(.signin) { background: var(--void); }
+html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 60%, var(--bg)); }
+.row-menu-btn { display: grid; place-items: center; flex: none; min-width: max(var(--tap), var(--sp-5)); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .8; cursor: pointer; transition: opacity .15s ease; }
+.row-menu-btn:hover, .row-menu.open .row-menu-btn { background: var(--accent-soft); color: var(--text); }
+.row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--t-ctl) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
+
+/* Form rhythm.
+   In dialogs and stacked forms, each label starts a clear step below the field before it, and the
+   buttons a bigger step below the last field, so a box never touches the next label or a button */
+:where(dialog, form.stack-form) :where(input, select, textarea, .affix, .line, fieldset, p, .chip, .inv-lines) + label { margin-top: var(--sp-3); }
+:where(dialog, form.stack-form) :where(input, select, textarea, .affix, .line, fieldset, p, .chip, label, div, ul) + .actions { margin-top: var(--sp-4); }
+:where(dialog, form.stack-form) :where(.line, input, .affix) + .chip { margin-top: var(--sp-2); }
+:where(dialog) .actions + p { margin-top: var(--sp-3); }
+.affix-before, .affix-after { position: absolute; top: 50%; translate: 0 -50%; color: var(--muted); font: var(--t-body) var(--sans); pointer-events: none; }
+.affix-before { left: 12px; }
+
+/* Dates: iPhone draws a date box at its own width and height, centered, whatever the layout says.
+   Plain, it fills its column like any other box, with the date at the left */
+input[type="date"], input[type="time"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+
+/* Safari sets the date at the top of a tall field; the line takes the field's height so it sits in the middle */
+@supports (font: -apple-system-body) { input[type="date"], input[type="time"], input[type="datetime-local"] { display: inline-flex; align-items: center; } }
+
+/* Revised terms on their option card: what they change from the approved option */
+.notice.revised-terms { display: block; margin: 0 0 var(--sp-2); }
+
+/* A link that leaves neon1: the northeast arrow, nudged further northeast on hover */
+/* Outbound words are bold and never underlined, in light or dark; the arrow marks them. The color is the page's accent, so it follows light and
+   dark with the rest of the page, as the site's a.ext does */
+a.ext { font-weight: 600; text-decoration: none; }
+a.ext:hover { color: var(--accent); }
+.field-error { color: var(--amber); }
+
+/* The drawn left arrow, as shared/neon1.css draws it (fallback with no weight): .arr beside lowercase,
+   .arr-mixed beside sentence case */
+:where(.arr) { --arr-xc: .2575em; display: inline-block; position: relative; top: calc(.375em - var(--arr-xc)); width: .95em; height: .8em; background: currentColor; flex: none;
+  clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); }
+:where(.arr-mixed) { --arr-xc: .35em; }
+
+/* One arrow, one size (the landing's code and resources folds): every disclosure, pager, and card open or close
+   arrow is this shape at --arr-fs. components/ui.tsx Arr turns it with the rotate property, leaving transform free
+   for an opening turn. The outbound link's northeast arrow (a.ext) is its own mark and size */
+.arr-right { rotate: 180deg; }
+.arr-down { rotate: -90deg; }
+.arr-up { rotate: 90deg; }
+.arr-ne { rotate: 135deg; }
+.arr-sw { rotate: -45deg; }
+@keyframes pop { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+@keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+@keyframes unroll { from { opacity: 0; clip-path: inset(0 0 100% 0 round var(--r-sm)); } to { opacity: 1; clip-path: inset(0 0 0 0 round var(--r-sm)); } }
+@keyframes unroll-up { from { opacity: 0; clip-path: inset(100% 0 0 0 round var(--r-sm)); } to { opacity: 1; clip-path: inset(0 0 0 0 round var(--r-sm)); } }
+@keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
+
+/* Fields settle their border and glow instead of snapping */
+input, textarea, select, .chip { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+dialog[open] { animation: pop var(--t-base) var(--ease); }
+dialog[open]::backdrop { animation: fade-in var(--t-base) var(--ease); }
+dialog.sheet[open] { animation: sheet-in var(--t-base) var(--ease); }
+@media (max-width: 640px) { dialog.sheet[open] { animation-name: sheet-up; } }
+dialog.palette[open] { animation-duration: var(--t-fast); }
+
+/* A field's message, a form's notice, and a field a choice reveals ("In your words", "Where?", the
+   organization's name) ease in where they appear */
+.field-error, .notice, .signup-form :is(.f-kindOther, .f-org, .f-foundOther), .face-form .field-error { animation: rise var(--t-base) var(--ease) backwards; }
+
+/* A title or a prompt on a closed dropdown (ui.tsx SelectTitle) reads as the choice would */
+select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; white-space: inherit; pointer-events: none; }
+
+/* neon1's dropdown arrow, where the browser lets a page style the open list: the arrow points left, like
+   "send me your use case" on neon1.tech, and turns down as the list opens. Elsewhere the same arrow sits still on the box, and the browser's own list opens */
+@supports (appearance: base-select) {
+  /* The arrow keeps its place at the right edge, and a long choice ends in an ellipsis before it. As a flex row the words
+     pushed the arrow out of the box. The open list wraps a long choice */
+  select { appearance: base-select; background-image: none; position: relative; display: inline-block; align-content: center; white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
+  /* The weight is its own: a filter that is on is bold, and its list is not */
+  select option { white-space: normal; --opt-in: calc(var(--sp-3) - var(--sp-1)); padding: var(--sp-2) var(--opt-in); font-weight: 400; border-radius: var(--r-xs); min-height: 0; }
+  /* The same drawn arrow as .arr, centered on the line beside sentence-case choices */
+  /* No padding: the clip runs to the border box, so the browser's own padding stretched the shaft and made the arrow long */
+  select::picker-icon { content: ""; padding: 0; border: 0; width: .95em; height: .8em; font: var(--arr-fs-sm, var(--t-ctl)) var(--sans); background: var(--accent); clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); position: absolute; inset: 0 var(--sel-in) 0 auto; margin: auto 0; transition: rotate var(--t-base) var(--ease); }
+  /* Safari 27.2 turns the arrow half way round with a transform of its own, which pointed it away from the list */
+  select:open::picker-icon { rotate: -90deg; transform: none; }
+  /* A select that can't open (read-only for this person) shows no arrow, so it never promises a list */
+  select:disabled::picker-icon { visibility: hidden; }
+  ::picker(select) { appearance: base-select; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); box-shadow: var(--shadow-pop); padding: var(--sp-1); margin-top: var(--sp-1); max-height: var(--picker-max, min(320px, 60vh)); position-try-fallbacks: none; }
+  /* The list unrolls in the same time the arrow takes to turn, so both finish together */
+  select:open::picker(select) { animation: unroll var(--t-base) var(--ease); }
+  /* With no room below, the list opens above (lib/motion.ts marks data-dir) and the arrow turns up */
+  select[data-dir="up"]::picker(select) { position-area: block-start span-inline-end; margin: 0 0 var(--sp-1); }
+  select[data-dir="up"]:open::picker-icon { rotate: 90deg; }
+  select[data-dir="up"]:open::picker(select) { animation-name: unroll-up; }
+  /* The row's inset plus the list's border and padding equals the field's border and padding, so a choice's text sits exactly under the text it replaces */
+  select option::checkmark { display: none; }
+  /* The chosen row carries the mark: accent text, bold, and a rule in the brand colour under it, the weight of the arrow and the focus border. Only the checked row, so the first choice isn't marked when another is picked; hover sets only background-color so it never wipes the line */
+  select option:checked { color: var(--accent); font-weight: 600; background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 2 * var(--opt-in)) 1.5px; background-position: var(--opt-in) 100%; }
+  select option:is(:hover, :focus-visible) { background-color: var(--accent-soft); outline: none; }
+  select.unpicked selectedcontent, select.unpicked > button { color: inherit; }
+}
+@supports (appearance: base-select) {
+  @media (pointer: coarse) { select option { min-height: 44px; display: flex; align-items: center; } }
+}
+
+/* Where the browser draws its own select (every iPhone browser, Safari, Firefox), the closed box shows the
+   arrow as the same polygon as .arr, at the one arrow size. shared/neon1.css paints it from three gradients,
+   which an iPhone renders with a thin head; an image can't take currentColor, so each look names its accent */
+@supports not (appearance: base-select) {
+  select:not([multiple]):not([size]) { background-image: var(--sel-arr); background-size: calc(var(--arr-fs) * .95) calc(var(--arr-fs) * .8);
+    background-position: right var(--sel-in) center; padding-right: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); }
+  select:disabled { background-image: none; }
+}
+
+:where(:root) :is(option, optgroup) { background-color: var(--panel); color: var(--text); }
+:root .btn:disabled { opacity: var(--btn-off); }
+.btn.bug-link { display: inline-flex; align-items: center; text-decoration: none; }
+.btn.bug-link .bug-glyph { vertical-align: 0; }
+
+/* Drawn glyphs sit inside their own boxes. One fine step out puts the ink, not the box, an equal distance from
+   both edges of a control */
+.btn.bug-link > .bug-glyph:first-child, :is(.btn, .wk-add, .pl-add, .switch button, .search-btn) > svg:first-child { margin-inline-start: calc(-1 * var(--sp-0)); }
+.btn > svg:last-child:not(:first-child) { margin-inline-end: calc(-1 * var(--sp-0)); }
+.btn > svg.lucide-external-link { margin-inline: 0 calc(-1 * var(--sp-0)); }
+
+/* Dropdowns say they are clickable: the hand over the whole box, the arrow, and the choices */
+select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled) > button, select option { cursor: pointer; }
+
+/* The form widens to the page */
+.form.wide { max-width: none; }
+
+/* Round actions: an icon in a circle that opens leftward to its name; pressed again, it acts */
+/* The action button (components/Act.tsx): a round icon that opens sideways to its name on the first press and acts
+   on the second. Danger actions (suspend, deactivate) take red once open. --act-h is its one size */
+.vm-acts, .act-row { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.act-slot { --act-h: var(--ctl-h-sm); position: relative; display: inline-block; flex: none; width: var(--act-h); height: var(--act-h); }
+.act { display: inline-flex; position: absolute; inset-block-start: 0; inset-inline-end: 0; align-items: center; justify-content: flex-end; height: var(--act-h); min-width: var(--act-h); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; box-sizing: border-box; }
+.act:hover, .act:focus-visible { color: var(--accent); border-color: var(--accent); }
+.act.open { z-index: 3; color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); box-shadow: var(--shadow-pop); }
+.act.danger.open { color: var(--red); border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
+.act:disabled { opacity: .45; cursor: not-allowed; }
+.act svg { --ico: 16px; flex: none; margin-inline-end: calc((var(--act-h) - var(--ico) * var(--k, 1) - 2px) / 2); }
+.act-l { display: block; max-width: 0; overflow: hidden; transition: max-width var(--t-base) var(--ease), margin var(--t-base) var(--ease); }
+.act-l > span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font: 500 var(--t-label) var(--mono); }
+.act.open .act-l { max-width: calc(var(--sp-7) * 4); margin-inline: calc((var(--act-h) - 17px) / 2 + var(--sp-0)) var(--sp-1); }

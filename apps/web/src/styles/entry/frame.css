@@ -1,0 +1,376 @@
+/* apps/web/src/styles/entry/frame.css - The top bar, the phone's tab bar, the bell, the demo's strip, and the page column.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+/* Drawn inside where the list, menu, or bar around it ends at its edge */
+:is(.side-scroll :is(a, button), .settings-nav a, .top .trail-up):focus-visible { outline-offset: -2px; }
+
+/* Skip to content: out of sight until the keyboard reaches it, then above everything at the top left */
+.skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); font: 600 var(--t-label) var(--mono); text-decoration: none; }
+.skip:focus { top: 12px; }
+
+/* App shell: the full menu opens over the page from the menu buttons; "mini" also keeps a slim icon
+   rail on screen at every size, and the page makes room for it */
+.shell { min-height: 100%; }
+.shell.mini .main { padding-left: calc(var(--rail) + env(safe-area-inset-left)); --col-start: max(var(--gut), calc(var(--col-in) - var(--rail))); }
+.scrim { position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 1; transition: opacity .2s ease; }
+.scrim.closing { opacity: 0; }
+
+/* Main area: a sticky, translucent top bar with breadcrumbs */
+.main { min-width: 0; display: flex; flex-direction: column; }
+
+/* Its bottom line is drawn inside its box, not as a border, so its content is the full even height (64px, 60 on a phone):
+   a border left 63px, and a 36px button or 28px mark then centered on a half pixel, rounding differently from each other by up to 1px */
+.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); height: var(--top-h); padding: 0 var(--col-end) 0 var(--col-start); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); box-shadow: inset 0 -1px 0 var(--frame-line); }
+.crumb { font: var(--t-label) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; min-height: max(var(--tap), var(--sp-5)); }
+.crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); color: var(--muted); text-decoration: none; }
+.crumb a:hover { color: var(--accent); }
+
+/* The trail (Shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
+.crumb .trail-up, .crumb .trail-short { display: none; }
+@media (max-width: 640px) {
+  .trail-full { display: none; }
+  .crumb .trail-short { display: inline; }
+  .crumb .trail-up { display: inline-flex; gap: var(--sp-1); }
+  /* Room for its focus ring at each side, with the arrow where it was */
+  .top .crumb:has(.trail-up) { margin-inline-start: calc(-1 * var(--sp-1)); }
+  .top .trail-up { padding-inline: var(--sp-1); }
+}
+.top .spacer { flex: 1; }
+.help-btn[hidden] { display: none; }
+/* it is a row in the menu (lib/barfit.ts) */
+.kbd { font: var(--t-label) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-xs); padding: 0 var(--sp-1); color: var(--muted); }
+
+/* The All clients banner, then page titles and section headings */
+.readonly-bar { display: flex; align-items: center; gap: var(--sp-2); box-sizing: border-box; height: var(--top-h); padding: 0 var(--col-end) 0 var(--col-start); overflow: hidden; font: var(--t-label)/1.3 var(--mono); color: #3B2600; background: repeating-linear-gradient(-45deg, #FFE1A8, #FFE1A8 12px, #FFD98F 12px, #FFD98F 24px); border-bottom: 1px solid #E0B25A; }
+
+/* A suspension's banner: the read-only bar's look, wrapping on a phone, its button in the bar's own ink */
+.suspend-bar { flex-wrap: wrap; row-gap: var(--sp-1); }
+.suspend-bar .linkish { color: inherit; font-weight: 700; }
+.content { font-size: var(--t-body); padding: var(--sp-5) var(--col-end) var(--sp-5) var(--col-start); width: 100%; }
+
+/* Whole-pixel lines, so what follows starts on a whole pixel and arrows stay level with their words */
+.page-title { font-size: calc(var(--fs-title) * var(--k, 1)); font-weight: 600; line-height: round(up, 1.25em, 1px); margin: 0 0 var(--sp-1); color: var(--accent); }
+
+/* With no line under it, the title keeps a section's distance from the page */
+:is(.page-title, .page-head, .home-head):not(:has(+ .lead)) { margin-bottom: var(--sp-4); }
+/* Zoomed or with wider text spacing, long addresses and labels wrap instead of pushing the page sideways */
+.lead { color: var(--muted); margin: 0 0 var(--sp-5); max-width: 680px; overflow-wrap: anywhere; }
+
+/* Under a walkthrough's or the demo's bar, and over the sample project's own, the site's bar stays away */
+body:has(.live-bar) n1-frame::part(bar), n1-frame:has(> .example)::part(bar) { display: none; }
+body:has(.live-bar) n1-frame { --frame-top: var(--live-top, var(--demo-h)); }
+body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
+
+/* Phones and small tablets: side columns stack */
+@media (max-width: 900px) {
+  .content { padding-block: var(--sp-4); }
+  .hide-sm { display: none; }
+  /* Only the magnifier is left, so it centers by its box */
+  .top .search-btn { padding: 0; min-width: var(--ctl-h); justify-content: center; }
+  :root .top .search-btn > svg:first-child { margin-inline-start: 0; }
+}
+
+/* The glitch itself (.glitch) comes from neon1.tech's /shared/neon1.css */
+/* Neo sits bottom-right inside the portal (n1chat-right), clear of the side rail; the public screens put it back bottom left (below) */
+/* Frame, rework: labeled menu on wide screens, search and help in the top bar, a phone tab bar */
+/* Top bar controls: search with its shortcut, and the round help button */
+.search-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--t-label) var(--sans, inherit); cursor: pointer; }
+.search-btn:hover { color: var(--text); border-color: var(--accent); }
+.search-btn .kbd { margin-left: var(--sp-2); }
+.search-btn > svg { flex: none; color: var(--accent); }
+.help-btn { font: 700 var(--t-body) var(--mono); }
+
+/* Phone tab bar: hidden until phone widths */
+.tabbar { display: none; }
+@media (max-width: 640px) {
+  /* The bar's own box runs --under past the screen's bottom edge. Some phone browsers (DuckDuckGo on
+     iPhone) pin bottom:0 above their floating toolbar yet draw the page below it, and a painted overhang
+     (a pseudo-element) didn't cover that strip there; the bar's box itself does. Off screen elsewhere */
+  .tabbar { box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 calc(var(--sp-1) + env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + var(--under)) calc(var(--sp-1) + var(--inl)); --under: 40vh; }
+  /* At Controls 50 the bar is under 44px tall: each tab keeps a 44px touch target, centered on it */
+  .tabbar a, .tabbar button { display: grid; align-content: center; justify-items: center; gap: var(--sp-0); padding: 0; border: 0; background: none; color: var(--muted); font: var(--t-label) var(--mono); text-decoration: none; border-radius: var(--r-sm); cursor: pointer; position: relative; }
+  .tabbar a::after, .tabbar button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+  .tabbar a.active { color: color-mix(in srgb, var(--accent) 85%, var(--text)); background: var(--accent-soft); }
+  /* Menu is always the last column, under the right thumb, however few places the bar has (Home alone, or all of them) */
+  .tabbar .menu-btn { grid-column: -2; }
+  .page-title { font-size: var(--t-group); }
+  /* The sample project's title heads whole sections, so it stays above theirs */
+  .example .page-title { font-size: var(--t-h2); }
+  .search-btn { width: var(--ctl-h); }
+  /* The tab bar has Menu under the thumb, so the top bar drops its own; the page name stays on one line */
+  .top .menu-btn { display: none; }
+  .top .crumb { display: block; line-height: var(--hit); min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .top .crumb + .spacer { display: none; } /* the name takes all the free room */
+  .top .crumb[data-tight] { visibility: hidden; }
+}
+.howto { margin: var(--sp-3) 0 var(--sp-4); padding-left: var(--sp-4); display: grid; gap: var(--sp-2); }
+
+/* Projects: list and timeline */
+.page-head { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+.page-head .page-title { margin: 0 auto 0 0; }
+
+/* On a phone the title and its main action share the first line, and the view switch spans the second */
+@media (max-width: 640px) {
+  .page-head > :is(.switch, .board-how) { order: 3; flex: 1 0 100%; }
+  .page-head .switch button { flex: 1 1 auto; white-space: normal; }
+}
+
+/* Arrivals: pages, opened forms, new needs, and new rows rise into place. Backwards fill only, so a
+   finished rise leaves no transform behind (one would trap fixed children, like dialogs, inside it) */
+.page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: rise .32s cubic-bezier(.3, .7, .2, 1) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* A page is seen once all of it is here (lib/whole.ts): unseen until then, holding the screen, and it fades in as the hold ends */
+.page-in[data-held] { opacity: 0; pointer-events: none; min-height: 100dvh; animation: none; }
+
+/* While a page is held and has not named itself, the bar's buttons are unseen too: the name decides whether "?" is one of
+ * them (lib/barfit.ts), and the others would move as it left */
+.main:has(.page-in[data-held]) > .top > .crumb:empty ~ :not(.spacer) { opacity: 0; }
+
+/* The loading words wait 700ms before they fade in: a load that takes less never shows them (a flash), a longer one does */
+.content.muted[aria-busy="true"], .load-wait, p.muted[aria-busy="true"], .ptable.wait, .hg-wait [aria-busy="true"] { animation: loading-in var(--t-base, .25s) ease-out 700ms backwards; }
+@keyframes loading-in { from { opacity: 0; } }
+
+/* The demo (/1NEON/demo): a slim strip above the portal; the frame moves down to make room */
+.demo-bar { position: fixed; inset: 0 0 auto 0; z-index: 45; height: var(--demo-h, 36px); display: flex; align-items: center; gap: var(--sp-3); padding: 0 calc(var(--sp-4) + env(safe-area-inset-right)) 0 calc(var(--sp-4) + env(safe-area-inset-left)); background: var(--void, #0d0208); color: var(--m-ink-soft, #E3E7E4); font: var(--t-label) var(--mono); border-bottom: 1px solid rgba(0, 255, 65, .3); }
+.demo-tag { color: var(--void, #0d0208); background: var(--neon, #6cffa8); border-radius: var(--r-pill); padding: var(--sp-0) var(--sp-2); font-weight: 700; letter-spacing: .06em; }
+.demo-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-acts { display: flex; gap: var(--sp-3); }
+
+/* Each link is as tall as the bar, so a thumb has the whole strip to land on */
+.demo-bar .linkish { color: var(--neon, #6cffa8); font: inherit; min-height: var(--demo-h, 36px); }
+body:has(.demo-bar) { --demo-h: 36px; padding-top: var(--demo-h); }
+body:has(.demo-bar) .top { top: var(--demo-h); }
+@media (max-width: 640px) { .demo-note { display: none; } .demo-acts { margin-left: auto; } }
+
+/* The demo can't save on this device: one calm line, in the bar and on the picker (13:1 on the void) */
+.demo-tab-only { color: #FFD27A; }
+.demo-bar .demo-tab-only { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* /1NEON/example: the portal's top bar over a readable column of cards */
+/* The bar grows when large Controls put its buttons on two rows */
+.example .top { justify-content: space-between; height: auto; min-height: var(--top-h); }
+.example .top-acts .theme-sw { margin-left: var(--sp-1); }
+.example-body { max-width: none; padding-top: var(--sp-6); }
+.example-cards h3 { margin: 0 0 var(--sp-2); font-size: var(--t-item); }
+.example-list li { position: relative; padding-left: var(--sp-5); }
+.example-list .tag { margin-left: var(--sp-2); }
+/* Choosing another example changes the card's border with the same ease as the rest */
+.example-picker a { display: grid; gap: var(--sp-0); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: inherit; text-decoration: none; transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.example-picker a span { font-size: var(--t-label); color: var(--muted); }
+.example-picker a[aria-current="page"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
+@media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
+
+/* Large controls take a phone's bar the same way: a name that no longer fits beside the buttons wraps under the mark, out of sight */
+@media (width <= 520px) {
+  .example .top-brand { flex: 0 999 auto; flex-wrap: wrap; row-gap: var(--menu-row); min-width: var(--mark-ink); clip-path: inset(-4px -100vw); }
+  .example .top-brand .lbl { flex: none; }
+}
+
+/* No menu rail here, so the mark stands on the page's own edge; the narrowest phones show the mark alone, which keeps the buttons in one row */
+.example .top .top-brand { margin-left: calc(-1 * var(--sp-1)); }
+@media (max-width: 345px) { .example .top .top-brand .lbl { display: none; } }
+.example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
+.example { overflow-x: clip; }
+.toc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: baseline; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
+.toc-head > b { font-weight: 600; }
+.toc-head > span:not(.arr) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: var(--t-label) var(--mono); color: var(--muted); }
+.toc-head > span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+
+/* The arrow turns down as the list opens, on the list's own timing */
+.toc-head .arr, .vm-btn .arr, .ag-group.fold .arr, .bp-head .arr, .icon-btn .arr { font-size: var(--arr-fs-sm, var(--t-body)); }
+.toc-head .arr { --arr-xc: calc(.35 * var(--t-label)); transition: transform var(--t-open) var(--ease-open); }
+.toc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-open) var(--ease-open); }
+.toc-body > ul { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility var(--t-open); list-style: none; margin: 0; padding: 0; }
+.toc-bar[data-open] .toc-body > ul { visibility: visible; padding-bottom: var(--sp-2); border-top: 1.5px solid var(--accent); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; }
+.toc-body li a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; color: var(--muted); text-decoration: none; font: var(--t-note)/1.4 var(--sans); }
+.toc-body li a:hover, .toc-body li a[aria-current="location"] { color: var(--accent); }
+.toc-body li a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+
+/* A layer's cards sit beneath it in the list, a step in */
+.toc-body li ol, .toc-side li ol { list-style: none; margin: 0 0 var(--sp-1) var(--sp-5); padding: 0; }
+
+/* Wide screens: the contents stay open at the right of the page and the bar steps aside; a bar is for the width where there is no room at the side */
+.toc-side { display: none; }
+@media (min-width: 1420px) {
+  .toc-side { display: block; position: fixed; top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-6)); right: calc(var(--sp-5) - var(--sp-1)); width: 212px; max-height: calc(100vh - var(--top-h) - var(--demo-h, 0px) - var(--sp-7)); overflow-y: auto; padding-inline: var(--sp-3) var(--sp-1); border-left: 1px solid var(--line); }
+  .toc-side ul { list-style: none; margin: 0; padding: 0; }
+  .toc-side li a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font: var(--t-label)/1.4 var(--sans); }
+  .toc-side li a:hover, .toc-side li a[aria-current="location"] { color: var(--accent); }
+}
+
+/* Following a contents link glides to its layer; less motion jumps */
+body:has(.shell.example) { scroll-behavior: smooth; }
+.example-picker a:hover { border-color: var(--accent); }
+@media (max-width: 640px) { .example-body { padding-top: var(--sp-5); } }
+
+/* The narrowest phones (320px): the two buttons tighten so they fit beside the title without a sideways scroll */
+@media (max-width: 360px) { .example .top-acts .btn { padding-left: var(--sp-2); padding-right: var(--sp-2); } }
+
+/* Notifications: the bell breathes softly when something new arrives; its list drops below it */
+.bell { position: relative; }
+
+/* The tint is a layer of its own that only fades. It breathes for about 7 seconds when something new arrives (Bell.tsx redraws it then), and rests as a
+   steady tint, its ring gone: an endless fade keeps the whole page drawing 60 frames a second for as long as it stays open */
+.bell-btn { position: relative; isolation: isolate; }
+.bell-glow { position: absolute; z-index: -1; inset: -1px; border: 1px solid transparent; border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out 2.5, bell-ring .7s ease 7s backwards; }
+.bell-btn:hover .bell-glow { visibility: hidden; }
+/* the button has the same tint then, and two would add up */
+@keyframes breathe { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes bell-ring { from { border-color: var(--accent); } }
+.bell-count { position: absolute; top: -4px; right: -4px; min-width: calc(17px * var(--k, 1)); height: calc(17px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--t-label)/1 var(--mono); display: inline-grid; place-items: center; }
+.bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }
+.bell-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+.bell-list ul { list-style: none; margin: 0; padding: var(--sp-1) 0; }
+.bell-list, .palette, .item-panel, dialog:not([data-scale-exempt]) { font-size: var(--t-body); }
+/* an overlay drawn outside main reads Content from its own root */
+.bell-list button { font-size: var(--t-ctl); }
+.bell-list li { padding: 0; }
+.bell-list .note { display: grid; grid-template-columns: auto minmax(0, 1fr) 10px; gap: var(--sp-2); align-items: start; padding: var(--sp-2) var(--sp-3); color: inherit; text-decoration: none; }
+.bell-list a.note:hover, .bell-list a.note:focus-visible { background: var(--accent-soft); }
+.bell-list li + li { border-top: 1px solid var(--line); }
+.bell-list .what { display: grid; gap: var(--sp-0); font-size: var(--t-note); }
+
+/* The dot sits on the middle of the first line */
+.bell-list .dot { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); margin-top: calc((var(--fs-ui) * 1.6 - 8px * var(--k, 1)) / 2); justify-self: end; border-radius: var(--r-pill); }
+.bell-list .lvl-info .what { opacity: .75; }
+.bell-empty { padding: var(--sp-3); margin: 0; }
+
+/* On phones the list uses the same content gutters as the page, and clears every bar in the frame */
+@media (max-width: 640px) {
+  .bell-list { --bell-top: calc(var(--top-h) + 8px); position: fixed; left: calc(var(--gut) + env(safe-area-inset-left)); right: calc(var(--gut) + env(safe-area-inset-right));
+    top: var(--bell-top); width: auto; max-height: calc(100dvh - var(--bell-top) - var(--top-h) - env(safe-area-inset-bottom) - 8px); }
+  body:has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + 8px); }
+  body:has(.demo-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--demo-h, 0px) + 8px); }
+  body:has(.demo-bar):has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + var(--demo-h, 0px) + 8px); }
+}
+
+/* A public page stands between the site's bar and footer, so it keeps the site's phone margin */
+@media (max-width: 900px) { :root:has(.shell.example, .pub-page) { --side: 24px; --gut: 24px; } }
+.shell:not(.mini) { --inl: env(safe-area-inset-left); }
+
+/* A document on its own page is already narrow and centered, so it keeps the gutter; a page inside the page's column has the margins already */
+.content.pub-page { padding-left: calc(var(--gut) + var(--inl)); padding-right: calc(var(--gut) + env(safe-area-inset-right)); }
+.content .content { padding-left: 0; padding-right: 0; }
+
+/* 1NEON's phone tab bar: Neo's launcher and window sit above it, safe area included (AUTH-UI01) */
+/* Only where that bar is on screen: the sign-in page has none, so Neo stays on the rain controls' line */
+@media (max-width: 640px) { :root:has(.tabbar) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--neo-gap)); } }
+
+/* What the keyboard moves to is scrolled out from under the sticky bar, not just into the window */
+.main :is(a, button, input, select, textarea, summary):focus-visible { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-3)); scroll-margin-bottom: var(--sp-7); }
+.top-brand { flex: none; display: flex; align-items: center; gap: calc(12px * var(--ctl-k) + (var(--box) - var(--mark-ink)) / 2); /* the name starts where the menu's names do */ height: var(--menu-row); padding: 0 var(--sp-1); margin-left: calc((var(--rail) - 1px - var(--mark-ink)) / 2 - var(--sp-1) - var(--col-start) + var(--inl)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm); /* the mark sits where the drawer's mark does, centered in the rail column, so opening the menu moves nothing */
+  color: var(--accent); font: 700 var(--t-note) var(--mono); letter-spacing: .08em; text-decoration: none; }
+
+/* On a desktop the bar's ends keep to the page's column, away from the menu's edge, so the mark's ink starts where the page's words do */
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) { .top-brand { margin-left: calc(-1 * var(--sp-1)); } }
+.top-brand:hover { background: var(--accent-soft); }
+.top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.top-brand .mark-box { flex: none; width: var(--mark-ink); height: var(--mark-ink); display: inline-grid; place-items: center; }
+.top-brand svg { fill: none; stroke: currentColor; }
+
+/* its size: side.css, with the menu's own mark */
+/* The wordmark's ink is centered on the bar by trimming its line box to the capitals (measured: a mono line box sat the capitals
+   0.5 to 1px high at 90% to 100% zoom, because the font's ascent and descent are not equal). Browsers without text-box keep the old placement */
+@supports (text-box: trim-both cap alphabetic) { .top-brand .lbl { text-box: trim-both cap alphabetic; } }
+
+/* Phones keep the mark alone, so the page's crumbs keep their room */
+@media (max-width: 480px) { .top-brand .lbl { display: none; } .top-brand { margin-right: calc(-1 * var(--sp-2)); } }
+
+/* Notifications, viewed.
+   What was new when the list opened sits under "New": a filled dot, the summary in bold, and a green
+   edge. Everything else is under "Earlier" with a hollow dot. Importance is a word, not a dot color */
+.bell-new { margin-left: var(--sp-1); font: 600 var(--t-label) var(--mono); color: var(--accent); }
+
+/* Unread: a filled dot, an accent edge, a tint, and bold. Read: no dot and quiet text */
+.bell-list li.new .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.bell-list li.new { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.bell-list li.new .sum { font-weight: 600; }
+.bell-list li:not(.new) .what { color: var(--muted); }
+.bell-list button.note { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.bell-list button.note:hover, .bell-list button.note:focus-visible { background: var(--accent-soft); }
+.bell-foot { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); }
+
+/* The foot holds to the box's bottom, so the profile link never scrolls away; a day's heading is the menu's small section label */
+.bell-list .bell-foot { position: sticky; bottom: 0; background: var(--panel); }
+.bell-day { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.bell-pay { display: inline-grid; place-items: center; width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
+
+/* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
+@media (max-width: 640px) { body:has(.bell-list) .n1chat-launch { visibility: hidden; } }
+.bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--t-label); padding: 0 var(--sp-1); }
+
+@media (hover: none) and (pointer: coarse) {
+  .scrim { bottom: calc(-1 * var(--under)); }
+}
+
+/* Menus, row menus, and the bell's list open with a quick rise; the toast lifts in */
+.menu, .row-menu-list, .bell-list { animation: pop var(--t-fast) var(--ease) backwards; transform-origin: top; }
+
+/* The bell's list and Home's View panel fade as they close */
+:is(.bell-list, .vm-panel) { transition: opacity var(--t-fast) var(--ease), display var(--t-fast) allow-discrete; }
+:is(.bell-list, .vm-panel)[hidden] { display: none; opacity: 0; animation: none; pointer-events: none; }
+
+:root .readonly-bar { color: light-dark(#3B2600, var(--text)); background: repeating-linear-gradient(-45deg, light-dark(#FFE1A8, color-mix(in srgb, var(--amber) 14%, var(--bg))) 0 12px, light-dark(#FFD98F, color-mix(in srgb, var(--amber) 20%, var(--bg))) 12px 24px); border-bottom-color: light-dark(#E0B25A, var(--amber)); }
+:where(:root[data-effects="matrix"] .content :is(p, li)) { letter-spacing: calc(.01em * var(--dark, 0)); }
+
+/* "Report a bug" takes its neighbours' look wherever it sits: in the menu it is a row like Settings and Contact (the same
+   type, with the bug in an icon tile), on the profile and Settings a ghost button like its peers, and under the sign-in
+   links a link like them. Only the small bug drawing and the northeast arrow are its own */
+.bug-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.bug-glyph { width: 1.17em; height: 1.17em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-right: .18em; /* the gap equals the text-to-arrow gap, .18em */ /* the mark's middle sits on the x-height middle, as in the site footer's link */ vertical-align: -.335em; }
+
+/* The read-only banner is the top bar's height.
+   All clients' amber banner sits above the top bar, so its bottom edge lands on the menu's line under the
+   mark row (which is --top-h from the top). Text that doesn't fit wraps to two lines on a phone, then ellipsizes */
+.readonly-bar > strong { flex: none; }
+@media (max-width: 480px) { .readonly-bar { font-size: var(--t-label); flex-wrap: wrap; align-content: center; gap: 0 var(--sp-1); } }
+
+/* A suspension's banner carries super's own words, so it grows to fit them instead of clipping at the top bar's height */
+.readonly-bar.suspend-bar { height: auto; min-height: var(--top-h); padding-top: var(--sp-2); padding-bottom: var(--sp-2); overflow: visible; }
+.help-mark { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
+
+@media (pointer: coarse) and (max-width: 640px) {
+  .search-btn, .top .search-btn { width: var(--hit); min-width: var(--hit); }
+  .top { gap: var(--sp-2); }
+  .top-brand { margin-right: calc(-1 * var(--sp-3)); }
+}
+
+/* Room under the last thing on a page for the Neo button: a spacer as tall as it needs, so the page's own
+   padding stays on the scale */
+.shell:not(.example) .content { --neo-clear: calc(var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom))) + var(--neo-size) + var(--neo-gap)); padding-bottom: 0; }
+.shell:not(.example) .content::after { content: ""; display: block; height: var(--neo-clear); }
+
+/* While a page waits (nothing drawn yet, or only its loading line), it holds the screen, so that room starts below the
+   fold and doesn't jump down past the content when the page draws */
+.shell:not(.example) .page-in:is(:empty, :has(> [aria-busy="true"]:only-child)) { min-height: 100dvh; }
+
+/* The last thing on a page keeps no space of its own under it, so the gap above the button stays that one gap */
+.shell:not(.example) .content :is(.page-in > :last-child, .page-in > :last-child > :last-child, .page-in > :last-child > :last-child > :last-child) { margin-bottom: 0; }
+
+/* Where four lines of words don't fit, the current phase keeps its own */
+/* The narrowest phones, where the menu's rail also takes its share */
+@media (max-width: 380px) {
+  .trail-word { display: none; } /* the back arrow keeps its 44px and its name for screen readers */
+}
+
+/* The standing chip stays whole beside a long title, and a tag after it keeps a gap */
+.page-title .health { white-space: nowrap; }
+.page-title .health + .tag { margin-inline-start: var(--sp-2); }
+.example .top-acts { flex-wrap: wrap; justify-content: flex-end; }
+.example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
+
+/* On the narrowest phone it stays one row at every Controls size, since the page's index holds its place one row down */
+@media (width <= 360px) { .example .top { gap: 0; } .example .top-acts { flex-wrap: nowrap; } .example .top-acts .btn { padding-inline: min(var(--sp-2), 2.25vw); font-size: min(1em, 4.4vw); } }
+
+/* A read in flight: three faint bars that breathe, still under reduced motion */
+.load-skel { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); max-width: 28rem; }
+.load-skel i { display: block; height: var(--sp-3); border-radius: var(--r-xs); background: var(--line); animation: load-breathe 1.6s ease-in-out infinite; }
+.load-skel i:nth-child(2) { width: 80%; animation-delay: .15s; }
+.load-skel i:nth-child(3) { width: 55%; animation-delay: .3s; }
+@keyframes load-breathe { 50% { opacity: .45; } }
+
+/* The loading line sets its progress on itself (@neon1llc/portal); defined here for served-tokens.mjs */
+.load-line { --load: 0; }

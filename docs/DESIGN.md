@@ -2,7 +2,7 @@
 
 1NEON inherits its design from neon1.tech. The one design source is `neon1-site/docs/DESIGN.md` and the pages beside it in `neon1-site/docs/design/`: tokens, looks, links, components, patterns, copy, the review checklist, and the test matrix. Read those first. This page lists only what the portal adds. `shared/neon1.css` is loaded before this app's styles.
 
-`apps/web/src/styles/app.css` adds, built on the parent's steps:
+The first screen's own styles are the sheets in `apps/web/src/styles/entry/`, one per area (base, controls, frame, cards, projects, home, money, settings, pages, public, talk, states), loaded in the order `main.tsx` lists them. A new rule goes in the sheet named for its area, and a rule only one page needs goes in `styles/split/`. They add, built on the parent's steps:
 
 - `--fs-title`: the page title, 22 to 30px.
 - `--fs-input`: the size of a text field, one step, and 16px on a touch screen so iOS never zooms the page.
@@ -11,7 +11,7 @@
 - Shape and status: `--r` 14 for cards, `--r-sm` 10 for controls, and `--red`, `--amber`, `--ok` for status in both looks.
 - Layer greens `--l1` to `--l4`, each at least 4.5:1 against its badge text, for Needs, Execute, Observe, Normalize.
 - The shell: side rail, a 53px mini rail on a phone, sticky top bar, and a phone bottom tab bar. Rows shorten with the window's height, by a fifth at the most, then the open menu scrolls. Neo docks beside the rail (`.n1chat-right`).
-- The open menu's parts take their places from shared lines, never a margin of their own: `--edge`, `--rail-in`, `--mark-in`, `--name-gap` in `app.css`, "The menu's columns". Each is a multiple of `--ctl-k`, so they hold at every Controls size (`npm run layout:menu`). A round icon button there (`RollButton`, @neon1llc/portal) rolls its name out to the left on the first press and acts on the second. Sliders mean a person's Preferences; the cog means an organization's Settings.
+- The open menu's parts take their places from shared lines, never a margin of their own: `--edge`, `--rail-in`, `--mark-in`, `--name-gap` in `side.css`. Each is a multiple of `--ctl-k`, so they hold at every Controls size (`npm run layout:menu`). A round icon button there (`RollButton`, @neon1llc/portal) rolls its name out to the left on the first press and acts on the second. Sliders mean a person's Preferences; the cog means an organization's Settings.
 - Cards, the board, and forms.
 
 Words for a screen (window, section, section area, card, card head, card group) are defined in the site's `docs/design/patterns.md`; use them in reviews and issues.

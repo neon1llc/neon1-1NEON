@@ -4,7 +4,7 @@
 /* ---- Tokens ---- */
 /* The palettes are the pair's (@neon1llc/tokens pairs.css); what stays here is Sentinel's layout: everything that is not Matrix's effects layer */
 /* The accent stands in for every green and neon the shared and app styles still name */
-:root:not([data-effects="matrix"]) { --brand: var(--accent); --mark: var(--accent); --deep: var(--accent); --neon: var(--accent); --glow: var(--accent); --mid: var(--accent); --mono: var(--sans); }
+:root:not([data-effects="matrix"]) { --brand: var(--accent); --mark: var(--accent); --deep: var(--accent); --neon: var(--accent); --glow: var(--accent); --mid: var(--accent); --mono: var(--sans); --wm-ne: 1.36em; --wm-ne-w: 530; }
 :root:not([data-effects="matrix"]) :is(code, pre, kbd, samp) { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 :root:not([data-effects="matrix"]) :is(*, *::before, *::after) { text-shadow: none !important; }
 :root:not([data-effects="matrix"]) ::selection { background: rgb(var(--accent-rgb, 121 207 145) / .28); color: var(--text); }
@@ -29,7 +29,6 @@
 :root:not([data-effects="matrix"]) :is(.nav a.active, .who-link.active) { background: var(--accent-soft); }
 :root:not([data-effects="matrix"]) .btn:disabled { opacity: .6; }
 :root:not([data-effects="matrix"]) .content :is(p, li) { letter-spacing: normal; }
-:root:not([data-effects="matrix"]) { --wm-ne: 1.36em; --wm-ne-w: 530; }
 :root:not([data-effects="matrix"]) .n1chat { --bg: var(--panel); --fg: var(--text); --line: var(--line-strong); --soft: var(--line); --bot: var(--frame);
   --you: var(--accent-soft); --muted: var(--muted-ink); --accent: var(--focus); --accent-ink: var(--badge-ink); --field: var(--page); --link: var(--focus); box-shadow: 0 8px 24px light-dark(rgb(var(--ink-rgb) / .16), rgb(0 0 0 / .4)); }
 :root:not([data-effects="matrix"]) .n1chat-launch:not(.n1chat-light) { color: var(--accent); border-color: var(--accent); background: var(--bg); }

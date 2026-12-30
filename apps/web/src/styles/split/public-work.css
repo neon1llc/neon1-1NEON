@@ -1,4 +1,4 @@
-/* apps/web/src/styles/split/public-work.css - Rules only the public and work pages use, split from app.css so sign-in and the frame don't wait for them. */
+/* apps/web/src/styles/split/public-work.css - Rules only the public and work pages use, kept out of styles/entry so sign-in and the frame don't wait for them. */
 
 .lens-bar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 :is(.board-in, .wk-bd-in) .row-menu-list { zoom: calc(1 / var(--zoom, 1)); }
@@ -13,10 +13,9 @@
 /* --- Board: a whole card opens the project; the move control is a small pill --- */
 .pcard .move select { max-width: 120px; }
 .comment-box:focus-within { outline: 2px solid var(--focus); border-color: transparent; }
-.ptr:first-child { border-radius: var(--r) var(--r) 0 0; }
+.ptr:first-child { border-radius: var(--r) var(--r) 0 0; border-top: 0; }
 .ptr:last-child { border-radius: 0 0 var(--r) var(--r); }
 .ptr:has(.ptr-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
-.ptr:first-child { border-top: 0; }
 .ptable.wait .ptr { pointer-events: none; }
 /* On a phone each project is two lines: its name with the menu beside it, then lane, health, whose move it is, and target in one wrapping line.
      The menu spans both lines, so its 44px target never pushes the facts further than the row gap from the name */

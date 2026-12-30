@@ -1,0 +1,200 @@
+/* apps/web/src/styles/entry/states.css - What comes last because it wins everywhere: disabled fields, touch sizes, quiet motion, and print.
+   One of the sheets the first screen loads, in the order main.tsx lists them. */
+
+@media (prefers-reduced-motion: reduce) { .signin .signing .word .rings circle { animation: none; } }
+
+/* Respect reduced motion everywhere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Motion: an assembly line between states, and a gentle arrival for pages, forms, and rows */
+::view-transition-group(stage) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); overflow: clip; }
+
+/* While sliding, everything else holds still instead of crossfading */
+html[data-slide]::view-transition-old(root), html[data-slide]::view-transition-new(root) { animation: none; }
+html[data-slide="next"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-left; }
+html[data-slide="next"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-right; }
+html[data-slide="back"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-right; }
+html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-left; }
+
+/* The outgoing state is gone by two thirds of the way, and the incoming one shows from a third, so they barely overlap */
+@keyframes slide-to-left { 65% { opacity: 0; } to { transform: translateX(-60%); opacity: 0; } }
+@keyframes slide-from-right { from { transform: translateX(60%); opacity: 0; } 35% { opacity: 0; } }
+@keyframes slide-to-right { 65% { opacity: 0; } to { transform: translateX(60%); opacity: 0; } }
+@keyframes slide-from-left { from { transform: translateX(-60%); opacity: 0; } 35% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wake[data-late] { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .content.muted[aria-busy="true"], .load-wait, p.muted[aria-busy="true"], .ptable.wait, .hg-wait [aria-busy="true"] { animation-duration: 1ms; } }
+
+@media (prefers-reduced-motion: reduce) { .toc-head .arr, .toc-body, .toc-body > ul { transition: none; } }
+@media (prefers-reduced-motion: reduce) { body:has(.shell.example) { scroll-behavior: auto; } }
+:root[data-motion="off"] body:has(.shell.example) { scroll-behavior: auto; }
+
+@media (prefers-reduced-motion: reduce) { .bell-glow { animation: none; } }
+
+/* On touch the box is a step larger than on a desktop and its label is the 44px target, so a tap lands without
+   the box outweighing the text beside it (iOS and Material keep a small box in a large hit area the same way) */
+@media (pointer: coarse) {
+  input[type="checkbox"]:not(.sr), input[type="radio"]:not(.sr) { width: var(--tap); height: var(--tap); }
+}
+
+/* On touch, a row a finger presses takes the same highlight a pointer gives it */
+@media (hover: none) { :where(.ptr:not(.head), .vm-row, .todo li, .feed li, .updates li, .ag-group li, .q-t, .quick li, .pcard, .settings-row):active { background-color: var(--accent-soft); } }
+
+/* Printing: the portal's frame (bar, menu, tabs, chat, banners, toasts) stays off the paper, and the page's own content prints on white.
+   A document page prints its sheet; any other page prints what it shows in main. Never hide everything and show one thing: that blanked
+   every page but the proposal. The one @page rule is built where a document is drawn (lib/pagerule.ts) */
+/* Paper is light whatever theme is chosen: a dark pair sets a dark color scheme on the root, which printed the margins black */
+@media print {
+  html { color-scheme: only light !important; }
+  /* Colors change at once: the sheet is drawn right after the repaint, and a fade would leave it halfway to light */
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+@media print {
+  .content.invoice-comments { display: none; }
+  html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
+  html, body { background: #fff; color: #000; }
+  .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .passkey-note, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
+  .shell:not(.example) .content::after { display: none !important; }
+  a { color: inherit; }
+  /* An open dialog sits above every rule but this one */
+  dialog { display: none !important; }
+  .reader { max-height: none; overflow: visible; }
+  /* Home's cards follow one another at the paper's width, each as tall as what it holds. Their sizes on screen are inline, in pixels */
+  .vm, .hg-bar, .tile-cfg, .tile-ghost { display: none; }
+  .hg { height: auto !important; }
+  .hg .tile { position: static; width: auto !important; height: auto !important; transform: none !important; }
+  .hg .tile + .tile { margin-top: var(--sp-4); }
+  /* A card starts on the next sheet when it doesn't fit; the first starts under the greeting, however long */
+  .hg .tile:not(:first-child) .card, .hg li { break-inside: avoid; }
+  .hg .tile-body > :is(section, nav, .card), .hg .tile-body > :is(section, nav, .card):last-of-type { overflow: visible; }
+  .hg .tile-body > .card > :first-child { position: static !important; background: none !important; }
+}
+
+@keyframes dc-spin { to { transform: rotate(360deg); } }
+
+@media (pointer: coarse) {
+  dialog[open] { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 16px); overflow-y: auto; overscroll-behavior: contain; }
+  dialog.sheet[open] { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 12px); }
+  html.kb-open dialog[open] { position: fixed; inset: calc(var(--vvt, 0px) + var(--chrome-top) + 8px) 0 auto 0; margin: 0 auto; max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 16px); }
+  html.kb-open dialog.sheet[open] { width: calc(100% - 16px); border-radius: var(--r); }
+}
+
+/* A cross-fade between sign-in steps, and between sign-in and sign-up (lib/motion.ts fade) */
+html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  ::backdrop, select::picker-icon { animation: none !important; transition: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) { :root.dawn-vt::view-transition-new(*) { animation: none !important; } }
+
+/* Pages in this area change like the site's: one short cross-fade, with the bar holding still */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
+}
+@media (prefers-reduced-motion: reduce) { :root.flick-on .signin *, :root.flick-off .signin *, :root.flick-on .pub-page *, :root.flick-off .pub-page * { animation: none !important; } }
+:root :is(input, textarea):disabled { color: light-dark(var(--text), var(--faint)); cursor: not-allowed; }
+:root select:disabled { opacity: var(--field-off); color: light-dark(var(--text), var(--faint)); }
+
+/* A touch screen gets 44px targets (the design standard asks 44 by 44 for primary controls): the top bar's buttons, the menu's rows,
+   its organization picker, and the rail's rows. The theme switches keep their drawn size and take the rest as invisible hit area.
+   The menu scrolls when its taller rows no longer fit */
+@media (pointer: coarse) {
+  .icon-btn, .cal-nav .icon-btn { width: var(--hit); height: var(--hit); flex: none; }
+  .search-btn { min-height: var(--hit); min-width: var(--hit); flex: none; }
+  .top-brand { min-width: var(--hit); height: var(--hit); }
+  .top .crumb { min-width: 0; }
+}
+
+/* Touch screens: every control has a 44px target. Buttons and fields grow. A small drawn control keeps its size and takes the rest as
+   hit area, as the theme switches do above, so rows of chips and icons do not change shape */
+@media (pointer: coarse) {
+  .btn, .btn.btn-sm { min-height: var(--hit); }
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea, .stage textarea, textarea.title-line { min-height: var(--hit); }
+  .filters input[type="search"], .filters select, .filters .chip { min-height: var(--hit); }
+  .props label.check, .check-row label.check { min-height: var(--hit); }
+  .theme-sw { position: relative; }
+  .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
+}
+@media (pointer: coarse) {
+  .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit); min-height: var(--hit); margin: 0 calc((24px - var(--hit)) / 2); cursor: pointer; }
+  .item .item-check input[type="checkbox"] { margin-top: 0; }
+  .item-lead { width: 24px; } /* a touch checkbox's width, so titles in every list start on one column */
+  /* Real controls reach 44px: chips, the List and Timeline switch, tabs, selects and date fields, summaries, and the plain text buttons and links that stand alone in a row */
+  .chip { min-height: var(--hit); }
+  /* A segment's press layer reaches over the track, so the two together make the 44px target */
+  .switch :is(button, label), .lens-bar a { min-width: var(--hit); }
+  .switch :is(button, label)::after, .lens-bar a::after { content: ""; position: absolute; inset: calc(-1 * var(--ctl-track)) 0; }
+  /* A link that is a row's or a heading's own words keeps its line, and a clear layer around it takes the 44px */
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .toc-body li > a, .own-links > a), .page-text ul[data-type="taskList"] li > label { position: relative; }
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .toc-body li > a, .own-links > a)::after, .page-text ul[data-type="taskList"] li > label::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: 0 -50%; }
+  .tabs a, .tabs button { min-height: var(--hit); }
+  .props input[type="date"], .props select, .props input { min-height: var(--hit); }
+  .page select, .content select { min-height: var(--hit); }
+  summary { padding-block: var(--sp-3); }
+  .item-open { min-height: var(--hit); display: flex; align-items: center; }
+  /* On a work card the title keeps its line and a clear layer takes the 44px, so a one-line title leaves no gap above its facts */
+  .wk-card .item-open { min-height: max(var(--tap), var(--sp-5)); position: relative; }
+  a.name { min-height: var(--hit); }
+  .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }
+  :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { min-height: var(--hit); }
+  :root:root :is(.ag-group.fold, details.history) > summary { padding-block: var(--sp-3); min-height: var(--hit); box-sizing: border-box; }
+  .guide-links li > a, .guide-links li > button.linkish, .glance li > a { display: inline-flex; align-items: center; min-height: var(--hit); }
+  /* A row is as tall as a touch target, with the padding above and below it, so the title sits against its meta */
+  .ag-group li { padding-block: var(--sp-3); }
+  .row-menu-btn, .icon-act { width: var(--hit); min-width: var(--hit); height: var(--hit); }
+  .glance .g-meta a { display: flex; align-items: center; min-height: var(--hit); }
+  /* A project's key and name run as one line of text (a flex link split them into columns and broke the key);
+     a step of padding above and below makes a single line at least 44px tall */
+  .updates li > a { display: block; padding-block: var(--sp-3); }
+  .chip, .chip.add, .linkish.small, .linkish.helper, button.link.small { min-width: var(--hit); justify-content: center; }
+  /* Rows of a small menu, and folds */
+  .row-menu-list button, .dc-methods button { min-height: var(--hit); }
+  .n1-fold.n1-more > summary { min-height: var(--hit); }
+  .checklist li > a { position: relative; }
+  .checklist li > a::after { content: ""; position: absolute; inset: calc((1lh - var(--hit)) / 2) -4px; }
+  /* A few fields and buttons carry a smaller height inline for dense rows; a touch screen overrides it */
+  :root:root :is(input, select, .btn)[style*="min-height"] { min-height: var(--hit) !important; }
+  /* A text button inside a sentence keeps its line and takes a 44px hit area around it */
+  .linkish, .link { position: relative; }
+  .linkish::after, .link::after { content: ""; position: absolute; inset: -12px -6px; }
+  /* Two in one sentence keep to their own lines, or the lower one's area covers the one above it */
+  .linkish:has(~ :is(.linkish, a))::after, .linkish ~ .linkish::after { inset: 0 calc(-1 * var(--sp-0)); }
+  .linkish.small, .linkish.helper, button.link.small { min-height: var(--hit); display: inline-flex; align-items: center; }
+  .linkish.small::after, .linkish.helper::after, button.link.small::after { content: none; }
+  /* The shell's own links keep their look and reach 44px through a clear layer centered on them: the layer is at least 44px each way and never narrower than the link (a skip link takes the height when it shows) */
+  .skip:focus { display: inline-flex; align-items: center; min-height: var(--hit); box-sizing: border-box; }
+  .top .crumb { min-height: var(--hit); }
+  .top-brand { margin-right: 0; }
+  .top-brand, .crumb a, .neon-path.slim a { position: relative; }
+  .top-brand::after, .crumb a::after, .neon-path.slim a::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: -50% -50%; }
+}
+
+@media (pointer: coarse) { .act-slot { --act-h: var(--hit); } }
+@media (pointer: coarse) {
+  /* A short link alone on its line looks the same and takes a full fingertip */
+  :is(.card-h > a:only-child, .needs > .small > a, .todo-groups > .small > a, .bell-foot > a, .faq-link > a) { position: relative; display: inline-block; }
+  :is(.card-h > a:only-child, .needs > .small > a, .todo-groups > .small > a, .bell-foot > a, .faq-link > a)::after { content: ""; position: absolute; inset: calc((100% - var(--hit)) / 2) min(0px, (100% - var(--hit)) / 2); }
+}
+
+/* Reduced motion, from the device or the profile: cards snap into place, nothing glides, turns, or pops */
+@media (prefers-reduced-motion: reduce) { .vm-btn .arr, .hg .tile, .tile-ghost, .hg, .tile-cfg-items, .tile-gear svg, .act-l, .tile.pressing .tile-body > * { transition: none !important; } .tile.held, .pcard.dragging { scale: none; } }
+:root[data-motion="off"] :is(.vm-btn .arr, .hg .tile, .tile-ghost, .hg, .tile-cfg-items, .tile-gear svg, .act-l, .tile.pressing .tile-body > *) { transition: none !important; }
+:root[data-motion="off"] :is(.tile.held, .pcard.dragging) { scale: none; }
+
+@media (pointer: coarse) { .n1chat .n1chat-tablist { gap: var(--sp-2); } }
+
+/* The name keeps its line, so every row has one rhythm; a clear layer takes the 44px */
+@media (pointer: coarse) { .file .rp-t.item-open { position: relative; } .file .rp-t.item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: var(--hit); translate: 0 -50%; } }
+
+/* A phone-width window under 320px tall is a zoomed one: the top bar scrolls away so the page keeps the height */
+@media (max-width: 640px) and (max-height: 320px) {
+  .top { position: static; }
+  .example .toc-bar, .page-doc .page-bar, .tl-row.head { top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .load-skel i { animation: none; } }

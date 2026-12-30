@@ -1,7 +1,7 @@
 // apps/web/src/components/FilterBar.tsx - The filter line of a list of projects (Projects, Timeline, All clients). On a
 // wide screen it is a row of fields; on a phone it is one line that scrolls sideways inside itself, with an edge fade
 // where more is hidden, and search is an icon that opens its field over the line (Linear's and GitHub's mobile filters).
-// A filter that is on is tinted and reads its value (see `.filters .on` in app.css), and one button beside the line, never
+// A filter that is on is tinted and reads its value (see `.filters .on` in styles/entry/projects.css), and one button beside the line, never
 // scrolled out of sight, clears them all.
 
 

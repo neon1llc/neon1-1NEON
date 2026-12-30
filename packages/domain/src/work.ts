@@ -220,7 +220,7 @@ export function archiveProblem(i: Pick<Item, "kind" | "status" | "archivedAt">):
 
 // --- Labels -----------------------------------------------------------------------
 
-/** A label's color is one of the portal's own status and layer tokens (app.css), never a free color, so
+/** A label's color is one of the portal's own status and layer tokens (styles/entry/base.css), never a free color, so
  * it stays readable in every theme */
 export const LabelColor = z.enum(["red", "amber", "ok", "info", "l1", "l2", "l3", "l4"]);
 export type LabelColor = z.infer<typeof LabelColor>;
