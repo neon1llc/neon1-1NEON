@@ -96,10 +96,18 @@ locals {
       dims      = { Env = var.env }
       what      = "A notification, invitation, or contact form message has waited over 15 minutes, or the outbox worker isn't running."
     }
+    # The timed passes report this each minute (apps/api/src/handlers/api.ts). Most minutes it is 0. Three in five minutes means
+    # a step is failing or left out most runs (a step failing every run counts four or five, so five would come and go), and
+    # silence means the passes themselves stopped. Apply this after the code that reports it is live, or it starts in alarm
+    timed-passes = {
+      namespace = "1NEON", metric = "TimedStepsNotRun", stat = "Sum", threshold = 3, missing = "breaching"
+      dims      = { Env = var.env }
+      what      = "1NEON's timed passes (automatic charges, overdue marks, reminders, deletions) have steps that aren't running, or stopped altogether. Search the API's log group for scheduled step."
+    }
     outbox-failed = {
       namespace = "1NEON", metric = "OutboxFailed", stat = "Sum", threshold = 1
       dims      = { Env = var.env }
-      what      = "A notification, invitation, or record copy gave up after its retries. The failed row stays in the OUTBOX partition for 30 days."
+      what      = "A notification or invitation gave up after its retries. The failed row stays in the OUTBOX partition for 30 days. A record copy never gives up: it shows as outbox-age instead."
     }
     # Errors the API handled and logged, which no other alarm sees: a charge that couldn't run, a pass that died, an
     # alert service that is down. One alone is often a single refused email, so three in five minutes
@@ -112,7 +120,7 @@ locals {
     money-errors = {
       namespace = "1NEON", metric = "MoneyErrors-${var.env}", stat = "Sum", threshold = 1
       dims      = {}
-      what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment check, or record copy."
+      what      = "An automatic charge, a payment check, a record copy, or an AI credit top-up or refund failed. Search the API's log group for autopay, payment check, record copy, topUps, or AI credit."
     }
     # One crash can be one odd browser; three in five minutes is a broken page. Anyone can send a report, so it has its own count
     pages-crashed = {
@@ -149,7 +157,7 @@ locals {
 locals {
   log_metrics = {
     LoggedErrors = "{ $.level = \"ERROR\" }"
-    MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check*\" || $.message = \"*record copy*\") }"
+    MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check*\" || $.message = \"*record copy*\" || $.message = \"*topUps*\" || $.message = \"*AI credit*\") }"
     PagesCrashed = "{ $.level = \"WARN\" && $.message = \"*page crashed*\" }"
   }
 }
