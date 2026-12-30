@@ -356,10 +356,10 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   const fix = adminFix(org.name, me.operator);
   // Changes and purchases waiting on the decision maker's initials
   const asks = initialsWaiting(items);
-  // The first of them, for the next step to lead to
-  const ask = asks[0];
   // The decision maker initials anything; someone with an approval limit, what fits inside it
   const signable = asks.filter((i) => canApprove(actor, access, p.people, isOwnOrg(org.slug), approvalAmount(i)).ok);
+  // The first the reader can initial, for the next step to lead to
+  const ask = signable[0];
   const mayInitial = signable.length > 0;
   // A quick fix says "quote" where a project says "proposal" and "option", and asks for one approval
   const quick = isQuickFix(p);
