@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Fixed
+- Pages has an icon that reads as a page, in the top bar and beside Edit in Pages, and search finds it.
 - In a chat with neon1, the "who?" list keeps its arrow beside the word instead of over it, and pressing send before choosing opens the list.
 - Home's "Needs you" leads with what is late. An overdue invoice had stood under work due next week, off a phone's screen.
 - Choosing a day in Home's calendar brings what's on it into view. It had opened past the card's end, so the press seemed to do nothing.

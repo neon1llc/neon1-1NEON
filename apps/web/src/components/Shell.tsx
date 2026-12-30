@@ -785,7 +785,7 @@ function Frame({ org, all, reads, banner, children }: { org?: OrgSummary; all?: 
   const inOrg = useContext(OrgCtx);
   return (
     <HelpProvider me={me}>
-      {/* Pages from anywhere in an organization: the pen goes in the top bar */}
+      {/* Pages from anywhere in an organization: its button goes in the top bar */}
       <WriteProvider org={inOrg ? { id: inOrg.summary.id, name: inOrg.summary.name, canWrite: inOrg.canWrite, mayOn: inOrg.mayOn } : undefined}>
         {(pen) => <FrameBody org={org} all={all} reads={reads} banner={banner} pen={pen}>{children}</FrameBody>}
       </WriteProvider>
