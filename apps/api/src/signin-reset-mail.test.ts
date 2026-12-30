@@ -31,7 +31,7 @@ beforeEach(async () => {
 });
 
 type Store = { list: (PK: string, prefix: string) => Promise<Row[]>; put: (item: Row) => Promise<unknown> };
-const recordReset = scriptReset as (store: Store, uid: string, opts: { now: Date }) => Promise<boolean>;
+const recordReset = scriptReset as (store: Store, uid: string, opts: { now: Date }) => Promise<void>;
 
 /** The script's view of the table: plain puts and prefix reads */
 const store = (): Store => ({
@@ -40,9 +40,9 @@ const store = (): Store => ({
 });
 
 
-it("emails the person once and shows the dated record in their security history", async () => {
-  const now = new Date();
-  expect(await recordReset(store(), s.raj.id, { now })).toBe(true);
+it("emails the person and shows the dated record in their security history, for each reset", async () => {
+  const later = new Date(), now = new Date(later.getTime() - 3_600_000);
+  await recordReset(store(), s.raj.id, { now });
   expect(await drainOutbox({ repo, mailer, cfg })).toMatchObject({ sent: 1 });
   expect(mailer.sent).toHaveLength(1);
   const mail = mailer.sent[0]!;
@@ -51,15 +51,24 @@ it("emails the person once and shows the dated record in their security history"
   expect(mail.text).toContain("checking by phone that it was you");
   expect(mail.text).toContain("Reply to this email now");
 
-  // A second run the same day sends nothing more
-  expect(await recordReset(store(), s.raj.id, { now: new Date(now.getTime() + 60_000) })).toBe(false);
-  expect(await drainOutbox({ repo, mailer, cfg })).toMatchObject({ sent: 0 });
-  expect(mailer.sent).toHaveLength(1);
+  // A second reset the same day is told and recorded too
+  await recordReset(store(), s.raj.id, { now: later });
+  expect(await drainOutbox({ repo, mailer, cfg })).toMatchObject({ sent: 1 });
+  expect(mailer.sent.map((m) => m.to)).toEqual([s.raj.email, s.raj.email]);
 
   const app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage() });
   const r = await app.request("/1NEON/api/me/security", { headers: { "x-1neon": "1", "x-dev-user": s.raj.email } });
-  const events = ((await r.json()) as { activity: { action: string; at: string; summary: string }[] }).activity;
-  const mine = events.filter((e) => e.action === "signin.reset");
-  expect(mine).toHaveLength(1);
-  expect(mine[0]).toMatchObject({ at: now.toISOString(), summary: "neon1 reset your sign-in after checking it was you" });
+  const activity = ((await r.json()) as { activity: { action: string; at: string; summary: string }[] }).activity;
+  const mine = activity.filter((e) => e.action === "signin.reset");
+  expect(mine.map((e) => e.at).sort()).toEqual([now.toISOString(), later.toISOString()]);
+  expect(mine[0]).toMatchObject({ summary: "neon1 reset your sign-in after checking it was you" });
+});
+
+
+it("keeps a row of a kind it doesn't know, tries it again, and never drops it as sent", async () => {
+  await table.write([{ put: { PK: "OUTBOX", SK: "S#future", type: "outbox", state: "pending", payload: { kind: "from-a-later-release", userId: s.raj.id }, createdAt: new Date(0).toISOString(), nextAt: new Date(0).toISOString(), attempts: 0, version: 1 }, guard: { always: true } }]);
+  expect(await drainOutbox({ repo, mailer, cfg })).toMatchObject({ processed: 1, sent: 0, retrying: 1 });
+  const [row] = await table.query("OUTBOX");
+  expect(row).toMatchObject({ SK: "S#future", attempts: 1 });
+  expect(mailer.sent).toHaveLength(0);
 });

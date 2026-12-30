@@ -308,6 +308,11 @@ interface Target {
 }
 
 
+function unknownKind(payload: never): never {
+  throw Object.assign(new Error("unknown outbox kind"), { name: `UnknownOutboxKind:${String((payload as { kind?: unknown }).kind).slice(0, 40)}` });
+}
+
+
 /**
  * Try every delivery a row implies, in order, until the clock's soft limit. Returns how many were
  * accepted now, how many failed (open), how many weren't started for lack of time (deferred), and how
@@ -325,7 +330,10 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
     : payload.kind === "event" ? await eventTargets(d, payload.event, clock)
     : payload.kind === "chat-owner" || payload.kind === "chat-members" ? await chatTargets(d, payload)
     : payload.kind === "chat-flag" ? await chatFlagTargets(d, payload)
-    : await smsSetupTarget(d, payload);
+    : payload.kind === "sms-confirmation" || payload.kind === "sms-confirmed" ? await smsSetupTarget(d, payload)
+    // A kind this version doesn't know, written by a newer script or release: kept and tried again, then left as
+    // failed for someone to see, never dropped as if it had been sent
+    : unknownKind(payload);
   let sent = 0;
   let open = 0;
   let deferred = 0;

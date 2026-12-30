@@ -169,30 +169,29 @@ test("the scripts that use this file find every name they import", async () => {
 });
 
 
-test("a reset leaves the person a dated record and queues their email, once a day", async () => {
+test("every reset leaves the person a dated record and queues their email, a second one the same day too", async () => {
   const m = memory({ people: { "a@x.test": "ua" } });
-  const now = new Date("2027-01-02T15:04:05.000Z");
-  assert.equal(await recordReset(m.store, "ua", { now }), true);
+  const now = new Date("2027-01-02T15:04:05.000Z"), later = new Date("2027-01-02T18:00:00.000Z");
+  await recordReset(m.store, "ua", { now });
   const record = [...m.rows.values()].find((r) => r.PK === "USER#ua" && r.SK.startsWith("SEC#"));
   assert.deepEqual([record.action, record.at, record.type], ["signin.reset", now.toISOString(), "security"]);
   assert.ok(record.ttl > now.getTime() / 1000 + 1000 * 24 * 3600);
-  const mail = m.rows.get("OUTBOX|S#ua#RESET#2027-01-02");
+  const mail = m.rows.get(`OUTBOX|S#ua#RESET#${now.toISOString()}`);
   assert.deepEqual(mail.payload, { kind: "signin-reset", userId: "ua", at: now.toISOString() });
   assert.deepEqual([mail.state, mail.type, mail.attempts, mail.version, mail.nextAt], ["pending", "outbox", 0, 1, now.toISOString()]);
-  // The same day again: nothing new, even after the email went and its row was removed
-  m.rows.delete("OUTBOX|S#ua#RESET#2027-01-02");
-  assert.equal(await recordReset(m.store, "ua", { now: new Date("2027-01-02T18:00:00.000Z") }), false);
-  assert.equal([...m.rows.values()].filter((r) => r.PK === "OUTBOX").length, 0);
-  // A later reset is its own record
-  assert.equal(await recordReset(m.store, "ua", { now: new Date("2027-02-01T09:00:00.000Z") }), true);
-  assert.equal([...m.rows.values()].filter((r) => r.action === "signin.reset").length, 2);
+  // Hours later, a reset someone else talked neon1 into: its own record and its own email
+  await recordReset(m.store, "ua", { now: later });
+  assert.deepEqual([...m.rows.values()].filter((r) => r.action === "signin.reset").map((r) => r.at), [now.toISOString(), later.toISOString()]);
+  assert.equal([...m.rows.values()].filter((r) => r.PK === "OUTBOX").length, 2);
 });
 
-test("a run that stopped after queuing the email writes the record on the next run", async () => {
+test("a write that fails is thrown to the script, which says the reset itself is done", async () => {
   const m = memory({ people: { "a@x.test": "ua" }, failAt: "put" });
-  const now = new Date("2027-01-02T15:04:05.000Z");
-  await assert.rejects(recordReset(m.store, "ua", { now }));
-  assert.equal(await recordReset(m.store, "ua", { now }), true);
-  assert.equal([...m.rows.values()].filter((r) => r.action === "signin.reset").length, 1);
-  assert.equal([...m.rows.values()].filter((r) => r.PK === "OUTBOX").length, 1);
+  await assert.rejects(recordReset(m.store, "ua"));
+  const { readFile } = await import("node:fs/promises");
+  const script = await readFile(new URL("../reset-sign-in.mjs", import.meta.url), "utf8");
+  // After the account is made again, nothing may end the script with a bare stack trace
+  const tail = script.slice(script.indexOf("await store.deleteAccount(email)"));
+  assert.match(tail, /try \{\s+await recordReset\(store, uid\);/);
+  assert.match(tail, /catch \(e\) \{\s+console\.error\(`The sign-in WAS reset[^\n]*Don't run this again[^\n]*\n\s+process\.exit\(1\);/);
 });

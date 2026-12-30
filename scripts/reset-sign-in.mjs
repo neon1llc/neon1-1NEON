@@ -3,7 +3,7 @@
 // they sign in by emailed code and add a new one. Their 1NEON data is not touched. The new account has a new id, so
 // bright, which knows people by it, is pointed from the new one to the person it already has. Works for someone who
 // uses only bright too. Safe to run again if it stops partway. A 1NEON account gets a dated record in its security
-// history and an email saying it was done.
+// history and an email saying it was done, each time this runs. Release the API first: an older one doesn't send it.
 //
 // Email alone never gets someone here: run it only after checking it's them by phone, on a number already on file,
 // never one from the request.
@@ -41,6 +41,17 @@ await store.deleteAccount(email);
 const sub = await store.create(email);
 if (learner) await linkBright(store, learner, email, sub);
 if (uid) await forgetProofs(store, uid);
-// Their own dated record, and an email that says it was done, in case someone else asked
-const told = uid ? await recordReset(store, uid) : false;
-console.log(`Done. They can sign in by emailed code and add a passkey. ${told ? "It's in their security history, and 1NEON emails them within a few minutes." : uid ? "Today's record and email were already written." : "They use only bright, which keeps no record of this: email them yourself that it was done."}`);
+// Their own dated record, and an email that says it was done, in case someone else asked. The sign-in is already
+// reset by now: a failure here must not send anyone back to run the whole script again, which would delete the
+// account once more and with it any passkey they just added
+if (!uid) {
+  console.log("Done. They can sign in by emailed code and add a passkey. They use only bright, which keeps no record of this: email them yourself that it was done.");
+} else {
+  try {
+    await recordReset(store, uid);
+    console.log(`Done. They can sign in by emailed code and add a passkey. It's in their security history, and 1NEON emails them within a few minutes, if the ${env} API is at or past the release that added this email. If it's older, email them yourself.`);
+  } catch (e) {
+    console.error(`The sign-in WAS reset: they can sign in by emailed code and add a passkey. Don't run this again. Their record or email wasn't written (${e?.name ?? "Error"}): email them yourself, now, that neon1 reset their sign-in.`);
+    process.exit(1);
+  }
+}

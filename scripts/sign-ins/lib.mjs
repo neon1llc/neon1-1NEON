@@ -20,17 +20,16 @@ export async function forgetProofs(store, uid, { keepSessions = false, now = new
 
 /**
  * The person's own record that neon1 reset their sign-in, with its date, and the email that tells them. The record is
- * in their security history, and the email goes out with the portal's next minute of mail. One of each a day: a run
- * that stopped and started again adds nothing
+ * in their security history, and the email goes out with the portal's next minute of mail. Every run that resets
+ * someone writes both, a second one the same day too: a reset nobody is told about is the one that matters. The
+ * portal's API must already know the `signin-reset` row (apps/api/src/outbox.ts), or the email is never sent
  */
 export async function recordReset(store, uid, { now = new Date() } = {}) {
-  const at = now.toISOString(), day = at.slice(0, 10), PK = `USER#${uid}`;
-  if ((await store.list(PK, `SEC#${day}`)).some((r) => r.action === RESET)) return false;
+  const at = now.toISOString();
   // The email first: a stop after it leaves a notice without a record, which the next run completes
-  await store.put({ PK: "OUTBOX", SK: `S#${uid}#RESET#${day}`, type: "outbox", state: "pending", payload: { kind: "signin-reset", userId: uid, at }, createdAt: at, nextAt: at, attempts: 0, version: 1 });
+  await store.put({ PK: "OUTBOX", SK: `S#${uid}#RESET#${at}`, type: "outbox", state: "pending", payload: { kind: "signin-reset", userId: uid, at }, createdAt: at, nextAt: at, attempts: 0, version: 1 });
   // Kept three years, as the portal keeps its own security events (apps/api/src/store/repo.ts, securityEvent)
-  await store.put({ PK, SK: `SEC#${at}#reset`, type: "security", action: RESET, summary: "neon1 reset your sign-in after checking it was you", at, ttl: Math.floor(now.getTime() / 1000) + 3 * 365 * 24 * 3600 });
-  return true;
+  await store.put({ PK: `USER#${uid}`, SK: `SEC#${at}#reset`, type: "security", action: RESET, summary: "neon1 reset your sign-in after checking it was you", at, ttl: Math.floor(now.getTime() / 1000) + 3 * 365 * 24 * 3600 });
 }
 
 const RESET = "signin.reset";
