@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A held card or bar pans it at once. The zoom list turns resting-mouse panning off, and so does reduced motion.
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
