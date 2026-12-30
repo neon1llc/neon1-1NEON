@@ -6,6 +6,7 @@
 
 ### Fixed
 - On a touch screen, a tap anywhere on the menu's organization row opens the list. Before, the row's top and bottom edges did nothing.
+- On a phone, the figures at the top of a proposal, a status report, and a closeout are evenly spaced.
 - An invoice's address with its number taken off opens the project's billing.
 - On a phone, the search button above Projects keeps its icon's size when text is enlarged.
 - At the largest text, a project's People, Status, and Project files cards keep names, roles, values, and buttons apart. They had run over each other.
