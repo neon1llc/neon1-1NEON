@@ -28,6 +28,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/clients/bulk` | neon1, confirmed | none detected | none detected |
 | GET | `/clients/search` | neon1 | - | none detected |
 | POST | `/contact` | Anyone | none detected | none detected |
+| POST | `/crash` | Anyone | none detected | none detected |
 | GET | `/dev-files/:key` | Anyone | - | none detected |
 | PUT | `/dev-files/:key` | Anyone | none detected | none detected |
 | POST | `/feedback` | Anyone | none detected | none detected |

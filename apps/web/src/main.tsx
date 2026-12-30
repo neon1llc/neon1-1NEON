@@ -25,6 +25,7 @@ import { takeInviteEmail } from "./lib/invite.ts";
 import { firstReads, meRead } from "./lib/homeReads.ts";
 import { offline } from "./lib/reads.ts";
 import { arrived } from "./components/Arrive.tsx";
+import { crashPlace } from "./lib/crash.ts";
 import { settled } from "./lib/settled.ts";
 import "./styles/app.css";
 import "./styles/side.css";
@@ -161,6 +162,7 @@ const routes = [
 window.__n1app = true;
 const held = [{ element: <ScrollPlace />, HydrateFallback: () => null, children: routes.map((r) => ({ ...r, HydrateFallback: () => null })) }];
 const router = PREVIEW ? createHashRouter(held) : createBrowserRouter(held, { basename: BASE_PATH });
+crashPlace(() => router.state.matches.map((m) => m.route.path));
 
 
 // The public chat is portaled to body, so follow the top bar's visible edge instead of the banner's old height
