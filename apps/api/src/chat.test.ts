@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_IP_LIMITS, CHAT_LIMITS, type ChatMessage, type ChatThread, type ChatView } from "@1neon/domain";
 import { createApp } from "./app.ts";
+import { drainOutbox } from "./outbox.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryPusher, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -55,6 +56,19 @@ describe("one chat for the whole organization", () => {
     expect(v.thread).not.toHaveProperty("ownerUnread");
     expect((await open(OP, tid)).thread).toMatchObject({ lastBy: "Tomas Greer", ownerUnread: 2 });
     expect(v.hours.text).toMatch(/weekdays 6 to 9 pm/);
+  });
+
+  it("doesn't mail neon1's reply to someone removed before it went out", async () => {
+    const tid = s.acme.id;
+    app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer, pusher, storage: new MemoryStorage(), outbox: "worker" });
+    await say(TOMAS, tid, "Can we move the restore test?");
+    expect((await say(OP, tid, "Fridays work.")).status).toBe(201);
+    const tomas = (await repo.getMember(tid, (await repo.userIdForEmail(TOMAS))!))!;
+    await repo.saveMember({ ...tomas, status: "deactivated", version: tomas.version + 1 }, { version: tomas.version });
+    fwd(60_000);
+    await drainOutbox({ repo, mailer, pusher, cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true } });
+    expect(mailsTo(PRIYA)).toHaveLength(1);
+    expect(mailsTo(TOMAS)).toHaveLength(0);
   });
 
   it("counts what is new to each reader", async () => {
@@ -421,6 +435,28 @@ describe("abuse protection", { timeout: 30_000 }, () => {
     // A repeat reaches the limit (an obscenity counts twice) and mutes
     await say(TOMAS, tid, "what a load of crap, bullshit again");
     await say(TOMAS, tid, "more bullshit from me");
+    expect(await code(await say(TOMAS, tid, "and a polite one"))).toBe("chat_paused");
+  });
+
+  it("holds an edit to the same rules as a new message", async () => {
+    const tid = s.acme.id;
+    const edit = (mid: string, text: string) => as(TOMAS, `${chat(tid)}/${mid}`, "PATCH", { text });
+    await say(TOMAS, tid, "Hello, a normal first message");
+    const mid = (await open(OP, tid)).messages[0]!.id;
+    const rude = await edit(mid, "this is bullshit");
+    expect(rude.status).toBe(200);
+    expect(((await rude.json()) as ChatMessage).flags).toBeUndefined();
+    const seen = await open(OP, tid);
+    expect(seen.messages[0]!.flags).toEqual(["offensive"]);
+    expect(seen.thread).toMatchObject({ ownerFlagged: 1 });
+    expect(flagMails()).toHaveLength(1);
+    // The same words left in are one offense, and the flag stays with a message cleaned up later
+    expect((await edit(mid, "this is bullshit, sorry")).status).toBe(200);
+    expect((await edit(mid, "never mind")).status).toBe(200);
+    expect(flagMails()).toHaveLength(1);
+    expect((await open(OP, tid)).messages[0]!.flags).toEqual(["offensive"]);
+    // Refused edits count like refused messages: two for the obscenity, and three more pause the chat
+    for (let i = 0; i < 3; i++) expect((await edit(mid, "!!!!")).status).toBe(400);
     expect(await code(await say(TOMAS, tid, "and a polite one"))).toBe("chat_paused");
   });
 

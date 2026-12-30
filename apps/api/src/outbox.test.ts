@@ -6,7 +6,7 @@
 
 
 import { REVIEW_URL } from "./lib/closingmail.ts";
-import { isClosed, stagesFor } from "@1neon/domain";
+import { isClosed, stagesFor, type Member } from "@1neon/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import type { Config } from "./config.ts";
@@ -15,6 +15,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import type { Row, WriteOp } from "./store/types.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -98,6 +99,13 @@ async function newcomer() {
 }
 
 
+/** The membership an invitation made by hand is for */
+const invited = async (r: Repo, op: WriteOp) => {
+  const at = String((op as { put: Row }).put.createdAt), it = { tenantId: "synthetic", userId: "synthetic", email: "nobody@example.invalid", name: "", access: "viewer" as const, status: "invited" as const, invitedAt: at, invite: { state: "queued" as const, queuedAt: at }, version: 1, createdAt: at, updatedAt: at, updatedBy: "synthetic" };
+  await r.saveMember(it as Member, { create: true });
+};
+
+
 describe("invitation delivery", () => {
   it("keeps a failed email as a retryable record, then sends it on the next pass", async () => {
     mailer.failing = 1;
@@ -137,6 +145,24 @@ describe("invitation delivery", () => {
     expect(await newcomer()).toHaveLength(1);
     // Resending a delivered invitation right away is limited
     expect((await call(app, "POST", `/t/${s.acme.id}/members/${(await newcomer())[0]!.userId}/resend`)).status).toBe(429);
+  });
+
+  it("isn't sent once the invitation is withdrawn, or in place of a newer one", async () => {
+    const app = appWith("worker");
+    expect((await invite(app)).status).toBe(201);
+    const [m] = await newcomer();
+    // Sent again since: only the newest goes out
+    await repo.saveMember({ ...m!, invite: { state: "queued", queuedAt: new Date(Date.now() + 1000).toISOString() }, version: m!.version + 1 }, { version: m!.version });
+    await pass();
+    expect(toNew()).toHaveLength(0);
+    // Withdrawn before the worker got to it
+    await repo.saveMember({ ...m!, invite: { state: "failed", queuedAt: m!.invitedAt! }, version: m!.version + 2 }, { version: m!.version + 1 });
+    expect((await call(app, "POST", `/t/${s.acme.id}/members/${m!.userId}/resend`)).status).toBe(200);
+    const again = (await newcomer())[0]!;
+    await repo.saveMember({ ...again, status: "deactivated", version: again.version + 1 }, { version: again.version });
+    await pass();
+    expect(toNew()).toHaveLength(0);
+    expect(await inviteRows()).toHaveLength(0);
   });
 
   it("answers the invite at once when the worker sends, and a hanging provider only fails that attempt", async () => {
@@ -413,7 +439,9 @@ describe("one deadline per pass", () => {
     const table = new MemoryTable();
     const r = new Repo(table);
     const sent = new MemoryMailer();
-    await table.write([outboxOp("I#synthetic", { kind: "invite", tenantId: "synthetic", userId: "synthetic", email: "nobody@example.invalid", orgName: "Synthetic", inviter: "Synthetic", url: "https://example.invalid" })]);
+    const queued = outboxOp("I#synthetic", { kind: "invite", tenantId: "synthetic", userId: "synthetic", email: "nobody@example.invalid", orgName: "Synthetic", inviter: "Synthetic", url: "https://example.invalid" });
+    await table.write([queued]);
+    await invited(r, queued);
     const write = table.write.bind(table);
     let failAccepted = true;
     table.write = async (ops) => {
@@ -440,7 +468,9 @@ describe("one deadline per pass", () => {
     const table = new MemoryTable();
     const r = new Repo(table);
     const sent = new MemoryMailer();
-    await table.write([outboxOp("I#legacy", { kind: "invite", tenantId: "synthetic", userId: "synthetic", email: "nobody@example.invalid", orgName: "Synthetic", inviter: "Synthetic", url: "https://example.invalid" })]);
+    const queued = outboxOp("I#legacy", { kind: "invite", tenantId: "synthetic", userId: "synthetic", email: "nobody@example.invalid", orgName: "Synthetic", inviter: "Synthetic", url: "https://example.invalid" });
+    await table.write([queued]);
+    await invited(r, queued);
     await table.write([{ put: { PK: "OUTBOX#DELIVERY", SK: "I#legacy#nobody@example.invalid#email", state: "sent" }, guard: { always: true } }]);
     await drainOutbox({ repo: r, mailer: sent, cfg });
     expect(sent.sent).toHaveLength(0);
