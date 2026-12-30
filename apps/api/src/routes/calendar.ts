@@ -4,32 +4,10 @@
 // organization's own events. Each change is in the activity record, worded with what changed.
 
 
-import { CalEvent, CreateCalEventInput, clockDay, isFinished, UpdateCalEventInput, changeRecord, dayWords, asShown, isOver, RECORD_KINDS, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
+import { type CalEntry, CalEvent, CreateCalEventInput, clockDay, isFinished, UpdateCalEventInput, changeRecord, dayWords, asShown, isOver, RECORD_KINDS, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now } from "../lib/http.ts";
 import { Named, once } from "../lib/once.ts";
 import type { App, Kit } from "../lib/kit.ts";
-
-
-/** One dated thing on the calendar, whatever it comes from */
-export interface CalEntry {
-  date: string;
-  // The last day of a span (leave over several days)
-  endDate?: string;
-  time?: string;
-  title: string;
-  // An item's kind, "target" for a project's target date, or the event's own kind
-  kind: string;
-  source: "work" | "target" | "event";
-  projectKey?: string;
-  itemId?: string;
-  eventId?: string;
-  done: boolean;
-  overdue: boolean;
-  mine: boolean;
-  personId?: string;
-  repeat?: string;
-  requestedTiming?: string;
-}
 
 
 // Words for each kind of event, for the activity record

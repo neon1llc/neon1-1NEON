@@ -46,3 +46,4 @@ export * from "./clients.ts";
 export * from "./pause-spans.ts";
 export * from "./archive.ts";
 export * from "./move.ts";
+export * from "./calendar.ts";

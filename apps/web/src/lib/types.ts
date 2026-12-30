@@ -1,7 +1,7 @@
 // apps/web/src/lib/types.ts - Response shapes from the API, built on the shared domain types.
 
 
-import type { AccessLevel, AuditEvent, CalEvent, DocumentRecord, Item, Layer, Member, Project, Stage, Suspension, Tenant, User } from "@1neon/domain";
+import type { AccessLevel, AuditEvent, DocumentRecord, Item, Layer, Member, Project, Stage, Suspension, Tenant, User } from "@1neon/domain";
 
 
 /** An organization in the chooser: its handles and the caller's access */
@@ -72,25 +72,7 @@ export interface Workspace {
 }
 
 
-/** One dated thing on Home's calendar (GET /t/:tid/calendar) */
-export interface CalEntry {
-  date: string;
-  endDate?: string;
-  time?: string;
-  title: string;
-  kind: string;
-  source: "work" | "target" | "event";
-  projectKey?: string;
-  itemId?: string;
-  eventId?: string;
-  done: boolean;
-  overdue: boolean;
-  mine: boolean;
-  personId?: string;
-  repeat?: string;
-  requestedTiming?: string;
-}
-export interface CalendarMonth { today: string; month: string; from: string; to: string; entries: CalEntry[]; overdue: CalEntry[]; repeating: CalEvent[]; events: CalEvent[] }
+export type { CalEntry, CalendarMonth } from "@1neon/domain";
 
 
 /** Someone editing a record right now (expires on its own) */
