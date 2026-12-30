@@ -2,30 +2,48 @@
 # one small function (index.mjs) with a role of its own, which can only add objects to a bucket that locks them.
 
 
-variable "name" { type = string }
+variable "name" {
+  description = "Name of the function and its role"
+  type        = string
+}
+
 variable "bucket" {
   description = "Name of the locked bucket."
   type        = string
 }
-variable "stream_arn" { type = string }
-variable "boundary" { type = string }
+
+variable "stream_arn" {
+  description = "ARN of the table's change stream"
+  type        = string
+}
+
+variable "boundary" {
+  description = "Permission ceiling for the roles made here"
+  type        = string
+}
+
 variable "lock_days" {
   description = "How long a copy can't be changed or removed."
   type        = number
   default     = 90
 }
+
 variable "keep_days" {
   description = "When copies expire."
   type        = number
   default     = 365
 }
+
 variable "log_retention_days" {
-  type    = number
-  default = 90
+  description = "Days logs are kept"
+  type        = number
+  default     = 90
 }
+
 variable "alarm_actions" {
-  type    = list(string)
-  default = []
+  description = "Topics told when an alarm fires; empty tells no one"
+  type        = list(string)
+  default     = []
 }
 
 
@@ -129,6 +147,7 @@ data "archive_file" "fn" {
   source_file = "${path.module}/index.mjs"
 }
 
+# Only Lambda may take the role
 data "aws_iam_policy_document" "trust" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -219,4 +238,7 @@ resource "aws_cloudwatch_metric_alarm" "behind" {
 }
 
 
-output "bucket" { value = aws_s3_bucket.copies.id }
+output "bucket" {
+  description = "Name of the bucket"
+  value       = aws_s3_bucket.copies.id
+}

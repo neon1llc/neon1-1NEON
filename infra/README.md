@@ -2,7 +2,7 @@
 
 Production runs at `neon1.tech/1NEON` in us-east-1. This folder owns everything behind the edge: the app and documents buckets, the DynamoDB table, Cognito, the API, SES, and alarms. The neon1.tech CloudFront distribution and its `/1NEON` behaviors live in `neon1-aws-core/site` and read two SSM parameters this stack publishes.
 
-```
+```text
 modules/
   hosting/        SPA bucket, readable only by the neon1.tech distribution
   data/           single DynamoDB table (PITR, TTL, deletion protection)

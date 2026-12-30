@@ -2,8 +2,27 @@
 
 
 # The edge stack reads the API domain from SSM; deploys need the function names
-output "api_domain" { value = replace(aws_apigatewayv2_api.main.api_endpoint, "https://", "") }
-output "api_function" { value = aws_lambda_function.api.function_name }
-output "trigger_function" { value = aws_lambda_function.trigger.function_name }
-output "trigger_arn" { value = aws_lambda_function.trigger.arn }
-output "api_function_name" { value = aws_lambda_function.api.function_name }
+output "api_domain" {
+  description = "Host the edge forwards API requests to"
+  value       = replace(aws_apigatewayv2_api.main.api_endpoint, "https://", "")
+}
+
+output "api_function" {
+  description = "Name of the API's function"
+  value       = aws_lambda_function.api.function_name
+}
+
+output "trigger_function" {
+  description = "Name of the sign-up trigger's function"
+  value       = aws_lambda_function.trigger.function_name
+}
+
+output "trigger_arn" {
+  description = "ARN of the sign-up trigger's function"
+  value       = aws_lambda_function.trigger.arn
+}
+
+output "api_function_name" {
+  description = "Name of the API's function"
+  value       = aws_lambda_function.api.function_name
+}

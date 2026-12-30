@@ -1,3 +1,5 @@
+// apps/web/src/lib/spots.test.ts - Each person gets only the places they can open, one address apiece.
+
 import { describe, expect, it } from "vitest";
 import { SPOTS, spotsFor, shortLink } from "./spots.ts";
 

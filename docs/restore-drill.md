@@ -8,7 +8,7 @@ It follows AWS Backup's restore testing (restore into new resources, validate, d
 
 From the repository root, with the admin AWS profile and `npm ci` done (the drill uses the API's AWS SDK):
 
-```
+```bash
 AWS_PROFILE=neon1 node scripts/restore-drill.mjs plan
 AWS_PROFILE=neon1 node scripts/restore-drill.mjs run --yes
 ```
@@ -48,7 +48,7 @@ Every drill resource is tagged `Project=1neon`, `Environment=dev`, `Drill=restor
 
 With `--keep`, open the restored table through the API's own code before deleting it. This reads neon1's own and test organizations from both tables, writes to neither, and says where their answers differ:
 
-```
+```bash
 cd apps/api
 AWS_PROFILE=neon1 TABLE_NAME=1neon-dev RESTORED=1neon-dev-drill-<stamp> OPERATOR_EMAILS=<as the API has them> npx tsx src/scripts/open-restored.ts
 ```
@@ -76,7 +76,7 @@ The drill doesn't fix anything; it says what a real restore at this moment would
 
 ## Cleanup
 
-```
+```bash
 AWS_PROFILE=neon1 node scripts/restore-drill.mjs leftovers
 AWS_PROFILE=neon1 node scripts/restore-drill.mjs teardown --stamp 20261222t2330z --yes
 ```
@@ -132,7 +132,7 @@ The table restore, 13 min 43 s for 1.7 GB, is the floor for a real restore's rec
 
 ## Tests
 
-```
+```bash
 node --test scripts/restore-drill/lib.test.mjs
 ```
 
