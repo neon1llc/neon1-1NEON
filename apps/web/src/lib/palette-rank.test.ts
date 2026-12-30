@@ -1,12 +1,12 @@
-// apps/web/src/lib/paletteRank.test.ts - Search lists what holds the words typed, and nothing else.
+// apps/web/src/lib/palette-rank.test.ts - Search lists what holds the words typed, and nothing else.
 
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // The work reads the page address when it loads
 vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/work" });
-let rank: typeof import("./paletteRank.ts").rank;
-beforeAll(async () => { ({ rank } = await import("./paletteRank.ts")); });
+let rank: typeof import("./palette-rank.ts").rank;
+beforeAll(async () => { ({ rank } = await import("./palette-rank.ts")); });
 
 describe("search results", () => {
   it("leaves out a row whose letters only happen to be in order", () => {

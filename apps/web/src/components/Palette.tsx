@@ -13,7 +13,7 @@ import { lazyChunk } from "../lib/lazychunk.ts";
 import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
 import { STEP_EMPTY, STEP_PLACEHOLDER, type ActionId } from "../lib/paletteActions.ts";
-import { matches, rank } from "../lib/paletteRank.ts";
+import { matches, rank } from "../lib/palette-rank.ts";
 import { read } from "../lib/reads.ts";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { orgRead } from "../lib/homeReads.ts";
