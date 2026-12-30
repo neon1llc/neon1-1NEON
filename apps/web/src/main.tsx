@@ -15,7 +15,7 @@ import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts
 import { loadPreferences } from "./lib/preferences.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
-import { keepEdgeStill } from "./lib/portal/edge.ts";
+import { keepEdgeStill } from "@neon1llc/portal/edge";
 import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { siteFrame } from "./components/SiteFrame.tsx";
@@ -29,11 +29,12 @@ import { settled } from "./lib/settled.ts";
 import "./styles/app.css";
 import "./styles/dialog.css";
 import "./styles/sentinel.css";
-import "./styles/pairs.css";
-import "./lib/portal/menu.css";
+import "@neon1llc/tokens/styles/pairs.css";
+import "@neon1llc/portal/menu.css";
 import { NewDay } from "./lib/newday.tsx";
 import { keyboardSemantics } from "./lib/keys.ts";
-import { startInkCenter } from "./lib/portal/ink-center.ts";
+import { startInkCenter } from "@neon1llc/portal/ink-center";
+import { tab } from "@neon1llc/ui/browser-store";
 
 
 // iPhone browsers: the body scrolls and the page stays still, so nothing scrolls by under their bars
@@ -136,6 +137,8 @@ const routes = [
             { path: "projects/:key/closeout", lazy: page(() => import("./pages/Closeout.tsx"), "CloseoutPage") },
       { path: "projects/:key/status-report", lazy: page(() => import("./pages/StatusReport.tsx"), "StatusReportPage") },
             { path: "projects/:key/proposal", lazy: page(() => import("./pages/Proposal.tsx"), "ProposalPage") },
+            // One invoice's address with its number taken off: the project's billing, where its invoices are
+            { path: "projects/:key/invoices", element: <Navigate to="../execute#billing" relative="path" replace /> },
             { path: "projects/:key/invoices/:iid", lazy: page(() => import("./pages/Invoice.tsx"), "InvoicePage") },
             { path: "agreement", lazy: page(() => import("./pages/Agreement.tsx"), "AgreementPage") },
             { path: "projects/:key/:tab", lazy: page(() => import("./pages/Project.tsx"), "ProjectPage") },
@@ -194,7 +197,7 @@ else addEventListener("click", (e) => {
   const a = e.target instanceof Element ? e.target.closest("a[href*='/1NEON/live']") : null;
   if (!a) return;
   const spot = a.closest("[id]:not(#root):not(#main)")?.id;
-  try { sessionStorage.setItem("1neon.liveFrom", location.pathname + location.search + (spot ? `#${spot}` : location.hash)); } catch { /* storage blocked: Exit returns to the page's top */ }
+  tab.setText("1neon.liveFrom", location.pathname + location.search + (spot ? `#${spot}` : location.hash));
 }, true);
 
 // Each route's title, description, and indexing intent (lib/head.ts, docs/routes.md), kept current

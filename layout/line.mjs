@@ -1,11 +1,11 @@
 // layout/line.mjs - Everything drawn beside words stands on the words' middle, on every screen in cases.mjs and in the open menu. The rule and the
-// measuring are shared (scripts/line-check.mjs, copied from @neon1llc/tokens); this opens the screens for it.
+// measuring are shared (line-check.mjs in @neon1llc/tokens); this opens the screens for it.
 // Usage: npm run layout:build && npm run layout:line -- [--only <regex>] [--screens desktop,phone] [--look matrix-dark] [--size 150]
 
 
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
-import { lineRun } from "../scripts/line-check.mjs";
+import { lineRun } from "@neon1llc/tokens/tools/line-check.mjs";
 import { CASES } from "./cases.mjs";
 import { open, person, serve } from "./harness.mjs";
 

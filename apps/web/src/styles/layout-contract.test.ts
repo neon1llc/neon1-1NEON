@@ -3,12 +3,13 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { portalCss } from "./portal-css.ts";
 
 const css = portalCss;
 const sentinel = readFileSync(join(__dirname, "sentinel.css"), "utf8");
-const shared = readFileSync(join(__dirname, "../../../../layout/site/shared/neon1.css"), "utf8");
+const shared = readFileSync(fileURLToPath(import.meta.resolve("@neon1llc/tokens/styles/neon1.css")), "utf8");
 
 describe("type and spacing scales", () => {
   // The base scale belongs to neon1.tech's shared/neon1.css; this stylesheet may only use its steps and add portal-level ones
@@ -232,12 +233,12 @@ describe("the frame's lines", () => {
 describe("the still page on an iPhone", () => {
   it("is one pixel taller than the screen, so a tap on the status bar has a document to scroll to its top", () => {
     expect(css).toMatch(/html\.body-scrolls \{ height: calc\(100% \+ 1px\); overflow-x: hidden; overscroll-behavior: none;/);
-    expect(readFileSync(join(__dirname, "../lib/portal/edge.ts"), "utf8")).toMatch(/window\.scrollTo\(0, 1\)/);
+    expect(readFileSync(fileURLToPath(import.meta.resolve("@neon1llc/portal/edge")), "utf8")).toMatch(/window\.scrollTo\(0, 1\)/);
   });
 });
 
 describe("the desktop root size", () => {
-  it("is set by the build (scripts/desktop-scale.mjs) and nowhere here", () => {
+  it("is set by the build (desktop-scale.mjs in @neon1llc/tokens) and nowhere here", () => {
     expect(css).not.toMatch(/(^|\})\s*(:root|html) \{[^}]*[^-]font-size:/m);
     expect(css).not.toMatch(/--view-k:/);
   });
@@ -245,7 +246,7 @@ describe("the desktop root size", () => {
 
 describe("the menu's Sign out and Preferences", () => {
   it("take a second press, after the button has opened to say what it does", () => {
-    const button = readFileSync(join(__dirname, "../lib/portal/roll-button.tsx"), "utf8");
+    const button = readFileSync(fileURLToPath(import.meta.resolve("@neon1llc/portal/roll-button")), "utf8");
     expect(button).toContain("if (armedAt === null) { e.currentTarget.focus({ preventScroll: true }); setArmedAt(e.timeStamp); ready?.(); return; }");
     expect(button).toContain("onMouseDown={(e) => e.preventDefault()}");
     expect(button).toMatch(/e\.timeStamp - armedAt >= SETTLE_MS/);
@@ -255,7 +256,7 @@ describe("the menu's Sign out and Preferences", () => {
     expect(css).toContain(".who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }");
     // The row shows the first name only
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).toContain('<span className="lbl">{me.user.name.trim().split(/\\s+/)[0] || me.user.email}</span>');
-    expect(readFileSync(join(__dirname, "../lib/portal/menu.css"), "utf8")).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.roll-btn, \.roll-name \{ transition: none; \} \}/);
+    expect(readFileSync(fileURLToPath(import.meta.resolve("@neon1llc/portal/menu.css")), "utf8")).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.roll-btn, \.roll-name \{ transition: none; \} \}/);
   });
 });
 

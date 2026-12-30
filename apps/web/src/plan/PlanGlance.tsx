@@ -5,10 +5,10 @@
 import type { Project } from "@1neon/domain";
 import { clockDay, isClosed, stagesFor, todayIn } from "@1neon/domain";
 import { Link } from "react-router";
-import { useOrg } from "../components/Shell.tsx";
 import { useDeliverables, useParts } from "../lib/work.ts";
 import { deliverableWords, dueWords, isComplete, lateWords, nearestDeliverable, orderParts, progressWords, timingWords } from "./planLogic.ts";
 import { Bar } from "./bits.tsx";
+import { useOrg } from "../lib/context.ts";
 import "./plan.css";
 
 

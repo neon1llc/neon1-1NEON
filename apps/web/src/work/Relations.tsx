@@ -9,10 +9,10 @@ import { isFinished, type Item, type RelationInput } from "@1neon/domain";
 import { Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Act } from "../components/Act.tsx";
-import { statusWord } from "../components/ItemPanel.tsx";
 import { RELATION_CHOICES, RELATION_WORDS, openBlockers, relatable, relationGroups, useItemRelations, useRelationWrites } from "../lib/work.ts";
 import { Pop } from "./Pop.tsx";
 import { useReport } from "./report.ts";
+import { statusWord } from "../lib/statuswords.ts";
 
 
 /** "Blocked by X" while X is open work; "and 2 more" past the first. Nothing when nothing open holds it up */

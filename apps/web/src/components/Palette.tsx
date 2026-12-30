@@ -20,8 +20,8 @@ import { recents } from "../lib/recent.ts";
 import { spotsFor } from "../lib/spots.ts";
 import { projectSpots } from "../lib/projectSpots.ts";
 import { ActionsProvider, useActions, type ActionsData, type ActionsValue, type ActionsWays } from "./paletteCtx.ts";
-import { useMaybeOrg } from "./Shell.tsx";
 import { Avatar, Dialog, layerSlug } from "./ui.tsx";
+import { useMaybeOrg } from "../lib/context.ts";
 
 
 // What an item is, in a word or two, beside its title

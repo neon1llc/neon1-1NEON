@@ -33,3 +33,16 @@ export async function once<T>(repo: Repo, scope: string, by: string, requestId: 
     throw e;
   }
 }
+
+
+// A stable key for a create's requestId, the same in the API and the in-browser demo (which runs these
+// routes, so no node:crypto): two independent 32-bit FNV-1a passes, about 64 bits, in base 36
+export function replayKey(s: string): string {
+  let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x5bd1e995) >>> 0;
+  }
+  return a.toString(36).padStart(7, "0") + b.toString(36).padStart(7, "0");
+}

@@ -235,7 +235,7 @@ describe("every email", () => {
   });
 
   it("stacks the facts table on a narrow phone and uses light text on dark in dark mode", async () => {
-    const { factMail } = await import("./lib/factmail.ts");
+    const { factMail } = await import("@neon1llc/tokens/email/fact-mail");
     const m = factMail({ kicker: "k", title: "t", preheader: "p", facts: [{ k: "Who", v: "a" }], why: "w" });
     expect(m.html).toMatch(/@media \(max-width:480px\)\{[^]*\.k\{display:block/);
     expect(m.html).toMatch(/@media \(prefers-color-scheme:dark\)[^]*\.card\{background:#16241c/);
@@ -356,7 +356,7 @@ describe("the mail layout's parts", () => {
   });
 
   it("draws every kind of figure, escapes what is in it, and says each in plain text", async () => {
-    const { factMail } = await import("./lib/factmail.ts");
+    const { factMail } = await import("@neon1llc/tokens/email/fact-mail");
     const mail = (figure: Parameters<typeof factMail>[0]["figure"]) => factMail({ kicker: "k", title: "t", preheader: "p", figure, facts: [], why: "w" });
     const amount = mail({ kind: "amount", value: "$1,200.00", note: "Was due <b>x</b>", tone: "warn" });
     expect(amount.html).toContain("font:700 34px/1.15");
@@ -380,7 +380,7 @@ describe("the mail layout's parts", () => {
   });
 
   it("lists a quote's options with a price on each row, one option or several, and an option without numbers shows none", async () => {
-    const { optionsEmail } = await import("./routes/reminders.ts");
+    const { optionsEmail } = await import("./lib/optionsmail.ts");
     const mk = (...fields: (object | undefined)[]) => optionsEmail({ org: "H", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: fields.map((f, i) => ({ id: `o${i}`, title: `Option ${i}`, version: 1, ...(f ? { fields: f } : {}) })) as never, named: true, quick: true, url: "https://x", settingsUrl: "https://x/me" });
     const fixed = mk({ pricing: "fixed", cost: "$1,700 fixed" });
     expect(fixed.text).toContain("Option 0. $1,700 fixed");
@@ -396,7 +396,7 @@ describe("the mail layout's parts", () => {
   });
 
   it("never breaks a project key at its hyphen in the headline, the line under it, or the small print, and leaves the plain text alone", async () => {
-    const { factMail } = await import("./lib/factmail.ts");
+    const { factMail } = await import("@neon1llc/tokens/email/fact-mail");
     const m = factMail({ kicker: "k", title: "Dana Kim created KD-1", sub: "KD-1 · Kim Dental", preheader: "p", facts: [], why: "You're on FLOW-12 in 1NEON." });
     const keys = m.html.match(/<span style="white-space:nowrap">[A-Z]+-\d+<\/span>/g) ?? [];
     expect(keys).toEqual(expect.arrayContaining(['<span style="white-space:nowrap">KD-1</span>', '<span style="white-space:nowrap">FLOW-12</span>']));

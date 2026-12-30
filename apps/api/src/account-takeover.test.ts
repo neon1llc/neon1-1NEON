@@ -10,7 +10,7 @@ import { seed } from "./seed.ts";
 import { MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryDirectory } from "./local.ts";
 import { MemoryTable } from "./store/memory.ts";
-import { keys, Repo } from "./store/repo.ts";
+import { Repo } from "./store/repo.ts";
 import { AGREEMENT_EDITION, AGREEMENT_TEXT, sha256Hex } from "@1neon/domain";
 
 const OP = "pradeep@neon1.tech";

@@ -3,7 +3,7 @@
 // payment and brings the person back here, where the credit is booked. Where credit is off the API answers 404 and nothing shows.
 
 
-import { CloseAll } from "../lib/portal/close-all.tsx";
+import { CloseAll } from "@neon1llc/portal/close-all";
 import { useEffect, useState } from "react";
 import { api, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";

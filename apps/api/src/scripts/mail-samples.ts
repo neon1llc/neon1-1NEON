@@ -14,11 +14,12 @@ import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
 import { messageMail } from "../lib/messagemail.ts";
 import { approveCodeEmail, codeEmail, factorRemovedEmail, inviteEmail, noticeEmail, passkeyEmail, prospectFacts, requestEmail, signInCodeEmail } from "../emails.ts";
 import { quietEmail } from "../routes/prospects.ts";
-import { decisionEmail, optionsEmail } from "../routes/reminders.ts";
+import { decisionEmail } from "../routes/reminders.ts";
 import { fromHeader, type SenderKind } from "../mail.ts";
 import type { Tenant } from "@1neon/domain";
 import { outlineEmail } from "../routes/nudges.ts";
 import { dormantEmail } from "../routes/suspensions.ts";
+import { optionsEmail } from "../lib/optionsmail.ts";
 
 // One rendered mail, named for its file, with the sender it goes out as
 export interface Sample { name: string; as: SenderKind; subject: string; text: string; html: string; replyTo?: string; attachments?: Attachment[] }

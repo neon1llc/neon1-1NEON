@@ -1,6 +1,6 @@
 // apps/api/src/lib/messagemail.ts - The email a project message sends to everyone else on the project, with
 // the message in the mail and, where reply-by-email is set up, a Reply-To that posts the answer back.
-import { factMail, gist, subjectOf } from "./factmail.ts";
+import { factMail, gist, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 
 /** To one person on the project: who wrote and the words themselves, which are the mail */

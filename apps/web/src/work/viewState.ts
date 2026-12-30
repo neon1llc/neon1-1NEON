@@ -4,7 +4,7 @@
 
 
 import { ItemKind, PRIORITY_ORDER, Priority, TriageState, ViewGroup, isFinished, runView, type Item, type SavedView, type ViewFilter, type ViewSort } from "@1neon/domain";
-import { PROPS, type LayoutId, type Prop, type WorkGroup, type WorkViewState } from "./types.ts";
+import { PROPS, type LayoutId, type WorkGroup, type WorkViewState } from "./types.ts";
 
 
 /** A view with nothing filtered, grouped, or ordered; rows show every property */

@@ -5,8 +5,8 @@
 import type { Item } from "@1neon/domain";
 import { api, clashed } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
-import { useOrg } from "./Shell.tsx";
 import { useAsk, useToast } from "./ui.tsx";
+import { useOrg } from "../lib/context.ts";
 
 
 /** Delete an item after an "are you sure"; the version guard stops deleting something just changed.

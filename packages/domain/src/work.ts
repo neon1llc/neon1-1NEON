@@ -5,7 +5,7 @@
 
 import { z } from "zod";
 import { dateIn } from "./timing.ts";
-import { ItemKind, Priority, RECORD_KINDS, TriageState, id, isFinished, isoDate, versioned, type Item } from "./model.ts";
+import { ItemKind, Priority, RECORD_KINDS, TriageState, id, isFinished, versioned, type Item } from "./model.ts";
 
 
 /** Priorities from most to least urgent; the order sorts and groups them */

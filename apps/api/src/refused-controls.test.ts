@@ -5,7 +5,7 @@
 
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { actionOn, allowed, itemRefusal, stateRefusal, type Item } from "@1neon/domain";
+import { actionOn, allowed, itemRefusal, stateRefusal } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { PEOPLE, matrisEmail, seedMatris } from "./fixtures/matris.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";

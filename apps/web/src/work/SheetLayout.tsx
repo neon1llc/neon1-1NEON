@@ -8,7 +8,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Fragment, useMemo } from "react";
 import { PRIORITY_ORDER, WORK_STATUSES, isFinished, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
-import { statusWord } from "../components/ItemPanel.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { Avatar, daysLate, Due } from "../components/ui.tsx";
 import { LabelChips, useOptimistic } from "./cards.tsx";
@@ -17,6 +16,7 @@ import { nestedIds } from "./viewState.ts";
 import { triageLine } from "./Triage.tsx";
 import { SORT_FIELD, nextSort, setDue } from "./layoutMath.ts";
 import { PROP_WORDS, type Prop, type WorkLayoutProps } from "./types.ts";
+import { statusWord } from "../lib/statuswords.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";

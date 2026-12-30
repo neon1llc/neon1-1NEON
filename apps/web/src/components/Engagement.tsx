@@ -15,8 +15,8 @@ import { careBurn } from "../lib/care.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { kickoff, kickoffOpen } from "../lib/kickoff.ts";
 import { useDeliverables } from "../lib/work.ts";
-import { useOrg, useSession } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 /** Hours with at most two decimals and no trailing zeros (6.5, 10) */

@@ -18,9 +18,9 @@ import { isWorkKind, logHours, PRIORITY_WORDS } from "../lib/work.ts";
 import type { ActionsData, ActionsWays } from "./paletteCtx.ts";
 import { useMoveItem } from "../work/MoveItem.tsx";
 import { useReport } from "../work/report.ts";
-import { statusWord } from "./ItemPanel.tsx";
-import { useMaybeOrg, useOrg } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
+import { statusWord } from "../lib/statuswords.ts";
+import { useMaybeOrg, useOrg } from "../lib/context.ts";
 
 
 /** The actions on the open project or item, read and run here so the palette itself stays small. It shows nothing but the Move and Duplicate

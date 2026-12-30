@@ -4,7 +4,7 @@
 // Every check of the full flow still applies, and projects of other templates behave as before.
 
 
-import { AGREEMENT_EDITION, DEFAULT_STAGES, InvoiceFields, revisions, templateById, type Item } from "@1neon/domain";
+import { AGREEMENT_EDITION, InvoiceFields, revisions, templateById, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";

@@ -54,6 +54,6 @@ for (const f of own.filter((x) => x.endsWith(".css"))) {
   }
 }
 if (!missing.size) { console.log(`served-tokens: every token the portal reads is defined (site ${A.site})`); process.exit(0); }
-console.error(`served-tokens: the portal reads tokens that neither it nor ${A.site}/shared defines. If the pin in tokens/package.json is ahead of the site's, land the site's pin first:`);
+console.error(`served-tokens: the portal reads tokens that neither it nor ${A.site}/shared defines. If the @neon1llc/tokens pin is ahead of the site's, land the site's pin first:`);
 for (const [name, at] of missing) console.error(`  ${name}  ${at.length} use${at.length > 1 ? "s" : ""}, first at ${at[0]}`);
 process.exit(1);

@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phaseItems, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, isProspect, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
+import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, isProspect, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -15,23 +15,11 @@ import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
 import { noteHoursBurn } from "../lib/hoursBurn.ts";
 import { holdQuickFix, keep as keepCopy, releaseHold } from "../charges.ts";
+import { replayKey } from "../lib/once.ts";
 
 
 // Edit markers last two minutes; the editor's browser renews them while the form is open
 const EDIT_MS = 2 * 60 * 1000;
-
-
-// A stable key for a create's requestId, the same in the API and the in-browser demo (which runs these
-// routes, so no node:crypto): two independent 32-bit FNV-1a passes, about 64 bits, in base 36
-export function replayKey(s: string): string {
-  let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    a = Math.imul(a ^ c, 0x01000193) >>> 0;
-    b = Math.imul(b ^ c, 0x5bd1e995) >>> 0;
-  }
-  return a.toString(36).padStart(7, "0") + b.toString(36).padStart(7, "0");
-}
 
 
 // What a change does to the deal, for its activity lines: ", time: 1 week, cost: about 6 hours"
@@ -44,8 +32,6 @@ const terms = (f: NonNullable<Agreement["covers"]>) => [f.time, f.cost || f.esti
 // with the receipt), and a change to the time or cost is done only once the decision maker agreed
 const BUY_FIRST = "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.";
 const AGREE_FIRST = "This change affects the agreed time or cost, so it waits for the decision maker's initials.";
-// Each phase's deposit, price, and hours are checked on their own, so an invoice bills one of them
-export const ONE_PHASE = "This bills more than one approved piece of work. Make one invoice for each, so each can be checked against its own price.";
 const BASE_GONE = "What this option adds to has changed since it was issued. Ask neon1 to issue the next revision.";
 const BASE_REPLACED = "The approval this option added to was replaced, so it can't be chosen again. Ask neon1 for a new option.";
 const QUICK_ADDS = "A quick fix is one quote. Turn it into a project first, and then add to it.";

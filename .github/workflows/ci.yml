@@ -67,7 +67,7 @@ jobs:
 
       # Every corner radius is drawn from the shared scale (tokens --r-xs, --r-md, --r-lg, --r-pill)
       - name: Check corner radii
-        run: node scripts/radius-check.mjs apps/web/src
+        run: node node_modules/@neon1llc/tokens/src/tools/radius-check.mjs apps/web/src
 
       # Help and legal words are edited in neon1-corpus only: this fails a copy edited by hand here
       - name: Copies match the corpus commit they came from

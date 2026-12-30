@@ -3,7 +3,7 @@
 // fold. Everyone on the project reads it; only neon1 adds, changes, and deletes. Late is said in words, not color alone.
 
 
-import { CloseAll } from "../lib/portal/close-all.tsx";
+import { CloseAll } from "@neon1llc/portal/close-all";
 import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import type { Item } from "@1neon/domain";

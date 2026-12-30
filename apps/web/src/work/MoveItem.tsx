@@ -8,12 +8,12 @@ import { clashed } from "../lib/api.ts";
 import { moveSet, movableProblem, type Item, type Project } from "@1neon/domain";
 import { useRef, useState } from "react";
 import { type RowAction } from "../components/RowMenu.tsx";
-import { useOrg } from "../components/Shell.tsx";
 import { Dialog, useToast } from "../components/ui.tsx";
 import { useProjects, useRefresh } from "../lib/hooks.ts";
 import { plural } from "../lib/plural.ts";
 import { copyTargetsFor, duplicateItem, moveItem, targetsFor } from "../lib/work.ts";
 import { useReport } from "./report.ts";
+import { useOrg } from "../lib/context.ts";
 import "./planning.css";
 
 

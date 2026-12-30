@@ -7,8 +7,9 @@
 
 import { useRef, type MouseEvent } from "react";
 import { useLocation, useNavigate, type NavigationType } from "react-router";
-import { createScrollMemory, entryId, pageScroller } from "./ui/scroll.js";
-import { useScrollEntry } from "./ui/scroll-react.ts";
+import { createScrollMemory, entryId, pageScroller } from "@neon1llc/ui/scroll";
+import { useScrollEntry } from "@neon1llc/ui/scroll-react";
+import { tab } from "@neon1llc/ui/browser-store";
 
 
 const memory = createScrollMemory({ storageKey: "1neon.entries" });
@@ -21,7 +22,7 @@ let reopening = false;
 let arriving: string | undefined;
 
 // The record this replaced kept one spot per section, so a page visited twice came back at its latest spot
-const dropOldRecord = () => { try { window.sessionStorage.removeItem("1neon.scroll"); } catch { /* storage blocked */ } };
+const dropOldRecord = () => tab.drop("1neon.scroll");
 
 
 /** Forget every remembered position (sign-out) */

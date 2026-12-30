@@ -8,11 +8,12 @@ import { flowOf, isOwnOrg, stagesFor, waitingOn, type Project } from "@1neon/dom
 import { Board, PHASE_LANES, inPhases, type BoardBy, type MoveRequest } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { Dialog, Empty, layerFromSlug, useToast } from "../components/ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { useDrafts } from "../lib/drafts.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
+import { useOrg } from "../lib/context.ts";
 
 
 // The organization's board; editors can move cards. Inside Projects it leaves the title to that page

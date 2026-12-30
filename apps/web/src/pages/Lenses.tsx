@@ -16,9 +16,9 @@ import { lazyChunk } from "../lib/lazychunk.ts";
 import { NavLink } from "react-router";
 import { pagesPath } from "../components/Write.tsx";
 import { ProjectWait } from "../components/ProjectWait.tsx";
-import { useOrg } from "../components/Shell.tsx";
 import { lensName, type Lens } from "../lib/lensName.ts";
 import { prefs } from "../lib/prefs.ts";
+import { useOrg } from "../lib/context.ts";
 
 
 // The editor (TipTap, Yjs) loads only when the Page view opens, so Overview, Work, and Plan stay light

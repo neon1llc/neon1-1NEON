@@ -8,7 +8,7 @@ import { atEnd, isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, read
 import type { Kit } from "../lib/kit.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import type { SenderKind } from "../mail.ts";
 import { activePause } from "../lib/pause.ts";
 

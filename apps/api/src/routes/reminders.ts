@@ -4,36 +4,29 @@
 
 import { isDev, testActor } from "../dev-guard.ts";
 import {
-  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, priceLine, priceOf, projectDecisions, signatureDecision, stagesFor, todayIn, undisputedOn, wants,
-  type ClientDecision, type ProposalFields, type Tenant,
+  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, stagesFor, todayIn, undisputedOn, wants,
+  type ClientDecision, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
-import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import type { SenderKind } from "../mail.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 import { heldByPause, resumedAt } from "../charges.ts";
+import { inSendingHours } from "../lib/time.ts";
+import { NAME_ONE } from "../lib/optionsmail.ts";
 
 // Each organization's reminder state lives in this one row
 const ROW = "REMIND#decisions";
 // A decision already older than this when first seen starts its clock now, with no first email
 const FRESH_MS = 24 * 60 * 60 * 1000;
-// Reminders arrive on weekdays from 9am to 5pm in the organization's time zone
-const HOURS = { from: 9, to: 17 };
 
 // `told` holds who has heard that it's waiting, so someone named later hears too
 interface State { since: string; told: string[]; sent: number; alerted?: boolean }
 interface Waiting extends ClientDecision { people?: { userId: string; role: string }[] }
-
-/** Is it a weekday within sending hours where the organization is? */
-export function inSendingHours(at: Date, timeZone: string | undefined) {
-  const day = new Date(`${todayIn(timeZone, at)}T00:00:00Z`).getUTCDay();
-  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: timeZone || "America/New_York", hour: "numeric", hourCycle: "h23" }).format(at));
-  return day !== 0 && day !== 6 && hour >= HOURS.from && hour < HOURS.to;
-}
 
 // Decisions waiting across the organization's open projects, with each project's people
 async function waitingIn(repo: Kit["repo"], t: Tenant, today: string): Promise<Waiting[]> {
@@ -45,56 +38,6 @@ async function waitingIn(repo: Kit["repo"], t: Tenant, today: string): Promise<W
   }
   const sign = signatureDecision(t, out);
   return sign ? [sign, ...out] : out;
-}
-
-/** Asked of the first admin while a project has no decision maker */
-export const NAME_ONE = "No decision maker is named yet. Name one on the project, or decide yourself.";
-
-// An option as an issued revision froze it
-type Option = ProposalFields["snapshot"]["options"][number];
-
-/** What an issued revision changed in the options, against the one before it */
-export function optionChanges(before: Option[] | undefined, after: Option[]) {
-  const was = new Map((before ?? []).map((o) => [o.id, o.version]));
-  return {
-    added: after.filter((o) => !was.has(o.id)),
-    edited: after.filter((o) => was.has(o.id) && was.get(o.id) !== o.version),
-    removed: (before ?? []).filter((o) => !after.some((x) => x.id === o.id)),
-  };
-}
-
-/** The email to whoever decides when a proposal is issued: what changed, and what to do */
-export function optionsEmail(o: { org: string; projectKey: string; proposal: string; before?: Option[]; after: Option[]; named: boolean; quick: boolean; url: string; settingsUrl: string }) {
-  const { added, edited, removed } = optionChanges(o.before, o.after);
-  const count = (n: number, what: string) => `${n} ${n === 1 ? "option" : "options"} ${what}`;
-  const changed = [added.length ? count(added.length, "added") : "", edited.length ? count(edited.length, "edited") : "", removed.length ? count(removed.length, "removed") : ""].filter(Boolean).join(", ");
-  const summary = o.quick ? "A quote is ready" : changed || "The proposal was issued again with the same options";
-  // The subject keeps the kind of mail it always had; the headline says it the way the person reads it
-  const kind = o.quick ? "Quote to review" : "Options to review";
-  const rows: ListRow[] = o.quick
-    ? o.after.map((x) => ({ v: x.title }))
-    : [...added.map((x) => ({ tag: "Added", v: x.title })), ...edited.map((x) => ({ tag: "Edited", v: x.title })), ...removed.map((x) => ({ tag: "Removed", v: x.title, struck: true }))];
-  // A quote lists each option with its price on its row, one option or several, worded as the portal words it; an
-  // option without numbers has none to show
-  const priced = o.quick ? o.after.map((x) => ({ x, price: x.fields ? priceOf(x.fields) : undefined })) : [];
-  const figure: Figure | undefined = rows.length
-    ? { kind: "list", rows: o.quick ? priced.map(({ x, price }) => ({ v: x.title, ...(price ? { note: priceLine(price) } : {}) })) : rows }
-    : undefined;
-  const intro = [...(rows.length ? [] : [`${summary}.`]), ...(o.named ? [] : [NAME_ONE])];
-  const mail = factMail({
-    kicker: "decision",
-    title: o.quick ? "Your quote is ready" : "Options to review",
-    sub: `${o.projectKey} · ${o.org}`,
-    preheader: `${o.projectKey}: ${summary}.`,
-    intro,
-    figure,
-    facts: [{ k: o.quick ? "Quote" : "Proposal", v: o.proposal.replace(/^(Proposal|Quote) /, "") }],
-    action: { label: o.quick ? "Review the quote" : "Review the options", url: o.url },
-    why: o.named ? `You're a decision maker for ${o.projectKey} on 1NEON.` : `You're an admin of ${o.org} on 1NEON.`,
-    settingsUrl: o.settingsUrl,
-    more: ["Reply to this email to reach neon1."],
-  });
-  return { subject: subjectOf(kind, o.quick ? o.projectKey : `${o.projectKey}, ${summary[0]!.toLowerCase()}${summary.slice(1)}`, 90), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
 }
 
 /** The one email a person gets: every decision waiting on them */

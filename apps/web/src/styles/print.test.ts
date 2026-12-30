@@ -3,6 +3,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { portalCss } from "./portal-css.ts";
 
@@ -41,7 +42,7 @@ describe("printing", () => {
     expect(frame).toMatch(/html, body[^{]*\{[^}]*background: #fff/);
   });
   it("prints in the light colors from a dark look, whose colors are for a screen", () => {
-    const css = readFileSync(join(__dirname, "pairs.css"), "utf8");
+    const css = readFileSync(fileURLToPath(import.meta.resolve("@neon1llc/tokens/styles/pairs.css")), "utf8");
     const dark = [...css.matchAll(/\n(@media not print \{\n)?:root\[data-pair="[a-z]+"\]\[data-pair-mode="dark"\],\n\[data-pv/g)];
     expect(dark.length).toBeGreaterThan(5);
     for (const m of dark) expect(m[1], "a dark pair side outside @media not print").toBeTruthy();
