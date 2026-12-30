@@ -2,7 +2,7 @@
 // tenant-scoped lookups and guards that several features share.
 
 
-import { canNameDecider, deciderIds, dollars, holdsLimit, keepApprovers, isOwnOrg, fileState, type OnProject, type PersonInput, type Project, type User } from "@1neon/domain";
+import { canNameDecider, deciderIds, dollars, holdsLimit, keepApprovers, isOwnOrg, fileState, sharesProfile, type OnProject, type PersonInput, type Project, type User } from "@1neon/domain";
 import { clientMembers } from "./clients.ts";
 import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
@@ -109,6 +109,12 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     return new Set(t ? (await clientMembers(repo, cfg, t)).filter((m) => m.access === "admin").map((m) => m.userId) : []);
   }
 
+  /** A person's name as an organization's record may say it: their profile's once they've joined, else the one it has for them */
+  async function nameIn(tid: string, uid: string) {
+    const [u, m] = await Promise.all([repo.getUser(uid), repo.getMember(tid, uid)]);
+    return (m && !sharesProfile(m) ? m.name : u?.name) || u?.email;
+  }
+
   /**
    * A change to who decides needs a confirmed client admin (canNameDecider), and the operator is never
    * named. Returns "old → new" names for the audit record, or undefined when the approvers stay
@@ -123,8 +129,8 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     const users = new Map((await Promise.all([...new Set([...was, ...now_])].map((id) => repo.getUser(id)))).filter((u) => u).map((u) => [u!.id, u!]));
     // A client's decider can't be neon1, which proposes; in neon1's own organization it can
     if (!own && now_.some((id) => cfg.operatorEmails.includes(users.get(id)?.email ?? ""))) fail(400, "operator_decider", "neon1 proposes the options, so it can't approve them here. Name someone from the organization.");
-    const list = (ids: string[]) => ids.map((id) => users.get(id)?.name || users.get(id)?.email || id).join(", ") || "nobody";
-    return `${list(was)} → ${list(now_)}`;
+    const list = async (ids: string[]) => (await Promise.all(ids.map(async (id) => (await nameIn(c.get("tenant").id, id)) || id))).join(", ") || "nobody";
+    return `${await list(was)} → ${await list(now_)}`;
   }
 
   /**
@@ -145,7 +151,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
       if (!(named && actor.strongSession && !actor.operator)) check(canNameDecider(actor, c.get("access"), own));
       checked = true;
     };
-    const nameOf = async (uid: string) => { const u = await repo.getUser(uid); return u?.name || u?.email || "someone"; };
+    const nameOf = async (uid: string) => (await nameIn(c.get("tenant").id, uid)) || "someone";
     const takenAway = async (uid: string) => `${who(c).user.name || who(c).user.email} took away ${await nameOf(uid)}'s approval limit`;
     // Taking someone off the project takes their limit away too
     for (const b of before) {

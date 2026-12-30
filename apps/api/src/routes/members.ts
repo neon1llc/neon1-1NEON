@@ -4,7 +4,7 @@
 
 import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { emailProblem } from "../lib/vet.ts";
-import { clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
+import { clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, sharesProfile, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
@@ -35,11 +35,11 @@ const FREE_INVITES = { daily: 10, monthly: 30 } as const;
 export function memberRoutes(app: App, k: Kit) {
   const { d, repo, cfg, drainNow, approving } = k;
 
-  // Members with their current profile details
+  // Members, with their current profile details once they've joined; anyone else shows as this organization has them
   app.get("/t/:tid/members", async (c) => {
     need(c, "read");
     const members = await repo.listMembers(c.get("tenant").id);
-    const users = await Promise.all(members.map((m) => repo.getUser(m.userId)));
+    const users = await Promise.all(members.map((m) => (sharesProfile(m) ? repo.getUser(m.userId) : undefined)));
     const { user, actor } = who(c);
     const viewer = { operator: actor.operator, admin: c.get("access") === "admin", userId: user.id };
     // Phone numbers stay on the person's own profile; organizations they share don't see them

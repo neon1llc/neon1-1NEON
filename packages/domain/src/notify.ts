@@ -97,6 +97,10 @@ export function memberView<T extends Pick<Member, "userId" | "suspended" | "off"
   return { ...m, suspended: undefined, off: undefined };
 }
 
+/** Whether an organization sees this person's own profile: only once they've joined, and until they're removed.
+ * An admin can set "joined" on an invitation, so the date they first came in counts too */
+export const sharesProfile = (m: Pick<Member, "status" | "joinedAt">) => m.status === "joined" && Boolean(m.joinedAt);
+
 
 /** What someone still hears while they, or their organization, are turned off: agreements, invoices, and payments,
  * the organization's access, its deletion, reset, or return, and `own` account, never activity they can't open */

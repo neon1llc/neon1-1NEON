@@ -983,6 +983,68 @@ describe("naming the decision maker", () => {
 });
 
 
+// A person's profile is for the organizations they joined
+describe("whose profile an organization sees", () => {
+  const TOMAS = "tomas@harborlineoutfitters.example";
+  const PRIYA = "priya@harborlineoutfitters.example";
+  const LEE = "lee@ridgeviewauto.example";
+  const LINKS = { linkedin: "https://www.linkedin.com/in/tomas-greer", businessLinkedin: "https://www.linkedin.com/company/greer-supply", website: "https://tomasgreer.com/" };
+  /** Tomas saves his own profile, as he would for the organization he works in */
+  const profile = async (fields: object) => {
+    const { version } = (await repo.getUser(s.dana.id))!;
+    expect((await call(TOMAS, "PATCH", "/me", { version, ...fields })).status).toBe(200);
+  };
+  const row = async (as: string, tid: string) => (await call(as, "GET", `/t/${tid}/members`)).json.find((m: { userId: string }) => m.userId === s.dana.id);
+  /** Ridgeview, whose admin is Lee, invites Tomas under a name it typed */
+  const invite = async () => {
+    await profile({ name: "Tomas Greer", title: "Inventory lead", ...LINKS });
+    await call(LEE, "GET", "/me");
+    expect((await call(OP, "POST", `/t/${s.harbor.id}/members/invite`, { people: [{ email: TOMAS, name: "Tom G", title: "Guest", access: "viewer" }] })).status).toBe(201);
+  };
+  const expectOwnCopy = (m: object, copy: { name: string; title: string }) => {
+    expect(m).toMatchObject(copy);
+    for (const key of Object.keys(LINKS)) expect(m).not.toHaveProperty(key);
+  };
+
+  it("shows someone invited as the organization typed them, until they join", async () => {
+    await invite();
+    expectOwnCopy(await row(LEE, s.harbor.id), { name: "Tom G", title: "Guest" });
+    // The organization he's in still sees his profile
+    expect(await row(PRIYA, s.acme.id)).toMatchObject({ name: "Tomas Greer", title: "Inventory lead", ...LINKS });
+    await call(TOMAS, "GET", "/me");
+    expect(await row(LEE, s.harbor.id)).toMatchObject({ status: "joined", name: "Tomas Greer", title: "Inventory lead", ...LINKS });
+  });
+
+  it("doesn't count an invitation an admin marks as joined", async () => {
+    await invite();
+    const m = await row(OP, s.harbor.id);
+    expect((await call(OP, "PATCH", `/t/${s.harbor.id}/members/${s.dana.id}`, { version: m.version, status: "joined" })).status).toBe(200);
+    expectOwnCopy(await row(LEE, s.harbor.id), { name: "Tom G", title: "Guest" });
+  });
+
+  it("shows someone removed as the organization had them, not what they changed since", async () => {
+    const was = (await repo.getMember(s.acme.id, s.dana.id))!;
+    expect((await call(PRIYA, "PATCH", `/t/${s.acme.id}/members/${s.dana.id}`, { version: was.version, status: "deactivated" })).status).toBe(200);
+    await profile({ name: "Tomas Moved", title: "Elsewhere", ...LINKS });
+    expectOwnCopy(await row(PRIYA, s.acme.id), { name: was.name, title: was.title });
+  });
+
+  it("names someone invited as typed in a project's activity", async () => {
+    await invite();
+    const made = await call(OP, "POST", `/t/${s.harbor.id}/projects`, { name: "Service desk" });
+    const path = `/t/${s.harbor.id}/projects/${made.json.id}`;
+    await repo.saveUser({ ...(await repo.getUser(s.lee.id))!, strongAuth: true, version: s.lee.version + 1 }, s.lee.version);
+    const limited = await call(LEE, "PATCH", path, { version: made.json.version, people: [{ userId: s.dana.id, role: "stakeholder", approveUpTo: 500 }] });
+    expect(limited.status).toBe(200);
+    expect((await call(LEE, "PATCH", path, { version: limited.json.version, people: [{ userId: s.dana.id, role: "decision_maker" }] })).status).toBe(200);
+    const said = JSON.stringify((await call(LEE, "GET", `/t/${s.harbor.id}/activity`)).json);
+    expect(said).toContain("let Tom G approve up to");
+    expect(said).toContain("→ Tom G");
+    expect(said).not.toContain("Tomas Greer");
+  });
+});
+
+
 // One name rule on every path that sets a person's name (packages/domain/src/forms.ts)
 describe("people's names", () => {
   const TOMAS = "tomas@harborlineoutfitters.example";
