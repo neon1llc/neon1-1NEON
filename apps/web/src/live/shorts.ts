@@ -79,10 +79,8 @@ async function inviteColleague(s: Stage) {
   await s.click({ sel: "button", text: "Send invitation" }, 1000);
 }
 
-/** After confirming, the invitation goes out on the second try */
-async function sendAgain(s: Stage) {
-  await s.wait(500);
-  await s.click({ sel: "button", text: "Send invitation" }, 1200);
+/** Once she confirms, 1NEON sends the invitation by itself */
+async function invited(s: Stage) {
   await s.waitFor({ sel: ".ptable.people .ptr", text: COLLEAGUE }, 8000);
   await s.hover({ sel: ".ptable.people .ptr", text: COLLEAGUE }, 900);
 }
@@ -222,8 +220,8 @@ const passkey: Show = {
         await s.think("It wants me to confirm it's me. That's what the passkey is for.");
         await s.click({ sel: "dialog[open] button", text: "Use my passkey" }, 900);
         await s.click(".live-sheet .sh-yes", 1200);
-        await s.think("Confirmed. Now send it again.");
-        await sendAgain(s);
+        await s.think("Confirmed, and the invitation went out by itself.");
+        await invited(s);
       },
     },
     {
@@ -308,7 +306,7 @@ const authenticator: Show = {
         } finally {
           await ph.close();
         }
-        await sendAgain(s);
+        await invited(s);
       },
     },
   ],
@@ -399,7 +397,7 @@ const texts: Show = {
         } finally {
           await ph.close();
         }
-        await sendAgain(s);
+        await invited(s);
       },
     },
   ],
