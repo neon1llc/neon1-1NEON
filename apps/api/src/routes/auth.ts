@@ -23,7 +23,7 @@ import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
 import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
-import { claimSignup } from "./signup.ts";
+import { claimSignup, senderOf } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
 
 
@@ -45,14 +45,21 @@ export function authRoutes(app: App, k: Kit) {
     }
   }
 
-  /** After any sign-in: invite check, link the Cognito identity, refresh strong sign-in */
-  async function admit(c: Context, r: Verified | undefined): Promise<"ok" | "unknown_passkey" | "failed" | "removed" | "not_invited"> {
+  /** Is this the same person, still signed in here on an earlier session? Then a new proof only confirms them */
+  async function stillIn(jti: string | undefined, uid: string) {
+    if (!jti) return false;
+    const state = await repo.sessionState(jti, uid);
+    return state.known && !state.ended && !expired(await lastUsed(repo, jti));
+  }
+
+  /** After any sign-in: invite check, link the Cognito identity, refresh strong sign-in. `from` is the session the browser already had */
+  async function admit(c: Context, r: Verified | undefined, from?: string): Promise<"ok" | "unknown_passkey" | "failed" | "removed" | "not_invited"> {
     if (!r || !r.emailVerified) return "failed";
     // Dev is a private test site on sample data: only neon1's own people may sign in there
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
     // A verified email must already belong to an invited person, or have a sign-up waiting, which the
     // code just proved: then the prospect is made now (signup.ts)
-    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email));
+    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email, await senderOf(c)));
     if (!uid) return "not_invited";
     // Remember which Cognito identity (email code, passkey, or Google) maps to this person
     await repo.linkSubject(r.sub, uid);
@@ -68,6 +75,7 @@ export function authRoutes(app: App, k: Kit) {
       return "removed";
     }
     await sweepPasskeys(repo, d.directory, uid, r.accessToken).catch((e) => console.error(JSON.stringify({ level: "error", message: "passkey sweep failed", name: (e as Error).name })));
+    const again = await stillIn(from, uid).catch(() => false);
     const keyAt = r.method === "passkey" ? await knownPasskey(repo, uid, r.credentialId) : undefined;
     const unknownKey = r.method === "passkey" && !keyAt;
     if (r.jti) await repo.saveSession(r.jti, uid, Boolean(keyAt) || r.method === "machine", { keyAt, unknownKey });
@@ -76,7 +84,7 @@ export function authRoutes(app: App, k: Kit) {
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment
     if (user) await refreshEnrolled(user, await factorInventory(repo, d.directory, user, r.accessToken, d.cfg.smsAllowedDestinations)).catch(() => undefined);
-    if (user) await afterSignIn(k, c, user, r.jti, r.method, r.refreshToken);
+    if (user) await afterSignIn(k, c, user, r.jti, r.method, r.refreshToken, again);
     if (user && unknownKey) await notLinked(user);
     return unknownKey ? "unknown_passkey" : "ok";
   }
@@ -121,13 +129,14 @@ export function authRoutes(app: App, k: Kit) {
     else if (b.method === "code") await limitSignIn(repo, c, ["start", "code"], await d.auth.stepEmail(c));
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
     // Confirming with a passkey signs in again, and says nothing of Remember me: it stays as this sign-in had it
-    const mine = b.op === "start" && b.remember === undefined ? await d.auth.identify(c).catch(() => undefined) : undefined;
-    const kept = mine?.jti ? (await lastUsed(repo, mine.jti))?.remembered : undefined;
+    // Its answer comes from someone still signed in, which is how it's told from a new sign-in
+    const mine = (b.op === "start" && b.remember === undefined) || (b.op === "answer" && b.kind === "passkey") ? await d.auth.identify(c).catch(() => undefined) : undefined;
+    const kept = b.op === "start" && mine?.jti ? (await lastUsed(repo, mine.jti))?.remembered : undefined;
     const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember ?? kept ?? true, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
     if ("refused" in r && r.refused !== undefined) await refused.signIn(r.refused ?? undefined);
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
     const verified = "verified" in r ? r.verified : undefined;
-    const result = await admit(c, verified);
+    const result = await admit(c, verified, mine?.jti);
     // Not invited: drop the cookies Cognito's tokens just set
     if (result === "unknown_passkey") return c.json({ step: "done", unknownPasskey: true });
     if (result !== "ok") {

@@ -676,6 +676,22 @@ describe("notifications", () => {
     expect((await bell()).unread).toBe(0);
   });
 
+  it("names the newest change to a project, so an open board knows to read again, the caller's own included", async () => {
+    const tomas = "tomas@harborlineoutfitters.example", priya = "priya@harborlineoutfitters.example";
+    const board = async (as: string) => (await call(as, "GET", `/t/${s.acme.id}/notifications`)).json.board as string | undefined;
+    const p = (await call(priya, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");
+    const was = await board(tomas);
+    // Work inside a project doesn't move its card
+    await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/items`, { kind: "request", title: "Text reminders" });
+    expect(await board(tomas)).toBe(was);
+    await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "build", reason: "Starting early" });
+    const moved = await board(tomas);
+    expect(moved).toBeTruthy();
+    expect(moved).not.toBe(was);
+    expect(await board(priya)).toBe(moved);
+    expect(await board(tomas)).toBe(moved);
+  });
+
   it("starts someone who just joined with nothing unread from before they came", async () => {
     const priya = "priya@harborlineoutfitters.example", raj = "tomas@harborlineoutfitters.example";
     const p = (await call(priya, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");
@@ -790,6 +806,8 @@ describe("texts", () => {
     expect(texter.sent[0]!.to).toBe("+15550102030");
     expect((await call(dana, "POST", "/me/phone/confirm", { code: lastCode(texter) === "000000" ? "111111" : "000000" })).status).toBe(400);
     expect((await call(dana, "POST", "/me/phone/confirm", { code: lastCode(texter) })).status).toBe(200);
+    // Their mailbox hears of it, in case the number isn't theirs
+    expect(mailer.sent.at(-1)).toMatchObject({ to: dana, subject: expect.stringContaining("ending in 2030 was added"), text: expect.stringContaining("/1NEON/not-me#") });
     expect((await call(dana, "GET", "/me")).json.sms.state).toBe("ready");
     await move("build");
     expect(texter.sent).toHaveLength(2);

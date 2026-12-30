@@ -202,7 +202,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
   // what kind it is (the frame's own read, so it is usually here already). Narrowed here, as work and people are
   const record = useQuery({ ...orgRead(org?.id ?? ""), enabled: deep });
   const kind = record.data?.org;
-  const spots = !words.length ? [] : spotsFor(kind ? { operator: me.operator, canWrite, prospect: isProspect(kind), own: isOwnOrg(kind.slug) } : undefined, base)
+  const spots = !words.length ? [] : spotsFor(kind ? { operator: me.operator, admin: access === "admin", canWrite, prospect: isProspect(kind), own: isOwnOrg(kind.slug) } : undefined, base)
     .filter((s) => matches(words, `${s.title} ${s.page} ${s.words ?? ""}`))
     .sort((a, b) => Number(!matches(words, a.title)) - Number(!matches(words, b.title))).slice(0, PER_GROUP);
   // Cards inside a project, from the projects already read: the open project's first. A word typed has to name the

@@ -82,3 +82,20 @@ describe("billing forms", () => {
     expect(form).toMatch(/setAmount\(\(left \/ 100\)\.toFixed\(2\)\); \}, \[invoice\?\.id\]\)/);
   });
 });
+
+describe("one look and one word for one thing", () => {
+  it("folds a project's other dates behind the shared arrow", () => {
+    expect(source("../plan/DatesHeld.tsx")).toContain('<details className="held-more n1-fold n1-more">');
+  });
+
+  it("calls a credit a refund by the shared rule, so an older one without the mark reads the same everywhere", () => {
+    for (const page of ["./Billing.tsx", "../pages/Invoice.tsx"]) {
+      expect(source(page)).not.toMatch(/f\.refund \? "Refund"/);
+      expect(source(page)).toMatch(/isRefund\((inv|it), items\) \? "Refund"/);
+    }
+  });
+
+  it("names who is working in a proposal", () => {
+    expect(source("../pages/Proposal.tsx")).toContain("<td>Say when neon1 is working and what it will do");
+  });
+});

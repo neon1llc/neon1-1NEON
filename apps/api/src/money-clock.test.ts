@@ -318,7 +318,8 @@ it("an overdue reminder waits through a pause during item lookup and goes once o
   expect(due! < "2027-02-13").toBe(true);
   await run();
   expect(await reminders()).toHaveLength(0);
-  step("2027-02-15");
+  // The 15th is Presidents' Day, when no reminder goes out
+  step("2027-02-16");
   const list = repo.listItems.bind(repo);
   vi.spyOn(repo, "listItems").mockImplementation(async (tid, pid) => {
     if (pid === i.projectId) {
@@ -329,7 +330,7 @@ it("an overdue reminder waits through a pause during item lookup and goes once o
   });
   await run();
   expect(await reminders()).toHaveLength(0);
-  step("2027-02-16");
+  step("2027-02-17");
   await call("/platform/pause", { on: false }, OP, "PUT");
   await Promise.all([run(), run()]);
   expect(await reminders()).toHaveLength(1);

@@ -1,6 +1,6 @@
 {
   "allowancePercent": 10,
-  "entryBytes": 160600,
+  "entryBytes": 161000,
   "firstLoadGzipBytes": 261600,
   "firstLoadAllowancePercent": 2,
   "baselineBytes": {
@@ -12,7 +12,8 @@
     "Archive": 6442,
     "BillDetails": 2044,
     "Billing": 41074,
-    "BoardLayout": 4992,
+    "BoardLayout": 5524,
+    "hoursWords": 1385,
     "BoardZoom": 5448,
     "calendar": 526,
     "CalendarLayout": 8464,
@@ -111,6 +112,7 @@
     "dev 2026-12-29 shared walkthrough player": "The walkthroughs load as one chunk, play (120,711), in place of player, LiveBar, story, shorts, and the old play (103,180 together): the player is now @neon1llc/portal/walkthrough, with the view framing and the thinking box. contact holds the one-time-code library the walkthroughs' pretend phone and the in-page API both use, which Rollup moved there. Neither loads outside /1NEON/live and the demo.",
     "dev 2026-12-29 close-all arrow": "The shared arrow under a group of dropdowns is its own chunk, close (2,106), loaded only by the screens that have a group. Workspace (83,795) is 43 bytes over its old cap with the one place the arrow is drawn there.",
     "dev 2026-12-28 approved price": "statusReport grew from 4,544 to 4,870 bytes: agreed changes and credits count in the approved price, and only its own bills and payments are set against it.",
+    "dev 2026-12-29 one set of billing figures": "Hours and the status report read the same figures for work billed and paid before sales tax, so Rollup made them a chunk of their own (hoursWords) and the entry names one more file: 82 bytes. The entry had 66 left. BoardLayout takes a helper Rollup moved.",
     "dev 2026-12-28 Home under 2.5 s": "First load is now everything Home downloads before it shows, its page styles included (5,224 gzip bytes that were not counted before): 265,669 on dev counted this way, 259,890 now, with a 2% allowance. React, the router, and the query library are the vendor chunk, ahead of the entry, so entryBytes falls from 533,437 to 160,320 and index counts the entry and the editor's libraries alone. The help sheet's words (guides) left the entry and come after the first screen. Pop and Updates take a few helpers Rollup moved. Measure the time itself with scripts/perf-home.cjs.",
     "AiCredit": "A failed read says so and can be tried again, with or without the top-up form.",
     "dev 2026-12-22 page stylesheets": "Page-only rules moved from app.css into styles/split, loaded by the pages that use them (entry stylesheet 258,502 -> 185,937 bytes). SignUp carries its stylesheet preload list, 28 bytes over the old cap.",

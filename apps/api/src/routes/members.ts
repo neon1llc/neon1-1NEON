@@ -26,6 +26,10 @@ function memberRecord(m: Member, next: Member) {
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// Invitation emails one free account may send, resends included. Its seats hold seven people, so this leaves room for
+// changes of mind
+export const FREE_INVITES = { daily: 10, monthly: 30 } as const;
+
 
 // Member routes: list, invite, change, resend, and neon1's own place in an organization
 export function memberRoutes(app: App, k: Kit) {
@@ -56,6 +60,26 @@ export function memberRoutes(app: App, k: Kit) {
   // A free account's active people, neon1 aside: the ones its seats count
   const RANK = { viewer: 0, editor: 1, admin: 2 } as const;
   const activePeople = async (tid: string) => (await repo.listMembers(tid)).filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+
+  /**
+   * Count `n` invitation emails about to go out, and refuse them once a free account has sent its share. Call what it
+   * returns with how many were queued: only those stay counted
+   */
+  async function countInvites(c: Context<Env>, n: number): Promise<(queued: number) => Promise<void>> {
+    const t = c.get("tenant");
+    if (n === 0 || !isProspect(t) || who(c).actor.operator) return async () => {};
+    const day = now().slice(0, 10), month = day.slice(0, 7), at = Math.floor(Date.now() / 1000);
+    const [today, lately] = await Promise.all([
+      repo.table.increment("COUNTER", `INVITE#${t.id}#${day}`, n, at + 2 * 86_400),
+      repo.table.increment("COUNTER", `INVITE#${t.id}#${month}`, n, at + 32 * 86_400),
+    ]);
+    const queued = async (sent: number) => {
+      if (sent < n) await Promise.all([day, month].map((span) => repo.table.increment("COUNTER", `INVITE#${t.id}#${span}`, sent - n)));
+    };
+    if (today <= FREE_INVITES.daily && lately <= FREE_INVITES.monthly) return queued;
+    await queued(0);
+    fail(429, "too_many_invites", `A free account sends up to ${FREE_INVITES.daily} invitations a day and ${FREE_INVITES.monthly} a month. Try again ${today > FREE_INVITES.daily ? "tomorrow" : "next month"}, or email hello@neon1.tech.`);
+  }
 
   // Invite: create the person if new, add the membership, create the Cognito user, and email the link
   app.post("/t/:tid/members/invite", async (c) => {
@@ -99,54 +123,63 @@ export function memberRoutes(app: App, k: Kit) {
     });
     const first = [...problems, ...named].find(Boolean);
     if (first) fail(400, "check_fields", first);
+    // Someone already here gets no email
+    const here = isProspect(t) ? new Set((await activePeople(t.id)).map((m) => m.email.toLowerCase())) : undefined;
+    const counted = await countInvites(c, here ? new Set(people.map((p) => p.email.toLowerCase()).filter((x) => !here.has(x))).size : 0);
     const out: Member[] = [];
-    for (const p of people.map((x) => ({ ...x, name: cleanName(x.name) }))) {
-      let uid = await repo.userIdForEmail(p.email);
-      const ts = now();
-      if (!uid) {
-        uid = newId("u");
-        await repo.createUser({ id: uid, email: p.email, name: p.name, title: p.title, phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", version: 1, createdAt: ts, updatedAt: ts, updatedBy: inviter.id });
-      }
-      const existing = await repo.getMember(t.id, uid);
-      // Already a member: invited again with more access, they get it (as Google Drive does when you share again
-      // with a higher role); never less, which stays a change on People. A deactivated member is re-invited
-      if (existing && existing.status !== "deactivated") {
-        if (RANK[p.access] <= RANK[existing.access]) { out.push(existing); continue; }
-        const next: Member = { ...existing, access: p.access, version: existing.version + 1, updatedAt: ts, updatedBy: inviter.id };
-        await repo.table.write([repo.memberOp(next, { version: existing.version }), repo.membershipRevOp(t.id, seats ?? await repo.membershipRev(t.id)), repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.updated", target: uid, ...(memberRecord(existing, next) ?? { summary: `${p.email} is now ${p.access}` }) })]);
+    let queued = 0;
+    try {
+      for (const p of people.map((x) => ({ ...x, name: cleanName(x.name) }))) {
+        let uid = await repo.userIdForEmail(p.email);
+        const ts = now();
+        if (!uid) {
+          uid = newId("u");
+          await repo.createUser({ id: uid, email: p.email, name: p.name, title: p.title, phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", version: 1, createdAt: ts, updatedAt: ts, updatedBy: inviter.id });
+        }
+        const existing = await repo.getMember(t.id, uid);
+        // Already a member: invited again with more access, they get it (as Google Drive does when you share again
+        // with a higher role); never less, which stays a change on People. A deactivated member is re-invited
+        if (existing && existing.status !== "deactivated") {
+          if (RANK[p.access] <= RANK[existing.access]) { out.push(existing); continue; }
+          const next: Member = { ...existing, access: p.access, version: existing.version + 1, updatedAt: ts, updatedBy: inviter.id };
+          await repo.table.write([repo.memberOp(next, { version: existing.version }), repo.membershipRevOp(t.id, seats ?? await repo.membershipRev(t.id)), repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.updated", target: uid, ...(memberRecord(existing, next) ?? { summary: `${p.email} is now ${p.access}` }) })]);
+          if (seats !== undefined) seats++;
+          out.push(next);
+          continue;
+        }
+        const m: Member = {
+          tenantId: t.id,
+          userId: uid,
+          email: p.email,
+          name: p.name,
+          title: p.title,
+          access: p.access,
+          status: "invited",
+          invitedBy: inviter.id,
+          invitedAt: ts,
+          // Leaving and coming back never lifts what super placed on the account
+          ...(existing?.suspended ? { suspended: existing.suspended } : {}),
+          ...(existing?.off ? { off: existing.off } : {}),
+          version: (existing?.version ?? 0) + 1,
+          createdAt: existing?.createdAt ?? ts,
+          updatedAt: ts,
+          updatedBy: inviter.id,
+        };
+        // The Cognito user exists before the email goes out, so the link works on first click
+        await d.directory.ensureUser(p.email);
+        const rev = seats ?? await repo.membershipRev(t.id);
+        // The membership and its invitation email are queued together; the email's state shows on People
+        const invite = inviteOutbox(t, m, inviter);
+        m.invite = { state: "queued", queuedAt: invite.at };
+        // One transaction: membership, membership revision, invitation outbox row, and audit event
+        await repo.table.write([repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
+        queued++;
         if (seats !== undefined) seats++;
-        out.push(next);
-        continue;
+        if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
+        out.push((await repo.getMember(t.id, uid)) ?? m);
       }
-      const m: Member = {
-        tenantId: t.id,
-        userId: uid,
-        email: p.email,
-        name: p.name,
-        title: p.title,
-        access: p.access,
-        status: "invited",
-        invitedBy: inviter.id,
-        invitedAt: ts,
-        // Leaving and coming back never lifts what super placed on the account
-        ...(existing?.suspended ? { suspended: existing.suspended } : {}),
-        ...(existing?.off ? { off: existing.off } : {}),
-        version: (existing?.version ?? 0) + 1,
-        createdAt: existing?.createdAt ?? ts,
-        updatedAt: ts,
-        updatedBy: inviter.id,
-      };
-      // The Cognito user exists before the email goes out, so the link works on first click
-      await d.directory.ensureUser(p.email);
-      const rev = seats ?? await repo.membershipRev(t.id);
-      // The membership and its invitation email are queued together; the email's state shows on People
-      const invite = inviteOutbox(t, m, inviter);
-      m.invite = { state: "queued", queuedAt: invite.at };
-      // One transaction: membership, membership revision, invitation outbox row, and audit event
-      await repo.table.write([repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
-      if (seats !== undefined) seats++;
-      if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
-      out.push((await repo.getMember(t.id, uid)) ?? m);
+    } finally {
+      await counted(queued);
     }
     return c.json(out, 201);
   });
@@ -165,10 +198,11 @@ export function memberRoutes(app: App, k: Kit) {
     const m = await repo.getMember(t.id, c.req.param("uid"));
     if (!m || m.status !== "invited") fail(400, "not_invited", "Only someone who hasn't joined yet can get the invitation again.");
     if (m.invite && m.invite.state !== "failed" && Date.now() - Date.parse(m.invite.queuedAt) < 10 * 60 * 1000) fail(429, "resend_soon", "The invitation was sent in the last ten minutes. Give it a little longer.");
+    const counted = await countInvites(c, 1);
     const invite = inviteOutbox(t, m, who(c).user);
     const next: Member = { ...m, invite: { state: "queued", queuedAt: invite.at }, version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // One transaction: the membership's invite state and the new outbox row
-    await repo.table.write([repo.memberOp(next, { version: m.version }), invite.op]);
+    await repo.table.write([repo.memberOp(next, { version: m.version }), invite.op]).catch(async (e) => { await counted(0); throw e; });
     if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
     return c.json((await repo.getMember(t.id, m.userId)) ?? next);
   });

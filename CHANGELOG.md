@@ -10,6 +10,10 @@
 - Sending a request says it was sent and returns to the button. On a phone it had left you partway down the list with no word.
 - A quote waiting on a card or bank account tells an editor that an admin saves it, where it had told them to save one they can't.
 - Someone who can only view sees "Nothing written here yet." on an empty page, values in line with their names in an item's panel, and no note about saving a card.
+- Paid AI credit is added even when Stripe's notice never arrives. A refund or a dispute takes the credit back, and a refund that fails or a dispute that is won returns it. The history shows each.
+- A free account sends up to 10 invitations a day and 30 a month.
+- Pressing "This wasn't me" ends the links in earlier security emails too. A number confirmed for texts is announced by email, as other sign-in changes are. A sign-up is completed with the answers sent from the network that confirms it.
+- Anyone who edits can mark a project as holding sensitive data. Only an admin or neon1 can clear a mark.
 - In a chat with neon1, the "who?" list keeps its arrow beside the word instead of over it, and pressing send before choosing opens the list.
 - Home's "Needs you" leads with what is late. An overdue invoice had stood under work due next week, off a phone's screen.
 - Choosing a day in Home's calendar brings what's on it into view. It had opened past the card's end, so the press seemed to do nothing.
@@ -23,9 +27,16 @@
 - An organization keeps at least one admin who has joined. A reply by email follows the page's rules during a reset and after neon1's access was removed. A request to recommission one account is listed for that person, the admins, and neon1. An archived project's files are moved or removed only once it is unarchived.
 - Reminders go out on business days, so not on a federal holiday, and a suspended organization isn't reminded of decisions it can't make. A deletion that fails is logged each time it's tried.
 - Correcting logged hours warns near an estimate's high end, as logging them does.
+- Moving logged hours from one piece of work to another warns when that takes the second near its estimate's high end.
+- An overpaid invoice's share for work, and a status report's budget, count sales tax on neither side, and leave out credits made on a voided invoice. A fixed price with tax on its invoices says "before sales tax".
+- With more than one piece of work, each estimate under Hours says what one alone does: sales tax, changes not in its price yet, hours at no charge, and how near the high end it is.
+- Confirming it's you with a passkey while signed in shows as a confirmation in the account's activity, not a new sign-in, and sends no notice of one.
+- Search offers Billing details only to those who can open them.
+- An older refund is called a refund on the invoice and in the list. "More" dates on a project's Overview fold with the same arrow as every other list.
 - A page keeps saving to Files after its file is moved to another project, and a free account can save a page to Files, also at its file limit.
 - With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.
 - On a small phone, Neo's tabs no longer reach over each other when they wrap, and a project's name on the timeline keeps clear of its menu button.
+- In Home's View menu, a row keeps its square corners when the keyboard is on it.
 - Scrolling a project's page on a phone keeps the writing tools under the top bar, not behind it. The settings list and the example's index do the same at every Controls size.
 - The layout menu's word stands in the middle of its box on a phone.
 - In an item's panel, a value a person can only read has its name above it, like the fields around it. A card with nothing under its title no longer ends in an empty strip.
@@ -50,6 +61,7 @@
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
 - A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.
+- An open board or list of projects shows a project's change within about 20 seconds, without a reload.
 - A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
 - Shared credits package 0.6.3.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.

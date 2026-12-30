@@ -7,12 +7,12 @@ import { balanceOf, money, todayIn, type Item, type PaymentFields } from "@1neon
 import { UNREAD, freeHold, keep, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { settleDispute } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
-import { bookSession } from "./lib/credits.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { HeardPayment, PaymentEvent } from "./payments.ts";
 import { paymentAlert, type About } from "./lib/paymentalert.ts";
+import { bookTopUp } from "./topups.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -53,16 +53,9 @@ export async function settle(k: K, e: PaymentEvent) {
   }
   const s = e.session;
   if (!s || s.mode === "setup") return;
-  // Added AI credit (routes/credits.ts): booked on the shared ledger, once per session, whoever sees the event first
+  // Added AI credit (routes/credits.ts)
   if (s.metadata.kind === "ai_credits") {
-    const credits = k.d.credits;
-    if (credits?.checkout && /^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type)) {
-      const paid = await credits.checkout.read(s.id);
-      if (paid?.status === "paid") {
-        await bookSession(credits.ledger, paid.accountId, paid);
-        await repo.table.write([{ delete: { PK: `CREDITPEND#${paid.accountId}`, SK: paid.id } }]);
-      }
-    }
+    if (/^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type)) await bookTopUp(k, s.id);
     return;
   }
   const { tenantId, projectId, invoiceId } = s.metadata;

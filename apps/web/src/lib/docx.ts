@@ -280,7 +280,7 @@ export function budgetLine(budget: NonNullable<StatusReport["budget"]>) {
   const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
   return budget.kind === "estimate"
     ? `${budget.loggedHours} hours logged of ${budget.highHours}; ${budget.lowHours} to ${budget.highHours} hours approved. Earned ${usd(budget.earnedCents)} of ${usd(budget.highCents)} high end.${budget.finalCents === budget.earnedCents ? "" : ` With changes and credits, ${usd(budget.finalCents)}.`}`
-    : `${budget.loggedHours} hours logged. Approved price ${usd(budget.totalCents)}; ${usd(budget.invoicedCents)} invoiced and ${usd(budget.paidCents)} paid.${budget.unpriced ? ` ${unpricedLine(budget.unpriced)}.` : ""}`;
+    : `${budget.loggedHours} hours logged. Approved price ${usd(budget.totalCents)}; ${usd(budget.invoicedCents)} invoiced and ${usd(budget.paidCents)} paid${budget.taxed ? ", before sales tax" : ""}.${budget.unpriced ? ` ${unpricedLine(budget.unpriced)}.` : ""}`;
 }
 
 

@@ -29,7 +29,7 @@
 /* A short move on a long project: the first date shows past the edge of the date now */
 .held-line [data-first] { z-index: 2; }
 .held-line [data-move] { inset-block-start: calc(50% - 1px); inset-inline-start: calc(100% * var(--from)); inline-size: calc(100% * (var(--to) - var(--from))); border-top: 2px solid var(--accent); }
-.held-more > summary { cursor: pointer; min-height: var(--hit); display: flex; align-items: center; color: var(--accent); }
+.held-more > summary { min-height: var(--hit); color: var(--accent); }
 
 /* With room, the words stand beside the line */
 @container (min-width: 40rem) { .held-list li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-5); } }

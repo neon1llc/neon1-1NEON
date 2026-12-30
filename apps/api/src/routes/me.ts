@@ -7,10 +7,12 @@ import { keys } from "../store/repo.ts";
 import { cleanName, nameProblem, offText, UpdateMeInput, type Member, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { failFields } from "../lib/vet.ts";
+import { phoneEmail } from "../emails.ts";
 import { assurance } from "../lib/assurance.ts";
 import { seenDevice } from "../lib/devices.ts";
 import { body, defined, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { notMeLink } from "../lib/signins.ts";
 import { outboxOp } from "../outbox.ts";
 import { codeText, e164, hashCode, smsAfterSave, smsDestinationAllowedByConfig, smsFactorOn, smsState, phoneDigest } from "../sms.ts";
 import { ConflictError } from "../store/types.ts";
@@ -19,7 +21,7 @@ import { ConflictError } from "../store/types.ts";
 // The caller's own account: who they are, their organizations, and phone confirmation
 export function meRoutes(app: App, k: Kit) {
   const { d, repo } = k;
-  const { textCode, countPhoneTry, consumeCode, mayRemoveFactors } = assurance(k);
+  const { textCode, countPhoneTry, consumeCode, mayRemoveFactors, notice } = assurance(k);
 
   // Me: the person, their organizations (all of them for the operator), and the join bookkeeping
   app.get("/me", async (c) => {
@@ -168,6 +170,7 @@ export function meRoutes(app: App, k: Kit) {
     const fresh = (await repo.getUser(user.id))!;
     if (live.hash !== (await hashCode(user.id, code)) || live.phone !== e164(fresh.phone)) fail(400, "wrong_code", "That code didn't match. Check the newest text.");
     await consumeCode(live, [repo.userOp({ ...fresh, smsPhone: String(live.phone), smsPendingPhone: undefined, smsVerifiedAt: now(), version: fresh.version + 1, updatedAt: now(), updatedBy: user.id }, fresh.version)]);
+    await notice(user, phoneEmail({ zone: user.timeZone, email: user.email, url: `${d.cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id), last4: String(live.phone).slice(-4) }));
     return c.json({ ok: true });
   });
 }

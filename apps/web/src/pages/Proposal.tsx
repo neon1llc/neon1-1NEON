@@ -287,7 +287,7 @@ function Proposal({ decide, snapshot: s, rev, latestRev, decided, inForce, timeZ
           <table className="sh-table halves">
             <thead><tr><th>You will</th><th>neon1 will</th></tr></thead>
             <tbody>
-              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when it's working and what it'll do, and answer your questions within one business day.</td></tr>
+              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when neon1 is working and what it will do, and answer your questions within one business day.</td></tr>
               <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
               {s.files.length > 0 && <tr><td>Send what neon1 asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
               <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>

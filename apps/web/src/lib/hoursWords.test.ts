@@ -2,7 +2,7 @@
 
 import { Item } from "@1neon/domain";
 import { describe, expect, it } from "vitest";
-import { hoursRecordWords, pastHighWords } from "./hoursWords.ts";
+import { billedForWork, hoursRecordWords, pastHighWords } from "./hoursWords.ts";
 
 const stamp = { tenantId: "t", projectId: "p", version: 1, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z", updatedBy: "u" };
 const invoice = (id: string, type: string, cents: number, status = "issued") => Item.parse({ ...stamp, id, kind: "invoice", title: id, status, rank: id, fields: { type, lines: [{ text: "work", qty: 1, unitCents: cents }] } });
@@ -15,6 +15,11 @@ describe("hours past the high end", () => {
 
   it("take credits off what was billed", () => {
     expect(pastHighWords(1, "1 hour", 150_000, [invoice("a", "final", 160_000), invoice("b", "credit", 10_000)])).toContain("not billed");
+  });
+
+  it("leave a credit on a voided invoice out: the bill that took its place asks for the rest", () => {
+    const voided = invoice("a", "final", 160_000, "void"), credit = Item.parse({ ...invoice("b", "credit", 10_000), fields: { type: "credit", appliesTo: "a", lines: [{ text: "credit", qty: 1, unitCents: 10_000 }] } });
+    expect(billedForWork([voided, credit, invoice("c", "final", 150_000)])).toBe(150_000);
   });
 
   it("don't count drafts, passed-on purchases, or care plan months", () => {

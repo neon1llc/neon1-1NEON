@@ -21,7 +21,7 @@ When sign-up is open, choose **Create an account** on the sign-in screen. Otherw
 Check spam or promotions, wait a minute, then choose **Send a new code**. A code works for a few minutes, in the browser that asked. [Watch it](/1NEON/live?play=invite).
 
 ### How do I see where I'm signed in?
-Open your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before.
+Open your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method or phone number for texts added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before.
 
 ### Why was I signed out?
 1NEON signs you out after 14 days without use, or after 4 hours if **remember me** is off. A page left open doesn't count as use. Either way, a sign-in lasts 30 days at most.
