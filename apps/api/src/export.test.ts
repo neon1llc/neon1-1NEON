@@ -13,6 +13,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./se
 import { MemoryTable } from "./store/memory.ts";
 import { StoreBusyError } from "./store/types.ts";
 import { Repo } from "./store/repo.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -35,11 +36,7 @@ beforeEach(async () => {
 
 
 /** Call the API as `who` */
-async function call(who: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": who }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 /** FLOW-1 with one ready 4-byte file, then moved to Trash; returns the project and the file */
 async function trashWithFile(bytes = 4) {

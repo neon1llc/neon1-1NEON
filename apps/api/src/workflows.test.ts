@@ -10,6 +10,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { caller } from "./test/api.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -23,11 +24,8 @@ beforeEach(async () => {
   app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage() });
 });
 
-async function call(method: string, path: string, body?: unknown, as = OP) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const send = caller(() => app);
+const call = (method: string, path: string, body?: unknown, as = OP) => send(as, method, path, body);
 const org = async () => (await repo.getTenant(s.acme.id))!;
 const save = async (workflows: Workflow[], scheme: { default?: string; types: Record<string, string> }, blueprints?: Blueprint[]) => call("PUT", `/t/${s.acme.id}/workflows`, { version: (await org()).version, workflows, scheme, blueprints });
 const make = async (body: Record<string, unknown>) => (await call("POST", `/t/${s.acme.id}/projects`, { name: "Lane check", template: "blank", ...body })).json as Project;
