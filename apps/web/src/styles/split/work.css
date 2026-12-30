@@ -15,7 +15,9 @@
 @media (pointer: coarse) {
   .project-status .fact-control { min-height: var(--hit); }
 }
-.rows-people { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-4); }
+.rows-people { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-4); container: names / inline-size; font-size: var(--t-body); }
+/* At the largest text a role goes under its name, not over it */
+@container names (width < 17em) { .rows-people > .row:has(> .s) { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; } .rows-people > .row > .s { grid-column: 2; } }
 .avs { display: inline-flex; }
 :is(.board, .wk-bd).panning { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .board-in { --board-col: minmax(calc(var(--sp-7) * 4.25), 1fr); display: grid; grid-auto-flow: column; grid-template-rows: auto auto 1fr; gap: var(--sp-3); align-items: stretch; }
@@ -541,6 +543,12 @@
 .rp .rp-t { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .rp .rp-s { font: var(--t-label) var(--mono); color: var(--muted); min-width: 0; }
 .file .rp-t { display: block; position: relative; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+/* At the largest text a file's name wraps, and its buttons stand under its details, not over them */
+.files { container: files / inline-size; font-size: var(--t-body); }
+@container files (width < 17em) {
+  .file .rp-t { white-space: normal; }
+  .file.rp > .rp-acts { grid-column: 2 / -1; grid-row: auto; justify-content: flex-start; margin-top: var(--sp-2); }
+}
 /* A row with no actions has no trailing row */
 .rp > .rp-acts:not(:has(.act)) { display: none; }
 /* Files on a phone: the actions are one "..." menu at the row's right, so a row stays about two lines */

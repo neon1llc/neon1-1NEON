@@ -7,6 +7,7 @@
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.
 - An invoice's address with its number taken off opens the project's billing.
 - On a phone, the search button above Projects keeps its icon's size when text is enlarged.
+- At the largest text, a project's People, Status, and Project files cards keep names, roles, values, and buttons apart. They had run over each other.
 
 ## v0.32.0 - 2026-12-29
 
