@@ -12,7 +12,7 @@
 - With the menu collapsed to icons, pressing the organization with the keyboard moves you into the list, and Escape brings you back. A screen reader hears a different name for each table on a sample.
 - On a client's board, the bar keeps Display and "Request something" on one row at every computer width.
 - The project board's tools keep one row at every computer width, in every theme, with "Request something" beside them.
-- Whoever can approve a proposal or quote can say yes at its end too, not only at the top.
+- Whoever can approve a proposal or quote can say yes at its end too, not only at the top. On a small phone at large text, the buttons above it no longer push the page sideways.
 - A purchase you agreed to reads "Agreed by" with your name, then your initials, as an approved change does.
 - Search no longer finds a short word inside a longer one: "ill" had listed Billing, and "age" had listed outage. Four letters or more still match inside, so "mail" finds email.
 - Neo doesn't call work left open in a closed project stuck, and a source number leads to the project its sentence names.

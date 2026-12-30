@@ -3,9 +3,11 @@
 
 /* The one toolbar over every document (components/DocTools.tsx): back on the left, Word and Print or PDF on the right, on one line.
    It keeps `pp-tools` so the print rules still hide it */
-.doc-back { min-width: 0; }
+/* Back gives way first, down to its arrow. The others take a second row only after that, as at large text on a phone */
+.doc-tools { --back-min: calc(var(--ctl-px-sm) + 1.4em); }
+.doc-back { min-width: var(--back-min); }
 .doc-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+.doc-acts { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: var(--sp-2); flex: none; max-width: calc(100% - var(--back-min) - var(--sp-2)); }
 
 /* On a phone the arrow says "back to", as in the top bar, and the place keeps its whole name */
 .doc-back-w { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
