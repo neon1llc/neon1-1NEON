@@ -69,7 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         screens: [desktop, phone]
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,7 +94,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           set -o pipefail
-          npm run --silent layout:states -- --screens ${{ matrix.screens }} --part ${{ matrix.part }}/3 --since "${{ needs.plan.outputs.since }}" --report states-report.html | tee states.txt || failed=1
+          npm run --silent layout:states -- --screens ${{ matrix.screens }} --part ${{ matrix.part }}/4 --since "${{ needs.plan.outputs.since }}" --report states-report.html | tee states.txt || failed=1
           { echo '```'; head -c 900000 states.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           mv states-unseen-${{ matrix.part }}.json states-unseen.json || failed=1
           exit "${failed:-0}"
@@ -106,7 +106,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          npm run --silent layout:states -- --sizes --screens ${{ matrix.screens == 'phone' && 'narrow' || 'desktop' }} --part ${{ matrix.part }}/3 | tee sizes.txt || failed=1
+          npm run --silent layout:states -- --sizes --screens ${{ matrix.screens == 'phone' && 'narrow' || 'desktop' }} --part ${{ matrix.part }}/4 | tee sizes.txt || failed=1
           { echo '```'; head -c 100000 sizes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "${failed:-0}"
       - if: ${{ !cancelled() }}
@@ -135,5 +135,5 @@ jobs:
       # A changed rule no part saw drawn was not checked: a screen or a state is missing from layout/cases.mjs, or the rule is dead
       - if: needs.plan.outputs.drawn == 'yes'
         run: |
-          jq -s 'if length == 6 then reduce .[1:][] as $p (.[0]; . - (. - $p)) else error("a part is missing") end' parts/*/states-unseen.json | tee unseen.json
+          jq -s 'if length == 8 then reduce .[1:][] as $p (.[0]; . - (. - $p)) else error("a part is missing") end' parts/*/states-unseen.json | tee unseen.json
           jq -e 'length == 0' unseen.json >/dev/null || { jq -r '.[] | "::error title=states::never seen: \(.) changed, and no screen drew it"' unseen.json; exit 1; }

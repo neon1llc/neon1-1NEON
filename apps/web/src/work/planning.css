@@ -35,7 +35,7 @@
 /* The kind picker ends on the same edge as the search box under it */
 .pl-pick select.sel-sm { max-width: none; }
 .pl-pick .wk-menu { max-height: calc(var(--sp-7) * 5); overflow: auto; }
-.pl-pick .wk-menu button { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+.pl-pick .wk-menu button { border-radius: var(--r-sm); display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); min-width: 0; }
 .pl-pick .wk-menu button span { min-width: 0; overflow-wrap: anywhere; }
 .pl-pick .wk-menu button small { font: var(--t-label) var(--mono); white-space: nowrap; }
 /* Inside a dialog a label is a block; a choice in a picker keeps its row */

@@ -202,6 +202,7 @@ export async function open(page, base, c) {
   // something drawn later took focus first
   if (c.focus) { await page.locator(c.focus).first().focus(); await page.waitForTimeout(200); }
   // A state that needs a press (an open panel, the bell, the search box with letters in it)
+  if (c.follow) { const href = await page.locator(c.follow).first().getAttribute("href"); await page.goto("about:blank"); await page.goto(`${base}/1NEON/${href.replace(/^[^#]*/, "")}`); await settle(page); }
   if (c.click) {
     // On a sideways phone a field can sit under Neo's button as the page loads, and the button stays tucked until a little scroll
     if (c.click === ".n1chat-launch" && await page.locator(".n1chat-launch.n1chat-tucked").count()) {
@@ -238,5 +239,4 @@ export async function open(page, base, c) {
     await page.waitForTimeout(400);
   }
   if (c.click || c.type) await settle(page);
-  if (c.follow) { const href = await page.locator(c.follow).first().getAttribute("href"); await page.goto("about:blank"); await page.goto(`${base}/1NEON/${href.replace(/^[^#]*/, "")}`); await settle(page); }
 }

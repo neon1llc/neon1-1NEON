@@ -17,7 +17,7 @@ import { open, person, SCREENS, serve } from "./harness.mjs";
 
 
 const { values: args } = parseArgs({ options: { sizes: { type: "boolean" }, only: { type: "string" }, screens: { type: "string" }, looks: { type: "string" }, lanes: { type: "string", default: "6" }, map: { type: "string" }, part: { type: "string", default: "1/1" }, since: { type: "string" }, report: { type: "string" } } });
-const cases = CASES.filter((c) => (args.only ? new RegExp(args.only).test(c.name) : !/^(admin|arranged|editor|viewer)-/.test(c.name)));
+const cases = CASES.filter((c) => (args.only ? new RegExp(args.only).test(c.name) : !/^(editor(?!-neon$)|viewer(?!-passkey))-/.test(c.name)));
 // The size walk's phone is the narrowest one. It isn't in the harness, whose every window has pictures to match
 SCREENS.narrow = { engine: chromium, opts: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, touch: true };
 const windows = (args.screens ?? (args.sizes ? "narrow,desktop" : "desktop,phone")).split(",");
