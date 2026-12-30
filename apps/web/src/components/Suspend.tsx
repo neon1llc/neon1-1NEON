@@ -106,6 +106,10 @@ export function useSuperAct() {
 }
 
 
+/** The open requests to come back. super sees them in Clients instead, so the banner doesn't ask */
+export const useOpenAsks = (tid: string, enabled: boolean) => useQuery({ queryKey: ["recommission", tid], queryFn: () => read<{ requests: OpenAsk[] }>(`/t/${tid}/recommission`, { requests: "array" }), enabled });
+
+
 /**
  * The banner on every page of a suspended organization or account, styled like All clients' read-only bar.
  * A member asks for their own account; an admin asks for the organization. super sees the reason and lifts it
@@ -113,7 +117,7 @@ export function useSuperAct() {
 export function SuspendBar({ tid, name, s, operator, admin, me }: { tid: string; name: string; s: Suspension & { scope: "org" | "account" }; operator: boolean; admin: boolean; me: string }) {
   const act = useSuperAct();
   const [asking, setAsking] = useState(false);
-  const asks = useQuery({ queryKey: ["recommission", tid], queryFn: () => read<{ requests: OpenAsk[] }>(`/t/${tid}/recommission`, { requests: "array" }), enabled: !operator });
+  const asks = useOpenAsks(tid, !operator);
   const mine = (asks.data?.requests ?? []).find((r) => (s.scope === "org" ? r.scope === "org" : r.scope === "account" && r.userId === me));
   // Who can ask: anyone for their own account, an admin for the organization
   const can = s.scope === "account" || admin;

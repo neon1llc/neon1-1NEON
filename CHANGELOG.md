@@ -8,6 +8,8 @@
 - An invoice's address with its number taken off opens the project's billing.
 - On a phone, the search button above Projects keeps its icon's size when text is enlarged.
 - At the largest text, a project's People, Status, and Project files cards keep names, roles, values, and buttons apart. They had run over each other.
+- Small muted words, and the three dots that open a row's menu, stay readable while the pointer is on them, in every theme. A new check puts every button, link, and field through each of its states in all twelve looks, and holds back a change that breaks one.
+- `docs/api.md` lists every route. It left out 17, among them all 14 for pages, and its check now stops when a route can't be read.
 - Preferences no longer draws a box around the size sliders, which had crowded their labels.
 - In Matrix's dark mode, the arrow on "Close all" and the line of an open fold show clearly.
 - The search icon stays in place when the text size changes on an open page.
@@ -16,6 +18,7 @@
 
 ### Changed
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.
+- A thin line along the top bar shows that a page is loading, and sections open with fewer waits.
 - The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
 - Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.

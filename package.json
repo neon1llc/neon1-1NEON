@@ -24,6 +24,7 @@
     "a11y:flows": "node a11y/flows.mjs",
     "a11y:journeys": "node a11y/journeys.mjs",
     "layout:line": "node layout/line.mjs",
+    "layout:states": "node layout/states.mjs",
     "layout:first-load": "node layout/first-load.mjs",
     "layout:whole-load": "node layout/whole-load.mjs",
     "layout:siblings": "node layout/siblings.mjs --strict",
