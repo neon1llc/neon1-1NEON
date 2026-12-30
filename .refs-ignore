@@ -1,0 +1,7 @@
+# Read by the broken references check (neon1llc/.github, refs/)
+# Written by the build
+names 1NEON/arrive.js
+# Lives in neon1-corpus, checked out beside this repository
+names tools/export.mjs
+# Copies of the site's files; their imports resolve where the site serves them
+layout/site/shared/
