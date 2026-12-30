@@ -1,29 +1,32 @@
-# .github/workflows/deploy.yml - One release per commit on main: every gate passes first, then a single locked job applies Terraform and ships the API and web app from the artifact the gates built.
-# Nothing touches AWS until the secret scan, app checks, walkthrough check, Terraform checks, and production build have all passed on this
-# commit. Off until AWS_DEPLOY_ROLE_ARN is set; Terraform also needs AWS_TERRAFORM_ROLE_ARN or an explicit skip
-# (see infra/README.md).
-# The same gates also let the dev job merge main into dev and rebuild the dev backend, beside the release job,
-# so dev never falls behind production and a dev failure shows red on this run.
+# .github/workflows/deploy.yml - Production releases, started by hand on main. A push to main deploys nothing; a push to dev ships dev (dev.yml).
+# Production is two runs. The first passes every gate on this commit, builds what ships, plans Terraform, changes nothing, and prints an
+# approval. The second takes that approval and applies that plan with those files, or stops: Terraform, then the API and web app, then the
+# live check, the tag, and dev-sync.yml, so dev never falls behind production.
+# Start a production run only on the owner's "deploy". Off until AWS_DEPLOY_ROLE_ARN is set; Terraform also needs AWS_TERRAFORM_ROLE_ARN or
+# an explicit skip (see infra/README.md).
 
 name: deploy
+run-name: ${{ inputs.approve != '' && 'prod, apply' || 'prod, plan' }}
 
-# Pushes to main that touch app code or infrastructure, or a manual run. Terraform plans on every release
-# and applies only when the plan has changes, so no path filtering decides what converges
 on:
-  push:
-    branches: [main]
-    # Root package.json and the shared tsconfig change the build too
-    paths: ["apps/**", "packages/**", "package.json", "package-lock.json", "tsconfig.base.json", "infra/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
     inputs:
+      approve:
+        description: "Empty plans. To ship, paste the approval that run printed"
+        type: string
+        default: ""
+      rollback:
+        description: "Going back on purpose: the release tag whose files were restored on main"
+        type: string
+        default: ""
       # Skipping production Terraform is a choice made here (or with the SKIP_PRODUCTION_TERRAFORM
       # repository variable), never the side effect of a variable nobody set
       skip_terraform:
-        description: "Ship the app without planning or applying production Terraform"
+        description: "Ship the app without planning or applying production Terraform. Set it in both runs"
         type: boolean
         default: false
 
-# Read-only by default; the release and dev jobs add what they need
+# Read-only by default; the ship, publish, and dev jobs add what they need
 permissions:
   contents: read
   # The shared @neon1llc packages install from GitHub Packages
@@ -38,8 +41,23 @@ env:
 jobs:
   # ---- Gates: none of these touch AWS, so any can fail with production unchanged ----
 
+  # Which version this commit releases (.github/release.sh)
+  version:
+    if: inputs.approve == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESTORED: ${{ inputs.rollback }}
+        run: .github/release.sh version "$RESTORED"
+
   # Full history, so a secret in any commit stops the release. The image is pinned by digest
   secrets:
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,8 +69,9 @@ jobs:
       - run: docker run --rm -v "$PWD:/src" -w /src ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git --redact --no-banner .
 
   # App typecheck, tests, and the production build; then the Terraform checks. The build output is
-  # uploaded, and the release job ships that artifact rather than rebuilding it
+  # uploaded, and the ship job ships that artifact rather than rebuilding it
   gate:
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -104,7 +123,7 @@ jobs:
           path: sbom.cdx.json
           retention-days: 90
 
-      # Stage what ships, with the identity the release job checks: this commit and this lockfile
+      # Stage what ships, with the identity the ship job checks: this commit and this lockfile
       - name: Stage the release
         run: |
           mkdir release
@@ -133,7 +152,6 @@ jobs:
   # unsigned, nothing more
   sign:
     needs: gate
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -154,6 +172,7 @@ jobs:
   # only moves the changelog, the API, the docs or the release number is the dev commit that passed, so it needn't play them
   # again. Any other difference, an error, or a changed live site runs the whole suite
   proof:
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -227,10 +246,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # One result for the six shards, under the name branch rules and the release jobs already wait on
+  # One result for the six shards, under the name branch rules and the ship job wait on
   walkthroughs:
     needs: [proof, walkthrough-shard]
-    if: always()
+    if: ${{ always() && inputs.approve == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -245,38 +264,19 @@ jobs:
           path: walkthrough-proof.json
           retention-days: 30
 
-  # ---- Dev: the same gates, in parallel with the release ----
-
-  # Merges main into dev and rebuilds the dev backend (dev-sync.yml, then dev.yml), so dev never falls behind
-  # production. It has its own concurrency groups, apart from release-prod, and a push to main or a manual run
-  # on main is the only way in. The called workflows need contents to push dev and an OIDC token for the dev role
-  dev:
-    needs: [secrets, gate, walkthroughs]
-    # The walkthroughs job ends in always(), so a skipped shard would skip this job too unless the results are read here
-    if: ${{ !cancelled() && needs.secrets.result == 'success' && needs.gate.result == 'success' && needs.walkthroughs.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    uses: ./.github/workflows/dev-sync.yml
-    permissions:
-      contents: write
-      id-token: write
-      # dev.yml installs the shared @neon1llc packages
-      packages: read
-
   # ---- Release: one job, so one lock covers Terraform and the app together ----
 
-  # Runs only after every gate passed on this same commit. The release group is shared by every run
-  # and a running release is never cancelled, so infrastructure A, infrastructure B, app A cannot
-  # happen. (GitHub keeps one waiting run per group; a newer push replaces it, which is fine because
-  # the newest main commit contains the older one.) Skipped until the deploy role exists; id-token
-  # lets the job assume the roles
-  release:
+  # Plans after every gate has passed on this commit, or ships what an earlier run planned. Everything below "Offer the approval" runs only
+  # with an approval. The release group is shared by every run and a running release is never cancelled, so two can't interleave
+  ship:
     needs: [secrets, gate, walkthroughs]
-    # Same reading of the results as the dev job: a skipped shard (proven earlier) must not skip the release
-    if: ${{ !cancelled() && needs.secrets.result == 'success' && needs.gate.result == 'success' && needs.walkthroughs.result == 'success' && vars.AWS_DEPLOY_ROLE_ARN != '' }}
+    # A skipped shard (proven earlier) must not skip this job, so the results are read here
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != '' && (inputs.approve != '' || (needs.secrets.result == 'success' && needs.gate.result == 'success' && needs.walkthroughs.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      # write only to push the release tag once the release is verified live
-      contents: write
+      contents: read
+      actions: read
       id-token: write
 
     concurrency:
@@ -285,17 +285,25 @@ jobs:
 
     env:
       # "true" only by an explicit choice: the dispatch input, or the repository variable
-      SKIP_TERRAFORM: ${{ (github.event_name == 'workflow_dispatch' && inputs.skip_terraform) || vars.SKIP_PRODUCTION_TERRAFORM == 'true' }}
+      SKIP_TERRAFORM: ${{ inputs.skip_terraform || vars.SKIP_PRODUCTION_TERRAFORM == 'true' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - id: approved
+        if: inputs.approve != ''
+        env:
+          APPROVE: ${{ inputs.approve }}
+          GH_TOKEN: ${{ github.token }}
+        run: .github/release.sh approved "$APPROVE"
 
       # Production Terraform is either run or explicitly skipped, never silently dropped
       - name: Check the Terraform switch
         env:
-          TERRAFORM_ROLE_ARN: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          TERRAFORM_ROLE_ARN: ${{ secrets.AWS_TERRAFORM_ROLE_ARN || vars.AWS_TERRAFORM_ROLE_ARN }}
         run: |
           if [ "$SKIP_TERRAFORM" = "true" ]; then
             echo "::warning::production Terraform is explicitly skipped for this release"
@@ -305,27 +313,15 @@ jobs:
             exit 1
           fi
 
-      # A release that waited in the queue must not roll production back behind a newer commit:
-      # if main has moved on, this one stops before any AWS call, and the newer run ships it all
-      - name: Stop if main has moved on
-        if: github.event_name == 'push'
-        run: |
-          head=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)
-          [ -n "$head" ] || { echo "::error::could not read the head of main"; exit 1; }
-          if [ "$head" != "$GITHUB_SHA" ]; then
-            echo "::notice::main is now ${head::7}; this release (${GITHUB_SHA::7}) is superseded"
-            echo "superseded=yes" >> "$GITHUB_ENV"
-          fi
-
-      - if: env.superseded != 'yes'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-${{ github.sha }}
           path: release
+          run-id: ${{ steps.approved.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
 
       # The artifact must have been built from this commit and this lockfile, not another run's
       - name: Check the artifact
-        if: env.superseded != 'yes'
         run: |
           lock="sha256:$(sha256sum package-lock.json | cut -d' ' -f1)"
           want="{\"commit\":\"$GITHUB_SHA\",\"lock\":\"$lock\"}"
@@ -335,62 +331,70 @@ jobs:
       # ---- Infrastructure first: the app never ships ahead of the stack it needs ----
 
       # The same Terraform version people use locally; no wrapper, so output stays plain
-      - if: env.superseded != 'yes' && env.SKIP_TERRAFORM != 'true'
+      - if: env.SKIP_TERRAFORM != 'true'
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.16.0
           terraform_wrapper: false
 
       # Short-lived credentials through GitHub OIDC; the role trusts only this repo's main branch
-      - if: env.superseded != 'yes' && env.SKIP_TERRAFORM != 'true'
+      - if: env.SKIP_TERRAFORM != 'true'
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN || vars.AWS_TERRAFORM_ROLE_ARN }}
+          mask-aws-account-id: true
           aws-region: us-east-1
 
-      # Init against the S3 backend, then save the plan. Exit code 2 means the plan has changes
-      - name: Plan
-        id: plan
-        if: env.superseded != 'yes' && env.SKIP_TERRAFORM != 'true'
-        working-directory: infra/envs/prod
+      # scripts/apply-stack.mjs lists what the plan changes by name, and applies only a plan whose code it was given. A release without
+      # Terraform is approved by its files alone
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Plan or apply Terraform
+        id: prod
         env:
-          # The account comes from the role this repository is configured with, never from the credentials in hand
-          ROLE_ARN: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
+          CODE: ${{ steps.approved.outputs.code }}
         run: |
-          TF_VAR_expected_account_id=$(cut -d: -f5 <<<"$ROLE_ARN"); export TF_VAR_expected_account_id
-          terraform init -input=false
-          set +e
-          terraform plan -input=false -no-color -detailed-exitcode -out=tfplan
-          code=$?
-          set -e
-          [ "$code" = 1 ] && exit 1
-          echo "changes=$([ "$code" = 2 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
-      # Apply exactly the plan above, only when it changes something
-      - name: Apply
-        if: env.superseded != 'yes' && env.SKIP_TERRAFORM != 'true' && steps.plan.outputs.changes == 'yes'
-        working-directory: infra/envs/prod
-        run: terraform apply -input=false -no-color tfplan
-      # Release record: which commit the infrastructure now matches
-      - name: Record infrastructure
-        if: env.superseded != 'yes' && env.SKIP_TERRAFORM != 'true'
-        run: |
-          echo "infrastructure at ${GITHUB_SHA::7}, changes applied: ${{ steps.plan.outputs.changes }}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SKIP_TERRAFORM" = true ]; then
+            files=$(.github/release.sh files release)
+            if [ -z "$CODE" ]; then printf 'code=%s\nchanges=0\n' "$files" >> "$GITHUB_OUTPUT"
+            elif [ "$CODE" != "$files" ]; then echo "::error::The approval is for other files, or for a run with Terraform. Plan again"; exit 1; fi
+          elif [ -n "$CODE" ]; then
+            node scripts/apply-stack.mjs prod --approve "$CODE"
+            echo "infrastructure at ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            node scripts/apply-stack.mjs prod --plan-only
+          fi
+      - name: Offer the approval
+        if: inputs.approve == ''
+        env:
+          CODE: ${{ steps.prod.outputs.code }}
+          CHANGES: ${{ steps.prod.outputs.changes }}
+        run: .github/release.sh offer "$CODE" "$CHANGES"
+      # release-control.yml reads it, for a release the owner confirmed in the admin portal
+      - if: inputs.approve == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: approval
+          path: ${{ runner.temp }}/approval.txt
+          retention-days: 14
 
       # ---- Then the app, from the artifact the gates built ----
 
       # Switch to the deploy role (a second assumption replaces the Terraform one)
-      - if: env.superseded != 'yes'
+      - if: inputs.approve != ''
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
+          mask-aws-account-id: true
           aws-region: us-east-1
 
       # Refuse to ship into the wrong place: the caller must be the role's own account, and the
       # app bucket must exist there
       - name: Check the target
-        if: env.superseded != 'yes'
+        if: inputs.approve != ''
         env:
-          ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN || vars.AWS_DEPLOY_ROLE_ARN }}
         run: |
           expected=$(cut -d: -f5 <<<"$ROLE_ARN")
           actual=$(aws sts get-caller-identity --query Account --output text)
@@ -399,7 +403,7 @@ jobs:
 
       # API first, so the new app never calls an old API. Source maps stay out of the zip
       - name: Ship Lambda functions
-        if: env.superseded != 'yes'
+        if: inputs.approve != ''
         working-directory: release/api
         run: |
           for fn in api auth-triggers; do
@@ -414,7 +418,7 @@ jobs:
       # New assets go up first and old ones stay, so open tabs and a rollback still find their files;
       # the shell switches over only once everything it names is in place
       - name: Upload the web app
-        if: env.superseded != 'yes'
+        if: inputs.approve != ''
         working-directory: release/web
         run: |
           # Asset names carry a hash of their content, so a size match means the same file; without
@@ -430,14 +434,14 @@ jobs:
 
       # Drop cached app files so the new shell and assets show at once
       - name: Invalidate the CDN
-        if: env.superseded != 'yes'
+        if: inputs.approve != ''
         run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/1NEON/*' >/dev/null
 
       # Through neon1.tech: the API reports this commit, and the shell plus every asset it names loads.
       # Each curl is checked on its own, so a cut-off transfer fails the step
       # The shell also names early files in one comma-separated list, so a comma ends a name
       - name: Verify
-        if: env.superseded != 'yes'
+        if: inputs.approve != ''
         run: |
           set -euo pipefail
           want="${GITHUB_SHA::7}"
@@ -454,7 +458,7 @@ jobs:
       # Old hashed assets are kept for 14 days for open tabs and rollback, then removed (none old is fine). Anything this
       # build still uses is never removed, however old
       - name: Prune old assets
-        if: env.superseded != 'yes'
+        if: inputs.approve != ''
         working-directory: release/web
         run: |
           set -euo pipefail
@@ -467,38 +471,38 @@ jobs:
             done
 
       # Release record: the commit the API reports and the app serves
-      - if: env.superseded != 'yes'
+      - if: inputs.approve != ''
         run: |
           echo "app at ${GITHUB_SHA::7}, verified through neon1.tech" >> "$GITHUB_STEP_SUMMARY"
 
-      # Every released version gets an annotated tag on the commit that shipped it, once it's live.
-      # The version is the changelog's top entry; a push that doesn't add one ships under the last tag
-      - name: Tag the release
-        if: env.superseded != 'yes'
+  # Only what is live gets a tag. This job holds no AWS right
+  publish:
+    needs: ship
+    if: ${{ !cancelled() && needs.ship.result == 'success' && inputs.approve != '' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag the release and publish its notes
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(sed -n 's/^## v\([0-9][0-9.]*[0-9a-z.-]*\).*/\1/p' CHANGELOG.md | head -1)
-          [ -n "$version" ] || { echo "::error::CHANGELOG.md names no version"; exit 1; }
-          if git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/v$version" >/dev/null; then
-            echo "v$version is already tagged"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "v$version" -m "v$version" "$GITHUB_SHA"
-            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "v$version"
-            echo "tagged v$version" >> "$GITHUB_STEP_SUMMARY"
-          fi
+        run: .github/release.sh publish
 
-      # The release's notes on GitHub are its changelog entry, so the Releases page reads newest first.
-      # A failure here only warns: the release is already live and tagged
-      - name: Publish the release notes
-        if: env.superseded != 'yes'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(sed -n 's/^## v\([0-9][0-9.]*[0-9a-z.-]*\).*/\1/p' CHANGELOG.md | head -1)
-          if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$version already has release notes"; exit 0; fi
-          awk -v v="v$version" '$0 ~ "^## "v"( |$)" {f=1; if ($4) print "Released "$4"."; next} /^## / {f=0} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" -R "$GITHUB_REPOSITORY" --verify-tag --title "v$version" --notes-file "$RUNNER_TEMP/notes.md" \
-            || echo "::warning::v$version has no release notes yet"
+  # Merges main into dev and rebuilds the dev backend (dev-sync.yml, then dev.yml), so dev never falls behind production, and a dev failure
+  # shows red on this run. The called workflows need contents to push dev and an OIDC token for the dev role
+  dev:
+    needs: ship
+    if: ${{ !cancelled() && needs.ship.result == 'success' && inputs.approve != '' }}
+    uses: ./.github/workflows/dev-sync.yml
+    secrets: inherit
+    with:
+      restored: ${{ inputs.rollback != '' }}
+    permissions:
+      contents: write
+      id-token: write
+      # dev.yml installs the shared @neon1llc packages
+      packages: read
