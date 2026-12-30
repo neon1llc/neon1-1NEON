@@ -23,6 +23,7 @@
     "a11y:keys": "node a11y/keys.mjs",
     "a11y:flows": "node a11y/flows.mjs",
     "a11y:journeys": "node a11y/journeys.mjs",
+    "a11y:board": "node a11y/open-board.mjs",
     "layout:line": "node layout/line.mjs",
     "layout:states": "node layout/states.mjs",
     "layout:first-load": "node layout/first-load.mjs",
