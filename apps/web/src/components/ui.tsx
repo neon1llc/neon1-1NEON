@@ -10,6 +10,7 @@ import { betterWhen, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type * as React from "react";
 import { X } from "lucide-react";
+import { askedAbove } from "../lib/confirm-words.ts";
 import { firstControl, needsInitialFocus } from "../lib/dialogfocus.ts";
 import "../lib/page-index-a11y.ts";
 
@@ -342,6 +343,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<string>();
   const timer = useRef<number>(undefined);
   const show = useCallback((m: string) => {
+    if (askedAbove(m)) return;
     setMsg(m);
     window.clearTimeout(timer.current);
     // Longer messages (a partial upload, a retry note) stay long enough to read: 3.2s, plus a little per
@@ -413,8 +415,12 @@ export function shouldConfirmDraftClose(protectDraft: boolean, draftTouched: boo
   return protectDraft && draftTouched;
 }
 
+// The way a dialog leaves (the shared portal's), fetched as the first one opens so no page waits for it
+let leave: typeof import("@neon1llc/portal/leave").leave = () => {};
+const readyLeave = () => void import("@neon1llc/portal/leave").then((m) => { leave = m.leave; }, () => {});
+
 /** A native modal dialog with an explicit Tab boundary for browser support; content mounts while open so `autoFocus` works */
-export function Dialog({ open, onClose, children, label, className, ownClose, settingsHeader, protectDraft, title }: { open: boolean; onClose: () => void; children: ReactNode; label: string; className?: string; ownClose?: boolean; settingsHeader?: boolean; protectDraft?: boolean; title?: string }) {
+export function Dialog({ open, onClose, children, label, className, ownClose, settingsHeader, protectDraft, title, headActions }: { open: boolean; onClose: () => void; children: ReactNode; label: string; className?: string; ownClose?: boolean; settingsHeader?: boolean; protectDraft?: boolean; title?: string; headActions?: ReactNode }) {
   const pressedOut = useRef<boolean>(undefined);
   const ref = useRef<HTMLDialogElement>(null);
   const keepEditing = useRef<HTMLButtonElement>(null);
@@ -426,15 +432,20 @@ export function Dialog({ open, onClose, children, label, className, ownClose, se
   useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (open && !d.open) { d.showModal(); readyLeave(); }
+    if (!open && d.open) { leave(d); d.close(); }
     setShown(open);
   }, [open]);
+  // Many panels are removed by their page instead of closed: they leave the same way
+  useLayoutEffect(() => { const d = ref.current; return () => { if (d?.querySelector(":scope > .dlg")) leave(d); }; }, []);
+  // What it held stays for the one draw its way out is copied from; a page often empties it as it closes
+  const held = useRef(children);
+  if (open) held.current = children;
   // The content is in: if focus isn't inside it, it goes to the first control
   useLayoutEffect(() => {
     const d = ref.current;
     if (!d || !open || !shown) return;
-    if (needsInitialFocus(d, document.activeElement)) firstControl<HTMLElement>(d)?.focus();
+    if (needsInitialFocus(d, document.activeElement)) (d.querySelector<HTMLElement>(".n1-settings-acts ~ .n1-settings-x") ?? firstControl<HTMLElement>(d))?.focus();
   }, [open, shown]);
   useEffect(() => {
     if (open) return;
@@ -508,9 +519,9 @@ export function Dialog({ open, onClose, children, label, className, ownClose, se
       onPointerDown={(e) => { pressedOut.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (e.target === e.currentTarget && pressedOut.current !== false) requestClose(); pressedOut.current = undefined; }}
     >
-      {open && shown && <div className={`dlg${settingsHeader ? " settings-dialog-body" : ""}`}>
-        {settingsHeader && <div className="n1-settings-head ink-row"><h2>{title ?? label}</h2><button type="button" className="n1-settings-x ink-tap" aria-label="Close dialog" onClick={requestClose}><X className="ink-cap" aria-hidden="true" /></button></div>}
-        {settingsHeader ? <div className="panel-body">{children}</div> : children}
+      {shown && <div className={`dlg${settingsHeader ? " settings-dialog-body" : ""}`}>
+        {settingsHeader && <div className="n1-settings-head ink-row"><h2>{title ?? label}</h2>{headActions && <span className="n1-settings-acts">{headActions}</span>}<button type="button" className="n1-settings-x ink-tap" aria-label="Close dialog" onClick={requestClose}><X className="ink-cap" aria-hidden="true" /></button></div>}
+        {settingsHeader ? <div className="panel-body">{held.current}</div> : held.current}
         {confirmClose && <div className="dlg-discard" role="alertdialog" aria-labelledby={`${discardId}-title`}>
           <h2 id={`${discardId}-title`}>Discard your changes?</h2>
           <div className="actions"><button ref={keepEditing} type="button" className="btn btn-ghost" onClick={() => { setConfirmClose(false); requestAnimationFrame(() => returnFocus.current?.focus()); }}>Keep editing</button><button type="button" className="btn btn-danger" onClick={onClose}>Discard</button></div>

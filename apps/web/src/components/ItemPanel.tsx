@@ -450,28 +450,22 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       ) : <FactText label="Deliverable" empty={!draft.deliverableId}>{(deliverables ?? []).find((d) => d.id === draft.deliverableId)?.name ?? "None"}</FactText>)}
     </>
   );
+  // Put finished work away, or bring it back (neon1's), and delete. A refusal shows its reason in the menu
+  const choice = archiveChoice(item);
+  // Typed text that isn't saved asks first, as closing does
+  const go = canWrite ? mover.action(item, projectItems) : undefined;
+  const copy = canWrite ? mover.duplicate(item, projectItems) : undefined;
+  const actions = [
+    ...(go ? [{ ...go, run: () => void leave().then((ok) => ok && go.run()) }] : []),
+    ...(copy ? [{ ...copy, run: () => void leave().then((ok) => ok && copy.run()) }] : []),
+    ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? leave().then((ok) => ok && archive.put(item).then((put) => put && onClose())) : archive.restore(item)) }] : []),
+    ...(mayDelete ? [{ label: "Delete", danger: true, run: () => void remove() }] : []),
+  ];
   return (
-    <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} title={`${label}: ${item.title}`} settingsHeader className="sheet item-panel">
+    <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} title={label} headActions={actions.length ? <RowMenu label="More" actions={actions} /> : undefined} settingsHeader className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
-      <div className="panel-head">
-        <p className="eyebrow">{label}{item.kind === "request" && <> <span className="pl-whose">{org.name}{project.data && ` · ${project.data.project.key} ${project.data.project.name}`}{thread.data?.history.at(-1)?.action === "request.created" ? ` · from ${nameOf(thread.data.history.at(-1)!.actorId)}` : ""}</span></>}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
-        <div className="pl-head">
-          {/* Put finished work away, or bring it back (neon1's), and delete. A refusal shows its reason in the menu */}
-          {(() => {
-            const choice = archiveChoice(item);
-            // Typed text that isn't saved asks first, as closing does
-            const go = canWrite ? mover.action(item, projectItems) : undefined;
-            const copy = canWrite ? mover.duplicate(item, projectItems) : undefined;
-            const actions = [
-              ...(go ? [{ ...go, run: () => void leave().then((ok) => ok && go.run()) }] : []),
-              ...(copy ? [{ ...copy, run: () => void leave().then((ok) => ok && copy.run()) }] : []),
-              ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? leave().then((ok) => ok && archive.put(item).then((put) => put && onClose())) : archive.restore(item)) }] : []),
-              ...(mayDelete ? [{ label: "Delete", danger: true, run: () => void remove() }] : []),
-            ];
-            return actions.length ? <RowMenu label="More" actions={actions} /> : null;
-          })()}
-        </div>
-      </div>
+      {/* Whose request it is, or that it's put away. What kind of thing it is stands in the head */}
+      {(item.kind === "request" || item.archivedAt) && <p className="eyebrow panel-whose">{item.kind === "request" && <span className="pl-whose">{org.name}{project.data && ` · ${project.data.project.key} ${project.data.project.name}`}{thread.data?.history.at(-1)?.action === "request.created" ? ` · from ${nameOf(thread.data.history.at(-1)!.actorId)}` : ""}</span>}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>}
       {/* Someone saved while this draft was dirty: the draft stays, and the person decides */}
       {canWrite && dirty && newer && (
         <div className="notice newer" role="status">
@@ -480,7 +474,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         </div>
       )}
       {canWrite ? (
-        <textarea className="title-input" aria-label="Title" rows={2} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value.replace(/\n/g, " ") })} maxLength={160} />
+        <textarea className="title-input" aria-label="Title" rows={1} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value.replace(/\n/g, " ") })} maxLength={160} />
       ) : <h2>{item.title}</h2>}
       {/* Made with "Make a to-do" in a page (components/PageItems.tsx): back to the words it came from */}
       {typeof item.fields.page === "string" && (

@@ -74,7 +74,7 @@
 .doc-sheet .sh-amount small { color: var(--sh-muted); font: 500 var(--t-label) var(--mono); letter-spacing: 0; }
 .doc-sheet .sh-amount.late { color: var(--sh-alarm); }
 .doc-sheet .sh-amount.late small { color: var(--sh-alarm); }
-.doc-sheet .sh-amount.late small.held { color: var(--sh-muted); }
+.doc-sheet .sh-amount.late small.sh-held { color: var(--sh-muted); }
 .doc-sheet .sh-amount.void { color: var(--sh-muted); }
 
 

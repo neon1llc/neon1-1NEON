@@ -1,6 +1,7 @@
 // apps/web/src/lib/hooks.ts - Shared queries and small helpers for pages inside an organization.
 
 
+import { CONFIRM_AGAIN, CONFIRM_FIRST } from "./confirm-words.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import type { Project } from "@1neon/domain";
@@ -90,8 +91,8 @@ export const UNCONFIRMED = "Couldn't confirm whether this finished. What you ent
 /** A sentence a person can act on, whatever went wrong */
 export function problem(e: unknown) {
   if (e instanceof HttpError) {
-    if (e.body.error === "strong_auth_required") return "Confirm it's you first, with a passkey, an authenticator app, or a text code.";
-    if (e.body.error === "fresh_auth_required") return "Confirm it's you, then try again.";
+    if (e.body.error === "strong_auth_required") return CONFIRM_FIRST;
+    if (e.body.error === "fresh_auth_required") return CONFIRM_AGAIN;
     return e.body.message;
   }
   // No answer to a write: it may have happened. Never "try again", which could do it twice

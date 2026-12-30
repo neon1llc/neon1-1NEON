@@ -88,6 +88,14 @@ export function Documents() {
     <>
       <h1 className="page-title">Files</h1>
       <p className="lead">Private to {atEnd(org.name)} Every file is checked for viruses before anyone can download it.</p>
+      {/* Three lists on one page: each is a press away, with its count */}
+      {invoices.length + proposals.length > 0 && (
+        <nav className="chips files-jump" aria-label="On this page">
+          {invoices.length > 0 && <Link className="chip" to="#files-invoices">Invoices {invoices.length}</Link>}
+          {proposals.length > 0 && <Link className="chip" to="#files-proposals">Proposals {proposals.length}</Link>}
+          <Link className="chip" to="#files-uploads">Uploaded files {docs.length}</Link>
+        </nav>
+      )}
       {/* Invoices: every bill and what became of it, so nobody has to know its project */}
       {invoices.length > 0 && (
         <section className="kind-group" aria-labelledby="files-invoices">

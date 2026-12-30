@@ -5,7 +5,7 @@
 
 
 import { PageIndex } from "../components/PageIndex.tsx";
-import { atEnd, isQuickFix, buildSnapshot, decisionsInForce, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, purchaseLine, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { canApprove, isOwnOrg, atEnd, isQuickFix, buildSnapshot, decisionsInForce, DecisionFields, discoveryOf, dollars, hoursRange, hoursText, noteHead, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, purchaseLine, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
@@ -18,7 +18,7 @@ import { Empty, useToast } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { downloadDocx, FICTIONAL, type Acceptance } from "../lib/docx.ts";
 import { problem, useMembers, useProject, useProjects } from "../lib/hooks.ts";
-import { useOrg } from "../lib/context.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
@@ -47,7 +47,8 @@ function Body({ text }: { text: string }) {
 
 /** The proposal for one project, from its key: an issued revision, or the draft */
 export function ProposalPage() {
-  const { org, summary } = useOrg();
+  const { org, summary, access } = useOrg();
+  const me = useSession();
   const { key } = useParams();
   const [params] = useSearchParams();
   const projects = useProjects(org.id);
@@ -85,7 +86,11 @@ export function ProposalPage() {
   const decided = shown ? items.filter((i) => i.kind === "decision" && i.fields.proposalId === shown.id).sort((a, b) => a.createdAt.localeCompare(b.createdAt)) : [];
   const live = decisionsInForce(items).map((d) => d.id);
   const inForce = decided.filter((d) => live.includes(d.id)).at(-1)?.id;
-  return <Proposal snapshot={snapshot} rev={shown?.p} latestRev={revs.at(-1)?.p.rev} decided={decided} inForce={inForce} timeZone={org.timeZone} slug={summary.slug} base={base} quick={quick} />;
+  // Someone who can approve it goes on from the page they read it on, as an invoice's reader pays there. The choice itself stays where the options stand side by side
+  const latest = shown && shown.id === revs.at(-1)?.id && !priceCheckDue(shown.p, todayIn(org.timeZone)) && !p.archived;
+  const open = latest && !decided.length && !me.operator && items.some((i) => i.kind === "option" && i.status === "proposed") && canApprove({ userId: me.user.id, operator: false, strongSession: false }, access, p.people, isOwnOrg(org.slug)).ok;
+  const decide = open ? (quick ? "Approve the quote" : snapshot.options.length > 1 ? "Choose an option" : "Approve") : undefined;
+  return <Proposal decide={decide} snapshot={snapshot} rev={shown?.p} latestRev={revs.at(-1)?.p.rev} decided={decided} inForce={inForce} timeZone={org.timeZone} slug={summary.slug} base={base} quick={quick} />;
 }
 
 
@@ -112,7 +117,7 @@ function priceFigure(options: ProposalSnapshot["options"]) {
 }
 
 /** The document itself, from a frozen snapshot (or the draft's); it reads top to bottom like the page */
-function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slug, base, quick = false }: { snapshot: ProposalSnapshot; rev?: ProposalFields; latestRev?: number; decided: Item[]; inForce?: string; timeZone?: string; slug: string; base: string; quick?: boolean }) {
+function Proposal({ decide, snapshot: s, rev, latestRev, decided, inForce, timeZone, slug, base, quick = false }: { decide?: string; snapshot: ProposalSnapshot; rev?: ProposalFields; latestRev?: number; decided: Item[]; inForce?: string; timeZone?: string; slug: string; base: string; quick?: boolean }) {
   const toast = useToast();
   const ref = rev ? proposalRef(rev.number, rev.rev) : undefined;
   // A quick fix says "Quote" wherever a project says "Proposal"
@@ -142,7 +147,9 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
     <>
       {/* Only on screen: the way back, print or save, and Word */}
       {/* A quick fix has no Word copy: the quote is read here, or printed */}
-      <DocTools label="Proposal actions" back={{ to: `${base}/needs#options`, label: quick ? "Back to the quote" : "Back to options" }} onWord={rev && !quick ? () => void docx() : undefined} />
+      <DocTools label="Proposal actions" back={{ to: `${base}/needs#options`, label: quick ? "Back to the quote" : "Back to options" }} onWord={rev && !quick ? () => void docx() : undefined}>
+        {decide && <Link className="btn btn-primary btn-sm" to={`${base}/needs#options`}>{decide}</Link>}
+      </DocTools>
       {/* Where this copy stands: a draft, an earlier revision, or one past its price check */}
       {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. neon1 issues it as a numbered revision before an option can be approved.</p>}
       {older && <p className="pp-state" role="status">This is an earlier revision. <Link to={`${base}/proposal`}>Read the latest, r{latestRev}</Link>.</p>}
@@ -280,7 +287,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           <table className="sh-table halves">
             <thead><tr><th>You will</th><th>neon1 will</th></tr></thead>
             <tbody>
-              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when it's working and what it'll do, and answer your questions within one business day.</td></tr>
+              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when neon1 is working and what it will do, and answer your questions within one business day.</td></tr>
               <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
               {s.files.length > 0 && <tr><td>Send what neon1 asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
               <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>

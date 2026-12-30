@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hoursWords.ts";
 import { Act } from "./Act.tsx";
@@ -376,6 +376,44 @@ export function PriceBasis({ terms, open = false }: { terms: Priced; open?: bool
   );
 }
 
+/** One estimate's hours: what they come to, what isn't in its price yet, and how near the high end they are. Every phase
+ * says the same; `named` puts its title first when there is more than one. `items` are the phase's own, `all` the project's */
+export function HoursEstimate({ decision, items, all, named, projectKey, over }: { decision: Item; items: Item[]; all: Item[]; named?: boolean; projectKey?: string; over?: boolean }) {
+  const { org } = useOrg();
+  const me = useSession();
+  const terms = (decision.fields.terms ?? {}) as Priced;
+  const at = hoursStanding(terms, items);
+  if (!at) return null;
+  // A closed or ended project has no revised option coming
+  const outside = over ? [] : changesOutsidePrice(items);
+  const burn = hoursBurn(terms, items);
+  const warn = burn && burnLine(burn);
+  // The way forward is the existing one: a revised option, written by neon1 in Needs and approved by the client
+  const revised = all.find((i) => i.kind === "option" && i.fields.revises === decision.fields.optionId && (i.status === "proposed" || (me.operator && i.status === "draft")));
+  return (
+    <div className="hours-at">
+      <p className="small" style={{ margin: 0 }}>
+        <b>{named && `${decision.title.replace(/^Approved: /, "")}: `}{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first. {SALES_TAX_WORDS}
+        {at.over > 0 && <> {pastHighWords(at.over, hoursText(at.over), at.price.highCents, items)}</>}
+        {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
+      </p>
+      {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
+      {warn && burn && (
+        <p className={`hours-warn small ${burn.state}`}>
+          {burn.state === "at" ? <OctagonAlert size={14} aria-hidden="true" /> : <TriangleAlert size={14} aria-hidden="true" />}
+          <span>{warn}.</span>
+          {projectKey && (me.operator ? <Link to={`/o/${org.slug}/projects/${projectKey}/needs#options`}>{revised ? "Open the revised option" : "Send a revised option"}</Link> : revised?.status === "proposed" && <Link to={`/o/${org.slug}/projects/${projectKey}/needs#options`}>Review the revised option</Link>)}
+        </p>
+      )}
+      {/* The bar runs to the high end; the mark is the low end */}
+      <div className={`hours-bar ${burn?.state ?? "ok"}`} role="img" aria-label={`${hoursText(at.logged)} of ${hoursRange(at.price)}`}>
+        <i style={{ width: `${Math.min(100, (at.logged / at.price.hoursHigh) * 100)}%` }} />
+        <b style={{ left: `${(at.price.hoursLow / at.price.hoursHigh) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Hours on an hourly estimate, under Execute: every entry neon1 logs, the running total against the
  * approved range, and what it comes to so far. The client reads it; neon1 adds entries, and an entry
@@ -391,19 +429,12 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
   const refresh = useRefresh(org.id);
   // Each phase in force has its own estimate; hours count toward one of them
   const all = phases(items);
-  const stands = all.length > 1 ? all.filter((x) => hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)) : [];
+  const estimates = all.filter((x) => hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items));
   const [picked, setPhase] = useState("");
   const phase = all.length > 1 ? picked || (hourlyPhases(items).at(-1) ?? all.at(-1)!).decision.id : undefined;
   const terms = (currentDecision(items).decision?.fields.terms ?? {}) as Priced;
-  const at = stands.length ? undefined : hoursStanding(terms, items);
-  const hourly = Boolean(at) || stands.length > 0;
-  // A closed or ended project has no revised option coming
-  const outside = over ? [] : changesOutsidePrice(items);
-  const burn = hoursBurn(terms, items);
-  const warn = burn && burnLine(burn);
-  // The way forward is the existing one: a revised option, written by neon1 in Needs and approved by the client
-  const inForce = currentDecision(items).decision?.fields.optionId;
-  const revised = items.find((i) => i.kind === "option" && i.fields.revises === inForce && (i.status === "proposed" || (me.operator && i.status === "draft")));
+  const at = all.length === 1 ? hoursStanding(terms, items) : undefined;
+  const hourly = estimates.length > 0;
   const entries = items.filter((i) => i.kind === "time").sort((a, b) => String(a.fields.date).localeCompare(String(b.fields.date)) || a.createdAt.localeCompare(b.createdAt));
   const [date, setDate] = useState(todayIn(org.timeZone));
   const [hours, setHours] = useState("");
@@ -436,37 +467,9 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
   return (
     <section className="kind-group" id="hours">
       <h2 className="section-h">Hours <small>{at ? `${Number(at.logged.toFixed(2))} of ${hoursRange(at.price)}` : hoursText(entries.reduce((s, i) => s + Number(i.fields.hours || 0), 0))}</small></h2>
-      {at ? (
-        <div className="hours-at">
-          <p className="small" style={{ margin: 0 }}>
-            <b>{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first. {SALES_TAX_WORDS}
-            {at.over > 0 && <> {pastHighWords(at.over, hoursText(at.over), at.price.highCents, items)}</>}
-            {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
-          </p>
-          {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
-          {warn && burn && (
-            <p className={`hours-warn small ${burn.state}`}>
-              {burn.state === "at" ? <OctagonAlert size={14} aria-hidden="true" /> : <TriangleAlert size={14} aria-hidden="true" />}
-              <span>{warn}.</span>
-              {projectKey && (me.operator ? <Link to={`/o/${org.slug}/projects/${projectKey}/needs#options`}>{revised ? "Open the revised option" : "Send a revised option"}</Link> : revised?.status === "proposed" && <Link to={`/o/${org.slug}/projects/${projectKey}/needs#options`}>Review the revised option</Link>)}
-            </p>
-          )}
-          {/* The bar runs to the high end; the mark is the low end */}
-          <div className={`hours-bar ${burn?.state ?? "ok"}`} role="img" aria-label={`${hoursText(at.logged)} of ${hoursRange(at.price)}`}>
-            <i style={{ width: `${Math.min(100, (at.logged / at.price.hoursHigh) * 100)}%` }} />
-            <b style={{ left: `${(at.price.hoursLow / at.price.hoursHigh) * 100}%` }} />
-          </div>
-        </div>
-      ) : stands.length ? stands.map((x) => {
-        const p = hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)!;
-        const b = burnLine(hoursBurn((x.decision.fields.terms ?? {}) as Priced, x.items)!);
-        return (
-          <p key={x.decision.id} className="small" style={{ margin: "0 0 var(--sp-1)" }}>
-            <b>{x.decision.title.replace(/^Approved: /, "")}: {hoursText(p.logged)} logged</b>{p.logged > 0 && <>, <b>{dollars(p.earnedCents)}</b> so far</>}. The estimate is {hoursRange(p.price)} ({dollars(p.price.lowCents)} to {dollars(p.price.highCents)}), and the total can't pass {dollars(p.price.highCents)} unless you approve a change first.
-            {b && <span className="warn-text"> {b}.</span>}
-          </p>
-        );
-      }) : <p className="small muted">{hoursRecordWords(terms, Boolean(currentDecision(items).decision))}</p>}
+      {hourly
+        ? estimates.map((x) => <HoursEstimate key={x.decision.id} decision={x.decision} items={x.items} all={items} named={all.length > 1} projectKey={projectKey} over={over} />)
+        : <p className="small muted">{hoursRecordWords(terms, Boolean(currentDecision(items).decision))}</p>}
       {entries.length > 0 && (
         <table className="hours-table small">
           <thead><tr><th scope="col">Date</th><th scope="col">Work done</th><th scope="col" className="num">Hours</th><th scope="col"><span className="sr">Billing</span></th></tr></thead>
@@ -616,7 +619,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
             <div>
               <div className="invoice-head">
                 <Link className="title" to={`/o/${org.slug}/projects/${project.key}/invoices/${inv.id}`} {...NEW_TAB}>{f.number ?? `${TYPE_WORDS[f.type]} draft`}</Link>
-                <span className="tag">{f.type === "credit" ? (f.refund ? "Refund" : "Discount") : TYPE_WORDS[f.type]}</span>
+                <span className="tag">{f.type === "credit" ? (isRefund(inv, items) ? "Refund" : "Discount") : TYPE_WORDS[f.type]}</span>
                 <span className={`tag${state === "overdue" ? " warn" : state === "paid" ? " client" : ""}`}>{STATE_WORDS[state]}</span>{disputeOpen(inv) && <span className="tag warn">disputed</span>}
               </div>
               <div className="purchase-meta">
@@ -807,10 +810,10 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     setFilled(of ? JSON.stringify(next) : "");
   };
   // Refund fills in what's owed back; Discount starts from an empty line, since it is new money off
-  const kind = (isRefund: boolean) => {
-    setRefund(isRefund);
+  const kind = (asRefund: boolean) => {
+    setRefund(asRefund);
     if (!untouched) return;
-    const on = isRefund && back && (!appliesTo || appliesTo === back.appliesTo) ? back : undefined;
+    const on = asRefund && back && (!appliesTo || appliesTo === back.appliesTo) ? back : undefined;
     if (on) setAppliesTo(on.appliesTo);
     fill(on);
   };

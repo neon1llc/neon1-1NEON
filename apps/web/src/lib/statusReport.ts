@@ -2,7 +2,6 @@
 // from the same records its readers already see.
 
 import {
-  netCents,
   changeNeedsApproval,
   BURN_RANK,
   choosable,
@@ -13,9 +12,7 @@ import {
   burnLine,
   hoursLogged,
   hoursStanding,
-  InvoiceFields,
   invoiceState,
-  invoiceTotal,
   isClosed,
   MetricFields,
   isFinished,
@@ -31,6 +28,7 @@ import {
   type Stage,
 } from "@1neon/domain";
 import { handoffSteps } from "./handover.ts";
+import { billedForWork, paidForWork, taxOnWork } from "./hoursWords.ts";
 import type { MemberRow } from "./types.ts";
 
 
@@ -56,7 +54,7 @@ export interface ReportMeasure {
 /** Approved price with the changes agreed since, what the work came to in the end, and recorded work, without copying the underlying billing records */
 export type ReportBudget =
   | { kind: "estimate"; loggedHours: number; lowHours: number; highHours: number; earnedCents: number; finalCents: number; lowCents: number; highCents: number; burn?: { state: "ok" | "near" | "at"; line?: string } }
-  | { kind: "fixed"; loggedHours: number; totalCents: number; finalCents: number; invoicedCents: number; paidCents: number; unpriced?: number };
+  | { kind: "fixed"; loggedHours: number; totalCents: number; finalCents: number; invoicedCents: number; paidCents: number; /** Sales tax was billed too, and is left out of these figures */ taxed?: boolean; unpriced?: number };
 
 /** One invoice payment the client can act on */
 export interface ReportInvoice {
@@ -182,8 +180,6 @@ export function statusReport(
   const decision = currentDecision(items);
   const agreedTerms = (decision.decision?.fields.terms ?? decision.option?.fields ?? {}) as Parameters<typeof priceOf>[0];
   const price = priceOf(agreedTerms);
-  const invoices = items.filter((item) => item.kind === "invoice" && item.status !== "draft" && item.status !== "void");
-  const payments = items.filter((item) => item.kind === "payment" && item.status === "done");
   const dueInvoices = items.flatMap((item) => {
     if (item.kind !== "invoice" || item.status === "draft" || item.status === "void") return [];
     const due = String(item.fields.dueDate ?? "");
@@ -202,9 +198,6 @@ export function statusReport(
     return [{ title: item.title, unit: m.unit, baseline: m.baseline, latest, target: m.target, reached: metricReached(item.fields) }];
   });
   let budget: ReportBudget | undefined;
-  // A purchase passed on or a care plan's month isn't part of the price, so its bills, credits, and payments aren't set against it
-  const beside = new Set(invoices.filter((invoice) => invoice.fields.type === "reimbursement" || invoice.fields.type === "retainer").map((invoice) => invoice.id));
-  const priced = invoices.filter((invoice) => !beside.has(invoice.id) && !beside.has(String(invoice.fields.appliesTo)));
   const cost = workPrice(items, Boolean(project.ended));
   const all = phases(items);
   // Estimates approved one after another are added up; with a fixed price among them, the total reads as a price
@@ -224,8 +217,10 @@ export function statusReport(
       totalCents: cost?.agreed ?? (price as { totalCents: number }).totalCents,
       finalCents: cost?.final ?? (price as { totalCents: number }).totalCents,
       unpriced: cost?.unpriced,
-      invoicedCents: priced.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
-      paidCents: payments.filter((payment) => !beside.has(String(payment.fields.invoiceId))).reduce((sum, payment) => sum + netCents(payment), 0),
+      // Both without sales tax, as the price is
+      invoicedCents: billedForWork(items),
+      paidCents: paidForWork(items),
+      taxed: taxOnWork(items) || undefined,
     };
   }
   const files = items.filter((item) => item.kind === "file_request" && !isFinished(item.status) && !docs.some((doc) => doc.itemId === item.id && (doc.uploaded || doc.state === "ready"))).map((item) => item.title);

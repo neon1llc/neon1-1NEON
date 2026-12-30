@@ -4,6 +4,7 @@
 // on this device as a draft. You can edit your own messages. super gets an inbox of every organization, and can write first.
 
 
+import { aimDropdown } from "../lib/motion.ts";
 import { blockMessage, CHAT_MAX, chatVisibleTo, type ChatBlock, type ChatMessage, type ChatThread, type ChatView } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -209,6 +210,7 @@ function Composer({ org, operator, people, block, send, messages, aside }: { asi
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const field = useRef<HTMLTextAreaElement>(null);
+  const who = useRef<HTMLSelectElement>(null);
   // Another organization (neon1 picking from the inbox) has its own draft. Each new message can move the target
   const last = messages[messages.length - 1]?.id;
   useEffect(() => { setText(savedDraft(org.id)); setHow(savedHow(org.id)); }, [org.id]);
@@ -233,7 +235,14 @@ function Composer({ org, operator, people, block, send, messages, aside }: { asi
   const go = async () => {
     const t = text.trim();
     if (!t || busy) return;
-    if (choose) return toast("Choose who this is for.");
+    // Not chosen yet: the list itself opens, so the answer is one press away
+    if (choose) {
+      const s = who.current;
+      if (!s) return;
+      s.focus();
+      try { aimDropdown(s); s.showPicker(); } catch { toast("Choose who this is for."); }
+      return;
+    }
     setBusy(true);
     try {
       await send(t, operator ? (to ? { to } : {}) : priv ? { private: true } : {});
@@ -259,7 +268,7 @@ function Composer({ org, operator, people, block, send, messages, aside }: { asi
       {operator ? (
         // Someone who left can still be who a draft or the last message was for: the picker shows, and asks
         (people.length > 1 || gone || choose) && (
-          <select className="talk-to" aria-label="Send to" value={choose ? "?" : to} onChange={(e) => aim({ to: e.target.value })}>
+          <select ref={who} className="talk-to" aria-label="Send to" value={choose ? "?" : to} onChange={(e) => aim({ to: e.target.value })}>
             {choose && <option value="?" disabled>who?</option>}
             {gone && <option value={to} disabled>who?</option>}
             <option value="">all</option>
@@ -267,7 +276,7 @@ function Composer({ org, operator, people, block, send, messages, aside }: { asi
           </select>
         )
       ) : choose ? (
-        <select className="talk-to" aria-label="Send to" value="?" onChange={(e) => aim({ priv: e.target.value === "private" })}>
+        <select ref={who} className="talk-to" aria-label="Send to" value="?" onChange={(e) => aim({ priv: e.target.value === "private" })}>
           <option value="?" disabled>who?</option>
           <option value="all">all</option>
           <option value="private">neon1 only</option>

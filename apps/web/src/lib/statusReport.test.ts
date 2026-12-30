@@ -3,6 +3,7 @@
 import { DEFAULT_STAGES, DocumentRecord, Item, Member, Project } from "@1neon/domain";
 import { describe, expect, it } from "vitest";
 import { doneHead, standingOf } from "./reportText.ts";
+import { budgetLine } from "./docx.ts";
 import { statusReport } from "./statusReport.ts";
 
 
@@ -191,6 +192,26 @@ describe("status report", () => {
       item("payment", type, { status: "done", fields: { invoiceId: `invoice-${type}`, amountCents: 85000, method: "ach", receivedAt: "2026-12-09", recordedBy: "u1" } }),
     ];
     expect(build([...rows, ...beside("retainer"), ...beside("reimbursement")]).budget).toMatchObject({ totalCents: 50000, invoicedCents: 25000, paidCents: 10000 });
+  });
+
+  it("sets invoices and payments against the price without their sales tax, and skips a credit on a voided invoice", () => {
+    const rows = [
+      item("option", "Approved option", { status: "approved" }),
+      item("decision", "Approved", { fields: { optionId: "option-Approved-option", approvedAt: "2026-12-01T15:00:00.000Z", terms: { pricing: "fixed", cost: "$500 fixed" } } }),
+      item("invoice", "Final", { status: "paid", fields: { type: "final", taxCents: 4438, lines: [{ text: "Work", qty: 1, unitCents: 50000 }] } }),
+      item("payment", "Final", { status: "done", fields: { invoiceId: "invoice-Final", amountCents: 54438, method: "ach", receivedAt: "2026-12-09", recordedBy: "u1" } }),
+    ];
+    const paid = build(rows).budget;
+    expect(paid).toMatchObject({ totalCents: 50000, invoicedCents: 50000, paidCents: 50000, taxed: true });
+    expect(budgetLine(paid!)).toContain("$500.00 invoiced and $500.00 paid, before sales tax.");
+    const gone = [
+      item("invoice", "Old", { status: "void", fields: { type: "final", lines: [{ text: "Work", qty: 1, unitCents: 50000 }] } }),
+      item("invoice", "Credit on Old", { status: "issued", fields: { type: "credit", appliesTo: "invoice-Old", lines: [{ text: "Credit", qty: 1, unitCents: 5000 }] } }),
+    ];
+    expect(build([...rows, ...gone]).budget).toMatchObject({ invoicedCents: 50000, paidCents: 50000 });
+    // Half credited, half paid: still exact
+    const part = [...rows.slice(0, 3), item("invoice", "Credit on Final", { status: "issued", fields: { type: "credit", appliesTo: "invoice-Final", taxCents: 2219, lines: [{ text: "Credit", qty: 1, unitCents: 25000 }] } }), item("payment", "Half", { status: "done", fields: { invoiceId: "invoice-Final", amountCents: 27219, method: "ach", receivedAt: "2026-12-09", recordedBy: "u1" } })];
+    expect(build(part).budget).toMatchObject({ invoicedCents: 25000, paidCents: 25000 });
   });
 
   it("excludes operator-only drafts and raw private fields from the report", () => {

@@ -61,7 +61,7 @@ export function DatesHeld({ project: p, items, today, base }: { project: Project
       {h.of > 0 && <p className="held-sum">{sentence(h, today)}</p>}
       <ul className="held-key small muted" aria-hidden="true"><li><i data-now />Date now</li>{h.dates.some((d) => d.days !== 0) && <li><i data-first />First date</li>}<li><i data-today />Today</li></ul>
       <ul className="held-list">{h.dates.slice(0, SHOWN).map(row)}</ul>
-      {rest.length > 0 && <details className="held-more"><summary>{rest.length} more</summary><ul className="held-list">{rest.map(row)}</ul></details>}
+      {rest.length > 0 && <details className="held-more n1-fold n1-more"><summary>{rest.length} more</summary><ul className="held-list">{rest.map(row)}</ul></details>}
       {h.dates.some((d) => d.id !== FINISH) && <Link className="small tap-link" to={`${base}/plan`}>Full plan</Link>}
     </section>
   );

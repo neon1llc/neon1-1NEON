@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -107,7 +107,7 @@ export function InvoicePage() {
     : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
     : state === "credited" ? <p className="sh-amount">Nothing due<small>Credited, nothing is owed</small></p>
-    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
+    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="sh-held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
   return (
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
@@ -134,7 +134,7 @@ export function InvoicePage() {
         kind={f.type === "credit" ? "Credit" : "Invoice"} who={`For ${f.billTo?.org ?? org.name}`}
         title={`${f.type === "credit" ? "Credit" : "Invoice"} ${f.number ?? "(draft)"}`}
         amount={amount}
-        line={[[f.type === "credit" ? (f.refund ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" || (f.dueDate && (state === "open" || state === "overdue" || state === "partly_paid") && !(fig.held > 0 && fig.balance === 0)) ? undefined : f.dueDate && (f.autopay || state === "clearing" || state === "bank_dispute" || (fig.held > 0 && state !== "paid" && state !== "credited" && state !== "void")) ? `Due ${longDate(f.dueDate)}` : f.termsDays ? (f.dueDate ? `Payment terms: ${f.termsDays} days` : `Due in ${f.termsDays} days`) : "Due on receipt"]]}
+        line={[[f.type === "credit" ? (isRefund(it, items) ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" || (f.dueDate && (state === "open" || state === "overdue" || state === "partly_paid") && !(fig.held > 0 && fig.balance === 0)) ? undefined : f.dueDate && (f.autopay || state === "clearing" || state === "bank_dispute" || (fig.held > 0 && state !== "paid" && state !== "credited" && state !== "void")) ? `Due ${longDate(f.dueDate)}` : f.termsDays ? (f.dueDate ? `Payment terms: ${f.termsDays} days` : `Due in ${f.termsDays} days`) : "Due on receipt"]]}
         foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample" : undefined }}
         address={false}
       >
