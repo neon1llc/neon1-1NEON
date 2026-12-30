@@ -9,7 +9,23 @@
 - In Matrix's dark mode, the arrow on "Close all" and the line of an open fold show clearly.
 - The search icon stays in place when the text size changes on an open page.
 - On a phone, the workflows fold in Settings keeps its arrow beside its name.
+- A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
+
+### Changed
+- The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.
+- Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
+- Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
+
+## v0.32.2 - Unreleased
+
+### Fixed
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
+- Going back to a section you already opened shows it at once, without waiting for its refresh.
+
+## v0.32.1 - 2026-12-29
+
+### Fixed
+- Sign out and Preferences at the foot of the menu keep their name and icon when pressed. With the pointer still on one, it had turned into a solid block, in every theme.
 
 ## v0.32.0 - 2026-12-29
 

@@ -704,20 +704,6 @@ dialog.palette .dlg { padding: 0; }
   .palette .pal-t { flex: 1 1 0; }
   .palette [cmdk-item] > .pal-m { flex: 0 0 100%; max-width: none; padding-inline-start: calc(var(--sp-5) + var(--sp-2)); }
 }
-/* Tour popovers in the portal's look */
-.driver-popover.n1-tour { padding: var(--sp-4); background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); max-width: 300px; }
-.driver-popover.n1-tour .driver-popover-title { font: 600 var(--t-item) var(--mono); color: var(--accent); }
-.driver-popover.n1-tour .driver-popover-footer { margin-top: var(--sp-3); }
-.driver-popover.n1-tour .driver-popover-close-btn { font-size: var(--t-body); }
-.driver-popover.n1-tour .driver-popover-description { margin-top: var(--sp-1); font-size: var(--t-note); line-height: 1.45; color: var(--text); }
-.driver-popover.n1-tour .driver-popover-progress-text { font: var(--t-label) var(--mono); color: var(--muted); }
-.driver-popover.n1-tour .driver-popover-footer button { font: var(--t-ctl) var(--mono); text-shadow: none; border-radius: var(--r-pill); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); }
-.driver-popover.n1-tour .driver-popover-footer .driver-popover-next-btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.driver-popover.n1-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--panel); }
-.driver-popover.n1-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--panel); }
-.driver-popover.n1-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--panel); }
-.driver-popover.n1-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--panel); }
-.driver-popover.n1-tour .driver-popover-close-btn { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; }
 
 /* --- Home --- */
 .home { margin-top: var(--sp-2); }
@@ -2200,7 +2186,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side :is(.bug-row, .site-end), .side :is(.bug-row, .site-end) .lbl { color: var(--accent); }
 
 
-/* Home's Next step: outline projects, then ask for an assessment (components/Prospect.tsx) */
+/* Home's Next step: outline projects, then ask for a first read (components/Prospect.tsx) */
 :is(.next-step-ask, .request-ask) > p { margin: 0 0 var(--sp-3); }
 /* A card's explanatory line: muted, one step below body, the same in every card */
 :is(.ns-note, .ns-intro) { color: var(--muted); font-size: var(--t-note); }
@@ -2404,11 +2390,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
      a step of padding above and below makes a single line at least 44px tall */
   .updates li > a { display: block; padding-block: var(--sp-3); }
   .chip, .chip.add, .linkish.small, .linkish.helper, button.link.small { min-width: var(--hit); justify-content: center; }
-  /* Rows of a small menu, folds, and the tour's buttons */
+  /* Rows of a small menu, and folds */
   .row-menu-list button, .dc-methods button { min-height: var(--hit); }
   .n1-fold.n1-more > summary { min-height: var(--hit); }
-  .driver-popover.n1-tour .driver-popover-footer button { min-height: var(--hit); min-width: var(--hit); }
-  .driver-popover.n1-tour .driver-popover-close-btn { width: var(--hit); height: var(--hit); }
   .checklist li > a { position: relative; }
   .checklist li > a::after { content: ""; position: absolute; inset: calc((1lh - var(--hit)) / 2) -4px; }
   /* A few fields and buttons carry a smaller height inline for dense rows; a touch screen overrides it */

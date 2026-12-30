@@ -52,24 +52,12 @@ function run() {
 }
 
 // An icon is measured again when its own size changes, and the glass when its button or the shortcut box does too. The
-// observer reports each one once on its own as it starts, which is the size just measured
-const known = new WeakSet<Element>();
-let sizes: ResizeObserver | undefined;
+// observer also reports each one once as it starts, which measures it a second time and moves nothing
+const whose = new WeakMap<Element, SVGSVGElement>();
+const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((all) => { for (const { target } of all) stale.add(whose.get(target)!); later(); });
 function watch(svg: SVGSVGElement) {
-  if (typeof ResizeObserver === "undefined") return;
-  sizes ??= new ResizeObserver((entries) => {
-    for (const { target } of entries) {
-      if (!known.has(target)) { known.add(target); continue; }
-      const icon = target instanceof SVGSVGElement ? target : target.closest(".search-btn")?.querySelector<SVGSVGElement>(":scope > svg.lucide");
-      if (icon) stale.add(icon);
-    }
-    if (stale.size) later();
-  });
-  sizes.observe(svg);
-  if (!svg.matches(LEADING)) return;
-  sizes.observe(svg.parentElement!);
-  const end = svg.parentElement!.querySelector(".kbd");
-  if (end) sizes.observe(end);
+  const button = svg.matches(LEADING) && svg.parentElement;
+  for (const el of [svg, button, button && button.querySelector(".kbd")]) if (el) { whose.set(el, svg); sizes?.observe(el); }
 }
 
 /** Start centering icons in icon-only controls, now and as the page changes */

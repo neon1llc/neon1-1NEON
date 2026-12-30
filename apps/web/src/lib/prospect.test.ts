@@ -89,7 +89,7 @@ describe("sign-up form", () => {
 });
 
 
-describe("why Request assessment is off", () => {
+describe("why Request a first read is off", () => {
   it("names what's missing, and nothing once it's ready", () => {
     expect(askBlocker({ chosen: 1, several: false, note: "", noteProblem: undefined })).toBe("Add a note to enable this.");
     expect(askBlocker({ chosen: 0, several: true, note: "  ", noteProblem: undefined })).toBe("Add a note and choose a project to enable this.");
@@ -106,12 +106,12 @@ describe("a free account's file limits", () => {
 });
 
 
-describe("the line above Request assessment", () => {
+describe("the line above Request a first read", () => {
   const p = (key: string, have: number) => ({ key, outline: { have: Array(have).fill("x") } });
   it("claims an outline only for projects that have some of one", () => {
-    expect(outlineClosing([p("PRJ-1", 0)])).toBe("PRJ-1 has no outline yet. You can still request an assessment.");
+    expect(outlineClosing([p("PRJ-1", 0)])).toBe("PRJ-1 has no outline yet. You can still request a first read.");
     expect(outlineClosing([p("PRJ-1", 0), p("PRJ-2", 0)])).toMatch(/^PRJ-1 and PRJ-2 have no outline yet/);
-    expect(outlineClosing([p("PRJ-1", 0), p("PRJ-2", 3)])).toBe("You've started the outline for PRJ-2. Request the assessment when you're ready.");
+    expect(outlineClosing([p("PRJ-1", 0), p("PRJ-2", 3)])).toBe("You've started the outline for PRJ-2. Request the first read when you're ready.");
   });
 });
 
