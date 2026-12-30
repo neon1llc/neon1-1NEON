@@ -217,14 +217,19 @@ export async function notMeToken(repo: Repo, uid: string): Promise<string> {
 
 
 /**
- * Whose token this is, or undefined when unknown, used, or expired. `use` spends it, and is called
- * only after the sign-out has happened, so one that fails part way can be pressed again
+ * Whose token this is, or undefined when unknown, used, or expired. `use` spends it, and every link emailed before this
+ * press with it: they would sign out, and take the new passkey from, a person who has already put things right. It is
+ * called only after the sign-out has happened, so one that fails part way can be pressed again
  */
 export async function peekNotMe(repo: Repo, token: string): Promise<{ userId: string; use: () => Promise<void> } | undefined> {
   const key = await notMeKey(token);
   const row = await repo.table.get(key.PK, key.SK);
   if (!row || Date.parse(String(row.expires)) < Date.now()) return undefined;
+  const uid = String(row.userId), pressed = Date.now(), mark = keys.disowned(uid);
+  const last = await repo.table.get(mark.PK, mark.SK);
+  if (last && Date.parse(String(row.expires)) - NOT_ME_S * 1000 < Date.parse(String(last.at))) return undefined;
   const use = async () => {
+    await repo.table.write([{ put: { ...mark, at: new Date(pressed).toISOString(), ttl: ttlFrom(NOT_ME_S) }, guard: { always: true } }]);
     try {
       await repo.table.write([{ delete: key, guard: { version: Number(row.version), id: String(row.id) } }]);
     } catch (e) {
@@ -232,5 +237,5 @@ export async function peekNotMe(repo: Repo, token: string): Promise<{ userId: st
       if (!(e instanceof ConflictError)) throw e;
     }
   };
-  return { userId: String(row.userId), use };
+  return { userId: uid, use };
 }

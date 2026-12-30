@@ -176,6 +176,8 @@ export function projectRoutes(app: App, k: Kit) {
     if (p.archived && input.archived !== false) fail(409, "archived", "This project is archived. Unarchive it to make changes.");
     // Work under way is under an agreement, so only neon1 shelves it; a client archives what hasn't started or has closed
     if (input.archived === true && !p.archived && !who(c).actor.operator && !clientMayArchive(stagesFor(c.get("tenant"), p), p.stageId)) fail(403, "not_allowed", "neon1 archives a project once work has started. Ask in Updates, or end the work under the agreement.");
+    // Anyone who edits may mark the project as holding sensitive data; taking the mark off is an admin's call, or neon1's
+    if (input.flags && !who(c).actor.operator && c.get("access") !== "admin" && (p.flags ?? []).some((f) => !input.flags!.includes(f))) fail(403, "flags_admin", "Only an admin of your organization or neon1 can clear a sensitive data mark.");
     if (input.people) await activeMembers(p.tenantId, input.people.map((x) => x.userId));
     const people = input.people ? await settledApprovers(p.tenantId, p.people, input.people) : undefined;
     const named = people ? await deciderChange(c, p.people, people) : undefined;

@@ -26,6 +26,10 @@ function memberRecord(m: Member, next: Member) {
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// Invitation emails one free account may send, resends included. Its seats hold seven people, so this leaves room for
+// changes of mind
+export const FREE_INVITES = { daily: 10, monthly: 30 } as const;
+
 
 // Member routes: list, invite, change, resend, and neon1's own place in an organization
 export function memberRoutes(app: App, k: Kit) {
@@ -56,6 +60,18 @@ export function memberRoutes(app: App, k: Kit) {
   // A free account's active people, neon1 aside: the ones its seats count
   const RANK = { viewer: 0, editor: 1, admin: 2 } as const;
   const activePeople = async (tid: string) => (await repo.listMembers(tid)).filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+
+  /** Count `n` invitation emails about to go out, and refuse them once a free account has sent its share */
+  async function countInvites(c: Context<Env>, n: number) {
+    const t = c.get("tenant");
+    if (n === 0 || !isProspect(t) || who(c).actor.operator) return;
+    const day = now().slice(0, 10), month = day.slice(0, 7), at = Math.floor(Date.now() / 1000);
+    const [today, lately] = await Promise.all([
+      repo.table.increment("COUNTER", `INVITE#${t.id}#${day}`, n, at + 2 * 86_400),
+      repo.table.increment("COUNTER", `INVITE#${t.id}#${month}`, n, at + 32 * 86_400),
+    ]);
+    if (today > FREE_INVITES.daily || lately > FREE_INVITES.monthly) fail(429, "too_many_invites", `A free account sends up to ${FREE_INVITES.daily} invitations a day and ${FREE_INVITES.monthly} a month. Try again ${today > FREE_INVITES.daily ? "tomorrow" : "next month"}, or email hello@neon1.tech.`);
+  }
 
   // Invite: create the person if new, add the membership, create the Cognito user, and email the link
   app.post("/t/:tid/members/invite", async (c) => {
@@ -99,6 +115,11 @@ export function memberRoutes(app: App, k: Kit) {
     });
     const first = [...problems, ...named].find(Boolean);
     if (first) fail(400, "check_fields", first);
+    // Someone already here gets no email
+    if (isProspect(t)) {
+      const here = new Set((await activePeople(t.id)).map((m) => m.email.toLowerCase()));
+      await countInvites(c, new Set(people.map((p) => p.email.toLowerCase()).filter((x) => !here.has(x))).size);
+    }
     const out: Member[] = [];
     for (const p of people.map((x) => ({ ...x, name: cleanName(x.name) }))) {
       let uid = await repo.userIdForEmail(p.email);
@@ -165,6 +186,7 @@ export function memberRoutes(app: App, k: Kit) {
     const m = await repo.getMember(t.id, c.req.param("uid"));
     if (!m || m.status !== "invited") fail(400, "not_invited", "Only someone who hasn't joined yet can get the invitation again.");
     if (m.invite && m.invite.state !== "failed" && Date.now() - Date.parse(m.invite.queuedAt) < 10 * 60 * 1000) fail(429, "resend_soon", "The invitation was sent in the last ten minutes. Give it a little longer.");
+    await countInvites(c, 1);
     const invite = inviteOutbox(t, m, who(c).user);
     const next: Member = { ...m, invite: { state: "queued", queuedAt: invite.at }, version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // One transaction: the membership's invite state and the new outbox row

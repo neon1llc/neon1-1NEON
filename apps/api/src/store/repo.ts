@@ -64,6 +64,8 @@ export const keys = {
   reported: (uid: string) => ({ PK: `USER#${uid}`, SK: "REPORTED" }),
   // The hold after "This wasn't me" (lib/hold.ts)
   hold: (uid: string) => ({ PK: `USER#${uid}`, SK: "HOLD" }),
+  // When the last "This wasn't me" was pressed: links emailed before it no longer work (lib/devices.ts)
+  disowned: (uid: string) => ({ PK: `USER#${uid}`, SK: "DISOWNED" }),
   subjectRef: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `SUBJECTREF#${sub}` }),
   replyToken: (token: string) => ({ PK: `REPLY#${token}`, SK: "META" }),
   replyPointer: (tid: string, token: string) => ({ PK: `T#${tid}`, SK: `REPLY#${token}` }),

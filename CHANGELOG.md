@@ -5,6 +5,10 @@
 ## Unreleased
 
 ### Fixed
+- Paid AI credit is added even when Stripe's notice never arrives. A refund or a dispute takes the credit back, and a refund that fails or a dispute that is won returns it. The history shows each.
+- A free account sends up to 10 invitations a day and 30 a month.
+- Pressing "This wasn't me" ends the links in earlier security emails too. A number confirmed for texts is announced by email, as other sign-in changes are. A sign-up is completed with the answers sent from the network that confirms it.
+- Anyone who edits can mark a project as holding sensitive data. Only an admin or neon1 can clear a mark.
 - A payment from Stripe is dated by the day it was paid where the organization is, including one paid late in the evening. Money that arrives on an invoice voided while its payment page was open is recorded as such, and neon1 is told. After a bank takes back a payment, the balance counts money already sent back for a credit, and the invoice lists it. Nothing is charged automatically while an organization is being reset.
 - An organization keeps at least one admin who has joined. A reply by email follows the page's rules during a reset and after neon1's access was removed. A request to recommission one account is listed for that person, the admins, and neon1. An archived project's files are moved or removed only once it is unarchived.
 - Reminders go out on business days, so not on a federal holiday, and a suspended organization isn't reminded of decisions it can't make. A deletion that fails is logged each time it's tried.

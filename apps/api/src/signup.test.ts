@@ -72,6 +72,26 @@ describe("the sign-up form", () => {
     expect(JSON.stringify(row)).not.toContain("203.0.113.7");
   });
 
+  it("keeps each network's answers for an address, and uses those of the one that confirms it", async () => {
+    await signup(form, "203.0.113.7");
+    await signup({ ...form, org: "Not Kim Dental" }, "198.51.100.9");
+    const hers = (await repo.table.get(SIGNUP_PK, form.email))!.others as { from: string }[];
+    expect(hers).toHaveLength(1);
+    const uid = await claimSignup({ repo, cfg }, form.email, hers[0]!.from);
+    expect((await repo.getTenant((await repo.membershipsOf(uid!))[0]!.tenantId))!.name).toBe("Kim Dental");
+    expect(await repo.table.get(SIGNUP_PK, form.email)).toBeUndefined();
+  });
+
+  it("uses the newest answers when the code comes from a network that never signed up, and never a stale one's", async () => {
+    await signup(form, "203.0.113.7");
+    const row = (await repo.table.get(SIGNUP_PK, form.email))!;
+    await repo.table.write([{ put: { ...row, at: new Date(Date.now() - 25 * 3600_000).toISOString() }, guard: { always: true } }]);
+    await signup({ ...form, org: "Kim Dental Group" }, "198.51.100.9");
+    expect((await repo.table.get(SIGNUP_PK, form.email))!.others).toBeUndefined();
+    const uid = await claimSignup({ repo, cfg }, form.email, String(row.from));
+    expect((await repo.getTenant((await repo.membershipsOf(uid!))[0]!.tenantId))!.name).toBe("Kim Dental Group");
+  });
+
   it("does nothing for a filled hidden field or a form filled too fast", async () => {
     expect((await signup({ ...form, website: "spam.example" })).status).toBe(200);
     expect((await signup({ ...form, elapsed: SIGNUP_LIMITS.minFillMs - 1 })).status).toBe(200);
@@ -993,5 +1013,48 @@ describe("refused addresses", () => {
     const r = await app.request("/1NEON/api/auth/appeal", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify({ name: "Dana Kim", email: form.email }) });
     expect(r.status).toBe(409);
     expect((await guard.overview()).appeals).toHaveLength(50);
+  });
+});
+
+
+describe("a free account's invitations", () => {
+  const invite = (tid: string, ...emails: string[]) => as(form.email, `/t/${tid}/members/invite`, "POST", { people: emails.map((email) => ({ email, access: "viewer" })) });
+  const empty = async (tid: string) => {
+    for (const m of (await repo.listMembers(tid)).filter((x) => x.access === "viewer" && x.status !== "deactivated")) expect((await as(form.email, `/t/${tid}/members/${m.userId}`, "PATCH", { version: m.version, status: "deactivated" })).status).toBe(200);
+  };
+
+  // A free account whose admin has confirmed it's them
+  const confirmed = async () => {
+    const { tid, uid } = await prospect();
+    const user = (await repo.getUser(uid))!;
+    await repo.saveUser({ ...user, strongAuth: true, version: user.version + 1 }, user.version);
+    return { tid };
+  };
+
+  it("stop at ten a day, whoever has left since", async () => {
+    const { tid } = await confirmed();
+    const batch = (n: number, count: number) => Array.from({ length: count }, (_, i) => `v${n}-${i}@example.com`);
+    expect((await invite(tid, ...batch(1, 5))).status).toBe(201);
+    // Someone already here gets no email, so doesn't count
+    expect((await invite(tid, ...batch(1, 5))).status).toBe(201);
+    await empty(tid);
+    expect((await invite(tid, ...batch(2, 5))).status).toBe(201);
+    await empty(tid);
+    const sent = mailer.sent.length;
+    const refused = await invite(tid, "one-more@example.com");
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ error: "too_many_invites" });
+    expect(await repo.userIdForEmail("one-more@example.com")).toBeUndefined();
+    expect(mailer.sent.length).toBe(sent);
+  });
+
+  it("count resends too, and never hold neon1 back", async () => {
+    const { tid } = await confirmed();
+    await repo.table.increment("COUNTER", `INVITE#${tid}#${new Date().toISOString().slice(0, 7)}`, 29);
+    expect((await invite(tid, "a@example.com")).status).toBe(201);
+    const m = (await repo.listMembers(tid)).find((x) => x.email === "a@example.com")!;
+    await repo.saveMember({ ...m, invite: { state: "failed", queuedAt: m.invitedAt! }, version: m.version + 1 }, { version: m.version });
+    expect((await as(form.email, `/t/${tid}/members/${m.userId}/resend`, "POST")).status).toBe(429);
+    expect((await as(OP, `/t/${tid}/members/${m.userId}/resend`, "POST")).status).toBe(200);
   });
 });

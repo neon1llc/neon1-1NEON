@@ -152,6 +152,21 @@ describe("This wasn't me", () => {
     expect((await phone.me("s4")).status).toBe(200);
   });
 
+  it("ends the links emailed before the press, and none emailed after it", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await browser(PC).signIn("s2");
+    await browser(PC).signIn("s3");
+    const [first, second] = alerts().map((m) => token(m.text));
+    expect((await phone.send("POST", "/auth/not-me", undefined, { token: second })).status).toBe(200);
+    await phone.signIn("s4");
+    // An older email, opened later, no longer signs the owner out
+    expect((await phone.send("POST", "/auth/not-me", undefined, { token: first })).status).toBe(410);
+    expect((await phone.me("s4")).status).toBe(200);
+    await browser(PC).signIn("s5");
+    expect((await phone.send("POST", "/auth/not-me", undefined, { token: token(alerts().at(-1)!.text) })).status).toBe(200);
+  });
+
   it("refuses an expired or made-up token", async () => {
     expect((await browser(PC).send("POST", "/auth/not-me", undefined, { token: "a".repeat(43) })).status).toBe(410);
     const phone = browser(PHONE);

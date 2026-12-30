@@ -586,6 +586,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   // An archived project reads only; unarchiving it, at the column's foot, is the one change left
   const canWrite = mayWrite && !p.archived;
   const me = useSession();
+  // Taking a sensitive data mark off is an admin's call, or neon1's
+  const mayClear = me.operator || access === "admin";
   const members = useMembers(org.id);
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -689,8 +691,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <fieldset className="check-row">
               <legend className="small" style={{ marginBottom: "var(--sp-1)" }}>Holds sensitive data</legend>
               {(Object.keys(FLAG_WORDS) as (keyof typeof FLAG_WORDS)[]).map((f) => (
-                <label key={f} className="check"><input type="checkbox" checked={draft.flags.includes(f)} onChange={(e) => setDraft({ ...draft, flags: e.target.checked ? [...draft.flags, f] : draft.flags.filter((x) => x !== f) })} /> {FLAG_WORDS[f]}</label>
+                <label key={f} className="check"><input type="checkbox" checked={draft.flags.includes(f)} disabled={!mayClear && (p.flags ?? []).includes(f)} onChange={(e) => setDraft({ ...draft, flags: e.target.checked ? [...draft.flags, f] : draft.flags.filter((x) => x !== f) })} /> {FLAG_WORDS[f]}</label>
               ))}
+              {!mayClear && (p.flags ?? []).length > 0 && <p className="small muted">An admin or neon1 can clear a mark.</p>}
             </fieldset>
             <p className="small muted" style={{ margin: 0 }}>The real example is under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("needs")}`}>Needs</Link>, and measures under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("observation")}`}>Observe</Link>, where they can be changed too. The key, {p.key}, stays the same.</p>
             <div className="actions">

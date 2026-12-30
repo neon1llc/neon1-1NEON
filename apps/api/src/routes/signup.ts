@@ -16,7 +16,7 @@ import { isDev, neon1Only } from "../dev-guard.ts";
 import { network, viewerIp } from "../lib/edge.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { ConflictError } from "../store/types.ts";
+import { ConflictError, type Row } from "../store/types.ts";
 
 
 // --- Limits ----------------------------------------------------------------
@@ -119,6 +119,10 @@ export async function shortHash(s: string) {
 }
 
 
+/** Where a sign-up came from: its network, hashed */
+export const senderOf = async (c: Context) => shortHash(network(callerIp(c)));
+
+
 /** Whether sign-up is open right now: on in configuration, and not paused by neon1 */
 export async function signupOpen(k: Pick<Kit, "repo" | "cfg">) {
   if (!k.cfg.signup) return false;
@@ -180,7 +184,7 @@ export function signupRoutes(app: App, k: Kit) {
     const org = b.kind === "individual" || !b.org ? b.name : b.org;
 
     // Counters: per address each hour and day, per email each day, and everyone each day
-    const who = await shortHash(network(ip));
+    const who = await senderOf(c);
     const mail = await shortHash(b.email);
     const hour = new Date().toISOString().slice(0, 13);
     const day = hour.slice(0, 10);
@@ -214,15 +218,24 @@ export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpB
   const { repo, d } = k;
   if (await repo.userIdForEmail(b.email)) return;
   const before = await repo.table.get(SIGNUP_PK, b.email);
+  // Answers sent from another network for the same address are kept beside these. The form takes three a day for one
+  // address, so there are never many
+  const { others, ...first } = (before ?? {}) as { others?: Row[] } & Partial<Row>;
+  const kept = [...(before ? [first as Row] : []), ...(others ?? [])].filter((r) => r.from !== who && waiting(r));
   const made = (await d.directory.ensureUser(b.email)) === true;
   await repo.table.write([{
     put: {
       PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who, ...(opts.test ? { test: true } : {}),
+      ...(kept.length ? { others: kept } : {}),
       made: made || Boolean(before?.made), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + 3 * 24 * 3600,
     },
     guard: { always: true },
   }]);
 }
+
+
+/** Whether a pending sign-up can still be confirmed */
+const waiting = (r: Row) => Date.now() - Date.parse(String(r.at)) <= PENDING_MS;
 
 
 /** What the pending row says about who they are and how they found neon1, kept only when it's one of
@@ -243,12 +256,15 @@ function prospectAnswers(pending: Record<string, unknown>) {
  * After a verified sign-in for an email with no account: make the prospect, if a sign-up for that email
  * is waiting and fresh. Returns the new user's ID, or undefined (no sign-up, so the person isn't invited).
  * The user, the organization, both memberships (theirs and neon1's, so Pradeep hears about it), and
- * the audit event that emails Pradeep land here; the pending row goes once they have
+ * the audit event that emails Pradeep land here; the pending row goes once they have.
+ * Of several sign-ups for one address, the one sent from the network confirming it counts, or else the newest
  */
-export async function claimSignup(k: Pick<Kit, "repo" | "cfg"> & Partial<Pick<Kit, "d">>, email: string): Promise<string | undefined> {
+export async function claimSignup(k: Pick<Kit, "repo" | "cfg"> & Partial<Pick<Kit, "d">>, email: string, from?: string): Promise<string | undefined> {
   const { repo, cfg } = k;
-  const pending = await repo.table.get(SIGNUP_PK, email);
-  if (!pending || Date.now() - Date.parse(String(pending.at)) > PENDING_MS) return undefined;
+  const row = await repo.table.get(SIGNUP_PK, email);
+  const tries = row ? [row, ...((row.others as Row[] | undefined) ?? [])].filter(waiting) : [];
+  const pending = tries.find((r) => r.from === from) ?? tries[0];
+  if (!pending) return undefined;
   // Blocked between the form and the code
   if ((await k.d?.guard?.check(email)) === "blocked") return undefined;
   if (isDev(cfg) && !neon1Only(cfg, email)) return undefined;

@@ -110,6 +110,12 @@ export function passkeyEmail(opts: { url: string; what?: string; email?: string;
 }
 
 
+/** Notice that a number was confirmed for texts, in case someone else put theirs in */
+export function phoneEmail(opts: { url: string; last4: string; email?: string; at?: Date; zone?: string; notMe?: string }) {
+  return securityEmail({ ...opts, what: `A phone number ending in ${opts.last4}`, how: "added", effect: "Your 1NEON texts now go to it. It can't confirm admin actions unless you turn that on." });
+}
+
+
 /** A passkey signed in that 1NEON never saw being added */
 export function unknownPasskeyEmail(opts: { url: string; email?: string; at?: Date; zone?: string; notMe?: string }) {
   return securityEmail({ ...opts, what: "A passkey 1NEON didn't add", how: "used", effect: "It can't confirm admin actions." });
