@@ -73,7 +73,6 @@
   .example .top-acts { gap: var(--sp-1); }
 }
 /* --- FAQ links (2026-11-10): each answer ends with a way to copy its own address --- */
-.faq-link { margin: var(--sp-2) 0 0; }
 /* The sign-up form's hidden field sits far off-screen: out of sight and reach for people, still filled by bots that fill every field */
 .hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 /* The hint's second sentence, and the free-accounts link under Create account, never split: when the line runs out they wrap as a whole */

@@ -10,9 +10,7 @@
 /* Actions: a fixed column for three closed buttons; one opening to its name grows leftward over the row
    (a solid fill, so it reads over the text) instead of narrowing the name, so nothing moves */
 .file-ask { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-top: var(--sp-2); }
-.meter { grid-template-columns: 58px 84px 1fr; }
 /* --- Board: a whole card opens the project; the move control is a small pill --- */
-.pcard { position: relative; }
 .pcard .move select { max-width: 120px; }
 .comment-box:focus-within { outline: 2px solid var(--focus); border-color: transparent; }
 .ptr:first-child { border-radius: var(--r) var(--r) 0 0; }
@@ -72,7 +70,7 @@
 .basis-table td { text-align: right; white-space: nowrap; padding: var(--sp-0) 0; vertical-align: top; font-family: var(--mono); font-size: var(--t-label); }
 .basis-table tr + tr th, .basis-table tr + tr td { border-top: 1px solid var(--line); }
 .basis-table .total th, .basis-table .total td { font-weight: 600; border-top: 1.5px solid var(--line-strong); }
-.basis-h { margin: var(--sp-2) 0 var(--sp-0); font: var(--t-label) var(--mono); letter-spacing: .04em; color: var(--muted); }
+.basis-h { font: var(--t-label) var(--mono); letter-spacing: .04em; color: var(--muted); }
 .basis-pay { margin: 0; padding-left: var(--sp-4); }
 /* Hours on an estimate: where the total stands against the range, then every entry */
 .hours-at { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-2); }
@@ -198,7 +196,7 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 .cp-date { display: flex; gap: var(--sp-2); align-items: center; }
 /* Project lenses (pages/Lenses.tsx): a segmented switch like Notion's and Asana's view tabs, icons with
    short names */
-.lens-bar { margin: var(--sp-3) 0; overflow-x: auto; }
+.lens-bar { flex: none; overflow-x: auto; }
 @media (max-width: 520px) {
   .lens-bar { width: 100%; justify-content: space-between; }
 }
@@ -258,7 +256,7 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
    whether it holds anything or not, as Linear's groups do, and its form opens under the name */
 .kinds .kind-group > .section-h:first-child { margin-top: 0; }
 .done-items { flex: 1 0 100%; }
-.done-items > summary h3 { margin: 0; font: inherit; }
+.done-items > summary h3 { font: inherit; }
 .done-items .fold-body { padding-top: var(--sp-1); }
 .ctr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); }
 .ctr:first-child { border-top: 0; }

@@ -7,6 +7,8 @@
 ### Fixed
 - In an item's panel, a long part or deliverable takes a second line. It had run under the dropdown's arrow.
 - At the largest text on a phone, the work timeline fits the window and its names keep their own rows, and a page's checkboxes no longer touch.
+- On a touch screen, a tap anywhere on the menu's organization row opens the list. Before, the row's top and bottom edges did nothing.
+- On a phone, the figures at the top of a proposal, a status report, and a closeout are evenly spaced.
 - An invoice's address with its number taken off opens the project's billing.
 - On a phone, the search button above Projects keeps its icon's size when text is enlarged.
 - At the largest text, a project's People, Status, and Project files cards keep names, roles, values, and buttons apart. They had run over each other.
@@ -19,6 +21,8 @@
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
 
 ### Changed
+- Shared credits package 0.6.2.
+- Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.
 - A thin line along the top bar shows that a page is loading, and sections open with fewer waits.
 - The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.

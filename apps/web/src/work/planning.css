@@ -78,7 +78,7 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
 
 /* --- Put-away rows and decided requests in the list --- */
 .wk-row.is-archived .wk-title, .wk-row.is-archived .wk-meta { color: var(--muted); }
-.pl-decision { min-width: 0; max-width: calc(var(--sp-7) * 4); overflow: hidden; text-overflow: ellipsis; }
+.pl-decision { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .row-menu-list button[aria-disabled="true"] { color: var(--muted); cursor: default; }
 .row-menu-list button[aria-disabled="true"]:hover { background: none; }
 .row-menu-list button small { display: block; font: var(--t-label) var(--sans); white-space: normal; max-width: calc(var(--sp-7) * 4); margin-top: var(--sp-0); }

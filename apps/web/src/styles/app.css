@@ -138,85 +138,8 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 :root { --rail: round(calc(60px * var(--ctl-k)), 2px); --box: round(calc(34px * var(--ctl-k)), 2px); } /* Since the four layer rows left the menu (2026-11-29) the rail has room: larger icon boxes and rows */
 /* One color for every line of the app's frame: the menu's edge and rules, the top bar's and the tab bar's. Each look sets it through its --line-strong */
 :root { --frame-line: var(--line-strong); }
-/* The rail is its icon row (a 28px box and 6px either side, 40px), the same gap on both sides, and the
-   border: so a row's highlight sits evenly around its icon. The menu scrolls without a visible bar
-   (the page's own content keeps its bar) */
-.side { scrollbar-width: none; -ms-overflow-style: none; }
-.side::-webkit-scrollbar { display: none; }
-/* The menu: fixed on the left; collapsed it is the rail, open it is full width over the page */
-.side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: calc(var(--rail) + env(safe-area-inset-left)); background: var(--frame); border-right: 1px solid var(--frame-line);
-  display: flex; flex-direction: column; gap: var(--sp-0); padding: var(--sp-3) var(--padr) var(--sp-3) var(--padl); overflow-x: hidden; overflow-y: auto; transition: width .2s, box-shadow .2s; }
-.side.open { width: calc(var(--menu-w) + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
-/* The rows between the 1NEON row and the neon1 row scroll in their own box (Linear's and Slack's sidebars: a fixed
-   head and foot, the list between them scrolling under a soft edge). The box reaches the menu's edges so a row's
-   highlight keeps its width */
-.side { overflow: hidden; }
-.side-scroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-0); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) var(--sp-1) var(--padl); }
-.side-scroll::-webkit-scrollbar { display: none; }
-/* More rows above or below: a shadow at that edge, a glow of the accent in the dark */
-.side { --edge-shade: light-dark(rgba(0, 0, 0, .2), color-mix(in srgb, var(--accent) 45%, transparent)); }
-.side .edge-top, .side .menu-footer { position: relative; z-index: 2; transition: box-shadow .15s; }
-.side.can-up .edge-top { box-shadow: 0 var(--sp-1) var(--sp-3) var(--sp-0) var(--edge-shade); }
-.side.can-down .menu-footer { box-shadow: 0 calc(-1 * var(--sp-1)) var(--sp-3) calc(-1 * var(--sp-0)) var(--edge-shade); }
-.shell:not(.mini) .side:not(.open) { transform: translateX(-100%); }
-/* The mini rail's rows shrink with the screen's height (see "Menu rows" at the end) */
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { min-height: var(--row); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
-.shell.mini .side:not(.open) .nav { gap: 0; margin-top: var(--sp-0); }
-.shell.mini .side:not(.open) .nav .sep { margin: var(--sp-0) 0; }
 .scrim { position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 1; transition: opacity .2s ease; }
 .scrim.closing { opacity: 0; }
-/* On phones the drawer keeps its width while it closes. A transform slides a full menu away;
-   clipping keeps the Mini rail's icons stationary. Animating width reflows every menu row. */
-@media (max-width: 640px) {
-  .shell:not(.mini) .side { width: calc(var(--menu-w) + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
-  .shell.mini .side { width: calc(var(--menu-w) + env(safe-area-inset-left)); clip-path: inset(0 0 0 0); transition: clip-path .2s ease, box-shadow .2s ease; }
-  .shell.mini .side:not(.open) { clip-path: inset(0 calc(100% - var(--rail) - env(safe-area-inset-left)) 0 0); }
-  /* The clip hides the wide drawer's own right border, so the rail's edge is drawn as its own fixed line, which stays put as the rows scroll.
-     Not a background gradient: a browser that darkens light pages (DuckDuckGo on iPhone) skipped the rail's colour under one */
-  .shell.mini .side:not(.open)::after { content: ""; position: fixed; top: 0; bottom: 0; left: calc(var(--rail) + env(safe-area-inset-left) - 1px); z-index: 3; width: 1px; background: var(--frame-line); pointer-events: none; }
-}
-/* A phone's drawer slides away with its rows as they were: collapsing the labels and row heights in the frame it starts to move
-   reflowed every row and made the close stutter (the rail's own sizes return once it has gone) */
-@media (max-width: 640px) {
-  .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { min-height: var(--menu-row); padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
-}
-/* Every entry is one row: a 28px box, then its label; collapsed, labels stay readable to screen readers only */
-.side .brand, .side .org-mini, .nav a, .nav button, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--menu-row); padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
-  color: var(--text); text-decoration: none; font: var(--t-note) var(--sans); background: none; border: 0; cursor: pointer; width: 100%; text-align: left; white-space: nowrap; }
-.side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.side .brand { color: var(--accent); font: 700 var(--t-note) var(--mono); letter-spacing: .08em; margin-bottom: var(--sp-1); }
-/* Icon boxes: rounded, with a brand-green border; layer letters keep their fills at the same size */
-.side .ico, .side .badge { flex: none; width: var(--box); height: var(--box); border-radius: var(--r-md); display: inline-grid; place-items: center; }
-.side .ico { border: 1px solid var(--line-strong); color: var(--accent); font: 700 var(--t-label) var(--mono); }
-.side .ico.three { font-size: var(--t-label); letter-spacing: -.02em; } /* three letters (All) in a box sized for two */
-.side .ico svg { width: round(calc(18px * var(--ctl-k)), 2px); height: round(calc(18px * var(--ctl-k)), 2px); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.side .ico svg[viewBox="0 0 64 64"] { stroke-width: 5; }
-/* The 1NEON mark is the bare rings, never boxed like the menu icons */
-.side .ico.mark { border: 0; background: none; } /* a bare symbol: the shared .mark dot fill doesn't apply here */
-.side .ico.mark svg { width: round(calc(24px * var(--ctl-k)), 2px); height: round(calc(24px * var(--ctl-k)), 2px); stroke-width: 5; }
-.side .badge { font-size: var(--t-label); }
-.side .av-box { border: 0; }
-.side .av-box .av { width: var(--box) !important; height: var(--box) !important; border: 0; }
-.nav a:hover, .nav button:hover, .side .org-mini:hover, .site-link:hover, .who-link:hover, .side .brand:hover { background: var(--accent-soft); }
-.nav a.active, .who-link.active { background: var(--accent-soft); font-weight: 600; }
-.nav a.active .ico { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.nav { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-0); }
-/* Section labels when open; a thin rule when collapsed */
-.nav .sep, .side .sep { opacity: 1; } /* the footer divider (shared .sep, .6) is not the menu group heading */
-.nav .sep { font: var(--t-label) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; padding: var(--sp-3) var(--sp-1) var(--sp-1); }
-.side:not(.open) .nav .sep { padding: 0; margin: var(--sp-1) var(--sp-1); border-top: 1px solid var(--line); }
-.site-link { margin-top: auto; font: var(--t-label) var(--mono); color: var(--muted); }
-/* Contact neon1 sits at the foot of the menu, just above the site link */
-.side .contact-nav { margin-top: 0; }
-.side .org { margin: var(--sp-0) 0 var(--sp-1); }
-/* Organization chooser; amber when it shows All clients */
-.org { width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); cursor: pointer; color: var(--text); display: grid; gap: 0; }
-.org:hover { border-color: var(--line-strong); }
-a.org { text-decoration: none; }
-.org b { font: 600 var(--t-note) var(--sans); display: flex; justify-content: space-between; gap: var(--sp-2); }
-.org small { font: var(--t-label) var(--mono); color: var(--muted); }
-.org.all { border-color: var(--amber); }
 /* Pop-up menus, such as the chooser's list */
 .menu { position: absolute; z-index: 30; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); padding: var(--sp-1); min-width: 228px; }
 .menu button, .menu a { display: flex; width: 100%; justify-content: space-between; gap: var(--sp-3); text-align: left; background: none; border: 0; border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2); cursor: pointer; color: var(--text); font: var(--t-ctl) var(--sans); text-decoration: none; }
@@ -227,12 +150,12 @@ a.org { text-decoration: none; }
 .menu-fit { display: flex; flex-direction: column; max-height: var(--fit, 70dvh); }
 .menu-fit > input { flex: none; }
 .menu-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.dot { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: 50%; background: var(--ok); display: inline-block; }
-.dot.warn { background: var(--amber); }
 
 /* Main area: a sticky, translucent top bar with breadcrumbs */
 .main { min-width: 0; display: flex; flex-direction: column; }
-.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--frame-line); }
+/* Its bottom line is drawn inside its box, not as a border, so its content is the full even height (64px, 60 on a phone):
+   a border left 63px, and a 36px button or 28px mark then centered on a half pixel, rounding differently from each other by up to 1px */
+.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); height: var(--top-h); padding: 0 var(--col-end) 0 var(--col-start); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); box-shadow: inset 0 -1px 0 var(--frame-line); }
 .crumb { font: var(--t-label) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; min-height: max(var(--tap), var(--sp-5)); }
 .crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); color: var(--muted); text-decoration: none; }
 .crumb a:hover { color: var(--accent); }
@@ -250,13 +173,13 @@ a.org { text-decoration: none; }
 .help-btn[hidden] { display: none; } /* it is a row in the menu (lib/barfit.ts) */
 .kbd { font: var(--t-label) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-xs); padding: 0 var(--sp-1); color: var(--muted); }
 /* The All clients banner, then page titles and section headings */
-.readonly-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-5); font: var(--t-label) var(--mono); color: #3B2600; background: repeating-linear-gradient(-45deg, #FFE1A8, #FFE1A8 12px, #FFD98F 12px, #FFD98F 24px); border-bottom: 1px solid #E0B25A; }
+.readonly-bar { display: flex; align-items: center; gap: var(--sp-2); box-sizing: border-box; height: var(--top-h); padding: 0 var(--col-end) 0 var(--col-start); overflow: hidden; font: var(--t-label)/1.3 var(--mono); color: #3B2600; background: repeating-linear-gradient(-45deg, #FFE1A8, #FFE1A8 12px, #FFD98F 12px, #FFD98F 24px); border-bottom: 1px solid #E0B25A; }
 /* A suspension's banner: the read-only bar's look, wrapping on a phone, its button in the bar's own ink */
 .suspend-bar { flex-wrap: wrap; row-gap: var(--sp-1); }
 .suspend-bar .linkish { color: inherit; font-weight: 700; }
 
 
-.content { font-size: var(--t-body); padding: var(--sp-5); width: 100%; }
+.content { font-size: var(--t-body); padding: var(--sp-5) var(--col-end) var(--sp-5) var(--col-start); width: 100%; }
 /* Whole-pixel lines, so what follows starts on a whole pixel and arrows stay level with their words */
 .page-title { font-size: calc(var(--fs-title) * var(--k, 1)); font-weight: 600; line-height: round(up, 1.25em, 1px); margin: 0 0 var(--sp-1); color: var(--accent); }
 /* With no line under it, the title keeps a section's distance from the page */
@@ -302,7 +225,7 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 .item-list:not(:has(> .item > .item-check)) > .item { column-gap: 0; }
 .item-list:not(:has(> .item > .item-check)) > .item > .item-lead { width: 0; }
 .item-list:not(:has(> .item > .item-check)) > .item > .item-meta { margin-inline-start: var(--sp-3); }
-.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.row { display: grid; gap: var(--sp-4); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 /* The tint reaches past the words on both sides, so they stay on the line */
 a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1)) 0 var(--accent-soft), var(--sp-1) 0 var(--accent-soft); }
 .row .t { font-weight: 500; }
@@ -404,7 +327,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .lane h3 { font-size: var(--t-body); margin: 0 0 var(--sp-2); display: flex; gap: var(--sp-2); align-items: baseline; }
 
 /* Layers */
-.rings { width: calc(22px * var(--k, 1)); height: calc(22px * var(--k, 1)); flex: none; }
+.rings { flex: none; }
 /* Project tabs and layer badges */
 .tabs { display: flex; gap: var(--sp-1); border-bottom: 1px solid var(--line); margin: var(--sp-4) 0 var(--sp-5); overflow-x: auto; position: relative; } /* relative: the screen-reader text inside stays in the scroller, not past a phone's edge */
 .tabs a { padding: var(--sp-2) var(--sp-3); font: var(--t-ctl) var(--mono); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; display: inline-flex; gap: var(--sp-2); align-items: center; white-space: nowrap; }
@@ -413,7 +336,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .badge { font: 700 var(--t-label) var(--mono); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border-radius: var(--r-xs); display: inline-grid; place-items: center; color: var(--badge-ink); }
 /* Item groups and rows inside a layer tab */
 .kind-group { margin-bottom: var(--sp-5); }
-.item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.item { display: grid; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 /* Holds the checkbox column in a row that has none */
 .item-lead { width: calc(18px * var(--k, 1)); }
 .item.invoice-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -423,7 +346,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .item input[type="checkbox"] { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); min-height: 0; font: inherit; margin-top: calc((1lh - 18px * var(--k, 1)) / 2); accent-color: var(--accent); }
 /* Option cards with their meters, and decision banners */
 .options { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.option { position: relative; display: flex; flex-direction: column; }
+.option { position: relative; }
 .item-meta .late { color: var(--red); font-weight: 600; }
 .option.rec { border-color: var(--accent); }
 .option h4 { margin: var(--sp-2) 0 var(--sp-1); font: 600 var(--t-item) var(--sans); }
@@ -433,11 +356,11 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .options > article.option { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; margin-bottom: var(--sp-3); }
 .options > article.option > .assess { grid-row: 3; }
 .options > article.option > * { min-width: 0; }
-.meter { display: grid; grid-template-columns: 64px 1fr; gap: var(--sp-2); align-items: center; font: var(--t-label) var(--mono); color: var(--muted); margin: var(--sp-1) 0; }
+.meter { display: grid; grid-template-columns: 58px 84px 1fr; gap: var(--sp-2); align-items: center; font: var(--t-label) var(--mono); color: var(--muted); margin: var(--sp-1) 0; }
 .meter span.bar { display: flex; gap: var(--sp-0); }
 .meter span.bar i { flex: 1; height: calc(6px * var(--k, 1)); border-radius: var(--r-xs); background: var(--line); }
 /* The bar is a 1px border with a 2px shade inside it, so the words start where a card's do, on the padding's own step */
-.decision { border-left: 1px solid var(--accent); box-shadow: inset 2px 0 0 var(--accent); padding: var(--sp-3) var(--pad-card, var(--sp-4)); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-bottom: var(--sp-4); }
+.decision { border-left: 1px solid var(--accent); box-shadow: inset 2px 0 0 var(--accent); padding: var(--sp-3) var(--pad-card, var(--sp-4)); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 /* Measure cards with progress bars */
 .scores { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .metric .range { font: var(--t-label) var(--mono); color: var(--muted); }
@@ -455,7 +378,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .form > * { min-width: 0; }
 .form select { min-width: 0; width: 100%; }
 .actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; justify-content: flex-start; }
-dialog { border: 1px solid var(--line-strong); border-radius: var(--r); padding: var(--sp-5); background: var(--panel); color: var(--text); max-width: 560px; width: calc(100% - 32px); box-shadow: var(--shadow-float); }
+dialog { border: 1px solid var(--line-strong); border-radius: var(--r); padding: 0; background: var(--panel); color: var(--text); max-width: 560px; width: calc(100% - 32px); box-shadow: var(--shadow-float); }
 dialog::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
 dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 /* Conflict dialog: yours and theirs side by side */
@@ -576,8 +499,7 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 
 /* Phones and small tablets: side columns stack */
 @media (max-width: 900px) {
-  .content { padding: var(--sp-4) var(--sp-4); }
-  .top { padding: var(--sp-2) var(--sp-4); }
+  .content { padding-block: var(--sp-4); }
   .two { grid-template-columns: 1fr; }
   .hide-sm { display: none; }
   /* Only the magnifier is left, so it centers by its box */
@@ -603,17 +525,7 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
 
 
 /* Neo sits bottom-right inside the portal (n1chat-right), clear of the side rail; the public screens put it back bottom left (below) */
-/* On a phone with the Mini menu the icon rail stays on screen, and the panel opens beside it instead of under it */
-@media (max-width: 640px) { :root:has(.shell.mini) .n1chat { left: calc(var(--rail) + var(--sp-4)); width: calc(100% - var(--rail) - 2 * var(--sp-4)); max-width: none; } }
-
 /* --- Frame, rework: labeled menu on wide screens, search and help in the top bar, a phone tab bar --- */
-/* The chooser shows in full only where labels show; the initials box stands in elsewhere */
-.side .org-full { display: none; }
-.side.open .org-full { display: block; }
-.side.open .org-mini { display: none; }
-/* The four layers sit as a group under one label */
-.nav .sep .nav { margin-top: var(--sp-1); text-transform: none; letter-spacing: 0; font: inherit; color: var(--text); }
-.side:not(.open) .nav .sep .nav { margin-top: var(--sp-1); }
 /* Top bar controls: search with its shortcut, and the round help button */
 .search-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--t-label) var(--sans, inherit); cursor: pointer; }
 .search-btn:hover { color: var(--text); border-color: var(--accent); }
@@ -625,8 +537,6 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
 /* Phone tab bar: hidden until phone widths */
 .tabbar { display: none; }
 @media (max-width: 640px) {
-  /* Phones keep the compact rail, and the tab bar starts where it ends */
-  .shell.mini .tabbar { left: calc(var(--rail) + env(safe-area-inset-left)); }
   .tabbar { box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 var(--sp-1) calc(env(safe-area-inset-bottom) + var(--under)); }
   /* The bar's own box runs --under past the screen's bottom edge. Some phone browsers (DuckDuckGo on
      iPhone) pin bottom:0 above their floating toolbar yet draw the page below it, and a painted overhang
@@ -642,7 +552,7 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
   .page-title { font-size: var(--t-group); }
   /* The sample project's title heads whole sections, so it stays above theirs */
   .example .page-title { font-size: var(--t-h2); }
-  .search-btn { padding: 0; width: var(--ctl-h); justify-content: center; }
+  .search-btn { width: var(--ctl-h); }
   /* The tab bar has Menu under the thumb, so the top bar drops its own; the page name stays on one line */
   .top .menu-btn { display: none; }
   .top .crumb { display: block; line-height: var(--hit); min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -651,7 +561,6 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 /* Dialog content carries the padding, so a tap on the backdrop (the dialog element) can close it */
-dialog { padding: 0; }
 dialog .dlg { padding: var(--sp-5); }
 /* A dialog's head, like a card's: the title (and its one line of what happens) over a rule from edge to edge */
 dialog:not(.palette, .sheet, .item-panel) .dlg > :is(h2, .card-top):first-child { margin: calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)) var(--sp-4); padding: var(--sp-5) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); }
@@ -728,10 +637,7 @@ dialog.palette .dlg { padding: 0; }
 /* A linked part of a page (#security, #options) lands clear of the sticky top bar */
 .card[id], section[id], .item[id], .decision[id], [id^="card-"] { scroll-margin-top: 90px; }
 .todo, .checklist, .feed { list-style: none; margin: 0; padding: 0; }
-/* Lists of rows share one grid: each row is a subgrid of its list, so icons, titles, and actions are columns
-   down the list instead of each row sizing its own (Needs you, security factors, people, items, Projects) */
-.todo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); }
-.todo li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.todo li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
 .todo li:first-child { border-top: 0; }
 .todo-t small { font-size: var(--t-label); color: var(--muted); }
 .todo-t small .small { font-size: inherit; }
@@ -743,7 +649,6 @@ dialog.palette .dlg { padding: 0; }
 
 .todo-groups > .todo-when:not(:first-child) { padding-top: var(--sp-4); }
 .todo-groups > :last-child > :last-child { padding-bottom: 0; }
-.todo li { position: relative; }
 .todo li:has(.todo-go:focus-visible, .todo-t > a:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
 .todo-go:hover .todo-arr { color: var(--accent); }
 /* A narrow card: no button under the text, the whole row is the press, the arrow at its right */
@@ -772,7 +677,8 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .feed .by { display: block; margin-top: var(--sp-0); font-size: var(--t-label); color: var(--muted); }
 
 /* --- Project: next step, score words, deep-link flash, people editor --- */
-.next-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center; margin: var(--sp-1) 0 var(--sp-2); padding: var(--sp-3) var(--pad-card, var(--sp-4)); border: 1px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); }
+/* It holds the one thing to do now, so it sits a step higher than the cards under it */
+.next-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center; margin: var(--sp-1) 0 var(--sp-5); padding: var(--sp-3) var(--pad-card, var(--sp-4)); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); }
 .next-step .eyebrow { grid-column: 1 / -1; margin: 0; color: var(--accent); }
 .next-step p { margin: 0; }
 .next-step .handover-note { grid-column: 1 / -1; margin: var(--sp-1) 0 0; }
@@ -836,15 +742,8 @@ td > .act-slot { vertical-align: middle; }
 .totp { display: flex; gap: var(--sp-4); align-items: center; flex-wrap: wrap; margin: var(--sp-2) 0 var(--sp-4); }
 .totp img { background: #fff; border-radius: var(--r-sm); padding: var(--sp-1); }
 .totp .key { font-size: var(--t-label); word-break: break-all; }
-/* Every icon and layer badge starts at the same column, open or collapsed: section labels carry
-   their own inset, so the layers listed under one don't shift right */
-.nav .sep { padding-left: 0; padding-right: 0; }
-.nav .sep > .lbl { display: block; padding: 0 var(--sp-1); }
-.side:not(.open) .nav .sep { margin: var(--sp-1) 0; }
-.nav .sep .nav { margin-left: 0; margin-right: 0; }
 
 /* --- Item rows open a side panel --- */
-.item { grid-template-columns: auto minmax(0, 1fr) auto; }
 .item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: max(var(--tap), var(--sp-5)); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .item-open:hover, .item-open:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 .item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
@@ -872,7 +771,7 @@ td > .act-slot { vertical-align: middle; }
   .item:has(.item-facts:not(:empty)) > .item-meta > :not(.item-facts) { grid-column: 3; grid-row: 1 / span 2; }
 }
 dialog.item-panel { max-width: 520px; width: 100%; }
-dialog.item-panel .dlg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+dialog.item-panel .dlg { gap: var(--sp-3); }
 .title-input { font: 600 var(--t-item) var(--mono); border: 1px solid transparent; padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); background: transparent; }
 .props { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .props label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
@@ -925,7 +824,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 }
 /* How a board is drawn: its columns, and its zoom (BoardZoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
 .board-how { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
-.zoom { display: inline-flex; align-items: center; gap: var(--sp-0); flex: none; }
+.zoom { display: inline-flex; align-items: center; gap: var(--sp-0); flex: 0 1 auto; min-width: 0; }
 @media (max-width: 640px), (pointer: coarse) { .zoom .icon-act { display: none; } }
 /* One of a few views or choices, side by side in one track: a project's views, a list's layouts, a setting (Primer's and Linear's
    segmented control). The chosen one is tinted, so the filled button stays the screen's one main action */
@@ -936,7 +835,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .switch label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
 .switch label:has(:disabled) { cursor: default; }
 .switch button[aria-pressed="true"], .switch label:has(:checked), .lens-bar a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.filters { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin: var(--sp-3) 0 var(--sp-4); }
+.filters { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; min-width: 0; }
 .filters input[type="search"] { width: 240px; max-width: 100%; }
 .filters select { width: auto; }
 .filters .chip { display: inline-flex; gap: var(--sp-1); align-items: center; }
@@ -945,7 +844,6 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .filters :is(select[data-on], .chip.on) { color: var(--accent); border-color: var(--accent); background-color: var(--accent-soft); font-weight: 600; }
 /* The field search opens on a phone covers the line, level with it; the cross is inside its end */
 .filter-bar { position: relative; display: flex; align-items: center; gap: var(--sp-1); margin: var(--sp-3) 0 var(--sp-4); }
-.filter-bar > .filters { margin: 0; min-width: 0; }
 .filter-clear { flex: none; }
 /* The line is dropdowns and what stands beside them, so all of it has a dropdown's border and corners */
 .filters .chip { min-height: var(--ctl-h); border-color: var(--field-line); border-radius: var(--r-sm); font: var(--t-body) var(--sans); color: var(--text); }
@@ -1032,7 +930,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .tl-ahead { position: absolute; top: calc(5px * var(--k, 1)); height: calc(16px * var(--k, 1)); border-radius: 0 var(--r-pill) var(--r-pill) 0; background: var(--panel); opacity: .55; z-index: 1; pointer-events: none; }
 .tl-late { position: absolute; top: calc(5px * var(--k, 1)); height: calc(16px * var(--k, 1)); border-radius: 0 var(--r-pill) var(--r-pill) 0; background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); opacity: .8; z-index: 1; }
 .tl-target { position: absolute; top: calc(8px * var(--k, 1)); width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); margin-left: calc(-1 * var(--sp-1)); transform: rotate(45deg); background: var(--text); border: 2px solid var(--panel); z-index: 3; }
-.updates { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.updates { list-style: none; margin: 0; padding: 0; }
 .updates li { display: grid; gap: var(--sp-1); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
 .updates li:first-child { border-top: 0; }
 .updates a { color: inherit; text-decoration-line: underline; font-weight: 500; }
@@ -1057,8 +955,8 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .mark { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
 .mark.k-milestone { margin-inline: var(--sp-0); border-radius: var(--r-xs); transform: rotate(45deg); background: var(--l1); }
 .mark.mine { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--accent); }
-.agenda { display: grid; gap: var(--sp-3); }
-.ag-group h3 { font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 var(--sp-1); }
+.agenda { display: grid; gap: var(--sp-1); }
+.ag-group h3 { font: var(--t-label) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0; text-box: trim-both cap alphabetic; }
 /* Dates line up down the left and kinds down the right edge. Each row is its own grid, not a subgrid: one WebKit build sized a
    subgrid's row by a wrapped title's first line, so the rest stood over the row below */
 .ag-group ul { list-style: none; margin: 0; padding: 0; }
@@ -1084,11 +982,11 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .cols .x { white-space: nowrap; justify-self: center; }
 .cols .x { font: var(--t-label) var(--mono); color: var(--muted); white-space: nowrap; }
 .split { display: flex; height: calc(18px * var(--k, 1)); border-radius: var(--r-pill); overflow: hidden; gap: var(--sp-0); background: var(--line); }
-.keys { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1) var(--sp-4); font-size: var(--t-label); }
+.keys { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--sp-1) var(--sp-4); font-size: var(--t-label); }
 .keys li { display: flex; align-items: center; gap: var(--sp-2); }
 .keys i { width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); border-radius: var(--r-xs); display: inline-block; }
 .keys b { margin-left: auto; font-family: var(--mono); }
-.add-row .starters, .add-form .starters { margin: 0; gap: var(--sp-1); }
+.add-form .starters { margin: 0; gap: var(--sp-1); }
 .starters .chip { border-style: dashed; }
 .add-form .hint { margin: 0; }
 /* The request sentence: each line is words, then chips or a short field, wrapping on phones */
@@ -1157,14 +1055,13 @@ body:has(.content.muted[aria-busy="true"], .wake):not(:has(.shell:not(.example))
 body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold) { animation-name: n1chat-grow; }
 
 /* --- The demo (/1NEON/demo): a slim strip above the portal; the frame moves down to make room --- */
-.demo-bar { position: fixed; inset: 0 0 auto 0; z-index: 45; height: var(--demo-h, 36px); display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4); background: var(--void, #0d0208); color: var(--m-ink-soft, #E3E7E4); font: var(--t-label) var(--mono); border-bottom: 1px solid rgba(0, 255, 65, .3); }
+.demo-bar { position: fixed; inset: 0 0 auto 0; z-index: 45; height: var(--demo-h, 36px); display: flex; align-items: center; gap: var(--sp-3); padding: 0 calc(var(--sp-4) + env(safe-area-inset-right)) 0 calc(var(--sp-4) + env(safe-area-inset-left)); background: var(--void, #0d0208); color: var(--m-ink-soft, #E3E7E4); font: var(--t-label) var(--mono); border-bottom: 1px solid rgba(0, 255, 65, .3); }
 .demo-tag { color: var(--void, #0d0208); background: var(--neon, #6cffa8); border-radius: var(--r-pill); padding: var(--sp-0) var(--sp-2); font-weight: 700; letter-spacing: .06em; }
 .demo-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .demo-acts { display: flex; gap: var(--sp-3); }
 /* Each link is as tall as the bar, so a thumb has the whole strip to land on */
 .demo-bar .linkish { color: var(--neon, #6cffa8); font: inherit; min-height: var(--demo-h, 36px); }
 body:has(.demo-bar) { --demo-h: 36px; padding-top: var(--demo-h); }
-body:has(.demo-bar) .side { top: var(--demo-h); }
 body:has(.demo-bar) .top { top: var(--demo-h); }
 /* Where the body scrolls (iPhones, lib/edge.ts), WebKit adds its top padding to the sticky top bar's
    offset; the room goes on #root there so the bar sticks right under the demo bar */
@@ -1257,8 +1154,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-list li + li { border-top: 1px solid var(--line); }
 .bell-list .what { display: grid; gap: var(--sp-0); font-size: var(--t-note); }
 /* The dot sits on the middle of the first line */
-.bell-list .dot { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); margin-top: calc((var(--fs-ui) * 1.6 - 8px * var(--k, 1)) / 2); justify-self: end; border-radius: var(--r-pill); background: var(--line-strong); }
-.bell-list .lvl-critical .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.bell-list .dot { width: calc(8px * var(--k, 1)); height: calc(8px * var(--k, 1)); margin-top: calc((var(--fs-ui) * 1.6 - 8px * var(--k, 1)) / 2); justify-self: end; border-radius: var(--r-pill); }
 .bell-list .lvl-info .what { opacity: .75; }
 .bell-empty { padding: var(--sp-3); margin: 0; }
 /* On phones the list uses the same content gutters as the page, and clears every bar in the frame */
@@ -1268,7 +1164,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   body:has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + 8px); }
   body:has(.demo-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--demo-h, 0px) + 8px); }
   body:has(.demo-bar):has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + var(--demo-h, 0px) + 8px); }
-  body:has(.shell.mini) .bell-list { left: calc(var(--rail) + var(--gut) + env(safe-area-inset-left)); }
 }
 @media (prefers-reduced-motion: reduce) { .bell-glow { animation: none; } }
 /* The profile's notification choices: one row per kind for email; texts in their own block below */
@@ -1309,37 +1204,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* Overview: the reminder to finish a project's basics, with its action at the end */
 .notice.finish { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; justify-content: space-between; }
 
-/* --- Menu rows, one grid open or closed (2026-11-09) ---
-   Every row of the menu has the same height and place whether it's the mini rail or the full menu, so
-   opening it from the rail only slides each label out to the right of its icon. The rows share the
-   screen's height (16 rows after the paddings, section rules, and profile line), between 40px and
-   18px, so the whole menu fits without scrolling on every screen, a phone sideways included.
-   Section rules and their labels take the same 14px either way: a thin line closed, the word open */
-/* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
- * rows and scrolls instead of squeezing them (AP-02) */
-.side { --sep: calc(12px * var(--ctl-k)); gap: 0; padding-top: 0; padding-bottom: 0; }
-/* Short screens: the chooser keeps only the organization's name, so it fits the row */
-@media (max-height: 500px) { .side .org-full .org small { display: none; } }
-.side :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link),
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link),
-.side.open :is(.brand, .nav a, .nav button, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
-.side .brand { margin-bottom: 0; }
-.side .nav, .shell.mini .side:not(.open) .nav { gap: 0; margin-top: 0; }
-.side .nav .sep, .side:not(.open) .nav .sep, .shell.mini .side:not(.open) .nav .sep { padding: 0; margin: 0; border: 0; }
-.side .nav .sep .nav { margin-top: 0; }
-/* The full organization chooser takes exactly the row its initials box takes on the rail */
-.side .org-full .org { margin: 0; align-content: center; gap: 0; line-height: 1.15; }
-.side .org-full .org small { font-size: var(--t-label); }
-.side .who-link { margin-top: 0; padding-top: 0; }
-/* The row never grows past the menu: a long name gives up the room, cut with an ellipsis, as every row's does */
-.who-row { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; border-radius: var(--r-sm); }
-.who-row:hover, .who-row:has(> .who-link.active) { background: var(--accent-soft); }
-.side .nav .who-row > a.who-link, .side .nav .who-row > a.who-link:is(:hover, .active) { flex: 1; min-width: 0; background: none; }
-.who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Icons and layer letters shrink with short rows so they never touch */
-.side { --box: min(round(calc(34px * var(--ctl-k)), 2px), calc(var(--row) - 4px)); }
-.side .ico svg { width: min(round(calc(18px * var(--ctl-k)), 2px), calc(var(--box) * .53)); height: min(round(calc(18px * var(--ctl-k)), 2px), calc(var(--box) * .53)); }
-.side .badge { font-size: min(var(--t-label), calc(var(--box) * .45)); }
 
 
 
@@ -1357,20 +1221,12 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 :root, .main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
 .shell.mini .main { --col-start: max(var(--gut), calc(var(--col-in) - var(--rail))); }
 .shell:not(.mini) { --inl: env(safe-area-inset-left); }
-.top { padding-left: var(--col-start); padding-right: var(--col-end); }
-.content { padding-left: var(--col-start); padding-right: var(--col-end); }
 /* A document on its own page is already narrow and centered, so it keeps the gutter; a page inside the page's column has the margins already */
 .content.pub-page { padding-left: calc(var(--gut) + var(--inl)); padding-right: calc(var(--gut) + env(safe-area-inset-right)); }
 .content .content { padding-left: 0; padding-right: 0; }
 .tabbar { padding-left: calc(var(--sp-1) + var(--inl)); padding-right: calc(var(--sp-1) + env(safe-area-inset-right)); }
-.demo-bar { padding-left: calc(var(--sp-4) + env(safe-area-inset-left)); padding-right: calc(var(--sp-4) + env(safe-area-inset-right)); }
 
 
-/* --- Layer subtitles (2026-11-10) ---
-   Each branded layer name carries its plain meaning beside it in navigation: the menu, the project's
-   tabs, and the sample project's contents. Same row, smaller and muted, so no row grows */
-.nav .lbl .sub { margin-left: var(--sp-2); font: var(--t-label) var(--sans); color: var(--muted); }
-.nav a.active .lbl .sub { font-weight: 400; color: color-mix(in srgb, var(--muted) 65%, var(--text)); }
 .cost-split div { display: flex; gap: var(--sp-2); }
 .cost-split dd { margin: 0; }
 .faq:target > summary, .faq[open]:target > summary { color: var(--accent); }
@@ -1394,9 +1250,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 :root { --top-h: max(round(calc(60px * var(--ctl-k)), 2px), calc(var(--ctl-floor, 0px) + 2 * var(--sp-2))); }
 /* Desktop: the same 64px top bar as neon1.tech */
 @media (min-width: 901px) { :root { --top-h: var(--chrome-h); } }
-/* The bar's bottom line is drawn inside its box, not as a border, so the bar's content is the full even height (64px, 60 on a phone):
-   a border left 63px, and a 36px button or 28px mark then centered on a half pixel, rounding differently from each other by up to 1px */
-.top { height: var(--top-h); padding-top: 0; padding-bottom: 0; }
 /* What the keyboard moves to is scrolled out from under the sticky bar, not just into the window */
 .main :is(a, button, input, select, textarea, summary):focus-visible { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-3)); scroll-margin-bottom: var(--sp-7); }
 .top-brand { flex: none; display: flex; align-items: center; gap: calc(12px * var(--ctl-k) + (var(--box) - var(--mark-ink)) / 2); /* the name starts where the menu's names do */ height: var(--menu-row); padding: 0 var(--sp-1); margin-left: calc((var(--rail) - 1px - var(--mark-ink)) / 2 - var(--sp-1) - var(--col-start) + var(--inl)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm); /* the mark sits where the drawer's mark does, centered in the rail column, so opening the menu moves nothing */
@@ -1405,21 +1258,13 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 @media (min-width: 901px) and (hover: hover) and (pointer: fine) { .top-brand { margin-left: calc(-1 * var(--sp-1)); } }
 .top-brand:hover { background: var(--accent-soft); }
 .top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.top-brand .mark-box { flex: none; width: var(--chrome-mark); height: var(--chrome-mark); display: inline-grid; place-items: center; }
-.top-brand svg { width: round(calc(24px * var(--ctl-k)), 2px); height: round(calc(24px * var(--ctl-k)), 2px); fill: none; stroke: currentColor; stroke-width: 5; }
+.top-brand .mark-box { flex: none; width: var(--mark-ink); height: var(--mark-ink); display: inline-grid; place-items: center; }
+.top-brand svg { fill: none; stroke: currentColor; } /* its size: side.css, with the menu's own mark */
 /* The wordmark's ink is centered on the bar by trimming its line box to the capitals (measured: a mono line box sat the capitals
    0.5 to 1px high at 90% to 100% zoom, because the font's ascent and descent are not equal). Browsers without text-box keep the old placement */
-@supports (text-box: trim-both cap alphabetic) { .top-brand .lbl, .side .brand .lbl, .side .site-end .lbl { text-box: trim-both cap alphabetic; } }
+@supports (text-box: trim-both cap alphabetic) { .top-brand .lbl { text-box: trim-both cap alphabetic; } }
 /* Phones keep the mark alone, so the page's crumbs keep their room */
 @media (max-width: 480px) { .top-brand .lbl { display: none; } .top-brand { margin-right: calc(-1 * var(--sp-2)); } }
-/* The menu's mark row: the top bar's height, from the very top of the menu */
-.side .brand, .shell.mini .side:not(.open) .brand, .side.open .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin-top: 0; flex: none; }
-.side .brand { color: var(--accent); }
-/* The menu's ten rows (the picker, up to six pages, the profile, and the two reports) share what the mark row, the last row, and the three
-   rules leave of the window's height, open or collapsed, so the icon boxes never change size or place. They give up a fifth of their
-   height at the most, which keeps an icon in proportion to its name; past that the menu scrolls, and --row-cut
-   (portal rowcut.ts) has its edge cut a row through the middle */
-.side { --row: var(--row-cut, clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px))); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -1427,7 +1272,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    edge. Everything else is under "Earlier" with a hollow dot. Importance is a word, not a dot color */
 .bell-new { margin-left: var(--sp-1); font: 600 var(--t-label) var(--mono); color: var(--accent); }
 /* Unread: a filled dot, an accent edge, a tint, and bold. Read: no dot and quiet text */
-.bell-list .dot, .bell-list .lvl-critical .dot { background: none; border: 0; box-shadow: none; }
 .bell-list li.new .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .bell-list li.new { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .bell-list li.new .sum { font-weight: 600; }
@@ -1460,7 +1304,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 @media (max-width: 520px) {
   .cal-title > .head-counts-at > .head-counts { order: 1; flex: 1 0 100%; margin: 0; }
 }
-.strip.month { margin-top: var(--sp-3); }
 .strip.month .day { font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
 .strip.month .day.past { color: var(--muted); }
 .strip.month .day:hover { border-color: var(--line-strong); }
@@ -1477,14 +1320,12 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    browser can, the content eases open and shut */
 .ag-group.fold > summary { display: flex; align-items: center; gap: var(--sp-1); width: fit-content; list-style: none; cursor: pointer; padding: var(--sp-1) 0; user-select: none; -webkit-user-select: none; }
 /* Ink-centered like every control: the label trimmed to its cap height, the arrow without its inline nudge */
-.ag-group.fold > summary h3 { margin: 0; text-box: trim-both cap alphabetic; }
 .ag-group.fold .arr { color: var(--accent); transition: transform var(--t-open) var(--ease-open); }
 .ag-group.fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r-xs); }
 .ag-group.fold .fold-body { padding-top: var(--sp-0); }
 .ag-group li.done a, .ag-group li.done .t { color: var(--muted); }
 .ag-group .linkish { text-align: left; color: inherit; }
 .ag-group .linkish:hover { color: var(--accent); }
-.agenda { gap: var(--sp-1); }
 /* The close-all arrow takes this gap back by itself, but measures it only when a dropdown moves; this follows the text size too */
 .agenda > .n1-closeall { margin-block-start: calc(-1 * var(--sp-1)) !important; }
 .agenda > .n1-closeall[data-on] { margin-block-start: calc(var(--sp-4) - var(--sp-1)) !important; }
@@ -1533,10 +1374,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .cal-day-head .btn { white-space: nowrap; }
 
 /* --- The sheet's tools and notes (pages/Proposal.tsx, pages/Invoice.tsx): the sheet itself is styles/sheet.css --- */
-.pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; max-width: 860px; margin: 0 auto var(--sp-3); }
+.pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: center; max-width: 860px; margin: 0 auto var(--sp-3); }
 /* The one toolbar over every document (components/DocTools.tsx): back on the left, Word and Print or PDF on the right, on one line.
    It keeps `pp-tools` so the print rules still hide it */
-.doc-tools { align-items: center; flex-wrap: nowrap; }
 .doc-back { min-width: 0; }
 .doc-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
@@ -1564,7 +1404,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   html, body { background: #fff; color: #000; }
   html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
   html, body { background: #fff; }
-  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .passkey-note, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
+  .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .readonly-bar, .passkey-note, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
   .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
   /* An open dialog sits above every rule but this one */
@@ -1613,7 +1453,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .agreement :is(.notice, li) { overflow-wrap: anywhere; }
 .notice.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, transparent); }
 .basis { margin: 0 0 var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-2); }
-.basis > summary { cursor: pointer; font-size: var(--t-ctl); color: var(--accent); width: max-content; max-width: 100%; }
+.basis > summary { cursor: pointer; font-size: var(--t-ctl); color: var(--accent); max-width: 100%; }
 .basis > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .basis p { margin: var(--sp-2) 0; }
 .hours-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: var(--r-pill); }
@@ -1657,7 +1497,6 @@ dialog.demo-checkout .dlg { padding: 0; }
    other browsers it sits off screen */
 @media (hover: none) and (pointer: coarse) {
   :root { --under: 40vh; }
-  .side { bottom: calc(-1 * var(--under)); padding-bottom: var(--under); }
   .scrim { bottom: calc(-1 * var(--under)); }
 }
 /* DuckDuckGo on iPhone clips anything fixed at its toolbar's top edge, overhang included, so the
@@ -1778,7 +1617,6 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 a.ext { font-weight: 600; text-decoration: none; }
 a.ext:hover { color: var(--accent); }
 /* The side menu's rows are navigation, with their own look */
-.side a.ext { font-weight: inherit; text-decoration: none; }
 /* The place-and-link form, in Settings and on Home */
 /* A list of labelled facts: label above, value below; one style for Contact, Settings, and anywhere a card states what is true */
 .facts { display: grid; gap: var(--sp-3); margin: 0; }
@@ -2059,8 +1897,6 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 .btn.bug-link > .bug-glyph:first-child, :is(.btn, .wk-add, .pl-add, .switch button, .search-btn) > svg:first-child { margin-inline-start: calc(-1 * var(--sp-0)); }
 .btn > svg:last-child:not(:first-child) { margin-inline-end: calc(-1 * var(--sp-0)); }
 .btn > svg.lucide-external-link { margin-inline: 0 calc(-1 * var(--sp-0)); }
-.side .nav a.bug-row:not(.active) .ico { color: var(--accent); }
-.side .nav a.bug-row .bug-glyph { margin: 0; vertical-align: 0; }
 .cols2 > * { min-width: 0; }
 /* Cards side by side end on one line */
 .cols2 > .card { align-self: stretch; }
@@ -2073,129 +1909,18 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled) > button, select option { cursor: pointer; }
 
 
-/* --- Menu groups and edges (2026-11-17) ---
-   Edge lines run the menu's full width and sit exactly on the top bar's bottom edge (under the mark row) and
-   the bottom bar's top edge (above the neon1.tech row). Group rules are inset, and take the same --sep
-   band open or closed, so rows line up between the rail and the open menu. A group's name grows out of the
-   middle of its rule when the menu opens, and the rule closes over it when the rail returns */
-.side .edge { flex: none; height: 1px; background: var(--frame-line); margin-left: calc(-1 * var(--padl)); margin-right: calc(-1 * var(--padr)); }
-.side .edge-top { margin-top: -1px; margin-bottom: 0; }
-.side .nav .sep > .gl, .side .gline { display: flex; align-items: center; height: var(--sep); }
-.side .nav .sep > .gl { position: static; width: auto; clip: auto; overflow: visible; padding: 0; }
-.side .nav .sep > .gl::before, .side .nav .sep > .gl::after, .side .gline::before { content: ""; flex: 1 1 0; height: 1px; background: var(--frame-line); }
-.side .gl .gt { max-width: 0; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: max-width .2s, padding .2s, opacity .2s; }
-.side.open .gl .gt { max-width: 14em; padding: 0 var(--sp-2); opacity: 1; }
-/* The untitled group of links out (report a bug, feedback) sits at the foot of the menu */
-.side .out-group { margin-top: auto; }
-.side .out-group .nav, .side .contact-nav { margin-top: 0; }
-.side .out-group :is(.bug-row) { font: var(--t-label) var(--mono); color: var(--muted); }
-.side .out-group .bug-row .lbl { text-transform: lowercase; --cut: .5ex; }
-/* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
-.side .site-end { font: var(--t-label) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
-/* Shared appearance controls align with the wordmark and the site link in the expanded menu */
-.side-head { display: flex; align-items: center; flex: none; height: var(--top-h); margin-top: 0; border-top: 1px solid transparent; box-sizing: border-box; } /* the bar draws a 1px line under its content, so its row centers half a pixel lower; the drawer's row matches */
-.side-head .brand { width: auto; flex: 1; min-width: 0; margin: 0; }
-.side .side-head .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin: 0; flex: 1; }
-.menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: 0 calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
-.side .menu-footer .site-end { width: auto; min-width: 0; margin: 0; }
-.side:not(.open) :is(.side-head .brand, .menu-footer .site-end) { min-width: var(--hit); }
-.shell.mini .side:not(.open) .menu-footer .site-end { width: 100%; }
-.menu-theme-switch { --so: calc(28px * var(--ctl-k)); position: relative; flex: none; width: calc(var(--so) * 13 / 7); height: var(--so); margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
-/* Icons centered on the track by half their own height (the scale snap had turned a -7px margin into -8.5px,
-   lifting them 1.5px) */
-.menu-theme-switch svg { position: absolute; top: 50%; z-index: 1; width: calc(var(--so) / 2); height: calc(var(--so) / 2); translate: 0 -50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.menu-theme-switch .switch-sun { left: calc(var(--so) * 3 / 14); }
-.menu-theme-switch .switch-moon { right: calc(var(--so) * 3 / 14); }
-.menu-theme-switch[aria-checked="true"] .switch-knob { transform: translateX(calc(var(--so) * 6 / 7)); }
-.menu-theme-switch[aria-checked="false"] .switch-sun, .menu-theme-switch[aria-checked="true"] .switch-moon { color: var(--accent); }
-.menu-theme-switch[aria-checked="false"] .switch-moon, .menu-theme-switch[aria-checked="true"] .switch-sun { opacity: .6; }
-.menu-theme-switch .switch-knob { position: absolute; top: 2px; left: 2px; width: calc(var(--so) - 6px); height: calc(var(--so) - 6px); border-radius: 50%; background: var(--accent-soft); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
-.menu-theme-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.menu-theme-switch:hover { border-color: var(--accent); }
-.menu-theme-switch:active { background: var(--accent-soft); }
-@media (forced-colors: active) { .menu-theme-switch .switch-knob { border: 1px solid ButtonText; } .menu-theme-switch svg { color: ButtonText; opacity: 1; } }
-.side .site-end .lbl { text-transform: lowercase; }
-.side .who-link { border-radius: var(--r-sm); }
-/* The site mark in its round border: the accent is the logo's dark green in awake and matrix green in matrix */
-.side .ico.site-mark { border-radius: 50%; border-color: var(--accent); background: none; }
-.side .ico.site-mark svg { width: calc(var(--box) * 8 / 17); height: calc(var(--box) * 8 / 17); fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
-/* The footer border plus its row match the 60px top and mobile bars. On phones, reserve the safe area
-   inside the footer while keeping the logo link centered in the visible 60px bar. */
-@media (max-width: 640px) {
-  .side .menu-footer { height: calc(var(--top-h) + env(safe-area-inset-bottom)); min-height: calc(var(--top-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
-}
-/* A touch screen's 44px rows can be taller than the screen (below about 875px), so the open menu's footer stays at the
-   screen's bottom while the rows scroll under it. A sticky edge stops inside the menu's padding, so it clears --under */
-@media (pointer: coarse) {
-  .side.open .menu-footer { position: sticky; bottom: 0; z-index: 2; background: var(--frame); }
-}
-/* The profile's avatar is already a circle: the current page's green fill must not box it */
-.side .nav a.active .ico.av-box { background: none; border-color: transparent; }
-/* Lowercase monospace sits a hair low beside bug and feedback icons (open menu only; the rail's labels are hidden) */
-.side.open .out-group .lbl { position: relative; top: -1px; }
-/* The organization picker is one icon-box tall (--box), centered in the row the Mini rail's initials button takes. Its id
-   line shows in the list instead */
-.side .org-full .org { width: 100%; height: var(--box); align-content: center; }
-.side .org-full .org small { display: none; }
-.side .org-full .org b { font-size: var(--t-note); line-height: 1; }
-.side .org-full > div { flex: 1; min-width: 0; }
-.side .org-full .menu { min-width: 0; width: auto; }
 
-/* In matrix the chosen row's halo needs more than awake's tint to show on the dark ground, so the layer letters N E O N read apart */
-:root[data-effects="matrix"] :is(.nav a.active, .who-link.active, .who-row:has(> .who-link.active)) { background: light-dark(var(--accent-soft), color-mix(in srgb, var(--neon) 16%, transparent)); }
 
 /* --- The read-only banner is the top bar's height (2026-11-17) ---
    All clients' amber banner sits above the top bar, so its bottom edge lands on the menu's line under the
    mark row (which is --top-h from the top). Text that doesn't fit wraps to two lines on a phone, then ellipsizes */
-.readonly-bar { box-sizing: border-box; height: var(--top-h); padding-top: 0; padding-bottom: 0; line-height: 1.3; overflow: hidden; }
 .readonly-bar > strong { flex: none; }
-.readonly-bar { padding-left: var(--col-start); padding-right: var(--col-end); }
 @media (max-width: 480px) { .readonly-bar { font-size: var(--t-label); flex-wrap: wrap; align-content: center; gap: 0 var(--sp-1); } }
 /* A suspension's banner carries super's own words, so it grows to fit them instead of clipping at the top bar's height */
 .readonly-bar.suspend-bar { height: auto; min-height: var(--top-h); padding-top: var(--sp-2); padding-bottom: var(--sp-2); overflow: visible; }
 
-/* --- The organization picker follows the menu's rhythm (2026-11-17) ---
-   The picker is an icon box tall (the box inside a menu row), and the space from the rule above it to the picker,
-   and from the picker to the first row, is the space between one row's box and the next. Its border is the icon
-   boxes' (gold only in All clients, as the banner). The arrow is the site's drawn one, in the accent, turning down
-   as the list unrolls in the same time */
-.side .org-mini { flex: none; }
-.side .org-full .org { border-radius: var(--r-md); } /* the icon boxes' corner */
-.side .org-full .org { background-clip: padding-box; } /* the border shows the menu behind it, as the icon boxes' do, so it reads the same colour in both themes */
-.side .org-full .org:not(.all) { border-color: var(--line-strong); }
-.side .org-full .org .arr { color: var(--accent); font-size: 1.25em; transition: rotate var(--t-base) var(--ease); }
-.side .org-full .org[aria-expanded="true"] .arr { rotate: -90deg; }
-.side .org-full .menu { animation: unroll var(--t-base) var(--ease); }
-:root.flick-on .side .org-full .org .arr { animation: soft-on 2.23s linear both; --lo-soft: .5; }
-:root.flick-off .side .org-full .org .arr { animation: soft-off .5s ease-out both; --lo-soft: .5; }
-@media (prefers-reduced-motion: reduce) { .side .org-full .org .arr { transition: none; } .side .org-full .menu { animation: none; } }
 
-/* While the menu widens, the picker's name stays on one line and ends in an ellipsis rather than wrapping out of its box */
-.side .org-full .org { overflow: hidden; }
-.side .org-full .org b { white-space: nowrap; }
-/* Clipped sideways only: the name is trimmed to its cap height, so clipping it vertically would cut descenders */
-.side .org-full .org .nm { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }
-/* Centered by ink, not by line box: the name's box is trimmed to its cap height and the arrow drops the
-   baseline nudge it needs beside inline text (flex has no baseline here), so both sit on the box's middle */
-.side .org-full .org b { align-items: center; }
-.side .org-full .org .nm { text-box: trim-both cap alphabetic; }
-.side .org-full .org .arr { flex: none; top: 0; }
-
-/* The neon1.tech row's words take the theme's green as the 1NEON name above does: dark green awake, matrix green in matrix */
-.side .site-end { color: var(--accent); }
-.side .site-end { font-weight: 700; } /* the 1NEON name's weight */
-
-/* The 1NEON mark row and the neon1 row light as the other rows do: a rounded pill as tall as a row (--row: 40px, 44px on touch) centered in their taller row. Open, each row
-   hugs its content, so the pill runs as far past the name as it starts before the mark */
-.side :is(.brand, .site-end) { position: relative; isolation: isolate; }
-.side :is(.brand, .site-end):is(:hover, :focus-visible) { background: none; }
-.side :is(.brand, .site-end)::before { content: ""; position: absolute; inset: calc((100% - var(--row)) / 2) 0; z-index: -1; border-radius: var(--r-sm); pointer-events: none; }
-.side :is(.brand, .site-end):hover::before { background: var(--accent-soft); }
-.side :is(.brand, .site-end):focus-visible { outline: none; }
-.side :is(.brand, .site-end):focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
 .help-mark { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
-/* Report a bug, Feedback, and neon1.tech leave 1NEON, so they are outbound links: the theme's green and never an underline */
-.side :is(.bug-row, .site-end), .side :is(.bug-row, .site-end) .lbl { color: var(--accent); }
 
 
 /* Home's Next step: outline projects, then ask for a first read (components/Prospect.tsx) */
@@ -2247,14 +1972,6 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
    inside a 64-unit box, so the svg is drawn 64/60 larger than the ink it paints */
 /* 30px: the mark's drawn ink is 60 of its 64 viewBox units, so a 30px ink makes the svg exactly 32px and the bar (64px) centers it on a whole pixel; 29px left every edge on a half pixel */
 :root { --mark-ink: round(calc(30px * var(--ctl-k)), 2px); }
-.side .ico.mark, .top-brand .mark-box { width: var(--mark-ink); height: var(--mark-ink); }
-/* The footer's circle is the rail buttons' width, so it centers in the rail as they do (30px, it ran 1px right of the column and read as larger) */
-.side .ico.site-mark { width: var(--box); height: var(--box); }
-.side .ico.mark svg, .top-brand svg { width: calc(var(--mark-ink) * 64 / 60); height: calc(var(--mark-ink) * 64 / 60); margin: calc((var(--mark-ink) - var(--mark-ink) * 64 / 60) / 2); }
-/* The menu's top row stops where the rule starts, so the mark is centered in the room above it, as the top bar's is */
-.side .side-head, .side .side-head .brand, .side .brand, .shell.mini .side:not(.open) .brand, .side.open .brand { height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; }
-.side .side-head { height: calc(var(--top-h) - 1px); }
-.side .edge-top { margin-top: 0; }
 
 /* A heading that takes focus when a page arrives is a landing place, not a control: it shows no ring, as the page body doesn't */
 h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
@@ -2267,11 +1984,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .search-btn { min-height: var(--hit); min-width: var(--hit); flex: none; }
   .top-brand { min-width: var(--hit); height: var(--hit); }
   .top .crumb { min-width: 0; }
-  .side, .side.open, .shell.mini .side:not(.open) { --row: var(--row-cut, max(var(--hit), calc(37px * var(--ctl-k)))); }
-  /* The picker stays one icon box tall, centered in its 44px row so it clears the rules above and below; the rest of the row is its hit area */
-  .side .org-full .org { position: relative; }
-  .side .org-full .org::after { content: ""; position: absolute; inset: -8px 0; }
-  .side .menu-theme-switch::after { content: ""; position: absolute; inset: -9px 0; }
 }
 @media (pointer: coarse) and (max-width: 640px) {
   .search-btn, .top .search-btn { width: var(--hit); min-width: var(--hit); }
@@ -2330,7 +2042,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 
 /* The profile as a settings page (GitHub, Linear, Stripe): a short list of sections on the left, one readable column of cards on the right.
    The list sticks under the top bar while the cards scroll; on a phone it becomes a single row above them that scrolls sideways */
-.settings { display: grid; grid-template-columns: 11rem minmax(0, 46rem); gap: var(--sp-5); align-items: start; }
+.settings { display: grid; grid-template-columns: 11rem minmax(0, 46rem); gap: var(--sp-5); align-items: start; min-width: 0; }
 .settings-main .form, .settings-main .card { max-width: none; }
 .settings-nav a { display: flex; align-items: center; min-height: var(--ctl-h-sm); padding: 0 var(--sp-2); border-radius: var(--r-md); color: var(--muted); text-decoration: none; }
 .settings-nav a:hover, .settings-nav a:focus-visible { color: var(--text); background: var(--panel); }
@@ -2344,15 +2056,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .settings-nav a { flex: none; white-space: nowrap; border: 1px solid var(--line); }
 }
 
-/* On phones the Mini rail is the 272px drawer clipped to its first 53px. Its rows are cut to the rail's own width as well, so
-   iOS can't show a row's wide highlight past the rail (it did while a native picker was open), and the mark sits in the rail's middle (all widths) */
-@media (max-width: 640px) {
-  .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
-  /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
-     rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
-  .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
-  .shell.mini .side:not(.open) :is(a, button) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-}
 
 
 /* Touch screens: every control has a 44px target. Buttons and fields grow. A small drawn control keeps its size and takes the rest as
@@ -2388,9 +2091,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .item-open { min-height: var(--hit); display: flex; align-items: center; }
   /* On a work card the title keeps its line and a clear layer takes the 44px, so a one-line title leaves no gap above its facts */
   .wk-card .item-open { min-height: max(var(--tap), var(--sp-5)); position: relative; }
-  a.name { display: inline-flex; align-items: center; min-height: var(--hit); }
+  a.name { min-height: var(--hit); }
   .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }
-  .site-link.site-end { min-width: var(--hit); }
   :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { min-height: var(--hit); }
   :root:root :is(.ag-group.fold, details.history) > summary { padding-block: var(--sp-3); min-height: var(--hit); box-sizing: border-box; }
   .guide-links li > a, .guide-links li > button.linkish, .glance li > a { display: inline-flex; align-items: center; min-height: var(--hit); }
@@ -2550,12 +2252,9 @@ form.agree-party { width: 100%; max-width: 26em; }
 .quick svg { color: var(--accent); flex: none; }
 .quick .q-t { display: grid; min-width: 0; }
 @media (max-width: 520px) { .quick.v-B ul { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.numbers .stats a { border-left: 0; border-top: 1px solid var(--line); }
 .stats.delivery > span { display: grid; justify-items: center; align-content: start; gap: var(--sp-0); padding: var(--sp-2) var(--sp-1); color: var(--muted); font-size: var(--t-label); text-align: center; border-left: 1px solid var(--line); }
 .stats.delivery > span:first-child { border-left: 0; }
 .stats.delivery b { color: var(--accent); font: 600 var(--t-item) var(--mono); }
-.numbers .stats.delivery > span { border-left: 0; border-top: 1px solid var(--line); }
-.tile .todo > li { grid-column: auto; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); }
 /* Overdue and blocked: a project and its counts on one line, wrapping when the card is narrow */
 .late .updates > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
 .late .big-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); }
@@ -2634,7 +2333,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 
 /* Updates: the box to write in, then the stream, newest first. Messages, status updates, and comments are
    rows with an avatar; changes are single muted lines between them, as in GitHub's timeline */
-.lens-updates .say { display: grid; gap: var(--sp-2); margin: 0 0 var(--sp-5); }
 .stream > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
 .lens-card .item-open { text-align: left; font-size: var(--t-note); }
 .lens-card.is-done .item-open { color: var(--muted); text-decoration: line-through; }
@@ -2642,46 +2340,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 
 /* New project (pages/NewProject.tsx): the kinds of project are cards up front; More folds the rest */
 
-/* --- The menu's columns (Pradeep, 2026-12-28) ---
-   Everything in the menu takes its place from the lines named here, never from a margin of its own, and every length follows
-   Controls, so what lines up at one size lines up at all of them (npm run layout:menu measures each line at every size):
-   - rows, the current page's highlight, and the organization picker share one left and one right edge (--padl, --padr)
-   - the 1NEON mark, the row icons, the avatar, and the neon1 mark share one middle: the collapsed rail's, so opening moves none of them
-   - the names 1NEON and neon1 and every row's name start on one line (--rail-in, --box, --name-gap)
-   - the picker's name starts as far inside its edge as an icon does inside its row, and its arrow ends as far inside the other (--rail-in)
-   - the light or dark switch and the last row's buttons end as far from the menu's right edge as the 1NEON mark starts from its left (--mark-in)
-   The --*-in lengths are measured from a row's own edge */
-.side {
-  --edge: calc(4px * var(--ctl-k)); --padl: calc(var(--edge) + env(safe-area-inset-left)); --padr: var(--edge);
-  --rail-w: calc(var(--rail) - 1px - 2 * var(--edge));
-  --rail-in: calc((var(--rail-w) - var(--box)) / 2);
-  --mark-in: calc((var(--rail-w) - var(--mark-ink)) / 2);
-  --name-gap: calc(12px * var(--ctl-k));
-  --so: calc(28px * var(--ctl-k)); --act-gap: calc(16px * var(--ctl-k));
-  --menu-w: max(216px, round(calc(232px * var(--ctl-k)), 2px)); /* words stop shrinking at 12px, so the menu stops where they still fit */
-}
-/* On touch the round controls never go under 28px, and stand a whole target apart, middle to middle */
-@media (max-width: 640px), (pointer: coarse) { .side { --so: clamp(28px, calc(28px * var(--ctl-k)), 8.6vw); --act-gap: max(calc(var(--hit) - var(--so)), calc(12px * var(--ctl-k))); --menu-w: max(232px, round(calc(232px * var(--ctl-k)), 2px)); } }
-@media (max-width: 640px) { .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); } }
-.side :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { gap: var(--name-gap); padding-inline: 0 var(--rail-in); }
-.side :is(.org-mini, .nav a, .nav button, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
-.side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }
-.side:not(.open) :is(.brand, .org-mini, .nav a, .nav button, .site-link, .who-link) { padding-inline: 0; }
-.side .org-mini, .side.open .org-full { margin: var(--edge) 0 0; flex: none; } /* never squeezed when the menu scrolls */
-.side.open .org-full { display: flex; align-items: center; height: var(--row); }
-.side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); } /* its border is inside the edge */
-/* The picker's list: its names start under the picker's name, and an id is never broken */
-.side .org-full .menu { padding: calc(3px * var(--ctl-k)); }
-.side .org-full .menu a { align-items: baseline; padding-inline: calc(var(--rail-in) - 1px - 3px * var(--ctl-k)); }
-.side .org-full .menu hr { margin-inline: calc(var(--rail-in) - 1px - 3px * var(--ctl-k)); }
-.side .org-full .menu small { flex: none; }
-.side.open .side-head, .side.open .menu-footer { justify-content: space-between; gap: var(--name-gap); }
-.side.open :is(.side-head .brand, .menu-footer .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }
-.side :is(.head-acts, .foot-acts) { display: flex; align-items: center; gap: var(--act-gap); flex: none; margin-inline-end: var(--mark-in); }
-.side .menu-theme-switch { --so: inherit; margin: 0; }
-.side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; } /* no letters show past the rail while the drawer slides */
-
-.side.measuring :is(.nav a, .nav button, .org-full, .org-mini) { transition: none !important; }
 
 /* The shortest tab name still gives a 24px target */
 .n1chat-tab { min-width: var(--tap); }
@@ -2735,7 +2393,7 @@ p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; g
 .item-meta { justify-content: flex-end; justify-self: end; }
 /* Its Add and starter chips are the line's own items, so Add always sits by the name and chips wrap after it */
 .kind-group.headed > .add-row, .kind-group.headed > .add-row > .starters { display: contents; }
-.done-items > summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h-sm); font-size: var(--t-ctl); color: var(--muted); cursor: pointer; }
+.done-items > summary { min-height: var(--ctl-h-sm); font-size: var(--t-ctl); color: var(--muted); cursor: pointer; }
 .switch:has(+ .flow-board) { margin-bottom: var(--sp-3); }
 .flow-scheme label { display: grid; gap: var(--sp-1); font-size: var(--t-label); color: var(--muted); }
 .flow-tabs .chip[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -2801,13 +2459,10 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 /* The bar grows when large Controls put its buttons on two rows */
 .example .top { height: auto; min-height: var(--top-h); }
 .example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
-.zoom { flex: 0 1 auto; min-width: 0; }
 .zoom select { min-width: 0; max-width: 100%; }
-.wk-disp > .zoom { flex: 0 1 auto; min-width: 0; }
 @media (max-width: 400px) {
   .hours-table :is(.nowrap, .num) { white-space: normal; }
   .hours-table .tag { white-space: normal; }
-  .settings, .settings-main { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 }
 
 
