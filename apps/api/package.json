@@ -23,7 +23,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1187.0",
     "@neon1llc/credits": "0.7.0",
     "@neon1llc/signup-guard": "0.1.4",
-    "@neon1llc/tokens": "0.1.67",
+    "@neon1llc/tokens": "0.1.69",
     "@neon1llc/ui": "0.3.48",
     "aws-jwt-verify": "^5.1.0",
     "hono": "^4.13.26",
