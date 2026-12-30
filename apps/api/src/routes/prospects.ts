@@ -501,8 +501,10 @@ export async function finishPurges(k: PurgeKit, opts: { at?: Date; deadline?: nu
       if (r.deleted) deleted++;
       else if (r.pending) waiting++;
       else if (r.cancelled) cancelled++;
-    } catch {
+    } catch (e) {
       failed++;
+      // Tried again each minute, so a deletion that keeps failing keeps saying so. The steps only: a message can carry an address
+      console.error(JSON.stringify({ level: "error", message: "deletion failed", tenant: String(row.SK), reason: String(row.reason ?? ""), steps: e instanceof PurgeIncomplete ? e.failed : [(e as Error).name || "Error"] }));
     }
   }
   return { deleted, waiting, failed, cancelled };
