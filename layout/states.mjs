@@ -27,6 +27,8 @@ const trace = args.since ? changeTrace({ base: args.since, styles: ["apps/web/sr
 const exceptions = [
   { rule: "vanishes", at: "span.wk-choose > select.wk-cell", why: "on a phone its value is drawn by the line of words over it, which can end in dots" },
   { rule: "can't be pressed", at: "header.top.driver-active-element-parent", why: "the tour covers the page it points at until its card is answered" },
+  { rule: "can't be pressed", at: "ul.checklist > li > span.act-slot", why: "starting the tour draws the checklist under it, out of reach until the tour ends" },
+  { rule: "can't be pressed", at: "nav.tabbar.driver-active-element-parent", why: "the tour covers the page it points at until its card is answered" },
 ];
 const { bad, map, unseen } = await stateWalk(mine, { looks, exceptions, trace, whole: parts === 1, report: args.report, skip: ".demo-bar, .skip", hands: +args.lanes });
 // The parts are compared at the end (states.yml): a changed rule none of them saw drawn was not checked
