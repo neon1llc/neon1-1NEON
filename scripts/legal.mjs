@@ -9,24 +9,18 @@
 // All or nothing: nothing is written unless every document is found.
 
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fromCorpus, namedRef } from "./corpus.mjs";
 
 
 // --- Inputs ---
 
 
 // The corpus ref to copy from is required
-const ref = process.argv[2];
-if (!ref) {
-  console.error("Name a neon1-corpus ref: node scripts/legal.mjs v0.42.0");
-  process.exit(1);
-}
-const REPO = "https://github.com/neon1llc/neon1-corpus";
+const ref = namedRef("legal.mjs", "v0.42.0");
 const out = join(dirname(fileURLToPath(import.meta.url)), "../apps/web/src/legal");
 
 // Corpus document -> the portal's file for it
@@ -51,18 +45,10 @@ const blocksOf = (html) => html
   .filter(Boolean);
 
 
-// --- Export: a shallow copy of the corpus at that ref, exported with its own tools (Node, no dependencies) ---
+// --- Export ---
 
 
-const dir = mkdtempSync(join(tmpdir(), "corpus-"));
-try {
-  const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
-  git("init", "-q");
-  git("fetch", "-q", "--depth", "1", REPO, ref);
-  git("checkout", "-q", "FETCH_HEAD");
-  const commit = git("rev-parse", "--short", "HEAD");
-  execFileSync("node", ["tools/export.mjs", "--target", "knowledge"], { cwd: dir, stdio: "ignore" });
-  const exported = (file) => readFileSync(join(dir, "dist/knowledge", file), "utf8");
+fromCorpus(ref, "knowledge", (commit, exported) => {
   const manifest = JSON.parse(exported("manifest.json"));
 
   // --- Convert: the exported Markdown whole, with the corpus's own date under the summary ---
@@ -93,7 +79,5 @@ try {
   // --- Write, only once every page converted ---
   for (const [to, body] of pages) writeFileSync(join(out, to), body);
   writeFileSync(join(out, "blocks.json"), `${JSON.stringify(blocks, null, 1)}\n`);
-  console.log(`legal pages from neon1-corpus ${ref} (${commit}): ${pages.map(([to]) => to).join(", ")}`);
-} finally {
-  rmSync(dir, { recursive: true, force: true });
-}
+  console.log(`legal pages from neon1-corpus ${ref} (${commit.slice(0, 7)}): ${pages.map(([to]) => to).join(", ")}`);
+});
