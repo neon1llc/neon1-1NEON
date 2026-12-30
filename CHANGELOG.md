@@ -15,6 +15,7 @@
 - The words beside a signature's checkbox stay beside it, "Confirm it's you" is said once, and an invoice's disputed amount keeps to one line.
 - The project board's tools keep one row on a 1440px window. The View menu's key shows its colors, and the mark around a section a link opens stands clear of its words.
 - With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.
+- On a small phone, Neo's tabs no longer reach over each other when they wrap, and a project's name on the timeline keeps clear of its menu button.
 - Scrolling a project's page on a phone keeps the writing tools under the top bar, not behind it. The settings list and the example's index do the same at every Controls size.
 - The layout menu's word stands in the middle of its box on a phone.
 - In an item's panel, a value a person can only read has its name above it, like the fields around it. A card with nothing under its title no longer ends in an empty strip.
@@ -38,6 +39,7 @@
 ### Changed
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
+- A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.
 - A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
 - Shared credits package 0.6.3.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.

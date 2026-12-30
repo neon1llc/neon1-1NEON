@@ -135,6 +135,8 @@ export async function projectReplyByEmail(k: Pick<Kit, "repo">, token: string, t
   // The same doors the page closes: archived or leaving, turned off, and 1NEON paused as a whole
   if (tenant.status === "archived" || tenant.deletingAt || tenant.prospect?.deletingAt || offNow(tenant.off) || offNow(member.off)) return { posted: false as const, reason: "off" };
   if (await activePause(k)) return { posted: false as const, reason: "paused" };
+  // A reset under way takes no writes (app.ts): one landing between its copy and its clearing would be lost
+  if (tenant.resetting) return { posted: false as const, reason: "resetting" };
   if (suspensionOf(tenant, member)) return { posted: false as const, reason: "suspended" };
   const body = Text.safeParse(text);
   if (!body.success) return { posted: false as const, reason: "invalid" };

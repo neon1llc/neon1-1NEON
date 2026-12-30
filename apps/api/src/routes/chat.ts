@@ -135,6 +135,10 @@ export async function chatReplyByEmail(k: Pick<Kit, "repo" | "d" | "cfg" | "drai
   const user = userId ? await repo.getUser(userId) : undefined;
   const tenant = await repo.getTenant(tenantId);
   if (!user || !tenant) return { posted: false as const, reason: !user ? "not_operator" : "no_chat" };
+  // A reset under way takes no writes (app.ts): its chat is being put away
+  if (tenant.resetting) return { posted: false as const, reason: "resetting" };
+  // An organization that removed neon1's access hears nothing from neon1 in its chat either (app.ts)
+  if (tenant.neon1Out) return { posted: false as const, reason: "neon1_out" };
   const body = ChatText.safeParse(text);
   if (!body.success) return { posted: false as const, reason: "invalid" };
   await writeChat(k, { tenant, user, operator: true, text: body.data });

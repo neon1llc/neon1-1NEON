@@ -37,7 +37,7 @@
   .ptable.people { container-type: inline-size; }
 }
 @media (max-width: 640px) {
-  .tl-row { grid-template-columns: minmax(0, 1fr) 36px; gap: var(--sp-1); }
+  .tl-row { grid-template-columns: minmax(0, 1fr) var(--hit); gap: var(--sp-1); }
 }
 .add-form { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); }
 .pp-state.warn { border-left-color: var(--amber); }

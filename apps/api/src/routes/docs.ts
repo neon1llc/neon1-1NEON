@@ -69,11 +69,13 @@ export function docRoutes(app: App, k: Kit) {
   // Where a file's bytes live: the organization's folder, then the project (or "_"), then the record
   const docKey = (x: DocumentRecord, rev?: string) => `t/${x.tenantId}/${x.projectId ?? "_"}/${x.id}/${rev ? `${rev}/` : ""}${x.name.replace(/[^\w.\- ]+/g, "_")}`;
 
-  /** The record named by :did, in the project given as ?p= (none for general files); a trashed project's files are gone too */
-  async function doc(c: Context<Env>) {
+  /** The record named by :did, in the project given as ?p= (none for general files); a trashed project's files are gone
+   * too. To `change` it, its project must not be archived: an archived project's files stay as they were */
+  async function doc(c: Context<Env>, change = false) {
     const tid = c.get("tenant").id, pid = c.req.query("p") || undefined;
     const [x, p] = await Promise.all([repo.getDoc(tid, pid, c.req.param("did")!), pid ? repo.getProject(tid, pid) : undefined]);
     if (!x || (pid && (!p || p.deletedAt))) fail(404, "not_found", "That file no longer exists.");
+    if (change && p?.archived) fail(409, "archived", "This project is archived. Unarchive it to move or remove its files.");
     return x;
   }
 
@@ -105,8 +107,10 @@ export function docRoutes(app: App, k: Kit) {
     need(c, "comment");
     const t = c.get("tenant");
     const input = await body(c, CreateDocInput);
-    // A prospect adds only documents and pictures, within a count and size (lib/guards.ts)
-    const quota = await fileQuota(k, c, input);
+    // A prospect adds only documents and pictures, within a count and size (lib/guards.ts). A page saved again
+    // replaces its own file, so that one isn't counted twice
+    const saved = input.pageId ? (await repo.listDocs(t.id, input.projectId)).find((x) => x.pageId === input.pageId) : undefined;
+    const quota = await fileQuota(k, c, input, saved?.id);
     if (input.projectId) {
       const p = await repo.getProject(t.id, input.projectId);
       if (!p || p.deletedAt) fail(404, "not_found", "That project doesn't exist.");
@@ -186,7 +190,7 @@ export function docRoutes(app: App, k: Kit) {
   // where they are; only the record moves, in one transaction, so nothing is copied or lost. The
   // uploader and editors may move it; a file answering a "file needed" item stays with its project
   app.patch("/t/:tid/docs/:did", async (c) => {
-    const x = await doc(c);
+    const x = await doc(c, true);
     need(c, actionOn(actorId(c), x.updatedBy, "write"));
     const to = await body(c, MoveDocInput);
     if (fileState(x) !== "ready") fail(409, "not_ready", "Wait until the file has been checked before moving it.");
@@ -199,10 +203,11 @@ export function docRoutes(app: App, k: Kit) {
       if (p.archived && projectId !== x.projectId) fail(409, "archived", "This project is archived. Unarchive it to add files.");
     }
     if (projectId === x.projectId && layer === x.layer) return c.json(x);
-    // A page's file that is moved becomes an ordinary file: the page makes a fresh one where it was
-    const next = DocumentRecord.parse({ ...x, projectId, layer, pageId: projectId === x.projectId ? x.pageId : undefined, version: x.version + 1, updatedAt: now() });
     // Changing project changes the record's key: drop the old one and write the new one together
     const moved = projectId !== x.projectId;
+    // A page's file that is moved becomes an ordinary file, under an ordinary ID: the page's own ID stays free for
+    // the fresh one the page makes where it was, here or wherever a page of the same name saves later
+    const next = DocumentRecord.parse({ ...x, id: moved && x.pageId ? newId("d") : x.id, projectId, layer, pageId: moved ? undefined : x.pageId, version: x.version + 1, updatedAt: now() });
     await repo.table.write([
       ...(moved ? [{ delete: keys.doc(x.tenantId, x.projectId, x.id) }] : []),
       repo.docOp(next, moved ? { create: true } : { version: x.version }),
@@ -215,7 +220,7 @@ export function docRoutes(app: App, k: Kit) {
   app.delete("/t/:tid/docs/:did", async (c) => {
     // One replaced or settled at the same moment is read again, so no copy outlives the record
     await settling(async () => {
-      const x = await doc(c);
+      const x = await doc(c, true);
       need(c, actionOn(actorId(c), x.updatedBy, "delete"));
       for (const key of storedKeys(x)) await d.storage.remove(key);
       // One transaction: the record, its sweep watch, and the audit event

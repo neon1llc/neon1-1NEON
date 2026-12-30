@@ -182,4 +182,39 @@ describe("a change sent without its words", () => {
     expect((await call("POST", `${base}/main/sync`, { update: b64(Y.encodeStateAsUpdate(doc)), vector: b64(Y.encodeStateVector(doc)) })).status).toBe(200);
     expect((await call("GET", base)).json[0].preview).toContain("Two offices");
   });
+
+  it("a page's file that was moved away doesn't stop the page, or another project's page, saving a new one", async () => {
+    const pid = base.split("/")[4]!;
+    const other = (await repo.listProjects(s.acme.id)).find((x) => x.id !== pid && !x.archived && !x.deletedAt)!;
+    const save = (projectId: string) => call("POST", `/t/${s.acme.id}/docs`, { name: "Main.md", contentType: "text/markdown", size: 4, pageId: "main", projectId });
+    await call("GET", `${base}/main`);
+    await call("GET", `/t/${s.acme.id}/projects/${other.id}/pages/main`);
+    const first = await save(pid);
+    expect(first.status).toBe(201);
+    storage.files.set(first.json.doc.key, { type: "text/markdown", bytes: new Uint8Array(4) });
+    expect((await call("POST", `/t/${s.acme.id}/docs/${first.json.doc.id}/done?p=${pid}`)).json.state).toBe("ready");
+    // Moved to the other project, it is an ordinary file there
+    const moved = await call("PATCH", `/t/${s.acme.id}/docs/${first.json.doc.id}?p=${pid}`, { projectId: other.id, layer: null });
+    expect(moved.status).toBe(200);
+    expect(moved.json.pageId).toBeUndefined();
+    // Both pages still save their own
+    expect((await save(pid)).status).toBe(201);
+    expect((await save(other.id)).status).toBe(201);
+    expect((await repo.listDocs(s.acme.id, other.id)).filter((x) => x.name === "Main.md")).toHaveLength(2);
+  });
+
+  it("a free account saves a page to Files, and at its file limit still saves over that page's own file", async () => {
+    const T = `/t/${s.calder.id}`, noor = s.noor.email;
+    const p = (await repo.listProjects(s.calder.id))[0]!;
+    expect((await call("GET", `${T}/projects/${p.id}/pages/main`, undefined, noor)).status).toBe(200);
+    const save = (n: number) => call("POST", `${T}/docs`, { name: "Main.md", contentType: "text/markdown", size: n, pageId: "main", projectId: p.id }, noor);
+    expect((await save(10)).status).toBe(201);
+    // Filled to the limit with other files
+    let files = (await repo.listDocs(s.calder.id, p.id)).length + (await repo.listDocs(s.calder.id, undefined)).length;
+    while ((await call("POST", `${T}/docs`, { name: `note-${files}.txt`, contentType: "text/plain", size: 4 }, noor)).status === 201) files++;
+    expect((await call("POST", `${T}/docs`, { name: "one-more.txt", contentType: "text/plain", size: 4 }, noor)).json.error).toBe("quota_files");
+    // The page's file is replaced in place, so it needs no room
+    const again = await save(12);
+    expect([again.status, again.json.updated, again.json.error]).toEqual([201, true, undefined]);
+  });
 });

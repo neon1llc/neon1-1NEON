@@ -2,10 +2,10 @@
 // holds, and super's deletion of a client on request.
 
 import { forgetKey } from "./lib/passforget.ts";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
-import { PURGE_DRAIN_MS, dropExpiredPhoneHolds, finishPurge, startPurge } from "./routes/prospects.ts";
+import { PURGE_DRAIN_MS, dropExpiredPhoneHolds, finishPurge, finishPurges, startPurge } from "./routes/prospects.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { keys, Repo } from "./store/repo.ts";
@@ -155,5 +155,25 @@ describe("deleting a client on request", () => {
 
   it("never deletes a client without a request", async () => {
     await expect(startPurge(kit(), s.harbor.id)).rejects.toThrow();
+  });
+});
+
+
+describe("a deletion that fails", () => {
+  it("is logged as an error each time it's tried, naming the organization and the step, so it can't go on failing unseen", async () => {
+    const tid = s.acme.id;
+    const at = new Date();
+    // A client's requested deletion needs its locked copy first, and the records store is down
+    await startPurge(kit(), tid, { at, request: { note: "Asked by email", by: s.raj.id } });
+    broken = true;
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      expect(await finishPurges(kit(), { at: later(at) })).toMatchObject({ deleted: 0, failed: 1 });
+      const lines = logged.mock.calls.map((c) => JSON.parse(String(c[0])) as { level: string; message: string; tenant?: string; steps?: string[] });
+      expect(lines).toContainEqual(expect.objectContaining({ level: "error", message: "deletion failed", tenant: tid, steps: ["locked copy of records"] }));
+    } finally {
+      logged.mockRestore();
+    }
+    expect(await repo.getTenant(tid)).toBeTruthy();
   });
 });

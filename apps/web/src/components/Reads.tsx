@@ -122,11 +122,12 @@ export function Stale({ reads }: { reads: Read[] }) {
  * usable around it (inFrame); at the top level it stands alone */
 export function RouteError({ inFrame }: { inFrame?: boolean }) {
   const error = useRouteError();
+  // First, and as it draws, because a fault that broke the page can break this one too. The same fault is sent once
+  reportCrash(error);
   const nav = useNavigate();
   const loc = useLocation();
   // Logged for whoever is debugging; the page itself only offers a way forward
   console.error(error);
-  useEffect(() => reportCrash(error), [error]);
   const qc = useQueryClient();
   // Try again drops the page's cached reads (a bad record would only throw again), keeping the session
   // so the app doesn't flash back to loading; navigating to the same address clears the router's error

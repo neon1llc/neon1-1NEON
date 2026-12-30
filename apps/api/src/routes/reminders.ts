@@ -4,11 +4,12 @@
 
 import { isDev, testActor } from "../dev-guard.ts";
 import {
-  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, stagesFor, todayIn, undisputedOn, wants,
+  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, stagesFor, suspensionOf, todayIn, undisputedOn, wants,
   type ClientDecision, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
+import { ConflictError } from "../store/types.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
@@ -83,7 +84,7 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
       return;
     }
     // Someone turned off isn't asked, nor marked as told, so they hear once they're back
-    const members = (await repo.listMembers(t.id)).filter((m) => !offNow(m.off) && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+    const members = (await repo.listMembers(t.id)).filter((m) => !offNow(m.off) && !suspensionOf(t, m) && !cfg.operatorEmails.includes(m.email.toLowerCase()));
     // Who is asked about each decision. The signature goes to a named decision maker who is an admin, else the first admin
     const admins = members.filter((m) => m.access === "admin");
     const asked = new Map(list.map((x) => {
@@ -168,8 +169,9 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
   for await (const t of pass.each()) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
-    // neon1 is its own client, a free account has nothing to approve, and one turned off can't be opened
-    if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || offNow(t.off)) continue;
+    // neon1 is its own client, a free account has nothing to approve, one turned off can't be opened, and a suspended
+    // one can read but not decide
+    if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || offNow(t.off) || suspensionOf(t)) continue;
     // One organization's failure never holds up the others
     await one(t).catch((e) => console.error(JSON.stringify({ level: "error", message: "decision reminders failed", tenant: t.id, error: String(e).slice(0, 200) })));
   }
@@ -224,8 +226,9 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
               repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. It can be paid, or any part of it disputed, from the invoice` }),
             ]);
             sent++;
-          } catch {
-            // Already reminded (the row exists): one reminder per invoice
+          } catch (e) {
+            // Already reminded (the row exists): one reminder per invoice. Anything else is a failure to hear about
+            if (!(e instanceof ConflictError)) throw e;
           }
         }
       }

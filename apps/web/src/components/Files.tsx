@@ -313,6 +313,8 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
   const [toProject, setToProject] = useState("");
   const [toLayer, setToLayer] = useState("");
   const projects = useProjects(org.id);
+  // An archived project's files stay as they are until it's unarchived (the API refuses a move or a delete)
+  const settled = (d: DocumentRecord) => Boolean(d.projectId && projects.data?.find((p) => p.id === d.projectId)?.archived);
   const openMove = (d: DocumentRecord) => { setToProject(d.projectId ?? ""); setToLayer(d.projectId ? d.layer ?? "" : ""); setMoveDoc(d); };
   const saveMove = async () => {
     const d = moveDoc;
@@ -390,16 +392,16 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
             <RowMenu label={`More for ${d.name}`} actions={[
               ...(d.pageId ? [{ label: "Edit in Pages", run: () => write.open({ pid: d.projectId, id: d.pageId! }) }] : []),
               ...(fileState(d) === "ready" ? [{ label: "Download", run: () => void download(d) }] : []),
-              ...(fileState(d) === "ready" && mayOn(d.updatedBy, "write") ? [{ label: "Move", run: () => openMove(d) }] : []),
-              ...(mayOn(d.updatedBy, "delete") ? [{ label: "Delete", danger: true, run: () => void remove(d) }] : []),
+              ...(fileState(d) === "ready" && !settled(d) && mayOn(d.updatedBy, "write") ? [{ label: "Move", run: () => openMove(d) }] : []),
+              ...(!settled(d) && mayOn(d.updatedBy, "delete") ? [{ label: "Delete", danger: true, run: () => void remove(d) }] : []),
             ]} />
           </span>
           <span className="acts rp-acts">
             <Acts>
               {d.pageId && <Act icon={PenLine} label="Edit in Pages" title={`Edit ${d.name} in Pages`} run={() => write.open({ pid: d.projectId, id: d.pageId! })} />}
               <Act icon={Download} label={fileState(d) === "checking" ? "Checking…" : "Download"} title={`Download ${d.name}`} disabled={fileState(d) !== "ready"} run={() => void download(d)} />
-              {fileState(d) === "ready" && mayOn(d.updatedBy, "write") && <Act icon={FolderInput} label="Move" title={`Move ${d.name}`} run={() => openMove(d)} />}
-              {mayOn(d.updatedBy, "delete") && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${d.name}`} run={() => void remove(d)} />}
+              {fileState(d) === "ready" && !settled(d) && mayOn(d.updatedBy, "write") && <Act icon={FolderInput} label="Move" title={`Move ${d.name}`} run={() => openMove(d)} />}
+              {!settled(d) && mayOn(d.updatedBy, "delete") && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${d.name}`} run={() => void remove(d)} />}
             </Acts>
           </span>
         </div>
