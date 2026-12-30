@@ -7,6 +7,7 @@
 
 import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 
 // Phone width, watched: there the bar scrolls sideways and marks the edge with more beyond
@@ -39,19 +40,20 @@ export function FilterBar({ search, clear, children }: { search?: { label: strin
     return () => { el.removeEventListener("scroll", look); watch.disconnect(); };
   }, [small, children]);
 
-  const close = () => { search?.set(""); setAsked(false); opener.current?.focus(); };
+  // The field lies over the filters, so they are out of reach until it is gone; only then can the button take the focus back
+  const over = Boolean(search && small && open), close = () => { flushSync(() => { search?.set(""); setAsked(false); }); opener.current?.focus(); };
   useEffect(() => { if (small && asked) field.current?.focus(); }, [small, asked]);
 
   return (
     <div className="filter-bar">
-      <div ref={line} className={`filters${edge.l ? " more-l" : ""}${edge.r ? " more-r" : ""}`}>
+      <div ref={line} inert={over} className={`filters${edge.l ? " more-l" : ""}${edge.r ? " more-r" : ""}`}>
         {search && !small && <input type="search" aria-label={search.label} placeholder="Search" value={search.value} onChange={(e) => search.set(e.target.value)} />}
         {search && small && <button ref={opener} type="button" className="chip filter-search" aria-label={search.label} aria-expanded={open} onClick={() => setAsked(true)}><Search size={16} aria-hidden="true" /></button>}
         {children}
       </div>
       {/* The button goes with the filters it clears, so the first of them takes the focus */}
-      {clear && <button type="button" className="icon-act filter-clear" aria-label="Clear filters" title="Clear filters" onClick={() => { clear(); line.current?.querySelector("select")?.focus({ preventScroll: true }); }}><X size={18} aria-hidden="true" /></button>}
-      {search && small && open && (
+      {clear && !over && <button type="button" className="icon-act filter-clear" aria-label="Clear filters" title="Clear filters" onClick={() => { clear(); line.current?.querySelector("select")?.focus({ preventScroll: true }); }}><X size={18} aria-hidden="true" /></button>}
+      {search && over && (
         <div className="filter-field" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
           <input ref={field} type="search" aria-label={search.label} placeholder="Search" value={search.value} onChange={(e) => search.set(e.target.value)} onBlur={() => { if (!search.value) setAsked(false); }} />
           <button type="button" className="icon-act" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={close}><X size={18} aria-hidden="true" /></button>

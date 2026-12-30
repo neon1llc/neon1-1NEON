@@ -45,8 +45,11 @@ import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { rowCut } from "@neon1llc/portal/rowcut";
 import { useHelpInMenu } from "../lib/barfit.ts";
+import { LoadLine } from "@neon1llc/portal/load-line";
+import "@neon1llc/portal/load-line.css";
+import { line } from "../lib/whole.ts";
 import { PasskeyNote, showPasskeyNote } from "./PasskeyNote.tsx";
-import { SuspendBar } from "./Suspend.tsx";
+import { SuspendBar, useOpenAsks } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
 import { PreferencesButton } from "./PreferencesButton.tsx";
@@ -664,13 +667,15 @@ export function OrgLayout() {
   useEffect(() => {
     if (lost) void qc.invalidateQueries({ queryKey: ["me"] });
   }, [lost, qc]);
+  // The suspension banner ends in "Ask to recommission" or in when it was asked, at different heights: the page waits to know which
+  const asks = useOpenAsks(summary?.id ?? "", Boolean(org.data?.suspension) && !me.operator);
   // Not in my list, or no longer mine: the same "not here", without saying whether it exists
   if (!summary || lost) return <Frame><NotMember /></Frame>;
   // Turned off for this person: it stays in their list, and says so here (docs/clients.md)
   if (summary.off) return <Frame><Off name={summary.name} text={summary.off} /></Frame>;
   // Still loading, or failed with nothing to show: say which, with Try again
   const wait = gate([org]);
-  if (wait || !org.data) return <Frame org={summary}>{wait}</Frame>;
+  if (wait || !org.data || asks.isLoading) return <Frame org={summary}>{wait ?? gate([asks])}</Frame>;
   const access = org.data.access;
   // A suspended person reads only (the API refuses the rest), so nothing offers a change
   const s = org.data.suspension;
@@ -1289,6 +1294,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="kbd hide-sm" aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span>
           </button>
           <button ref={helpButton} hidden={helpInMenu} className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page">{HELP_MARK}</button>
+          <LoadLine line={line} />
         </Top>
         <Crumbs.Provider value={setTop}>
           <Content data-type="app">

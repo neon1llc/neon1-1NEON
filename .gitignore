@@ -5,6 +5,8 @@
 node_modules
 dist/
 dist-layout/
+states-unseen-*.json
+states-report.html
 
 # Local Terraform state, plans, and the placeholder zips Terraform writes
 .terraform/

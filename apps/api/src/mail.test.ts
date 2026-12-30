@@ -187,7 +187,7 @@ describe("every email", () => {
       // Why it arrived, in both versions; a mail app that shows only text still says it
       // The reason closes both versions, under a rule
       expect(m.text, at).toMatch(/\n-{60}\n[^\n]+\n?[^]*$/);
-      expect(m.html, at).toContain('class="muted rule" style="margin:0');
+      expect(m.html, at).toContain('class="muted rule" style="margin:0;padding-top:12px');
       expect(m.html, at).toContain('<html lang="en">');
       expect(m.html, at).toMatch(/<title>[^<]+<\/title>/);
       expect(m.html, at).toContain("prefers-color-scheme:dark");

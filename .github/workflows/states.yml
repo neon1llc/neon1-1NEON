@@ -1,0 +1,119 @@
+# .github/workflows/states.yml - Finds every control a change reaches and checks each in every state (rest, hover, focus, held down, pressed) and
+# theme, on every screen it stands on. The run's summary lists them all, and "affected-controls" pictures each one.
+# A change to dev or main has to pass this first (the "states" ruleset). dev-sync.yml starts it by hand on a merge it made.
+# A red run is read from the bottom up: each finding names the control, the theme and state, and the presses that lead to it.
+name: states
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      since: { description: "Commit to compare with; empty compares with dev", type: string, default: "" }
+  workflow_call:
+    inputs:
+      since: { description: "Commit to compare with; empty compares with dev, or the last merge", type: string, default: "" }
+
+permissions:
+  contents: read
+  # The shared @neon1llc packages install from GitHub Packages
+  packages: read
+
+concurrency:
+  group: states-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      drawn: ${{ steps.base.outputs.drawn }}
+      since: ${{ steps.base.outputs.since }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # What this commit is compared with: the branch it is for; for a merge already on that branch, its first parent
+      - id: base
+        env:
+          ASKED: ${{ inputs.since }}
+          TARGET: ${{ github.base_ref || 'dev' }}
+        run: |
+          from="$ASKED"
+          [ -n "$from" ] || from=$(git merge-base HEAD "origin/$TARGET")
+          [ "$(git rev-parse "$from")" != "$(git rev-parse HEAD)" ] || from=$(git rev-parse HEAD^1)
+          echo "since=$(git rev-parse "$from")" >> "$GITHUB_OUTPUT"
+          if git diff --name-only "$from" HEAD | grep -qE '^(apps/web/|layout/|package-lock\.json|tokens/package\.json|scripts/(state-|change-)|\.github/workflows/states\.yml)'; then echo "drawn=yes" >> "$GITHUB_OUTPUT"; else echo "::notice title=states::Nothing drawn changed since ${from:0:8}"; fi
+
+  part:
+    needs: plan
+    if: needs.plan.outputs.drawn == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --init --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        screens: [desktop, phone]
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The checkout belongs to another user than the container's, and the trace reads it with git
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run layout:build
+      - name: Every control the change reaches
+        env:
+          HOME: /root
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # reads a shared package's version before, to compare
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          set -o pipefail
+          npm run --silent layout:states -- --screens ${{ matrix.screens }} --part ${{ matrix.part }}/3 --since "${{ needs.plan.outputs.since }}" --report states-report.html | tee states.txt || failed=1
+          { echo '```'; head -c 900000 states.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          mv states-unseen-${{ matrix.part }}.json states-unseen.json || failed=1
+          exit "${failed:-0}"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: affected-controls-${{ matrix.screens }}-${{ matrix.part }}
+          path: |
+            states-report.html
+            states-unseen.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # One result for the parts, and the one the ruleset asks for
+  states:
+    needs: [plan, part]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.plan.result }}" = success && { test "${{ needs.part.result }}" = success || { test "${{ needs.part.result }}" = skipped && test "${{ needs.plan.outputs.drawn }}" != yes; }; }
+      - if: needs.plan.outputs.drawn == 'yes'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: affected-controls-*
+          path: parts
+      # A changed rule no part saw drawn was not checked: a screen or a state is missing from layout/cases.mjs, or the rule is dead
+      - if: needs.plan.outputs.drawn == 'yes'
+        run: |
+          jq -s 'if length == 6 then reduce .[1:][] as $p (.[0]; . - (. - $p)) else error("a part is missing") end' parts/*/states-unseen.json | tee unseen.json
+          jq -e 'length == 0' unseen.json >/dev/null || { jq -r '.[] | "::error title=states::never seen: \(.) changed, and no screen drew it"' unseen.json; exit 1; }

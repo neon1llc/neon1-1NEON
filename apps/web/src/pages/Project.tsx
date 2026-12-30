@@ -38,6 +38,7 @@ import { assessmentAt } from "../lib/prospect.ts";
 import { read } from "../lib/reads.ts";
 import type { Asked } from "../components/Readiness.tsx";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
+import { fetchDeliverables, fetchParts, wk } from "../lib/work.ts";
 import { finishedLabel, partitionProjectItems } from "../lib/projectRows.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
@@ -87,6 +88,18 @@ export function ProjectPage() {
   const loadedViews = useRef(false);
   const base = `/o/${summary.slug}/projects/${key}`;
   const nav = useNavigate();
+  // The overview's own reads start beside the project's, not after it has arrived
+  const qc = useQueryClient();
+  const overview = !tabParam || tabParam === "overview";
+  const unread = !detail.data;
+  useEffect(() => {
+    if (!pid || !overview || !unread) return;
+    const at = `/t/${org.id}/projects/${pid}`;
+    void qc.prefetchQuery({ queryKey: wk.deliverables(org.id, pid), queryFn: () => fetchDeliverables(org.id, pid) });
+    void qc.prefetchQuery({ queryKey: wk.parts(org.id, pid), queryFn: () => fetchParts(org.id, pid) });
+    void qc.prefetchQuery({ queryKey: ["project", org.id, pid, "dates"], queryFn: () => read(`${at}/dates`, { dates: "array" }) });
+    void qc.prefetchQuery({ queryKey: ["pages", org.id, pid], queryFn: () => read(`${at}/pages`, "array") });
+  }, [qc, org.id, pid, overview, unread]);
   // Warm the other lenses after the first project view settles, before someone switches to them
   useEffect(() => {
     if (!detail.data || loadedViews.current) return;
