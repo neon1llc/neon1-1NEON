@@ -15,7 +15,7 @@ import { DEFAULT_TIME_ZONE, todayIn } from "@1neon/domain/src/timing.ts";
 import { api } from "../lib/api.ts";
 import { notesRead } from "../lib/homeReads.ts";
 import { gate, Stale } from "./Reads.tsx";
-import { useMembers } from "../lib/hooks.ts";
+import { qk, useMembers } from "../lib/hooks.ts";
 import { Avatar, dateLabel, layerSlug } from "./ui.tsx";
 import { Act } from "./Act.tsx";
 import { useOrg, useSession } from "../lib/context.ts";
@@ -38,7 +38,8 @@ export function hrefOf(slug: string, link: NoteLink | undefined) {
   if (link.invoice) return `/o/${slug}/projects/${link.project}/invoices/${link.invoice}`;
   return `/o/${slug}/projects/${link.project}${link.layer ? `/${layerSlug(link.layer)}` : ""}${link.item ? `#item-${link.item}` : hash}`;
 }
-interface Notes { unread: number; events: Note[] }
+/** board: the newest change to any project here, which open boards follow */
+interface Notes { unread: number; events: Note[]; board?: string }
 // Each row says what kind of change it is, the kind you chose to hear about (GitHub names a notification's reason the
 // same way), in a word; the profile's Notifications rows carry the full names
 const SHORT: Record<string, string> = { files: "Files", access: "People", decisions: "Decisions", billing: "Billing", workflow: "Lanes", messages: "Messages", assigned: "Assigned", comments: "Comments", updates: "Updates" };
@@ -67,6 +68,15 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
   const myId = useSession().user.id;
   const tz = useOrg()?.org.timeZone ?? DEFAULT_TIME_ZONE;
   const q = useQuery({ ...notesRead<Notes>(tid), refetchInterval: 20_000 });
+  // Boards and lists of projects follow the same check: they are read again only when a project has changed since the last one
+  const board = q.data?.board;
+  const answered = q.data !== undefined;
+  const last = useRef<{ tid: string; board?: string }>(undefined);
+  useEffect(() => {
+    if (!answered) return;
+    if (board && last.current?.tid === tid && last.current.board !== board) void qc.invalidateQueries({ queryKey: qk.projects(tid) });
+    last.current = { tid, board };
+  }, [answered, board, tid, qc]);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const unread = q.data?.unread ?? 0;
@@ -79,7 +89,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
     qc.setQueryData<Notes>(["notes", tid], (n) => {
       if (!n) return n;
       const events = n.events.map((e) => (e.unread && which(e) ? { ...e, unread: false } : e));
-      return { events, unread: events.filter((e) => e.unread).length };
+      return { ...n, events, unread: events.filter((e) => e.unread).length };
     });
     await api(`/t/${tid}/notifications/${path}`, { method: "POST" }).catch(() => undefined);
     void qc.invalidateQueries({ queryKey: ["notes", tid] });

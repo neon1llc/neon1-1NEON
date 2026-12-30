@@ -676,6 +676,22 @@ describe("notifications", () => {
     expect((await bell()).unread).toBe(0);
   });
 
+  it("names the newest change to a project, so an open board knows to read again, the caller's own included", async () => {
+    const tomas = "tomas@harborlineoutfitters.example", priya = "priya@harborlineoutfitters.example";
+    const board = async (as: string) => (await call(as, "GET", `/t/${s.acme.id}/notifications`)).json.board as string | undefined;
+    const p = (await call(priya, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");
+    const was = await board(tomas);
+    // Work inside a project doesn't move its card
+    await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/items`, { kind: "request", title: "Text reminders" });
+    expect(await board(tomas)).toBe(was);
+    await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "build", reason: "Starting early" });
+    const moved = await board(tomas);
+    expect(moved).toBeTruthy();
+    expect(moved).not.toBe(was);
+    expect(await board(priya)).toBe(moved);
+    expect(await board(tomas)).toBe(moved);
+  });
+
   it("starts someone who just joined with nothing unread from before they came", async () => {
     const priya = "priya@harborlineoutfitters.example", raj = "tomas@harborlineoutfitters.example";
     const p = (await call(priya, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");

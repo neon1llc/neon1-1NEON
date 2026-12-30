@@ -194,6 +194,9 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build --workspace @1neon/web
       - run: node a11y/journeys.mjs
+      # A board left open shows a card moving as its proposal is issued, approved, and handed over
+      - run: node a11y/open-board.mjs
+        if: always()
 
   # Every screen as every kind of person, measured: spacing, alignment, overlaps, touch targets. Every control pressed, and
   # the main screens compared with their baseline pictures. layout/README.md says how to read a failure

@@ -57,7 +57,8 @@ export function notificationRoutes(app: App, k: Kit) {
     // shows in the bell); in neon1's own organization, its billing too
     const own = isOwnOrg(t.slug);
     // A notice for one person reaches only them
-    const mine = (op || own ? settledMoves(events) : clientEssentials(settledMoves(events))).filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && seesAccount(e, { operator: op, admin: c.get("access") === "admin", userId: me }) && groupOf(e.action).level !== "info").slice(0, 40);
+    const sees = (e: AuditEvent) => (!e.to || e.to === me) && (op || !neon1Only(e.action)) && seesAccount(e, { operator: op, admin: c.get("access") === "admin", userId: me }) && groupOf(e.action).level !== "info";
+    const mine = (op || own ? settledMoves(events) : clientEssentials(settledMoves(events))).filter((e) => sees(e) && (e.actorId !== me || actorHears(e.action, own))).slice(0, 40);
     const links = await eventLinks(repo, t.id, mine, op);
     // A quick fix's client reads a quote, so notices about its proposal revisions say "Quote" (the
     // stored record keeps its number as issued). Projects are read only when such a notice is listed
@@ -69,7 +70,10 @@ export function notificationRoutes(app: App, k: Kit) {
       const key = /^([A-Z][A-Z0-9]*-\d+):/.exec(e.summary)?.[1] ?? "";
       return { ...e, summary: noticeSummary(op || c.get("access") === "admin" ? e.summary : hideMethod(e.summary), quickKeys.has(key)), group: g.id, level: g.level, unread: e.at > state.since && !opened.has(e.id) && g.level !== "info", link: links[i] };
     });
-    return c.json({ unread: list.filter((e) => e.unread).length, events: list });
+    // The newest change to any project, the caller's own from another window included: when it differs from the last
+    // answer, an open board reads its projects again (web, components/Bell.tsx)
+    const board = events.find((e) => e.action.startsWith("project.") && sees(e))?.id;
+    return c.json({ unread: list.filter((e) => e.unread).length, events: list, board });
   });
 
   // Opening one notification reads that one only
