@@ -122,6 +122,8 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
         {agreed ? <span className="small muted">Approved by {agreed.name} ({agreed.initials}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
       </div>
       <ApprovalHistory item={item} />
+      {/* Said before the initials, not only after: approving a change doesn't move the price by itself */}
+      {!agreed && !dropped && decider && <p className="small muted approve-effect">The price stays as agreed until you approve the revised option neon1 writes for this change.</p>}
       {!agreed && !dropped && decider && (
         <form className="line to-approve" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>
