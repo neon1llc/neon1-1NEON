@@ -1,7 +1,7 @@
 // scripts/perf-sections.cjs - How long each section of the signed-in portal takes to show whole, on the same emulated slow
 // phone and data every time, over HTTP/2 (scripts/perf-serve.cjs). Two ways in: "tap" opens Home, waits until it is idle, then moves to
 // the section as the menu does (the app's code cached as a browser keeps it); "load" opens the section's address from
-// nothing. Whole = the last moment the page's content changed or was let in, with its reads answered.
+// nothing. Whole = the last moment the section's own content changed or was let in; the bars are not counted.
 // Usage: node scripts/perf-sections.cjs [runs] [--only name,name] [--load] [--waterfall] [--json]
 // Needs: npm run build --workspace @1neon/web; API on :8787 with SEED_MATRIS=1; Playwright with Chromium.
 const { chromium, devices } = require("playwright");
@@ -24,7 +24,7 @@ const WATCH = () => {
   window.__at = 0;
   let held = true;
   const mark = () => { window.__at = performance.now(); };
-  new MutationObserver((l) => { if (l.some((m) => m.target.parentElement?.closest(".main") || m.target.closest?.(".main"))) if (l.some((m) => !(m.target.closest?.(".load-line")))) mark(); })
+  new MutationObserver((l) => { if (l.some((m) => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest(".page-in"))) mark(); })
     .observe(document, { subtree: true, childList: true, characterData: true });
   const look = () => {
     const now = !!document.querySelector(".main .page-in[data-held], .main [aria-busy=true]");
