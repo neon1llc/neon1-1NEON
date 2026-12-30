@@ -138,8 +138,8 @@
 .wk-list { display: grid; gap: var(--sp-3); }
 .wk-group { min-width: 0; }
 .wk-group-h { margin: 0 0 var(--sp-1); }
-.wk-group-h button { all: unset; display: inline-flex; align-items: baseline; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
-.wk-group-h .wk-finished { align-items: center; min-height: var(--ctl-h-sm); }
+.wk-group-h button { all: unset; display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
+.wk-group-h .wk-finished { min-height: var(--ctl-h-sm); }
 .wk-finished .arr { top: 0; color: var(--accent); }
 .wk-finished small { font: var(--t-label) var(--mono); color: var(--muted); }
 .wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -74,5 +74,3 @@
 @media (pointer: coarse) {
   .ag-group li :is(a, .linkish)::after { content: ""; position: absolute; inset: calc((var(--sp-6) + var(--sp-3) - var(--sp-5)) / -2) 0; }
 }
-/* Next step holds the one thing to do now, so it sits a step higher than the cards under it */
-.next-step { background: var(--panel); box-shadow: var(--lift-2); margin-bottom: var(--sp-5); }

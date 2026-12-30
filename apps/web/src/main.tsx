@@ -27,6 +27,7 @@ import { offline } from "./lib/reads.ts";
 import { arrived } from "./components/Arrive.tsx";
 import { settled } from "./lib/settled.ts";
 import "./styles/app.css";
+import "./styles/side.css";
 import "./styles/dialog.css";
 import "./styles/sentinel.css";
 import "./styles/pairs.css";

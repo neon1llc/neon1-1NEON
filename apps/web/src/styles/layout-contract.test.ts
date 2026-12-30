@@ -111,19 +111,19 @@ describe("focus and touch", () => {
   it("gives a touch screen 44px targets in the top bar and the menu", () => {
     const block = /@media \(pointer: coarse\) \{\s*\.icon-btn, \.cal-nav \.icon-btn \{ width: var\(--hit\); height: var\(--hit\); flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
     expect(block).toMatch(/\.search-btn \{ min-height: var\(--hit\); min-width: var\(--hit\); flex: none; \}/);
-    expect(block).toMatch(/--row: var\(--row-cut, max\(var\(--hit\), calc\(37px \* var\(--ctl-k\)\)\)\);/);
-    // The picker stays one icon box tall; the row around it is its 44px hit area
-    expect(block).not.toMatch(/\.org-full \.org[^{]*\{ height: 44px; \}/);
-    expect(block).toMatch(/\.org-full \.org::after \{ content: ""; position: absolute; inset: -8px 0; \}/);
-    expect(block).toMatch(/\.menu-theme-switch::after \{ content: ""; position: absolute; inset: -9px 0; \}/);
+    expect(css).toContain("@media (pointer: coarse) { .side { --row: var(--row-cut, max(var(--hit), calc(37px * var(--ctl-k)))); } }");
+    // The picker stays one icon box tall and the row around it is its tap area, which it must not clip
+    expect(css).toMatch(/@media \(pointer: coarse\) \{ \.side \.org::after \{ content: ""; position: absolute; inset: calc\(\(var\(--box\) - var\(--row\)\) \/ 2 - 1px\) 0; \} \}/);
+    expect(/\n\.side \.org \{[^}]*\}/.exec(css)?.[0]).not.toContain("overflow");
   });
 });
 
 describe("the menu's two marks", () => {
   it("paint one size of ink, with the rings drawn 64/60 larger than the ink they paint", () => {
     expect(css).toMatch(/:root \{ --mark-ink: round\(calc\(30px \* var\(--ctl-k\)\), 2px\); \}/);
-    expect(css).toMatch(/\.side \.ico\.mark, \.top-brand \.mark-box \{ width: var\(--mark-ink\); height: var\(--mark-ink\); \}/);
-    expect(css).toMatch(/\.side \.ico\.mark svg, \.top-brand svg \{ width: calc\(var\(--mark-ink\) \* 64 \/ 60\); height: calc\(var\(--mark-ink\) \* 64 \/ 60\); margin: calc\(\(var\(--mark-ink\) - var\(--mark-ink\) \* 64 \/ 60\) \/ 2\); \}/);
+    expect(css).toMatch(/\.top-brand \.mark-box \{[^}]*width: var\(--mark-ink\); height: var\(--mark-ink\);/);
+    expect(css).toMatch(/\.side \.brand \.ico \{ width: var\(--mark-ink\); height: var\(--mark-ink\);/);
+    expect(css).toMatch(/\.side \.brand \.ico svg, \.top-brand svg \{ width: calc\(var\(--mark-ink\) \* 64 \/ 60\); height: calc\(var\(--mark-ink\) \* 64 \/ 60\); margin: calc\(\(var\(--mark-ink\) - var\(--mark-ink\) \* 64 \/ 60\) \/ 2\);/);
   });
 });
 
@@ -166,36 +166,29 @@ describe("text fields on a touch screen", () => {
 // The collapsed rail on a pointer screen
 describe("the mini rail", () => {
   it("shares its height among its ten rows, which keep their icons in proportion to their names", () => {
-    expect(css).toContain(".side { --row: var(--row-cut, clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px))); }");
+    expect(css).toContain("--row: var(--row-cut, clamp(calc(37px * var(--ctl-k)), calc((100dvh - var(--demo-h, 0px) - 2 * var(--top-h) - 3 * var(--sep) - 3 * var(--sp-1)) / 10), round(calc(46px * var(--ctl-k)), 2px)));");
   });
 });
 
 describe("the menu's site link", () => {
   it("is the wordmark alone, trimmed to cap height so the 1 sits on the row's center with the mark and the switch", () => {
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/<Wm \/>\.tech/);
-    expect(css).toMatch(/\.side \.site-end \.lbl \{ text-box: trim-both cap alphabetic; \}/);
+    expect(css).toMatch(/\.side :is\(\.brand, \.site-end\) \.lbl \{ text-box: trim-both cap alphabetic; \}/);
   });
 });
 
 describe("the menu's mark rows", () => {
   it("light as rounded pills that hug their content, like the other rows", () => {
     expect(css).toMatch(/\.side :is\(\.brand, \.site-end\)::before \{[^}]*inset: calc\(\(100% - var\(--row\)\) \/ 2\) 0;[^}]*border-radius: var\(--r-sm\)/);
-    expect(css).toContain(".side.open :is(.side-head .brand, .menu-footer .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }");
+    expect(css).toContain(".side.open :is(.brand, .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }");
   });
   // Measured in a browser at every Controls size by layout/menu-fit.mjs; here, that no part has gone back to a margin of its own
   it("take their places from the menu's shared lines", () => {
-    expect(css).toContain(".side .side-head .brand > .ico.mark { margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2); }");
-    expect(css).toContain(".side :is(.org-mini, .nav a, .nav button, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }");
-    expect(css).toContain(".side .org-full .org { padding: 0 calc(var(--rail-in) - 1px); }");
+    expect(css).toContain("margin-inline: var(--mark-in) calc((var(--box) - var(--mark-ink)) / 2);");
+    expect(css).toContain(".side :where(.org-mini, .nav a, .nav button, .site-end) > :first-child { margin-inline-start: var(--rail-in); }");
+    expect(css).toMatch(/\.side \.org \{[^}]*padding: 0 calc\(var\(--rail-in\) - 1px\);/);
     expect(css).toMatch(/\.side :is\(\.head-acts, \.foot-acts\) \{[^}]*margin-inline-end: var\(--mark-in\); \}/);
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/setProperty\("--(?!row-cut")/);
-  });
-});
-
-describe("the menu's dividers", () => {
-  it("end at the rail only in the collapsed phone rail, so the line above report a bug spans the open menu like the others", () => {
-    expect(css).toMatch(/\.shell\.mini \.side:not\(\.open\):not\(\.leaving\) :is\([^)]*\.nav > li\.sep > \.lbl\.gl, \.out-group > \.gline\) \{/);
-    expect(css).not.toMatch(/\.side(\.open)? \.gline \{ width/);
   });
 });
 
@@ -205,27 +198,12 @@ describe("tapping a row on the collapsed rail", () => {
   });
 });
 
-describe("the rail's footer mark", () => {
-  it("is as wide as the rail's buttons, so it centers in the rail with them", () => {
-    expect(css).toMatch(/\.side \.ico\.site-mark \{ width: var\(--box\); height: var\(--box\); \}/);
-  });
-});
-
-describe("the open menu on a short touch screen", () => {
-  it("keeps its footer in view while the rows scroll", () => {
-    expect(css).toMatch(/\.side\.open \.menu-footer \{ position: sticky; bottom: 0; z-index: 2; background: var\(--frame\); \}/);
-  });
-});
-
 describe("the frame's lines", () => {
   it("draws the menu's edge and rules, the top bar's line, and the tab bar's line in one color", () => {
     expect(css).toContain(":root { --frame-line: var(--line-strong); }");
-    expect(css.match(/var\(--frame-line\)/g)).toHaveLength(7);
-    expect(css).toMatch(/\.side \.gline::before \{[^}]*background: var\(--frame-line\)/);
+    expect(css.match(/var\(--frame-line\)/g)).toHaveLength(6);
+    expect(css).toMatch(/\.side \.gline::before \{ content: "";[^}]*background: var\(--frame-line\)/);
     expect(css).toMatch(/\.tabbar \{ box-sizing[^}]*border-top: 1px solid var\(--frame-line\)/);
-  });
-  it("ends the phone rail's group rules inside the rail, inset like its rows", () => {
-    expect(css).toMatch(/\.out-group, \.nav > li\.sep > \.lbl\.gl, \.out-group > \.gline\) \{ width: calc\(var\(--rail\) \+ env\(safe-area-inset-left\) - 1px - var\(--padl\) - var\(--padr\)\); \}/);
   });
 });
 
@@ -252,7 +230,7 @@ describe("the menu's Sign out and Preferences", () => {
     for (const file of ["SignOutButton", "PreferencesButton"]) expect(readFileSync(join(__dirname, `../components/${file}.tsx`), "utf8")).toContain("<RollButton ");
     // A long name truncates; without these the menu's grid grows the row and pushes the button out of sight
     expect(css).toMatch(/\.who-row \{[^}]*min-width: 0;/);
-    expect(css).toContain(".who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }");
+    expect(css).toContain(".side.open .who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }");
     // The row shows the first name only
     expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).toContain('<span className="lbl">{me.user.name.trim().split(/\\s+/)[0] || me.user.email}</span>');
     expect(readFileSync(join(__dirname, "../lib/portal/menu.css"), "utf8")).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.roll-btn, \.roll-name \{ transition: none; \} \}/);

@@ -35,14 +35,13 @@
 .plan-late { color: var(--red); border-color: currentColor; font-weight: 600; }
 .plan-bar { margin-top: 0; }
 .plan-card .plan-fold, .plan-now .plan-fold { margin-top: var(--sp-1); }
-.plan-items { list-style: none; margin: 0; padding: 0; display: grid; }
+.plan-items { display: grid; }
 .plan-items li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--t-note); min-width: 0; }
 .plan-items li:first-child { border-top: 0; }
 .plan-items li a { min-width: 0; overflow-wrap: anywhere; color: inherit; text-decoration-line: underline; }
 .plan-items li a:hover { color: var(--accent); }
 .plan-items li .small { flex: none; white-space: nowrap; }
 .plan-items li.done a { color: var(--muted); }
-.plan-loose { margin: 0; }
 
 
 /* --- Parts: the running one as a card, the rest as rows --- */
@@ -62,11 +61,9 @@
 
 
 /* --- The Overview's glance: the running part and the deliverable due next --- */
-.plan-glance { margin-top: var(--sp-5); }
 /* The title is a link, so it takes a 24px target; the margins give the extra height back and the head keeps its size */
 .plan-g-list { list-style: none; margin: 0; padding: 0; }
-.plan-g-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
-.plan-g-list li.plan-g-item { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+.plan-g-list li { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--sp-1); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .plan-g-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); min-width: 0; }
 .plan-g-item .plan-bar { margin-top: var(--sp-1); }
 .plan-g-list .small:last-child { white-space: nowrap; }
