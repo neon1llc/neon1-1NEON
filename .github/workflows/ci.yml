@@ -103,6 +103,10 @@ jobs:
       # Every corner radius is drawn from the shared scale (tokens --r-xs, --r-md, --r-lg, --r-pill)
       - name: Check corner radii
         run: node node_modules/@neon1llc/tokens/src/tools/radius-check.mjs apps/web/src
+
+      # A layout changes only at the shared window widths; the older ones are counted and may only shrink
+      - name: Window widths
+        run: node node_modules/@neon1llc/tokens/src/tools/widths-check.mjs apps/web/src
       # The portal loads the shared stylesheets from the site at run time, so every token it reads must be in what dev serves,
       # in its own source, or in a package's stylesheet it imports (so this runs after the install).
       # A site that cannot be reached (exit 2) does not fail the run
