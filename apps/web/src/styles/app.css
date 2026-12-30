@@ -1093,7 +1093,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 /* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
 @media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
 /* Large controls take a phone's bar the same way: a name that no longer fits beside the buttons wraps under the mark, out of sight */
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .example .top-brand { flex: 0 999 auto; flex-wrap: wrap; row-gap: var(--menu-row); min-width: var(--mark-ink); clip-path: inset(-4px -100vw); }
   .example .top-brand .lbl { flex: none; }
 }
