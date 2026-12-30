@@ -78,7 +78,7 @@ export function ApprovalHistory({ item }: { item: Item }) {
       {past.map((a) => {
         const c = a.covers;
         const terms = [c?.time, c?.cost || c?.estimate || (c?.amount ? dollars(c.amount * 100) : "")].filter(Boolean).join(", ");
-        return <p key={`${a.at}${a.endedAt}`} style={{ margin: "var(--sp-1) 0 0" }}>Earlier approval: {a.initials} ({a.name}), {dateLabel(a.at)}{terms && `, for ${terms}`}. Ended {dateLabel(a.endedAt)}, when {a.endedBy} changed it.</p>;
+        return <p key={`${a.at}${a.endedAt}`} style={{ margin: "var(--sp-1) 0 0" }}>Earlier approval: {a.name} ({a.initials}), {dateLabel(a.at)}{terms && `, for ${terms}`}. Ended {dateLabel(a.endedAt)}, when {a.endedBy} changed it.</p>;
       })}
     </div>
   );

@@ -2193,7 +2193,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
           {f.actual && <span>Paid {f.actual}{f.vendor ? ` at ${f.vendor}` : ""}</span>}
           <span className={`tag${f.buyer === "neon1" ? " warn" : ""}`}>{f.buyer === "neon1" ? "neon1 buys, paid back at cost" : "you buy"}</span>
           {f.from && <span className="opt-code">{f.from}</span>}
-          {f.agreed && <span className="small muted">agreed {f.agreed.initials} ({f.agreed.name}), {dateLabel(f.agreed.at)}</span>}
+          {f.agreed && <span className="small muted">Agreed by {f.agreed.name} ({f.agreed.initials}), {dateLabel(f.agreed.at)}</span>}
           {needsReceipt && <span className="tag warn">receipt missing</span>}
           {ready.map((d) => <span key={d.id} className="tag client">{d.name}</span>)}
         </div>
