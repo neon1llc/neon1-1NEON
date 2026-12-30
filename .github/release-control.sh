@@ -6,8 +6,9 @@
 # A promotion fast-forwards main to the exact commit that was previewed on SOURCE_BRANCH. A rollback adds one commit on
 # main holding the earlier release's files: all of them, or only RESTORE_PATHS. Pipeline files, and any KEEP_PATHS, stay
 # as they are. With VERSIONED=1 (the corpus, whose readers take the newest tag) a rollback is released as a new version.
-# Either way the commit must pass
-# CHECKS_WORKFLOW before main moves, and the run ends only when the production deploy does.
+# Either way the commit must pass CHECKS_WORKFLOW before main moves. Production is then two runs of DEPLOY_WORKFLOW: a plan, and the
+# run that ships it. Whoever started this confirmed the commit, not the plan, so a plan that changes AWS settings stops here with its
+# approval, for the owner to read and use. The run ends only when the production deploy does.
 
 set -euo pipefail
 
@@ -54,6 +55,21 @@ run_and_wait() {
   [ -n "$id" ] || fail "$workflow did not start on $branch"
   summary "$workflow on $branch: run $id"
   gh run watch "$id" --exit-status --interval 10 >/dev/null || fail "$workflow failed on $branch (run $id)."
+  last_run=$id
+}
+
+# Plans production, then ships that plan. Anything after the commit goes to the planning run
+deploy() {
+  local sha=$1 out approval changes
+  shift
+  run_and_wait "$DEPLOY_WORKFLOW" main "$sha" "$@"
+  out=$(mktemp -d)
+  gh run download "$last_run" --name approval --dir "$out" || fail "the plan (run $last_run) left no approval"
+  read -r approval changes < "$out/approval.txt"
+  if [ "$changes" != 0 ]; then
+    fail "main is ready, and nothing is deployed: the plan (run $last_run) changes AWS settings ($changes). Read it, then start $DEPLOY_WORKFLOW on main with the approval $approval"
+  fi
+  run_and_wait "$DEPLOY_WORKFLOW" main "$sha" -f "approve=$approval"
 }
 
 git config user.name "github-actions[bot]"
@@ -135,9 +151,9 @@ fi
 
 if [ "$VERSIONED" = 1 ]; then
   version=$(top_version "$release")
-  run_and_wait "$DEPLOY_WORKFLOW" main "$release" -f "version=$version" -f "commit=$release"
+  deploy "$release"
   summary "v$version is published. neon1.tech picks it up within about 15 minutes."
   exit 0
 fi
-run_and_wait "$DEPLOY_WORKFLOW" main "$release"
+if [ "$ACTION" = rollback ]; then deploy "$release" -f "rollback=$TARGET"; else deploy "$release"; fi
 summary "production deployed from ${release:0:7}"
