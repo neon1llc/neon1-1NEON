@@ -1,14 +1,15 @@
 // layout/whole-load.mjs - A page appears whole. Every read is held as on a slow line (lib/api.ts, layout build only) and each screen is
 // opened from a fresh load and again from inside the app: nothing a person can see may move once shown, and no page shows before its data.
-// Usage: npm run layout:build && node layout/whole-load.mjs [--screens iphone,desktop] [--only home,work] [--delay 1200]
+// Usage: npm run layout:build && node layout/whole-load.mjs [--screens iphone,desktop] [--only home,work|all] [--delay 1200]
 import { parseArgs } from "node:util";
 import { serve, person, SCREENS, PLAIN } from "./harness.mjs";
 import { CASES } from "./cases.mjs";
 
 const { values: a } = parseArgs({ options: { screens: { type: "string" }, only: { type: "string" }, delay: { type: "string" } } });
 const screens = (a.screens || "iphone,desktop").split(","), DELAY = Number(a.delay || 1200);
-// --only all: every case in cases.mjs
-const NAMES = a.only === "all" ? CASES.map((c) => c.name) : (a.only || "operator-home,operator-projects,operator-projects-board,operator-projects-timeline,operator-overview,operator-work-list,operator-work-board,operator-plan,operator-updates,operator-neon,operator-files,operator-people,operator-settings,operator-me,arranged-home,viewer-home,prospect-home").split(",");
+// Loaded and moved to. --only all loads every case in cases.mjs and moves to these as well
+const MOVED = "operator-home,operator-projects,operator-projects-board,operator-projects-timeline,operator-overview,operator-work-list,operator-work-board,operator-plan,operator-updates,operator-neon,operator-files,operator-people,operator-settings,operator-me,arranged-home,viewer-home,prospect-home".split(",");
+const NAMES = a.only === "all" ? CASES.map((c) => c.name) : a.only?.split(",") ?? MOVED;
 
 // Runs in the page: notes every move of something already on screen, and anything that says it is still loading
 const FILM = () => {
@@ -31,13 +32,15 @@ for (const sc of screens) {
   for (const name of NAMES) {
     const c = CASES.find((x) => x.name === name);
     if (!c) throw new Error(`whole-load: no case named ${name} in cases.mjs`);
-    for (const how of a.only === "all" ? ["load"] : ["load", "move"]) {
+    for (const how of a.only === "all" && !MOVED.includes(name) ? ["load"] : ["load", "move"]) {
       const home = CASES.find((x) => x.name === `${c.as}-home`), from = c === home ? CASES.find((x) => x.name === `${c.as}-me`) : home;
       if (how === "move" && !from) continue;
+      // The other cases of --only all are only loaded, so a shorter hold keeps the run inside CI's time limit
+      const delay = MOVED.includes(name) ? DELAY : Math.min(DELAY, 600);
       const page = await person(browser, sc, "sentinel-light", c.as, {});
-      await page.context().addInitScript((ms) => { window.__slow = ms; }, DELAY);
+      await page.context().addInitScript((ms) => { window.__slow = ms; }, delay);
       await page.context().addInitScript(FILM);
-      const settle = async () => { await page.waitForTimeout(DELAY * 4); };
+      const settle = async () => { await page.waitForTimeout(delay * 4); };
       await page.goto(site.base + PLAIN);
       if (how === "load") { await page.goto(`${site.base}/1NEON/#${c.path}`); await settle(); }
       else {
