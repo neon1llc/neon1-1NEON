@@ -12,7 +12,7 @@ import { Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { budgetLine, downloadStatusReportDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
-import { daysFrom, distance, doneHead, standingOf, statusClosing, waitingCount } from "../lib/reportText.ts";
+import { daysFrom, distance, doneHead, dueWords, nothingAsked, standingOf, statusClosing, waitingCount } from "../lib/reportText.ts";
 import { statusReport } from "../lib/statusReport.ts";
 import { useOrg } from "../lib/context.ts";
 import "../styles/split/work.css";
@@ -61,7 +61,7 @@ export function StatusReportPage() {
           standingOf(report, (iso) => shortDate(iso)!),
           { label: "Phase", value: project.phase, note: `${project.stage}, ${project.daysInStage} ${project.daysInStage === 1 ? "day" : "days"}` },
           ...(target ? [{ label: "Target date", value: shortDate(target), note: report.over ? undefined : distance(daysFrom(today, target)) }] : []),
-          { label: "Waiting on you", value: String(count) },
+          { label: "Needed from you", value: String(count) },
         ]} />
         {project.summary && <p>{project.summary}</p>}
         {project.outcome && <p><b>Done when:</b> {project.outcome}</p>}
@@ -77,7 +77,7 @@ export function StatusReportPage() {
               {needs.changes.length > 0 && <div className="sh-need"><Sub>Changes</Sub><Points>{needs.changes.map((t, i) => <li key={i}>Approve the change: {t}</li>)}</Points></div>}
               {needs.purchases.length > 0 && <div className="sh-need"><Sub>Purchases</Sub><Points>{needs.purchases.map((t, i) => <li key={i}>Initial approval: {t}</li>)}</Points></div>}
             </Panel>
-          ) : <p>Nothing is waiting on you.</p>}
+          ) : <p>{nothingAsked}</p>}
         </Part>
 
         {report.latestUpdate && (
@@ -91,7 +91,7 @@ export function StatusReportPage() {
         {report.done.length > 0 && <Part title={doneHead(report)}>{work(report.done)}</Part>}
         {report.pastDue.length > 0 && <Part title="Past due"><Rows rows={report.pastDue.map((r) => ({ text: r.title, meta: [`Was due ${shortDate(r.dueDate)}`, r.owner, "no new date yet"].filter(Boolean).join(" · ") }))} /></Part>}
         {report.next.length > 0 && <Part title="Next up">{work(report.next)}</Part>}
-        {report.blocked.length > 0 && <Part title="Blocked work">{work(report.blocked)}</Part>}
+        {report.blocked.length > 0 && <Part title="Blocked work"><Rows rows={report.blocked.map((r) => ({ text: r.title, meta: [dueWords(r, today, shortDate), r.owner].filter(Boolean).join(" · ") }))} /></Part>}
         {report.risks.length > 0 && (
           <Part title="Risks">
             <Rows rows={report.risks.map((r) => ({ text: <><b>{r.rating}:</b> {r.title}. {r.mitigation}</>, meta: [shortDate(r.dueDate), r.owner].filter(Boolean).join(" · ") }))} />

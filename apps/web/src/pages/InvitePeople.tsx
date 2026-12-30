@@ -29,6 +29,9 @@ export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => v
   const customize = (email: string, patch: typeof details[string]) => setDetails((current) => ({ ...current, [email]: { ...current[email], ...patch } }));
   // One request for every address; the API emails each person
   const submit = async () => {
+    // Name the address itself: in a pasted list, "person 7" is a count nobody makes
+    const bad = list.filter((email) => !/^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(email));
+    if (bad.length) return setError(bad.length === 1 ? `${bad[0]} isn't an email address.` : `These aren't email addresses: ${bad.join(", ")}.`);
     setBusy(true);
     setError("");
     try {

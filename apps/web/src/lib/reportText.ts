@@ -31,6 +31,12 @@ export const doneHead = (report: Pick<StatusReport, "latestUpdate">) => (report.
 /** How many things the client has to do, from a report's needs */
 export const waitingCount = (needs: StatusReport["needs"]) => needs.options.length + needs.files.length + needs.signoffs.length + needs.changes.length + needs.purchases.length + needs.invoices.length;
 
+/** Said when no formal ask is open. Tasks the reader's own people hold may still be late, and are listed under their own heads */
+export const nothingAsked = "No approvals, files, or payments are waiting on you.";
+
+/** A blocked item's date: "Was due" once it has passed, so late work isn't read as on time */
+export const dueWords = (row: { dueDate?: string }, today: string, say: (iso: string) => string | undefined) => (row.dueDate ? `${row.dueDate.slice(0, 10) < today ? "Was due " : ""}${say(row.dueDate)}` : undefined);
+
 /** The status report's closing line, naming the empty parts together; undefined when none is empty */
 export function statusClosing(report: StatusReport) {
   const empty = [!report.blocked.length && "blocked work", !report.changes.length && "open changes", !report.risks.length && "open risks"].filter((x): x is string => Boolean(x));

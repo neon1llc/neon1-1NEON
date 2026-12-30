@@ -15,6 +15,10 @@ import { useOrg, useSession } from "../lib/context.ts";
 const sentence = (t: string) => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
 
 
+// Always there for a screen reader to hear, and takes no room while empty
+const AmountError = ({ text }: { text: string }) => <p className={text ? "small field-error" : "sr"} id="dispute-amount-error" role="status">{text}</p>;
+
+
 // An invoice dispute: the client raises it, neon1 answers it
 export function InvoiceDispute({ invoice, items, project, path }: { invoice: Item; items: Item[]; project: Project; path: string }) {
   const { org, access } = useOrg();
@@ -49,6 +53,8 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
   const voided = items.some((i) => i.fields.number !== undefined && i.fields.number === d?.resolved?.credit && i.status === "void");
   const typed = amount.trim();
   const cents = typed ? parseMoney(typed.startsWith("$") ? typed : "$" + typed) : undefined;
+  // Why the amount can't be sent, said under its box rather than only leaving the button off
+  const wrong = (most: number) => (!typed ? "" : !cents ? "Type an amount, such as 45 or 45.50." : cents > most ? `That's more than ${money(most)}.` : "");
   // What neon1 can take off in its answer: the disputed part, while it's still owed and creditable
   const room = d ? Math.min(d.cents, owed, creditRoomOn(invoice, items, true)) : 0;
   if (d) {
@@ -60,7 +66,8 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
         </div>
         {me.operator && !d.resolved && open && (
           <form className="accept-form" onSubmit={(e) => { e.preventDefault(); if (!busy && text.trim().length >= 3 && (!typed || (cents && cents <= room))) void post("dispute/resolve", { note: text.trim(), ...(cents ? { creditCents: cents } : {}) }, cents ? `Answered, and ${money(cents)} is credited. The client is told.` : "Answered. The client is told."); }}>
-            <label>Amount to take off (up to {money(room)}; leave empty for none)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={money(room)} /></label>
+            <label>Amount to take off (up to {money(room)}; leave empty for none)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={money(room)} autoFocus aria-invalid={Boolean(wrong(room)) || undefined} aria-describedby="dispute-amount-error" /></label>
+            <AmountError text={wrong(room)} />
             <label>Your answer<textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} required /></label>
             <div className="line"><button className="btn btn-primary btn-sm" disabled={busy || text.trim().length < 3 || Boolean(typed && (!cents || cents > room))}>Answer and resolve</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button></div>
           </form>
@@ -73,7 +80,8 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
     <section className="dispute" aria-label="Dispute">
       {open ? (
         <form className="accept-form" onSubmit={(e) => { e.preventDefault(); if (!busy && cents && text.trim().length >= 3) void post("dispute", { cents, reason: text.trim() }, "Sent. The undisputed amount stays due on its date."); }}>
-          <label>Amount you dispute (up to {money(owed)})<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={money(owed)} required /></label>
+          <label>Amount you dispute (up to {money(owed)})<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={money(owed)} required autoFocus aria-invalid={Boolean(wrong(owed)) || undefined} aria-describedby="dispute-amount-error" /></label>
+          <AmountError text={wrong(owed)} />
           <label>Which part, and why<textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} required /></label>
           <div className="line"><button className="btn btn-primary btn-sm" disabled={busy || !cents || cents > owed || text.trim().length < 3}>Send the dispute</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>

@@ -8,7 +8,7 @@ import { dateIn } from "@1neon/domain/src/timing.ts";
 import { atEnd, discoveryOf, findProposalRef, hoursRange, hoursText, noteHead, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import type { StatusReport } from "./statusReport.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
-import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, readerDate, runIn, standingOf, statusClosing, unpricedLine, usd, waitingCount } from "./reportText.ts";
+import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, readerDate, runIn, standingOf, statusClosing, dueWords, nothingAsked, unpricedLine, usd, waitingCount } from "./reportText.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -242,7 +242,7 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
     k.title(project.name),
     k.line(`${project.key} · As of ${longDate(today)}`),
     k.table([
-      [standing.label, "Phase", ...(project.targetDate ? ["Target date"] : []), "Waiting on you"],
+      [standing.label, "Phase", ...(project.targetDate ? ["Target date"] : []), "Needed from you"],
       [[standing.value, standing.note].filter(Boolean).join("\n"), `${project.phase}\n${project.stage}, ${project.daysInStage} ${project.daysInStage === 1 ? "day" : "days"}`, ...(project.targetDate ? [`${longDate(project.targetDate)}${report.over ? "" : `\n${distance(daysFrom(today, project.targetDate))}`}`] : []), String(count)],
     ], { numeric: [false, false, false, false] }),
     ...(project.summary ? [k.para(project.summary)] : []),
@@ -256,14 +256,14 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
       ...needs.signoffs.map((t) => k.bullet(t)),
       ...needs.changes.map((t) => k.bullet(`Approve the change: ${t}`)),
       ...needs.purchases.map((t) => k.bullet(`Initial approval: ${t}`)),
-    ] : [k.para("Nothing is waiting on you.")]),
+    ] : [k.para(nothingAsked)]),
   ];
   const part = (title: string, rows: string[]) => { if (rows.length) children.push(k.head(title), ...rows.map((r) => k.bullet(r))); };
   if (report.latestUpdate) part("Latest update", [`${report.latestUpdate.title}${report.latestUpdate.at ? ` · ${day(report.latestUpdate.at)}` : ""}`, ...(report.latestUpdate.body ? [report.latestUpdate.body] : [])]);
   part(doneHead(report), report.done.map((row) => [row.title, day(row.doneAt), row.owner].filter(Boolean).join(" · ")));
-  part("Past due", report.pastDue.map((row) => [row.title, `was due ${day(row.dueDate)}`, row.owner, "no new date yet"].filter(Boolean).join(" · ")));
+  part("Past due", report.pastDue.map((row) => [row.title, dueWords(row, today, day), row.owner, "no new date yet"].filter(Boolean).join(" · ")));
   part("Next up", report.next.map((row) => [row.title, day(row.dueDate), row.owner].filter(Boolean).join(" · ")));
-  part("Blocked work", report.blocked.map((row) => row.title));
+  part("Blocked work", report.blocked.map((row) => [row.title, dueWords(row, today, day), row.owner].filter(Boolean).join(" · ")));
   part("Risks", report.risks.map((row) => `${row.rating}: ${row.title}. ${row.mitigation}`));
   part("Open changes", report.changes.map((row) => row.title));
   if (report.measures.length) children.push(k.head("Measures"), k.table([["Measure", "Started", "Now", "Target"], ...report.measures.map((m) => [m.title, figure(m.baseline, m.unit), figure(m.latest, m.unit), figure(m.target, m.unit)])], { numeric: [false, true, true, true] }));

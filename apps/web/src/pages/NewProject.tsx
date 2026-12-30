@@ -7,7 +7,7 @@
 
 import { atEnd, flowOf, LAYER_NAMES, QUICK_FIX, TEMPLATES, workflowsOf, type Layer, type Workflow } from "@1neon/domain";
 import { CalendarDays, Check, Columns3, LayoutGrid } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Trail, useTopBar } from "../components/Shell.tsx";
 import { dateLabel, useToast } from "../components/ui.tsx";
@@ -66,6 +66,9 @@ export function NewProject() {
   const [open, setOpen] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Create was pressed with no name: said under the box, which takes the cursor
+  const [nameless, setNameless] = useState(false);
+  const nameBox = useRef<HTMLInputElement>(null);
   // Create got no answer: the project may exist. Pressing again sends the same key, which finds it
   const [unsure, setUnsure] = useState(false);
   const [requestKey] = useState(() => crypto.randomUUID().replace(/-/g, ""));
@@ -82,8 +85,8 @@ export function NewProject() {
 
   // Create the project with its type's starter items, then open it on Overview
   const create = async () => {
-    // A blank name, or one of only spaces, gets the page's own announced message (the form skips the browser's bubble)
-    if (!name.trim()) return setError("Enter a project name.");
+    // A blank name, or one of only spaces, is said under the box (the form skips the browser's bubble)
+    if (!name.trim()) { setNameless(true); nameBox.current?.focus(); return; }
     setBusy(true);
     setError("");
     try {
@@ -106,7 +109,8 @@ export function NewProject() {
     <>
       <h1 className="page-title">New project</h1>
       <form className="form cp" data-tour="wizard" noValidate onSubmit={(e) => { e.preventDefault(); void create(); }}>
-        <label className="cp-field">Project name<input className="cp-name" autoComplete="off" autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required /></label>
+        <label className="cp-field">Project name<input ref={nameBox} className="cp-name" autoComplete="off" autoFocus value={name} onChange={(e) => { setName(e.target.value); setNameless(false); }} maxLength={120} required aria-invalid={nameless || undefined} aria-describedby={nameless ? "cp-name-error" : undefined} /></label>
+        {nameless && <p className="small field-error" id="cp-name-error" role="alert">Enter a project name.</p>}
         <label className="cp-field">{quick ? "What's wrong?" : "Summary (optional)"}<textarea className="cp-sum" value={projectSummary} onChange={(e) => setSummary(e.target.value)} maxLength={500} rows={2} /></label>
         <div className="cp-props" role="group" aria-label="Project properties">
           <Prop id="type" open={open} setOpen={setOpen} label="Type" icon={<LayoutGrid size={16} aria-hidden="true" />} value={<>{type.name}<span className="tag">{type.keyPrefix}</span></>} wide>

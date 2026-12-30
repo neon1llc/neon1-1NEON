@@ -2185,6 +2185,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* An invoice's dispute (Dispute.tsx): above the letter, and left out of a printed or saved copy */
 /* A dispute and its answer sit in the document's own column */
 .dispute { max-width: 860px; margin: 0 auto var(--sp-3); }
+.dispute .accept-form { padding-top: var(--sp-2); }
+.accept-form .field-error { margin: 0; }
 /* The form widens to the page */
 .form.wide { max-width: none; }
 /* Involvement: four steps, each filled one stronger than the last */
