@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- neon1.tech's visitor monitoring runs inside the portal, keeping only the shape of a screen: no words, names, images, or record IDs.
 ### Added
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
