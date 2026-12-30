@@ -26,7 +26,9 @@ function add(rule, at, detail, where) {
 
 // What has focus: its name, whether a ring shows, and whether something else covers it
 function stop() {
-  const el = document.activeElement;
+  let el = document.activeElement;
+  // Focus inside a part's own tree (the site's bar, inside n1-frame) is judged where it is
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
   if (!el || el === document.body) return null;
   const name = (e) => `${e.tagName.toLowerCase()}${[...e.classList].slice(0, 3).map((c) => `.${c}`).join("")}`;
   const at = `${el.parentElement ? `${name(el.parentElement)} > ` : ""}${name(el)}`;
@@ -36,13 +38,15 @@ function stop() {
   const b = el.getBoundingClientRect();
   // WCAG 2.4.11 fails a control only when all of it is hidden: its middle and four corners are asked
   const clamp = (v, max) => Math.min(max - 1, Math.max(0, v));
+  // Asked in the control's own tree, where a part's inside is seen
+  const root = el.getRootNode();
   const shown = [[0.5, 0.5], [0.1, 0.2], [0.9, 0.2], [0.1, 0.8], [0.9, 0.8]].some(([fx, fy]) => {
-    const top = document.elementFromPoint(clamp(b.x + b.width * fx, innerWidth), clamp(b.y + b.height * fy, innerHeight));
+    const top = root.elementFromPoint(clamp(b.x + b.width * fx, innerWidth), clamp(b.y + b.height * fy, innerHeight));
     return top && (el.contains(top) || top.contains(el) || top.closest("label")?.contains(el));
   });
   const covered = b.width > 0 && (b.bottom <= 0 || b.top >= innerHeight || !shown);
-  const over = covered ? document.elementFromPoint(clamp(b.x + b.width / 2, innerWidth), clamp(b.y + b.height / 2, innerHeight)) : null;
-  const by = over && b.bottom > 0 && b.top < innerHeight ? `under ${name(over.parentElement)} > ${name(over)}` : covered ? "off screen" : "";
+  const over = covered ? root.elementFromPoint(clamp(b.x + b.width / 2, innerWidth), clamp(b.y + b.height / 2, innerHeight)) : null;
+  const by = over && b.bottom > 0 && b.top < innerHeight ? `under ${over.parentElement ? `${name(over.parentElement)} > ` : ""}${name(over)}` : covered ? "off screen" : "";
   if (!el.dataset.kbd) el.dataset.kbd = String(Math.random());
   return { at, id: el.dataset.kbd, ring, covered, by, words: (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 40), typing: el.matches("input, textarea, [contenteditable=true]") };
 }

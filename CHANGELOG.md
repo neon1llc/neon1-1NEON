@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Fixed
+- With the menu collapsed to icons, pressing the organization with the keyboard moves you into the list, and Escape brings you back. A screen reader hears a different name for each table on a sample.
 - On a client's board, the bar keeps Display and "Request something" on one row at every computer width.
 - Neo doesn't call work left open in a closed project stuck, and a source number leads to the project its sentence names.
 - The notifications list and Home's View panel fade out as they close, instead of vanishing.
