@@ -1,6 +1,6 @@
 // packages/domain/src/clients.ts - super's All clients view across organizations (docs/clients.md): an
 // organization's access (open, suspended, off), its tags, the 1NEON-wide pause, and the timers Settings lists.
-// Shared by the API (routes/clients.ts) and the web app (pages/Clients.tsx, pages/AllSettings.tsx).
+// Shared by the API (routes/clients.ts) and the web app (pages/clients.tsx, pages/all-settings.tsx).
 
 
 import { z } from "zod";

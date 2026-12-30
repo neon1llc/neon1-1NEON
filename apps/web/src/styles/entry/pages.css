@@ -1,7 +1,7 @@
 /* apps/web/src/styles/entry/pages.css - Pages: the writing sheet, the editor, and the reader.
    One of the sheets the first screen loads, in the order main.tsx lists them. */
 
-/* The one toolbar over every document (components/DocTools.tsx): back on the left, Word and Print or PDF on the right, on one line.
+/* The one toolbar over every document (components/doc-tools.tsx): back on the left, Word and Print or PDF on the right, on one line.
    It keeps `pp-tools` so the print rules still hide it */
 /* Back gives way first, down to its arrow. The others take a second row only after that, as at large text on a phone */
 .doc-tools { --back-min: calc(var(--ctl-px-sm) + 1.4em); }
@@ -16,7 +16,7 @@
 /* Where a copy stands: a draft, an earlier revision, or one past its price check (grayed, still readable) */
 .pp-state { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); background: var(--frame); color: var(--text); font-size: var(--t-label); }
 
-/* Pages (components/Write.tsx, PageEditor.tsx): the sheet widens once a page is open (a reading measure,
+/* Pages (components/write.tsx, page-editor.tsx): the sheet widens once a page is open (a reading measure,
    like Plane's and Notion's pages) and can go full width; phones get the whole screen, since a page is
    for writing, not a glance. The text is the reading size on the site's steps */
 dialog.write-sheet .dlg { display: grid; gap: var(--sp-3); align-content: start; }
@@ -47,7 +47,7 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-here > * + * { margin-left: calc(-1 * var(--sp-1)); }
 .page-bar .icon-act.on { color: var(--accent); background: var(--accent-soft); }
 
-/* Tiptap's own base rules (injectCSS is off in PageEditor.tsx, since the policy allows no inline \3c style>) */
+/* Tiptap's own base rules (injectCSS is off in page-editor.tsx, since the policy allows no inline \3c style>) */
 .ProseMirror { position: relative; overflow-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
 .ProseMirror [contenteditable="false"] { white-space: normal; }
 .ProseMirror [contenteditable="false"] [contenteditable="true"], .ProseMirror pre { white-space: pre-wrap; }

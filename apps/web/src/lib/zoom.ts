@@ -1,5 +1,5 @@
 // apps/web/src/lib/zoom.ts - Zoom for the boards, beside their free pan. Two fingers on a phone, a trackpad pinch or
-// Ctrl (Cmd) with the wheel on a computer, and the percent menu (components/BoardZoom.tsx). What is under the fingers
+// Ctrl (Cmd) with the wheel on a computer, and the percent menu (components/board-zoom.tsx). What is under the fingers
 // stays under them, as in Miro and FigJam; the menu's steps and Fit are Google Docs'. A board scrolls itself sideways
 // and, on a phone, up and down too; on a wide screen the page does the up and down.
 

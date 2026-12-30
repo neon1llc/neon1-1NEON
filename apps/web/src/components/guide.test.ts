@@ -3,7 +3,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { draftOf, dueOf, type Need } from "./Guide.tsx";
+import { draftOf, dueOf, type Need } from "./guide.tsx";
 
 
 const need = (patch: Partial<Need>): Need => ({ goals: ["time"], who: "synthetic orders", now: "manual", often: "weekly", due: "", from: "", to: "", ...patch });

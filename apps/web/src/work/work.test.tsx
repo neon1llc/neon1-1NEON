@@ -7,16 +7,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { WorkViewState } from "./types.ts";
-import type { Names } from "./viewState.ts";
+import type { Names } from "./view-state.ts";
 
 
 // The prefs module reads the page address when it loads
 vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/work" });
-let v: typeof import("./viewState.ts");
-let hook: typeof import("./useWorkView.ts");
+let v: typeof import("./view-state.ts");
+let hook: typeof import("./use-work-view.ts");
 beforeAll(async () => {
-  v = await import("./viewState.ts");
-  hook = await import("./useWorkView.ts");
+  v = await import("./view-state.ts");
+  hook = await import("./use-work-view.ts");
 });
 
 const TODAY = "2026-12-15";

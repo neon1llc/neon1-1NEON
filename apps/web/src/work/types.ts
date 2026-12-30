@@ -1,7 +1,7 @@
 // apps/web/src/work/types.ts - What the Work view and its layouts share: the view's state, and the one
 // contract every layout (List, Board, Spreadsheet, Calendar, Timeline) is written against.
 //
-// Layout contract. WorkView.tsx owns the project's items, the filter bar, the Display menu, saved views,
+// Layout contract. work-view.tsx owns the project's items, the filter bar, the Display menu, saved views,
 // the item panel, and every write. It filters, orders, and groups the items once (runView in
 // @1neon/domain), then hands the result to the chosen layout, which only draws it:
 //

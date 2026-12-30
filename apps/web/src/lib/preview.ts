@@ -1,5 +1,5 @@
 // apps/web/src/lib/preview.ts - A profile choice shown before it is saved. The theme is applied straight to the page; the
-// menu style has to reach the frame, so the profile puts its pick here and the frame reads it (Shell.tsx) until the
+// menu style has to reach the frame, so the profile puts its pick here and the frame reads it (shell.tsx) until the
 // profile is saved or left, when it is cleared and the saved choice shows again.
 
 

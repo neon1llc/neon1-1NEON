@@ -9,12 +9,12 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // The components reach the prefs module, which reads the page address when it loads
 vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/work" });
-let LabelChip: typeof import("./Labels.tsx").LabelChip;
-let Labels: typeof import("./Labels.tsx").Labels;
-let ViewTabs: typeof import("./SavedViews.tsx").ViewTabs;
+let LabelChip: typeof import("./labels.tsx").LabelChip;
+let Labels: typeof import("./labels.tsx").Labels;
+let ViewTabs: typeof import("./saved-views.tsx").ViewTabs;
 beforeAll(async () => {
-  ({ LabelChip, Labels } = await import("./Labels.tsx"));
-  ({ ViewTabs } = await import("./SavedViews.tsx"));
+  ({ LabelChip, Labels } = await import("./labels.tsx"));
+  ({ ViewTabs } = await import("./saved-views.tsx"));
 });
 
 const label = (id: string, name: string, extra: Partial<Label> = {}) => ({ id, name, color: "info", tenantId: "t", projectId: "p", version: 1, ...extra }) as Label;

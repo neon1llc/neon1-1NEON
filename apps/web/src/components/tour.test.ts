@@ -1,4 +1,4 @@
-// apps/web/src/components/tour.test.ts - Every spotlight step in Help.tsx points at a data-tour name
+// apps/web/src/components/tour.test.ts - Every spotlight step in help.tsx points at a data-tour name
 // that some page or component puts on an element, so a renamed or removed target can't leave a step
 // that silently never shows.
 
@@ -21,10 +21,10 @@ function sources(dir: string): string[] {
 
 
 describe("tour targets", () => {
-  // Help.tsx is read as text: importing it needs a browser
-  const help = readFileSync(join(SRC, "components/Help.tsx"), "utf8");
-  const code = sources(SRC).filter((f) => !f.endsWith("Help.tsx")).map((f) => readFileSync(f, "utf8")).join("\n");
-  // The page tours come from the corpus as help/guides.json; the frame's steps are in Help.tsx itself
+  // help.tsx is read as text: importing it needs a browser
+  const help = readFileSync(join(SRC, "components/help.tsx"), "utf8");
+  const code = sources(SRC).filter((f) => !f.endsWith("help.tsx")).map((f) => readFileSync(f, "utf8")).join("\n");
+  // The page tours come from the corpus as help/guides.json; the frame's steps are in help.tsx itself
   const guides = JSON.parse(readFileSync(join(SRC, "help/guides.json"), "utf8")) as { pages: Record<string, { tour: { at: string }[] }> };
   const names = [...new Set([...[...help.matchAll(/\bat: "([\w-]+)"/g)].map((m) => m[1]!), ...Object.values(guides.pages).flatMap((g) => g.tour.map((t) => t.at))])];
 

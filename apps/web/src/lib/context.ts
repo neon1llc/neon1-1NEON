@@ -1,4 +1,4 @@
-// apps/web/src/lib/context.ts - Who is signed in and which organization is in view. Shell.tsx fills both in.
+// apps/web/src/lib/context.ts - Who is signed in and which organization is in view. shell.tsx fills both in.
 
 
 import type { Action } from "@1neon/domain";

@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import { CalendarDays, ChartGantt, Kanban, List, Table } from "lucide-react";
 import { useEffect, useState, type ComponentType } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
-import { ListLayout } from "./ListLayout.tsx";
+import { ListLayout } from "./list-layout.tsx";
 import type { LayoutId, WorkLayoutProps } from "./types.ts";
 
 
@@ -38,10 +38,10 @@ function deferred(load: () => Promise<ComponentType<WorkLayoutProps>>) {
 /** List is already in the project bundle */
 export const LAYOUTS: readonly Layout[] = [
   { id: "list", label: "List", icon: List, component: ListLayout },
-  { id: "board", label: "Board", icon: Kanban, ...deferred(() => import("./BoardLayout.tsx").then((m) => m.BoardLayout)) },
-  { id: "sheet", label: "Spreadsheet", icon: Table, ...deferred(() => import("./SheetLayout.tsx").then((m) => m.SheetLayout)) },
-  { id: "calendar", label: "Calendar", icon: CalendarDays, ...deferred(() => import("./CalendarLayout.tsx").then((m) => m.CalendarLayout)) },
-  { id: "timeline", label: "Timeline", icon: ChartGantt, ...deferred(() => import("./TimelineLayout.tsx").then((m) => m.TimelineLayout)) },
+  { id: "board", label: "Board", icon: Kanban, ...deferred(() => import("./board-layout.tsx").then((m) => m.BoardLayout)) },
+  { id: "sheet", label: "Spreadsheet", icon: Table, ...deferred(() => import("./sheet-layout.tsx").then((m) => m.SheetLayout)) },
+  { id: "calendar", label: "Calendar", icon: CalendarDays, ...deferred(() => import("./calendar-layout.tsx").then((m) => m.CalendarLayout)) },
+  { id: "timeline", label: "Timeline", icon: ChartGantt, ...deferred(() => import("./timeline-layout.tsx").then((m) => m.TimelineLayout)) },
 ];
 
 

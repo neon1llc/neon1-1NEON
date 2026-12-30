@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => vi.stubGlobal("location", new URL("https://example.invalid/1NEON/me")));
-const { aimFor, retarget } = await import("./Talk.tsx");
-const source = readFileSync(new URL("./Talk.tsx", import.meta.url), "utf8");
+const { aimFor, retarget } = await import("./talk.tsx");
+const source = readFileSync(new URL("./talk.tsx", import.meta.url), "utf8");
 
 describe("private chat", () => {
   const dana = { privateWith: "dana", from: "member" as const }, sam = { privateWith: "sam", from: "member" as const }, all = { from: "member" as const };

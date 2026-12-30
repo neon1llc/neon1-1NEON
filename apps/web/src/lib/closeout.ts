@@ -5,8 +5,8 @@
 import { CareFields, ChangeFields, dollars, invoicedToEnd, isFinished, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
 import type { MemberRow } from "./types.ts";
 import { handoffSteps } from "./handover.ts";
-import { unpricedLine } from "./reportText.ts";
-import { isWork, statusReport, stillOwed, type ReportBudget, type ReportMeasure } from "./statusReport.ts";
+import { unpricedLine } from "./report-text.ts";
+import { isWork, statusReport, stillOwed, type ReportBudget, type ReportMeasure } from "./status-report.ts";
 
 
 /** A line with an optional date and person, used for decisions, acceptances, and changes */
