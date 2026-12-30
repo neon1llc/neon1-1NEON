@@ -122,14 +122,13 @@
 .vm-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-3); font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .vm-h::before, .vm-h::after { content: ""; flex: 1 1 0; height: 1px; background: var(--line); }
 /* A shown card: full strength, edged in the accent, its shadow only below. A hidden one is faded */
-.vm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--hit); padding: var(--sp-1) var(--sp-3); border: 0; border-inline: 2px solid transparent; background: none; color: var(--text); font: var(--t-label) var(--sans); text-align: left; cursor: pointer; }
+/* Its corners stay square when the keyboard is on it, like its edge bars */
+.vm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--hit); padding: var(--sp-1) var(--sp-3); border: 0; border-radius: 0; border-inline: 2px solid transparent; background: none; color: var(--text); font: var(--t-label) var(--sans); text-align: left; cursor: pointer; }
 .vm-row[aria-pressed="false"] .vm-tick { opacity: .55; }
 .vm-row[aria-pressed="true"] { opacity: 1; border-inline-color: var(--accent); background: var(--accent-soft); box-shadow: 0 3px 4px -3px var(--line-strong); }
 .vm-row:is(:hover, :focus-visible) :is(.vm-t, .vm-tick) { opacity: 1; }
 .vm-row:hover { background: var(--accent-soft); }
 /* The panel scrolls and its rows reach its edges: the focus ring is drawn inside the row */
-/* Square like its edge bars, and still square when the keyboard is on it */
-.vm-row { border-radius: 0; }
 .vm-row:focus-visible { outline-offset: -2px; }
 .vm-row + .vm-row { margin-top: var(--sp-0); }
 .vm-tick { display: grid; place-items: center; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); color: var(--accent); }
