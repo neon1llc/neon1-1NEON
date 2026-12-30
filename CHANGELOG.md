@@ -14,6 +14,8 @@
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
 
 ### Changed
+- Shared credits package 0.6.2.
+- Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
 - A thin line along the top bar shows that a page is loading, and sections open with fewer waits.
 - The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
