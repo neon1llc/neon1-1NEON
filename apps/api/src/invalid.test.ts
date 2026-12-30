@@ -1,7 +1,8 @@
 // apps/api/src/invalid.test.ts - A request that fails validation says in plain words what to fix.
 
 
-import { CreateTenantInput, InviteInput } from "@1neon/domain";
+import { CreateDocInput, CreateTenantInput, InviteInput } from "@1neon/domain";
+import { z } from "zod";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { body } from "./lib/http.ts";
@@ -11,6 +12,8 @@ import { body } from "./lib/http.ts";
 const app = new Hono();
 app.post("/new", async (c) => c.json(await body(c, CreateTenantInput)));
 app.post("/invite", async (c) => c.json(await body(c, InviteInput)));
+app.post("/doc", async (c) => c.json(await body(c, CreateDocInput)));
+app.post("/amounts", async (c) => c.json(await body(c, z.object({ over: z.number().positive().optional(), from: z.number().min(1).optional(), under: z.number().lt(10).optional(), upTo: z.number().max(10).optional() }))));
 const send = async (path: string, json: unknown) => {
   const r = await app.request(path, { method: "POST", body: JSON.stringify(json), headers: { "content-type": "application/json" } });
   return { status: r.status, json: (await r.json()) as { error?: string; message?: string } };
@@ -50,6 +53,21 @@ describe("validation messages", () => {
   it("asks for at least one person, and says when a field is missing", async () => {
     expect((await send("/invite", { people: [] })).json.message).toBe("Add at least 1 person.");
     expect((await send("/new", {})).json.message).toBe("Enter a name.");
+  });
+
+  // An empty file is refused in words about the file, not about a number
+  it("says a file is empty", async () => {
+    const r = await send("/doc", { name: "empty.txt", contentType: "text/plain", size: 0 });
+    expect(r.status).toBe(400);
+    expect(r.json.message).toBe("That file is empty. Add something to it, then upload it again.");
+  });
+
+  // "More than 0" isn't "at least 0": a limit that leaves its own number out says so
+  it("says whether a number's limit is included", async () => {
+    expect((await send("/amounts", { over: 0 })).json.message).toBe("That must be more than 0.");
+    expect((await send("/amounts", { from: 0 })).json.message).toBe("That must be at least 1.");
+    expect((await send("/amounts", { under: 10 })).json.message).toBe("That must be less than 10.");
+    expect((await send("/amounts", { upTo: 11 })).json.message).toBe("That must be at most 10.");
   });
 
   // Nothing leaks the library's own phrasing
