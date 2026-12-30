@@ -3,6 +3,13 @@
 // the page: after six seconds it shows as it is, with its own waiting shapes.
 
 
+import { createLoadLine } from "@neon1llc/portal/load-line";
+
+
+// The top bar's loading line (components/Shell.tsx draws it): the same reads move it
+export const line = createLoadLine();
+
+
 const DEADLINE_MS = 6_000;
 // How long nothing may be on the way: one answer's parts start their own reads within this
 const QUIET_MS = 60;
@@ -17,7 +24,7 @@ export function hold<T>(read: Promise<T>): Promise<T> {
   const end = () => add(-1);
   add(1);
   void read.then(end, end);
-  return read;
+  return line.track(read);
 }
 
 /** Calls `done` once what is in the box is complete; returns the way to stop watching */
@@ -29,10 +36,12 @@ export function whenWhole(box: HTMLElement, done: () => void): () => void {
   };
   const changes = new MutationObserver(look);
   const stop = () => { changes.disconnect(); if (watch === look) watch = undefined; clearTimeout(quiet); clearTimeout(deadline); };
-  const finish = () => { stop(); done(); };
+  const finish = () => { stop(); line.done(); done(); };
   const deadline = window.setTimeout(finish, DEADLINE_MS);
   changes.observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-busy"] });
   watch = look;
+  line.begin();
   look();
-  return stop;
+  // Left before it was whole: the next page's own start takes the line over; with none, it rests
+  return () => { stop(); setTimeout(() => { if (!watch) line.done(); }); };
 }

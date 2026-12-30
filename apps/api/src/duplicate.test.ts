@@ -9,7 +9,7 @@ import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
-import { Repo, keys } from "./store/repo.ts";
+import { Repo } from "./store/repo.ts";
 
 
 const OP = "pradeep@neon1.tech";

@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -17,14 +17,14 @@ import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
 import { ProjectWait } from "../components/ProjectWait.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
 import { NeonPath, phaseAt } from "../components/NeonPath.tsx";
-import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete, waitsOn } from "../components/ItemPanel.tsx";
+import { ItemPanel, useDeleteItem, useMayDelete, waitsOn } from "../components/ItemPanel.tsx";
 import { downloadDocx, FICTIONAL } from "../lib/docx.ts";
 import { MarkupList } from "../components/Markup.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
-import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, gist, dateLabel, daysLate, Due, daysSince, stageSince, currentLane, measureLines, assessorName, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, Standing, LAYERS, layerName, layerProgress, Trend, ago, gist, dateLabel, daysLate, Due, stageSince, currentLane, measureLines, assessorName, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -38,6 +38,7 @@ import { assessmentAt } from "../lib/prospect.ts";
 import { read } from "../lib/reads.ts";
 import type { Asked } from "../components/Readiness.tsx";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
+import { fetchDeliverables, fetchParts, wk } from "../lib/work.ts";
 import { finishedLabel, partitionProjectItems } from "../lib/projectRows.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
@@ -49,6 +50,8 @@ import { KIND_LABEL } from "../lib/kinds.ts";
 import { dueSoon, groupAnchor } from "../lib/projectSpots.ts";
 export { KIND_LABEL };
 import { Listed } from "../components/Markdown.tsx";
+import { STATUS_WORDS, statusWord } from "../lib/statuswords.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
 
@@ -85,6 +88,18 @@ export function ProjectPage() {
   const loadedViews = useRef(false);
   const base = `/o/${summary.slug}/projects/${key}`;
   const nav = useNavigate();
+  // The overview's own reads start beside the project's, not after it has arrived
+  const qc = useQueryClient();
+  const overview = !tabParam || tabParam === "overview";
+  const unread = !detail.data;
+  useEffect(() => {
+    if (!pid || !overview || !unread) return;
+    const at = `/t/${org.id}/projects/${pid}`;
+    void qc.prefetchQuery({ queryKey: wk.deliverables(org.id, pid), queryFn: () => fetchDeliverables(org.id, pid) });
+    void qc.prefetchQuery({ queryKey: wk.parts(org.id, pid), queryFn: () => fetchParts(org.id, pid) });
+    void qc.prefetchQuery({ queryKey: ["project", org.id, pid, "dates"], queryFn: () => read(`${at}/dates`, { dates: "array" }) });
+    void qc.prefetchQuery({ queryKey: ["pages", org.id, pid], queryFn: () => read(`${at}/pages`, "array") });
+  }, [qc, org.id, pid, overview, unread]);
   // Warm the other lenses after the first project view settles, before someone switches to them
   useEffect(() => {
     if (!detail.data || loadedViews.current) return;
@@ -482,8 +497,8 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   } else if (stage?.exit && !drives && !me.operator) {
     // A client reads what neon1 is doing, in their words; a free account's outline waits on their own request
     const ask = prospect ? assessmentAt({ key: p.key, first: stage.id === (lanes.find((s) => !s.hidden) ?? lanes[0])?.id, options: options.some((o) => o.status !== "draft"), projects: asked.data?.projects, saved: asked.data?.assessment?.projects }) : undefined;
-    text = ask === "outline" && mayWrite && !asked.isLoading ? <>This is your outline. Add what you can, then request an assessment from Home.</>
-      : <>{ask === "sent" ? "neon1 has your assessment request, and the reply comes by email. " : ask === "requested" ? "You've requested an assessment. " : ""}Nothing needs you right now.{!prospect && <> {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>}<Behind project={p} items={items} /></>;
+    text = ask === "outline" && mayWrite && !asked.isLoading ? <>This is your outline. Add what you can, then request a first read from Home.</>
+      : <>{ask === "sent" ? "neon1 has your first read request, and the reply comes by email. " : ask === "requested" ? "You've requested a first read. " : ""}Nothing needs you right now.{!prospect && <> {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>}<Behind project={p} items={items} /></>;
   } else if (stage?.exit) {
     text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> When it is, move it to <b>{nextName}</b>.</> : ""}</>;
     if (drives && !gated) move = ahead;
@@ -1802,7 +1817,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                   {/* One quote has nothing to be recommended over, so a quick fix doesn't say it */}
                   {f.recommended && !quick && <span className="tag rec">recommended</span>}
                   {replacedOpt(o) ? <span className="tag" title="Approved once, then the decision changed to another option">replaced</span> : <span className={`tag${o.status === "approved" ? " client" : ""}`}>{STATUS_WORDS[o.status]?.toLowerCase() ?? o.status}</span>}
-                  {f.adds && <span className="tag" title="What's already approved stays in force">adds a phase</span>}
+                  {f.adds && <span className="tag" title="What's already approved stays in force">adds to the work</span>}
                   {code && <span className="opt-code" title="This option's ID in the issued proposal">{code}</span>}
                 </span>
                 <DeleteItem item={o} path={path} label="Option" />
@@ -1837,7 +1852,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               </div>}
               {/* The decision maker approves a proposed option of the issued revision; editors move drafts along */}
               <div className="option-acts">
-                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided && !addsPhase(o) ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && live.some((d) => d.fields.optionId === f.revises) ? "Approve the revised terms" : addsPhase(o) ? "Approve this phase" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
+                {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided && !addsPhase(o) ? "btn-ghost" : "btn-primary"}`} disabled={needsMethod} onClick={() => startApprove(o)}>{f.revises && live.some((d) => d.fields.optionId === f.revises) ? "Approve the revised terms" : addsPhase(o) ? "Approve this addition" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
                 {o.status === "proposed" && decider && !why && !finished && needsMethod && <span className="small muted">Save a card or bank account above first.</span>}
                 {o.status === "proposed" && decider && why && !finished && <span className="small muted">Approval waits: {why}.</span>}
                 {/* A replaced option can be chosen again, once neon1 confirms it in a fresh revision */}

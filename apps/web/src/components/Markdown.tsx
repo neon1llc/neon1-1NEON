@@ -5,7 +5,7 @@
 
 import { ScrollX } from "./ScrollX.tsx";
 import { ownSite } from "../lib/site.ts";
-import { OutLink } from "../lib/portal/out-link.tsx";
+import { OutLink } from "@neon1llc/portal/out-link";
 import { Fragment, type ReactNode } from "react";
 
 

@@ -6,7 +6,7 @@
 // deleted by it, and neither are suspended accounts, which wait on neon1's review list.
 
 
-import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, quietClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant, suspensionOf } from "@1neon/domain";
+import { afterPauses, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, quietClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant, suspensionOf } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { alertNeon1 } from "../lib/alert.ts";
@@ -20,7 +20,7 @@ import { settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
 import type { SenderKind } from "../mail.ts";
 import { phoneDigest } from "../sms.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { keys } from "../store/repo.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 import type { WriteOp } from "../store/types.ts";
@@ -501,8 +501,10 @@ export async function finishPurges(k: PurgeKit, opts: { at?: Date; deadline?: nu
       if (r.deleted) deleted++;
       else if (r.pending) waiting++;
       else if (r.cancelled) cancelled++;
-    } catch {
+    } catch (e) {
       failed++;
+      // Tried again each minute, so a deletion that keeps failing keeps saying so. The steps only: a message can carry an address
+      console.error(JSON.stringify({ level: "error", message: "deletion failed", tenant: String(row.SK), reason: String(row.reason ?? ""), steps: e instanceof PurgeIncomplete ? e.failed : [(e as Error).name || "Error"] }));
     }
   }
   return { deleted, waiting, failed, cancelled };
@@ -517,7 +519,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
       title: "Checking in",
       sub: t.name,
       preheader: "Add or update your needs any time, or reply to talk it through.",
-      intro: [`If your needs have changed, update them in 1NEON, then ask for an assessment from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and neon1 will find a time."],
+      intro: [`If your needs have changed, update them in 1NEON, then ask for a first read from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and neon1 will find a time."],
       facts: [],
       action: { label: "Open 1NEON", url: portal },
       why: `You have a free 1NEON account for ${t.name}, and nothing has changed in it for a while.`,

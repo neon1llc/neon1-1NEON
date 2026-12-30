@@ -3,7 +3,7 @@
 // sent). Plain text carries the same rows in aligned columns.
 import { DEFAULT_TIME_ZONE, isTimeZone } from "@1neon/domain";
 import { sentAt } from "../mail.ts";
-import { factMail, gist, replyTo, subjectOf } from "./factmail.ts";
+import { factMail, gist, replyTo, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 /** What the form sent and the route checked: everything one message holds */
 export interface ContactMessage {

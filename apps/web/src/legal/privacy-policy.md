@@ -2,7 +2,7 @@
 
 What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
 
-*Last updated December 29, 2026.*
+*Last updated December 30, 2026.*
 
 > [!summary] Summary
 > - Clients' work is kept until they ask for deletion.
@@ -62,7 +62,7 @@ Make one from neon1.tech to describe your projects' needs before we work togethe
 | **Refused addresses** | Kept with when, why, and who. Review requests keep your name, email, and additions a year. bright and invitations are checked the same way |
 | **Bot check** | Cloudflare Turnstile, on the sign-up form only, gets your IP address and browser details to tell people from scripts ([Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/)) |
 | **IP fingerprint** | A one-way code, kept with your sign-up, limits sign-ups; the address isn't stored |
-| **What you add** | Projects, needs, comments, files, and assessment or call requests, which reach neon1 by email |
+| **What you add** | Projects, needs, comments, files, and first read or call requests, which reach neon1 by email |
 
 Only you, people you add, and neon1 see a free account. neon1 uses it to understand your needs, advise, suggest options, and offer to talk. No mailing list. You get sign-in codes and, if nothing changes, check-ins and a final notice.
 
@@ -110,6 +110,7 @@ Clients' projects and files are never deleted on a schedule.
 | Email replies to notices | 7 days; the reply stays in the conversation |
 | Email and text delivery records | 30 days |
 | Server logs (time, page or route, IP address, browser, country, network, status, errors, never content) | 90 days, or up to a year after an attack |
+| Crash reports: when a page breaks, the time, the kind of error, the lines of neon1's code, the type of page, and your browser's name and version. The report never holds what was on the page, your name, or your account. Sending it is a request like any other, so the server logs above keep its IP address | 90 days, or up to a year after an attack |
 | Chat network-address counters | Two days |
 | AI credit records (date, tool, tokens, cost, payments) | 7 years, then erased within about a month. Credit you bought and haven't used stays yours, as one balance |
 | Information copied from your systems | Deleted when the project ends, unless you ask neon1 to keep it |

@@ -41,7 +41,7 @@ afterEach(() => vi.unstubAllGlobals());
 // watchTheme registers once per module load, so each scenario that needs it gets a fresh copy of the modules
 async function fresh() {
   events = new EventTarget();
-  // What the page keeps where storage is blocked (lib/ui/prefs.js) belongs to one page
+  // What the page keeps where storage is blocked (@neon1llc/ui/prefs) belongs to one page
   delete (globalThis as { neon1Memory?: unknown }).neon1Memory;
   vi.resetModules();
   const style = await import("./style.ts");
@@ -55,7 +55,7 @@ const painted = () => {
   const dark = attrs.get("data-pair-mode") === "dark";
   return attrs.has("data-effects") ? (dark ? "plugged" : "awake") : (dark ? "desert-of-the-real" : "providence");
 };
-// A pick is the shared record (lib/ui/prefs.js) plus the older keys it also writes
+// A pick is the shared record (@neon1llc/ui/prefs) plus the older keys it also writes
 const record = (patch: Record<string, string>) => { (document as unknown as { cookie: string }).cookie = ""; store.set("neon1.prefs", JSON.stringify({ theme: "sentinel", mode: "light", scale: 100, motion: "full", ...JSON.parse(store.get("neon1.prefs") ?? "{}"), ...patch })); };
 const seed = (style: Style, dark: boolean) => { store.set("neon1.style", style); store.set("neon1.mode", dark ? "dark" : "light"); store.set("neon1.theme.shared", "1"); record({ theme: style, mode: dark ? "dark" : "light" }); };
 // Another tab's pick: the same record change, announced by a storage event

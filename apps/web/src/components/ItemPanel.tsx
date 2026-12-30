@@ -6,7 +6,7 @@
 import { phases, latestPhase, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
+import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, DEMO, HttpError, clashed, apiOnce } from "../lib/api.ts";
 import { problem, useMembers, useProject, useRefresh, useSubmit } from "../lib/hooks.ts";
@@ -24,37 +24,16 @@ import { RowMenu } from "./RowMenu.tsx";
 import "../work/planning.css";
 import { gate } from "./Reads.tsx";
 import { useDeleteItem } from "./deleteItem.ts";
-import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Avatar, ConflictDialog, dateLabel, DateInput, Dialog, Money, useAsk, useToast } from "./ui.tsx";
 import { History } from "./History.tsx";
 import { Act } from "./Act.tsx";
 export { useDeleteItem };
 import { useWrite } from "./Write.tsx";
+import { statusWord } from "../lib/statuswords.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 // Plain words for every status a person can pick
-export const STATUS_WORDS: Record<string, string> = {
-  open: "To do",
-  doing: "In progress",
-  blocked: "Blocked",
-  done: "Done",
-  backlog: "Backlog",
-  cancelled: "Cancelled",
-  draft: "Draft",
-  proposed: "Shared for approval",
-  declined: "Declined",
-  approved: "Approved",
-  bought: "Bought",
-  returned: "Returned",
-  issued: "Issued",
-  superseded: "Replaced by a later revision",
-};
-// A purchase reads as to buy, bought, installed, or returned
-const PURCHASE_WORDS: Record<string, string> = { open: "To buy", bought: "Bought", done: "Installed", returned: "Returned" };
-/** A status in plain words for its kind */
-export const statusWord = (kind: string, s: string) => (kind === "purchase" ? PURCHASE_WORDS[s] : undefined) ?? STATUS_WORDS[s] ?? s;
-
-
 // An option's expected purchases edit as lines: "name | estimate | client or neon1 | why | example"
 export const linesOf = (list: PurchaseLine[]) => list.map((x) => [x.name, x.estimate, x.buyer, x.why, x.example].join(" | ").replace(/( \| )+$/, "")).join("\n");
 export function parseLines(text: string): PurchaseLine[] {
@@ -714,7 +693,7 @@ function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kin
       </label>
       <label className="check"><input type="checkbox" checked={f.recommended === "yes"} onChange={(e) => set("recommended", e.target.checked ? "yes" : "")} /> Recommended</label>
       {/* Work already approved: this is either instead of it, or its next phase */}
-      {(approved || f.adds) && <label className="check" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={Boolean(f.adds)} onChange={(e) => set("adds", e.target.checked ? approved?.id ?? "" : "")} /> Adds to what's approved, as its own phase. Left off, approving it replaces the current decision.</label>}
+      {(approved || f.adds) && <label className="check" style={{ gridColumn: "1 / -1" }}><input type="checkbox" checked={Boolean(f.adds)} onChange={(e) => set("adds", e.target.checked ? approved?.id ?? "" : "")} /> Adds to what's approved, as its own piece of work. Left off, approving it replaces the current decision.</label>}
       <label style={{ gridColumn: "1 / -1" }}>Why this one, or when to pick it<textarea rows={2} value={f.why ?? ""} onChange={(e) => set("why", e.target.value)} maxLength={400} placeholder="e.g. It fixes the cause without changing how your team works day to day." /></label>
       {/* The three ratings read as one group, on one line at every width */}
       <fieldset className="ratings">
@@ -762,7 +741,7 @@ function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kin
       <label>Effect on cost<input value={f.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="e.g. about 6 hours" maxLength={120} /></label>
       <label>Added cost in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 3000" /></label>
       {/* Which approved phase's price it is added to */}
-      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Phase<select value={f.phase} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
+      {inForce.length > 1 && <label style={{ gridColumn: "1 / -1" }}>Piece of work<select value={f.phase} onChange={(e) => set("phase", e.target.value)}>{inForce.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
     </div>
   );
   if (kind === "care") return (

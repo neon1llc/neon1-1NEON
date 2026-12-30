@@ -359,7 +359,8 @@ describe("Reset while the organization is in use", () => {
 
 describe("test organizations past their time", () => {
   it("archives a machine-made test organization once its time is up, and leaves the rest alone", async () => {
-    const { sweepTestOrgs, TEST_ORG_DAYS } = await import("./routes/archive.ts");
+    const { sweepTestOrgs } = await import("./routes/archive.ts");
+    const { TEST_ORG_DAYS } = await import("./lib/time.ts");
     const t = (await repo.getTenant(s.acme.id))!;
     await repo.saveTenant({ ...t, test: true, testUntil: new Date(Date.now() + DAY).toISOString(), version: t.version + 1 }, t.version);
     // Not yet due, and a real organization or a test one with no time set never is

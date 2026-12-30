@@ -165,8 +165,8 @@ export async function itemQuota(k: Pick<Kit, "repo">, c: Context<Env>, pid: stri
 
 
 /** Before a new file: a kind the account may add and, for a prospect, at most the size, the count, and the total across the
- * organization (same lock pattern) */
-export async function fileQuota(k: Pick<Kit, "repo">, c: Context<Env>, f: { name: string; contentType: string; size: number }): Promise<WriteOp[]> {
+ * organization (same lock pattern). A file saved over the one it `replaces` takes that one's place in both */
+export async function fileQuota(k: Pick<Kit, "repo">, c: Context<Env>, f: { name: string; contentType: string; size: number }, replaces?: string): Promise<WriteOp[]> {
   if (!limited(c)) {
     // A client's people add no programs; neon1 adds what the work needs
     if (!who(c).actor.operator && !clientFileAllowed(f.name)) fail(400, "file_type", FILE_KIND_REFUSED);
@@ -179,7 +179,7 @@ export async function fileQuota(k: Pick<Kit, "repo">, c: Context<Env>, f: { name
   // Trashed projects still hold their files until deleted, so they count too
   const projects = await k.repo.listProjectsWithTrash(tid);
   // Every file record counts, uploading or failed included, so starting many at once can't slip past
-  const docs = (await Promise.all([k.repo.listDocs(tid, undefined), ...projects.map((p) => k.repo.listDocs(tid, p.id))])).flat();
+  const docs = (await Promise.all([k.repo.listDocs(tid, undefined), ...projects.map((p) => k.repo.listDocs(tid, p.id))])).flat().filter((x) => x.id !== replaces);
   if (docs.length >= PROSPECT_LIMITS.files) fail(409, "quota_files", `A new account holds up to ${PROSPECT_LIMITS.files} files, and all ${PROSPECT_LIMITS.files} are in use. Delete one under Files to add this one, or email hello@neon1.tech, and we'll make room once we're working together.`);
   const total = docs.reduce((n, x) => n + (x.size ?? 0), 0);
   if (total + f.size > PROSPECT_LIMITS.totalBytes) fail(409, "quota_bytes", `A new account holds up to ${PROSPECT_LIMITS.totalBytes / 1024 / 1024} MB of files. ${QUOTA_NEXT}`);

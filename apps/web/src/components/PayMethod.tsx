@@ -12,8 +12,8 @@ import { problem, useRefresh } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { Markdown } from "./Markdown.tsx";
 import { Loading, Problem } from "./Reads.tsx";
-import { useOrg, useSession } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 type MethodResponse = {

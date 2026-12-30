@@ -3,25 +3,68 @@
 
 
 # Inputs: hostnames, certificate, passkey domain, mail, the trigger, and optional Google
-variable "name" { type = string }
-variable "auth_domain" { type = string }
-variable "zone_id" { type = string }
-variable "certificate_arn" { type = string }
-variable "public_url" { type = string }
-variable "passkey_rp_id" { type = string }
-variable "ses_identity_arn" { type = string }
-variable "ses_configuration_set" { type = string }
-variable "mail_from" { type = string }
-variable "pre_sign_up_arn" { type = string }
+variable "name" {
+  description = "Name of the user pool"
+  type        = string
+}
+
+variable "auth_domain" {
+  description = "Host of the sign-in pages"
+  type        = string
+}
+
+variable "zone_id" {
+  description = "ID of the Route 53 zone records are added to"
+  type        = string
+}
+
+variable "certificate_arn" {
+  description = "ARN of the certificate for the sign-in host"
+  type        = string
+}
+
+variable "public_url" {
+  description = "Address people reach the app at"
+  type        = string
+}
+
+variable "passkey_rp_id" {
+  description = "Domain passkeys belong to; changing it breaks every saved passkey"
+  type        = string
+}
+
+variable "ses_identity_arn" {
+  description = "ARN of the mail identity to send from"
+  type        = string
+}
+
+variable "ses_configuration_set" {
+  description = "Mail configuration set that records bounces and complaints"
+  type        = string
+}
+
+variable "mail_from" {
+  description = "From header on the mail this sends"
+  type        = string
+}
+
+variable "pre_sign_up_arn" {
+  description = "ARN of the function that decides who may sign up"
+  type        = string
+}
+
 variable "machine_auth_arn" {
   description = "Dev only: the machine sign-in function (modules/machine-auth). Empty keeps CUSTOM_AUTH off entirely."
   type        = string
   default     = ""
 }
+
 variable "google_client_id" {
-  type    = string
-  default = ""
+  description = "Google sign-in client ID; empty leaves Google sign-in out"
+  type        = string
+  default     = ""
 }
+
 variable "google_client_secret_parameter" {
   description = "SSM SecureString name holding the Google OAuth client secret."
   type        = string
@@ -186,9 +229,20 @@ resource "aws_route53_record" "auth" {
 
 
 # The API needs these to verify tokens and run the sign-in flow
-output "user_pool_id" { value = aws_cognito_user_pool.main.id }
-output "user_pool_arn" { value = aws_cognito_user_pool.main.arn }
-output "client_id" { value = aws_cognito_user_pool_client.web.id }
+output "user_pool_id" {
+  description = "ID of the sign-in user pool"
+  value       = aws_cognito_user_pool.main.id
+}
+
+output "user_pool_arn" {
+  description = "ARN of the sign-in user pool"
+  value       = aws_cognito_user_pool.main.arn
+}
+
+output "client_id" {
+  description = "ID of the web app's sign-in client"
+  value       = aws_cognito_user_pool_client.web.id
+}
 
 
 # Let this pool, and only this pool, call the pre sign-up function

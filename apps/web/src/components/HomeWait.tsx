@@ -5,8 +5,8 @@
 // moves or shimmers.
 
 
-import { displayStore } from "../lib/ui/prefs.js";
-import { levelRow, type Breakpoint, type Cell } from "../lib/portal/card-grid.ts";
+import { displayStore } from "@neon1llc/ui/prefs";
+import { levelRow, type Breakpoint, type Cell } from "@neon1llc/portal/card-grid";
 
 
 // Where each card sat last time, with the breakpoint and width it was measured at

@@ -11,12 +11,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useSession, useTopBar } from "../components/Shell.tsx";
+import { useTopBar } from "../components/Shell.tsx";
 import { Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { emailDefault, linkedinLink, LINKEDIN_HINT, menuOf, nameProblem, normalizeLink, NOTIFY_GROUPS } from "@1neon/domain";
 import { problem } from "../lib/hooks.ts";
-import { passkeyCreation } from "../lib/portal/passkey.ts";
+import { passkeyCreation } from "@neon1llc/portal/passkey";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useHelp } from "../components/Help.tsx";
 import { previewMenu } from "../lib/preview.ts";
@@ -27,6 +27,7 @@ import { useSignOut } from "../lib/signout.ts";
 import { PASSKEY_NOT_ADDED } from "../lib/stepup.ts";
 import { AccountSafety, Passkeys, YourData } from "../components/AccountSafety.tsx";
 import { Act } from "../components/Act.tsx";
+import { useSession } from "../lib/context.ts";
 import "../styles/split/settings.css";
 
 // The AI credit card loads on its own, so the profile's code stays small for everyone who never adds credit

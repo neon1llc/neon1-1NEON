@@ -6,8 +6,8 @@ import { FINISH, dayWords, doneWords, heldSpan, heldWords, type DatesHeld as Hel
 import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
-import { useOrg } from "../components/Shell.tsx";
 import { read } from "../lib/reads.ts";
+import { useOrg } from "../lib/context.ts";
 import "./dates-held.css";
 
 

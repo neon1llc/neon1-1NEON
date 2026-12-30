@@ -13,14 +13,14 @@ describe("mail sender", () => {
     const tf = readFileSync(new URL("../../../infra/modules/mail/main.tf", import.meta.url), "utf8");
     const prod = readFileSync(new URL("../../../infra/envs/prod/main.tf", import.meta.url), "utf8");
     // The module sends as `<name> <noreply@domain>`; prod's mail domain is notify.neon1.tech
-    expect(tf).toContain(`output "from" { value = "${MAIL_FROM.name} <noreply@\${var.domain}>" }`);
+    expect(tf).toContain(`value       = "${MAIL_FROM.name} <noreply@\${var.domain}>"`);
     expect(prod).toContain(MAIL_FROM.address.split("@")[1]!);
   });
   it("sends Cognito's codes from the same name as the API's security notices", () => {
     const tf = readFileSync(new URL("../../../infra/modules/mail/main.tf", import.meta.url), "utf8");
     const prod = readFileSync(new URL("../../../infra/envs/prod/main.tf", import.meta.url), "utf8");
     const dev = readFileSync(new URL("../../../infra/envs/dev/main.tf", import.meta.url), "utf8");
-    expect(tf).toContain(`output "from_security" { value = "${SENDERS.security.name} <${SENDERS.security.local}@\${var.domain}>" }`);
+    expect(tf).toContain(`value       = "${SENDERS.security.name} <${SENDERS.security.local}@\${var.domain}>"`);
     // Production sends its sign-in codes as "neon1 Security", like dev, while the API's own mail keeps its senders
     expect(prod).toContain("mail_from                      = module.mail.from_security\n");
     expect(prod).toContain("mail_from             = module.mail.from\n");
@@ -63,11 +63,11 @@ describe("emails take the reader's zone", () => {
 
 
 describe("who mail is from", () => {
-  it("names what the mail is: 1NEON for the portal, Trial and Reach for free accounts, neon1 Reach, Bugs, and Feedback for the site", async () => {
+  it("names what the mail is: 1NEON for the portal and free accounts, Reach for a free account's important actions, neon1 Reach, Bugs, and Feedback for the site", async () => {
     const { fromHeader } = await import("./mail.ts");
     const d = "notify.neon1.tech";
     expect(fromHeader("portal", d)).toBe('"1NEON" <noreply@notify.neon1.tech>');
-    expect(fromHeader("trial", d)).toBe('"1NEON Trial" <trial@notify.neon1.tech>');
+    expect(fromHeader("trial", d)).toBe('"1NEON" <trial@notify.neon1.tech>');
     expect(fromHeader("reach", d)).toBe('"1NEON Reach" <reach@notify.neon1.tech>');
     expect(fromHeader("requests", d)).toBe('"neon1 Reach" <requests@notify.neon1.tech>');
     expect(fromHeader("bugs", d)).toBe('"neon1 Bugs" <bugs@notify.neon1.tech>');
@@ -141,7 +141,7 @@ describe("notice emails", () => {
     const { passkeyEmail, factorRemovedEmail, requestEmail } = await import("./emails.ts");
     const passkey = passkeyEmail({ url: "https://x/me", what: "A passkey" });
     const removed = factorRemovedEmail({ url: "https://x/me", what: "Your authenticator app", how: "removed" });
-    const request = requestEmail({ kind: "assessment", what: "an assessment", note: "", who: "Dana", email: "dana@example.com", org: "Kim Dental", free: true, url: "https://x/o", at: new Date("2026-11-19T22:45:00Z") });
+    const request = requestEmail({ kind: "assessment", what: "a first read", note: "", who: "Dana", email: "dana@example.com", org: "Kim Dental", free: true, url: "https://x/o", at: new Date("2026-11-19T22:45:00Z") });
     expect(passkey.text).toContain("You can now use it to confirm admin actions.");
     expect(passkey.text).not.toContain("A passkey was just added");
     expect(passkey.text).not.toMatch(/Change\s+Added/);
@@ -212,12 +212,14 @@ describe("every email", () => {
     }
   });
 
-  it("names its sender by what the email is, one name per kind, so no two kinds share a name", async () => {
+  it("names its sender by what the email is, one name per kind; only a free account's mail shares the portal's name, from its own address", async () => {
     const { samples } = await import("./scripts/mail-samples.ts");
     const { SENDERS } = await import("./mail.ts");
     const used = new Set(samples().map((m) => m.as));
     for (const k of ["requests", "bugs", "feedback", "reach", "trial", "portal", "billing", "security", "alerts"] as const) expect(used.has(k), k).toBe(true);
-    expect(new Set(Object.values(SENDERS).map((x) => x.name)).size).toBe(Object.keys(SENDERS).length);
+    const { trial, ...others } = SENDERS;
+    expect(trial.name).toBe(others.portal.name);
+    expect(new Set(Object.values(others).map((x) => x.name)).size).toBe(Object.keys(others).length);
     expect(new Set(Object.values(SENDERS).map((x) => x.local)).size).toBe(Object.keys(SENDERS).length);
   });
 
@@ -233,7 +235,7 @@ describe("every email", () => {
   });
 
   it("stacks the facts table on a narrow phone and uses light text on dark in dark mode", async () => {
-    const { factMail } = await import("./lib/factmail.ts");
+    const { factMail } = await import("@neon1llc/tokens/email/fact-mail");
     const m = factMail({ kicker: "k", title: "t", preheader: "p", facts: [{ k: "Who", v: "a" }], why: "w" });
     expect(m.html).toMatch(/@media \(max-width:480px\)\{[^]*\.k\{display:block/);
     expect(m.html).toMatch(/@media \(prefers-color-scheme:dark\)[^]*\.card\{background:#16241c/);
@@ -354,7 +356,7 @@ describe("the mail layout's parts", () => {
   });
 
   it("draws every kind of figure, escapes what is in it, and says each in plain text", async () => {
-    const { factMail } = await import("./lib/factmail.ts");
+    const { factMail } = await import("@neon1llc/tokens/email/fact-mail");
     const mail = (figure: Parameters<typeof factMail>[0]["figure"]) => factMail({ kicker: "k", title: "t", preheader: "p", figure, facts: [], why: "w" });
     const amount = mail({ kind: "amount", value: "$1,200.00", note: "Was due <b>x</b>", tone: "warn" });
     expect(amount.html).toContain("font:700 34px/1.15");
@@ -378,7 +380,7 @@ describe("the mail layout's parts", () => {
   });
 
   it("lists a quote's options with a price on each row, one option or several, and an option without numbers shows none", async () => {
-    const { optionsEmail } = await import("./routes/reminders.ts");
+    const { optionsEmail } = await import("./lib/optionsmail.ts");
     const mk = (...fields: (object | undefined)[]) => optionsEmail({ org: "H", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: fields.map((f, i) => ({ id: `o${i}`, title: `Option ${i}`, version: 1, ...(f ? { fields: f } : {}) })) as never, named: true, quick: true, url: "https://x", settingsUrl: "https://x/me" });
     const fixed = mk({ pricing: "fixed", cost: "$1,700 fixed" });
     expect(fixed.text).toContain("Option 0. $1,700 fixed");
@@ -394,7 +396,7 @@ describe("the mail layout's parts", () => {
   });
 
   it("never breaks a project key at its hyphen in the headline, the line under it, or the small print, and leaves the plain text alone", async () => {
-    const { factMail } = await import("./lib/factmail.ts");
+    const { factMail } = await import("@neon1llc/tokens/email/fact-mail");
     const m = factMail({ kicker: "k", title: "Dana Kim created KD-1", sub: "KD-1 · Kim Dental", preheader: "p", facts: [], why: "You're on FLOW-12 in 1NEON." });
     const keys = m.html.match(/<span style="white-space:nowrap">[A-Z]+-\d+<\/span>/g) ?? [];
     expect(keys).toEqual(expect.arrayContaining(['<span style="white-space:nowrap">KD-1</span>', '<span style="white-space:nowrap">FLOW-12</span>']));

@@ -4,6 +4,7 @@
 // once at load, before the in-browser API seeds, so the seed and the player agree.
 
 
+import { tab } from "@neon1llc/ui/browser-store";
 import { DEFAULT_SCENARIO, SCENARIO_IDS, type ScenarioId } from "../lib/scenarios.ts";
 
 
@@ -36,7 +37,7 @@ const KEY = "1neon.live";
 
 /** Remember the section now playing; a refresh of a page deep in the playback comes back to it */
 export function remember(p: Play) {
-  try { sessionStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage blocked: a refresh starts over */ }
+  tab.setJson(KEY, p);
 }
 
 // Is this one of the short demos?
@@ -60,10 +61,8 @@ export const PLAY: Play = (() => {
   if (param) return { show: PROJECT, at: param, focus: true, scenario: pickScenario() };
   const deep = !/^\/1NEON\/live\/?$/.test(location.pathname);
   if (deep) {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Play | null;
-      if (saved && (saved.show === PROJECT || isShort(saved.show))) return { ...saved, scenario: pickScenario(saved.scenario) };
-    } catch { /* unreadable: start over */ }
+    const saved = tab.json<Play>(KEY);
+    if (saved && (saved.show === PROJECT || isShort(saved.show))) return { ...saved, scenario: pickScenario(saved.scenario) };
   }
   return { show: "preview", scenario: pickScenario() };
 })();

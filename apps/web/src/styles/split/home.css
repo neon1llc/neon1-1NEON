@@ -7,6 +7,7 @@
 /* The project's name gives way first, so the date and how late it is always show and a row stays two lines */
 .todo-pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .todo-due { flex: none; white-space: nowrap; }
+.todo-due :is(.w-late, .due-late) { white-space: nowrap; } /* "Dec 7 · 9d late" is one thing */
 @media (max-width: 640px) {
   .todo-t small { flex-wrap: wrap; row-gap: 0; }
 }
@@ -88,8 +89,10 @@
 /* Get to know 1NEON */
 .guide-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .strip.month.sparse .marks { display: none; }
-/* Next step: why "Request assessment" is off, said beside it; the one project it will include is named, not ticked */
+/* Next step: why "Request a first read" is off, said beside it; the one project it will include is named, not ticked */
 .ns-why { color: var(--muted); font-size: var(--t-label); }
+.ns-one > .mono, .ns-pick .mono { white-space: nowrap; }
+.ns-one > .mono { flex: none; }
 .ns-one { margin: 0; min-height: var(--ctl-h); display: flex; align-items: center; gap: var(--sp-2); }
 @media (pointer: coarse) {
   .glance .g-name { display: block; line-height: var(--hit); }
@@ -238,13 +241,12 @@
 }
 .layers.v-B .layers-body { display: flex; align-items: center; gap: var(--sp-4); }
 .layers.v-B .layer-bar { flex: 1; margin: 0; }
-.numbers .stats { border: 0; background: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.tile[data-size="S"] .numbers .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Delivery: the same strip, read-only numbers in four cells (two by two inside its card) */
+/* Delivery: the same strip, read-only numbers in four cells */
 .stats.delivery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* A strip inside its card: as many across as fit, never a lone cell stretched under a ruled row */
+.numbers .stats { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--sp-2) 0; border: 0; background: none; }
 .stats.delivery small { font-size: var(--t-label); }
 .stats.delivery small.warn { color: var(--red); }
-.numbers .stats.delivery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a
    container, and its lists, strips, and calendar lay out for the width they have. Height never changes a
    layout; what doesn't fit scrolls inside the card */
@@ -253,9 +255,6 @@
 .tile :is(.updates, .feed, .glance ul, .todo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: var(--sp-6); align-content: start; overflow-y: clip; margin-bottom: -1px; }
 .tile :is(.updates, .feed, .glance ul, .todo) > li, .tile :is(.updates, .feed, .glance ul, .todo) > li:first-child { border-top: 0; box-shadow: 0 1px 0 var(--line); }
 .late .big-count span { display: inline-flex; align-items: baseline; gap: var(--sp-1); }
-/* Number strips: as many across as fit, never a lone cell stretched under a ruled row */
-.numbers .stats, .numbers .stats.delivery, .tile[data-size="S"] .numbers .stats { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--sp-2) 0; }
-.tile .keys { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
 .tile .quick:not(.v-B) ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
 /* Charts on Home: the weekly columns fit a card's height */
 .tile .chart .cols { height: 140px; }

@@ -10,9 +10,6 @@ import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
 
 
-/** The project's own comment thread, where its messages live */
-export const THREAD = "thread";
-
 /** The reply domain and the shared signing secret, read from SSM at cold start */
 export interface Replies { domain: string; secret: string }
 

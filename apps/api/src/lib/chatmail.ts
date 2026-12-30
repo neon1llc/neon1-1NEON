@@ -1,7 +1,7 @@
 // apps/api/src/lib/chatmail.ts - The two emails chat sends: neon1's alert that someone wrote, and the person's
-// notice that a reply is waiting. Both use the shared fact layout (lib/factmail.ts).
+// notice that a reply is waiting. Both use the shared fact layout (@neon1llc/tokens/email/fact-mail).
 import { REPLY_HOURS_TEXT } from "@1neon/domain";
-import { factMail, gist, subjectOf } from "./factmail.ts";
+import { factMail, gist, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 
 /** To neon1: someone wrote. The message is in the mail itself, so the inbox link is only needed to answer */

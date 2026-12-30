@@ -1,8 +1,8 @@
 // apps/web/src/lib/style.ts - Matrix/sentinel preferences shared with neon1.tech, with an independent mode.
-// The choice lives in one record shared across neon1's products (lib/ui/prefs.js: theme, mode, size, motion; this product's own
+// The choice lives in one record shared across neon1's products (@neon1llc/ui/prefs: theme, mode, size, motion; this product's own
 // copy when "use here only" is on). Until a record exists, the older keys below are read as they always were.
 
-import { createPrefs, displayStore, EVENT, watch, type Resolved } from "./ui/prefs.js";
+import { createPrefs, displayStore, EVENT, watch, type Resolved } from "@neon1llc/ui/prefs";
 
 
 // The four looks: two styles, each light and dark

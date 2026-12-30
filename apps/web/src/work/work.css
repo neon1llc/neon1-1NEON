@@ -30,7 +30,8 @@
 
 /* --- Layout switch and Display --- */
 .wk-bar { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.wk-line { flex: 1; display: flex; align-items: center; min-width: 0; gap: var(--sp-2); }
+/* Larger words take a second row instead of standing on each other */
+.wk-line { flex: 1; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--sp-2); }
 .wk-layouts { flex: none; }
 .wk-query { display: flex; flex: 0 1 calc(var(--sp-7) * 4); min-width: 0; }
 .wk-query .wk-q { width: 100%; min-width: 0; min-height: var(--ctl-h); }
@@ -49,7 +50,7 @@
   .wk-layouts button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wk-layouts button:not([aria-pressed="true"]) > svg { margin: 0; }
 }
-.wk-layout { display: none; }
+.wk-layout { display: none; align-items: center; flex: 0 1 auto; min-width: 0; font-size: min(1em, 4.4vw); }
 @container wk-bar (max-width: 22.3rem) {
   .wk-layout { display: inline-flex; }
   .wk-bar .wk-layouts { display: none; }
@@ -63,7 +64,7 @@
   .wk-bar, .wk-bar:has(.wk-request .card) { flex-flow: column; align-items: stretch; }
   .wk-request:has(.card) { flex-basis: auto; }
   .wk-layouts button:focus-visible { outline-offset: calc(-1 * var(--sp-0)); }
-  .wk-line { gap: 0; --ctl-h: var(--hit); }
+  .wk-line { flex-wrap: nowrap; gap: 0; --ctl-h: var(--hit); }
   .wk-line .wk-layouts { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 0; }
   .wk-layouts button { flex: none; min-width: var(--hit); padding-inline: var(--sp-2); }
   .wk-layouts button:not([aria-pressed="true"]) span, .wk-line .wk-add span { display: none; }
@@ -138,8 +139,8 @@
 .wk-list { display: grid; gap: var(--sp-3); }
 .wk-group { min-width: 0; }
 .wk-group-h { margin: 0 0 var(--sp-1); }
-.wk-group-h button { all: unset; display: inline-flex; align-items: baseline; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
-.wk-group-h .wk-finished { align-items: center; min-height: var(--ctl-h-sm); }
+.wk-group-h button { all: unset; display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
+.wk-group-h .wk-finished { min-height: var(--ctl-h-sm); }
 .wk-finished .arr { top: 0; color: var(--accent); }
 .wk-finished small { font: var(--t-label) var(--mono); color: var(--muted); }
 .wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -11,12 +11,13 @@ import { MemberActDialog, type MemberAct } from "../components/MemberActs.tsx";
 import { Suspense, useState } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { gate, Loading, Stale } from "../components/Reads.tsx";
-import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { dots } from "../lib/dots.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
@@ -177,7 +178,7 @@ export function People() {
           })}
         </div>
       )}
-      <MemberActDialog kind={acting?.kind} m={acting?.m} org={org.name} admins={list.filter((x) => x.access === "admin" && x.status !== "deactivated").length} onClose={() => setActing(undefined)} go={doAct} />
+      <MemberActDialog kind={acting?.kind} m={acting?.m} org={org.name} admins={list.filter((x) => x.access === "admin" && x.status === "joined").length} onClose={() => setActing(undefined)} go={doAct} />
       {asking && <AskDialog open onClose={() => setAsking(undefined)} tid={org.id} scope="account" userId={asking.userId} whose={asking.userId === me.user.id ? "your account" : `${asking.name || asking.email}'s account`} />}
       {/* Legend for the access levels */}
       <h2 className="section-h">What each access level can do</h2>

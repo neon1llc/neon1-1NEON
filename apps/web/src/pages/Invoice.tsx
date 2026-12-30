@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -12,12 +12,13 @@ import { InvoiceDispute } from "../components/Dispute.tsx";
 import { gate } from "../components/Reads.tsx";
 import { useBillDetails } from "../components/BillDetails.tsx";
 import { longDate, Part, Sheet } from "../components/Sheet.tsx";
-import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { api, DEMO } from "../lib/api.ts";
 import { FICTIONAL } from "../lib/docx.ts";
 import { problem, useProject, useProjects, useRefresh } from "../lib/hooks.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
@@ -162,6 +163,8 @@ export function InvoicePage() {
           <tfoot>
             {(credits.length > 0 || payments.length > 0 || clearing.length > 0 || fig.held > 0 || f.type === "credit" || it.status === "draft") && <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>}
             {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td className="sh-num">{money(invoiceTotal(c))}</td></tr>)}
+            {/* Money already sent back for a credit no longer counts as paid, so the rows add up to the balance */}
+            {credits.flatMap((c) => (c.sent ? [c.sent] : [])).map((sent, i) => <tr key={`s${i}`} className="sh-quiet"><th colSpan={3}>Sent back {longDate(sent.on)}, {METHOD[sent.method]}</th><td className="sh-num">{money(sent.cents)}</td></tr>)}
             {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td className="sh-num">-{money(p.amountCents)}</td></tr>)}
             {on.filter(received).map((payment, i) => {
               const held = reversedCents(payment, "held");

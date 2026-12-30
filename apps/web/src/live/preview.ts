@@ -8,7 +8,7 @@ import { openTab } from "./tabs.ts";
 import { liveEngine } from "../lib/api.ts";
 import { opening } from "./opening.ts";
 import type { Show } from "@neon1llc/portal/walkthrough";
-import { MONEY, OWNER, S, CHOSEN } from "./scenario.ts";
+import { MONEY, OWNER, S } from "./scenario.ts";
 import { article, base, dryRun, failedDryRun, finishWork, handOver, KEY, listenNotes, moveTo, planWork, proposeOptions, signAgreementAsOwner, tid } from "./story.ts";
 
 

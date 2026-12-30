@@ -3,7 +3,7 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { approversOf, todayIn, type Health, clientMayArchive, isClosed, isOver, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
+import { approversOf, todayIn, type Health, clientMayArchive, isClosed, isOver, isOwnOrg, nextMove, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
@@ -13,7 +13,7 @@ import { ListWait } from "../components/ListWait.tsx";
 import { FilterBar } from "../components/FilterBar.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
-import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, layerSlug, SelectTitle, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
@@ -21,6 +21,7 @@ import { slide } from "../lib/motion.ts";
 import { useDrafts } from "../lib/drafts.ts";
 import { prefs } from "../lib/prefs.ts";
 import { projectZoom } from "../lib/zoom.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
@@ -223,7 +224,7 @@ export function Projects() {
                 <span className="ptr-facts">
                   <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!closed && !p.ended && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
                   <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} /></span>
-                  <span role="cell" className={`small${on ? "" : " none"}`}>{on === "draft" ? <Link to={`/o/${summary.slug}/workspace?ask=${p.key}#next-step`}>Draft · Review and request assessment</Link> : <WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} />}</span>
+                  <span role="cell" className={`small move-cell${on ? "" : " none"}`}>{on === "draft" ? <Link to={`/o/${summary.slug}/workspace?ask=${p.key}#next-step`}>Draft · Review and request a first read</Link> : <WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} next={nextMove(p, s, closed)} />}</span>
                   <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="sr">None</span>}</span>
                   <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed || !!p.ended} today={todayIn(org.timeZone)} /></span>
                 </span>

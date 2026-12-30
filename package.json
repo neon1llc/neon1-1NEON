@@ -17,7 +17,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run typecheck && node scripts/theme-lint.mjs check && node scripts/size-check.mjs apps/web/src && npm run test && npm run build && node scripts/check-prod-build.mjs && node scripts/web-build-budget.mjs && node --test scripts/apply-stack.test.mjs && bash .github/release.test.sh && bash .github/dev-sync.test.sh",
+    "check": "npm run typecheck && node node_modules/@neon1llc/tokens/src/tools/widths-check.mjs apps/web/src && node node_modules/@neon1llc/ui/src/theme-lint.mjs check && node node_modules/@neon1llc/tokens/src/tools/size-check.mjs apps/web/src && npm run test && npm run build && node scripts/check-prod-build.mjs && node scripts/web-build-budget.mjs && node --test scripts/apply-stack.test.mjs && bash .github/release.test.sh && bash .github/dev-sync.test.sh",
     "a11y": "node a11y/portal.mjs",
     "a11y:screens": "node a11y/screens.mjs",
     "a11y:keys": "node a11y/keys.mjs",
@@ -35,6 +35,7 @@
     "layout:pictures": "node layout/pictures.mjs",
     "layout:menu": "node layout/menu-fit.mjs",
     "layout:size": "node layout/size-stress.mjs",
+    "layout:roll": "node layout/roll.mjs",
     "layout:scale": "node layout/scale.mjs",
     "layout:brand": "node layout/brand-still.mjs",
     "layout:chaos": "node layout/chaos.mjs",
@@ -52,6 +53,8 @@
     "restore:drill:test": "node --test scripts/restore-drill/lib.test.mjs scripts/sign-ins/lib.test.mjs infra/modules/audit-copy/index.test.mjs"
   },
   "devDependencies": {
+    "@neon1llc/tokens": "0.1.67",
+    "@neon1llc/ui": "0.3.48",
     "axe-core": "4.14.1",
     "playwright": "1.65.1"
   }

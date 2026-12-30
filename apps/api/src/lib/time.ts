@@ -2,6 +2,9 @@
 // organization, which runs on that organization's own clock (clock.ts sets it for the request). Writes made in such a
 // request are stamped with that time too, so activity, notices, and the passes that read them agree. The store is
 // Node's AsyncLocalStorage, handed in by the Lambda entry (handlers/api.ts), so the browser build never imports Node
+import { isBusinessDay, todayIn } from "@1neon/domain";
+
+
 export interface ClockStore { getStore(): number | undefined; run<R>(ahead: number, f: () => R): R }
 
 
@@ -16,3 +19,18 @@ export const clockStore = () => store;
 
 /** Now, for the current request */
 export const timeNow = (): Date => new Date(Date.now() + (store?.getStore() ?? 0));
+
+
+// Reminders arrive on business days from 9am to 5pm in the organization's time zone
+const HOURS = { from: 9, to: 17 };
+
+/** Is it a business day within sending hours where the organization is? */
+export function inSendingHours(at: Date, timeZone: string | undefined) {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: timeZone || "America/New_York", hour: "numeric", hourCycle: "h23" }).format(at));
+  return isBusinessDay(todayIn(timeZone, at)) && hour >= HOURS.from && hour < HOURS.to;
+}
+
+
+/** Days a machine-made test organization lives before it is archived, and days its archive stays restorable */
+export const TEST_ORG_DAYS = 7;
+export const testUntilFrom = (ts: string) => new Date(Date.parse(ts) + TEST_ORG_DAYS * 864e5).toISOString();

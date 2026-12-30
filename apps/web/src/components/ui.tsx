@@ -6,7 +6,7 @@
 import type { Health as HealthT, Layer, MetricFields, Step } from "@1neon/domain";
 import { withUnit } from "../lib/withunit.ts";
 import { LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
-import { betterWhen, isFinished, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
+import { betterWhen, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type * as React from "react";
 import { X } from "lucide-react";
@@ -287,11 +287,11 @@ export function Target({ date, closed, today }: { date?: string; closed: boolean
   return date ? <Due date={date} late={daysLate(date, closed, today)} /> : <span className="sr">None</span>;
 }
 
-/** Whose move a project is, for lists. A phone hides the column names, so the cell says "Waiting on" itself there */
-export function WaitingOn({ who, paused, note }: { who?: string; paused?: boolean; note?: string }) {
+/** Whose move a project is and what the move is, for lists. A phone hides the column names, so the cell says "Waiting on" itself there */
+export function WaitingOn({ who, paused, note, next }: { who?: string; paused?: boolean; note?: string; next?: string }) {
   if (paused) return <span title={note}>Paused</span>;
   // "You" under the column name, "Waiting on you" where the words run on
-  return who ? <span title={note}><span className="on-phone">Waiting on {who === "You" ? "you" : who}</span><span className="off-phone">{who}</span></span> : <span className="sr">None</span>;
+  return who ? <><span className="on-phone">Waiting on {who === "You" ? "you" : who}</span><span className="off-phone">{who}</span>{next && <span className="move muted">{next}</span>}</> : <span className="sr">None</span>;
 }
 
 // Worst first: off track, then at risk, not assessed, on track

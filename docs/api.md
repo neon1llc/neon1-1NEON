@@ -28,9 +28,13 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/clients/bulk` | neon1, confirmed | none detected | none detected |
 | GET | `/clients/search` | neon1 | - | none detected |
 | POST | `/contact` | Anyone | none detected | none detected |
+| POST | `/crash` | Anyone | none detected | none detected |
 | GET | `/dev-files/:key` | Anyone | - | none detected |
 | PUT | `/dev-files/:key` | Anyone | none detected | none detected |
 | POST | `/feedback` | Anyone | none detected | none detected |
+| GET | `/form-gate/:form` | Anyone | - | none detected |
+| GET | `/go/:code` | Anyone | - | none detected |
+| GET | `/health` | Anyone | - | none detected |
 | GET | `/me` | Anyone signed in, for their own account | - | member.joined |
 | PATCH | `/me` | Anyone signed in, for their own account | none detected | none detected |
 | GET | `/me/ai-credit` | Anyone signed in, for their own account | - | none detected |
@@ -127,6 +131,13 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/notifications` | Members | - | none detected |
 | POST | `/t/:tid/notifications/:id/read` | Members | none detected | none detected |
 | POST | `/t/:tid/notifications/read-all` | Members | none detected | none detected |
+| GET | `/t/:tid/pages` | Members | - | none detected |
+| POST | `/t/:tid/pages` | Editors and admins | title | page.created |
+| DELETE | `/t/:tid/pages/:pgid` | Members (their own, where it changes something) | none detected | page.deleted |
+| GET | `/t/:tid/pages/:pgid` | Members | - | none detected |
+| PATCH | `/t/:tid/pages/:pgid` | Editors and admins | title | page.renamed |
+| GET | `/t/:tid/pages/:pgid/history` | Members | - | none detected |
+| POST | `/t/:tid/pages/:pgid/sync` | Members | none detected | page.edited |
 | PUT | `/t/:tid/profile` | Editors and admins | none detected | org.profile |
 | GET | `/t/:tid/projects` | Members | - | none detected |
 | POST | `/t/:tid/projects` | Editors and admins | none detected | project.created, project.decider_changed |
@@ -178,6 +189,13 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | DELETE | `/t/:tid/projects/:pid/labels/:lid` | Editors and admins | none detected | label.deleted |
 | PATCH | `/t/:tid/projects/:pid/labels/:lid` | Editors and admins | none detected | label.updated |
 | POST | `/t/:tid/projects/:pid/move` | Editors and admins | none detected | project.moved, project.updated |
+| GET | `/t/:tid/projects/:pid/pages` | Members | - | none detected |
+| POST | `/t/:tid/projects/:pid/pages` | Editors and admins | title | page.created |
+| DELETE | `/t/:tid/projects/:pid/pages/:pgid` | Members (their own, where it changes something) | none detected | page.deleted |
+| GET | `/t/:tid/projects/:pid/pages/:pgid` | Members | - | none detected |
+| PATCH | `/t/:tid/projects/:pid/pages/:pgid` | Editors and admins | title | page.renamed |
+| GET | `/t/:tid/projects/:pid/pages/:pgid/history` | Members | - | none detected |
+| POST | `/t/:tid/projects/:pid/pages/:pgid/sync` | Members | none detected | page.edited |
 | GET | `/t/:tid/projects/:pid/parts` | Members | - | none detected |
 | POST | `/t/:tid/projects/:pid/parts` | neon1 | none detected | part.created |
 | DELETE | `/t/:tid/projects/:pid/parts/:sid` | neon1 | none detected | part.deleted |

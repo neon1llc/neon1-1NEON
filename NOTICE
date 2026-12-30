@@ -1,5 +1,6 @@
 1NEON
 Copyright neon1 LLC. The code is MIT licensed (see LICENSE).
+Names, logos, and brand marks are reserved, see https://github.com/neon1llc/.github/blob/main/TRADEMARK.md
 
 This repository bundles two data lists, used by the API's form checks
 (apps/api/src/vetting/, written by scripts/vetting-data.mjs):

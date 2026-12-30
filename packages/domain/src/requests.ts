@@ -1,4 +1,4 @@
-// packages/domain/src/requests.ts - Asking neon1 for an assessment or a call from inside 1NEON: the
+// packages/domain/src/requests.ts - Asking neon1 for a first read or a call from inside 1NEON: the
 // windows, stated once for the API (which enforces them) and the web app (which says them). A window
 // rolls from the moment of the request, so it never resets at a midnight in any time zone.
 
@@ -6,7 +6,7 @@
 // One day in milliseconds
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Days before a project already sent for assessment can be sent again */
+/** Days before a project already sent for a first read can be sent again */
 export const ASSESSMENT_RESEND_DAYS = 14;
 /** Days before a call can be asked for again */
 export const CALL_RESEND_DAYS = 7;

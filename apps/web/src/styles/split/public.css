@@ -7,7 +7,7 @@
 /* Each button keeps one line; on a phone the crumb wraps instead */
 .example .top-acts .btn { white-space: nowrap; }
 /* The bar's buttons and the mode switch are one set: the same 28px height and pill, each with a 44px touch area */
-.example .top-acts .btn { position: relative; box-sizing: border-box; height: calc(28px * var(--k, 1)); min-height: 0; padding-block: 0; border-radius: var(--r-pill); }
+.example .top-acts .btn { position: relative; box-sizing: border-box; height: max(1.5em, calc(28px * var(--k, 1))); min-height: 0; padding-block: 0; border-radius: var(--r-pill); }
 .example .top-acts .btn::after { content: ""; position: absolute; inset: -9px 0; }
 /* A phone has room for the buttons and the switch only: the crumb keeps "1NEON" and the demo button says "Demo" */
 .example .top-acts .narrow-only { display: none; }
@@ -73,7 +73,6 @@
   .example .top-acts { gap: var(--sp-1); }
 }
 /* --- FAQ links (2026-11-10): each answer ends with a way to copy its own address --- */
-.faq-link { margin: var(--sp-2) 0 0; }
 /* The sign-up form's hidden field sits far off-screen: out of sight and reach for people, still filled by bots that fill every field */
 .hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 /* The hint's second sentence, and the free-accounts link under Create account, never split: when the line runs out they wrap as a whole */

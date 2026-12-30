@@ -11,7 +11,7 @@ import { z } from "zod";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
 import { ConflictError, type WriteOp } from "../store/types.ts";
@@ -231,10 +231,13 @@ export function suspensionRoutes(app: App, k: Kit) {
 
   // --- Inside the organization: the banner's request and its state ---
 
-  // Open requests here, so the banner can say one is waiting
+  // Open requests here, so the banner can say one is waiting. One about an account is for that person, the
+  // organization's admins, and neon1, as the suspension itself is (domain notify.ts memberView)
   app.get("/t/:tid/recommission", async (c) => {
     const tid = c.get("tenant").id;
-    const open = (await repo.table.query(REQ_PK, `${tid}#`)).map((r) => Recommission.parse(r)).filter((r) => r.state === "open");
+    const { user, actor } = who(c);
+    const all = actor.operator || c.get("access") === "admin";
+    const open = (await repo.table.query(REQ_PK, `${tid}#`)).map((r) => Recommission.parse(r)).filter((r) => r.state === "open" && (all || r.scope === "org" || r.userId === user.id));
     return c.json({ requests: open.map(({ id, scope, userId, userName, byName, at }) => ({ id, scope, userId, userName, byName, at })) });
   });
 

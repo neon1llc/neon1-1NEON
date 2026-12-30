@@ -118,12 +118,17 @@ const isHoliday = (date: string) => {
   return holidays.get(y)!.has(date);
 };
 
-/** Business days after `from` up to and including `to` (calendar dates): weekdays that aren't US federal holidays */
+/** Is this calendar date a business day: a weekday that isn't a US federal holiday? */
+export function isBusinessDay(date: string): boolean {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return day !== 0 && day !== 6 && !isHoliday(date);
+}
+
+/** Business days after `from` up to and including `to` (calendar dates) */
 export function businessDaysBetween(from: string, to: string): number {
   let n = 0;
   for (let t = Date.parse(`${from}T00:00:00Z`) + 86_400_000; t <= Date.parse(`${to}T00:00:00Z`); t += 86_400_000) {
-    const day = new Date(t).getUTCDay();
-    if (day !== 0 && day !== 6 && !isHoliday(new Date(t).toISOString().slice(0, 10))) n++;
+    if (isBusinessDay(new Date(t).toISOString().slice(0, 10))) n++;
   }
   return n;
 }

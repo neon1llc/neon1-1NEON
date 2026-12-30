@@ -4,10 +4,11 @@
 
 import { LiveBar, Player, type Host, type Show, type Words } from "@neon1llc/portal/walkthrough";
 import { createRoot } from "react-dom/client";
-import { OutLink } from "../lib/portal/out-link.tsx";
+import { OutLink } from "@neon1llc/portal/out-link";
 import { endTour } from "../components/Help.tsx";
 import { devUser, liveEngine } from "../lib/api.ts";
-import { pageScroller } from "../lib/portal/edge.ts";
+import { pageScroller } from "@neon1llc/portal/edge";
+import { tab } from "@neon1llc/ui/browser-store";
 import { lessMotion } from "../lib/motion.ts";
 import { clearCache, navigate, refreshAll, REWIND } from "../lib/nav.ts";
 import { forgetScroll } from "../lib/scrollmemory.ts";
@@ -104,11 +105,11 @@ function exitTo(): { href: string; label: string } {
     const from = new URL(document.referrer);
     if (from.origin === location.origin && !from.pathname.startsWith("/1NEON/live")) {
       // The saved spot counts only when it's on the page the visitor really came from
-      const saved = sessionStorage.getItem(FROM_KEY);
+      const saved = tab.text(FROM_KEY);
       const spot = saved && new URL(saved, location.origin).pathname === from.pathname ? saved : from.pathname + from.search;
       return { href: spot, label: name(from.pathname) };
     }
-  } catch { /* no referrer, or storage blocked */ }
+  } catch { /* no referrer */ }
   return { href: "/", label: "neon1.tech" };
 }
 

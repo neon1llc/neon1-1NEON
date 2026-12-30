@@ -11,9 +11,9 @@ import { api, openable } from "../lib/api.ts";
 import { blockParagraphs, docxParagraphs, proposalBlocks } from "../lib/docx.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { compare, suggest, words, type Change, type OptionUpdate } from "../lib/markup.ts";
-import { useOrg, useSession } from "./Shell.tsx";
 import { Dialog, useToast } from "./ui.tsx";
 import { Act } from "./Act.tsx";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 // Lines the issued copy prints for signing, and the acceptance block a later download adds: not changes

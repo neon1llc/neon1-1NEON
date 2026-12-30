@@ -8,11 +8,12 @@ import { flowOf, isOwnOrg, stagesFor, waitingOn, type Project } from "@1neon/dom
 import { Board, PHASE_LANES, inPhases, type BoardBy, type MoveRequest } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { Dialog, Empty, layerFromSlug, useToast } from "../components/ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { useDrafts } from "../lib/drafts.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
+import { useOrg } from "../lib/context.ts";
 
 
 // The organization's board; editors can move cards. Inside Projects it leaves the title to that page
@@ -30,7 +31,7 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
     const lanes = stagesFor(org, p);
     const on = waitingOn(p, lanes.find((x) => x.id === p.stageId), false);
     if (on === "paused") return <span>Paused</span>;
-    if (on && drafts.has(p.key) && lanes[0]?.id === p.stageId) return <span>Draft · Review and request assessment</span>;
+    if (on && drafts.has(p.key) && lanes[0]?.id === p.stageId) return <span>Draft · Review and request a first read</span>;
     return <span>Waiting on {on === "client" && !isOwnOrg(summary.slug) ? org.name : "neon1"}</span>;
   };
   const projects = useProjects(org.id);

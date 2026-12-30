@@ -8,6 +8,7 @@ import { RotateCw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useRouteError } from "react-router";
 import { chunkFailed } from "../lib/lazychunk.ts";
+import { reportCrash } from "../lib/crash.ts";
 import { failureOf, hidesData, offline } from "../lib/reads.ts";
 import { ago } from "./ui.tsx";
 import { Act } from "./Act.tsx";
@@ -121,6 +122,8 @@ export function Stale({ reads }: { reads: Read[] }) {
  * usable around it (inFrame); at the top level it stands alone */
 export function RouteError({ inFrame }: { inFrame?: boolean }) {
   const error = useRouteError();
+  // First, and as it draws, because a fault that broke the page can break this one too. The same fault is sent once
+  reportCrash(error);
   const nav = useNavigate();
   const loc = useLocation();
   // Logged for whoever is debugging; the page itself only offers a way forward

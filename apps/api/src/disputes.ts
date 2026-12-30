@@ -6,11 +6,11 @@
 import { InvoiceFields, PaymentFields, balanceOf, money, longDay, plusDays, todayIn, type Item, type PaymentReversal } from "@1neon/domain";
 import { settling } from "./charges.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
-import { factMail } from "./lib/factmail.ts";
+import { factMail } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { PaymentEvent } from "./payments.ts";
-import { paymentAlert } from "./settle.ts";
+import { paymentAlert } from "./lib/paymentalert.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -67,7 +67,7 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], timeZon
   // Won before 1NEON ever heard it was held: nothing was taken from the books
   if (!had && state === "won") return;
   const ts = now();
-  const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: ts.slice(0, 10) };
+  const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: todayIn(timeZone, new Date(ts)) };
   const changed: Item = { ...payment, fields: { ...payment.fields, reversals: [...(f.reversals ?? []).filter((r) => r.id !== d.id), reversal] }, version: payment.version + 1, updatedAt: ts, updatedBy: "stripe" };
   const after = items.map((i) => (i.id === payment.id ? changed : i));
   const left = balanceOf(invoice, after);

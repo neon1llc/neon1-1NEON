@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # layout/sync-site.sh - Copy the shared site files the portal loads (styles, scripts, fonts) from a neon1-site checkout into
 # layout/site, so a check never depends on the live site. Run it after the site's shared files change.
-# neon1.css is the exception: scripts/tokens.sh copies it from the pinned @neon1llc/tokens package.
+# neon1.css is the exception: the checks read it from the @neon1llc/tokens package (layout/site.mjs).
 # Usage: layout/sync-site.sh <path to neon1-site> [ref, default origin/dev]
 
 
@@ -34,6 +34,4 @@ missing=$(cd "$out" && grep -roE "(from|import)[[:space:]]*\(?[[:space:]]*[\"'](
   [ -f "${at%%\?*}" ] || echo "  $file imports $name"
 done)
 [ -z "$missing" ] || { printf 'layout/site misses files its own scripts import; add them to the list in %s:\n%s\n' "$0" "$missing" >&2; exit 1; }
-# neon1.css comes from the pinned @neon1llc/tokens package, not from the site checkout
-"$(dirname "$0")/../scripts/tokens.sh" sync
 echo "layout/site is neon1-site $(cat "$out/PIN")"

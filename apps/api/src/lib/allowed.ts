@@ -24,6 +24,7 @@ export const ROUTES: Record<string, Line> = {
   "GET /health": "anyone",
   "GET /status": "anyone",
   "GET /go/:code": "anyone",
+  "POST /crash": ["anyone", "logs a page's crash, checked field by field and capped"],
   "GET /form-gate/:form": "anyone",
   "GET /check/challenge/:action": "anyone",
   "POST /check/address": ["anyone", "neon1-verify's limits"],

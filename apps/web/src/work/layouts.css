@@ -23,7 +23,7 @@
 .wk-bd-col.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .wk-bd-col .section-h { margin: 0; overflow-wrap: anywhere; }
 .wk-bd-col .section-h .icon-act { flex: none; border-radius: 50%; margin-inline-start: auto; background: var(--panel); color: var(--accent); }
-.wk-card { gap: var(--sp-2); min-width: 0; transition: border-color var(--t-hover) var(--ease); }
+.wk-card { min-width: 0; transition: border-color var(--t-hover) var(--ease); }
 .wk-card:hover { border-color: var(--line-strong); }
 .wk-card-head { display: flex; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
 .wk-card .item-open { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; line-height: max(var(--tap), var(--sp-5)); }
@@ -109,8 +109,8 @@ button.wk-cal-n { cursor: pointer; color: var(--text); }
 button.wk-cal-n:hover { text-decoration: underline; }
 .wk-cal-day.is-out .wk-cal-n { color: var(--muted); }
 .wk-cal-day.is-today .wk-cal-n { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.wk-cal-items, .wk-cal-tray ul, .wk-cal-ag ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); min-width: 0; }
-.wk-cal-items { display: contents; }
+.wk-cal-items { display: contents; list-style: none; }
+.wk-cal-tray ul, .wk-cal-ag ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); min-width: 0; }
 /* A chip is one line: a dot for its state, then its title. A bar is a chip across the days an item runs; it squares off where it carries on into the week before or after */
 .wk-cal-chip { grid-column: var(--c) / var(--e); grid-row: var(--l); position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; margin: var(--sp-0) var(--sp-1); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); font-size: var(--t-label); color: var(--text); }
 .wk-cal-chip.is-bar { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
@@ -153,9 +153,9 @@ button.wk-cal-n:hover { text-decoration: underline; }
 
 /* --- Timeline --- */
 .wk-tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; container: timeline / inline-size; --tl-title: clamp(calc(var(--sp-7) * 4), 32cqi, calc(var(--sp-7) * 9)); }
-.wk-tl-tools, .wk-tl-key, .wk-tl-key li { display: flex; align-items: center; gap: var(--sp-2); }
+.wk-tl-tools, .wk-tl-key, .wk-tl-key li { display: flex; align-items: center; }
 .wk-tl-tools { flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
-.wk-tl-key { list-style: none; margin: 0; padding: 0; gap: var(--sp-3); font-size: var(--t-label); color: var(--muted); }
+.wk-tl-key { flex-wrap: wrap; list-style: none; margin: 0; padding: 0; gap: var(--sp-3); font-size: var(--t-label); color: var(--muted); }
 .wk-tl-key li { white-space: nowrap; gap: var(--sp-1); }
 .wk-tl-sample { width: var(--sp-5); height: var(--sp-4); border-radius: var(--r-sm); --share: 50%; }
 @container timeline (max-width: 22rem) {
@@ -278,7 +278,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-sh-sort, .wk-cal-tray .item-open { min-width: var(--hit); min-height: var(--hit); }
   /* An ellipsis needs a block, so a one-line name gets its tap height from its line instead of from flex */
   .wk-tl-title .wk-title { display: block; line-height: var(--hit); }
-  .wk-tl { --tl-row: var(--hit); }
+  .wk-tl { --tl-row: max(var(--hit), calc(2 * var(--sp-4) + var(--sp-2))); }
   /* The lanes are as tall as a finger, so a week keeps its shape */
   .wk-cal-grid { --cal-head: calc(var(--hit) + var(--sp-2)); --cal-lane: calc(var(--hit) + var(--sp-1)); --cal-foot: var(--hit); }
   .wk-cal-more, button.wk-cal-n { height: var(--hit); min-width: var(--hit); }

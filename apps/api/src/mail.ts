@@ -1,9 +1,9 @@
 // apps/api/src/mail.ts - What every email shares: who it is from, the escaping, links, and the sent-at line.
-// The layout is in lib/factmail.ts, copied from @neon1llc/tokens (scripts/tokens.sh), which bright's mail shares.
+// The layout is @neon1llc/tokens/email/fact-mail, which bright's mail shares.
 
 
 import { formatWhen } from "@1neon/domain";
-import { MARK, esc } from "./lib/factmail.ts";
+import { MARK, esc } from "@neon1llc/tokens/email/fact-mail";
 
 export { MARK, esc };
 
@@ -17,15 +17,15 @@ export const MAIL_FROM = { name: "1NEON", address: "noreply@notify.neon1.tech" }
 
 // Who a message is from, by what it is, so the sender name alone says what an email is before it is opened.
 // Mail only neon1 receives: "neon1 Reach" (a contact form message), "neon1 Bugs", "neon1 Feedback", "1NEON Reach"
-// (an important action by someone on a free account, such as signing up or asking for an assessment), and "neon1
+// (an important action by someone on a free account, such as signing up or asking for a first read), and "neon1
 // Alerts" (a client organization's change, as neon1 itself hears of it). Mail the portal sends to its people:
-// "1NEON Trial" (changes in a free account's own space, and its check-ins and closing notice), "1NEON" (a client's
-// changes and invitations), "1NEON Billing" (invoices and payments) and "neon1 Security" (sign-in codes,
+// "1NEON" (changes in an organization's own space, invitations, check-ins, and a free account's closing notice, which
+// come from trial@ so they can be told apart), "1NEON Billing" (invoices and payments) and "neon1 Security" (sign-in codes,
 // which bright's people get too, and notices about sign-in methods). Dev adds "[DEV] " before the name and nowhere else. All send from the one
 // verified notify.neon1.tech domain, so SPF and DKIM stay aligned for every address
 export const SENDERS = {
   portal: { name: "1NEON", local: "noreply" },
-  trial: { name: "1NEON Trial", local: "trial" },
+  trial: { name: "1NEON", local: "trial" },
   reach: { name: "1NEON Reach", local: "reach" },
   requests: { name: "neon1 Reach", local: "requests" },
   bugs: { name: "neon1 Bugs", local: "bugs" },

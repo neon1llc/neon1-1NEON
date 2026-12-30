@@ -6,12 +6,44 @@
 
 - After a release, main's merge into dev is checked on a branch of its own before it becomes dev, so dev can refuse any commit whose controls haven't been checked.
 ### Fixed
+- A payment from Stripe is dated by the day it was paid where the organization is, including one paid late in the evening. Money that arrives on an invoice voided while its payment page was open is recorded as such, and neon1 is told. After a bank takes back a payment, the balance counts money already sent back for a credit, and the invoice lists it. Nothing is charged automatically while an organization is being reset.
+- An organization keeps at least one admin who has joined. A reply by email follows the page's rules during a reset and after neon1's access was removed. A request to recommission one account is listed for that person, the admins, and neon1. An archived project's files are moved or removed only once it is unarchived.
+- Reminders go out on business days, so not on a federal holiday, and a suspended organization isn't reminded of decisions it can't make. A deletion that fails is logged each time it's tried.
+- Correcting logged hours warns near an estimate's high end, as logging them does.
+- A page keeps saving to Files after its file is moved to another project, and a free account can save a page to Files, also at its file limit.
+- With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.
+- On a small phone, Neo's tabs no longer reach over each other when they wrap, and a project's name on the timeline keeps clear of its menu button.
+- Scrolling a project's page on a phone keeps the writing tools under the top bar, not behind it. The settings list and the example's index do the same at every Controls size.
+- The layout menu's word stands in the middle of its box on a phone.
+- In an item's panel, a value a person can only read has its name above it, like the fields around it. A card with nothing under its title no longer ends in an empty strip.
+- At the largest text on a phone, a notification keeps its gap beside the picture, Contact's details stand under their names instead of breaking mid-word, and the sample project's bar no longer stacks three rows. On the agreement page, the text starts clear of the card above it.
+- In an item's panel, a long part or deliverable takes a second line. It had run under the dropdown's arrow.
+- At the largest text on a phone, the work timeline fits the window and its names keep their own rows, and a page's checkboxes no longer touch.
+- On a touch screen, a tap anywhere on the menu's organization row opens the list. Before, the row's top and bottom edges did nothing.
+- On a phone, the figures at the top of a proposal, a status report, and a closeout are evenly spaced.
+- The dark mode switch's dimmer icon is easier to see, most of all while the switch is held down.
+- An invoice's address with its number taken off opens the project's billing.
+- On a phone, the search button above Projects keeps its icon's size when text is enlarged.
+- At the largest text, a project's People, Status, and Project files cards keep names, roles, values, and buttons apart. They had run over each other.
 - Small muted words, and the three dots that open a row's menu, stay readable while the pointer is on them, in every theme. A new check puts every button, link, and field through each of its states in all twelve looks, and holds back a change that breaks one.
+- `docs/api.md` lists every route. It left out 17, among them all 14 for pages, and its check now stops when a route can't be read.
 - Preferences no longer draws a box around the size sliders, which had crowded their labels.
 - In Matrix's dark mode, the arrow on "Close all" and the line of an open fold show clearly.
 - The search icon stays in place when the text size changes on an open page.
 - On a phone, the workflows fold in Settings keeps its arrow beside its name.
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
+
+### Changed
+- A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.
+- A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
+- Shared credits package 0.6.3.
+- Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
+- Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.
+- A thin line along the top bar shows that a page is loading, and sections open with fewer waits.
+- The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.
+- Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
+- Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
+- The menu, sign-in, preferences, colors, email layout, and design checks come straight from neon1's shared packages; the copies kept here are gone. The spacing around paragraphs in emails follows the shared layout.
 
 ## v0.32.2 - Unreleased
 

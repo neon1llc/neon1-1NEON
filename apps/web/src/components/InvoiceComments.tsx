@@ -10,9 +10,9 @@ import { problem, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { Act } from "./Act.tsx";
 import { gate } from "./Reads.tsx";
-import { useOrg } from "./Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "./ui.tsx";
 import { History, type HistoryEvent } from "./History.tsx";
+import { useOrg } from "../lib/context.ts";
 
 
 // A comment as the API returns it

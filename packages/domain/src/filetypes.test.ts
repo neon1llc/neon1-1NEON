@@ -1,3 +1,5 @@
+// packages/domain/src/filetypes.test.ts - Which files a client may add.
+
 import { describe, expect, it } from "vitest";
 import { clientFileAllowed } from "./filetypes.ts";
 import { PROSPECT_FILE_TYPES } from "./prospect.ts";

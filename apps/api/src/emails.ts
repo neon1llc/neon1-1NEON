@@ -1,10 +1,10 @@
-// apps/api/src/emails.ts - The emails 1NEON sends to its people, as plain text plus HTML in one layout (lib/factmail.ts).
+// apps/api/src/emails.ts - The emails 1NEON sends to its people, as plain text plus HTML in one layout (@neon1llc/tokens/email/fact-mail).
 // Every email says what happened in a short subject, shows the facts in a table, offers one action, and says why it
 // arrived and how to change that. The sender name (mail.ts) says what kind of mail it is; dev marks only that name.
 
 
 import { atEnd, describesLabel, foundLabel } from "@1neon/domain";
-import { factMail, gist, subjectOf, type Block, type ChangeRow, type Fact, type Figure } from "./lib/factmail.ts";
+import { factMail, gist, subjectOf, type Block, type ChangeRow, type Fact, type Figure } from "@neon1llc/tokens/email/fact-mail";
 import { sentAt, type SenderKind } from "./mail.ts";
 
 // Replies to mail sent from a no-reply address go to neon1's inbox
@@ -194,7 +194,7 @@ const LABELS: Record<string, string> = {
   "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed", "payment.reversed": "Payment taken back", "payment.restored": "Payment restored", "payment.held": "Amount held",
   "project.moved": "Project moved", "project.created": "Project created", "project.trashed": "Project moved to Trash", "project.updated": "Project updated",
   "project.decider_changed": "Decision maker changed", "project.grown": "Quick fix grew into a project", "org.stages": "Stages changed", "org.profile": "Profile changed", "org.created": "Organization created",
-  "comment.created": "New comment", "request.assessment": "Assessment requested", "request.call": "Call requested",
+  "comment.created": "New comment", "request.assessment": "First read requested", "request.call": "Call requested",
   "calendar.created": "Calendar event added", "calendar.updated": "Calendar event changed", "calendar.deleted": "Calendar event removed",
 };
 
@@ -336,9 +336,8 @@ export function orgFateEmail(o: { action: string; orgName: string; until?: strin
 
 /**
  * A notification by email: what happened, who did it, where, and what to do. The sender says what part of 1NEON it is
- * from ("1NEON Reach" for an important action in a free account, to neon1 only; "1NEON Trial" for the rest of a free
- * account's changes; "neon1 Alerts" for neon1's own copy of a client's changes; "1NEON Billing" for invoices and
- * payments; "1NEON" for the rest of a client's). The subject is the kind of event and where, never the whole story.
+ * from ("1NEON Reach" for an important action in a free account, to neon1 only; "neon1 Alerts" for neon1's own copy of a client's changes; "1NEON Billing" for invoices and
+ * payments; "1NEON" for the rest). The subject is the kind of event and where, never the whole story.
  * The headline is the sentence; the project and organization sit under it; a figure carries the one thing worth seeing
  * (an amount, what changed), and a comment's own words come before anything else
  */
@@ -455,7 +454,7 @@ export function prospectFacts(t: { place?: string; link?: string; prospect?: { k
 }
 
 
-/** The email to neon1 when someone asks for an assessment or a call from inside 1NEON; the reply goes to them */
+/** The email to neon1 when someone asks for a first read or a call from inside 1NEON; the reply goes to them */
 export function requestEmail(o: { kind: "assessment" | "call"; what: string; updated?: boolean; note: string; who?: string; email: string; org: string; ref?: string; free: boolean; place?: string; link?: string; projects?: string; url: string; at: Date }) {
   const name = o.who || o.email;
   const org = `${o.org}${o.ref ? ` (${o.ref})` : ""}`;
@@ -476,5 +475,5 @@ export function requestEmail(o: { kind: "assessment" | "call"; what: string; upd
     why: `You're super in 1NEON, and someone in ${o.free ? "a free account" : "a client organization"} asked for the next step.`,
     more: ["Reply to this email to answer them."],
   });
-  return { subject: subjectOf(o.kind === "assessment" ? (o.updated ? "Assessment request updated" : "Assessment requested") : "Call requested", `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
+  return { subject: subjectOf(o.kind === "assessment" ? (o.updated ? "First read request updated" : "First read requested") : "Call requested", `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
 }

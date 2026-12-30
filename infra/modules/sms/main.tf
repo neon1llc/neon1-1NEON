@@ -4,8 +4,15 @@
 
 
 # Inputs: a name for the opt-out list
-variable "name" { type = string }
-variable "two_way_enabled" { type = bool }
+variable "name" {
+  description = "Name of the opt-out list"
+  type        = string
+}
+
+variable "two_way_enabled" {
+  description = "Whether replies to texts are received"
+  type        = bool
+}
 
 
 # The account ID, for ARNs built from names
@@ -75,6 +82,17 @@ resource "aws_sns_topic_policy" "inbound" {
 
 
 # Outputs: the number's ARN (the API sends from it) and the number itself
-output "number_arn" { value = aws_pinpointsmsvoicev2_phone_number.notify.arn }
-output "number" { value = aws_pinpointsmsvoicev2_phone_number.notify.phone_number }
-output "inbound_topic_arn" { value = aws_sns_topic.inbound.arn }
+output "number_arn" {
+  description = "ARN of the number texts are sent from"
+  value       = aws_pinpointsmsvoicev2_phone_number.notify.arn
+}
+
+output "number" {
+  description = "Number texts are sent from"
+  value       = aws_pinpointsmsvoicev2_phone_number.notify.phone_number
+}
+
+output "inbound_topic_arn" {
+  description = "Topic that receives replies to texts"
+  value       = aws_sns_topic.inbound.arn
+}

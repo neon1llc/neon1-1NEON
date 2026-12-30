@@ -3,20 +3,47 @@
 
 
 # Inputs: who to tell, what to watch, and the monthly budget
-variable "name" { type = string }
-variable "alert_email" { type = string }
-variable "api_function" { type = string }
-variable "trigger_function" { type = string }
-variable "api_id" { type = string }
-variable "table_name" { type = string }
+variable "name" {
+  description = "Prefix for alarm and topic names"
+  type        = string
+}
+
+variable "alert_email" {
+  description = "Address alarms and budget notices go to"
+  type        = string
+}
+
+variable "api_function" {
+  description = "Name of the API function to watch"
+  type        = string
+}
+
+variable "trigger_function" {
+  description = "Name of the sign-up trigger's function to watch"
+  type        = string
+}
+
+variable "api_id" {
+  description = "ID of the HTTP API to watch"
+  type        = string
+}
+
+variable "table_name" {
+  description = "Name of the app's table"
+  type        = string
+}
+
 # Which environment's outbox numbers to watch (the API labels them Env=dev or Env=prod)
 variable "env" {
-  type    = string
-  default = "prod"
+  description = "Environment this copy serves, such as dev or prod"
+  type        = string
+  default     = "prod"
 }
+
 variable "monthly_budget_usd" {
-  type    = number
-  default = 10
+  description = "Monthly spend that sends a notice, in dollars"
+  type        = number
+  default     = 10
 }
 
 
@@ -87,6 +114,12 @@ locals {
       dims      = {}
       what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment check, or record copy."
     }
+    # One crash can be one odd browser; three in five minutes is a broken page. Anyone can send a report, so it has its own count
+    pages-crashed = {
+      namespace = "1NEON", metric = "PagesCrashed-${var.env}", stat = "Sum", threshold = 3
+      dims      = {}
+      what      = "Three or more of 1NEON's pages crashed in five minutes. Search the API's log group for page crashed: each line names the file and line."
+    }
     # The API counts each one (apps/api/src/inspect.ts), so one nobody at neon1 opened is noticed at once
     page-check-opened = {
       namespace = "1NEON", metric = "InspectionOpened", stat = "Sum", threshold = 1
@@ -117,6 +150,7 @@ locals {
   log_metrics = {
     LoggedErrors = "{ $.level = \"ERROR\" }"
     MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check*\" || $.message = \"*record copy*\") }"
+    PagesCrashed = "{ $.level = \"WARN\" && $.message = \"*page crashed*\" }"
   }
 }
 
@@ -198,4 +232,7 @@ resource "aws_budgets_budget" "portal" {
 
 
 # Other alarms can publish to the same topic
-output "topic_arn" { value = aws_sns_topic.alerts.arn }
+output "topic_arn" {
+  description = "Topic alarms publish to"
+  value       = aws_sns_topic.alerts.arn
+}

@@ -7,7 +7,6 @@
 import { isOpenWork, type Item } from "@1neon/domain";
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { statusWord } from "../components/ItemPanel.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useMoveItem } from "./MoveItem.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
@@ -16,6 +15,7 @@ import { Card, QuickAdd, useOptimistic } from "./cards.tsx";
 import { boardColumns, boardField, canTake, cardsIn, moveBody, type BoardField, type Column } from "./layoutMath.ts";
 import type { Prop, WorkLayoutProps } from "./types.ts";
 import { addIn } from "./viewState.ts";
+import { statusWord } from "../lib/statuswords.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";

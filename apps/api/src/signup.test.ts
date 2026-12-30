@@ -812,7 +812,7 @@ describe("tidying up", () => {
 });
 
 
-describe("asking neon1 for an assessment or a call", () => {
+describe("asking neon1 for a first read or a call", () => {
   const NOTE = "The intake form matters most; we're on QuickBooks.";
   const HOUR = 60 * 60 * 1000;
   const project = async (email: string, tid: string, name: string, extra: Record<string, unknown> = {}) =>
@@ -834,7 +834,7 @@ describe("asking neon1 for an assessment or a call", () => {
     expect(toNeon1()).toHaveLength(0);
     expect(await sweep(HOUR / 2 + 1000)).toMatchObject({ sent: 1 });
     const mail = toNeon1()[0]!;
-    expect(mail.subject).toMatch(/^Assessment requested: Kim Dental \(NP-\d{4}\)$/);
+    expect(mail.subject).toMatch(/^First read requested: Kim Dental \(NP-\d{4}\)$/);
     expect(mail.as).toBe("reach");
     expect(mail.replyTo).toBe("r@example.com");
     expect(mail.text).toContain(NOTE);
@@ -871,7 +871,7 @@ describe("asking neon1 for an assessment or a call", () => {
     // The first email went at +1h by the pass's clock, so the edit waits until an hour after that
     expect(await sweep(HOUR + 2000)).toMatchObject({ sent: 0 });
     expect(await sweep(2 * HOUR + 5000)).toMatchObject({ sent: 1 });
-    expect(toNeon1()[1]!.subject).toMatch(/^Assessment request updated/);
+    expect(toNeon1()[1]!.subject).toMatch(/^First read request updated/);
   });
 
   it("withdraws a request that hasn't gone yet", async () => {

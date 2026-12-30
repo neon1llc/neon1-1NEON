@@ -3,7 +3,7 @@
 // no support, or with reduced motion asked for, the change is instant.
 
 
-import { displayStore } from "./ui/prefs.js";
+import { displayStore } from "@neon1llc/ui/prefs";
 import { flushSync } from "react-dom";
 
 

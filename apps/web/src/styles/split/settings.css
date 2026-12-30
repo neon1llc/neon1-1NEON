@@ -1,9 +1,6 @@
 /* apps/web/src/styles/split/settings.css - Rules only the settings pages use, split from app.css so sign-in and the frame don't wait for them. */
 
-.stage .ctl { grid-area: ctl; display: flex; gap: var(--sp-1); align-items: center; }
-@media (max-width: 760px) {
-  .stage .ctl { justify-content: flex-end; }
-}
+.stage .ctl { grid-area: ctl; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-1); align-items: center; }
 /* Where the organization is, with its Change button kept on the same line; the form takes the full line */
 .where-line { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-items: center; gap: var(--sp-1) var(--sp-2); }
 .where-line > form { grid-column: 1 / -1; }
@@ -17,12 +14,14 @@
 .notify-phone { max-width: calc(var(--sp-7) * 8); }
 .notify-texts-title { padding: 0; margin: 0; font-weight: normal; font: var(--t-label) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 /* Contact: one row per way to reach neon1 */
-.contact-ways { max-width: 640px; }
 .way .way-ico { color: var(--accent); }
 .way .way-n { font-weight: 600; }
 /* A way that opens here has no arrow (a.ext), but keeps its room, so every value ends on one line */
 .way .way-room { width: round(.7em, 1px); margin-left: .18em; }
 .way .way-d { min-width: 0; justify-self: end; color: var(--muted); font-size: var(--t-label); overflow-wrap: anywhere; text-align: right; }
+/* Where the words are large for the row, the detail stands under the name instead of breaking in the middle of a word */
+.ways li { container: way / inline-size; }
+@container way (max-width: 17em) { .way { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; } .way .way-d { grid-area: 2 / 2; justify-self: start; text-align: start; } }
 /* The week: a line worked out in Eastern time, then a row a day with its hours on a 24-hour track */
 .when-line { margin: 0 0 var(--sp-3); font-weight: 600; color: var(--muted); }
 /* Two columns for the pages that were one narrow column (profile, Settings, Contact). The columns shrink with the window,
@@ -33,13 +32,13 @@
 @media (max-width: 760px) {
   .cols2 { grid-template-columns: minmax(0, 1fr); }
 }
-.settings-main { display: grid; gap: var(--sp-4); min-width: 0; }
+.settings-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); min-width: 0; }
 /* Its links' words start on the page title's line; the hover tint reaches past them */
-.settings-nav { position: sticky; top: calc(var(--topbar-h, 4rem) + var(--sp-4)); display: grid; gap: var(--sp-1); margin-inline-start: calc(-1 * var(--sp-2)); }
+.settings-nav { position: sticky; top: calc(var(--top-h) + var(--sp-4)); display: grid; gap: var(--sp-1); margin-inline-start: calc(-1 * var(--sp-2)); }
 .settings-rows { --card-gap: var(--sp-3); display: grid; gap: var(--card-gap); }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 .settings-row + .settings-row { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
-.settings-main [id] { scroll-margin-top: calc(var(--topbar-h, 4rem) + var(--sp-4)); }
+.settings-main [id] { scroll-margin-top: calc(var(--top-h) + var(--sp-4)); }
 @media (max-width: 760px) {
   /* The row fades at the right like the project tabs (.tabs), so a cut-off section reads as more to scroll to */
   .settings-nav { position: static; display: flex; overflow-x: auto; gap: var(--sp-1); margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut); scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
@@ -67,7 +66,6 @@
 .flow-head input { max-width: 280px; }
 .flow-lanes { border-top: 0; }
 .flow-phase { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding-bottom: var(--sp-1); border-bottom: 1px solid var(--line); font: 600 var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.flow-lanes .stage .ctl { flex-wrap: wrap; justify-content: flex-end; }
 .stage.head + section > .flow-phase { margin-top: var(--sp-2); }
 @media (max-width: 760px) {
   .stage.read .ctl { display: none; }
@@ -155,7 +153,6 @@
 }
 .all-settings :is(.card, form) { justify-items: stretch; }
 .all-settings .field { width: 100%; }
-.all-settings .field { display: grid; gap: var(--sp-1); }
 .all-settings .field > span { font: var(--t-label) var(--mono); color: var(--muted); }
 .all-settings .field :is(textarea, input) { width: 100%; }
 .all-settings .actions { display: flex; gap: var(--sp-2); }

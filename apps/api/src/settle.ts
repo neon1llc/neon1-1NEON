@@ -3,16 +3,16 @@
 // comes from Stripe's, so the same payment heard of twice is recorded once.
 
 
-import { InvoiceFields, balanceOf, money, type Item, type PaymentFields, type Project, type Tenant } from "@1neon/domain";
+import { balanceOf, money, todayIn, type Item, type PaymentFields } from "@1neon/domain";
 import { UNREAD, freeHold, keep, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
-import { isDev, testActor, testRun } from "./dev-guard.ts";
 import { settleDispute } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { bookSession } from "./lib/credits.ts";
-import { factMail, subjectOf } from "./lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { HeardPayment, PaymentEvent } from "./payments.ts";
+import { paymentAlert, type About } from "./lib/paymentalert.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -35,11 +35,13 @@ export async function settle(k: K, e: PaymentEvent) {
   if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
     const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
     let hand: Awaited<ReturnType<typeof byHand>>;
-    const made = status && await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, e.on ?? now().slice(0, 10), async (invoice) => {
+    const today = await dayOf(k, pi.metadata.tenantId, e.paidAt);
+    const made = status && await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, today, async (invoice) => {
       hand = await byHand(k, e, invoice);
       return leftOut(e, invoice, hand);
     });
     if (made && hand === "beside") await tellBeside(k, e);
+    if (made && status === "succeeded") await tellVoid(k, e);
     if (status === "succeeded" && !made) await tellGone(k, e);
     return;
   }
@@ -65,7 +67,7 @@ export async function settle(k: K, e: PaymentEvent) {
   }
   const { tenantId, projectId, invoiceId } = s.metadata;
   if (!tenantId || !projectId || !invoiceId) return;
-  let gone = false;
+  let gone = false, landed = false;
   const beside = await settling(async () => {
     const invoice = await repo.getItem(tenantId, projectId, invoiceId);
     if (!invoice) { gone = true; return; }
@@ -81,16 +83,41 @@ export async function settle(k: K, e: PaymentEvent) {
     if (!status || (had && (had.status !== "pending" || status === "pending"))) return;
     const hand = !had && status !== "failed" ? await byHand(k, e, invoice) : undefined;
     if (leftOut(e, invoice, hand)) return;
-    const today = e.on ?? now().slice(0, 10);
+    const today = await dayOf(k, tenantId, e.paidAt);
     // Checkout offers bank and card together, so the session doesn't say which was used. A bank
     // transfer never completes at once, so one paid on the spot was a card; one that waits is the bank
     const startedAt = had ? String(had.fields.startedAt ?? had.fields.receivedAt) : status === "done" ? undefined : today;
     await writePayment(k, p, invoice, { id: pid, status, was: had, amountCents: s.amountTotal, method: METHOD[s.method ?? ""] ?? (status !== "done" || had ? "ach" : s.methods?.includes("card") ? "card" : "other"), ref: s.paymentIntent ?? s.id, receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today, startedAt, by: "stripe", stripe: { session: s.id, intent: s.paymentIntent } });
+    landed = status === "done";
     return hand === "beside";
   });
   if (beside) await tellBeside(k, e);
+  if (landed) await tellVoid(k, e);
   if (gone && stateOf(e) === "paid" && /(completed|succeeded)$/.test(e.type)) await tellGone(k, e);
 }
+
+/** The day a payment is dated: the day it was paid (now, unless Stripe says when) where its organization is, as an invoice's dates are */
+const dayOf = async (k: K, tenantId: string, paidAt?: number) => todayIn((await k.repo.getTenant(tenantId))?.timeZone, paidAt === undefined ? new Date(now()) : new Date(paidAt * 1000));
+
+
+/**
+ * Money arrived on an invoice that was voided while its payment page was open, or while a charge's answer was lost. It is
+ * recorded so the books show it, and neon1 hears once, because nothing is owed on a void invoice and it has to go back
+ */
+async function tellVoid(k: K, e: PaymentEvent) {
+  const made = e.session ?? e.intent;
+  const { tenantId, projectId, invoiceId } = made?.metadata ?? {};
+  if (!made || !tenantId || !projectId || !invoiceId) return;
+  const id = made.id;
+  try {
+    const [t, p, invoice] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.getItem(tenantId, projectId, invoiceId)]);
+    if (!t || !p || invoice?.status !== "void") return;
+    await alertNeon1(k.d, { ...await paymentAlert(k, { t, p, invoice, id, amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, state: "void", title: "Payment on a void invoice", said: (amount, number) => `${amount} from Stripe arrived on ${number} after it was voided. 1NEON recorded it, and nothing is owed on a void invoice.`, why: "Give it back in Stripe. To keep it instead, record it by hand on the invoice it should pay, with its Stripe number as the reference." }), dedupeKey: `payment-void:${id}` }, AbortSignal.timeout(SEND_MS));
+  } catch (x) {
+    console.error(JSON.stringify({ level: "error", message: "payment alert failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
+  }
+}
+
 
 /** Money arrived for an organization deleted, or reset, since: there is no invoice to record it on, so neon1 hears of it. One
  * this environment never had (another's, on the same Stripe account) isn't its news */
@@ -321,30 +348,6 @@ async function alertOnce(k: K, what: string, at: Date, build: () => Promise<Aler
 const notRecorded = (k: K, x: Omit<About, "title" | "said">) =>
   paymentAlert(k, { ...x, title: "Payment not recorded", said: (amount, number) => `${amount} on ${number} is ${x.state} at Stripe, and 1NEON hasn't recorded it for over an hour.` });
 
-export interface About { t: Tenant; p: Project; invoice: Item; id: string; state: string; amountCents: number; why: string; title: string; said: (amount: string, number: string) => string }
-
-/** An alert to neon1 about one payment, with the client and invoice named */
-export async function paymentAlert(k: K, x: About): Promise<Alert> {
-  const { cfg, repo } = k, { t, p, invoice } = x;
-  const number = String(invoice.fields.number), amount = money(x.amountCents);
-  const url = `${cfg.publicUrl}/1NEON/o/${t.slug}/projects/${p.key}/execute?invoice=${invoice.id}`;
-  const said = x.said(amount, number);
-  const mail = factMail({
-    kicker: "payment", title: x.title, sub: `${p.key} · ${t.name}`,
-    preheader: said,
-    figure: { kind: "amount", value: amount, note: `For ${number}, ${x.state}`, tone: "warn" },
-    intro: [said, x.why],
-    facts: [{ k: "Stripe", v: x.id }],
-    action: { label: "Open the invoice", url },
-    why: "You run 1NEON.",
-  });
-  // A test organization's alert is logged marked test and sent to nobody, as the reminders do (routes/reminders.ts)
-  const test = testRun(cfg, t) || (isDev(cfg) && (await repo.listMembers(t.id)).every((m) => cfg.operatorEmails.includes(m.email.toLowerCase()) || testActor(m.email)));
-  return {
-    testRun: test, severity: "important", title: `${x.title}: ${t.name}`, text: said, source: "payment-missed",
-    url, to: cfg.operatorEmails, mail: { subject: subjectOf(x.title, `${number} ${t.name}`), text: mail.text, html: mail.html, as: "alerts" },
-  };
-}
 
 /** The alert that Stripe's list of payments can't be read, so a missed notice would go unseen */
 async function unreadable(k: K): Promise<Alert> {

@@ -7,7 +7,6 @@
 
 
 import { cleanName, orgNameProblem, DEFAULT_STAGES, DESCRIBES, DESCRIBES_KEYS, FOUND_KEYS, FOUND_VIA, PORTAL_TERMS_EDITION, PublicFace, describesLabel, foundLabel, formatProspectId, MIN_TEXT, newId, slugify, type Member, type Tenant, type User, afterPauses } from "@1neon/domain";
-import { testUntilFrom } from "./archive.ts";
 import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textProblem, type FieldProblems } from "../lib/vet.ts";
 import type { Vetting } from "../vetting/types.ts";
 import type { Context } from "hono";
@@ -43,6 +42,7 @@ const COUNTER_KEEP_S = 2 * 24 * 60 * 60;
 export const SIGNUP_PK = "SIGNUP";
 // neon1's switch for sign-up, kept in the table so Pradeep can pause it from the portal
 import { activePause, pauseSpans } from "../lib/pause.ts";
+import { testUntilFrom } from "../lib/time.ts";
 export const SIGNUP_SWITCH = { PK: "CONFIG", SK: "SIGNUP" } as const;
 // Prospect numbers (NP-0001) have their own counter, so client numbers stay for clients
 const PROSPECT_COUNTER = { PK: "COUNTER", SK: "PROSPECTID" } as const;

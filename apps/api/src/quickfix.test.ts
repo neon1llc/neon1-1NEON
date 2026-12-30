@@ -4,7 +4,7 @@
 // Every check of the full flow still applies, and projects of other templates behave as before.
 
 
-import { AGREEMENT_EDITION, DEFAULT_STAGES, InvoiceFields, revisions, templateById, type Item } from "@1neon/domain";
+import { AGREEMENT_EDITION, InvoiceFields, revisions, templateById, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -37,8 +37,8 @@ async function call(as: string, method: string, path: string, body?: unknown) {
 }
 
 /** A new project in Harborline from a template, with its path and starter items */
-async function create(template: string, name = "Printer won't print from the front desk") {
-  const r = await call(OP, "POST", `/t/${s.acme.id}/projects`, { name, template });
+async function create(template: string, name = "Printer won't print from the front desk", flow?: string) {
+  const r = await call(OP, "POST", `/t/${s.acme.id}/projects`, { name, template, flow });
   expect(r.status).toBe(201);
   const path = `/t/${s.acme.id}/projects/${r.json.id}`;
   const items = (await call(OP, "GET", path)).json.items as Item[];
@@ -338,22 +338,35 @@ describe("the card follows a quick fix on the board", () => {
     expect(await stageOf(three.path)).toBe("care");
   });
 
-  it("leaves every other template's card exactly where it was", async () => {
-    const { path } = await create("cloud_migration", "Move the file server");
+  it("moves every other project the same way: Decide when issued, Build when approved, Hand over when accepted", async () => {
+    const { path, p } = await create("cloud_migration", "Move the file server");
     const opt = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Lift and shift", status: "proposed", fields: { pricing: "fixed", cost: "$2,000 fixed" } })).json;
-    await call(OP, "POST", `${path}/proposals`, {});
-    const before = await stageOf(path);
+    expect((await call(OP, "POST", `${path}/proposals`, {})).status).toBe(201);
+    expect(await stageOf(path)).toBe("decide");
     expect((await call(s.raj.email, "POST", `${path}/items/${opt.id}/approve`, { version: opt.version, signature: SIGN })).status).toBe(201);
-    expect(await stageOf(path)).toBe(before);
-    // Accepting the handover doesn't move it either
-    const items = await itemsOf(path);
-    const step = await call(OP, "POST", `${path}/items`, { kind: "handoff", title: "Shown working" });
-    const done = await call(OP, "PATCH", `${path}/items/${step.json.id}`, { version: step.json.version, status: "done" });
-    for (const h of items.filter((i) => i.kind === "handoff")) await call(OP, "PATCH", `${path}/items/${h.id}`, { version: h.version, status: "done" });
-    expect(done.status).toBe(200);
-    await call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN });
-    expect(await stageOf(path)).toBe(before);
-    expect((await auditOf("project.moved")).filter((e) => e.summary.includes("FLOW") || e.summary.includes("Hand over") || e.summary.includes("Build"))).toHaveLength(0);
+    expect(await stageOf(path)).toBe("build");
+    // Issuing revised terms on approved work leaves the card with the work
+    await call(OP, "POST", `${path}/proposals`, {});
+    expect(await stageOf(path)).toBe("build");
+    await call(OP, "POST", `${path}/items`, { kind: "handoff", title: "Shown working" });
+    for (const h of (await itemsOf(path)).filter((i) => i.kind === "handoff")) await call(OP, "PATCH", `${path}/items/${h.id}`, { version: h.version, status: "done" });
+    expect(await stageOf(path)).toBe("build");
+    expect((await call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN })).status).toBe(200);
+    expect(await stageOf(path)).toBe("handover");
+    expect((await auditOf("project.moved")).filter((e) => e.target === p.id).map((e) => e.summary).sort()).toEqual([
+      `Moved ${p.key} to Build (option approved)`, `Moved ${p.key} to Decide (proposal issued)`, `Moved ${p.key} to Hand over (handover accepted)`,
+    ]);
+  });
+
+  it("follows each built-in workflow's own lanes, and leaves one with no such step alone", async () => {
+    for (const [flow, decide, next] of [["core", "needs", "execute"], ["full", "decision", "kickoff"], ["quick_list", "todo", "todo"]] as const) {
+      const { path } = await create("cloud_migration", `Work in ${flow}`, flow);
+      const opt = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Lift and shift", status: "proposed", fields: { pricing: "fixed", cost: "$2,000 fixed" } })).json;
+      expect((await call(OP, "POST", `${path}/proposals`, {})).status).toBe(201);
+      expect(await stageOf(path), flow).toBe(decide);
+      expect((await call(s.raj.email, "POST", `${path}/items/${opt.id}/approve`, { version: opt.version, signature: SIGN })).status).toBe(201);
+      expect(await stageOf(path), flow).toBe(next);
+    }
   });
 });
 
