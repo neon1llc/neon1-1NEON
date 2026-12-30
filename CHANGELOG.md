@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Fixed
+- The notifications list and Home's View panel fade out as they close, instead of vanishing.
 - "Confirm it's you" says which code box is for your authenticator app, and at large text on a phone its button goes under the box so all six digits show. Checkboxes on a project's Page no longer touch, and the privacy page's tables have no pale bands at their edges.
 - A step waiting on "Confirm it's you" is given up when you go back or someone else signs in, and only one waits at a time. The box says when a code is asked for: when your last one is over 10 minutes old.
 - A status report says what is asked of you: approvals, files, and payments. Blocked work that is past its date says so, on the page and in Word.

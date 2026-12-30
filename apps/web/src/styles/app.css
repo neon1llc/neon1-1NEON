@@ -1714,7 +1714,10 @@ dialog.sheet[open] { animation: sheet-in var(--t-base) var(--ease); }
 @media (max-width: 640px) { dialog.sheet[open] { animation-name: sheet-up; } }
 dialog.palette[open] { animation-duration: var(--t-fast); }
 /* Menus, row menus, and the bell's list open with a quick rise; the toast lifts in */
-.menu, .row-menu-list, .bell-list { animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
+.menu, .row-menu-list, .bell-list { animation: pop var(--t-fast) var(--ease) backwards; transform-origin: top; }
+/* The bell's list and Home's View panel fade as they close */
+:is(.bell-list, .vm-panel) { transition: opacity var(--t-fast) var(--ease), display var(--t-fast) allow-discrete; }
+:is(.bell-list, .vm-panel)[hidden] { display: none; opacity: 0; animation: none; pointer-events: none; }
 .toast { animation: toast-in var(--t-base) var(--ease); }
 /* A field's message, a form's notice, and a field a choice reveals ("In your words", "Where?", the
    organization's name) ease in where they appear */
