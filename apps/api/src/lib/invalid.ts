@@ -31,7 +31,9 @@ export function say(iss: z.core.$ZodRawIssue): string {
   // A size check on text, a number, or a list
   const sized = (small: boolean) => {
     const n = small ? iss.minimum : iss.maximum;
-    if (iss.origin === "number" || iss.origin === "int") return `${field} must be ${small ? "at least" : "at most"} ${String(n)}${where}.`;
+    // A limit that leaves its own number out ("more than 0") is said that way, not as "at least 0"
+    const open = iss.inclusive === false;
+    if (iss.origin === "number" || iss.origin === "int") return `${field} must be ${small ? (open ? "more than" : "at least") : open ? "less than" : "at most"} ${String(n)}${where}.`;
     const text = iss.origin === "string";
     if (small && Number(n) <= 1) return text && noun ? `Enter ${article(noun)} ${noun}${where}.` : `Add at least 1 ${ENTRY[list ?? key ?? ""] ?? "item"}${where}.`;
     const size = count(n as number, text ? "character" : "item");
