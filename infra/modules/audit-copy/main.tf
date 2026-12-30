@@ -147,6 +147,7 @@ data "archive_file" "fn" {
   source_file = "${path.module}/index.mjs"
 }
 
+# Only Lambda may take the role
 data "aws_iam_policy_document" "trust" {
   statement {
     actions = ["sts:AssumeRole"]
