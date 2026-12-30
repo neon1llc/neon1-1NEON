@@ -2,7 +2,7 @@
 // authenticator app, text-message codes, and confirming it's you for admin actions.
 
 
-import { PASSKEY_ASK, hasPasskey, knowPasskey, listKnown } from "../lib/passkeys.ts";
+import { PASSKEY_ASK, hasPasskey, knowPasskey, listKnown, madeHere } from "../lib/passkeys.ts";
 import { z } from "zod";
 import { factorRemovedEmail, passkeyEmail } from "../emails.ts";
 import { factorInventory } from "../factors.ts";
@@ -31,6 +31,8 @@ export function factorRoutes(app: App, k: Kit) {
     const { user } = who(c);
     await mayChangeFactors(c);
     const { credential } = await body(c, z.object({ credential: z.record(z.string(), z.unknown()) }));
+    // Local dev has no real passkeys
+    if (!cfg.devAuth && !madeHere(credential, cfg.publicUrl)) fail(400, "passkey_address", "That passkey wasn't made on this page. Reload and try again.");
     await listKnown(repo, d.directory, user.id, tokenOf(c)).catch(() => undefined);
     await d.directory.finishPasskey(tokenOf(c), credential);
     if (typeof credential.id === "string") await knowPasskey(repo, user.id, credential.id);

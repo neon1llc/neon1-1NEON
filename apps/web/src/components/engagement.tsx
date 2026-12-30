@@ -6,7 +6,7 @@
 // then a named approval); Accelo's retainer usage (hours used against hours included, per period).
 
 
-import { approvedWords, type PastAgreement, CareFields, ChangeFields, canApprove, changesTheDeal, dollars, isOwnOrg, type Item, type Project } from "@1neon/domain";
+import { changeCostWords, approvedWords, type PastAgreement, CareFields, ChangeFields, canApprove, changesTheDeal, dollars, isOwnOrg, type Item, type Project } from "@1neon/domain";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -86,7 +86,7 @@ export function ApprovalHistory({ item }: { item: Item }) {
 
 
 /** Under a change: what it does to the agreed time and cost, and the decision maker's initials */
-export function ChangeApproval({ item, path, project, phase }: { item: Item; path: string; project: Project; phase?: string }) {
+export function ChangeApproval({ item, path, project, phase, rateCents, effect }: { item: Item; path: string; project: Project; phase?: string; rateCents?: number; effect?: string }) {
   const { org, access } = useOrg();
   const me = useSession();
   const toast = useToast();
@@ -100,7 +100,8 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
     return <div className="purchase-meta">{me.operator ? <span className="tag warn">Add the effect on time or cost</span> : <span className="small muted">neon1 adds the effect on time and cost for you to approve.</span>}</div>;
   }
   const { time, agreed } = f.data;
-  const cost = f.data.cost || (f.data.amount ? dollars(f.data.amount * 100) : "");
+  // Hours in words also say their dollars, at the rate in force
+  const cost = changeCostWords(f.data, rateCents);
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.data.amount).ok;
   // A change that was declined or cancelled no longer asks for anything
   const dropped = !agreed && ["declined", "cancelled"].includes(item.status);
@@ -122,8 +123,8 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
         {agreed ? <span className="small muted">Approved by {agreed.name} ({agreed.initials}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
       </div>
       <ApprovalHistory item={item} />
-      {/* Said before the initials: what they agree to. Nothing here about the price in force, which a change with an amount adds to */}
-      {!agreed && !dropped && decider && <p className="small muted approve-effect">Your initials agree to the {[time && "time", cost && "cost"].filter(Boolean).join(" and ")} above.</p>}
+      {/* Said before the initials: what they do to the price in force, read from the same code as the price */}
+      {!agreed && !dropped && effect && <p className="small muted approve-effect">{effect}</p>}
       {!agreed && !dropped && decider && (
         <form className="line to-approve" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>

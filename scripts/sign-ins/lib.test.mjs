@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adapter, findPool, linkBright, plan, rebuild } from "./lib.mjs";
+import { adapter, findPool, linkBright, plan, rebuild, recordReset } from "./lib.mjs";
 
 /** A store in memory. `failAt` names a call that throws the first time, as a dropped connection would */
 function memory({ people = {}, learners = [], accounts = [], failAt } = {}) {
@@ -166,4 +166,32 @@ test("the scripts that use this file find every name they import", async () => {
     assert.ok(names.length, `${script} imports from lib.mjs`);
     for (const n of names) assert.equal(typeof lib[n], "function", `${script} imports ${n}`);
   }
+});
+
+
+test("every reset leaves the person a dated record and queues their email, a second one the same day too", async () => {
+  const m = memory({ people: { "a@x.test": "ua" } });
+  const now = new Date("2027-01-02T15:04:05.000Z"), later = new Date("2027-01-02T18:00:00.000Z");
+  await recordReset(m.store, "ua", { now });
+  const record = [...m.rows.values()].find((r) => r.PK === "USER#ua" && r.SK.startsWith("SEC#"));
+  assert.deepEqual([record.action, record.at, record.type], ["signin.reset", now.toISOString(), "security"]);
+  assert.ok(record.ttl > now.getTime() / 1000 + 1000 * 24 * 3600);
+  const mail = m.rows.get(`OUTBOX|S#ua#RESET#${now.toISOString()}`);
+  assert.deepEqual(mail.payload, { kind: "signin-reset", userId: "ua", at: now.toISOString() });
+  assert.deepEqual([mail.state, mail.type, mail.attempts, mail.version, mail.nextAt], ["pending", "outbox", 0, 1, now.toISOString()]);
+  // Hours later, a reset someone else talked neon1 into: its own record and its own email
+  await recordReset(m.store, "ua", { now: later });
+  assert.deepEqual([...m.rows.values()].filter((r) => r.action === "signin.reset").map((r) => r.at), [now.toISOString(), later.toISOString()]);
+  assert.equal([...m.rows.values()].filter((r) => r.PK === "OUTBOX").length, 2);
+});
+
+test("a write that fails is thrown to the script, which says the reset itself is done", async () => {
+  const m = memory({ people: { "a@x.test": "ua" }, failAt: "put" });
+  await assert.rejects(recordReset(m.store, "ua"));
+  const { readFile } = await import("node:fs/promises");
+  const script = await readFile(new URL("../reset-sign-in.mjs", import.meta.url), "utf8");
+  // After the account is made again, nothing may end the script with a bare stack trace
+  const tail = script.slice(script.indexOf("await store.deleteAccount(email)"));
+  assert.match(tail, /try \{\s+await recordReset\(store, uid\);/);
+  assert.match(tail, /catch \(e\) \{\s+console\.error\(`The sign-in WAS reset[^\n]*Don't run this again[^\n]*\n\s+process\.exit\(1\);/);
 });

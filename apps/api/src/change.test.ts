@@ -198,6 +198,74 @@ describe("change approval", () => {
     expect((await call(OP, "PATCH", path, { version: bought.json.version, fields: { actual: "$88.20" } })).status).toBe(200);
   });
 
+  /** A change approved by the decision maker, with its path */
+  const approved = async (fields: Record<string, unknown>) => {
+    const made = await add(fields);
+    const path = `${base}/${made.json.id}`;
+    return { path, item: (await call(s.raj.email, "POST", `${path}/approve-change`, { version: made.json.version, initials: "PR" })).json };
+  };
+
+  it("ends the approval when the dollar amount is cleared, and keeps it on record", async () => {
+    const { path, item } = await approved({ amount: 500 });
+    const cleared = await call(OP, "PATCH", path, { version: item.version, fields: { amount: null } });
+    expect(cleared.status).toBe(200);
+    expect(cleared.json.fields.agreed).toBeUndefined();
+    expect(cleared.json.fields.past).toMatchObject([{ initials: "PR", covers: { amount: 500 } }]);
+    expect((await repo.listAuditMatching(s.acme.id, 1, (x) => x.target === item.id))[0]).toMatchObject({ action: "change.approval_ended" });
+  });
+
+  it("asks again when the amount is cleared and a stated cost remains", async () => {
+    const { path, item } = await approved({ cost: "About $500", amount: 500 });
+    const cleared = await call(EDITOR, "PATCH", path, { version: item.version, fields: { amount: null } });
+    expect(cleared.json.fields.agreed).toBeUndefined();
+    expect((await repo.listAuditMatching(s.acme.id, 1, (x) => x.target === item.id))[0]).toMatchObject({ action: "change.asked" });
+  });
+
+  it("keeps the approval when an edit leaves the amount alone or clears one it never had", async () => {
+    const { path, item } = await approved({ cost: "$500", amount: 500 });
+    const same = await call(OP, "PATCH", path, { version: item.version, fields: { cost: "$500" } });
+    expect(same.json.fields).toMatchObject({ amount: 500, agreed: { initials: "PR" } });
+    const bare = await approved({ cost: "$500" });
+    expect((await call(OP, "PATCH", bare.path, { version: bare.item.version, fields: { amount: null } })).json.fields.agreed).toMatchObject({ initials: "PR" });
+  });
+
+  it("refuses to clear the amount or phase of a change that is done", async () => {
+    for (const fields of [{ amount: 500 }, { cost: "$500", amount: 500 }]) {
+      const { path, item } = await approved(fields);
+      const done = await call(OP, "PATCH", path, { version: item.version, status: "done" });
+      expect(done.status).toBe(200);
+      const cleared = await call(OP, "PATCH", path, { version: done.json.version, fields: { amount: null } });
+      expect(cleared.status).toBe(409);
+      expect(cleared.json.error).toBe("needs_agreement");
+    }
+    const { path, item } = await approved({ cost: "$500" });
+    await repo.table.write([repo.itemOp({ ...item, status: "done", fields: { ...item.fields, phase: "phaseitwasapproved1" }, version: item.version + 1 }, { version: item.version })]);
+    expect((await call(OP, "PATCH", path, { version: item.version + 1, fields: { phase: null } })).json.error).toBe("needs_agreement");
+  });
+
+  it("refuses to clear the amount of a change an issued invoice bills", async () => {
+    const { path, item } = await approved({ amount: 500 });
+    const ts = new Date().toISOString();
+    await repo.table.write([repo.itemOp({ ...item, id: "invclearedchange001", kind: "invoice", status: "issued", fields: { type: "progress", number: "INV-T-11", lines: [{ text: "The change", qty: 1, unitCents: 50_000, ref: item.id }] }, version: 1, createdAt: ts, updatedAt: ts }, { create: true })]);
+    const cleared = await call(OP, "PATCH", path, { version: item.version, fields: { amount: null } });
+    expect(cleared.status).toBe(409);
+    expect(cleared.json.error).toBe("billed");
+  });
+
+  it("can't hand neon1 a purchase already bought without the client's agreement", async () => {
+    for (const status of ["bought", "done"]) for (const by of [OP, EDITOR]) {
+      const made = await call(OP, "POST", base, { kind: "purchase", title: "Cable ties", fields: { buyer: "client", amount: 90 } });
+      const path = `${base}/${made.json.id}`;
+      const bought = await call(OP, "PATCH", path, { version: made.json.version, status });
+      expect(bought.status).toBe(200);
+      const taken = await call(by, "PATCH", path, { version: bought.json.version, fields: { buyer: "neon1" } });
+      expect(taken.status).toBe(409);
+      expect(taken.json.error).toBe("needs_agreement");
+      // Set back to buy, it can go to neon1 and wait for the client's initials
+      expect((await call(by, "PATCH", path, { version: bought.json.version, status: "open", fields: { buyer: "neon1" } })).status).toBe(200);
+    }
+  });
+
   it("needs no approval when neither time nor cost changes", async () => {
     const made = await add({});
     expect((await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" })).status).toBe(400);

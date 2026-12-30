@@ -16,7 +16,7 @@ import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
 import { ONE_PHASE, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
-import { clientMembers } from "../lib/clients.ts";
+import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, from } from "./items.ts";
 import { settle } from "../settle.ts";
@@ -138,6 +138,11 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
   const neon1 = (c: Context<Env>) => {
     need(c, "write");
     if (!who(c).actor.operator) fail(403, "neon1_only", "Invoices are made by neon1.");
+  };
+
+  /** Refuse a day that hasn't come. neon1's own clock can be a day ahead of the organization's, so tomorrow there passes */
+  const notAhead = (c: Context<Env>, day: string) => {
+    if (day > plusDays(todayIn(c.get("tenant").timeZone, nowFor(c)), 1)) fail(400, "invalid", `${longDay(day)} hasn't come yet. Enter the day the money moved.`);
   };
 
   /** One invoice in this project */
@@ -295,11 +300,22 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Voiding a credit moves its invoice on, and one it had settled is open again when it leaves money owing
     const reopened = on?.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0;
     // It wasn't late while it was settled, so it gets its terms again from today, and a reminder of its own (as disputes.ts does)
-    const terms = on && InvoiceFields.parse(on.fields), redue = plusDays(todayIn(c.get("tenant").timeZone, nowFor(c)), terms?.termsDays || 15);
-    const dueDate = reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined;
-    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), ...(dueDate ? { fields: { ...on.fields, dueDate } } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    const t = c.get("tenant"), today = todayIn(t.timeZone, nowFor(c));
+    const terms = on && InvoiceFields.parse(on.fields), redue = plusDays(today, terms?.termsDays || 15);
+    // Its automatic charge gets a new day too, with the usual notice, and is off when the card or bank account is gone.
+    // One held by a pause keeps its day, so it still waits for neon1. A pause held it only if the invoice was still
+    // open on its charge day: one settled before then had nothing to hold
+    const ap = reopened && terms?.autopay?.status === "scheduled" && !terms.autopay.off && !(terms.autopay.held || (todayIn(t.timeZone, new Date(on?.completedAt ?? ts)) >= terms.autopay.on && heldByPause(terms.autopay, terms.issuedAt, resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to), t.timeZone))) ? terms.autopay : undefined;
+    const m = t.payMethod && !cardExpired(t.payMethod, today) ? t.payMethod : undefined;
+    const chargeOn = ap && m ? plusBusinessDays(today, AUTOPAY_NOTICE_DAYS) : undefined;
+    const autopay: Autopay | undefined = ap && (m && chargeOn ? { ...ap, on: chargeOn, method: methodLabel(m), pm: m.id } : { ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } });
+    const dueDate = chargeOn ?? (reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined);
+    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(dueDate ? { dueDate } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    // What is in dispute, or waits for the work to be accepted, isn't said to be charged that day
+    const after = [...items.filter((i) => i.id !== it.id), next];
+    const charge = on && m && chargeOn && undisputedOn(on, after) > 0 && !awaitsAcceptance(p, after, on.fields.type, on) ? ` and charged to ${methodLabel(m)} that day unless you choose to pay another way` : "";
     const save = async () => {
-      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && dueDate ? [{ delete: { PK: `T#${p.tenantId}`, SK: `REMIND#inv#${on.id}` } }] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && dueDate ? `, so ${String(on.fields.number)} is open again, due ${longDay(dueDate)}` : ""}: ${input.reason}`.slice(0, 300) })]);
+      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && dueDate ? [{ delete: { PK: `T#${p.tenantId}`, SK: `REMIND#inv#${on.id}` } }] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && dueDate ? `, so ${String(on.fields.number)} is open again, due ${longDay(dueDate)}${charge}` : ""}: ${input.reason}`.slice(0, 300) })]);
       await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
       await markHours(k, hours.slice(89), free);
     };
@@ -318,6 +334,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const it = await invoiceOf(c, p);
     const input = await body(c, z.object({ version: z.number().int().positive(), method: z.enum(["card", "ach", "check", "zelle", "wire", "other"]), ref: z.string().trim().max(120).default(""), sentOn: z.string().date() }));
     if (input.version !== it.version) fail(409, "conflict", "This credit changed since you opened it.", it);
+    notAhead(c, input.sentOn);
     const f = InvoiceFields.parse(it.fields);
     if (it.status !== "issued" || f.type !== "credit" || f.sent) fail(409, "not_owed", "Money is recorded as sent once, on an issued credit.");
     const items = await repo.listItems(p.tenantId, p.id);
@@ -342,6 +359,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (it.status !== "issued" || it.fields.type === "credit") fail(409, "not_open", "Payments go on an open invoice.");
     const asked = await nothingLost(k, it, todayIn(c.get("tenant").timeZone, nowFor(c)));
     const input = await body(c, RecordPaymentInput);
+    notAhead(c, input.receivedAt);
     // The charge whose answer is still out is recorded once Stripe gives it, so by hand it would count twice
     if (!asked && /\b(pi|ch|py)_\w/.test(input.ref ?? "")) fail(503, "stripe_unreachable", "Stripe can't be reached to check this charge. 1NEON records it once Stripe answers, so don't record it by hand.");
     // What a bank transfer on its way already covers isn't taken twice
@@ -475,6 +493,11 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (m.tenantId !== t.id) fail(404, "not_found", "That doesn't belong to this organization.");
     // As in the webhook, only the original setup can establish who agreed and to which terms
     if (!m.by) fail(409, "authorization_missing", "The payment authorization is missing. Start again to save a card or bank account.");
+    // As in the webhook, whoever opened Stripe's page must still be an admin: the authorization kept is theirs, not the caller's
+    if (t.payMethod?.id !== m.id && !(await adminNow(repo, cfg, t, m.by.id))) {
+      await k.d.payments.detach(m.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
+      fail(409, "not_admin", `${m.by.name} opened this page and is no longer an admin of ${t.name}, so the card or bank account wasn't kept. Save it again yourself.`.slice(0, 400));
+    }
     const kept = await saveMethod(k, m, m.by);
     return c.json({ method: kept ? { label: methodLabel(kept), kind: kept.kind, last4: kept.last4 } : null });
   });

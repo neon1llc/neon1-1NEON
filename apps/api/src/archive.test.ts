@@ -7,7 +7,7 @@ import { createApp } from "./app.ts";
 import { MemoryPayments } from "./payments.ts";
 import { seed } from "./seed.ts";
 import { PURGE_DRAIN_MS, finishPurge, startPurge } from "./routes/prospects.ts";
-import { archiveOrg, resetOrg, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
+import { archiveOrg, resetOrg, restoreArchive, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
@@ -312,6 +312,57 @@ describe("Reset while the organization is in use", () => {
     expect((await call(OP, `/archives/${p.tenantId}/${String(r.json.stamp)}/restore`, {})).status).toBe(200);
     expect((await repo.getItem(p.tenantId, p.id, it.id))!.title).toBe("Edited late");
     expect((await repo.getItem(p.tenantId, p.id, "i_late"))!.title).toBe("Added late");
+  });
+
+  it("refuses a restore while it is still copying, then restores every row once it finishes", async () => {
+    const inv = await invoice(), tid = inv.tenantId, p = await project();
+    const rows = async () => (await table.query(`T#${tid}#P#${p.id}`)).map((r) => r.SK);
+    const before = await rows();
+    const write = table.write.bind(table);
+    let early: unknown;
+    table.write = async (ops) => {
+      await write(ops);
+      if (!early && ops.some((o) => "put" in o && o.put.PK.startsWith(`ARCHIVE#${tid}#`))) {
+        early = "trying";
+        early = await restoreArchive(kit(), tid, (await repo.getTenant(tid))!.resetting!, OP).then(() => "restored", (e: unknown) => e);
+      }
+    };
+    const r = await reset(tid);
+    table.write = write;
+    expect(r.status).toBe(201);
+    expect(await rows()).toEqual([]);
+    // The refused restore let go of the archive, so its purge date still holds
+    expect(await table.query("ARCHIVE#CLAIM")).toEqual([]);
+    expect((await call(OP, `/archives/${tid}/${String(r.json.stamp)}/restore`, {})).json).toMatchObject({ skipped: 0 });
+    expect(await rows()).toEqual(before);
+    expect(await repo.getItem(tid, p.id, inv.id)).toEqual(inv);
+    expect(early).toMatchObject({ status: 409, cause: "unfinished" });
+  });
+
+  it("refuses to restore one cut short until it is resumed and finished", async () => {
+    const inv = await invoice(), tid = inv.tenantId, p = await project();
+    const rows = async () => (await table.query(`T#${tid}#P#${p.id}`)).map((r) => r.SK);
+    const before = await rows();
+    const write = table.write.bind(table);
+    let cut = true;
+    // Cut short once its invoices and payments are cleared
+    table.write = async (ops) => {
+      if (cut && ops.some((o) => "delete" in o && o.delete.PK === `T#${tid}`)) throw new Error("cut short");
+      return write(ops);
+    };
+    expect((await reset(tid)).status).toBe(500);
+    cut = false;
+    const t = (await repo.getTenant(tid))!, stamp = t.resetting!;
+    const copied = await table.query(`ARCHIVE#${tid}#${stamp}`);
+    const early = await call(OP, `/archives/${tid}/${stamp}/restore`, {});
+    expect([early.status, early.json.error]).toEqual([409, "unfinished"]);
+    expect(early.json.message).toMatch(/wait.*resume/i);
+    expect(await table.query(`ARCHIVE#${tid}#${stamp}`)).toEqual(copied);
+    expect((await repo.getTenant(tid))!.resetting).toBe(stamp);
+    expect((await call(OP, `/orgs/${tid}/reset`, { confirm: t.name, request: "Priya asked in writing", days: 7, resume: stamp })).status).toBe(201);
+    expect((await call(OP, `/archives/${tid}/${stamp}/restore`, {})).json).toMatchObject({ skipped: 0 });
+    expect(await rows()).toEqual(before);
+    expect(await repo.getItem(tid, p.id, inv.id)).toEqual(inv);
   });
 
   it("stops with nothing cleared when an invoice changes as it begins", async () => {

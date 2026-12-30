@@ -265,7 +265,8 @@ export const UpdateViewInput = z.object({
 // option lists for neon1 to buy, paid back at cost; they're required only when it lists any
 // The decision maker signs the approval: typed name and consent. Initials are kept for older callers;
 // when neon1 buys items, initials come from the signed name. Changing an earlier decision needs a reason
-export const ApproveInput = z.object({ version: z.number().int(), conditions: z.string().max(2000).default(""), reason: z.string().trim().max(1000).default(""), initials: z.string().trim().max(8).optional(), signature: SignInput });
+// `proposal`: the revision the approver read, so a signature never lands on one issued since
+export const ApproveInput = z.object({ version: z.number().int(), proposal: z.string().max(64).optional(), conditions: z.string().max(2000).default(""), reason: z.string().trim().max(1000).default(""), initials: z.string().trim().max(8).optional(), signature: SignInput });
 
 // neon1 issues the next revision of a project's proposal, saying what changed
 // `goodUntil`: the last day its prices can be approved; left out, PRICE_CHECK_DAYS from today
@@ -302,6 +303,9 @@ export const AgreeInput = z.object({ version: z.number().int(), initials: z.stri
 
 // The client accepts a handover step, with an optional note
 export const AcceptInput = z.object({ version: z.number().int(), note: z.string().trim().max(500).default(""), quote: Quote.optional(), signature: SignInput });
+// The whole handover, with one signature. `steps`: the steps the signer was shown, so a signature never lands on
+// one added or changed since. Older pages don't send it
+export const AcceptHandoverInput = AcceptInput.omit({ version: true }).extend({ steps: z.array(z.object({ id: z.string().max(64), version: z.number().int() })).max(10_000).optional() });
 
 
 // --- Billing: the service agreement, invoices, and payments ---------------------------

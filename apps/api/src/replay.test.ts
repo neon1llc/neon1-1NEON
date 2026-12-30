@@ -6,10 +6,10 @@ import { machineSessionKey, replayExempt } from "./replay.ts";
 
 
 // A request context holding `jti`, a table with the machine rows in `marked`, and the person's organizations
-function setup(marked: string[], orgs: { test?: boolean }[]) {
+function setup(marked: string[], orgs: { test?: boolean; status?: string }[]) {
   const repo = {
     table: { get: async (PK: string, SK: string) => (marked.some((j) => machineSessionKey(j).PK === PK && SK === "MACHINE#") ? { PK, SK } : undefined) },
-    membershipsOf: async () => orgs.map((_, i) => ({ tenantId: `t${i}`, status: "joined" })),
+    membershipsOf: async () => orgs.map((o, i) => ({ tenantId: `t${i}`, status: o.status ?? "joined" })),
     getTenant: async (id: string) => orgs[Number(id.slice(1))],
   };
   const ctx = (jti?: string, path = "/me", method = "GET", body: unknown = {}) => ({ get: () => ({ jti, user: { id: "u1" } }), req: { path, method, json: async () => body } });
@@ -35,6 +35,11 @@ describe("replay exemption", () => {
     expect(await replayExempt(all.k, all.ctx("j1") as never)).toBe(true);
     const mixed = setup(["j1"], [{ test: true }, {}]);
     expect(await replayExempt(mixed.k, mixed.ctx("j1") as never)).toBe(false);
+    // An invitation still waiting exempts nobody, and takes nothing away
+    const waiting = setup(["j1"], [{ test: true, status: "invited" }]);
+    expect(await replayExempt(waiting.k, waiting.ctx("j1") as never)).toBe(false);
+    const both = setup(["j1"], [{ test: true }, { status: "invited" }]);
+    expect(await replayExempt(both.k, both.ctx("j1") as never)).toBe(true);
   });
 
   it("judges an account-wide count inside an organization by that organization alone", async () => {

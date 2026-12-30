@@ -27,16 +27,16 @@ export interface ChatOrg { id: string; name: string; slug: string }
 // An open conversation refreshes while it is in view; the launcher's count is read more slowly (Neo.tsx)
 const POLL = 15_000;
 const VIEW_SHAPE = { messages: "array", hours: "object" } as const;
-// The unsent draft, one per organization, in this browser only (listed in the cookie notice)
-const DRAFT = (tid: string) => `1neon.chat.draft.${tid}`;
-const savedDraft = (tid: string) => device.text(DRAFT(tid)) ?? "";
+// The unsent draft, one per person and organization, in this browser only (listed in the cookie notice)
+const DRAFT = (tid: string, me: string) => `1neon.chat.draft.${tid}.${me}`;
+export const savedDraft = (tid: string, me: string) => device.text(DRAFT(tid, me)) ?? "";
 // Who a draft is for stays with it, so a restored private message is never sent to everyone
 // `set` once the person picked it; `choose` while nobody is picked and sending waits
 interface How { priv?: boolean; to?: string; set?: boolean; choose?: boolean }
-const savedHow = (tid: string): How => device.json<How>(`${DRAFT(tid)}.how`) ?? {};
-const keepDraft = (tid: string, text: string, how: How = {}) => {
-  if (text) device.setText(DRAFT(tid), text); else device.drop(DRAFT(tid));
-  if (text && (how.priv || how.to || how.set || how.choose)) device.setJson(`${DRAFT(tid)}.how`, how); else device.drop(`${DRAFT(tid)}.how`);
+const savedHow = (tid: string, me: string): How => device.json<How>(`${DRAFT(tid, me)}.how`) ?? {};
+export const keepDraft = (tid: string, me: string, text: string, how: How = {}) => {
+  if (text) device.setText(DRAFT(tid, me), text); else device.drop(DRAFT(tid, me));
+  if (text && (how.priv || how.to || how.set || how.choose)) device.setJson(`${DRAFT(tid, me)}.how`, how); else device.drop(`${DRAFT(tid, me)}.how`);
 };
 
 
@@ -203,9 +203,9 @@ export function retarget(how: How, typed: boolean, next: How | undefined): How {
 
 
 /** The box under the conversation. A private toggle for members; for neon1 a recipient, when the organization has more than one person */
-function Composer({ org, operator, people, block, send, messages, aside }: { aside: boolean; messages: ChatMessage[]; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
-  const [text, setText] = useState(() => savedDraft(org.id));
-  const [how, setHow] = useState(() => savedHow(org.id));
+function Composer({ org, me, operator, people, block, send, messages, aside }: { aside: boolean; messages: ChatMessage[]; org: ChatOrg; me: string; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
+  const [text, setText] = useState(() => savedDraft(org.id, me));
+  const [how, setHow] = useState(() => savedHow(org.id, me));
   const to = how.to ?? "", priv = Boolean(how.priv), choose = Boolean(how.choose);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -213,15 +213,15 @@ function Composer({ org, operator, people, block, send, messages, aside }: { asi
   const who = useRef<HTMLSelectElement>(null);
   // Another organization (neon1 picking from the inbox) has its own draft. Each new message can move the target
   const last = messages[messages.length - 1]?.id;
-  useEffect(() => { setText(savedDraft(org.id)); setHow(savedHow(org.id)); }, [org.id]);
+  useEffect(() => { setText(savedDraft(org.id, me)); setHow(savedHow(org.id, me)); }, [org.id, me]);
   useEffect(() => {
     // Unsent text goes by what was kept with it
     setHow((now) => {
-      const draft = savedDraft(org.id), next = retarget(draft ? savedHow(org.id) : now, Boolean(draft), aimFor(messages, operator, aside));
-      keepDraft(org.id, draft, next);
+      const draft = savedDraft(org.id, me), next = retarget(draft ? savedHow(org.id, me) : now, Boolean(draft), aimFor(messages, operator, aside));
+      keepDraft(org.id, me, draft, next);
       return next;
     });
-  }, [org.id, operator, last, aside]);
+  }, [org.id, me, operator, last, aside]);
   // The box grows with its text, then scrolls, as Neo's does
   useLayoutEffect(() => {
     const f = field.current;
@@ -230,8 +230,8 @@ function Composer({ org, operator, people, block, send, messages, aside }: { asi
     f.style.height = `${Math.min(f.scrollHeight, 160)}px`;
     f.style.overflowY = f.scrollHeight > 160 ? "auto" : "hidden";
   }, [text]);
-  const change = (v: string) => { setText(v); keepDraft(org.id, v, how); };
-  const aim = (picked: How) => { const next = { ...picked, set: true }; setHow(next); keepDraft(org.id, text, next); };
+  const change = (v: string) => { setText(v); keepDraft(org.id, me, v, how); };
+  const aim = (picked: How) => { const next = { ...picked, set: true }; setHow(next); keepDraft(org.id, me, text, next); };
   const go = async () => {
     const t = text.trim();
     if (!t || busy) return;
@@ -328,7 +328,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
         {q.isError && <Unread again={() => void q.refetch()} />}
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
-      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} aside={Boolean(q.data?.aside)} />
+      <Composer me={me} org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} aside={Boolean(q.data?.aside)} />
     </>
   );
 }

@@ -24,7 +24,8 @@ import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { keys } from "../store/repo.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 import type { WriteOp } from "../store/types.ts";
-import { SIGNUP_PK, SIGNUP_SWITCH, signupOpen } from "./signup.ts";
+import { SIGNUP_PK } from "../lib/claim-signup.ts";
+import { SIGNUP_SWITCH, signupOpen } from "./signup.ts";
 
 
 // One day in milliseconds

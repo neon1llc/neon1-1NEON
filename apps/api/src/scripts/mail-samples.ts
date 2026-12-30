@@ -12,7 +12,7 @@ import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts"
 import { feedbackMail, feedbackSubject } from "../lib/feedbackmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
 import { messageMail } from "../lib/messagemail.ts";
-import { approveCodeEmail, codeEmail, deletionAskedEmail, factorRemovedEmail, heldEmail, inviteEmail, newDeviceEmail, noticeEmail, orgFateEmail, passkeyEmail, phoneEmail, prospectFacts, requestEmail, signInCodeEmail, siteCodeEmail, unknownPasskeyEmail } from "../emails.ts";
+import { approveCodeEmail, codeEmail, deletionAskedEmail, signInResetEmail, factorRemovedEmail, heldEmail, inviteEmail, newDeviceEmail, noticeEmail, orgFateEmail, passkeyEmail, phoneEmail, prospectFacts, requestEmail, signInCodeEmail, siteCodeEmail, unknownPasskeyEmail } from "../emails.ts";
 import { closingMail } from "../lib/closingmail.ts";
 import { payablesMail } from "../lib/payablesmail.ts";
 import { workDueEmail } from "../routes/workdue.ts";
@@ -85,7 +85,7 @@ export function samples(): Sample[] {
   add("neon1-alerts-client", "alerts", noticeEmail({ ...client, operator: true, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false, itemTitle: "Stock export format", quote: "Can the sample file carry the SKU in its first column?" }));
 
   // 1NEON: invitations
-  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "neon1", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com" }));
+  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "neon1", url: "https://dev.neon1.tech/1NEON/o/harborline-outfitters/workspace?email=dana%40example.com" }));
 
   // neon1 Security: codes and sign-in method changes
   add("1neon-security-signin-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/1NEON/", at }));
@@ -102,6 +102,7 @@ export function samples(): Sample[] {
   add("1neon-security-new-device", "security", newDeviceEmail({ email, device: "Safari on iPhone", place: "Albany, NY", notMe, at, others: 2 }));
   add("1neon-security-reported", "security", heldEmail({ name: "Tomas Greer", email, url: "https://dev.neon1.tech/1NEON/" }));
   add("1neon-security-deletion-asked", "security", deletionAskedEmail({ email, at }));
+  add("1neon-security-signin-reset", "security", signInResetEmail({ url: "https://neon1.tech/1NEON/", email, at }));
   const fate = { orgName: "Harborline Outfitters", url: portal, settingsUrl: "https://dev.neon1.tech/1NEON/me" };
   add("1neon-org-deleted", "portal", orgFateEmail({ ...fate, action: "org.archived", until: "January 18, 2027" }));
   add("1neon-org-reset", "portal", orgFateEmail({ ...fate, action: "org.reset", until: "January 18, 2027", cleared: true, contact: "mailto:hello@neon1.tech" }));

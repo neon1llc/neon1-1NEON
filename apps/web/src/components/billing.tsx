@@ -6,6 +6,7 @@
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
 import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { approvalAmount, changeCostWords } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoice-words.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
 import { Act } from "./act.tsx";
@@ -387,6 +388,7 @@ function HoursEstimate({ decision, items, all, named, projectKey, over }: { deci
   if (!at) return null;
   // A closed or ended project has no revised option coming
   const outside = over ? [] : changesOutsidePrice(items);
+  const added = outside.filter((c) => approvalAmount(c)), unpriced = outside.filter((c) => !approvalAmount(c));
   const burn = hoursBurn(terms, items);
   const warn = burn && burnLine(burn);
   // The way forward is the existing one: a revised option, written by neon1 in Needs and approved by the client
@@ -394,11 +396,13 @@ function HoursEstimate({ decision, items, all, named, projectKey, over }: { deci
   return (
     <div className="hours-at">
       <p className="small" style={{ margin: 0 }}>
-        <b>{named && `${decision.title.replace(/^Approved: /, "")}: `}{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first. {SALES_TAX_WORDS}
+        <b>{named && `${decision.title.replace(/^Approved: /, "")}: `}{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change with its price first. {SALES_TAX_WORDS}
         {at.over > 0 && <> {pastHighWords(at.over, hoursText(at.over), at.price.highCents, items)}</>}
         {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
       </p>
-      {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
+      {/* A change approved with an amount is billed at that amount, on top of the estimate. One in words only waits for a revised option */}
+      {added.length > 0 && <p className="small">Approved on top of this estimate: {added.map((c) => `${c.title} (${dollars((approvalAmount(c) ?? 0) * 100)})`).join("; ")}.</p>}
+      {unpriced.length > 0 && <p className="small warn-text">Not in this price yet: {unpriced.map((c) => `${c.title}${c.fields.cost ? `, ${changeCostWords({ cost: String(c.fields.cost) }, DEMO ? undefined : at.price.rateCents)}` : ""}`).join("; ")}. neon1 adds {unpriced.length > 1 ? "these" : "this"} with a revised option for you to approve.</p>}
       {warn && burn && (
         <p className={`hours-warn small ${burn.state}`}>
           {burn.state === "at" ? <OctagonAlert size={14} aria-hidden="true" /> : <TriangleAlert size={14} aria-hidden="true" />}

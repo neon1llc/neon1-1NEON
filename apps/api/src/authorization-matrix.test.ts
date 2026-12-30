@@ -120,7 +120,7 @@ describe("authorization coverage from the registered router", () => {
     };
     const viewerUser = await makePerson("u_matrix_viewer", "matrix-viewer@example.com");
     const suspendedUser = await makePerson("u_matrix_suspended", "matrix-suspended@example.com");
-    const viewer: any = { ...lee!, tenantId: s.acme.id, userId: viewerUser.id, email: viewerUser.email, status: "joined", access: "viewer", suspended: undefined, version: 1 };
+    const viewer: any = { ...lee!, tenantId: s.acme.id, userId: viewerUser.id, email: viewerUser.email, status: "joined", joinedAt: lee!.invitedAt, access: "viewer", suspended: undefined, version: 1 };
     await repo.saveMember(viewer, { create: true });
     const suspended: any = { ...viewer, tenantId: s.harbor.id, userId: suspendedUser.id, email: suspendedUser.email, suspended: { at: new Date().toISOString(), why: "super", by: s.pradeep.id } };
     await repo.saveMember(suspended, { create: true });

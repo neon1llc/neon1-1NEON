@@ -20,8 +20,8 @@ export function inviteEmail(opts: { orgName: string; inviter: string; url: strin
     preheader: `${opts.inviter} invited you to ${atEnd(opts.orgName)}`,
     intro: [`${opts.inviter} invited you. Your projects, decisions, files, and invoices with neon1 are all there.`],
     facts: [{ k: "Sign in", v: "With a code sent to this address" }],
-    action: { label: "Accept the invitation", url: opts.url },
-    why: "Not expecting this? Ignore it. Nothing happens until you sign in.",
+    action: { label: "Open the invitation", url: opts.url },
+    why: "Not expecting this? Ignore it. You join only if you accept.",
     more: ["Reply to this email to ask a question."],
   });
   return { subject: subjectOf("Invitation", `${opts.orgName}, from ${opts.inviter}`, 90), ...mail, as: "portal" as SenderKind, replyTo: HELLO };
@@ -126,6 +126,26 @@ export function unknownPasskeyEmail(opts: { url: string; email?: string; at?: Da
 export function factorRemovedEmail(opts: { url: string; what: string; how: "removed" | "replaced"; email?: string; at?: Date; zone?: string; notMe?: string }) {
   const after = opts.how === "replaced" ? "Codes from the old one no longer work" : "It can no longer confirm admin actions";
   return securityEmail({ ...opts, effect: `${after}, and other sessions must confirm again before their next one.` });
+}
+
+
+/** Notice that neon1 reset someone's sign-in after a lost passkey (scripts/reset-sign-in.mjs), in case it wasn't them who asked */
+export function signInResetEmail(opts: { url: string; email?: string; at?: Date; zone?: string }) {
+  const mail = factMail({
+    kicker: "security notice",
+    title: "neon1 reset your sign-in",
+    sub: "on your neon1 account",
+    preheader: "Your old passkeys no longer work, and every device was signed out.",
+    intro: ["neon1 reset your sign-in after checking by phone that it was you. Your old passkeys no longer work, and every device was signed out. Sign in with a code sent to this address, then add a new passkey."],
+    facts: [
+      ...(opts.email ? [{ k: "Account", v: opts.email }] : []),
+      { k: "When", v: when(opts.at ?? new Date(), opts.zone) },
+    ],
+    ask: { lead: "Didn't ask for this?", text: "Reply to this email now." },
+    action: { label: "Sign in", url: opts.url },
+    why: "Every sign-in change is emailed to you, even one neon1 makes for you.",
+  });
+  return { subject: subjectOf("neon1 reset your sign-in", "your neon1 account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
 }
 
 
@@ -347,6 +367,9 @@ export function orgFateEmail(o: { action: string; orgName: string; until?: strin
  * The headline is the sentence; the project and organization sit under it; a figure carries the one thing worth seeing
  * (an amount, what changed), and a comment's own words come before anything else
  */
+/** Said with every answer to an invoice dispute: the agreement takes a dispute in 1NEON or by email */
+export const DISPUTE_NEXT = "If you don't agree with the answer, write to neon1 in the project's chat or by email.";
+
 export function noticeEmail(o: NoticeOpts) {
   const at = o.at ?? new Date();
   const as = noticeSender(o);
@@ -427,6 +450,8 @@ export function noticeEmail(o: NoticeOpts) {
     intro = [/[.!?]$/.test(sentence) ? sentence : `${sentence}.`];
     title = label;
   }
+  // An invoice takes one dispute in 1NEON, so the answer says where a client who doesn't agree goes next
+  if (o.action === "invoice.dispute_resolved" && !o.operator) intro = [...intro, DISPUTE_NEXT];
   // What neon1 knows of a free account goes into its alerts as facts, with the address to answer
   if (o.details?.length) facts.push(...(o.byEmail && o.by !== "You" ? [{ k: "Email", v: o.byEmail }] : []), ...o.details);
   if (RECORDED.has(o.action)) facts.push({ k: "When", v: when(at, o.zone) });

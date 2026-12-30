@@ -77,7 +77,7 @@
 .basis-pay { margin: 0; padding-left: var(--sp-4); }
 /* Hours on an estimate: where the total stands against the range, then every entry */
 .hours-at { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-2); }
-.hours-at > p { max-width: 72ch; }
+.hours-at > p { max-width: 72ch; margin: 0; }
 .hours-bar { position: relative; height: calc(8px * var(--k, 1)); border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
 /* Near the high end the fill is amber, at it red; a line with a mark says so in words */
 .hours-bar.near i { background: var(--amber); }

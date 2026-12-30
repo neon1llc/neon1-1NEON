@@ -5,7 +5,7 @@
 import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, creditTax, linesLeftOn, taxWithin, workAccount, workPrice } from "./billing.ts";
+import { changeCostWords, priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, creditTax, linesLeftOn, taxWithin, workAccount, workPrice } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -133,8 +133,12 @@ describe("suggested lines", () => {
     const lines = finalLines(e, [paid, time("t1", 12.5), time("t2", 8.5)]);
     expect(lines).toEqual([
       { text: "21 hours on 0039-r1-B B. Solid setup at $175 an hour", qty: 21, unitCents: 17_500, ref: "d3" },
-      { text: "Less INV-0039-01, invoiced earlier for this work", qty: 1, unitCents: -175_000, ref: "d3" },
+      { text: "Less the deposit on INV-0039-01, paid", qty: 1, unitCents: -175_000, ref: "d3" },
     ]);
+    // A bookkeeper reads what came off and when it was paid; an unpaid deposit, or a progress invoice, is named as invoiced earlier
+    const got = rec("pay1", "payment", "done", { invoiceId: "i1", amountCents: 175_000, method: "check", receivedAt: "2026-10-03", recordedBy: "u" });
+    expect(finalLines(e, [paid, got, time("t1", 12.5), time("t2", 8.5)])[1]!.text).toBe("Less the deposit on INV-0039-01, paid October 3, 2026");
+    expect(finalLines(e, [{ ...paid, status: "issued" }, time("t1", 12.5), time("t2", 8.5)])[1]!.text).toBe("Less the deposit on INV-0039-01, invoiced earlier for this work");
     expect(invoiceTotal({ type: "final", taxCents: 0, lines })).toBe(192_500);
     // Once that final invoice exists, nothing more is owed for the same hours
     expect(finalLines(e, [paid, inv("i2", "issued", { type: "final", lines }), time("t1", 12.5), time("t2", 8.5)])).toEqual([]);
@@ -585,5 +589,21 @@ describe("the tax on a run of partial credits", () => {
       }
       expect(items.slice(1).reduce((n, i) => n + Number(i.fields.taxCents), 0), `run ${run}: ${JSON.stringify(items.map((i) => i.fields))}`).toBe(taxCents);
     }
+  });
+});
+
+
+describe("a change's cost in words", () => {
+  it("says its dollars when the words carry none", () => {
+    expect(changeCostWords({ cost: "About 3 more hours" }, 12_000)).toBe("About 3 more hours ($360 at $120 an hour)");
+    expect(changeCostWords({ cost: "3 to 5 hours" }, 12_000)).toBe("3 to 5 hours ($360 to $600 at $120 an hour)");
+    expect(changeCostWords({ cost: "About 3 more hours", amount: 400 }, 12_000)).toBe("About 3 more hours ($400)");
+    expect(changeCostWords({ cost: "", amount: 400 })).toBe("$400");
+  });
+
+  it("leaves words that already say dollars, or that no rate can price", () => {
+    expect(changeCostWords({ cost: "$360 more", amount: 360 }, 12_000)).toBe("$360 more");
+    expect(changeCostWords({ cost: "About 3 more hours" })).toBe("About 3 more hours");
+    expect(changeCostWords({ cost: "One more license" }, 12_000)).toBe("One more license");
   });
 });

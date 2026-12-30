@@ -15,7 +15,7 @@ import { replyAddress, type Replies } from "./lib/reply.ts";
 import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
-import { inviteEmail, noticeEmail, orgFateEmail, phoneEmail, prospectFacts } from "./emails.ts";
+import { inviteEmail, noticeEmail, orgFateEmail, phoneEmail, prospectFacts, signInResetEmail } from "./emails.ts";
 import { notMeToken, notMeUrl } from "./lib/devices.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Records } from "./payments.ts";
@@ -68,6 +68,8 @@ type OutboxPayload =
   | { kind: "sms-confirmed"; userId: string; to: string; verifiedAt: string }
   // The security email for a number confirmed by replying YES
   | { kind: "phone-added"; userId: string; last4: string; at: string }
+  // The security email after neon1 reset a lost sign-in. Written by scripts/sign-ins/lib.mjs, recordReset
+  | { kind: "signin-reset"; userId: string; at: string }
   | { kind: "chat-owner"; tenantId: string; at: string }
   | { kind: "chat-members"; tenantId: string; at: string; userIds: string[] }
   | { kind: "chat-flag"; tenantId: string; at: string; reason: string; name: string; messageId?: string }
@@ -307,6 +309,11 @@ interface Target {
 }
 
 
+function unknownKind(payload: never): never {
+  throw Object.assign(new Error("unknown outbox kind"), { name: `UnknownOutboxKind:${String((payload as { kind?: unknown }).kind).slice(0, 40)}` });
+}
+
+
 /**
  * Try every delivery a row implies, in order, until the clock's soft limit. Returns how many were
  * accepted now, how many failed (open), how many weren't started for lack of time (deferred), and how
@@ -318,12 +325,16 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
   const targets: Target[] = payload.kind === "invite"
     ? (await io(stillInvited(d, payload, String(row.createdAt)))) ? [{ key: payload.email, channel: "email", send: (signal) => sendInvite(d, payload, signal) }] : []
     : payload.kind === "contact" ? [{ key: "neon1", channel: "email", send: (signal) => alertNeon1(d, Number(row.attempts) ? { ...payload.alert, channels: ["email"] } : payload.alert, signal) }]
+    : payload.kind === "signin-reset" ? [{ key: payload.userId, channel: "email", send: (signal) => sendSignInReset(d, payload, signal) }]
     : payload.kind === "phone-added" ? [{ key: payload.userId, channel: "email", send: (signal) => sendPhoneAdded(d, payload, signal) }]
     : payload.kind === "record" ? [{ key: payload.key, channel: "copy", send: async () => { if (!d.records) throw new Error("no records bucket"); await d.records.put(payload.key, payload.record); } }]
     : payload.kind === "event" ? await eventTargets(d, payload.event, clock)
     : payload.kind === "chat-owner" || payload.kind === "chat-members" ? await chatTargets(d, payload)
     : payload.kind === "chat-flag" ? await chatFlagTargets(d, payload)
-    : await smsSetupTarget(d, payload);
+    : payload.kind === "sms-confirmation" || payload.kind === "sms-confirmed" ? await smsSetupTarget(d, payload)
+    // A kind this version doesn't know, written by a newer script or release: kept and tried again, then left as
+    // failed for someone to see, never dropped as if it had been sent
+    : unknownKind(payload);
   let sent = 0;
   let open = 0;
   let deferred = 0;
@@ -665,6 +676,15 @@ async function sendPhoneAdded(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "
   const user = await d.repo.getUser(p.userId);
   if (!user) return;
   const mail = phoneEmail({ zone: user.timeZone, email: user.email, url: `${d.cfg.publicUrl}/1NEON/me#security`, notMe: notMeUrl(d.cfg.publicUrl, await notMeToken(d.repo, user.id)), last4: p.last4, at: new Date(p.at) });
+  await d.mailer.send(user.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as);
+}
+
+
+/** Tell the account's owner, by email, that neon1 reset their sign-in */
+async function sendSignInReset(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "signin-reset" }>, signal?: AbortSignal) {
+  const user = await d.repo.getUser(p.userId);
+  if (!user) return;
+  const mail = signInResetEmail({ zone: user.timeZone, email: user.email, url: `${d.cfg.publicUrl}/1NEON/`, at: new Date(p.at) });
   await d.mailer.send(user.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as);
 }
 

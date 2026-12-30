@@ -3,29 +3,14 @@
 // each feature's routes from routes/, registered in the order that decides which handler runs.
 
 
-import {
-  Deliverable as DeliverableSchema,
-  DocumentRecord,
-  Item,
-  Label as LabelSchema,
-  Member as MemberSchema,
-  Part as PartSchema,
-  Project as ProjectSchema,
-  Tenant as TenantSchema,
-  offText,
-  clientOrg,
-  memberView,
-  type Member,
-  type Tenant,
-  type User,
-  unshared,
-} from "@1neon/domain";
+import { offText, type User } from "@1neon/domain";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { asClient } from "./lib/viewer.ts";
-import { ConflictError, StoreBusyError, type Row } from "./store/types.ts";
+import { ConflictError, StoreBusyError } from "./store/types.ts";
 import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
+import { publicConflict, viewerOf } from "./lib/conflict-view.ts";
 import { declared } from "./lib/declared.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
@@ -41,7 +26,7 @@ import { signupRoutes } from "./routes/signup.ts";
 import { keepRoutes, prospectRoutes } from "./routes/prospects.ts";
 import { suspensionRoutes } from "./routes/suspensions.ts";
 import { archiveRoutes } from "./routes/archive.ts";
-import { QUOTA_SK, accountGuard, prospectGuard, suspensionGuard } from "./lib/guards.ts";
+import { QUOTA_SK, accountGuard, prospectGuard, suspensionGuard, stillInvited } from "./lib/guards.ts";
 import { commentRoutes } from "./routes/comments.ts";
 import { streamRoutes } from "./routes/stream.ts";
 import { contactRoutes } from "./routes/contact.ts";
@@ -66,6 +51,7 @@ import { notificationRoutes } from "./routes/notifications.ts";
 import { orgRoutes } from "./routes/orgs.ts";
 import { clientAdminRoutes, clientRoutes } from "./routes/clients.ts";
 import { offNow } from "./lib/off.ts";
+import { hideOrigins, refusalFor } from "./lib/origins.ts";
 import { pauseGuard } from "./lib/pause.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
@@ -108,7 +94,7 @@ export function createApp(d: Deps) {
   app.onError(async (err, c) => {
     if (err instanceof HTTPException) {
       await refused.answered(c, err);
-      return err.getResponse();
+      return refusalFor(c, err.getResponse());
     }
     if (err instanceof ConflictError) {
       // Lost a race for a prospect quota's last place (lib/guards.ts): nothing was saved, and trying
@@ -220,6 +206,7 @@ export function createApp(d: Deps) {
     // The operator can open every organization, so their session must have proved a passkey or
     // authenticator, or a texted code. Until then: their own account pages, where one is added
     const locked = operator && !local && !session!.provedAt;
+    if (!operator) hideOrigins(c);
     if (locked && !/^\/1NEON\/api\/me(\/|$)/.test(c.req.path)) fail(403, "passkey_required", "Confirm it's you with your passkey to go on.");
     c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub, locked });
     if (heldChange(c.req.method, c.req.path)) {
@@ -305,6 +292,7 @@ export function createApp(d: Deps) {
     if (!actor.operator) {
       // Archived ahead of its purge: shut to everyone but super, who can restore it (routes/archive.ts)
       if (tenant.status === "archived") fail(403, "archived", "This organization is archived.");
+      stillInvited(member);
       if (offNow(tenant.off)) fail(403, "off", offText(tenant.off!, "org"));
       if (offNow(member?.off)) fail(403, "off", offText(member!.off!, "account"));
     }
@@ -360,40 +348,3 @@ export { e164 };
 
 // AWS SDK error names that mean "throttled or temporarily unavailable", not a failed guard
 const BUSY_ERRORS = new Set(["ProvisionedThroughputExceededException", "ThrottlingException", "RequestLimitExceeded", "TransactionInProgressException", "TransactionConflictException", "InternalServerError"]);
-
-
-// The public conflict policy: the only record kinds whose newer copy may go back to the browser, each
-// projected through its own schema so only declared fields leave (zod drops everything else). A new
-// kind, or a new field that isn't in the schema, stays private until it's added here on purpose
-const CONFLICT_VIEWS: Record<string, { safeParse(v: unknown): { success: boolean; data?: unknown } }> = {
-  project: ProjectSchema,
-  item: Item,
-  label: LabelSchema,
-  deliverable: DeliverableSchema,
-  part: PartSchema,
-  doc: DocumentRecord,
-  member: MemberSchema,
-  tenant: TenantSchema,
-};
-
-
-/** Who is asking, as the reads see them. A request that failed before sign-in is nobody's */
-function viewerOf(c: Context<Env>) {
-  const who = c.get("who") as Env["Variables"]["who"] | undefined;
-  return { operator: Boolean(who?.actor.operator), admin: c.get("access") === "admin", userId: who?.user.id };
-}
-
-
-/** The newer record for a conflict dialog, or undefined when this kind of row never leaves the API. It shows the
- * viewer no more than the reads do: neon1's tags and holds, other people's notes, and draft invoices stay out */
-function publicConflict(row: Row | undefined, viewer: ReturnType<typeof viewerOf>) {
-  const view = typeof row?.type === "string" ? CONFLICT_VIEWS[row.type] : undefined;
-  if (!view) return undefined;
-  const r = view.safeParse(row);
-  if (!r.success) return undefined;
-  if (row!.type === "tenant") return clientOrg(r.data as Tenant, viewer.operator, viewer.admin);
-  if (row!.type === "member") return memberView(r.data as Member, viewer);
-  const item = r.data as { kind?: string; status?: string; neverShared?: boolean };
-  if (row!.type === "item" && !viewer.operator && unshared({ kind: item.kind ?? "", status: item.status ?? "", neverShared: item.neverShared })) return undefined;
-  return r.data;
-}

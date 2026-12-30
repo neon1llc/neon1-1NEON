@@ -32,6 +32,11 @@ export function network(ip: string): string {
 }
 
 
+/** Whether CloudFront named the visitor's address itself. The forwarded-for fallback is the caller's to write, which is
+ * fine for counting toward a limit and not for deciding what someone is offered */
+export const viewerSeen = (c: Context) => Boolean(c.req.header("cloudfront-viewer-address")?.trim());
+
+
 /** Where a request came from, hashed: its network. What every public form and limit counts by */
 export const senderOf = async (c: Context) => shortHash(network(viewerIp(c)));
 

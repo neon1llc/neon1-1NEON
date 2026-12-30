@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { changeEffectWords, changePriceEffect, changeCostWords, addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -243,7 +243,7 @@ const answers = new Map<string, string>();
 function askWords(i: Item): ReactNode {
   if (i.kind !== "change") return <>Agree to the purchase: <b>{i.title}</b></>;
   const f = ChangeFields.parse(i.fields);
-  const what = [f.time, f.cost || (f.amount ? wholeDollars(f.amount * 100) : "")].filter(Boolean).join(", ");
+  const what = [f.time, changeCostWords(f)].filter(Boolean).join(", ");
   return <>Approve the change: <b>{i.title}</b>{what ? ` (${what})` : ""}</>;
 }
 
@@ -1087,6 +1087,13 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   // With more than one approved phase, a change says which one its cost is added to
   const inForce = phases(items);
   const phaseName = (i: Item) => inForce.length > 1 ? inForce.find((x) => x.items.some((y) => y.id === i.id))?.decision.title.replace(/^Approved: /, "") : undefined;
+  // A change still waiting for initials isn't done or not done yet: no tick box until it is approved or dropped
+  const waiting = new Set(initialsWaiting(items).filter((i) => i.kind === "change").map((i) => i.id));
+  // The hourly rate a change's hours are worked at: its own phase's estimate, when that is the price in force
+  const rateFor = (i: Item) => {
+    const price = priceOf(((inForce.find((x) => x.items.some((y) => y.id === i.id)) ?? inForce.at(-1))?.decision.fields.terms ?? {}) as Parameters<typeof priceOf>[0]);
+    return price?.kind === "estimate" ? price.rateCents : undefined;
+  };
   const group = (kind: ItemKind) => {
     const list = items.filter((i) => i.kind === kind);
     const { open: openItems, done: doneItems } = partitionProjectItems(list, settling);
@@ -1096,7 +1103,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     const extraFor = (i: Item) => kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
                 : kind === "discovery" && (!i.body.trim() || answers.has(i.id)) && canWrite ? <Answer id={i.id} question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" }).then((ok) => { if (ok) answers.delete(i.id); })} />
                 : kind === "handoff" ? <Accept item={i} path={path} project={project} />
-                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} phase={phaseName(i)} />
+                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} phase={phaseName(i)} rateCents={DEMO ? undefined : rateFor(i)} effect={changeEffectWords(changePriceEffect(i, items), { quick, plain: DEMO })} />
                 : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
                 : isVendor(i) ? <span className="tag">vendor</span>
                 : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
@@ -1140,12 +1147,12 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         ) : (
           <>
           <div className="item-list">{openItems.map((i) => (
-            <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} settling={settling.has(i.id)} onSettled={() => settled(i.id)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined}
+            <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} settling={settling.has(i.id)} onSettled={() => settled(i.id)} onToggle={CHECKABLE.has(kind) && canWrite && !waiting.has(i.id) ? () => void toggle(i) : undefined}
               extra={extraFor(i)} />
           ))}</div>
         {doneItems.length > 0 && <details className="ag-group fold done-items" open={openItems.length === 0}>
             <summary><h3>{finishedLabel(doneItems)}</h3><Arr mixed /></summary>
-            <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined} extra={extraFor(i)} />)}</div>
+            <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite && !waiting.has(i.id) ? () => void toggle(i) : undefined} extra={extraFor(i)} />)}</div>
           </details>}
           </>
         )}
@@ -1688,7 +1695,9 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // Which option the typed conditions belong to: reopening the same one keeps them (after a lost
   // reply, say), and another option starts blank
   const [draftFor, setDraftFor] = useState<string>();
-  const startApprove = (o: Item) => { if (draftFor !== o.id) { setConditions(""); setReason(""); setSign({ typedName: "", consent: false }); setDraftFor(o.id); } setAgreeRead(false); setAgreeError(undefined); setApproving(o); };
+  // The revision on screen when the approver began, sent with the approval: one issued since is read first
+  const [readRev, setReadRev] = useState<string>();
+  const startApprove = (o: Item) => { if (draftFor !== o.id) { setConditions(""); setReason(""); setSign({ typedName: "", consent: false }); setDraftFor(o.id); } setAgreeRead(false); setAgreeError(undefined); setReadRev(revisions(all).at(-1)?.id); setApproving(o); };
   // The option open in its panel (details, comments, and for neon1 the edit fields)
   const [openId, setOpenId] = useState<string>();
   const opened = items.find((o) => o.id === openId);
@@ -1773,11 +1782,11 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     setApproving(undefined);
     try {
       // A lost reply is never sent again: it says so and the page re-reads. Only "Confirm it's you" sends this once more (lib/api.ts)
-      await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, proposal: readRev, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(`${inForce ? "Changed to" : "Approved"}: ${inRev(o)?.code ?? ""} ${o.title}`);
       setDraftFor(undefined);
     } catch (e) {
-      if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("That option changed since you opened it. Review it again, then approve.");
+      if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("The proposal or that option changed since you opened it. Review it again, then approve.");
       else {
         // Closing "Confirm it's you" brings the signed form back as it was
         if (e instanceof HttpError && e.body.error === "fresh_auth_required") setApproving(o);
@@ -2284,7 +2293,8 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const [note, setNote] = useState("");
-  const [open, setOpen] = useState(false);
+  // The steps as they stood when the form was opened. The signature is for these, also when the page refreshes under it
+  const [signing, setSigning] = useState<{ id: string; version: number }[]>();
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<QuoteValue>({ text: "", mayQuote: false });
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
@@ -2302,10 +2312,15 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const accept = async () => {
     setBusy(true);
     try {
-      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", once: true, body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", once: true, body: { steps: signing, note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(r.held === "held" ? "Accepted. The price is held on your card until neon1 sends the final invoice." : "Handover accepted");
-      setOpen(false);
+      setSigning(undefined);
     } catch (e) {
+      // The steps changed: close the form and clear the signature, so the current ones are read before signing again
+      if (clashed(e)) {
+        setSigning(undefined);
+        setSign({ typedName: "", consent: false });
+      }
       toast(problem(e));
     }
     setBusy(false);
@@ -2316,17 +2331,17 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
       {quick
         ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{hasPayMethod(org) && <> Accepting holds the price on {heldOn(org)} until neon1 sends the final invoice.</>}</p>
         : <p style={{ margin: 0 }}><b>Every step is done.</b> Accept the handover with one signature: it signs for {waiting.length === steps.length ? (steps.length === 1 ? "the one step" : `all ${steps.length} steps`) : `the ${waiting.length} ${waiting.length === 1 ? "step" : "steps"} not yet accepted`}, and neon1 prepares the final invoice.</p>}
-      {open ? (
+      {signing ? (
         <form className="accept-form" onSubmit={(e) => { e.preventDefault(); if (signReady(sign) && !busy) void accept(); }}>
           <input aria-label="What you checked (optional)" placeholder="What you checked (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
           <QuoteFields id="accept-handover" value={quote} onChange={setQuote} />
           <SignBox id="accept-handover" value={sign} onChange={setSign} />
           <div className="line">
             <button className="btn btn-primary btn-sm" disabled={!signReady(sign) || busy}>{quick ? "Sign and accept the fix" : "Sign and accept the handover"}</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSigning(undefined)}>Cancel</button>
           </div>
         </form>
-      ) : <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>{quick ? "Accept the fix" : "Accept the handover"}</button></div>}
+      ) : <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button type="button" className="btn btn-primary btn-sm" onClick={() => setSigning(waiting.map(({ id, version }) => ({ id, version })))}>{quick ? "Accept the fix" : "Accept the handover"}</button></div>}
     </div>
   );
 }

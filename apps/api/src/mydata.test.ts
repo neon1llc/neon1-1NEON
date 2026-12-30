@@ -61,6 +61,11 @@ describe("a copy of your data", () => {
     expect(org.activity).toBeUndefined();
   });
 
+  it("only names one that has invited them, until they accept", async () => {
+    const org = (await call(s.lee.email, "GET", "/me/export")).json.organizations.find((o: { id: string }) => o.id === s.harbor.id);
+    expect(org).toEqual({ id: s.harbor.id, name: s.harbor.name, access: "admin", status: "invited", closed: true });
+  });
+
   it("does the same for one that is being deleted", async () => {
     const t = (await repo.getTenant(s.acme.id))!;
     await repo.table.write([{ put: { ...keys.tenant(t.id), type: "tenant", ...t, deletingAt: new Date().toISOString() }, guard: { always: true } }]);
