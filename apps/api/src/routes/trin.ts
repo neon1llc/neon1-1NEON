@@ -5,7 +5,7 @@
 // free pool, then its paid credit. Logs carry counts and cost only, never what was asked or answered.
 
 
-import { isClosed, isProspect, stagesFor, TrinAsk, type TrinReply, workflowsOf } from "@1neon/domain";
+import { isOver, isProspect, stagesFor, type Project, TrinAsk, type TrinReply, workflowsOf } from "@1neon/domain";
 import { HTTPException } from "hono/http-exception";
 import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -110,11 +110,13 @@ export function trinRoutes(app: App, k: Kit) {
     }
     const started = Date.now();
     try {
-      const { chunks, projects, items, all } = await gather(repo, t.id, t.slug, [...workflowsOf(t).flatMap((w) => w.stages), ...t.stages]);
+      // Work left open in a closed or ended project isn't stuck, in the list or in the pieces
+      const over = (p: Project) => isOver(p, stagesFor(t, p));
+      const { chunks, projects, items, all } = await gather(repo, t.id, t.slug, [...workflowsOf(t).flatMap((w) => w.stages), ...t.stages], over);
       const { top, embedChars } = await search(repo, d.trin.model, t.id, chunks, ask);
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
-      const question = `${material(top, nudges(projects.filter((p) => !isClosed(stagesFor(t, p), p.stageId)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
+      const question = `${material(top, nudges(projects.filter((p) => !over(p)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
       const r = await d.trin.model.answer(RULES, [...ask.history.map((h) => ({ role: h.role, text: h.text })), { role: "user" as const, text: question }]);
       // Millionths of a dollar. An embedding token is about four characters
       const price = priceFor(d.trin.modelId);
@@ -124,7 +126,7 @@ export function trinRoutes(app: App, k: Kit) {
         await repo.table.increment("COUNTER", key, micros).catch((e: Error) => { console.error(JSON.stringify({ level: "error", message: "trin month count failed", error: e.name })); });
       }
       // Each [n] becomes a link to its piece; the cited pieces come back as the sources
-      const { answer, sources } = cite(r.cut ? whole(r.text.trim()) : r.text.trim(), top);
+      const { answer, sources } = cite(r.cut ? whole(r.text.trim()) : r.text.trim(), top, all.map((p) => p.key));
       console.log(JSON.stringify({ message: "trin", pieces: chunks.length, top: top.length, ms: Date.now() - started, micros }));
       // What it really used is charged, free credit first; a ledger that can't record it is logged, never shown as a failed answer
       let cost: TrinReply["cost"];
