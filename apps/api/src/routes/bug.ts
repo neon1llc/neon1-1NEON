@@ -11,14 +11,14 @@
 // most 15 minutes, until each is scanned clean, then goes out with them attached (a scheduled pass does this once a
 // minute), and the waiting rows are removed. Otherwise the table keeps counters and a two-hour upload session.
 import { testRun } from "../dev-guard.ts";
-import { messageProblem, sha256Hex } from "@1neon/domain";
+import { sha256Hex } from "@1neon/domain";
 import { z } from "zod";
-import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
 import { fail } from "../lib/http.ts";
-import { Check, checkForm, spamShare } from "../lib/verify.ts";
-import { cleanPage, originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
+import { Check } from "../lib/verify.ts";
+import { cleanPage, originCheck, themeOk, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { senderOf } from "../lib/edge.ts";
+import { takeReport } from "../lib/reportform.ts";
 import { hex } from "../lib/hash.ts";
 import type { Attachment } from "../lib/mime.ts";
 import { alertNeon1 } from "../lib/alert.ts";
@@ -113,42 +113,7 @@ export function bugRoutes(app: App, k: Kit) {
   const keep = () => Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
 
   app.post("/bug", async (c) => {
-    // Where it came from and how big it is, before anything is read; then the shape, then the gates
-    originCheck(c, k);
-    const raw = await readForm(c);
-    const parsed = Report.safeParse(raw);
-    if (!parsed.success) fail(400, "invalid", parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
-    const m = parsed.data;
-    // A filled hidden field marks the message and never drops it, with or without the check, since a
-    // browser's autofill can fill that field for a real person
-    // Where neon1-verify is on it takes the form gate's place, with no email step. A report sent while it is down
-    // still arrives, marked, within this route's own counters
-    let mark = "";
-    let spam = Boolean(m.website);
-    if (d.verify) {
-      const checked = await checkForm(c, d.verify, "bug", m.check, m.website);
-      mark = checked.unchecked ? " (unchecked)" : "";
-      spam = checked.suspect;
-    }
-    // Otherwise, a challenge this server issued, answered at person speed, once
-    else await verifyGate(k, "bug", m.gate);
-
-    // Field by field, as the contact form answers, so the page shows each beside its field
-    const problems: FieldProblems = {};
-    const what = messageProblem(m.what);
-    if (what) problems.what = what.replace("Say a little more", "Add a little more").replace("Say what's going on.", "Say what happened.");
-    if (m.email) {
-      const e = await emailProblem(d.vetting, m.email);
-      if (e) problems.email = e;
-    }
-    if (Object.keys(problems).length) failFields(problems);
-
-    const who = await senderOf(c);
-    const hour = new Date().toISOString().slice(0, 13);
-    if ((await repo.table.increment("COUNTER", `BUG#${who}#${hour}`, 1, keep())) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of reports in an hour. Email hello@neon1.tech instead.");
-    // Before the day's count, so refused spam doesn't use up the form for everyone
-    if (spam) await spamShare(repo.table, "bug", keep());
-    if ((await repo.table.increment("COUNTER", `BUG#${hour.slice(0, 10)}`, 1, keep())) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
+    const { m, unchecked, spam } = await takeReport(c, k, { name: "bug", shape: Report, sayWhat: "Say what happened.", counter: "BUG", perSenderHourly: PER_SENDER_HOURLY, daily: DAILY, many: "reports" });
 
     // A reference to quote, and a token that lets this page (and no one else) add the screenshots it declared
     const ref = `BUG-${refCode()}`;
@@ -157,7 +122,7 @@ export function bugRoutes(app: App, k: Kit) {
       await repo.table.write([{ put: { PK: "BUGSESSION", SK: ref, tokenHash: await sha256Hex(token), max: m.images, ttl: Math.floor(Date.now() / 1000) + SESSION_S }, guard: { create: true } }]);
     }
 
-    const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString(), ...(mark ? { unchecked: true } : {}), ...(spam ? { spam: true } : {}) };
+    const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString(), ...(unchecked ? { unchecked: true } : {}), ...(spam ? { spam: true } : {}) };
     if (m.images > 0) {
       // Held until the screenshots are in and scanned; the row lives two days at most, even if nothing ever arrives
       await repo.table.write([{ put: { PK: PENDING, SK: ref, report, expect: m.images, version: 1, ttl: Math.floor(Date.now() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
