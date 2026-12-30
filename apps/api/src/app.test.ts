@@ -142,6 +142,13 @@ describe("identity", () => {
     await repo.saveMember({ ...lee, status: "joined", version: lee.version + 1 }, { version: lee.version });
     expect((await call("lee@ridgeviewauto.example", "GET", "/me")).json).toMatchObject({ orgs: [], invitations: [{ tenantId: s.harbor.id }] });
     expect((await call("lee@ridgeviewauto.example", "GET", `/t/${s.harbor.id}`)).json.error).toBe("invitation_waiting");
+    // People shows them as invited, they don't count as the admin an organization keeps, and the invitation can go again
+    const listed = (await call(OP, "GET", `/t/${s.harbor.id}/members`)).json.find((m: { userId: string }) => m.userId === s.lee.id);
+    expect(listed.status).toBe("invited");
+    const own = (await repo.getMember(s.harbor.id, s.pradeep.id))!;
+    expect((await call(OP, "PATCH", `/t/${s.harbor.id}/members/${s.pradeep.id}`, { version: own.version, access: "viewer" })).json.error).toBe("last_admin");
+    expect((await call(OP, "POST", `/t/${s.harbor.id}/members/${s.lee.id}/resend`)).status).toBe(200);
+    expect((await repo.getMember(s.harbor.id, s.lee.id))!.status).toBe("invited");
     expect((await call("lee@ridgeviewauto.example", "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
     expect(await repo.getMember(s.harbor.id, s.lee.id)).toMatchObject({ joinedAt: expect.any(String), lastSeenAt: expect.any(String) });
     expect((await repo.listAudit(s.harbor.id, 50)).filter((e) => e.action === "member.joined" && e.actorId === s.lee.id)).toHaveLength(1);

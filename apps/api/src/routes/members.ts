@@ -4,7 +4,7 @@
 
 import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { emailProblem } from "../lib/vet.ts";
-import { clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, sharesProfile, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
+import { awaitsYes, clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, sharesProfile, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
@@ -44,8 +44,11 @@ export function memberRoutes(app: App, k: Kit) {
     const viewer = { operator: actor.operator, admin: c.get("access") === "admin", userId: user.id };
     // Phone numbers stay on the person's own profile; organizations they share don't see them
     // neon1's own people are marked, so the page can show their access as neon1's to change
-    return c.json(members.map((m, i) => withOwnName({ ...memberView(m, viewer), name: users[i]?.name || m.name, title: users[i]?.title || m.title, neon1: cfg.operatorEmails.includes(m.email.toLowerCase()), linkedin: users[i]?.linkedin, businessLinkedin: users[i]?.businessLinkedin, website: users[i]?.website })));
+    return c.json(members.map((m, i) => withOwnName({ ...memberView(waits(m) ? { ...m, status: "invited" as const } : m, viewer), name: users[i]?.name || m.name, title: users[i]?.title || m.title, neon1: cfg.operatorEmails.includes(m.email.toLowerCase()), linkedin: users[i]?.linkedin, businessLinkedin: users[i]?.businessLinkedin, website: users[i]?.website })));
   });
+
+  /** Whether this person still has to accept (routes/me.ts). neon1's own people never do */
+  const waits = (m: Member) => awaitsYes(m) && !cfg.operatorEmails.includes(m.email.toLowerCase());
 
   /**
    * Managing people: a confirmed admin, as admin actions are. A free account's admin, who often has no passkey
@@ -199,11 +202,11 @@ export function memberRoutes(app: App, k: Kit) {
     await mayManage(c);
     const t = c.get("tenant");
     const m = await repo.getMember(t.id, c.req.param("uid"));
-    if (!m || m.status !== "invited") fail(400, "not_invited", "Only someone who hasn't joined yet can get the invitation again.");
+    if (!m || !waits(m)) fail(400, "not_invited", "Only someone who hasn't joined yet can get the invitation again.");
     if (m.invite && m.invite.state !== "failed" && Date.now() - Date.parse(m.invite.queuedAt) < 10 * 60 * 1000) fail(429, "resend_soon", "The invitation was sent in the last ten minutes. Give it a little longer.");
     const counted = await countInvites(c, 1);
     const invite = inviteOutbox(t, m, who(c).user);
-    const next: Member = { ...m, invite: { state: "queued", queuedAt: invite.at }, version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    const next: Member = { ...m, status: "invited", invite: { state: "queued", queuedAt: invite.at }, version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // One transaction: the membership's invite state and the new outbox row
     await repo.table.write([repo.memberOp(next, { version: m.version }), invite.op]).catch(async (e) => { await counted(0); throw e; });
     if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
@@ -234,7 +237,7 @@ export function memberRoutes(app: App, k: Kit) {
       if (full) fail(403, "free_people", full);
     }
     // The admin an organization must keep is one who can act: an invitation nobody took up yet isn't one
-    const isAdmin = (x: Member) => x.access === "admin" && x.status === "joined";
+    const isAdmin = (x: Member) => x.access === "admin" && x.status === "joined" && !waits(x);
     if (isAdmin(m) && !isAdmin(next)) {
       const admins = (await repo.listMembers(t.id)).filter(isAdmin);
       if (admins.length <= 1) fail(400, "last_admin", "An organization needs at least one admin.");
