@@ -2482,7 +2482,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .example .top { height: auto; min-height: var(--top-h); }
 .example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
 /* On the narrowest phone it stays one row at every Controls size, since the page's index holds its place one row down */
-@media (width <= 360px) { .example .top { gap: 0; } .example .top-acts { flex-wrap: nowrap; } .example .top-acts .btn { padding-inline: min(var(--sp-2), 2vw); font-size: min(1em, 4.4vw); } }
+@media (width <= 360px) { .example .top { gap: 0; } .example .top-acts { flex-wrap: nowrap; } .example .top-acts .btn { padding-inline: min(var(--sp-2), 2.25vw); font-size: min(1em, 4.4vw); } }
 .zoom select { min-width: 0; max-width: 100%; }
 @media (max-width: 400px) {
   .hours-table :is(.nowrap, .num) { white-space: normal; }
