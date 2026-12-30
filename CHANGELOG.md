@@ -4,10 +4,6 @@
 
 ## Unreleased
 
-### Changed
-- A thin line along the top bar shows that a page is loading, and sections open with fewer waits.
-- A section you've already opened shows at once while it refreshes.
-
 ### Fixed
 - Preferences no longer draws a box around the size sliders, which had crowded their labels.
 - In Matrix's dark mode, the arrow on "Close all" and the line of an open fold show clearly.
@@ -16,6 +12,7 @@
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
 
 ### Changed
+- A thin line along the top bar shows that a page is loading, and sections open with fewer waits.
 - The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
 - Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
