@@ -1323,7 +1323,7 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
       setOpen(false);
       session.current = "";
       setBack(true);
-      toast(drafts.length > 1 ? `${drafts.length} requests sent` : `Request sent: ${drafts[0]!.title}`);
+      toast(drafts.length > 1 ? `${drafts.length} requests sent` : `Request sent: ${drafts[0]?.title ?? ""}`);
     } catch (e) {
       toast(sent ? `${sent} of ${drafts.length} sent. ${problem(e)} Send again to finish. The ones already sent won't repeat.` : problem(e));
     }
