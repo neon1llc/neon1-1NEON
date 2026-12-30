@@ -2264,7 +2264,7 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const accept = async () => {
     setBusy(true);
     try {
-      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", once: true, body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(r.held === "held" ? "Accepted. The price is held on your card until neon1 sends the final invoice." : "Handover accepted");
       setOpen(false);
     } catch (e) {

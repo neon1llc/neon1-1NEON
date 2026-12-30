@@ -153,6 +153,14 @@ describe("confirm it's you", () => {
     p.done();
   });
 
+  it("never sends again a change that names no version of what was seen", async () => {
+    const p = page(true);
+    await expect(api.api("/t/1/billing/method", { method: "DELETE", once: true })).rejects.toMatchObject({ status: 403 });
+    expect(p.sent).toHaveLength(1);
+    expect(p.asks).toHaveLength(1);
+    p.done();
+  });
+
   it("lets a refused read fail at once", async () => {
     const p = page(true);
     await expect(api.api("/t/1/export")).rejects.toMatchObject({ status: 403 });

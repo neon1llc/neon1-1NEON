@@ -6,7 +6,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { api, type ConfirmAsk } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { confirmWithPasskey, StepUpError, stepUpMessage } from "../lib/stepup.ts";
@@ -34,15 +34,17 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
   // Opened for an approval: an emailed code counts too
   const [approving, setApproving] = useState(Boolean(first?.approve));
   const [emailed, setEmailed] = useState<string | undefined>(undefined);
-  // The refused requests waiting on the answer: sent again once confirmed, given up when this closes
-  const waiting = useRef<ConfirmAsk[]>(first?.settle ? [first] : []);
+  // The one refused request waiting on the answer: sent again once confirmed, given up when this closes. A second one isn't
+  // taken, so one confirmation never sends two things
+  const waiting = useRef<ConfirmAsk | undefined>(first?.settle ? first : undefined);
   const here = useRef(true);
-  const answer = (yes: boolean) => { for (const w of waiting.current.splice(0)) w.settle?.(yes); };
+  const answer = (yes: boolean) => { const w = waiting.current; waiting.current = undefined; w?.settle?.(yes); };
   // The API's "needs a confirmed session" answer opens it
   useEffect(() => {
     const show = (e: Event) => {
       const detail = (e as CustomEvent<ConfirmAsk | null>).detail;
-      if (detail?.settle) { detail.taken = true; waiting.current.push(detail); }
+      if (waiting.current) return;
+      if (detail?.settle) { detail.taken = true; waiting.current = detail; }
       setApproving(Boolean(detail?.approve));
       setOpen(true);
     };
@@ -52,6 +54,13 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     return () => { removeEventListener("1neon:confirm", show); here.current = false; setTimeout(() => { if (!here.current) answer(false); }); };
   }, []);
   const close = () => { setOpen(false); answer(false); };
+  // Leaving the page (Back, say) gives up what was asked for on it
+  const { pathname } = useLocation();
+  const asked = useRef(pathname);
+  useEffect(() => {
+    if (asked.current !== pathname) close();
+    asked.current = pathname;
+  }, [pathname]);
   const f = me.factors;
   // Either way, the session is confirmed and what the person asked for goes on by itself
   const finish = () => {
@@ -62,7 +71,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setError("");
     setNoPasskey(false);
     qc.invalidateQueries({ queryKey: ["me"] });
-    if (!waiting.current.length) toast("Confirmed. Try that again.");
+    if (!waiting.current) toast("Confirmed. Try that again.");
     answer(true);
   };
   // A later failure is shown in its own words, not as the earlier missing passkey

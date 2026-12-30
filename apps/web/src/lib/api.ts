@@ -143,13 +143,16 @@ const confirmed = (approve: boolean) => new Promise<boolean>((settle) => {
   if (!detail.taken) settle(false);
 });
 
-export function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/** `once`: never sent again after "Confirm it's you", for a change that names no version of what the person saw */
+type Init = { method?: string; body?: unknown; once?: boolean };
+
+export function api<T>(path: string, init: Init = {}): Promise<T> {
   const answer = ask<T>(path, init);
   // A read counts toward its page appearing whole (lib/whole.ts)
   return (init.method ?? "GET") === "GET" ? hold(answer) : answer;
 }
 
-async function ask<T>(path: string, init: { method?: string; body?: unknown }, again = false): Promise<T> {
+async function ask<T>(path: string, init: Init, again = false): Promise<T> {
   const headers: Record<string, string> = { "x-1neon": nobodyHere() ? "away" : "1" };
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (pickPerson && devUser.get()) headers["x-dev-user"] = devUser.get();
@@ -193,7 +196,7 @@ async function ask<T>(path: string, init: { method?: string; body?: unknown }, a
   if (refused === "strong_auth_required" || refused === "fresh_auth_required") {
     const approve = refused === "fresh_auth_required";
     // A read fails at once, so its page can say why, and is tried again by the person
-    if (!write || again) dispatchEvent(new CustomEvent<ConfirmAsk>("1neon:confirm", { detail: { approve } }));
+    if (!write || again || init.once) dispatchEvent(new CustomEvent<ConfirmAsk>("1neon:confirm", { detail: { approve } }));
     else if (await confirmed(approve)) return ask<T>(path, init, true);
   }
   // The operator's proof stopped counting: the session check again, which shows "Confirm it's you"
