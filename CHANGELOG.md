@@ -8,6 +8,7 @@
 - Pages has an icon that reads as a page, in the top bar and beside Edit in Pages, and search finds it.
 - An approval, invitation, or other step that asks to confirm it's you now finishes by itself once you do. It had closed the signed form and said to try again. Closing the check brings the signed form back.
 - Sending a request says it was sent and returns to the button. On a phone it had left you partway down the list with no word.
+- A quote waiting on a card or bank account tells an editor that an admin saves it, where it had told them to save one they can't.
 - Someone who can only view sees "Nothing written here yet." on an empty page, values in line with their names in an item's panel, and no note about saving a card.
 - In a chat with neon1, the "who?" list keeps its arrow beside the word instead of over it, and pressing send before choosing opens the list.
 - Home's "Needs you" leads with what is late. An overdue invoice had stood under work due next week, off a phone's screen.
