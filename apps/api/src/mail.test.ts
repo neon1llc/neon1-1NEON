@@ -202,6 +202,8 @@ describe("every email", () => {
       expect(m.html, at).not.toContain("invert(1)");
       // One primary action: a single button, and its address is in the text too
       const buttons = m.html.match(/class="btn" href="([^"]+)"/g) ?? [];
+      // A code typed where it was asked for, and news with no page left to open, carry none
+      if (/: Your neon1 code|You asked to delete|Organization deleted/.test(at)) { expect(buttons.length, at).toBe(0); continue; }
       expect(buttons.length, at).toBe(1);
       const href = /class="btn" href="([^"]+)"/.exec(m.html)![1]!.replace(/&#38;/g, "&").replace(/&#35;/g, "#").replace(/&#61;/g, "=").replace(/&#37;/g, "%");
       expect(m.text.replace(/\s/g, ""), at).toContain(href.replace(/&#\d+;/g, "").replace(/\s/g, "").slice(0, 20));
