@@ -15,6 +15,7 @@ import { CognitoDirectory, MemoryDirectory, MemoryMailer, MemoryStorage } from "
 import { forgetPause } from "./lib/pause.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { ConflictError } from "./store/types.ts";
 import type { Config } from "./config.ts";
 
 
@@ -1081,5 +1082,23 @@ describe("a free account's invitations", () => {
     await repo.saveMember({ ...m, invite: { state: "failed", queuedAt: m.invitedAt! }, version: m.version + 1 }, { version: m.version });
     expect((await as(form.email, `/t/${tid}/members/${m.userId}/resend`, "POST")).status).toBe(429);
     expect((await as(OP, `/t/${tid}/members/${m.userId}/resend`, "POST")).status).toBe(200);
+  });
+
+  it("leave no person behind when one fails, so the address can still sign up", async () => {
+    const guest = "new@example.com";
+    const { tid } = await confirmed();
+    const write = repo.table.write.bind(repo.table);
+    let failed = false;
+    repo.table.write = async (ops) => {
+      if (!failed && ops.some((o) => "put" in o && o.put.type === "member" && o.put.email === guest)) { failed = true; throw new ConflictError(undefined); }
+      return write(ops);
+    };
+    expect((await invite(tid, guest)).status).toBe(409);
+    expect(failed).toBe(true);
+    expect(await repo.userIdForEmail(guest)).toBeUndefined();
+    expect((await signup({ ...form, email: guest })).status).toBe(200);
+    expect(await repo.table.get(SIGNUP_PK, guest)).toBeTruthy();
+    // Invited again, it goes through
+    expect((await invite(tid, guest)).status).toBe(201);
   });
 });

@@ -10,7 +10,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
 import type { Env } from "../lib/http.ts";
 import { outboxOp } from "../outbox.ts";
-import { ConflictError } from "../store/types.ts";
+import { ConflictError, type WriteOp } from "../store/types.ts";
 import { settling } from "../charges.ts";
 
 
@@ -132,9 +132,11 @@ export function memberRoutes(app: App, k: Kit) {
       for (const p of people.map((x) => ({ ...x, name: cleanName(x.name) }))) {
         let uid = await repo.userIdForEmail(p.email);
         const ts = now();
+        // Someone new is saved with their membership below, so an invitation that fails leaves nobody behind
+        let person: WriteOp[] = [];
         if (!uid) {
           uid = newId("u");
-          await repo.createUser({ id: uid, email: p.email, name: p.name, title: p.title, phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", version: 1, createdAt: ts, updatedAt: ts, updatedBy: inviter.id });
+          person = repo.newUserOps({ id: uid, email: p.email, name: p.name, title: p.title, phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", version: 1, createdAt: ts, updatedAt: ts, updatedBy: inviter.id });
         }
         const existing = await repo.getMember(t.id, uid);
         // Already a member: invited again with more access, they get it (as Google Drive does when you share again
@@ -171,8 +173,8 @@ export function memberRoutes(app: App, k: Kit) {
         // The membership and its invitation email are queued together; the email's state shows on People
         const invite = inviteOutbox(t, m, inviter);
         m.invite = { state: "queued", queuedAt: invite.at };
-        // One transaction: membership, membership revision, invitation outbox row, and audit event
-        await repo.table.write([repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
+        // One transaction: the person if new, membership, membership revision, invitation outbox row, and audit event
+        await repo.table.write([...person, repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
         queued++;
         if (seats !== undefined) seats++;
         if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
