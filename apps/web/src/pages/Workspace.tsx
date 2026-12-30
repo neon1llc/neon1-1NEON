@@ -348,6 +348,8 @@ export function WorkspacePage() {
     // Under small heads by when, only those that hold something; a lone "No date" needs no head
     const groups = groupNeeds(small ? waiting : waiting.filter((w) => !mineIds.has(w.itemId)), today);
     const heads = !(groups.length === 1 && groups[0]!.when === "none") || mine.length > 0;
+    // Late leads the card, ahead of work that only falls due soon
+    const lateRows = groups.filter((g) => g.when === "late"), rest = groups.filter((g) => g.when !== "late");
     // One row: what waits, where it is, when, and the link that opens it
     const row = (w: (typeof waiting)[number]) => {
       const a = ACTION[w.action] ?? ACTION.do;
@@ -375,6 +377,14 @@ export function WorkspacePage() {
         </li>
       );
     };
+    const group = (g: (typeof groups)[number]) => (
+      <Fragment key={g.when}>
+        {heads && <h3 className={`todo-when w-${g.when}`}>{g.label}</h3>}
+        <ul className="todo">
+          {g.rows.map(row)}
+        </ul>
+      </Fragment>
+    );
     return (
       <section className={`card needs v-${view}`} data-tour="needs-you" aria-busy={ws.isPending}>
         <h2 className="section-h">Needs you{ws.data && shown < n && !small && <small>showing {shown} of {n}</small>}</h2>
@@ -384,6 +394,7 @@ export function WorkspacePage() {
           <p className="big-count"><b>{n}</b> {n === 1 ? "item waits" : "items wait"} on you{ws.data?.waiting[0] && <small>{ws.data.waiting[0].title}{lateBy(ws.data.waiting[0]) > 0 && `, ${lateBy(ws.data.waiting[0])}d late`}</small>}</p>
         ) : (
           <div className="todo-groups">
+            {lateRows.map(group)}
             {mine.length > 0 && (
               <>
                 <h3 className="todo-when">Assigned to you</h3>
@@ -391,14 +402,7 @@ export function WorkspacePage() {
                 {total > mine.length && (only || !(shown < n || showAll)) && <p className="small">{only ? <Link to={`${base}/projects/${only}/work?assignee=${me.user.id}`}>See all {total} in Work</Link> : <Link to="?needs=all">See all {total}</Link>}</p>}
               </>
             )}
-            {groups.map((g) => (
-              <Fragment key={g.when}>
-                {heads && <h3 className={`todo-when w-${g.when}`}>{g.label}</h3>}
-                <ul className="todo">
-                  {g.rows.map(row)}
-                </ul>
-              </Fragment>
-            ))}
+            {rest.map(group)}
           </div>
         )}
         {elsewhere.count > 0 && (small ? <p className="muted small">{elsewhere.count} late in your projects</p> : (

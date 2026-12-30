@@ -12,9 +12,10 @@ import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, apiOnce } from "../lib/api.ts";
+import { lessMotion } from "../lib/motion.ts";
 import { problem, useMembers, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { moveDay, tabDay } from "../lib/calendar-keys.ts";
 import { read } from "../lib/reads.ts";
@@ -262,6 +263,9 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
   const refresh = useRefresh(tid);
   const qc = useQueryClient();
   useEffect(() => setEditing(entries.length ? undefined : canWrite ? "new" : undefined), [day]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The day opens under the month, which can be past the card's own end or the window's: bring it into view, no further than needed
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" }); }, [day]);
   const remove = async (ev: CalEvent) => {
     const many = ev.repeat !== "none";
     if (!(await ask({ title: `Remove "${ev.title}"?`, body: many ? "It leaves the calendar on every day it repeats." : "It comes off the calendar.", yes: "Remove", danger: true }))) return;
@@ -273,7 +277,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
     } catch (e) { toast(problem(e)); }
   };
   return (
-    <div className="cal-day" role="region" aria-label={dayName(day)}>
+    <div ref={box} className="cal-day" role="region" aria-label={dayName(day)}>
       <div className="cal-day-head">
         <b>{dayName(day)}</b>
         <span className="spacer" />
