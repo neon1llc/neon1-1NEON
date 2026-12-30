@@ -40,6 +40,7 @@ locals {
   ])
 }
 
+# These routes need no sign-in, since a visitor sends them
 resource "aws_apigatewayv2_route" "public_form" {
   for_each  = local.public_form_routes
   api_id    = aws_apigatewayv2_api.main.id

@@ -1,3 +1,5 @@
+// infra/modules/audit-copy/index.test.mjs - Each audit row is copied once, with its digest.
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { copier, copyOf, digest } from "./index.mjs";

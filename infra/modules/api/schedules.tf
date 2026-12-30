@@ -23,6 +23,7 @@ resource "aws_cloudwatch_event_target" "outbox" {
   }
 }
 
+# With split_passes on, the same schedule starts the sweeps in their own run
 resource "aws_cloudwatch_event_target" "sweeps" {
   count = var.split_passes ? 1 : 0
   rule  = aws_cloudwatch_event_rule.outbox.name
