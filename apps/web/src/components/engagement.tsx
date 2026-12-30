@@ -122,6 +122,8 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
         {agreed ? <span className="small muted">Approved by {agreed.name} ({agreed.initials}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
       </div>
       <ApprovalHistory item={item} />
+      {/* Said before the initials: what they agree to. Nothing here about the price in force, which a change with an amount adds to */}
+      {!agreed && !dropped && decider && <p className="small muted approve-effect">Your initials agree to the {[time && "time", cost && "cost"].filter(Boolean).join(" and ")} above.</p>}
       {!agreed && !dropped && decider && (
         <form className="line to-approve" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>

@@ -8,9 +8,12 @@
 - neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
 - Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A held card or bar pans it at once. The zoom list turns resting-mouse panning off, and so does reduced motion.
+- On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
+- In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
+- A project card dragged a long way stays under the pointer.
 - A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.
 - On opening 1NEON, the bars are drawn once, and their names, buttons, and counts arrive with the page.
 - Opening a page from the Pages sheet with the keyboard keeps your place.

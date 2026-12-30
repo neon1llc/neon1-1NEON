@@ -89,8 +89,10 @@ export function Board({
   const [over, setOver] = useState<string>();
   const [slot, setSlot] = useState<{ stageId: string; index: number; h: number }>();
   const [shift, setShift] = useState({ x: 0, y: 0 });
+  // moved: the pointer has carried the card somewhere since pickup; until then the board stays put under it, or a long
+  // press near an edge would slide other lanes under the card and drop the project into one of them.
   // scroll: where the board and the page stood at pickup, so the card stays under the pointer as they move; max: the board's end then
-  const held = useRef<{ id: string; x: number; y: number; h: number; board: HTMLElement; mouse: boolean; at: { x: number; y: number }; scroll: { left: number; top: number }; max: { x: number; y: number } } | null>(null);
+  const held = useRef<{ id: string; x: number; y: number; h: number; board: HTMLElement; mouse: boolean; moved: boolean; at: { x: number; y: number }; scroll: { left: number; top: number }; max: { x: number; y: number } } | null>(null);
   const pending = useRef<{ id: string; x: number; y: number; timer: number } | null>(null);
   // A drop is not also a click on the card's link
   const justDropped = useRef(0);
@@ -105,7 +107,7 @@ export function Board({
   const join = useCallback((el: HTMLDivElement) => {
     board.current = el;
     const leave = projectZoom.join(el);
-    const stop = edgePan(el, { dragging: () => Boolean(held.current?.mouse && held.current.board === el), limit: () => held.current?.max, onPan: () => flushSync(follow.current) });
+    const stop = edgePan(el, { dragging: () => Boolean(held.current?.mouse && held.current.moved && held.current.board === el), limit: () => held.current?.max, onPan: () => flushSync(follow.current) });
     return () => { stop(); leave(); board.current = null; };
   }, []);
   // Where the board was left, kept for this page while the portal stays open, so Back returns to the same place
@@ -201,7 +203,7 @@ export function Board({
     p.timer = window.setTimeout(() => {
       pending.current = null;
       const el = card.closest<HTMLElement>(".board")!;
-      held.current = { id, x: p.x, y: p.y, h: card.offsetHeight, board: el, mouse, at: { x: p.x, y: p.y }, scroll: { left: el.scrollLeft, top: el.scrollTop + pageTop() }, max: { x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight } };
+      held.current = { id, x: p.x, y: p.y, h: card.offsetHeight, board: el, mouse, moved: false, at: { x: p.x, y: p.y }, scroll: { left: el.scrollLeft, top: el.scrollTop + pageTop() }, max: { x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight } };
       setDragging(id);
       setShift({ x: 0, y: 0 });
       const s0 = slotAt(p.x, p.y, id);
@@ -222,6 +224,7 @@ export function Board({
       const h = held.current;
       if (!h) return;
       h.at = { x: e.clientX, y: e.clientY };
+      if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) h.moved = true;
       // A finger or pen near an edge moves the page or the board a step as it moves; a mouse is panned by lib/edge-pan.ts
       if (!h.mouse) {
         const sc = pageEl(), board = h.board, r = board.getBoundingClientRect();
@@ -308,6 +311,8 @@ export function Board({
                 style={dragging === p.id ? { translate: `${shift.x / projectZoom.get()}px ${shift.y / projectZoom.get()}px` } : undefined}
                 onPointerDown={(e) => press(e, p.id)}
                 onContextMenu={(e) => { if (onMove) e.preventDefault(); }}
+                // Or Firefox drags the card's link as its own, which cancels the held card
+                onDragStart={(e) => { if (onMove) e.preventDefault(); }}
                 onKeyDown={(e) => nudge(e, p, s)}
                 onClickCapture={(e) => { if (Date.now() - justDropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
               >
