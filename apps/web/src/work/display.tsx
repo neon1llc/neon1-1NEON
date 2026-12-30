@@ -8,6 +8,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { useId, useState } from "react";
 import { BoardZoom } from "../components/board-zoom.tsx";
 import { workZoom } from "../lib/zoom.ts";
+import { edgePanOn, hasMouse, setEdgePan } from "../lib/edge-pan.ts";
 import { boardField } from "./layout-math.ts";
 import { Pop } from "./pop.tsx";
 import { PROPS, PROP_WORDS, type Prop, type WorkViewState } from "./types.ts";
@@ -21,6 +22,7 @@ const ORDERS: [ViewSort["field"], string][] = [["priority", "Priority"], ["dueDa
 /** The Display button and its panel */
 export function Display({ view, onChange }: { view: WorkViewState; onChange: (patch: Partial<WorkViewState>) => void }) {
   const [open, setOpen] = useState(false);
+  const [edge, setEdge] = useState(edgePanOn);
   const group = useId();
   const order = useId();
   const board = view.layout === "board";
@@ -50,6 +52,8 @@ export function Display({ view, onChange }: { view: WorkViewState; onChange: (pa
         </div>
         {/* A phone's bar has no room for the zoom, so it is here; a wide one shows it beside this button */}
         {board && <><span className="wk-zoom-l">Zoom</span><BoardZoom zoom={workZoom} /></>}
+        {/* A board has this in its zoom list; a timeline has no such list */}
+        {view.layout === "timeline" && hasMouse() && <label className="wk-opt"><input type="checkbox" checked={edge} onChange={() => { setEdgePan(!edge); setEdge(!edge); }} /><span>Pan at the edges</span></label>}
         <label className="wk-opt"><input type="checkbox" checked={view.subItems} onChange={(e) => onChange({ subItems: e.target.checked })} /><span>Show sub-items</span></label>
         <fieldset className="wk-values">
           <legend>Properties</legend>

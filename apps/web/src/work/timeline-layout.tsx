@@ -7,10 +7,11 @@
 
 
 import { Check, CircleAlert } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { isFinished, isOverdue, type Item } from "@1neon/domain";
 import { dateLabel, daysLate } from "../components/ui.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
+import { edgePan } from "../lib/edge-pan.ts";
 import { ZOOMS, barKind, barSpan, daysBetween, dragDates, place, ticks, timelineRange, type Zoom } from "./layout-math.ts";
 import { nestedIds } from "./view-state.ts";
 import type { WorkLayoutProps } from "./types.ts";
@@ -46,8 +47,10 @@ export function TimelineLayout(p: WorkLayoutProps) {
   const [zoom, setZoom] = useState<Zoom>("month");
   const [drag, setDrag] = useState<{ id: string; mode: Mode; by: number }>();
   const scroll = useRef<HTMLDivElement>(null);
+  // Set while a bar is held by a mouse, to move it again as the chart pans under a still pointer
+  const carried = useRef<{ to: () => void; scrolled: number; max: { x: number; y: number } } | undefined>(undefined);
   // The press under way: where it began, what it holds (the bar or one end), and how far it has gone
-  const press = useRef<{ x: number; day: number; mode: Mode; by: number; moved: boolean }>({ x: 0, day: 1, mode: "move", by: 0, moved: false });
+  const press = useRef<{ x: number; at: number; day: number; mode: Mode; by: number; moved: boolean }>({ x: 0, at: 0, day: 1, mode: "move", by: 0, moved: false });
   const o = useOptimistic(p.items);
   // Dates are neon1's to plan; a client reads the timeline
   const live = p.editable && p.operator;
@@ -88,6 +91,18 @@ export function TimelineLayout(p: WorkLayoutProps) {
     return () => resize.disconnect();
   }, [zoom, hasDates]);
 
+  // The chart pans from its edges, beyond the pinned titles and header
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    return edgePan(el, {
+      dragging: () => Boolean(carried.current),
+      pinned: () => ({ left: el.querySelector<HTMLElement>(".wk-tl-corner")?.offsetWidth ?? 0, top: el.querySelector<HTMLElement>(".wk-tl-head")?.offsetHeight ?? 0 }),
+      limit: () => carried.current?.max,
+      onPan: () => carried.current?.to(),
+    });
+  }, [hasDates]);
+
   // Change an item's dates, shown at once
   const set = (item: Item, body: Record<string, unknown> | undefined) => {
     const src = p.items.find((i) => i.id === item.id);
@@ -99,18 +114,28 @@ export function TimelineLayout(p: WorkLayoutProps) {
     if (!live || e.button !== 0 || e.pointerType === "touch") return;
     const track = e.currentTarget.closest<HTMLElement>(".wk-tl-track");
     if (!track) return;
-    press.current = { x: e.clientX, day: track.getBoundingClientRect().width / range.days, mode: ((e.target as HTMLElement).dataset.edge as Mode | undefined) ?? "move", by: 0, moved: false };
+    press.current = { x: e.clientX, at: e.clientX, day: track.getBoundingClientRect().width / range.days, mode: ((e.target as HTMLElement).dataset.edge as Mode | undefined) ?? "move", by: 0, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
+    const el = scroll.current;
+    if (!el || e.pointerType !== "mouse") return;
+    const item = all.find((i) => i.id === e.currentTarget.dataset.item);
+    if (item) carried.current = { to: () => carry(item), scrolled: el.scrollLeft, max: { x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight } };
   };
-  const move = (item: Item) => (e: PointerEvent<HTMLElement>) => {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const dx = e.clientX - press.current.x;
+  // The days dragged: how far the pointer has gone, plus how far the chart has moved under it
+  const carry = (item: Item) => {
+    const dx = press.current.at - press.current.x + (scroll.current?.scrollLeft ?? 0) - (carried.current?.scrolled ?? scroll.current?.scrollLeft ?? 0);
     if (Math.abs(dx) >= SLOP) press.current.moved = true;
     if (!press.current.moved) return;
     press.current.by = Math.round(dx / press.current.day);
     setDrag({ id: item.id, mode: press.current.mode, by: press.current.by });
   };
+  const move = (item: Item) => (e: PointerEvent<HTMLElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    press.current.at = e.clientX;
+    carry(item);
+  };
   const up = (item: Item) => (e: PointerEvent<HTMLElement>) => {
+    carried.current = undefined;
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     e.currentTarget.releasePointerCapture(e.pointerId);
     if (press.current.moved) set(item, dragDates(item, press.current.mode, press.current.by));
@@ -145,7 +170,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
             <button type="button" className={`wk-tl-${kind === "bar" ? "bar" : "ms"} is-${state}${late ? " is-late" : ""}${live ? " can-drag" : ""}${drag?.id === i.id ? " is-held" : ""}`}
               style={vars({ "--at": at.at, "--n": at.days, "--share": roll?.percent === undefined ? "var(--sp-2)" : `${roll.percent}%` })}
               aria-label={words} title={words} onPointerDown={down}
-              onPointerMove={move(i)} onPointerUp={up(i)} onPointerCancel={() => setDrag(undefined)} onClick={open(i)}>
+              onPointerMove={move(i)} onPointerUp={up(i)} data-item={i.id} onPointerCancel={() => { carried.current = undefined; setDrag(undefined); }} onClick={open(i)}>
               <StateMark status={state} />
               {live && kind === "bar" && <><span className="wk-tl-edge wk-tl-edge-start" data-edge="start" aria-hidden="true" /><span className="wk-tl-edge wk-tl-edge-end" data-edge="end" aria-hidden="true" /></>}
             </button>

@@ -9,6 +9,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { RowMenu } from "../components/row-menu.tsx";
 import { useMoveItem } from "./move-item.tsx";
+import { edgePan } from "../lib/edge-pan.ts";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { workZoom } from "../lib/zoom.ts";
 import { Card, QuickAdd, useOptimistic } from "./cards.tsx";
@@ -68,6 +69,7 @@ function ColumnHead({ col, count, add }: { col: Column; count: number; add?: (ti
 function useBoardPosition() {
   return useCallback((el: HTMLElement) => {
     const leave = workZoom.join(el);
+    const stop = edgePan(el, { carries: CARRY });
     const saved = history.state?.workBoard;
     const resize = new ResizeObserver(() => {
       if (!el.clientWidth) return;
@@ -89,7 +91,7 @@ function useBoardPosition() {
       } catch { /* history writes may be throttled during a long swipe */ }
     };
     el.addEventListener("scroll", remember);
-    return () => { leave(); resize.disconnect(); el.removeEventListener("scroll", remember); };
+    return () => { stop(); leave(); resize.disconnect(); el.removeEventListener("scroll", remember); };
   }, []);
 }
 
