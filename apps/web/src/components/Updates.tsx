@@ -142,7 +142,8 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
             <li key={e.id} className={`s-${e.type}`}>
               <Avatar id={e.authorId ?? e.by} name={e.by} size={28} />
               <div className="s-body">
-                <p className="s-head">
+                {/* A menu can't stand inside a paragraph */}
+                <div className="s-head">
                   <span className="s-words">
                     <b>{e.by}</b>
                     {e.type === "update" && <> posted a status update {e.health && <Health value={e.health as Project["health"]} />}</>}
@@ -151,7 +152,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
                     {e.type === "message" && e.via === "email" && <span className="muted small"> · by email</span>}
                   </span>
                   {e.type === "message" && mayOn(e.authorId, "delete") && <RowMenu label={`More for ${e.by}'s message`} actions={[{ label: "Delete", danger: true, run: () => void remove(e.id) }]} />}
-                </p>
+                </div>
                 {e.type === "update" && <p className="s-title">{e.title}</p>}
                 {e.body && <p className="pre">{e.body}</p>}
               </div>

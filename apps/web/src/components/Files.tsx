@@ -301,7 +301,7 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
     try {
       const { url } = await api<{ url: string }>(`/t/${org.id}/docs/${d.id}/download${q(d)}`);
       const r = await fetch(await openable(url));
-      if (!r.ok) throw new Error("the file didn't open");
+      if (!r.ok) throw new Error("The file didn't open");
       const text = await r.text();
       if (asked.current === d.id) setReading({ doc: d, text });
     } catch (e) {

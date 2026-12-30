@@ -183,9 +183,12 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
     }
     // Every card is measured in one pass (all marked, all read, all unmarked), so the page lays out once, not once per card
     if (applied) return void mark(lasts);
+    // A card at its full height has nothing to scroll, so measuring would send a scrolled one back to its top
+    const scrolled = lasts.filter((k) => k.scrollTop > 0).map((k) => [k, k.scrollTop] as const);
     for (const [, body] of measured) body.classList.add("measuring");
     const naturals = measured.map(([, body]) => Math.max(body.scrollHeight - 1, body.getBoundingClientRect().height));
     for (const [, body] of measured) body.classList.remove("measuring");
+    for (const [k, top] of scrolled) k.scrollTop = top;
     for (const [i, [id]] of measured.entries()) {
       const naturalPx = naturals[i]!;
       if (Math.abs((naturalPx_.current[id] ?? -1) - naturalPx) > 0.5) { naturalPx_.current[id] = naturalPx; pxChanged = true; }
