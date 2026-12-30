@@ -7,7 +7,7 @@
 import { balanceOf, plusDays, priceTextProblem, reimbursementLines, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sweepMissedPayments } from "./settle.ts";
-import { OP, call, cfg, inv, issueDeposit, items, mailer, path, payments, pays, repo, s } from "./test/card-invoice.ts";
+import { OP, call, cfg, inv, issueDeposit, items, mailer, notice, path, payments, pays, repo, s } from "./test/card-invoice.ts";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -206,5 +206,30 @@ describe("money given back at Stripe with nothing on the invoice", () => {
     await sweep(0);
     await sweep(65);
     expect(told()).toHaveLength(0);
+  });
+});
+
+describe("a payment method saved after its admin was removed", () => {
+  beforeEach(issueDeposit);
+  it("isn't kept, and the one on file stays", async () => {
+    const T = `/t/${s.acme.id}`;
+    const open = async (email: string) => {
+      const m = await call(email, "GET", `${T}/billing/method`);
+      expect((await call(email, "POST", `${T}/billing/method/setup`, { hash: m.json.authorization.hash, consent: true })).status).toBe(200);
+      return payments.setups.at(-1)!;
+    };
+    const first = await open(s.raj.email);
+    payments.complete(first.id, "card");
+    await notice("setup_intent.succeeded", { object: "setup_intent", id: first.id });
+    const onFile = (await repo.getTenant(s.acme.id))!.payMethod!;
+    expect(onFile).toBeTruthy();
+    // Priya opens Stripe's page for another card, and is removed before finishing it
+    const tomas = (await repo.getMember(s.acme.id, s.dana.id))!;
+    await repo.table.write([repo.memberOp({ ...tomas, access: "admin", version: tomas.version + 1 }, { version: tomas.version })]);
+    const second = await open(s.raj.email);
+    expect((await call(OP, "POST", `/orgs/${s.acme.id}/members/${s.raj.id}/off`, {})).status).toBe(200);
+    payments.complete(second.id, "card");
+    await notice("setup_intent.succeeded", { object: "setup_intent", id: second.id });
+    expect((await repo.getTenant(s.acme.id))!.payMethod!.id).toBe(onFile.id);
   });
 });

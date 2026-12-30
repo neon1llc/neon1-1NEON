@@ -7,6 +7,8 @@ import { balanceOf, money, todayIn, type Item, type PaymentFields } from "@1neon
 import { UNREAD, recordCharge, saveMethod, savePayment, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { findUnheardDisputes, settleDispute, settleWaiting } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
+import { clientMembers } from "./lib/clients.ts";
+import { offNow } from "./lib/off.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
@@ -137,6 +139,13 @@ async function keepSaved(k: K, setupId: string) {
   const pay = k.d.payments;
   const m = await pay?.saved(setupId);
   if (!m?.by) return undefined;
+  // Whoever opened Stripe's page may have been removed before finishing it: only an admin's method is kept
+  const t = await k.repo.getTenant(m.tenantId), by = m.by.id;
+  if (!t || !(await clientMembers(k.repo, k.cfg, t)).some((x) => x.userId === by && x.access === "admin" && !offNow(x.off))) {
+    console.error(JSON.stringify({ level: "warn", message: "payment method not kept: not saved by a current admin", tenant: m.tenantId }));
+    if (t?.payMethod?.id !== m.id) await pay?.detach(m.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
+    return undefined;
+  }
   return saveMethod(k, m, m.by);
 }
 
