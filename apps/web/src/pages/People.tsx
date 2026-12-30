@@ -178,7 +178,7 @@ export function People() {
           })}
         </div>
       )}
-      <MemberActDialog kind={acting?.kind} m={acting?.m} org={org.name} admins={list.filter((x) => x.access === "admin" && x.status !== "deactivated").length} onClose={() => setActing(undefined)} go={doAct} />
+      <MemberActDialog kind={acting?.kind} m={acting?.m} org={org.name} admins={list.filter((x) => x.access === "admin" && x.status === "joined").length} onClose={() => setActing(undefined)} go={doAct} />
       {asking && <AskDialog open onClose={() => setAsking(undefined)} tid={org.id} scope="account" userId={asking.userId} whose={asking.userId === me.user.id ? "your account" : `${asking.name || asking.email}'s account`} />}
       {/* Legend for the access levels */}
       <h2 className="section-h">What each access level can do</h2>

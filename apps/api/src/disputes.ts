@@ -67,7 +67,7 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], timeZon
   // Won before 1NEON ever heard it was held: nothing was taken from the books
   if (!had && state === "won") return;
   const ts = now();
-  const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: ts.slice(0, 10) };
+  const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: todayIn(timeZone, new Date(ts)) };
   const changed: Item = { ...payment, fields: { ...payment.fields, reversals: [...(f.reversals ?? []).filter((r) => r.id !== d.id), reversal] }, version: payment.version + 1, updatedAt: ts, updatedBy: "stripe" };
   const after = items.map((i) => (i.id === payment.id ? changed : i));
   const left = balanceOf(invoice, after);

@@ -194,7 +194,8 @@ export function memberRoutes(app: App, k: Kit) {
       const full = prospectSeatsRefusal(before, after);
       if (full) fail(403, "free_people", full);
     }
-    const isAdmin = (x: Member) => x.access === "admin" && x.status !== "deactivated";
+    // The admin an organization must keep is one who can act: an invitation nobody took up yet isn't one
+    const isAdmin = (x: Member) => x.access === "admin" && x.status === "joined";
     if (isAdmin(m) && !isAdmin(next)) {
       const admins = (await repo.listMembers(t.id)).filter(isAdmin);
       if (admins.length <= 1) fail(400, "last_admin", "An organization needs at least one admin.");

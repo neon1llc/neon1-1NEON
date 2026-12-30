@@ -212,13 +212,22 @@ export function bankHeldOn(invoice: Rec, items: Rec[]): number {
   return Math.min(balanceOf(invoice, items), held);
 }
 
-/** What is still owed on an issued invoice: its total, less payments received, less issued credits against it */
+// The issued credits against one invoice
+const creditsOn = (invoice: Rec, items: Rec[]) =>
+  items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id).map((i) => InvoiceFields.parse(i.fields));
+
+/**
+ * What is still owed on an issued invoice: its total, less issued credits against it, less the money neon1 holds for
+ * it. Money holds only what was received and not sent back, so a payment its bank takes back after a credit's money
+ * went out leaves that money owed too
+ */
 export function balanceOf(invoice: Rec, items: Rec[]): number {
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "void" || invoice.status === "draft") return 0;
   const paid = paymentsOn(invoice, items).filter(received).reduce((s, i) => s + netCents({ fields: PaymentFields.parse(i.fields) }), 0);
-  const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id).reduce((s, i) => s + invoiceTotal(InvoiceFields.parse(i.fields)), 0);
-  return Math.max(0, invoiceTotal(f) + credits - paid);
+  const credits = creditsOn(invoice, items);
+  const sent = credits.reduce((s, c) => s + (c.sent?.cents ?? 0), 0);
+  return Math.max(0, invoiceTotal(f) + credits.reduce((s, c) => s + invoiceTotal(c), 0) - (paid - sent));
 }
 
 /**
@@ -298,8 +307,8 @@ export function figuresOn(invoice: Rec, items: Rec[]): { total: number; held: nu
 /** Money received on an invoice beyond what it asks for after its credits, and not yet recorded as sent back */
 export function toSendBack(invoice: Rec, items: Rec[]): number {
   if (invoice.status === "void" || invoice.status === "draft") return 0;
-  const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id).map((i) => InvoiceFields.parse(i.fields));
-  const paid = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && received(i)).reduce((s, i) => s + netCents(i), 0);
+  const credits = creditsOn(invoice, items);
+  const paid = paymentsOn(invoice, items).filter(received).reduce((s, i) => s + netCents(i), 0);
   const asked = Math.max(0, invoiceTotal(InvoiceFields.parse(invoice.fields)) + credits.reduce((s, f) => s + invoiceTotal(f), 0));
   return Math.max(0, paid - asked - credits.reduce((s, f) => s + (f.sent?.cents ?? 0), 0));
 }
