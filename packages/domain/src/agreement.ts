@@ -4,10 +4,11 @@
 
 
 /** The edition new signers sign */
-export const AGREEMENT_EDITION = "2.7";
+export const AGREEMENT_EDITION = "2.8";
 
 
-/** Editions whose signature covers new approvals. 2.7 says "neon1" where 2.6 said "I", with the same terms,
+/** Editions whose signature covers new approvals. 2.8 says how an invoice's due day is set, that data is sent on request when the
+ * portal is closed, and what a deletion leaves, and takes nothing from the client, so a 2.7 signature still covers. 2.7 says "neon1" where 2.6 said "I", with the same terms,
  * so a 2.6 signature still covers approvals. 2.6 adds charging a saved card or bank account,
  * which applies only once an admin saves one under its own authorization, so a 2.5 signature still
  * covers approvals. 2.5 changed deposits, disputes, pauses, endings,
@@ -15,7 +16,7 @@ export const AGREEMENT_EDITION = "2.7";
  * before its next approval. Approvals
  * already made keep the edition they were made under, and an earlier signer's case-study choice
  * stays "later" until an admin chooses */
-export const AGREEMENT_ACCEPTED = [AGREEMENT_EDITION, "2.6", "2.5"];
+export const AGREEMENT_ACCEPTED = [AGREEMENT_EDITION, "2.7", "2.6", "2.5"];
 
 
 /** Has one of these signatures signed an edition that still covers approvals? */
@@ -45,7 +46,7 @@ A project usually starts with a deposit of 30% of its fixed price or the low end
 
 Any required deposit is due before the work begins. It counts toward later invoices, and neon1 refunds any unearned amount when the project ends.
 
-Each other invoice is due within 15 days unless we agree otherwise in writing, or on its charge date when it is charged to a saved card or bank account. Payment for properly performed work does not depend on you recording acceptance, and paying an invoice does not mean you have accepted the work or given up a valid claim. You can pay by bank transfer (ACH), card, check, Zelle, or wire.
+Each other invoice is due on the day it names, which is 15 days after it is issued unless we agree otherwise in writing, or on its charge date when it is charged to a saved card or bank account. Payment for properly performed work does not depend on you recording acceptance, and paying an invoice does not mean you have accepted the work or given up a valid claim. You can pay by bank transfer (ACH), card, check, Zelle, or wire.
 
 An admin of your organization can save a card or US bank account in 1NEON, under the payment authorization shown there, and remove or replace it at any time. A quick fix has no deposit, so it needs a saved card or bank account. When you accept it as done, its price is held on a saved card, not taken. neon1 then reviews its final invoice, which can add sales tax and extra hours or purchases you approved, and charges it to the saved card or bank account when it issues it. The charge that day is never more than the quoted price plus the extra hours and purchases you approved in writing, and sales tax. A total above that isn't charged that day. It's charged three business days after it's issued, like any other invoice, unless you choose to pay it another way. With one saved, any other invoice except a deposit is charged to it three business days after it is issued, unless you choose to pay that invoice another way before then. An amount you dispute is not charged while the dispute is open. If a charge fails, neon1 may try once more three business days later, and then the invoice is paid another way.
 
@@ -89,7 +90,7 @@ neon1 does the work with care. neon1 fixes defects in the agreed work at no char
 
 Once you have paid for a project, what neon1 made for you in it is yours: configurations, scripts, documents, and training material. Until then, you may use it in your business as the work intends. neon1 keeps its general know-how and the tools it had before or builds for its own use. Where your work uses one of those tools, you get a permanent license to use it in your business. Open-source and third-party software stays under its own license.
 
-Your existing systems, data, accounts, credentials, and business records are always yours. Whatever is owed, neon1 never disables your systems, withholds your credentials or data, or deletes anything of yours.
+Your existing systems, data, accounts, credentials, and business records are always yours. Whatever is owed, neon1 never disables your systems, withholds your credentials or data, or deletes anything of yours. If your portal organization is suspended or closed, neon1 sends your data when you ask.
 
 ## Confidentiality
 
@@ -129,7 +130,7 @@ neon1 doesn't handle health records, payment card data, or similar regulated per
 
 ## Records
 
-1NEON keeps a record of notices, handovers, review requests, acceptances, invoices, disputes, reminders, pauses, and endings, and either of us can rely on it. neon1 keeps signed agreements, approvals, invoices, and payment records for seven years as its business practice, and longer when an actual or reasonably expected dispute, investigation, or legal obligation needs them. If you ask neon1 to delete something, neon1 will, except what it must keep for those reasons.
+1NEON keeps a record of notices, handovers, review requests, acceptances, invoices, disputes, reminders, pauses, and endings, and either of us can rely on it. neon1 keeps signed agreements, approvals, invoices, and payment records for seven years as its business practice, and longer when an actual or reasonably expected dispute, investigation, or legal obligation needs them. If you ask neon1 to delete something, neon1 will, except what it must keep for those reasons and a record that the deletion was made. Copies in backups are gone within 35 days.
 
 ## Limits
 

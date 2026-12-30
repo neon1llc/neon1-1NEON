@@ -23,6 +23,7 @@ import { sweepWorkDue } from "../routes/workdue.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
 import { sweepDeletionAnswers } from "../routes/mydata.ts";
 import { sweepRequests } from "../routes/requests.ts";
+import { UNREAD, untilRead } from "../lib/reread.ts";
 import { StripePayments } from "../payments.ts";
 import { StripeCheckout } from "../credits-checkout.ts";
 import { sweepAutopay } from "../charges.ts";
@@ -91,14 +92,17 @@ async function loadSmsAllowlist(base: Config): Promise<Config> {
 
 // Stripe's keys stay in SSM (SecureString), read once at cold start; never in the environment or the repo.
 // Without both parameters, invoices are still issued and paid by check, Zelle, or wire
-async function stripe() {
+async function stripe(again = false) {
   if (!cfg.stripeKeyParam || !cfg.stripeWebhookParam) return undefined;
+  // A later try stands in front of a request, so it gets one short attempt and never holds that request up for long
+  const brief = { maxAttempts: 1, requestHandler: { connectionTimeout: 1000, requestTimeout: 1500, throwOnRequestTimeout: true } };
   // A read that fails (say, access not granted yet) leaves online payment off rather than the whole API down
-  const r = await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.stripeKeyParam, cfg.stripeWebhookParam], WithDecryption: true })).catch((e: unknown) => {
-    console.error(JSON.stringify({ level: "error", message: "stripe keys unreadable; online payment off", error: (e as Error).name || "Error" }));
+  const r = await new SSMClient(again ? brief : {}).send(new GetParametersCommand({ Names: [cfg.stripeKeyParam, cfg.stripeWebhookParam], WithDecryption: true })).catch((e: unknown) => {
+    // Only the start's own failure is logged here; a fault that lasts says so every ten minutes (stripeAgain)
+    if (!again) console.error(JSON.stringify({ level: "error", message: "stripe keys unreadable; online payment off", error: (e as Error).name || "Error" }));
     return undefined;
   });
-  if (!r) return undefined;
+  if (!r) return UNREAD;
   const value = (name: string) => r.Parameters?.find((x) => x.Name === name)?.Value;
   const key = value(cfg.stripeKeyParam), hook = value(cfg.stripeWebhookParam);
   // Dev runs on made-up data and must never move real money: it takes Stripe test-mode keys only, and a
@@ -110,7 +114,8 @@ async function stripe() {
   // A placeholder value (set by Terraform before the real key is put in) leaves online payment off. A restricted key (rk_) needs write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods, and read on Charges and Balance (the fee on AI credit)
   return key && /^(sk|rk)_/.test(key) && hook?.startsWith("whsec_") ? { payments: new StripePayments(key, hook), credits: new StripeCheckout(async () => key) } : undefined;
 }
-const stripes = await stripe();
+const firstStripes = await stripe();
+const stripes = firstStripes === UNREAD ? undefined : firstStripes;
 const payments = stripes?.payments;
 
 // Turnstile's secret for the sign-up form, read once at cold start from SSM. Without it sign-up stays
@@ -195,12 +200,21 @@ const app = createApp(deps);
 const http = handle(withInspector(app, deps) as unknown as typeof app);
 
 
+// A failed read of Stripe's keys at start is tried again once a minute, on the next request or scheduled run, until it works.
+// Every use reads deps.payments at the time, so a later read turns online payment on without a restart
+const stripeAgain = untilRead(firstStripes, () => stripe(true), (found) => {
+  deps.payments = found?.payments;
+  if (deps.credits) deps.credits.checkout = found?.credits;
+  console.log(JSON.stringify({ level: "info", message: "stripe keys read; online payment on", on: Boolean(found) }));
+}, { still: (failures) => console.error(JSON.stringify({ level: "error", message: "stripe keys still unreadable; online payment off", minutes: failures - 1 })) });
+
 /**
  * One function, two callers: API Gateway requests, and the EventBridge schedule that runs the outbox
  * worker and the timed passes once a minute. A schedule event has source "aws.events"; nothing from the internet reaches
  * this function except through API Gateway, so that shape can't be forged by a visitor
  */
 export const handler = async (event: Parameters<typeof http>[0] | { source?: string }, context: Parameters<typeof http>[1]) => {
+  await stripeAgain();
   const records = (event as { Records?: { Sns?: { Message?: string } }[] }).Records;
   if (records?.length && records.every((record) => typeof record.Sns?.Message === "string")) {
     for (const record of records) {
@@ -258,14 +272,19 @@ async function step<T>(name: string, end: number, run: () => Promise<T>): Promis
   return beforeDeadline(run(), end).catch((e) => {
     // The name only: a message can carry an address
     const error = (e as Error).name || "Error";
+    notRun += 1;
     console.error(JSON.stringify({ level: "error", message: "scheduled step failed", step: name, error }));
     return { error };
   });
 }
 
 
+// Steps of the run under way that failed or were left out, for the timed passes' own count below
+let notRun = 0;
+
 /** Say that a step didn't run this minute, so one that never gets its turn shows in the log */
 function leftOut(name: string, why: string) {
+  notRun += 1;
   console.log(JSON.stringify({ level: "warn", message: "scheduled step left out", step: name, why }));
   return undefined;
 }
@@ -301,6 +320,7 @@ async function queueRun(end: number) {
  * on from where it stopped the next minute (lib/pass.ts). `deadline` leaves the organization in hand time to finish
  */
 async function sweepRun(end: number) {
+  notRun = 0;
   const k = { repo, d: deps, cfg }, opts = { deadline: end - 4_000 };
   // Suspensions and turn-offs set to end are lifted, once an hour (routes/clients.ts)
   const lifts = await step("lifts", end, () => liftDue({ repo }, new Date(), opts));
@@ -333,6 +353,12 @@ async function sweepRun(end: number) {
   const creditRecords = new Date().getUTCMinutes() === 23 ? await step("creditRecords", end, () => sweepCreditRecords(deps.credits, { deadline: end - 600 })) : undefined;
   const result = { lifts, missed, topUps, autopay, overdue, reminders, workdue, quiet, deletionAnswers, dormant, nudges, archives, testOrgs, creditRecords };
   console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
+  // The run's own sign of life, as an embedded metric: how many of its steps didn't run. An alarm on it treats silence as a
+  // fault, so charges, overdue marks, and reminders that stop are noticed even when nothing fails loudly
+  process.stdout.write(`${JSON.stringify({
+    _aws: { Timestamp: Date.now(), CloudWatchMetrics: [{ Namespace: "1NEON", Dimensions: [["Env"]], Metrics: [{ Name: "TimedStepsNotRun", Unit: "Count" }] }] },
+    message: "timed passes ran", Env: cfg.env, TimedStepsNotRun: notRun,
+  })}\n`);
   return result;
 }
 

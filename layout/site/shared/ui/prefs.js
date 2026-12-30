@@ -23,7 +23,7 @@ export const DEFAULTS = Object.freeze({ theme: "sentinel", mode: "light", scale:
 // (display settings). The choice is a small cookie every neon1 host and the sign-in server read, mirrored in localStorage.
 // With preferences off, nothing about the display outlives the tab: it goes to sessionStorage, and no cookie is written.
 export const KEEP_COOKIE = "n1_keep";
-export const KEEP_KEY = "neon1.privacy.keep";
+export const KEEP_KEY = "neon1.privacy.keep"; // gitleaks:allow a setting's name
 /** The keys that hold how things look; with preferences off they go to sessionStorage (displayStore) */
 export const DISPLAY = /^(neon1\.(prefs(\..+)?|theme(\..+)?|style|mode|rain|fill\.view|pill\.last)$|1neon\.(motion$|projects\.view|homeBoxes\.)|work-layout:|lens:)/;
 const CODES = { sessions: "s", preferences: "p" };
@@ -229,6 +229,8 @@ export function watch(prefs, g = globalThis) {
   prefs.__watched = true; // Settings, handed the same store, doesn't watch it a second time
   let last = serialize(prefs.get()) + prefs.isOverride();
   const again = () => { const now = serialize(prefs.get()) + prefs.isOverride(); if (now !== last) { last = now; prefs.apply(); } };
+  // A change made on this page is what it shows now, so another tab putting the old one back still counts
+  prefs.subscribe?.(() => { last = serialize(prefs.get()) + prefs.isOverride(); });
   g.addEventListener("storage", again);
   g.addEventListener("pageshow", (e) => { if (e.persisted) { last = ""; again(); } });
   g.document?.addEventListener("visibilitychange", () => { if (g.document.visibilityState === "visible") again(); });
