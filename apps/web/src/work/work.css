@@ -60,6 +60,11 @@
   .wk-layouts button:not([aria-pressed="true"]) span { display: none; }
   .wk-layouts button:not([aria-pressed="true"]) > svg:first-child { margin: 0; }
 }
+/* With "Request something" beside them the names need a little more */
+@container wk-bar (min-width: 64rem) and (max-width: 67rem) {
+  .wk-line:has(~ .wk-request) .wk-layouts button:not([aria-pressed="true"]) span { display: none; }
+  .wk-line:has(~ .wk-request) .wk-layouts button:not([aria-pressed="true"]) > svg:first-child { margin: 0; }
+}
 @media (max-width: 959px) {
   .wk-bar, .wk-bar:has(.wk-request .card) { flex-flow: column; align-items: stretch; }
   .wk-request:has(.card) { flex-basis: auto; }
@@ -111,6 +116,9 @@
 .wk-disp > :is(.zoom, .wk-zoom-l) { display: none; }
 /* Beside Display the search gives a little, so the bar keeps one row. Below that width the zoom's two steps go, and the percent, a menu, stays */
 @container wk-bar (width <= 76rem) { .wk-line:has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 3); } }
+/* A client's bar holds "Request something" too: the percent stays without its steps, and the search starts narrower and grows into what is left */
+.wk-line:has(~ .wk-request) > .zoom .icon-act { display: none; }
+.wk-line:has(~ .wk-request):has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 2); }
 @container wk-bar (width <= 60rem) { .wk-line > .zoom .icon-act { display: none; } }
 @media (max-width: 959px) {
   .wk-line > .zoom { display: none; }
