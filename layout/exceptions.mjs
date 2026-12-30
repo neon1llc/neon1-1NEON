@@ -35,6 +35,8 @@ export const OFF_TOKEN = [
   // The open menu keeps every icon and name where the rail had it, measured from the rail's own width
   { selector: ".side :is(.head-acts, .foot-acts)", props: ["row-gap", "column-gap"] },
   { selector: ".side .org", props: ["padding-left", "padding-right"] },
+  // A closed dropdown keeps its arrow's place: the inset twice, and the arrow's own width between
+  { selector: "select", props: ["padding-right"] },
   { selector: ".side :is(.brand, .nav a, .nav button, .site-link)", props: ["padding-right"] },
   { selector: ".top-brand", props: ["row-gap", "column-gap"] },
   // The walkthrough bar's own height, measured, keeps the page and its cards clear of it
@@ -59,6 +61,7 @@ export const EXCEPTIONS = [
   { rule: "gap-touching", at: "span.pal-t > mark", why: "Search bolds the letters typed, which can start or end inside a word" },
   { rule: "center-vertical", at: "button.page-item-open", why: "A page's item link sits on its sentence's baseline" },
   { rule: "stack-gap", at: "div.option-acts", why: "Options side by side keep their assessments and buttons on shared lines, so a shorter card has room above its own" },
+  { rule: "stack-gap", at: "article.card.plan-card > p.plan-meta", why: "Deliverables side by side keep their dates and bars on shared lines, so a shorter summary has room under it" },
   { rule: "stack-gap", at: "main.signin", why: "The panel centers in the room above the footer, so what is left over is not a gap" },
 ];
 

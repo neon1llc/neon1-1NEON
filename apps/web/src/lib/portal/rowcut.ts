@@ -1,6 +1,5 @@
-// apps/web/src/lib/rowcut.ts - Where the menu has more rows than its window holds, its edge cuts a row through the middle, so it's
+// packages/portal/src/rowcut.ts - Where the menu has more rows than its window holds, its edge cuts a row through the middle, so it's
 // plain there is more below. An edge that lands on a row's last few pixels reads as a drawing fault.
-
 
 /** The row height that puts the edge through a row's middle, or undefined where every row fits. `row` is the height the rows have now, `tops`
  * where each starts, `end` where the last thing ends, and `edge` where the window does. Rows only grow, since they are already at their

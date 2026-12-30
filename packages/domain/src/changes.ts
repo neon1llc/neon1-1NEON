@@ -5,6 +5,8 @@
 
 import { invoiceTotal, lineCents, type InvoiceFields, type InvoiceLine } from "./billing.ts";
 import type { Item, Project } from "./model.ts";
+import { dayWords } from "./day-words.ts";
+import type { Deliverable } from "./work.ts";
 
 
 /** Looks up a person's name by user id (members' names, or their email) */
@@ -14,15 +16,6 @@ export type NameOf = (userId: string) => string;
 // Words people read, for the stored values
 const HEALTH: Record<string, string> = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not assessed" };
 const STATUS: Record<string, string> = { backlog: "Backlog", cancelled: "Cancelled", open: "To do", doing: "Doing", blocked: "Blocked", done: "Done", draft: "Draft", proposed: "Proposed", declined: "Declined", approved: "Approved" };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-
-/** A calendar date (YYYY-MM-DD) as "Nov 3, 2026"; anything else as given */
-export function dayWords(d: string | undefined | null): string {
-  if (!d) return "none";
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
-  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : d;
-}
 
 
 // A short quote of free text: whole when short, cut at a word when long
@@ -112,6 +105,16 @@ export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[]
       out.push(n > 0 ? `${words(k)}: ${n} added` : n < 0 ? `${words(k)}: ${-n} removed` : `${words(k)} edited`);
     } else out.push(`${words(k)} ${value(a)} → ${value(b)}`);
   }
+  return out;
+}
+
+
+/** What changed on a deliverable, one line each; empty when nothing did */
+export function deliverableChanges(before: Deliverable, after: Deliverable): string[] {
+  const out: string[] = [];
+  if (before.name !== after.name) out.push(`renamed ${quote(before.name)} → ${quote(after.name)}`);
+  if ((before.dueDate ?? "") !== (after.dueDate ?? "")) out.push(after.dueDate ? `due ${dayWords(before.dueDate)} → ${dayWords(after.dueDate)}` : `due date ${dayWords(before.dueDate)} cleared`);
+  if (before.summary !== after.summary) out.push(after.summary ? `summary now ${quote(after.summary, 80)}` : "summary cleared");
   return out;
 }
 

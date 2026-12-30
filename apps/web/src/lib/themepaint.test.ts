@@ -41,6 +41,8 @@ afterEach(() => vi.unstubAllGlobals());
 // watchTheme registers once per module load, so each scenario that needs it gets a fresh copy of the modules
 async function fresh() {
   events = new EventTarget();
+  // What the page keeps where storage is blocked (lib/ui/prefs.js) belongs to one page
+  delete (globalThis as { neon1Memory?: unknown }).neon1Memory;
   vi.resetModules();
   const style = await import("./style.ts");
   const paint = await import("./themepaint.ts");

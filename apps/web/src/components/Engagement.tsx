@@ -74,7 +74,7 @@ export function ApprovalHistory({ item }: { item: Item }) {
   if (!words && !past.length) return null;
   return (
     <div className="small muted">
-      {words && <details><summary>Wording edited since approval</summary><p>Approved as “{words.title}”{words.body ? `: ${words.body}` : ""}</p></details>}
+      {words && <details className="n1-fold n1-more"><summary>Wording edited since approval</summary><p>Approved as “{words.title}”{words.body ? `: ${words.body}` : ""}</p></details>}
       {past.map((a) => {
         const c = a.covers;
         const terms = [c?.time, c?.cost || c?.estimate || (c?.amount ? dollars(c.amount * 100) : "")].filter(Boolean).join(", ");

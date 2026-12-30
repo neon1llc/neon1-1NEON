@@ -9,7 +9,7 @@ import { chatShown, inChangesFeed, unshared } from "@1neon/domain";
 import { clientViewer } from "../lib/viewer.ts";
 import { hiddenIds, projectsWithTrash, seenAudit, seenComments, seenEvents, seenItems } from "./seen.ts";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
-import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
+import { ConflictError, StoreBusyError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 import { timeNow } from "../lib/time.ts";
 
 
@@ -348,6 +348,20 @@ export class Repo {
     ];
   }
 
+  /** End a session, and say whose it was if this call is the one that ended it */
+  async signOut(jti: string): Promise<string | undefined> {
+    // Only to say whose it was: one that can't be read is still ended
+    const row = await this.table.get(keys.session(jti).PK, "META").catch(() => undefined);
+    try {
+      await this.endSession(jti, undefined, { unless: "ended" });
+    } catch (e) {
+      // Another sign-out got there first
+      if (e instanceof ConflictError) return undefined;
+      throw e;
+    }
+    return typeof row?.userId === "string" ? row.userId : undefined;
+  }
+
   // The session row itself, for keeping its expiry when a factor change re-stamps it
   async getSession(jti: string) {
     const row = await this.table.get(keys.session(jti).PK, "META");
@@ -409,9 +423,9 @@ export class Repo {
 
   // Sign-out ends the session at once: its assurance goes, and its last access token (15 minutes) is refused.
   // The mark outlives the refresh token (30 days), since a device signed out from elsewhere still holds one
-  async endSession(jti: string, why?: "idle") {
+  async endSession(jti: string, why?: "idle", guard: Guard = { always: true }) {
     const ttl = Math.floor(Date.now() / 1000) + 31 * 24 * 3600;
-    await this.table.write([{ put: { ...keys.session(jti), ended: true, ...(why === "idle" ? { idle: true } : {}), strong: false, ttl }, guard: { always: true } }]);
+    await this.table.write([{ put: { ...keys.session(jti), ended: true, ...(why === "idle" ? { idle: true } : {}), strong: false, ttl }, guard }]);
   }
 
   // The authenticator app record, if any
@@ -921,7 +935,7 @@ export class Repo {
 
   /** Read newest matches once per page. Feeds may return fewer rows after 2,000 evaluations
    * or the requested limit, whichever is larger. Exact callers continue to the end as needed. */
-  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean; changes?: boolean; targets?: ReadonlySet<string> } = {}) {
+  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean; changes?: boolean; targets?: ReadonlySet<string>; onCut?: (at: string) => void } = {}) {
     const found: AuditEvent[] = [];
     if (limit <= 0) return found;
     // Hidden entries are passed over before the limit counts, within the same read budget
@@ -945,6 +959,8 @@ export class Repo {
       }
       after = page.next;
     } while (after !== undefined && evaluated < budget);
+    // A key starts with its time, so where the reading stopped is the day it covers from
+    if (after !== undefined) opts.onCut?.(after.split("#")[0]!);
     return found;
   }
 
@@ -984,15 +1000,28 @@ export class Repo {
   }
 
   /** Atomically suppress repeated reads of the same target by the same person for five minutes. */
-  async recordAccess(e: Omit<AuditEvent, "id" | "at" | "tier">) {
-    const marker = keys.accessSeen(e.tenantId, e.actorId, e.action, e.target);
+  recordAccess(e: Omit<AuditEvent, "id" | "at" | "tier">) {
+    return this.recordOnce(e, this.accessOp(e), e.target, 300);
+  }
+
+  /** One record of a person's download of an organization's data for each sign-in and hour, since one download makes several
+   * reads. It goes in the audit trail */
+  recordExport(e: Omit<AuditEvent, "id" | "at" | "tier">) {
+    return this.recordOnce(e, this.auditOp({ ...e, tier: "audit" }), e.session ?? e.target, 3600);
+  }
+
+  /** Save a read's record with a marker that keeps the same one (`which`) from being saved again for `seconds` */
+  private async recordOnce(e: Pick<AuditEvent, "tenantId" | "actorId" | "action">, op: WriteOp, which: string, seconds: number, again = true): Promise<void> {
+    const marker = keys.accessSeen(e.tenantId, e.actorId, e.action, which);
     if (await this.table.get(marker.PK, marker.SK)) return;
     try {
       await this.table.write([
-        { put: { ...marker, ttl: Math.floor(Date.now() / 1000) + 300 }, guard: { create: true } },
-        this.accessOp(e),
+        { put: { ...marker, ttl: Math.floor(Date.now() / 1000) + seconds }, guard: { create: true } },
+        op,
       ]);
     } catch (err) {
+      // Two at the same moment: look once more, and save it if the other one didn't
+      if (err instanceof StoreBusyError && again) return this.recordOnce(e, op, which, seconds, false);
       // A concurrent read already recorded this target
       if (!(err instanceof ConflictError)) throw err;
     }

@@ -3,7 +3,7 @@
 
 
 import { loadPreferences, openPreferences } from "../lib/preferences.ts";
-import { RollButton } from "./RollButton.tsx";
+import { RollButton } from "../lib/portal/roll-button.tsx";
 
 
 export function PreferencesButton() {

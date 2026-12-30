@@ -98,7 +98,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
         <section className="say-panel">
           <div className="n1-settings-head ink-row"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x ink-tap" aria-label="Close draft" onClick={() => setComposerOpen(false)}><X className="ink-cap" aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
           {composerOpen ? (
-            <div className="n1-settings-body">
+            <div className="panel-body">
               <form className="say" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void send(); }}>
                 <div className="say-note"><textarea ref={box} aria-label="Write to everyone on this project" placeholder={health ? "How is it going? The first line is the headline." : "Write to everyone on this project. They can reply by email."} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} /></div>
                 <div className="say-acts">
@@ -122,7 +122,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
         {arrange(stream.data?.entries ?? []).map((e) => {
           if ("run" in e) return (
             <li key={e.run[0]!.id} className="s-event s-fold">
-              <details>
+              <details className="n1-fold n1-more">
                 <summary>{e.label}<time dateTime={e.run[0]!.at}>{ago(e.run[0]!.at)}</time></summary>
                 <ol className="stream">{e.run.map((x) => <li key={x.id} className="s-event">{line(x)}</li>)}</ol>
               </details>

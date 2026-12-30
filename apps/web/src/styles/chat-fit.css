@@ -12,7 +12,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
     --chat-left: calc(env(safe-area-inset-left) + var(--chat-gap));
   }
   body:has(.shell.mini) { --chat-left: calc(var(--rail) + env(safe-area-inset-left) + var(--chat-gap)); }
-  :root body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
+  :root body:has(.shell) .n1chat.n1chat-right.n1chat-portal {
     inset: var(--chat-top) max(var(--chat-gap), env(safe-area-inset-right)) var(--n1chat-bottom, max(var(--chat-gap), env(safe-area-inset-bottom))) var(--chat-left);
     width: auto; height: auto;
   }
@@ -28,7 +28,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
     --chat-gap: var(--sp-2);
     --chat-end: calc(var(--vvt, 0px) + var(--vvh, 100dvh) - var(--chat-gap));
   }
-  html.kb-open body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
+  html.kb-open body:has(.shell) .n1chat.n1chat-right.n1chat-portal {
     --at: max(var(--vvt, 0px), min(var(--chat-top), calc(var(--chat-end) - 260px)));
     top: var(--at); bottom: auto; height: calc(var(--chat-end) - var(--at));
   }
@@ -37,9 +37,13 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
   html.kb-open body:has(.shell) .n1chat-log { min-height: 4rem; }
 }
 
-/* The smallest phone at large Controls stacks new over close, so both stay in the window */
-@media (max-width: 359px) {
-  body:has(.shell) .n1chat-tools { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+/* Where the tabs and the buttons don't fit on one line, new and close take their own line at the right. Beside them the tabs
+   stacked three high */
+@media (max-width: 640px) {
+  body:has(.shell) .n1chat-head { flex-wrap: wrap; row-gap: var(--sp-1); }
+  body:has(.shell) .n1chat-head > .n1chat-tabs { min-width: 0; max-width: 100%; }
+  body:has(.shell) .n1chat-tablist { row-gap: 0; }
+  body:has(.shell) .n1chat-tools { margin-left: auto; }
 }
 
 /* The note row carries the AI credit balance at its end (AiNote.tsx): the same small, muted text, wrapping under the note on a narrow window */

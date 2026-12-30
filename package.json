@@ -1,12 +1,12 @@
 {
   "name": "1neon",
   "private": true,
-  "version": "0.31.1",
+  "version": "0.32.0",
   "description": "The neon1 client portal.",
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "workspaces": [
     "packages/*",
@@ -23,8 +23,9 @@
     "a11y:keys": "node a11y/keys.mjs",
     "a11y:flows": "node a11y/flows.mjs",
     "a11y:journeys": "node a11y/journeys.mjs",
-    "layout:ink": "node layout/ink.mjs",
+    "layout:line": "node layout/line.mjs",
     "layout:first-load": "node layout/first-load.mjs",
+    "layout:whole-load": "node layout/whole-load.mjs",
     "layout:siblings": "node layout/siblings.mjs --strict",
     "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
     "layout": "node layout/check.mjs",

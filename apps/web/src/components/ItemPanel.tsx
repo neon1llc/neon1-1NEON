@@ -8,7 +8,7 @@ import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, DEMO, HttpError, clashed } from "../lib/api.ts";
+import { api, DEMO, HttpError, clashed, apiOnce } from "../lib/api.ts";
 import { problem, useMembers, useProject, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { useOpenItem } from "../lib/itemRoute.ts";
 import { read } from "../lib/reads.ts";
@@ -415,7 +415,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const comment = () => runPost(async () => {
     const sent = note;
     try {
-      await api(`${path}/items/${item.id}/comments`, { method: "POST", body: { body: note } });
+      await apiOnce(`${path}/items/${item.id}/comments`, { body: note });
       // Cleared only if the box still holds what was posted (EP-06)
       setNote((now) => (now === sent ? "" : now));
       void thread.refetch();

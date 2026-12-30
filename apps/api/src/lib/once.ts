@@ -4,6 +4,12 @@
 
 import type { Repo } from "../store/repo.ts";
 import type { WriteOp } from "../store/types.ts";
+import { RequestId } from "@1neon/domain";
+import { z } from "zod";
+
+
+/** The name a create carries, when its sender gave it one */
+export const Named = z.object({ requestId: RequestId.optional() });
 
 
 /**

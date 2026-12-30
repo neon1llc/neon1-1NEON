@@ -32,7 +32,7 @@ import { HomeGrid, type Counts, type Tile } from "../components/HomeGrid.tsx";
 import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx";
 import { HomeWait, keepBoxes, keptBoxes, measureBoxes, firstRowBoxes } from "../components/HomeWait.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
-import { atLeast, compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
+import { atLeast, compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/portal/card-grid.ts";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { dayName, dueSummary, groupNeeds } from "../lib/needs.ts";
 import { caughtUp, lateElsewhere, projectNews } from "../lib/attention.ts";

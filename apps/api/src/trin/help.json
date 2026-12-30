@@ -1,8 +1,8 @@
 {
- "ref": "copy/plain-names",
- "commit": "e9ab5e497223213ffbe092996ec191de59f177bd",
- "digest": "sha256:e5dd7c62a6d47aa1ddc2b6fc4211bab265775818c631876afc32760d5f34efae",
- "chars": 96439,
+ "ref": "0d694f43942971f80c8e2b48d2ed995b3517b6f1",
+ "commit": "0d694f43942971f80c8e2b48d2ed995b3517b6f1",
+ "digest": "sha256:682c59e8844a9348de3043ccfe1ce9602f775a840eef32c071d80ddcbf7ff13b",
+ "chars": 96438,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -437,7 +437,7 @@
   {
    "title": "1NEON help: Can I start without a call?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Can I start without a call?\nYes. [Start a 1NEON account](https://neon1.tech/1NEON/?signup=1), outline up to three projects, and ask for an assessment. neon1 replies by email. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/).\n\nRather talk? [Book a call](https://calendly.com/book-neon1/initial)."
+   "text": "Can I start without a call?\nYes. [Start a 1NEON account](https://neon1.tech/1NEON/?signup=1), outline up to three projects, and ask for a first read. neon1 replies by email. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/).\n\nRather talk? [Book a call](https://calendly.com/book-neon1/initial)."
   },
   {
    "title": "1NEON help: How is the cost worked out?",

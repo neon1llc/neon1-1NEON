@@ -6,7 +6,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useRef, useState } from "react";
 import { Link } from "react-router";
-import { OutLink } from "./OutLink.tsx";
+import { OutLink } from "../lib/portal/out-link.tsx";
 import { api, BASE_PATH, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
@@ -14,7 +14,7 @@ import { dateLabel, Dialog, useToast } from "./ui.tsx";
 import { assessmentNoteProblem } from "@1neon/domain/src/forms.ts";
 import { listWords, outlineTip, type Outline } from "@1neon/domain/src/outline.ts";
 import { requestAgainAt, requestOpen } from "@1neon/domain/src/requests.ts";
-import { askBlocker, BOOK_A_CALL } from "../lib/prospect.ts";
+import { askBlocker, BOOK_A_CALL, outlineClosing } from "../lib/prospect.ts";
 import type { Me, OrgResponse } from "../lib/types.ts";
 
 
@@ -282,7 +282,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
       {!prospect && sentKeys.length > 0 && <p className="muted" role="status">{keys(sentKeys)} sent for a first read {dateLabel(sentKeys[0]!.sentAt)}.</p>}
       {error && <p className="notice" role="alert">{error}</p>}
       <form className="next-form" onSubmit={(e) => { e.preventDefault(); if (ready && !locked) setReview(true); }}>
-        {prospect && !saved && <p className="ns-closing">You've outlined {keys(unsent.length ? unsent : list)}. Request the first read when you're ready.</p>}
+        {prospect && !saved && <p className="ns-closing">{outlineClosing(unsent.length ? unsent : list)}</p>}
         <label className="field-label" htmlFor="ask-note">What should neon1 keep in mind?<sup className="req" aria-hidden="true">*</sup></label>
         <textarea id="ask-note" rows={3} maxLength={NOTE_MAX} required readOnly={locked} aria-readonly={locked} value={shownNote} onChange={(e) => setNote(e.target.value)} onBlur={() => setTouched(true)} aria-invalid={touched && Boolean(noteProblem)} aria-describedby={touched && noteProblem ? "ask-note-h ask-note-e" : "ask-note-h"} placeholder="e.g. the intake form matters most. We're on Google Workspace. Nothing can change during tax season" />
         {/* The helper is fixed text; a problem is a separate line under it, after the field has been left */}

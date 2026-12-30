@@ -121,6 +121,7 @@ bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_at` | Keeps you signed in (access token) | Until you close the browser, renewed while you're signed in |
 | `__Secure-bright_rt` | Renews your sign-in without asking again | Up to 30 days, or until you sign out. Without "remember me", until you close the browser |
 | `__Secure-bright_step` | Holds a sign-in in progress between steps | 5 minutes |
+| `__Secure-bright_su` | Ties the name and birth month you gave at sign-up to this browser until your code is in | An hour, or until you sign in |
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
 | `__Secure-bright_pf` | Notes that you confirmed with a passkey, so you can add another | 5 minutes |
 | `__Secure-bright_in` | Tells the page that you're signed in, so what it showed last time can appear at once. It holds nothing else | As long as your sign-in |
