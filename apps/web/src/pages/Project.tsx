@@ -37,8 +37,9 @@ import { adminFix, adminWords } from "../lib/approver.ts";
 import { assessmentAt } from "../lib/prospect.ts";
 import { read } from "../lib/reads.ts";
 import type { Asked } from "../components/Readiness.tsx";
-import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
-import { fetchDeliverables, fetchParts, wk } from "../lib/work.ts";
+import { membersRead, problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
+import { fetchDeliverables, fetchLabels, fetchParts, fetchViews, wk } from "../lib/work.ts";
+import { whenRested } from "../lib/whole.ts";
 import { finishedLabel, partitionProjectItems } from "../lib/projectRows.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
@@ -85,43 +86,49 @@ export function ProjectPage() {
   // The key resolves to an ID through the project list
   const pid = projects.data?.find((p) => p.key === key)?.id;
   const detail = useProject(org.id, pid);
-  const loadedViews = useRef(false);
   const base = `/o/${summary.slug}/projects/${key}`;
   const nav = useNavigate();
-  // The overview's own reads start beside the project's, not after it has arrived
+  // The view's own code and reads start beside the project's, not after it has arrived
   const qc = useQueryClient();
-  const overview = !tabParam || tabParam === "overview";
+  const opening = tabParam ?? "overview";
   const unread = !detail.data;
   useEffect(() => {
-    if (!pid || !overview || !unread) return;
+    if (!pid || !unread) return;
     const at = `/t/${org.id}/projects/${pid}`;
-    void qc.prefetchQuery({ queryKey: wk.deliverables(org.id, pid), queryFn: () => fetchDeliverables(org.id, pid) });
-    void qc.prefetchQuery({ queryKey: wk.parts(org.id, pid), queryFn: () => fetchParts(org.id, pid) });
-    void qc.prefetchQuery({ queryKey: ["project", org.id, pid, "dates"], queryFn: () => read(`${at}/dates`, { dates: "array" }) });
-    void qc.prefetchQuery({ queryKey: ["pages", org.id, pid], queryFn: () => read(`${at}/pages`, "array") });
-  }, [qc, org.id, pid, overview, unread]);
-  // Warm the other lenses after the first project view settles, before someone switches to them
+    const load = (chunk: Promise<unknown>) => void chunk.catch(() => { /* asked for again when the view draws */ });
+    const planned = () => {
+      void qc.prefetchQuery({ queryKey: wk.deliverables(org.id, pid), queryFn: () => fetchDeliverables(org.id, pid) });
+      void qc.prefetchQuery({ queryKey: wk.parts(org.id, pid), queryFn: () => fetchParts(org.id, pid) });
+    };
+    if (opening === "overview") {
+      planned();
+      void qc.prefetchQuery({ queryKey: ["project", org.id, pid, "dates"], queryFn: () => read(`${at}/dates`, { dates: "array" }) });
+      void qc.prefetchQuery({ queryKey: ["pages", org.id, pid], queryFn: () => read(`${at}/pages`, "array") });
+      void qc.prefetchQuery(membersRead(org.id));
+    } else if (opening === "work") {
+      load(import("../work/WorkView.tsx"));
+      planned();
+      void qc.prefetchQuery({ queryKey: wk.labels(org.id, pid), queryFn: () => fetchLabels(org.id, pid) });
+      void qc.prefetchQuery({ queryKey: wk.views(org.id), queryFn: () => fetchViews(org.id) });
+      void qc.prefetchQuery(membersRead(org.id));
+    } else if (opening === "plan") {
+      load(import("../plan/PlanLens.tsx"));
+      planned();
+    } else if (opening === "updates") load(import("../components/Updates.tsx"));
+  }, [qc, org.id, pid, opening, unread]);
+  // The other lenses, once this one is whole and before someone switches to them
+  const shownOnce = !unread;
   useEffect(() => {
-    if (!detail.data || loadedViews.current) return;
-    loadedViews.current = true;
-    let timer: number | undefined;
-    let idle: number | undefined;
-    const preload = () => {
+    if (!shownOnce) return;
+    return whenRested(() => {
       void Promise.all([
         import("../components/PageEditor.tsx"),
         import("../components/Updates.tsx"),
         import("../work/WorkView.tsx"),
         import("../plan/PlanLens.tsx"),
       ]).catch(() => { /* asked for again when the view opens */ });
-    };
-    const requestIdle = (window as Window & { requestIdleCallback?: Window["requestIdleCallback"] }).requestIdleCallback;
-    if (requestIdle) idle = requestIdle.call(window, preload, { timeout: 2000 });
-    else timer = window.setTimeout(preload, 1);
-    return () => {
-      if (idle !== undefined) window.cancelIdleCallback(idle);
-      if (timer !== undefined) window.clearTimeout(timer);
-    };
-  }, [detail.data]);
+    });
+  }, [shownOnce]);
   // Breadcrumb plus the avatars of anyone editing in this project
   useTopBar(
     <Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / {key}</>} up={{ label: "Projects", to: `/o/${summary.slug}/projects` }} extra={detail.data && <Presence edits={detail.data.edits} />} />,

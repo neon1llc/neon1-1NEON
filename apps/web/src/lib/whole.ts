@@ -45,3 +45,21 @@ export function whenWhole(box: HTMLElement, done: () => void): () => void {
   // Left before it was whole: the next page's own start takes the line over; with none, it rests
   return () => { stop(); setTimeout(() => { if (!watch) line.done(); }); };
 }
+
+
+/** Runs once the page on screen is whole and the browser is idle, for downloads nothing on it waits for: on a slow line
+ * they would otherwise arrive beside the page's own reads. Returns the way to call it off */
+export function whenRested(run: () => void): () => void {
+  let timer: number | undefined;
+  let idle: number | undefined;
+  const look = () => {
+    if (waiting || document.querySelector(".main [data-held], .main [aria-busy=true]")) timer = window.setTimeout(look, 300);
+    else if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 2000 });
+    else timer = window.setTimeout(run, 1);
+  };
+  timer = window.setTimeout(look, 300);
+  return () => {
+    clearTimeout(timer);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+  };
+}
