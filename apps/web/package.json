@@ -13,7 +13,7 @@
   "dependencies": {
     "@1neon/domain": "0.1.0",
     "@neon1llc/portal": "0.5.4",
-    "@neon1llc/tokens": "0.1.69",
+    "@neon1llc/tokens": "0.1.70",
     "@neon1llc/ui": "0.3.48",
     "@tanstack/react-query": "^5.108.7",
     "@tiptap/extension-collaboration": "3.35.0",
