@@ -3,8 +3,10 @@
 
 
 import { plusDays, todayIn } from "@1neon/domain";
-import { beforeEach, describe, expect, it } from "vitest";
-import { alerts, call, dispute, inv, items, notice, now, paidByCard, path, payments, s } from "./test/card-invoice.ts";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readEvent } from "./payments.ts";
+import { sweepMissedPayments } from "./settle.ts";
+import { alerts, call, cfg, dispute, inv, issueDeposit, items, mailer, notice, now, paidByCard, path, payments, pays, repo, s } from "./test/card-invoice.ts";
 
 
 
@@ -45,10 +47,110 @@ describe("a disputed payment", () => {
     expect(alerts()).toHaveLength(1);
   });
 
+  it("stays won when the notice that the bank holds it arrives last", async () => {
+    await dispute("won", "charge.dispute.closed");
+    await dispute("needs_response", "charge.dispute.created");
+    expect(await now()).toMatchObject({ status: "paid", owed: 0 });
+  });
+
   it("tells neon1 when it names no invoice", async () => {
     payments.intents.delete("pi_1");
     await dispute("needs_response", "charge.dispute.created");
     expect(await now()).toMatchObject({ status: "paid" });
+    expect(alerts()).toHaveLength(1);
+  });
+});
+
+
+const sweep = (at = new Date()) => sweepMissedPayments({ repo, cfg, d: { repo, cfg, payments, mailer } } as unknown as Parameters<typeof sweepMissedPayments>[0], at);
+
+
+describe("a dispute heard of before its payment is recorded", () => {
+  // The client paid, but the payment's own notice hasn't come
+  const early = async (...told: string[]) => {
+    await issueDeposit();
+    payments.intents.set("pi_1", { tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id });
+    for (const status of told) expect(await dispute(status)).toBe(200);
+    expect(alerts()).toHaveLength(told.length);
+    expect(await pays()).toBe(200);
+    await sweep();
+    await sweep(new Date(Date.now() + 6 * 60_000));
+    expect(alerts()).toHaveLength(told.length);
+  };
+
+  it("counts once the payment is there", async () => {
+    await early("lost");
+    expect(await now()).toMatchObject({ status: "issued", owed: 225_000 });
+  });
+
+  it("holds the payment while the bank decides", async () => {
+    await early("needs_response");
+    expect(await now()).toMatchObject({ status: "issued", state: "bank_dispute" });
+  });
+
+  it("stops waiting in the end, when the payment never comes", async () => {
+    await issueDeposit();
+    payments.intents.set("pi_1", { tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id });
+    await dispute("lost");
+    const until = async () => (await repo.table.get("CONFIG", "DISPUTEWAIT#du_1"))!.ttl;
+    const first = await until();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 86_400_000 });
+    try { await sweep(); } finally { vi.useRealTimers(); }
+    expect(await until()).toBe(first);
+  });
+
+  it("changes nothing when it was won meanwhile", async () => {
+    await early("needs_response", "won");
+    expect(await now()).toMatchObject({ status: "paid", owed: 0 });
+  });
+});
+
+
+describe("a dispute no notice ever named", () => {
+  const listed = (disputed: boolean) => {
+    const page = payments.sessions.at(-1)!;
+    const event = { id: "look", type: "checkout.session.completed", data: { object: { object: "checkout.session", id: page.id, amount_total: page.amountCents, payment_status: "paid", payment_intent: "pi_1", payment_method_types: ["card"], metadata: page.metadata } } };
+    // Paid two months ago, longer than payments are looked for
+    payments.heard = [{ ...readEvent(JSON.stringify(event)), created: Math.floor(Date.now() / 1000) - 60 * 86_400, disputed }];
+  };
+  const days = async (n: number) => { for (let i = 0; i < n; i++) await sweep(new Date(Date.now() + i * 86_400_000)); };
+
+  it("is told to neon1 once, from what Stripe's charges say", async () => {
+    listed(true);
+    await days(3);
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]!.text).toMatch(/1NEON has nothing on it/);
+    expect(await now()).toMatchObject({ status: "paid", owed: 0 });
+  });
+
+  it("isn't news when the payment already shows it", async () => {
+    await dispute("lost", "charge.dispute.created");
+    // As a notice recorded before each payment had a mark
+    await repo.table.write([{ delete: { PK: "CONFIG", SK: "DISPUTED#pi_1" } }]);
+    listed(true);
+    await days(2);
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("is tried again an hour later when its alert couldn't be sent", async () => {
+    listed(true);
+    const send = mailer.send.bind(mailer);
+    mailer.send = async () => { throw new Error("down"); };
+    await sweep();
+    mailer.send = send;
+    await sweep(new Date(Date.now() + 10 * 60_000));
+    expect(alerts()).toHaveLength(0);
+    await sweep(new Date(Date.now() + 70 * 60_000));
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("isn't news when its notice came, or when nothing is disputed", async () => {
+    listed(false);
+    await days(1);
+    expect(alerts()).toHaveLength(0);
+    await dispute("needs_response", "charge.dispute.created");
+    listed(true);
+    await days(3);
     expect(alerts()).toHaveLength(1);
   });
 });

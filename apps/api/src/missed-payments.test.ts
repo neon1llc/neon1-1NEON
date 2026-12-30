@@ -340,7 +340,8 @@ describe("a payment whose notice never came", () => {
 
   it("asks Stripe once in five minutes, however often the pass runs", async () => {
     let asked = 0;
-    payments.recent = async () => { asked++; return []; };
+    // Not the day's one look for disputes, which goes back months
+    payments.recent = async (since) => { if (Date.now() - since.getTime() < 60 * 86_400_000) asked++; return []; };
     const base = Math.ceil(t0 / 300_000) * 300_000;
     for (const m of [0, 1, 2, 3, 4, 5]) await sweepMissedPayments(k(), new Date(base + m * 60_000));
     expect(asked).toBe(2);

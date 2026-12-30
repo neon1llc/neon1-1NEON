@@ -20,10 +20,23 @@ type Dispute = NonNullable<PaymentEvent["dispute"]>;
 // How long sending one alert may take
 const SEND_MS = 8_000;
 
+// How long a dispute waits for the payment it is about to be recorded, and how far back a dispute nobody announced is
+// looked for: a cardholder and a bank both have about four months
+const WAIT_DAYS = 60, LOOK_BACK_DAYS = 125;
+
+const daysOn = (days: number, from = now()) => Math.floor(Date.parse(from) / 1000) + days * 86_400;
+const waitKey = (id: string) => ({ PK: "CONFIG", SK: `DISPUTEWAIT#${id}` });
+const toldKey = (id: string, state: string) => ({ PK: "CONFIG", SK: `DISPUTE#${id}#${state}` });
+const heardKey = (intent: string) => ({ PK: "CONFIG", SK: `DISPUTED#${intent}` });
+
 // Stripe's statuses: an inquiry's begin with "warning_"; a bank's return of a debit arrives already lost
 const stateOf = (status: string): PaymentReversal["state"] | "inquiry" | "closed" =>
   status === "warning_closed" ? "closed" : status.startsWith("warning_") ? "inquiry" : status === "lost" ? "lost" : status === "won" || status === "prevented" ? "won" : "held";
 
+
+/** The payment on an invoice that Stripe made under this number */
+const paymentOf = (items: Item[], invoiceId: string, intent: string) =>
+  items.find((i) => i.kind === "payment" && i.fields.invoiceId === invoiceId && ((i.fields.stripe as { intent?: string } | undefined)?.intent === intent || String(i.fields.ref ?? "").includes(intent)));
 
 /** Record one notice about a disputed payment. Told twice, or out of order, it changes nothing more */
 export async function settleDispute(k: K, e: PaymentEvent) {
@@ -42,9 +55,15 @@ export async function settleDispute(k: K, e: PaymentEvent) {
     // Another environment's payment on the same Stripe account, or records since deleted or reset
     if (!t || !p || !invoice) return undefined;
     const items = await k.repo.listItems(tenantId, projectId);
-    const payment = items.find((i) => i.kind === "payment" && i.fields.invoiceId === invoiceId && ((i.fields.stripe as { intent?: string } | undefined)?.intent === d.intent || String(i.fields.ref ?? "").includes(d.intent!)));
-    if (!payment) return { t, p, invoice, matched: false };
-    if (state !== "inquiry") await record(k, d, state, t.timeZone, invoice, payment, items);
+    const payment = paymentOf(items, invoiceId, d.intent!);
+    if (!payment) {
+      if (state !== "inquiry") await wait(k, d, state);
+      return { t, p, invoice, matched: false };
+    }
+    if (state !== "inquiry") {
+      await record(k, d, state, t.timeZone, invoice, payment, items);
+      if (await k.repo.table.get(waitKey(d.id).PK, waitKey(d.id).SK)) await k.repo.table.write([{ delete: waitKey(d.id) }]);
+    }
     return { t, p, invoice, matched: true };
   });
   if (!found) return;
@@ -56,8 +75,80 @@ export async function settleDispute(k: K, e: PaymentEvent) {
     t, p, invoice, id: d.id, amountCents: d.amount, state: words,
     title: state === "won" ? "Disputed payment returned" : state === "inquiry" ? "Question about a payment" : "Payment disputed",
     said: (amount) => `${amount} on ${number} is ${words} (${d.reason.replace(/_/g, " ")}).`,
-    why: matched ? next : `1NEON has no record of that payment on the invoice, so the invoice is unchanged. ${next.startsWith("Answer") ? next : "Check the books."}`,
+    why: matched ? next : `1NEON has no record of that payment on the invoice yet, so the invoice is unchanged. ${state === "won" ? "Check the books." : `It changes once the payment is recorded${next.startsWith("Answer") ? `. ${next}` : "."}`}`,
   }), source: "payment-disputed" }));
+}
+
+
+/**
+ * A dispute can be heard of before its payment is recorded (the payment's own notice was lost). It is kept until the
+ * payment is there, and `settleWaiting` applies it then. One decided stays decided, and one that was won took nothing
+ */
+async function wait(k: K, d: Dispute, state: PaymentReversal["state"]) {
+  const { table } = k.repo, key = waitKey(d.id);
+  if (state === "won") return table.write([{ delete: key }]);
+  const had = await table.get(key.PK, key.SK), was = had?.dispute as Dispute | undefined;
+  if (state === "held" && (had || (await decided(k, d.id)))) return;
+  // Looked at again every few minutes, and that doesn't make it wait longer
+  if (was && was.status === d.status && was.amount === d.amount) return;
+  await table.write([{ put: { ...key, dispute: d, ttl: had?.ttl ?? daysOn(WAIT_DAYS) }, guard: { always: true } }]);
+}
+
+/** Whether neon1 has already heard how this dispute ended */
+const decided = async (k: K, id: string) => (await Promise.all(["won", "lost"].map((s) => k.repo.table.get("CONFIG", toldKey(id, s).SK)))).some(Boolean);
+
+/** Apply the disputes that came before their payment was recorded, where it is by now */
+export async function settleWaiting(k: K) {
+  for (const row of await k.repo.table.query("CONFIG", "DISPUTEWAIT#")) {
+    const d = row.dispute as Dispute;
+    try {
+      await settleDispute(k, { id: `wait_${d.id}`, type: "charge.dispute.updated", dispute: d });
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "payment check failed: waiting dispute", dispute: d.id, error: String(e).slice(0, 200) }));
+    }
+  }
+}
+
+/**
+ * Once a day, look for a disputed payment no notice ever named. Stripe's charges say that they are disputed but not how
+ * it stands, which only a key that may read disputes can see. So neon1 is told once and nothing on the invoice changes
+ */
+export async function findUnheardDisputes(k: K, at = new Date()) {
+  const { table } = k.repo, pay = k.d.payments;
+  if (!pay) return 0;
+  const mark = { PK: "CONFIG", SK: `REMIND#disputes#${at.toISOString().slice(0, 10)}` };
+  const last = await table.get(mark.PK, mark.SK);
+  if (last?.done || (last && at.getTime() - Date.parse(String(last.at)) < 3_600_000)) return 0;
+  // Marked first, so a look that fails or is cut off is tried again in an hour, not at every pass
+  const marked = (done: boolean) => table.write([{ put: { ...mark, at: at.toISOString(), done, ttl: daysOn(2, at.toISOString()) }, guard: { always: true } }]);
+  await marked(false);
+  let told = 0, failed = false;
+  for (const e of await pay.recent(new Date(at.getTime() - LOOK_BACK_DAYS * 86_400_000))) {
+    const { tenantId, projectId, invoiceId } = (e.session ?? e.intent)?.metadata ?? {}, intent = e.session?.paymentIntent ?? e.intent?.id;
+    if (!e.disputed || !intent || !tenantId || !projectId || !invoiceId) continue;
+    try {
+      if (await table.get("CONFIG", heardKey(intent).SK)) continue;
+      const [t, p, items] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.listItems(tenantId, projectId)]);
+      const invoice = items.find((i) => i.id === invoiceId), payment = paymentOf(items, invoiceId, intent);
+      if (!t || !p || !invoice) continue;
+      // Its notice came before 1NEON kept a mark for each payment
+      const known = payment && PaymentFields.parse(payment.fields).reversals?.length;
+      if (!known) {
+        await alertNeon1(k.d, { ...await paymentAlert(k, {
+          t, p, invoice, id: intent, amountCents: e.session?.amountTotal ?? e.intent!.amount, state: "disputed",
+          title: "Payment disputed", said: (amount, number) => `The payment of ${amount} on ${number} is disputed at Stripe, and 1NEON has nothing on it.`,
+          why: "The invoice is unchanged. Open the payment in Stripe. If the dispute is still open, answer it before its deadline, then send its notice again from Stripe's webhook page.",
+        }), source: "payment-disputed" }, AbortSignal.timeout(SEND_MS));
+        told++;
+      }
+      await table.write([{ put: { ...heardKey(intent), at: now(), ttl: daysOn(400) }, guard: { always: true } }]);
+    } catch (x) {
+      failed = true;
+      console.error(JSON.stringify({ level: "error", message: "payment check failed: unheard dispute", payment: intent, error: String(x).slice(0, 200) }));
+    }
+  }
+  if (!failed) await marked(true);
+  return told;
 }
 
 
@@ -70,6 +161,7 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], timeZon
   if (had && (had.state === state && had.cents === d.amount || state === "held" && had.state !== "held")) return;
   // Won before 1NEON ever heard it was held: nothing was taken from the books
   if (!had && state === "won") return;
+  if (!had && state === "held" && (await decided(k, d.id))) return;
   const ts = now();
   const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: todayIn(timeZone, new Date(ts)) };
   const changed: Item = { ...payment, fields: { ...payment.fields, reversals: [...(f.reversals ?? []).filter((r) => r.id !== d.id), reversal] }, version: payment.version + 1, updatedAt: ts, updatedBy: "stripe" };
@@ -98,10 +190,11 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], timeZon
 
 /** Send neon1 one alert per turn of a dispute. A send that fails throws, so Stripe sends its notice again */
 async function tell(k: K, d: Dispute, state: string, build: () => Promise<Alert>) {
-  const key = { PK: "CONFIG", SK: `DISPUTE#${d.id}#${state}` };
+  const key = toldKey(d.id, state);
   if (await k.repo.table.get(key.PK, key.SK)) return;
   await alertNeon1(k.d, await build(), AbortSignal.timeout(SEND_MS));
-  await k.repo.table.write([{ put: { ...key, at: now(), ttl: Math.floor(Date.parse(now()) / 1000) + 400 * 86_400 }, guard: { always: true } }]);
+  const kept = { at: now(), ttl: daysOn(400) };
+  await k.repo.table.write([{ put: { ...key, ...kept }, guard: { always: true } }, ...(d.intent ? [{ put: { ...heardKey(d.intent), ...kept }, guard: { always: true as const } }] : [])]);
 }
 
 
