@@ -25,6 +25,14 @@ const chunkOf = (id: string) => (SCHEMAS.test(id) ? "schemas" : PLAIN.test(id) ?
 // Home's page code (the Workspace page and what it imports) is named in a meta tag, so the build budget can count it
 // in what a visit to Home downloads (scripts/web-build-budget.mjs) and public/arrive.js can fetch it beside the bundle,
 // once the session check says Home is where this visit goes
+// Each other section's code, for public/arrive.js to start as soon as the session check answers: the section's name
+// there to the source files it draws from
+const SECTIONS: Record<string, string[]> = {
+  projects: ["pages/projects"], project: ["pages/project"], work: ["pages/project", "work/work-view"], plan: ["pages/project", "plan/plan-lens"],
+  updates: ["pages/project", "components/updates"], documents: ["pages/documents"], people: ["pages/people"], settings: ["pages/settings"],
+  me: ["pages/me"], workflow: ["pages/all-workflow"], clients: ["pages/clients"], "all-settings": ["pages/all-settings"],
+};
+let sectionChunks: Record<string, string[]> = {};
 const homeChunks = (): Plugin => ({
   name: "home-chunks",
   transformIndexHtml: {
@@ -36,7 +44,7 @@ const homeChunks = (): Plugin => ({
       const entry = chunks.find((c) => c.isEntry);
       const home = chunks.find((c) => c.facadeModuleId?.endsWith("/pages/workspace.tsx"));
       if (!entry || !home) return;
-      // The page and its static imports, minus what the page already loads (the entry and its imports)
+      // A page and its static imports, minus what the page already loads (the entry and its imports)
       const have = new Set<string>();
       const walk = (name: string, into: Set<string>) => {
         if (into.has(name)) return;
@@ -45,12 +53,21 @@ const homeChunks = (): Plugin => ({
         if (c?.type === "chunk") for (const i of c.imports) walk(i, into);
       };
       walk(entry.fileName, have);
-      const want = new Set<string>();
-      walk(home.fileName, want);
-      const code = [...want].filter((f) => !have.has(f) && f.endsWith(".js"));
-      const styles = new Set(code.flatMap((f) => { const c = bundle[f]; return c?.type === "chunk" ? [...(c.viteMetadata?.importedCss ?? [])] : []; }));
-      const files = [...code, ...styles];
-      return [{ tag: "meta", attrs: { name: "home-chunks", content: files.map((f) => `/1NEON/${f}`).join(",") }, injectTo: "head-prepend" }];
+      const filesOf = (pages: string[]) => {
+        const want = new Set<string>();
+        for (const page of pages) walk(page, want);
+        const code = [...want].filter((f) => !have.has(f) && f.endsWith(".js"));
+        const styles = new Set(code.flatMap((f) => { const c = bundle[f]; return c?.type === "chunk" ? [...(c.viteMetadata?.importedCss ?? [])] : []; }));
+        return [...code, ...styles].map((f) => `/1NEON/${f}`);
+      };
+      sectionChunks = Object.fromEntries(Object.entries(SECTIONS).map(([name, sources]) => [name, filesOf(sources.map((source) => {
+        // (by the files in it: a page others also import is no chunk's own front door)
+        const found = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(`/src/${source}.tsx`)));
+        if (!found) throw new Error(`section-chunks: no chunk for ${source}`);
+        return found.fileName;
+      }))]));
+      const files = filesOf([home.fileName]);
+      return [{ tag: "meta", attrs: { name: "home-chunks", content: files.join(",") }, injectTo: "head-prepend" }];
     },
   },
 });
@@ -101,7 +118,11 @@ const smallArrive = (): Plugin => ({
   apply: "build",
   async writeBundle(options) {
     const file = join(options.dir ?? "", "arrive.js");
-    const { code } = await transformWithEsbuild(await readFile(file, "utf8"), file, { minify: true, sourcemap: false });
+    // The section's files go in as one list and, for each section, the places in it
+    const all = [...new Set(Object.values(sectionChunks).flat())];
+    const map = { all: all.map((f) => f.slice("/1NEON/assets/".length)), of: Object.fromEntries(Object.entries(sectionChunks).map(([name, files]) => [name, files.map((f) => all.indexOf(f))])) };
+    const source = (await readFile(file, "utf8")).replace("{ /* sections */ }", JSON.stringify(map));
+    const { code } = await transformWithEsbuild(source, file, { minify: true, sourcemap: false });
     await writeFile(file, code);
   },
 });
