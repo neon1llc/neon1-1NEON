@@ -34,11 +34,11 @@
 }
 .settings-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); min-width: 0; }
 /* Its links' words start on the page title's line; the hover tint reaches past them */
-.settings-nav { position: sticky; top: calc(var(--topbar-h, 4rem) + var(--sp-4)); display: grid; gap: var(--sp-1); margin-inline-start: calc(-1 * var(--sp-2)); }
+.settings-nav { position: sticky; top: calc(var(--top-h) + var(--sp-4)); display: grid; gap: var(--sp-1); margin-inline-start: calc(-1 * var(--sp-2)); }
 .settings-rows { --card-gap: var(--sp-3); display: grid; gap: var(--card-gap); }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 .settings-row + .settings-row { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
-.settings-main [id] { scroll-margin-top: calc(var(--topbar-h, 4rem) + var(--sp-4)); }
+.settings-main [id] { scroll-margin-top: calc(var(--top-h) + var(--sp-4)); }
 @media (max-width: 760px) {
   /* The row fades at the right like the project tabs (.tabs), so a cut-off section reads as more to scroll to */
   .settings-nav { position: static; display: flex; overflow-x: auto; gap: var(--sp-1); margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut); scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }

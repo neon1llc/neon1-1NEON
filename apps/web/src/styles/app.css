@@ -537,7 +537,7 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
 /* Phone tab bar: hidden until phone widths */
 .tabbar { display: none; }
 @media (max-width: 640px) {
-  .tabbar { box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 var(--sp-1) calc(env(safe-area-inset-bottom) + var(--under)); }
+  .tabbar { box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 var(--sp-1) calc(env(safe-area-inset-bottom) + var(--under)); }
   /* The bar's own box runs --under past the screen's bottom edge. Some phone browsers (DuckDuckGo on
      iPhone) pin bottom:0 above their floating toolbar yet draw the page below it, and a painted overhang
      (a pseudo-element) didn't cover that strip there; the bar's box itself does. Off screen elsewhere */
@@ -1093,7 +1093,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 /* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
 @media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
 /* Large controls take a phone's bar the same way: a name that no longer fits beside the buttons wraps under the mark, out of sight */
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .example .top-brand { flex: 0 999 auto; flex-wrap: wrap; row-gap: var(--menu-row); min-width: var(--mark-ink); clip-path: inset(-4px -100vw); }
   .example .top-brand .lbl { flex: none; }
 }
@@ -1388,7 +1388,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .doc-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 /* On a phone the arrow says "back to", as in the top bar, and the place keeps its whole name */
-.doc-back-w { display: inline-block; }
+.doc-back-w { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 @media (max-width: 480px) { .doc-back-to { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .doc-back-w::first-letter { text-transform: uppercase; } .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } .doc-acts button.btn > svg:first-child { margin-inline-start: 0; } }
 /* A dispute's notice holds its one action, at the left under the words */
 .dispute-notice p { margin: 0; }
@@ -2458,7 +2458,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 /* A phone-width window under 320px tall is a zoomed one: the top bar scrolls away so the page keeps the height */
 @media (max-width: 640px) and (max-height: 320px) {
   .top { position: static; }
-  .example .toc-bar, .tl-row.head { top: 0; }
+  .example .toc-bar, .page-doc .page-bar, .tl-row.head { top: 0; }
 }
 
 /* Zoomed or with wider text spacing, long addresses and labels wrap instead of pushing the page sideways */
@@ -2467,6 +2467,8 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 /* The bar grows when large Controls put its buttons on two rows */
 .example .top { height: auto; min-height: var(--top-h); }
 .example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
+/* On the narrowest phone it stays one row at every Controls size, since the page's index holds its place one row down */
+@media (width <= 360px) { .example .top { gap: 0; } .example .top-acts { flex-wrap: nowrap; } .example .top-acts .btn { padding-inline: min(var(--sp-2), 2vw); font-size: min(1em, 4.4vw); } }
 .zoom select { min-width: 0; max-width: 100%; }
 @media (max-width: 400px) {
   .hours-table :is(.nowrap, .num) { white-space: normal; }
