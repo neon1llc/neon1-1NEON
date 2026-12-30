@@ -175,7 +175,7 @@ export function heldEmail(opts: { name: string; email: string; url: string }) {
     sub: "on a 1NEON account",
     preheader: `${opts.name} reported a sign-in as not theirs.`,
     facts: [{ k: "Account", v: opts.email }],
-    ask: { lead: "Every device was signed out.", text: "Passkeys and other sign-in methods added in the last 7 days were removed. Their agreement, payment, and people changes are held for 24 hours, or until they use their passkey." },
+    ask: { lead: "Every device was signed out.", text: "Passkeys, other sign-in methods, and phone numbers for texts added in the last 7 days were removed. Their agreement, payment, and people changes are held for 24 hours, or until they use their passkey." },
     action: { label: "Open 1NEON", url: opts.url },
     why: "Sent to admins and neon1 when someone reports a sign-in.",
   });

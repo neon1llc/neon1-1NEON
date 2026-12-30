@@ -1060,6 +1060,13 @@ describe("a free account's invitations", () => {
     expect((await repo.table.get("COUNTER", `INVITE#${tid}#${new Date().toISOString().slice(0, 7)}`))!.n).toBe(10);
   });
 
+  it("count only what was sent when two are pressed at once", async () => {
+    const { tid } = await confirmed();
+    const pressed = await Promise.all([1, 2].map(() => invite(tid, "a@example.com", "b@example.com")));
+    expect(pressed.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect((await repo.table.get("COUNTER", `INVITE#${tid}#${new Date().toISOString().slice(0, 7)}`))!.n).toBe(2);
+  });
+
   it("count resends too, and never hold neon1 back", async () => {
     const { tid } = await confirmed();
     await repo.table.increment("COUNTER", `INVITE#${tid}#${new Date().toISOString().slice(0, 7)}`, 29);
