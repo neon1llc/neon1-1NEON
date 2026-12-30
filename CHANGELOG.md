@@ -15,6 +15,10 @@
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
 - A project card dragged a long way stays under the pointer.
+- When sign-in can't be reached, 1NEON says so and keeps you signed in, where it used to show the sign-in page.
+- Stripe's keys are read again after a read that failed when the API started. One failed read used to leave online payment off until the API restarted.
+- A record's locked copy that can't be saved is tried until it is. It used to be dropped after about four hours of failures.
+- neon1 is alerted when the timed passes (automatic charges, overdue marks, reminders) stop or keep skipping steps.
 - A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.
 - On opening 1NEON, the bars are drawn once, and their names, buttons, and counts arrive with the page.
 - Opening a page from the Pages sheet with the keyboard keeps your place.
@@ -98,6 +102,7 @@
 - A minute's work that fails or runs out of time never holds up the rest, and the log says what was left out.
 
 ### Changed
+- The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
 - A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.

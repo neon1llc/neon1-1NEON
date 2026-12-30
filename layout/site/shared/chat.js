@@ -57,14 +57,20 @@ function loadTurnstile() {
 function botCheck(endpoint, host) {
   let pass = "", token = "", widget = null, starting = null, off = false, own = null;
   let waiting = [];
+  // Counted from the start, not once the check has loaded: a suggested question can be picked before that.
+  // Counts as watch() in js/check/solve.js does
+  const seen = { keys: 0, pointers: 0, touches: 0 };
+  document.addEventListener("keydown", () => seen.keys++);
+  document.addEventListener("pointerdown", (e) => (e.pointerType === "touch" ? seen.touches++ : seen.pointers++));
+  document.addEventListener("click", (e) => { if (e.isTrusted) seen.pointers++; });
   const settle = (value) => { token = value; for (const done of waiting.splice(0)) done(value); };
   async function start() {
     const res = await fetch(endpoint.replace(/chat$/, "health"), { signal: AbortSignal.timeout(TOKEN_MS) });
     const health = res.ok ? await res.json() : {};
     // neon1's own check (js/check/) where the API says so; loaded only then, and takes Turnstile's place
     if (health.verify) {
-      const [{ solve, watch }, { FACES }] = await Promise.all([import("/js/check/solve.js"), import("/js/check/faces.js"), sheet("/css/check.css")]);
-      own = { solve, FACES, signals: watch(document) };
+      const [{ solve }, { FACES }] = await Promise.all([import("/js/check/solve.js"), import("/js/check/faces.js"), sheet("/css/check.css")]);
+      own = { solve, FACES, signals: () => ({ ...seen, webdriver: navigator.webdriver === true }) };
       return;
     }
     const key = health.check;
@@ -85,10 +91,22 @@ function botCheck(endpoint, host) {
     if (off || own || widget !== null) return Promise.resolve();
     return (starting ??= start().catch(() => {}).finally(() => (starting = null)));
   };
+  // A new challenge for one question, undefined when none can be had
+  async function ask() {
+    const res = await fetch(endpoint.replace(/chat$/, "challenge"), { signal: AbortSignal.timeout(TOKEN_MS) }).catch(() => null);
+    return res?.ok ? (await res.json()).challenge : undefined;
+  }
   // The answer to one challenge, with the puzzle first when it carries one. null: the visitor closed it
   async function solved(challenge) {
-    const answer = challenge.puzzle ? await own.FACES[challenge.puzzle.face](challenge.puzzle) : undefined;
+    const answer = challenge.puzzle ? await own.FACES[challenge.puzzle.face](challenge.puzzle, { byCode: true }) : undefined;
     if (challenge.puzzle && answer === undefined) return null;
+    // The emailed code instead: once the address is proven, the next challenge carries no puzzle
+    if (answer === "code") {
+      const { humanCheck } = await import("/js/check/flow.js");
+      if (!(await humanCheck(host, "neo").verify())) return null;
+      const next = await ask();
+      return next ? solved(next) : {};
+    }
     let monitoring;
     try { monitoring = localStorage.getItem("neon1.privacy") !== "off"; } catch { monitoring = true; }
     return { verify: { id: challenge.id, nonce: await own.solve(challenge, "neo"), ...(answer === undefined ? {} : { answer }), ...(monitoring ? { signals: own.signals() } : { monitoring }) } };
@@ -100,8 +118,7 @@ function botCheck(endpoint, host) {
     await Promise.race([prepare(), new Promise((r) => setTimeout(r, TOKEN_MS))]);
     if (own) {
       // A challenge that can't be had leaves the question to the unchecked allowance
-      const res = await fetch(endpoint.replace(/chat$/, "challenge"), { signal: AbortSignal.timeout(TOKEN_MS) }).catch(() => null);
-      const challenge = res?.ok ? (await res.json()).challenge : null;
+      const challenge = await ask();
       return challenge ? solved(challenge) : {};
     }
     if (widget === null) return {};
@@ -179,12 +196,14 @@ function clip(text, max) {
   let sentence = -1, space = -1;
   for (let i = room; i > 0; i--) {
     if (!free(i)) continue;
-    if (sentence < 0 && /[.!?]/.test(text[i - 1]) && (i === text.length || /\s/.test(text[i]))) sentence = i;
+    // Chinese puts no space after a sentence
+    if (sentence < 0 && (/[。！？]/.test(text[i - 1]) || (/[.!?]/.test(text[i - 1]) && (i === text.length || /\s/.test(text[i]))))) sentence = i;
     if (space < 0 && /\s/.test(text[i])) space = i;
     if (sentence >= 0) break;
   }
   if (sentence >= room / 2) return text.slice(0, sentence).trimEnd();
-  let cut = space > 0 ? space : room;
+  // A space far back, as in Chinese or before one long word, would throw most of the text away
+  let cut = space >= room / 2 ? space : (spans.find(([a, b]) => room > a && room < b)?.[0] ?? room);
   if (/[\uD800-\uDBFF]/.test(text[cut - 1] ?? "")) cut--;
   return `${text.slice(0, cut).trimEnd()}…`;
 }
@@ -551,8 +570,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const dismissFromControl = (event) => {
     if (panel.hidden || !(event.target instanceof Element)) return;
     if (panel.contains(event.target) || launcher.contains(event.target)) return;
-    // Neo's own puzzle opens over the page; working it is not leaving the window
-    if (event.target.closest?.("dialog.n1v")) return;
+    // Neo's own puzzle and email step open over the page; working them is not leaving the window
+    if (event.target.closest?.("dialog.n1v, dialog.n1s")) return;
     if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
     open(false);
   };
@@ -561,6 +580,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   const modality = () => panel.setAttribute("aria-modal", String(narrow.matches));
   modality();
   narrow.addEventListener?.("change", modality);
+  // Turned or widened while open, the page is held only while the window covers it
+  narrow.addEventListener?.("change", () => pin(!panel.hidden && narrow.matches));
   // Turning motion off midway ends the animation at once rather than waiting out the timer
   motion.addEventListener?.("change", () => finish?.());
 
@@ -579,6 +600,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // box under it. A field within 8px of the button's resting place tucks it at once; it returns once the place has been
   // clear for 200ms, so fields passing under during a scroll do not make it flicker
   const FIELDS = "input, textarea, select, [contenteditable]";
+  // A document's share buttons span the line the button rests on, and are used as a field is
+  const KEEP = `${FIELDS}, .kc-share :is(a, button)`;
   // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
   // Cards and other tall links do not: the button covers a corner of those, not their words
   const SIDEWAYS = 480, SMALL = 64;
@@ -620,11 +643,11 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const box = restingBox();
     const sideways = phone.matches && innerHeight < SIDEWAYS;
     const app = sideways && inApp();
-    const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
+    const over = box && [...document.querySelectorAll([KEEP, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
       const r = f.getBoundingClientRect();
       if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
-      if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
-      if (app && !f.matches(FIELDS) && room(f) >= r.bottom - box.t) return false;
+      if (f === launcher || (!f.matches(KEEP) && r.height > SMALL)) return false;
+      if (app && !f.matches(KEEP) && room(f) >= r.bottom - box.t) return false;
       return visibleField(f);
     });
     // A field can also leave without a sign of it (a card above it grows as the page loads), so while the button is away it looks again
@@ -762,11 +785,16 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     q = q.trim();
     if (!q || active) return;
     // Still resting: the question stays in the box for later, and nothing is sent
-    if (resting()) return void say(`Neo is still resting ${left()}. Your question stays in the box.`, "bot");
+    if (resting()) {
+      // A suggestion's words go to the box only when nothing else is being typed there
+      if (!input.value) { input.value = q; fitInput(); }
+      return void say(`Neo is still resting ${left()}.${input.value.trim() === q ? " Your question stays in the box." : ""}`, "bot");
+    }
     // The box can't hold more than the limit, but a pasted or scripted question still gets words
     if (q.length > LIMITS.chars) return void say(trouble({}, { code: "question_too_long" }), "bot");
 
-    input.value = "";
+    // A suggestion leaves a draft in the box alone
+    if (input.value.trim() === q) input.value = "";
     fitInput(); // an inline height from typing would otherwise stay on the empty box
     chips.hidden = true;
     say(q, "you");
@@ -823,7 +851,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (res?.ok && typeof data.reply === "string" && data.reply.trim()) {
       say(data.reply, "bot");
       // Only an answered question joins the history, with its answer kept within the contract
-      history.splice(0, history.length, ...messages, { role: "assistant", content: clip(data.reply.trim(), LIMITS.chars) });
+      history.splice(0, history.length, ...messages, { role: "assistant", content: clip(data.reply.trim(), LIMITS.chars), ...(data.sig && { sig: data.sig }) });
     } else {
       // The history itself was refused, so it goes; the question waits in the box to send again,
       // unless the visitor has already started typing another
