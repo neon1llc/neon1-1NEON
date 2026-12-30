@@ -16,7 +16,7 @@ import type { Action } from "@1neon/domain";
 import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/access.ts";
 import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
-import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
+import { api, type ConfirmAsk, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
 import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "../lib/portal/passkey.ts";
@@ -69,10 +69,14 @@ const ConfirmDialog = lazyChunk(() => import("./Confirm.tsx").then((m) => ({ def
 
 /** Mounts the confirm dialog on the first "1neon:confirm" ask and hands it that first ask, which fired before it was listening */
 function ConfirmWhenAsked({ me }: { me: Me }) {
-  const [first, setFirst] = useState<{ approve: boolean } | undefined>(undefined);
+  const [first, setFirst] = useState<ConfirmAsk | undefined>(undefined);
   useEffect(() => {
     if (first) return;
-    const ask = (e: Event) => setFirst({ approve: Boolean((e as CustomEvent<{ approve?: boolean }>).detail?.approve) });
+    const ask = (e: Event) => {
+      const detail = (e as CustomEvent<ConfirmAsk | null>).detail ?? { approve: false };
+      detail.taken = true;
+      setFirst(detail);
+    };
     addEventListener("1neon:confirm", ask);
     return () => removeEventListener("1neon:confirm", ask);
   }, [first]);

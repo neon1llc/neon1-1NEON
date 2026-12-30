@@ -130,13 +130,26 @@ if (typeof addEventListener === "function") for (const sign of ["pointerdown", "
 /** Whether a request now would come from the page alone, with nobody at it: that doesn't keep a sign-in going */
 const nobodyHere = () => Date.now() - here > AWAY_MS || (typeof document !== "undefined" && document.hidden);
 
+/** What "Confirm it's you" is asked: whether an approval waits on it, and where to say if the person confirmed */
+export interface ConfirmAsk { approve: boolean; taken?: boolean; settle?: (confirmed: boolean) => void }
+
+/**
+ * Ask the person to confirm it's them. True once they have, false if they close the dialog or no page is there to ask.
+ * The dialog says it took the ask as the event fires, so a request never waits on a dialog that isn't there
+ */
+const confirmed = (approve: boolean) => new Promise<boolean>((settle) => {
+  const detail: ConfirmAsk = { approve, settle };
+  dispatchEvent(new CustomEvent("1neon:confirm", { detail }));
+  if (!detail.taken) settle(false);
+});
+
 export function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const answer = ask<T>(path, init);
   // A read counts toward its page appearing whole (lib/whole.ts)
   return (init.method ?? "GET") === "GET" ? hold(answer) : answer;
 }
 
-async function ask<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
+async function ask<T>(path: string, init: { method?: string; body?: unknown }, again = false): Promise<T> {
   const headers: Record<string, string> = { "x-1neon": nobodyHere() ? "away" : "1" };
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (pickPerson && devUser.get()) headers["x-dev-user"] = devUser.get();
@@ -173,10 +186,16 @@ async function ask<T>(path: string, init: { method?: string; body?: unknown }): 
   }
   // A 401 anywhere but the session check itself means the sign-in ended: Root checks again and shows sign-in
   if (r.status === 401 && path !== "/me" && !path.startsWith("/auth/")) dispatchEvent(new CustomEvent("1neon:signed-out"));
-  // Admin actions from an unconfirmed session open the "Confirm it's you" dialog
-  if (r.status === 403 && (data as ApiError | undefined)?.error === "strong_auth_required") dispatchEvent(new CustomEvent("1neon:confirm"));
-  // An approval from a session without a recent check opens it too, where an emailed code also works
-  if (r.status === 403 && (data as ApiError | undefined)?.error === "fresh_auth_required") dispatchEvent(new CustomEvent("1neon:confirm", { detail: { approve: true } }));
+  // Admin actions from an unconfirmed session, and an approval without a recent check, open the "Confirm it's you" dialog
+  // (for an approval, an emailed code also works). This refusal says nothing was done, so once the person confirms, what
+  // they already asked for is sent again, once; the server checks it afresh. A lost answer is never sent again
+  const refused = r.status === 403 ? (data as ApiError | undefined)?.error : undefined;
+  if (refused === "strong_auth_required" || refused === "fresh_auth_required") {
+    const approve = refused === "fresh_auth_required";
+    // A read fails at once, so its page can say why, and is tried again by the person
+    if (!write || again) dispatchEvent(new CustomEvent<ConfirmAsk>("1neon:confirm", { detail: { approve } }));
+    else if (await confirmed(approve)) return ask<T>(path, init, true);
+  }
   // The operator's proof stopped counting: the session check again, which shows "Confirm it's you"
   if (r.status === 403 && (data as ApiError | undefined)?.error === "passkey_required") dispatchEvent(new CustomEvent("1neon:signed-out"));
   if (!r.ok) throw new HttpError(r.status, (data as ApiError | undefined) ?? { error: "http", message: r.statusText });
