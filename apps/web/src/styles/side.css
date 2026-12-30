@@ -53,8 +53,11 @@
 /* The foot row is the phone's tab bar's height, and pads itself past the screen's safe edge there */
 .menu-footer { box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--name-gap); height: var(--top-h); margin-inline: calc(-1 * var(--padl)) calc(-1 * var(--padr)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); }
 @media (width <= 640px) { .menu-footer { height: calc(var(--top-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); } }
-/* More rows above or below: a shadow at that edge, a glow of the accent in the dark */
-.side .edge-top, .side .menu-footer { position: relative; z-index: 2; transition: box-shadow .15s; }
+/* More rows above or below: a shadow at that edge, a glow of the accent in the dark. The foot row is sticky so lib/menufit.ts knows it
+   is pinned, and ends the picker's list above it */
+.side .edge-top { position: relative; }
+.side .menu-footer { position: sticky; bottom: 0; }
+.side :is(.edge-top, .menu-footer) { z-index: 2; transition: box-shadow .15s; }
 .side.can-up .edge-top { box-shadow: 0 var(--sp-1) var(--sp-3) var(--sp-0) var(--edge-shade); }
 .side.can-down .menu-footer { box-shadow: 0 calc(-1 * var(--sp-1)) var(--sp-3) calc(-1 * var(--sp-0)) var(--edge-shade); }
 
