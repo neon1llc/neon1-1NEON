@@ -155,7 +155,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; container: timeline / inline-size; --tl-title: clamp(calc(var(--sp-7) * 4), 32cqi, calc(var(--sp-7) * 9)); }
 .wk-tl-tools, .wk-tl-key, .wk-tl-key li { display: flex; align-items: center; gap: var(--sp-2); }
 .wk-tl-tools { flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
-.wk-tl-key { list-style: none; margin: 0; padding: 0; gap: var(--sp-3); font-size: var(--t-label); color: var(--muted); }
+.wk-tl-key { flex-wrap: wrap; list-style: none; margin: 0; padding: 0; gap: var(--sp-3); font-size: var(--t-label); color: var(--muted); }
 .wk-tl-key li { white-space: nowrap; gap: var(--sp-1); }
 .wk-tl-sample { width: var(--sp-5); height: var(--sp-4); border-radius: var(--r-sm); --share: 50%; }
 @container timeline (max-width: 22rem) {
@@ -278,7 +278,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-sh-sort, .wk-cal-tray .item-open { min-width: var(--hit); min-height: var(--hit); }
   /* An ellipsis needs a block, so a one-line name gets its tap height from its line instead of from flex */
   .wk-tl-title .wk-title { display: block; line-height: var(--hit); }
-  .wk-tl { --tl-row: var(--hit); }
+  .wk-tl { --tl-row: max(var(--hit), calc(2 * var(--sp-4) + var(--sp-2))); }
   /* The lanes are as tall as a finger, so a week keeps its shape */
   .wk-cal-grid { --cal-head: calc(var(--hit) + var(--sp-2)); --cal-lane: calc(var(--hit) + var(--sp-1)); --cal-foot: var(--hit); }
   .wk-cal-more, button.wk-cal-n { height: var(--hit); min-width: var(--hit); }

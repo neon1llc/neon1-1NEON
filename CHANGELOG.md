@@ -5,6 +5,8 @@
 ## Unreleased
 
 ### Fixed
+- In an item's panel, a long part or deliverable takes a second line. It had run under the dropdown's arrow.
+- At the largest text on a phone, the work timeline fits the window and its names keep their own rows, and a page's checkboxes no longer touch.
 - An invoice's address with its number taken off opens the project's billing.
 - On a phone, the search button above Projects keeps its icon's size when text is enlarged.
 - At the largest text, a project's People, Status, and Project files cards keep names, roles, values, and buttons apart. They had run over each other.

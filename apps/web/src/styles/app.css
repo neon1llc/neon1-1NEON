@@ -902,7 +902,8 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .panel-facts .pfact-mark[data-state="done"] { color: var(--ok); }
 .panel-facts .pfact-mark[data-state="blocked"] { color: var(--red); }
 .panel-facts .pfact.is-empty .pfact-t, .panel-facts .pfact.is-empty select, .panel-facts .pfact-none { color: var(--muted); }
-.panel-facts :is(select, input[type="date"]) { --sel-in: var(--sp-2); flex: 1; width: auto; min-width: 0; margin: 0; padding-inline: var(--sp-2); border-color: transparent; background-color: transparent; font: var(--t-ctl) var(--sans); }
+.panel-facts :is(select, input:where([type="date"])) { --sel-in: var(--sp-2); flex: 1; width: auto; min-width: 0; margin: 0; padding-inline: var(--sp-2); border-color: transparent; background-color: transparent; font: var(--t-ctl) var(--sans); }
+.panel-facts select { padding-inline-end: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); white-space: normal; } /* a long choice takes a second line, clear of the arrow */
 @media (hover: hover) { .panel-facts :is(select, input[type="date"]):hover { border-color: var(--field-line); } }
 .panel-facts input[type="date"] { cursor: pointer; }
 /* An empty date shows words, never today's date in pale digits; the segments come back while the field has focus */

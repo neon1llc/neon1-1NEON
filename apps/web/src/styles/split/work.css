@@ -102,8 +102,6 @@
 .panel-facts .pfact-v { position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
 .panel-facts .pfact-mark { flex: none; color: var(--muted); }
 .panel-facts .pfact-t { min-width: 0; overflow-wrap: anywhere; }
-/* Room for the arrow, a step instead of the base formula */
-.panel-facts select { padding-inline: var(--sp-2) var(--sp-6); }
 .panel-facts .pfact-date.is-empty input::-webkit-datetime-edit, .panel-facts .pfact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .panel-facts .pfact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
 .panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--t-note) var(--sans); pointer-events: none; }
@@ -317,7 +315,7 @@
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 /* The box is a 24px target inside the editor, level with the first line */
 .page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); font: inherit; }
-.page-text ul[data-type="taskList"] li > label > input { width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); }
+.page-text ul[data-type="taskList"] li > label > input { width: max(var(--tap), calc(18px * var(--k, 1))); height: max(var(--tap), calc(18px * var(--k, 1))); }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 /* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
@@ -600,7 +598,7 @@
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
 .alert-dots { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .alert-dot { white-space: nowrap; text-decoration: none; }
-.alert-dot { display: inline-grid; place-items: center; min-width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--t-label) var(--mono); color: var(--badge-ink); }
+.alert-dot { display: inline-grid; place-items: center; min-width: max(var(--tap), calc(18px * var(--k, 1))); height: max(var(--tap), calc(18px * var(--k, 1))); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--t-label) var(--mono); color: var(--badge-ink); }
 /* Under a finger each count is a link with a full-height press area */
 @media (pointer: coarse) {
   .alert-dots { row-gap: var(--sp-6); }
