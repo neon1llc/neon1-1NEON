@@ -63,7 +63,7 @@ jobs:
           TARGET: ${{ inputs.target }}
           CHECKS_WORKFLOW: ci.yml
           REQUIRED_CHECKS: ci-secrets ci-app ci-terraform
-          PROMOTE_CHECKS: ci-layout
+          PROMOTE_CHECKS: ci-layout states
           DEPLOY_WORKFLOW: deploy.yml
           # Today's checks read these, and releases from before v0.31.0 don't have them all
           KEEP_PATHS: "infra .trivyignore scripts/apply-stack.mjs scripts/apply-stack.test.mjs"

@@ -503,6 +503,7 @@ jobs:
       restored: ${{ inputs.rollback != '' }}
     permissions:
       contents: write
+      actions: write
       id-token: write
       # dev.yml installs the shared @neon1llc packages
       packages: read

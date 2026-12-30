@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- After a release, main's merge into dev is checked on a branch of its own before it becomes dev, so dev can refuse any commit whose controls haven't been checked.
 ### Fixed
 - Small muted words, and the three dots that open a row's menu, stay readable while the pointer is on them, in every theme. A new check puts every button, link, and field through each of its states in all twelve looks, and holds back a change that breaks one.
 - Preferences no longer draws a box around the size sliders, which had crowded their labels.
