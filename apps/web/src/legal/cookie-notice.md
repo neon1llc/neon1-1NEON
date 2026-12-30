@@ -2,7 +2,7 @@
 
 The only cookies and browser storage neon1.tech and 1NEON use, and why.
 
-*Last updated December 29, 2026.*
+*Last updated December 30, 2026.*
 
 Your theme, light or dark, size, and motion are one choice, kept in **preferences** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
@@ -42,6 +42,7 @@ Your browser keeps preferences on your device only. The shared appearance choice
 | `neon1.fill.` and a document's id (local storage) | What you write in a Knowledge Center form or template, so it's there when you come back. It never leaves this browser | Until you press **Start over** on that page, or clear it |
 | `neon1.fill.view` (local storage) | That you chose one column for forms and templates on a phone | Until you switch back, or clear it |
 | `neon1.reload:` and a page's path (session storage) | That a page whose styles failed to load was already reloaded once, so it can't loop | Until the page loads cleanly or the tab closes |
+| `neon1.retried:` and a page's path (session storage) | The same, for a Knowledge Center form or template that didn't finish loading | Until the page loads cleanly or the tab closes |
 
 With **preferences** off, the look and display items below aren't saved in your browser (they last only in that tab) and `n1_look` is removed. With **sessions** off, sign-in and browser cookies end when you close the browser, the check cookies below are removed, and `1neon.email` and `1neon.last` are cleared. In bright, **sessions** off keeps your email from being filled in. Its display choices and a child's sign-in don't follow these switches yet, and last as listed under bright.
 
@@ -94,8 +95,8 @@ The portal also saves, on your device only:
 | `1neon.scroll` (session storage) | The older scroll record, kept per section; removed the next time the portal opens | Until then |
 | `1neon.recent.` and your and an organization's ID (local storage) | What you opened last, to list it on Home | Until you clear it |
 | `1neon.home.` and your and an organization's ID, also with `.unsent` (local storage) | How you arranged Home, and a change not yet saved to your account | Until you clear it |
-| `1neon.assessment.` and an organization's ID (session storage) | A first read request you've started | Until the tab closes |
-| `1neon.chat.draft.` and an organization's ID (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it or clear it |
+| `1neon.assessment.`, your organization's ID, and yours (session storage) | A first read request you've started | Until the tab closes |
+| `1neon.chat.draft.`, your organization's ID, and yours (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it or clear it |
 | `1neon.peeked` (session storage) | That the chat button already showed its label once in this tab | Until the tab closes |
 | `1neon-export` (the browser's private file storage) | Admins only: the zip from **Download everything** while it's built, so a large export doesn't fill memory. Never sent anywhere; your browser copies it to your downloads | 30 minutes after it's saved; if you close the tab sooner, the next time you open Settings or start an export |
 
@@ -146,6 +147,7 @@ These cookies are strictly necessary. All but `__Secure-bright_in` can only be r
 | `bright.liveSpeed` (local storage) | The speed you chose for bright's walkthroughs | Until you clear it |
 | `bright.live` and `bright.liveFrom` (session storage) | Which walkthrough you're watching and how far in, so a refresh returns to it, and the page its Exit button goes back to | Until the tab closes |
 | `bright.practice`, `bright.quiz`, `bright.explore`, `bright.guess`, and `bright.levels` (session storage) | Your place in a practice set, quiz, or lesson, your guess, and the skill levels you last saw | Until the tab closes, you sign out, or someone else signs in |
+| `bright.firstrun` (session storage) | Your place in the first questions on Home, and the subject you picked there | Until the tab closes, you sign out, or someone else signs in |
 | `bright.signin` (session storage) | Your email and the sign-in step in progress, so a reload returns to it. The code itself is never saved | 5 minutes, or until the tab closes |
 | `bright.trying` (session storage) | The look you're trying before choosing it | Until you stop trying it, or the tab closes |
 | `bright.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes, you sign out, or someone else signs in |

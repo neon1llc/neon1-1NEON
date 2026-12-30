@@ -1,8 +1,8 @@
 {
  "ref": "content-clean",
- "commit": "7e1bcc77da5b9ed7c3f491a5483a84db91f02ee9",
- "digest": "sha256:85b519464ddd79fbcaebff15a5477cec61c8ae8aaa97763d3c379c275f35d7ee",
- "chars": 98282,
+ "commit": "e1dd2e942b1e2caecfcae07c627bb1bf3e433db1",
+ "digest": "sha256:fb9c21bdd20ee4e134101dee975e532aada7e300060dbc701d60e166cb3e1310",
+ "chars": 99798,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -30,9 +30,14 @@
    "text": "What is 1NEON?\nThe portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](https://neon1.tech/1NEON/live)."
   },
   {
-   "title": "1NEON help: What if 1NEON is paused?",
-   "href": "/1NEON/faqs#what-if-1neon-is-paused",
-   "text": "What if 1NEON is paused?\nIt's read only until the pause ends, and the sign-in screen gives the end time when there is one. Nothing is lost, and account dates move back by the length of the pause. An automatic charge that came due waits for neon1, then shows a new day with the usual notice."
+   "title": "1NEON help: Is 1NEON free?",
+   "href": "/1NEON/faqs#is-1neon-free",
+   "text": "Is 1NEON free?\nYes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/) has the limits."
+  },
+  {
+   "title": "1NEON help: Who can see our projects?",
+   "href": "/1NEON/faqs#who-can-see-our-projects",
+   "text": "Who can see our projects?\nYour organization's members, the people you invite, and neon1. [Privacy in 1NEON](https://neon1.tech/knowledge/policies/privacy-1neon/) has the details."
   },
   {
    "title": "1NEON help: Can I try it first?",
@@ -440,6 +445,11 @@
    "text": "Can I message you directly?\nYes. Open the round Neo button at the bottom of any page and choose **neon1**. Everyone in your organization sees the conversation, with names, and **private** keeps one message between you and neon1. You can edit your own messages, and a reply also comes to your email. Chat is paused for anyone who spams or abuses it."
   },
   {
+   "title": "1NEON help: What if 1NEON is paused?",
+   "href": "/1NEON/faqs#what-if-1neon-is-paused",
+   "text": "What if 1NEON is paused?\nIt's read only until the pause ends, and the sign-in screen gives the end time when there is one. Nothing is lost, and account dates move back by the length of the pause. An automatic charge that came due waits for neon1, then shows a new day with the usual notice."
+  },
+  {
    "title": "1NEON help: Who can I contact?",
    "href": "/1NEON/faqs#who-can-i-contact",
    "text": "Who can I contact?\nMessage neon1 in the chat, email [hello@neon1.tech](mailto:hello@neon1.tech), or see [Contact](https://neon1.tech/1NEON/contact)."
@@ -452,7 +462,27 @@
   {
    "title": "1NEON help: How is the cost worked out?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "How is the cost worked out?\nAfter the first call, you get a short proposal with what it covers, its upkeep, an estimate, and the schedule. A fix of a few hours gets one quote instead. You approve the price before anything starts, and any change to it.\n\n[Pricing](../engagement/pricing.md) covers how a price is set, invoices, and payment methods."
+   "text": "How is the cost worked out?\nBy the hours the work needs. You get a written estimate with the hours behind it and approve it before anything starts, and any change to it. A fix of a few hours gets one quote instead.\n\n[Pricing](../engagement/pricing.md) covers how a price is set, invoices, and payment methods."
+  },
+  {
+   "title": "1NEON help: How long does a project take?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "How long does a project take?\nA quick fix takes a few hours, and a project up to about six weeks. Larger work is split into parts, each with its own scope, price, and handover. The proposal names the schedule before you approve it."
+  },
+  {
+   "title": "1NEON help: Can you finish or fix something someone else built?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Can you finish or fix something someone else built?\nYes. neon1 starts with an [assessment](../engagement/ways-to-engage.md#assessment) of what exists, then finishes, repairs, or replaces it as a scoped project. One small thing that's broken can go straight to a [quick fix](../engagement/pricing.md#quick-fixes)."
+  },
+  {
+   "title": "1NEON help: Who owns what you build?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Who owns what you build?\nYou do, once it's paid for: what neon1 makes for you, down to the configurations, scripts, documents, and training material. Where it uses one of neon1's own tools, you get a permanent license to that tool. Your data and accounts are yours throughout. The [service agreement](../engagement/service-agreement.md#ownership) has the terms."
+  },
+  {
+   "title": "1NEON help: What happens after it's finished?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "What happens after it's finished?\nYou run it, with a runbook, a walkthrough, and every account in your name. If something doesn't work as agreed, tell neon1 within 30 days of handover and the fix is free. To have it looked after, add a [care plan](../engagement/ways-to-engage.md#ongoing-care)."
   },
   {
    "title": "1NEON help: When do you work?",
@@ -477,7 +507,7 @@
   {
    "title": "1NEON help: Do you use AI?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you use AI?\nYes, in every piece of the work: research, design, writing, code, and tests. A person directs it, makes the decisions, and approves every release. Your confidential information stays out of AI services unless you approve one in writing. [How neon1 uses AI](../policies/ai-use.md) has the detail."
+   "text": "Do you use AI?\nYes, in every piece of the work: research, design, writing, code, and tests. A person decides what gets built and what done means, and approves every release. Work counts as done once it has been tested and used, whatever the AI says about it. Your confidential information stays out of AI services unless you approve one in writing. [How neon1 uses AI](../policies/ai-use.md) has the detail."
   },
   {
    "title": "1NEON help: What if a project needs a specialist?",
@@ -485,19 +515,19 @@
    "text": "What if a project needs a specialist?\nneon1 helps source and vet the right one, such as a licensed installer, an independent auditor, or a penetration tester, and their role goes into the proposal. neon1 also works with your lawyer, accountant, or auditor on the technical side."
   },
   {
-   "title": "1NEON help: What if neon1 becomes unavailable partway through?",
+   "title": "1NEON help: What do we keep if a project stops partway?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "What if neon1 becomes unavailable partway through?\nYou keep working, because you hold what matters: accounts are in your name, outside vendors bill you, and the work and its records are yours as they stand. If a project ends early, neon1 returns your access and credentials, hands over what is done with its records, and refunds any unearned balance. The [service agreement](../engagement/service-agreement.md) has the terms."
+   "text": "What do we keep if a project stops partway?\nWhat you need to carry on: the work done so far with its records, accounts in your name, and vendors that already bill you. neon1 returns your access and credentials and refunds any unearned balance. The [service agreement](../engagement/service-agreement.md) has the terms."
   },
   {
    "title": "1NEON help: Do you earn anything from what you recommend?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you earn anything from what you recommend?\nneon1 tells you about any referral fee or benefit before you decide. Anything it buys for you is paid back at the receipt's amount."
+   "text": "Do you earn anything from what you recommend?\nneon1 adds no markup to anything it buys for you, and tells you about any referral fee or benefit before you decide."
   },
   {
-   "title": "1NEON help: Publishing client work",
+   "title": "1NEON help: Will you publish our project?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Publishing client work\nneon1 publishes client work only with permission. Naming you, quoting you, or showing identifying material needs a separate yes. Your choices are in the [service agreement](../engagement/service-agreement.md#case-studies)."
+   "text": "Will you publish our project?\nOnly with your permission. Naming you, quoting you, or showing identifying material needs a separate yes. Your choices are in the [service agreement](../engagement/service-agreement.md#case-studies)."
   },
   {
    "title": "1NEON help: Do you tutor?",
