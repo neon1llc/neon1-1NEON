@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Fixed
+- A step waiting on "Confirm it's you" is given up when you go back or someone else signs in, and only one waits at a time. The box says when a code is asked for: when your last one is over 10 minutes old.
 - A status report says what is asked of you: approvals, files, and payments. Blocked work that is past its date says so, on the page and in Word.
 - A new project without a name says so under the box and puts the cursor there. An invitation names the address that isn't an email. A dispute says when its amount is too high.
 - Your own copy of something you approved shows your initials in the bell and no longer counts as unread.

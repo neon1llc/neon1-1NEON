@@ -5,8 +5,8 @@
 
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { api, type ConfirmAsk } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { confirmWithPasskey, StepUpError, stepUpMessage } from "../lib/stepup.ts";
@@ -19,8 +19,8 @@ import { Dialog, useToast } from "./ui.tsx";
 export const askToConfirm = () => dispatchEvent(new CustomEvent("1neon:confirm"));
 
 
-/** The dialog itself; the frame mounts it on the first ask and passes that ask in as `first` */
-export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
+/** The dialog itself; the frame mounts it on the first ask and passes that ask in as `first`, with the page it came from */
+export function ConfirmDialog({ me, first, from }: { me: Me; first?: ConfirmAsk; from: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(Boolean(first));
@@ -34,15 +34,18 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
   // Opened for an approval: an emailed code counts too
   const [approving, setApproving] = useState(Boolean(first?.approve));
   const [emailed, setEmailed] = useState<string | undefined>(undefined);
-  // The refused requests waiting on the answer: sent again once confirmed, given up when this closes
-  const waiting = useRef<ConfirmAsk[]>(first?.settle ? [first] : []);
+  // The one refused request waiting on the answer: sent again once confirmed, given up when this closes. A second one isn't
+  // taken, so one confirmation never sends two things
+  const waiting = useRef<ConfirmAsk | undefined>(first?.settle ? first : undefined);
   const here = useRef(true);
-  const answer = (yes: boolean) => { for (const w of waiting.current.splice(0)) w.settle?.(yes); };
+  const answer = useCallback((yes: boolean) => { const w = waiting.current; waiting.current = undefined; w?.settle?.(yes); }, []);
+  const close = useCallback(() => { setOpen(false); answer(false); }, [answer]);
   // The API's "needs a confirmed session" answer opens it
   useEffect(() => {
     const show = (e: Event) => {
       const detail = (e as CustomEvent<ConfirmAsk | null>).detail;
-      if (detail?.settle) { detail.taken = true; waiting.current.push(detail); }
+      if (waiting.current) return;
+      if (detail?.settle) { detail.taken = true; waiting.current = detail; }
       setApproving(Boolean(detail?.approve));
       setOpen(true);
     };
@@ -50,11 +53,19 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     here.current = true;
     // Gone for good (signed out, say), not just React running this twice in development: nothing waits on it
     return () => { removeEventListener("1neon:confirm", show); here.current = false; setTimeout(() => { if (!here.current) answer(false); }); };
-  }, []);
-  const close = () => { setOpen(false); answer(false); };
+  }, [answer]);
+  // Leaving the page (Back, say) gives up what was asked for on it, also while this dialog was still loading
+  const { pathname } = useLocation();
+  const asked = useRef(from);
+  useEffect(() => {
+    if (asked.current !== location.pathname) close();
+    asked.current = location.pathname;
+  }, [pathname, close]);
   const f = me.factors;
-  // Either way, the session is confirmed, and what the person asked for goes on by itself
-  const finish = () => {
+  // Either way, the session is confirmed and what the person asked for goes on by itself
+  const finish = async () => {
+    // Another tab may have signed in someone else since: what this person asked for is never sent as them
+    const same = await api<Me>("/me").then((now) => now.user.id === me.user.id, () => false);
     setOpen(false);
     setCode("");
     setTexted(undefined);
@@ -62,8 +73,8 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setError("");
     setNoPasskey(false);
     qc.invalidateQueries({ queryKey: ["me"] });
-    if (!waiting.current.length) toast("Confirmed. Try that again.");
-    answer(true);
+    if (!same || !waiting.current) toast(same ? "Confirmed. Try that again." : "Nothing was sent, because we couldn't tell it's still you. Try that again.");
+    answer(same);
   };
   // A later failure is shown in its own words, not as the earlier missing passkey
   const failed = (e: unknown) => {
@@ -76,7 +87,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setNoPasskey(false);
     try {
       await confirmWithPasskey(me.user.email);
-      finish();
+      await finish();
     } catch (e) {
       setNoPasskey(e instanceof StepUpError && e.kind === "no_passkey");
       setError(stepUpMessage(e));
@@ -88,7 +99,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setError("");
     try {
       await api("/me/confirm", { method: "POST", body: { code } });
-      finish();
+      await finish();
     } catch (e) {
       failed(e);
     }
@@ -110,7 +121,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setBusy(true);
     try {
       await api("/me/confirm", { method: "POST", body: { code: texted, via: "text" } });
-      finish();
+      await finish();
     } catch (e) {
       failed(e);
     }
@@ -132,7 +143,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setBusy(true);
     try {
       await api("/me/confirm", { method: "POST", body: { code: emailed, via: "email" } });
-      finish();
+      await finish();
     } catch (e) {
       failed(e);
     }
@@ -142,7 +153,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     <Dialog open={open} onClose={close} label="Confirm it's you">
       <p className="eyebrow">One more step</p>
       <h2>Confirm it's you</h2>
-      <p className="muted">{approving ? (me.passkeyOnly ? "This step asks for your passkey." : "This step asks for a new code, even if you just signed in.") : "Inviting people, changing access or settings, and downloading everything need a second check."}</p>
+      <p className="muted">{approving ? (me.passkeyOnly ? "This step asks for your passkey." : "This step needs a code from the last 10 minutes.") : "Inviting people, changing access or settings, and downloading everything need a second check."}</p>
       {!approving && !f?.passkey && !f?.totp && !f?.sms && (
         <p>Add a passkey, an authenticator app, or text codes on <Link to="/me" onClick={close}>your profile</Link> first. It takes a minute.</p>
       )}

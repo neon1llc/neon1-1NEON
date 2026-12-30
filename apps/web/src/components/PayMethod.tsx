@@ -112,7 +112,7 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
   const remove = async () => {
     setRemoving(false);
     try {
-      await api(`/t/${org.id}/billing/method`, { method: "DELETE" });
+      await api(`/t/${org.id}/billing/method`, { method: "DELETE", once: true });
       toast("Removed.");
     } catch (e) {
       toast(problem(e));

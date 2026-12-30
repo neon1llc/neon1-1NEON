@@ -2,7 +2,7 @@
 // the setup page opens, a card and a bank account are saved, a quick fix is held at acceptance and charged
 // from the hold once its reviewed invoice is issued (or afresh when the total is over the hold), an
 // invoice is charged after its notice, a decline is retried, a bank debit clears, and paying another way
-// stops the charge. 1NEON runs in this process with an in-memory store; Stripe is real, in test mode.
+// stops the charge. The Pay button's page is covered too, up to filling it in. 1NEON runs in this process with an in-memory store; Stripe is real, in test mode.
 // Runs only with a test key: STRIPE_LIVE_TEST_KEY=rk_test_... npx vitest run src/autopay.live.test.ts
 
 
@@ -121,6 +121,40 @@ describe.skipIf(!KEY.startsWith("rk_test_") && !KEY.startsWith("sk_test_"))("sav
     const it = (await invoices(path)).find((i) => i.id === id)!;
     return { it, f: InvoiceFields.parse(it.fields) };
   };
+
+  // Stripe's own page can't be filled in from here, so the card is charged through the API and the page's real session is
+  // reported back as paid, signed as the webhook expects. First, while no saved card would charge the invoice by itself
+  it("opens Stripe's page for what is owed, stays open after a declined card, and is paid once", async () => {
+    const { path, invoice } = await issued(4_200);
+    const press = async () => {
+      const r = await call(s.raj.email, "POST", `${path}/invoices/${invoice.id}/pay`, {});
+      expect(r.status, JSON.stringify(r.json)).toBe(200);
+      return String(r.json.url);
+    };
+    const url = await press();
+    const id = /cs_test_\w+/.exec(url)?.[0];
+    const session = await stripe<Record<string, unknown>>("GET", `checkout/sessions/${id}`);
+    expect(session).toMatchObject({ livemode: false, status: "open", amount_total: 4_200, currency: "usd", metadata: { invoiceId: invoice.id, tenantId: s.acme.id } });
+
+    const charge = (pm: string) => stripe<{ id: string; status: string }>("POST", "payment_intents", { amount: "4200", currency: "usd", confirm: "true", ...card(pm) });
+    await expect(charge("pm_card_chargeDeclined")).rejects.toThrow(/402.*declined/);
+    expect((await fields(path, invoice.id)).it.status).toBe("issued");
+    // Pressing Pay again leads back to the same page, so two pages are never open for one invoice
+    expect(/cs_test_\w+/.exec(await press())?.[0]).toBe(id);
+
+    const paid = await charge("pm_card_visa");
+    expect(paid.status).toBe("succeeded");
+    const object = { ...session, status: "complete", payment_status: "paid", payment_intent: paid.id };
+    // Stripe may report the same payment twice
+    for (const n of [1, 2]) {
+      const signed = await signer.sign({ id: `evt_local_${id}_${n}`, type: "checkout.session.completed", data: { object } });
+      expect((await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": signed.header }, body: signed.body })).status).toBe(200);
+    }
+    expect((await fields(path, invoice.id)).it.status).toBe("paid");
+    const payments = (await itemsOf(path)).filter((i) => i.kind === "payment");
+    expect(payments).toHaveLength(1);
+    expect(payments[0]).toMatchObject({ status: "done", fields: { amountCents: 4_200 } });
+  });
 
   it("saves a card, holds a quick fix's price at acceptance, and takes the reviewed total from the hold", async () => {
     const m = await save(card("pm_card_visa"));
