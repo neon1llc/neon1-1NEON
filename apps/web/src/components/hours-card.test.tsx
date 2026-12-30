@@ -1,4 +1,4 @@
-// apps/web/src/components/Hours.test.tsx - The Hours card says the same money facts for each phase as for one estimate.
+// apps/web/src/components/hours-card.test.tsx - The Hours card says the same money facts for each phase as for one estimate.
 
 
 import { Item } from "@1neon/domain";
