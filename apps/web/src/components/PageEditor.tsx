@@ -70,7 +70,8 @@ function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc:
       StarterKit.configure({ undoRedo: false, link: { openOnClick: !canEdit, autolink: true, HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" } } }),
       TaskList,
       TaskItem.configure({ nested: true }),
-      Placeholder.configure({ placeholder }),
+      // A reader of an empty page is told so, where a writer is invited to write
+      Placeholder.configure({ placeholder: canEdit ? placeholder : "Nothing written here yet.", showOnlyWhenEditable: false }),
       // Every page knows item chips, so one that holds them always opens; only a project's page makes them
       ItemRef.configure({ pid: project?.id ?? "" }),
       MentionKeys,

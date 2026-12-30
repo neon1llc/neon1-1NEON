@@ -105,6 +105,7 @@
 .panel-facts .pfact-mark { flex: none; color: var(--muted); }
 .panel-facts .pfact-t { min-width: 0; font: var(--t-ctl) var(--sans); padding-block: var(--sp-1); overflow-wrap: anywhere; }
 .panel-facts .pfact-t:first-child { border-inline: 1px solid transparent; padding-inline: var(--sp-2); } /* starts where a field's words do */
+.panel-facts:not(:has(label)) .pfact-t:first-child { border: 0; padding-inline: 0; } /* with no fields to line up with, starts where its name does */
 .panel-facts .pfact-date.is-empty input::-webkit-datetime-edit, .panel-facts .pfact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .panel-facts .pfact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
 .panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--t-ctl) var(--sans); pointer-events: none; }

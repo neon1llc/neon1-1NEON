@@ -1296,6 +1296,15 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   // retry of the same draft (after a lost reply or a partial batch) is answered with the item already
   // made, while an edited draft counts as a new one (EP-04). A new form gets a new name
   const session = useRef("");
+  // The button that opened the form, brought back into view and focused once a request is sent: the form was taller than a phone
+  const opener = useRef<HTMLButtonElement>(null);
+  const [back, setBack] = useState(false);
+  useEffect(() => {
+    if (!back) return;
+    setBack(false);
+    opener.current?.focus({ preventScroll: true });
+    opener.current?.scrollIntoView({ block: "center" });
+  }, [back]);
   if (!session.current && open) session.current = Math.random().toString(36).slice(2, 12).padEnd(10, "0");
   const requestId = (d: unknown, n = 0) => `${session.current}-${n}-${hashText(JSON.stringify(d))}`;
 
@@ -1310,7 +1319,8 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
       }
       setOpen(false);
       session.current = "";
-      if (drafts.length > 1) toast(`${drafts.length} requests sent`);
+      setBack(true);
+      toast(drafts.length > 1 ? `${drafts.length} requests sent` : `Request sent: ${drafts[0]!.title}`);
     } catch (e) {
       toast(sent ? `${sent} of ${drafts.length} sent. ${problem(e)} Send again to finish. The ones already sent won't repeat.` : problem(e));
     }
@@ -1344,7 +1354,7 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   // On an empty group, starters show even while closed, so the common answers are one tap away
   if (!open) {
     // A named button stands alone where the page has one thing to ask for
-    if (addLabel) return <button type="button" className={kind === "incident" ? "btn btn-ghost btn-sm" : "btn btn-primary"} onClick={() => setOpen(true)}>{addLabel}</button>;
+    if (addLabel) return <button ref={opener} type="button" className={kind === "incident" ? "btn btn-ghost btn-sm" : "btn btn-primary"} onClick={() => setOpen(true)}>{addLabel}</button>;
     return (
       <div className="add-row">
         <Act icon={Plus} label={`Add ${label.toLowerCase()}`} run={() => setOpen(true)} />
