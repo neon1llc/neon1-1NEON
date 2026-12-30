@@ -1,4 +1,4 @@
-// apps/web/src/lib/confirmWords.ts - What a refused step says while the "Confirm it's you" dialog asks.
+// apps/web/src/lib/confirm-words.ts - What a refused step says while the "Confirm it's you" dialog asks.
 
 
 // Both open the "Confirm it's you" dialog as they happen (lib/api.ts), which says the same: a toast leaves them to it (components/ui.tsx)

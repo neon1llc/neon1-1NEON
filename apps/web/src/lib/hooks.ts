@@ -1,7 +1,7 @@
 // apps/web/src/lib/hooks.ts - Shared queries and small helpers for pages inside an organization.
 
 
-import { CONFIRM_AGAIN, CONFIRM_FIRST } from "./confirmWords.ts";
+import { CONFIRM_AGAIN, CONFIRM_FIRST } from "./confirm-words.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import type { Project } from "@1neon/domain";

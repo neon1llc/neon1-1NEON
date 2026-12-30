@@ -1,4 +1,4 @@
-// apps/web/src/lib/paletteRank.ts - Which rows a search shows, and in what order (components/Palette.tsx).
+// apps/web/src/lib/palette-rank.ts - Which rows a search shows, and in what order (components/Palette.tsx).
 
 
 import { defaultFilter } from "cmdk";
