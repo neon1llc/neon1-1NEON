@@ -65,10 +65,6 @@ jobs:
           registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
           cache: npm
 
-      # Every corner radius is drawn from the shared scale (tokens --r-xs, --r-md, --r-lg, --r-pill)
-      - name: Check corner radii
-        run: node node_modules/@neon1llc/tokens/src/tools/radius-check.mjs apps/web/src
-
       # Help and legal words are edited in neon1-corpus only: this fails a copy edited by hand here
       - name: Copies match the corpus commit they came from
         run: node scripts/corpus-copies.mjs check "$(node -p 'require("./apps/api/src/trin/help.json").commit')"
@@ -104,6 +100,9 @@ jobs:
       - run: npm ci
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Every corner radius is drawn from the shared scale (tokens --r-xs, --r-md, --r-lg, --r-pill)
+      - name: Check corner radii
+        run: node node_modules/@neon1llc/tokens/src/tools/radius-check.mjs apps/web/src
       # The portal loads the shared stylesheets from the site at run time, so every token it reads must be in what dev serves,
       # in its own source, or in a package's stylesheet it imports (so this runs after the install).
       # A site that cannot be reached (exit 2) does not fail the run
