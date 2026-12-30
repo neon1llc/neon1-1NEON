@@ -4,15 +4,15 @@
 
 import { isDev, testActor } from "../dev-guard.ts";
 import {
-  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, priceLine, priceOf, projectDecisions, signatureDecision, stagesFor, todayIn, undisputedOn, wants,
-  type ClientDecision, type ProposalFields, type Tenant,
+  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, stagesFor, todayIn, undisputedOn, wants,
+  type ClientDecision, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
-import { factMail, subjectOf, type Figure, type ListRow } from "@neon1llc/tokens/email/fact-mail";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import type { SenderKind } from "../mail.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 import { heldByPause, resumedAt } from "../charges.ts";

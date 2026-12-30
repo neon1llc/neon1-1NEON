@@ -3,9 +3,8 @@
 // comes from Stripe's, so the same payment heard of twice is recorded once.
 
 
-import { InvoiceFields, balanceOf, money, type Item, type PaymentFields, type Project, type Tenant } from "@1neon/domain";
+import { balanceOf, money, type Item, type PaymentFields } from "@1neon/domain";
 import { UNREAD, freeHold, keep, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
-import { isDev, testActor, testRun } from "./dev-guard.ts";
 import { settleDispute } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { bookSession } from "./lib/credits.ts";

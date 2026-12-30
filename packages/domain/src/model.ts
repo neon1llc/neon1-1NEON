@@ -4,7 +4,7 @@
 
 
 import { z } from "zod";
-import { betterWhen, KIND_LAYER, LAYERS, stepOf } from "./plain.ts";
+import { LAYERS, stepOf } from "./plain.ts";
 
 
 // Shared field shapes. IDs are URL-safe because they appear in routes and keys

@@ -2,7 +2,7 @@
 // and recorded once, or reported to neon1 once when it can't be.
 
 
-import { balanceOf, type Item } from "@1neon/domain";
+import { type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { stripePaymentId } from "./charges.ts";

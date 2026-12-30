@@ -6,7 +6,7 @@
 import type { Health as HealthT, Layer, MetricFields, Step } from "@1neon/domain";
 import { withUnit } from "../lib/withunit.ts";
 import { LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
-import { betterWhen, isFinished, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
+import { betterWhen, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type * as React from "react";
 import { X } from "lucide-react";

@@ -12,7 +12,7 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, type Replies } from "./lib/reply.ts";
-import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
+import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, orgFateEmail, prospectFacts } from "./emails.ts";

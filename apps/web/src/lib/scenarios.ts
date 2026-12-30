@@ -7,7 +7,7 @@
 
 
 import { DEFAULT_DEPOSIT_PERCENT, DEPOSIT_PERCENT, dollars, hoursRange, hoursText, priceLine, priceOf, type BasisLine, type Price } from "@1neon/domain";
-import { ACCESS_REVIEW, canaryTable, costTable, evalTable, exceptionTable, FILES, FULL_COMPARISON, monthly, restoreTable, RESTORE_AFTER, RESTORE_FIRST, ROLLBACK_MINUTES, ruleTable, vlanTable, type Kind, type Table } from "./artifacts.ts";
+import { ACCESS_REVIEW, canaryTable, costTable, evalTable, exceptionTable, FILES, FULL_COMPARISON, monthly, restoreTable, RESTORE_FIRST, ROLLBACK_MINUTES, ruleTable, vlanTable, type Kind, type Table } from "./artifacts.ts";
 
 
 // The demo's made-up clients

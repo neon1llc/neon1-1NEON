@@ -6,7 +6,7 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, isQuickFix, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";

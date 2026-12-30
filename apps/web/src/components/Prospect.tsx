@@ -16,7 +16,7 @@ import { listWords, outlineTip, type Outline } from "@1neon/domain/src/outline.t
 import { requestAgainAt, requestOpen } from "@1neon/domain/src/requests.ts";
 import { tab } from "@neon1llc/ui/browser-store";
 import { askBlocker, BOOK_A_CALL, outlineClosing } from "../lib/prospect.ts";
-import type { Me, OrgResponse } from "../lib/types.ts";
+import type { Me } from "../lib/types.ts";
 
 
 /** The note on a new account's workspace: what this account is for */

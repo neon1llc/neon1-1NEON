@@ -2,7 +2,7 @@
 // one element, /shared/site-frame.js (neon1-site scripts/site-frame/element.js; public/arrive.js loads it before the app), so nothing of them is kept here.
 
 
-import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { onScreen } from "../lib/settled.ts";
 

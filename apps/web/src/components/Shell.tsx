@@ -17,7 +17,7 @@ import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/a
 import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
-import { failureOf, read } from "../lib/reads.ts";
+import { failureOf } from "../lib/reads.ts";
 import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "@neon1llc/portal/passkey";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
@@ -29,8 +29,8 @@ import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
-import type { Me, OrgResponse, OrgSummary } from "../lib/types.ts";
-import { limitedProspect, prospectEverywhere } from "../lib/prospect.ts";
+import type { Me, OrgSummary } from "../lib/types.ts";
+import { limitedProspect } from "../lib/prospect.ts";
 import { Bell } from "./Bell.tsx";
 import { Offline } from "./Glitch.tsx";
 import { PublicLinks, SiteFrame } from "./SiteFrame.tsx";
@@ -57,7 +57,6 @@ import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, ClientView, Icon, initials, Rings, useAsk } from "./ui.tsx";
 import { prefs } from "../lib/prefs.ts";
-import { useProjects } from "../lib/hooks.ts";
 import type { SignUpInfo } from "../lib/signup.ts";
 import { Wm } from "./Wordmark.tsx";
 import { MeCtx, useSession, OrgCtx, type OrgCtxValue } from "../lib/context.ts";
@@ -942,7 +941,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Until it's known whether this is a new account, the panel stays away so it doesn't flash in. A new account never gets Neo, but it does get the panel with the chat with Pradeep in it
   const newAccount = useProspectEverywhere(me);
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
-  const inOrg = useContext(OrgCtx);
   const [open, setOpen] = useState(false);
   const queries = useQueryClient();
   const [menuIn, setMenuIn] = useState(menuDrawn);

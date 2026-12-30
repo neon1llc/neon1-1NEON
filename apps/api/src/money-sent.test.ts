@@ -1,7 +1,7 @@
 // apps/api/src/money-sent.test.ts - Recording that a credit's money was sent back. Memory store, synthetic data.
 
 
-import { InvoiceFields, Item, balanceOf, creditRoomOn, currentDecision, figuresOn, toSendBack, invoiceState, invoiceTotal, linesLeftOn, payableOn, refundCredit } from "@1neon/domain";
+import { InvoiceFields, Item, balanceOf, toSendBack } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { MemoryPayments, MemoryRecords } from "./payments.ts";
