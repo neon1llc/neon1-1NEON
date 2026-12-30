@@ -4,10 +4,10 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
+import { invoiceSum } from "../lib/invoice-sum.ts";
 import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoice-words.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
-import { invoiceSum } from "../lib/invoice-sum.ts";
 import { Act } from "./act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type ReactNode, useRef } from "react";
