@@ -3,7 +3,7 @@
 
 import { Item, toSendBack } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
-import { client, read, post, ok, issue, fields, pay, owed, billed, discount, startLedger } from "./test/ledger.ts";
+import { client, read, post, ok, issue, fields, pay, billed, discount, startLedger } from "./test/ledger.ts";
 
 
 beforeEach(startLedger);

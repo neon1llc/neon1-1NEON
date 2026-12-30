@@ -18,7 +18,6 @@ import { ExportCancelled, exportOrganization, type ExportResult } from "../lib/e
 import { clearStaleExports } from "../lib/export-disk.ts";
 import { size, verdict } from "../lib/export-plan.ts";
 import { problem } from "../lib/hooks.ts";
-import { useQueryClient } from "@tanstack/react-query";
 import { Act } from "../components/act.tsx";
 import { PayMethodCard } from "../components/pay-method.tsx";
 import { useOrg, useSession } from "../lib/context.ts";
@@ -31,8 +30,6 @@ export function Settings() {
   const me = useSession();
   // A new account reads its settings; stages change once neon1 and it are working together
   const canAdmin = admin && !prospect;
-  const qc = useQueryClient();
-  const toast = useToast();
   // The place-and-link form, opened from the details card (any admin, prospects too)
   const [editFace, setEditFace] = useState(false);
   useTopBar(<Trail full={<>{org.name} · Settings</>} short={org.name} />, [org.name]);

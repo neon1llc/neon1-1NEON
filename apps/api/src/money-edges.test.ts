@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sweepAutopay } from "./charges.ts";
 import { readEvent } from "./payments.ts";
 import { sweepMissedPayments } from "./settle.ts";
-import { OP, call, cfg, dispute, inv, issueDeposit, items, mailer, notice, path, payments, pays, repo, s } from "./test/card-invoice.ts";
+import { OP, call, cfg, inv, issueDeposit, items, mailer, notice, path, payments, pays, repo, s } from "./test/card-invoice.ts";
 
 
 const invoice = async () => (await items()).find((i) => i.id === inv.id)!;

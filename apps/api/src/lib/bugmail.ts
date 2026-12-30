@@ -52,7 +52,6 @@ export function bugMail(r: BugReport, shots: Shot[], notes: string[]) {
   const MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace", SANS = "Figtree,-apple-system,'Segoe UI',Roboto,sans-serif", LINE = "rgba(18,36,26,.14)", MUTED = "#56665c", INK = "#12241A";
   const images = shots.map((s) => `<p class="muted" style="margin:0 0 6px;font:12px ${MONO};color:${MUTED}">${esc(s.name)} · ${size(s.size)}</p><p style="margin:0 0 16px"><img src="cid:${s.cid}" alt="${esc(s.name)}" style="display:block;max-width:100%;height:auto;border:1px solid ${LINE};border-radius:6px"></p>`).join("");
   const noteHtml = notes.length ? `<p class="warn" style="margin:0 0 6px;font:600 12px ${SANS};letter-spacing:.04em;text-transform:uppercase;color:#92400E">Notes</p>${notes.map((n) => `<p class="ink" style="margin:0 0 6px;font:14px ${SANS};color:${INK}">${esc(n)}</p>`).join("")}` : "";
-  const rule = "-".repeat(60);
   const device = [browser, r.viewport, r.theme].filter(Boolean).join(" · ");
   return factMail({
     kicker: "bug report",

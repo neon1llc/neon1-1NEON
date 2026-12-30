@@ -52,7 +52,7 @@ function watch() {
   window.__changes = window.__own = 0;
   new MutationObserver((l) => { window.__changes += l.length; window.__own += l.filter(({ target: t }) => (t.closest ? t : t.parentElement)?.closest(".act-slot")).length; }).observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true });
   for (const f of ["showModal", "showPopover"]) { const was = HTMLElement.prototype[f] ?? HTMLDialogElement.prototype[f]; if (was) (f === "showModal" ? HTMLDialogElement : HTMLElement).prototype[f] = function (...a) { window.__changes++; return was.apply(this, a); }; }
-  const opened = window.open; window.open = (...a) => { window.__changes++; return opened ? null : undefined; };
+  const opened = window.open; window.open = () => { window.__changes++; return opened ? null : undefined; };
   const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.__changes++; if (!this.download && !/^blob:/.test(this.href)) click.call(this); };
   const choose = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { window.__changes++; if (this.type !== "file") choose.call(this); };
   window.print = () => { window.__changes++; };

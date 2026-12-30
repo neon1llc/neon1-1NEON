@@ -86,10 +86,7 @@ function history(seed: number) {
   /** What the client has been asked for in the end, against the work less their discounts */
   const check = () => {
     const onVoid = (c: R) => items.some((v) => v.id === c.fields.appliesTo && v.status === "void");
-    const byId = new Set(items.filter((c) => c.kind === "invoice").map((c) => c.id));
     const ofWork = (i: R) => String(i.fields.of ?? items.find((v) => v.id === i.fields.appliesTo)?.fields.of ?? "work") === "work";
-    // Lines that pass a voided invoice's credit on are not work
-    const workLines = (i: R) => fields(i).lines.filter((l) => !byId.has(l.ref ?? "")).reduce((a, l) => a + Math.round(l.qty * l.unitCents), 0);
     const counted = invoices().filter((c) => (c.fields.type !== "credit" || !onVoid(c)) && ofWork(c));
     const net = counted.reduce((s, i) => s + invoiceTotal({ ...fields(i), taxCents: 0 }), 0);
     // The tax asked for goes with what is asked for, give or take a cent of rounding on each invoice

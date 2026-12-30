@@ -911,7 +911,7 @@ describe("asking neon1 for a first read or a call", () => {
   });
 
   it("withdraws a request that hasn't gone yet", async () => {
-    const { uid, tid } = await prospect("w@example.com");
+    const { tid } = await prospect("w@example.com");
     const a = await project("w@example.com", tid, "Intake forms");
     await save("w@example.com", tid, [a.key]);
     expect((await as("w@example.com", `/t/${tid}/requests/assessment`, "DELETE")).status).toBe(200);

@@ -875,7 +875,7 @@ const ROLE_NAMES: Record<Project["people"][number]["role"], string> = {
 /** Add, remove, and set roles for the people on a project. Like the item panel, it works against the
  * version it opened with: a clean list follows newer versions, an edited one stays and says so */
 function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolean; onClose: () => void; people: Project["people"]; version: number; onSave: (people: Project["people"], version: number) => void }) {
-  const { org, access } = useOrg();
+  const { org } = useOrg();
   const me = useSession();
   // Owner policy: only a client admin names or changes the decision maker (the API also asks them to
   // confirm it's them); everyone else edits the other roles around it. In neon1's own organization
