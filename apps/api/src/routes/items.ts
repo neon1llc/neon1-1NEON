@@ -337,6 +337,8 @@ export function itemRoutes(app: App, k: Kit) {
     const ask = reask ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "purchase.asked", target: item.id, ...told(`${p.key}: the purchase "${next.title}" waits on the decision maker's initials again`), ...(record ? { details: record.details } : {}) })] : asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, ...told(`${p.key}: the change "${next.title}" waits on the decision maker's initials${ended ? " again" : ""}${effect(f)}`), ...(record ? { details: record.details } : {}) })]; })() : [];
     await repo.table.write([repo.itemOp(next, { version }), ...(record && !asked && !reask ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: ended ? `${item.kind}.approval_ended` : `${item.kind}.updated`, target: item.id, ...record })] : []), ...ask, ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
     await repo.clearEditing(p.tenantId, p.id, item.id, actorId(c));
+    // Hours corrected upward can cross the same lines as hours logged (lib/hoursBurn.ts)
+    if (next.kind === "time") await noteHoursBurn(k, c.get("tenant"), p, next, await repo.listItems(p.tenantId, p.id), { id: actorId(c), email: who(c).user.email }, item);
     return c.json(next);
   });
 
