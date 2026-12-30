@@ -88,8 +88,8 @@ export interface PaymentEvent {
   type: string;
   // When the page or charge was made (in Stripe's seconds)
   created?: number;
-  // The day it was paid, when that is known and not today
-  on?: string;
+  // When it was paid (in Stripe's seconds), when that is known and not now
+  paidAt?: number;
   // `method` is set when the session offered one way to pay; `methods` lists every way it offered
   session?: { id: string; paymentStatus: string; amountTotal: number; paymentIntent?: string; method?: string; methods?: string[]; metadata: Record<string, string>; mode?: string; setupIntent?: string };
   // A charge to a saved method (payment_intent.*); events for Checkout's own intents carry no invoice charge mark
@@ -408,7 +408,7 @@ export class StripePayments implements Payments {
       return {
         // What was offered can be a card and a bank; the charge says which was used, and a card is paid the day it's charged (a hold's charge is from the day it was held)
         ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: { ...o, ...(used ? { payment_method_types: [used] } : {}) } } })), created: o.created,
-        ...(used === "card" && !/failed$/.test(type) && o.metadata?.hold !== "1" ? { on: new Date(c!.created * 1000).toISOString().slice(0, 10) } : {}),
+        ...(used === "card" && !/failed$/.test(type) && o.metadata?.hold !== "1" ? { paidAt: c!.created } : {}),
         // Stripe counts the part of a hold that was never taken as refunded too
         refunded: (c?.amount_refunded ?? 0) > (c?.amount ?? 0) - (c?.amount_captured ?? c?.amount ?? 0),
       };

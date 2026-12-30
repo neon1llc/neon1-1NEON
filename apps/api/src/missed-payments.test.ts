@@ -392,10 +392,12 @@ describe("Stripe's own list", () => {
     expect(r.map((e) => [e.type, e.session?.id ?? e.intent?.id, e.session?.paymentStatus, e.session?.paymentIntent, e.created])).toEqual([
       ["checkout.session.completed", "a", "paid", "pi_a", 5], ["checkout.session.completed", "b", "unpaid", "pi_b", 5], ["checkout.session.async_payment_failed", "c", "unpaid", "pi_c", 5], ["payment_intent.succeeded", "x", undefined, undefined, 5],
     ]);
-    // How it was paid, the day a card was, and whether it was given back
-    expect(r.slice(0, 3).map((e) => [e.session!.method, e.on, e.refunded])).toEqual([["card", "1970-01-02", false], ["us_bank_account", undefined, false], ["us_bank_account", undefined, true]]);
+    // How it was paid, when a card was, and whether it was given back
+    const [card] = r.slice(0, 1).map((e) => e.paidAt);
+    expect(new Date(card! * 1000).toISOString().slice(0, 10)).toBe("1970-01-02");
+    expect(r.slice(0, 3).map((e) => [e.session!.method, e.paidAt === undefined, e.refunded])).toEqual([["card", false, false], ["us_bank_account", true, false], ["us_bank_account", true, true]]);
     // A hold taken in part: the rest was let go, not given back
-    expect(r[3]!.on).toBeUndefined();
+    expect(r[3]!.paidAt).toBeUndefined();
     expect(r[3]).toMatchObject({ refunded: false, intent: { amount: 225, kind: "card" } });
     expect(asked.filter((u) => u.includes("created[gte]=1000"))).toHaveLength(3);
   });

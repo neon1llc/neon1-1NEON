@@ -70,7 +70,7 @@ export async function writePayment(k: K, p: Project, invoice: Item, x: { id: str
   const next: Item = { ...invoice, ...(paid ? { status: "paid", completedAt: ts } : {}), fields: { ...invoice.fields, ...x.patch }, version: invoice.version + 1, updatedAt: ts, updatedBy: x.by };
   const said = status === "pending" ? { action: "payment.started", summary: x.said ?? `${p.key}: a bank payment of ${money(x.amountCents)} was started on ${number}. It takes a few business days to clear` }
     : status === "failed" ? { action: "payment.failed", summary: x.said ?? `${p.key}: the bank payment of ${money(x.amountCents)} on ${number} didn't go through. ${money(payableOn(invoice, [...items, payment]))} is still owed` }
-    : { action: "payment.received", summary: x.said ?? `${p.key}: ${money(x.amountCents)} received on ${number}${left === 0 ? ", paid in full" : `, ${money(left)} left`}` };
+    : { action: "payment.received", summary: x.said ?? `${p.key}: ${money(x.amountCents)} received on ${number}${invoice.status === "void" ? ", which is void" : left === 0 ? ", paid in full" : `, ${money(left)} left`}` };
   await repo.table.write([
     repo.itemOp(payment, x.was ? { version: x.was.version } : { create: true }),
     repo.itemOp(next, { version: invoice.version }),
@@ -432,8 +432,8 @@ export const resumedAt = (t: Pick<Tenant, "off" | "reopenedAt">, pauseEnded: str
 export const heldByPause = (ap: { on: string; held?: string | undefined }, issuedAt: string | undefined, resumed: string | undefined, timeZone: Tenant["timeZone"]) =>
   Boolean(ap.held) || Boolean(resumed && ap.on <= todayIn(timeZone, new Date(resumed)) && !((issuedAt ?? "") > resumed));
 
-/** Turned off, archived, on legal hold, or 1NEON paused: no automatic charge is made */
-export const chargesHeld = async (k: K, t: Tenant) => t.status === "archived" || Boolean(t.hold) || offNow(t.off) || Boolean(await activePause(k));
+/** Turned off, archived, on legal hold, being reset (its invoices are about to be put away), or 1NEON paused: no automatic charge is made */
+export const chargesHeld = async (k: K, t: Tenant) => t.status === "archived" || Boolean(t.hold) || Boolean(t.resetting) || offNow(t.off) || Boolean(await activePause(k));
 
 
 /**
