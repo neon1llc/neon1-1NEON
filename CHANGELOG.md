@@ -100,6 +100,7 @@
 
 ### Changed
 - A push to `main` no longer deploys. Production takes two runs started by hand: one passes every check, plans, and prints an approval, and one ships exactly that plan and those files. A deploy never deletes what holds people's data or sign-ins.
+- Sign-in checks passkeys more closely.
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
 - A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.

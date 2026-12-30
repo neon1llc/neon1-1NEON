@@ -13,6 +13,7 @@ import { handler } from "./handlers/auth-triggers.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { drainOutbox } from "./outbox.ts";
 import { handleInboundSms } from "./sms-inbound.ts";
+import { made } from "./testing/passkey.ts";
 import { keys, Repo } from "./store/repo.ts";
 import { FORGET_PK, sweepPassForgets } from "./lib/passforget.ts";
 import { heldChange } from "./lib/hold.ts";
@@ -582,7 +583,7 @@ describe("passkeys 1NEON knows", () => {
     expect(((await (await phone.me("s3b")).json()) as { unknownPasskey?: boolean }).unknownPasskey).toBe(true);
     expect(mailer.sent.some((m) => m.to === email && m.text.includes("didn't add"))).toBe(true);
     await repo.saveSession("s4", uid, true);
-    await browser(PHONE).send("POST", "/me/passkey/finish", "s4", { credential: { id: "pk-mine" } });
+    await browser(PHONE).send("POST", "/me/passkey/finish", "s4", { credential: made("pk-mine") });
     expect(await passkey("s5", "pk-mine")).toBe(true);
   });
 });
@@ -591,7 +592,7 @@ describe("after This wasn't me", () => {
   it("answers a removed passkey in its own words, not as a sign-in to try again", async () => {
     await repo.saveSession("s1", uid, true);
     await browser(PHONE).signIn("s0");
-    await browser(PHONE).send("POST", "/me/passkey/finish", "s1", { credential: { id: "pk-recent" } });
+    await browser(PHONE).send("POST", "/me/passkey/finish", "s1", { credential: made("pk-recent") });
     await browser(PC).signIn("s2");
     await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts()[0]!.text) });
     passkeyId = "pk-recent";

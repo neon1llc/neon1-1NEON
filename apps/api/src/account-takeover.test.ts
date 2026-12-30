@@ -4,7 +4,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
 import { CognitoAuth } from "./auth.ts";
-import { refusedSignIn } from "./lib/passkeys.ts";
+import { madeAt, madeHere, refusedSignIn } from "./lib/passkeys.ts";
+import { made } from "./testing/passkey.ts";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryMailer, MemoryStorage } from "./services.ts";
@@ -57,7 +58,7 @@ const invite = () => ({ people: [{ email: "eve@example.com", name: "Eve Example"
 const notMe = async () => mailer.sent.filter((m) => m.to === email && /not-me#/.test(m.text)).at(-1)!.text.match(/not-me#([\w-]{43})/)![1];
 const plant = async (b: ReturnType<typeof br>, s: string, id: string) => {
   expect((await b.send("POST", "/me/passkey/start", s, {})).status).toBe(200);
-  expect((await b.send("POST", "/me/passkey/finish", s, { credential: { id } })).status).toBe(200);
+  expect((await b.send("POST", "/me/passkey/finish", s, { credential: made(id) })).status).toBe(200);
 };
 
 describe("\"This wasn't me\" removes what was just added", () => {
@@ -195,8 +196,63 @@ it("sends Cognito the same passkey id it then trusts", async () => {
   let sent = "", trusted: string | undefined;
   Object.assign(a, { idt: claims, access: claims, idp: { send: async (cmd: any) => { sent = cmd.input.ChallengeResponses.CREDENTIAL; return { AuthenticationResult: { AccessToken: "a", IdToken: "i" } }; } } });
   const h = new Hono();
-  h.post("/", async (c) => { const r = await a.answer(c, "passkey", '{"id":"planted","rawId":"known","id":"known"}'); trusted = "verified" in r ? r.verified?.credentialId : undefined; return c.text("ok"); });
+  h.post("/", async (c) => { const r = await a.answer(c, "passkey", `{"id":"planted",${JSON.stringify(made("known", "https://dev.neon1.tech")).slice(1)}`); trusted = "verified" in r ? r.verified?.credentialId : undefined; return c.text("ok"); });
   await h.request("/", { method: "POST", headers: { cookie: "__Secure-1neon_step=a%40neon1.tech|sess" } });
   expect(trusted).toBe("known");
-  expect(sent).toBe('{"id":"known","rawId":"known"}');
+  expect(sent).toBe(JSON.stringify(made("known", "https://dev.neon1.tech")));
+});
+
+describe("a passkey answer's address", () => {
+  const HERE = "https://neon1.tech";
+  const elsewhere: [string, object][] = [
+    ["a subdomain", made("k", "https://dev.neon1.tech")],
+    ["another port", made("k", "https://neon1.tech:8443")],
+    ["plain http", made("k", "http://neon1.tech")],
+    ["a name that only starts alike", made("k", "https://neon1.tech.example.com")],
+    ["a frame on another site", made("k", HERE, { crossOrigin: true })],
+    ["no address", made("k", HERE, { origin: undefined })],
+    // From here on, nothing says which page it was
+    ["no client data", { id: "k", response: {} }],
+    ["no response", { id: "k" }],
+    ["client data that isn't JSON", { id: "k", response: { clientDataJSON: "eA" } }],
+    ["a second spelling of the right bytes", { id: "k", response: { clientDataJSON: `${made("k", HERE).response.clientDataJSON}=` } }],
+  ];
+
+  it("is 1NEON's own, exactly", () => {
+    expect(madeHere(made("k", HERE), HERE)).toBe(true);
+    expect(madeHere(made("k", "https://dev.neon1.tech"), "https://dev.neon1.tech")).toBe(true);
+    // Not every browser says whether the page was framed
+    expect(madeHere(made("k", HERE, { crossOrigin: undefined }), HERE)).toBe(true);
+    for (const [what, credential] of elsewhere) expect(madeHere(credential, HERE), what).toBe(false);
+    expect(elsewhere.map(([, credential]) => Boolean(madeAt(credential)))).toEqual([true, true, true, true, true, true, false, false, false, false]);
+  });
+
+  it("is checked before Cognito sees the answer, and only one made on another page counts as a failed try", async () => {
+    const a = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "c", authDomain: "a.example", publicUrl: HERE, originSecret: "test-secret" });
+    let sent = 0;
+    Object.assign(a, { idp: { send: async (cmd: { input: { ChallengeResponses?: object } }) => { if (cmd.input.ChallengeResponses) sent += 1; return { ChallengeName: "WEB_AUTHN", Session: "sess" }; } } });
+    const h = new Hono();
+    h.post("/start", async (c) => { await a.start(c, "raj@example.com", true, "passkey"); return c.text("ok"); });
+    let out: unknown;
+    h.post("/answer", async (c) => { out = await a.answer(c, "passkey", await c.req.text()); return c.text("ok"); });
+    const cookie = (await h.request("/start", { method: "POST" })).headers.getSetCookie().find((x) => x.includes("_step="))!.split(";")[0]!;
+    for (const [what, credential] of elsewhere) {
+      await h.request("/answer", { method: "POST", headers: { cookie }, body: JSON.stringify(credential) });
+      expect(out, what).toEqual({ next: { step: "failed" }, ...(madeAt(credential) ? { refused: "raj@example.com" } : {}) });
+    }
+    expect(sent).toBe(0);
+    await h.request("/answer", { method: "POST", headers: { cookie }, body: JSON.stringify(made("k", HERE)) });
+    expect(sent).toBe(1);
+  });
+
+  it("is checked when a passkey is added", async () => {
+    const b = br(PC);
+    await b.code("s1");
+    const added = dir.creds.length;
+    const add = (credential: object) => b.send("POST", "/me/passkey/finish", "s1", { credential });
+    expect(await add(made("other", "https://sub.example.invalid"))).toMatchObject({ status: 400, error: "passkey_address" });
+    expect(dir.creds.length).toBe(added);
+    expect((await add(made("mine"))).status).toBe(200);
+    expect(dir.creds.length).toBe(added + 1);
+  });
 });

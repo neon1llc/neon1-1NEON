@@ -17,6 +17,28 @@ import { ConflictError, type Row } from "../store/types.ts";
 
 export const PASSKEY_ASK = "Confirm it's you with your passkey. Lost it? Email security@neon1.tech.";
 
+/** The page a passkey's answer, or a new passkey, says it was made on, or undefined when it can't be read. The browser
+ * writes it, and an answer's signature covers it */
+export function madeAt(credential: { response?: unknown }): { origin: unknown; framed: boolean } | undefined {
+  const said = (credential.response as { clientDataJSON?: unknown } | null | undefined)?.clientDataJSON;
+  if (typeof said !== "string") return undefined;
+  const bytes = Buffer.from(said, "base64url");
+  // Only the one spelling of these bytes, so nothing else can be read out of it later
+  if (bytes.toString("base64url") !== said) return undefined;
+  try {
+    const client = JSON.parse(bytes.toString("utf8")) as { origin?: unknown; crossOrigin?: unknown };
+    return { origin: client.origin, framed: client.crossOrigin === true };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether that page was on 1NEON's own address, and not framed by another site */
+export function madeHere(credential: { response?: unknown }, publicUrl: string): boolean {
+  const page = madeAt(credential);
+  return page?.origin === new URL(publicUrl).origin && !page.framed;
+}
+
 /** Record a passkey added here. One already known keeps its first date, and a revoked one stays revoked */
 export async function knowPasskey(repo: Repo, uid: string, id: string, added = new Date().toISOString()) {
   try {

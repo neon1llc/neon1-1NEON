@@ -5,6 +5,7 @@
 
 import { fromEdge } from "./lib/edge.ts";
 import { keepsSessions } from "./lib/session-choice.ts";
+import { madeAt, madeHere } from "./lib/passkeys.ts";
 import { hmac } from "./lib/reply.ts";
 import {
   CognitoIdentityProviderClient,
@@ -311,9 +312,14 @@ export class CognitoAuth {
     // a message naming two ids can't say one to each
     let credentialId: string | undefined;
     if (kind === "passkey") {
-      let parsed: { id?: unknown; rawId?: unknown };
+      let parsed: { id?: unknown; rawId?: unknown; response?: unknown };
       try { parsed = JSON.parse(value) as typeof parsed; } catch { return { next: { step: "failed" } as SignInStep }; }
       if (typeof parsed?.id !== "string" || (parsed.rawId !== undefined && parsed.rawId !== parsed.id)) return { next: { step: "failed" } as SignInStep };
+      if (!madeHere(parsed, this.cfg.publicUrl)) {
+        console.warn(JSON.stringify({ level: "warn", message: "passkey answer not made on this address" }));
+        // One made on another page is a failed try. One that can't be read is not, as above
+        return { next: { step: "failed" } as SignInStep, ...(madeAt(parsed) ? { refused: h.ours ? h.email : null } : {}) };
+      }
       credentialId = parsed.id;
       value = JSON.stringify(parsed);
     }
