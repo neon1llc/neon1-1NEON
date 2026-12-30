@@ -212,7 +212,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
     const detail = details.find((d) => d.data?.project.id === p.id)?.data;
     if (!detail) return [];
     return projectSpots({ project: detail.project, items: detail.items, docs: detail.docs, over: isOver(detail.project, stagesFor(record.data!.org, detail.project)), canWrite: canWrite && !p.archived, prospect: isProspect(record.data!.org) })
-      .filter((s) => { const named = `${s.title} ${s.words ?? ""}`.toLowerCase(); return words.some((w) => named.includes(w)) && matches(words, `${named} ${p.key} ${p.name}`); })
+      .filter((s) => { const named = `${s.title} ${s.words ?? ""}`; return words.some((w) => matches([w], named)) && matches(words, `${named} ${p.key} ${p.name}`); })
       .map((s) => ({ ...s, to: `${base}/projects/${p.key}/${s.to}`, key: p.key, name: p.name }));
   }).sort((a, b) => Number(b.key === openKey) - Number(a.key === openKey) || Number(!matches(words, a.title)) - Number(!matches(words, b.title))).slice(0, PER_GROUP);
   // The recents the current reads still return, in the order opened: a lost permission or a deleted item drops out

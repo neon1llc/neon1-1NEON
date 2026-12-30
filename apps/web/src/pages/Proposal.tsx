@@ -143,12 +143,13 @@ function Proposal({ decide, snapshot: s, rev, latestRev, decided, inForce, timeZ
   const prepared = s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName;
   const codes = s.options.map((o) => o.code).join(" / ");
   const { today, learned } = discoveryOf(s);
+  const say = decide && <Link className="btn btn-primary btn-sm" to={`${base}/needs#options`}>{decide}</Link>;
   return (
     <>
       {/* Only on screen: the way back, print or save, and Word */}
       {/* A quick fix has no Word copy: the quote is read here, or printed */}
       <DocTools label="Proposal actions" back={{ to: `${base}/needs#options`, label: quick ? "Back to the quote" : "Back to options" }} onWord={rev && !quick ? () => void docx() : undefined}>
-        {decide && <Link className="btn btn-primary btn-sm" to={`${base}/needs#options`}>{decide}</Link>}
+        {say}
       </DocTools>
       {/* Where this copy stands: a draft, an earlier revision, or one past its price check */}
       {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. neon1 issues it as a numbered revision before an option can be approved.</p>}
@@ -337,6 +338,8 @@ function Proposal({ decide, snapshot: s, rev, latestRev, decided, inForce, timeZ
           )}
         </Part>
       </Sheet>
+      {/* Someone who read to the end says yes there, without scrolling back up */}
+      {say && <div className="pp-tools pp-end">{say}</div>}
     </>
   );
 }

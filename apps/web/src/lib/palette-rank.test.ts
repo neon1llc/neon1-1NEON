@@ -18,5 +18,14 @@ describe("search results", () => {
     expect(rank("Invite people", "inv peo")).toBeGreaterThan(0);
     expect(rank("Billing", "pay", ["payment", "card"])).toBeGreaterThan(0);
   });
+  it("starts a word with fewer than four letters, and finds more letters inside one", () => {
+    expect(rank("Billing", "ill")).toBe(0);
+    expect(rank("item i01 Report an outage Task ZION-1", "age")).toBe(0);
+    expect(rank("item i01 Sick leave, ill staff Task ZION-1", "ill")).toBeGreaterThan(0);
+    expect(rank("item i01 Agenda for the outage call Task ZION-1", "age")).toBeGreaterThan(0);
+    expect(rank("Open MORPH-112", "12")).toBe(0);
+    expect(rank("Notify by email", "mail")).toBeGreaterThan(0);
+    expect(rank("Connect QuickBooks", "books")).toBeGreaterThan(0);
+  });
   it("never matches the id that keeps a row unique", () => { expect(rank("file 01abcz Photos.zip", "abcz")).toBe(0); });
 });

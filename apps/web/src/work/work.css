@@ -35,7 +35,8 @@
 /* Larger words take a second row instead of standing on each other */
 .wk-line { flex: 1; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--sp-2); }
 .wk-layouts { flex: none; }
-.wk-query { display: flex; flex: 0 1 calc(var(--sp-7) * 4); min-width: 0; }
+/* It starts at its narrowest and grows, so a wide font takes room from the search before anything takes a second row */
+.wk-query { display: flex; flex: 1 1 calc(var(--sp-7) * 2); min-width: 0; max-width: calc(var(--sp-7) * 4); }
 .wk-query .wk-q { width: 100%; min-width: 0; min-height: var(--ctl-h); }
 .wk-line .wk-search, .wk-line .wk-close, .wk-add small { display: none; }
 .wk-request { flex: none; }
@@ -58,8 +59,8 @@
   .wk-layouts button:not([aria-pressed="true"]) span { display: none; }
   .wk-layouts button:not([aria-pressed="true"]) > svg:first-child { margin: 0; }
 }
-/* With "Request something" beside them the names need a little more */
-@container wk-bar (64rem <= width <= 67rem) {
+/* With "Request something" beside them the names need a little more, by the widest font a theme sets (JetBrains Mono) */
+@container wk-bar (64rem <= width <= 71rem) {
   .wk-line:has(~ .wk-request) .wk-layouts button:not([aria-pressed="true"]) span { display: none; }
   .wk-line:has(~ .wk-request) .wk-layouts button:not([aria-pressed="true"]) > svg:first-child { margin: 0; }
 }
@@ -88,6 +89,8 @@
     .wk-line .wk-layouts button > svg:first-child { margin: 0; }
   }
 }
+/* Wider than a phone, the short tools leave room for "Request something" on their row */
+@media (641px <= width <= 959px) { .wk-bar:not(:has(.wk-request .card)) { flex-flow: row; align-items: center; } }
 .wk-add { display: inline-flex; align-items: center; gap: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); font: var(--t-label) var(--mono); padding: 0 var(--ctl-px-sm); min-height: var(--ctl-h); cursor: pointer; }
 .wk-add:hover, .wk-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 
@@ -111,12 +114,10 @@
 .wk-line > .zoom { margin-inline-start: auto; }
 .wk-line > .zoom + .wk-display { margin-inline-start: 0; }
 .wk-disp > :is(.zoom, .wk-zoom-l) { display: none; }
-/* Beside Display the search gives a little, so the bar keeps one row. Below that width the zoom's two steps go, and the percent, a menu, stays */
-@container wk-bar (width <= 76rem) { .wk-line:has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 3); } }
-/* A client's bar holds "Request something" too: the percent stays without its steps, and the search starts narrower and grows into what is left */
+/* A client's bar holds "Request something" too: the percent, a menu, stays without its two steps. A narrow bar drops them for everyone */
 .wk-line:has(~ .wk-request) > .zoom .icon-act { display: none; }
-.wk-line:has(~ .wk-request):has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 2); }
 @container wk-bar (width <= 60rem) { .wk-line > .zoom .icon-act { display: none; } }
+@container wk-bar (width <= 57rem) { .wk-line:has(~ .wk-request) .wk-add span { display: none; } }
 @media (width <= 959px) {
   .wk-line > .zoom { display: none; }
   .wk-disp > .zoom { display: flex; }
