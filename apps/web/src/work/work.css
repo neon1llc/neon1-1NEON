@@ -44,26 +44,26 @@
 .wk-line .wk-add, .wk-request > .btn { white-space: nowrap; }
 .wk-line .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-line .wk-display { margin-inline-start: auto; }
-@container wk-bar (max-width: 36rem) {
+@container wk-bar (width <= 36rem) {
   .wk-layouts button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wk-layouts button:not([aria-pressed="true"]) > svg { margin: 0; }
 }
 .wk-layout { display: none; align-items: center; flex: 0 1 auto; min-width: 0; font-size: min(1em, 4.4vw); }
-@container wk-bar (max-width: 22.3rem) {
+@container wk-bar (width <= 22.3rem) {
   .wk-layout { display: inline-flex; }
   .wk-bar .wk-layouts { display: none; }
 }
 /* Reserve room for search and both actions before naming the other layouts */
-@container wk-bar (min-width: 36rem) and (max-width: 64rem) {
+@container wk-bar (36rem <= width <= 64rem) {
   .wk-layouts button:not([aria-pressed="true"]) span { display: none; }
   .wk-layouts button:not([aria-pressed="true"]) > svg:first-child { margin: 0; }
 }
 /* With "Request something" beside them the names need a little more */
-@container wk-bar (min-width: 64rem) and (max-width: 67rem) {
+@container wk-bar (64rem <= width <= 67rem) {
   .wk-line:has(~ .wk-request) .wk-layouts button:not([aria-pressed="true"]) span { display: none; }
   .wk-line:has(~ .wk-request) .wk-layouts button:not([aria-pressed="true"]) > svg:first-child { margin: 0; }
 }
-@media (max-width: 959px) {
+@media (width <= 959px) {
   .wk-bar, .wk-bar:has(.wk-request .card) { flex-flow: column; align-items: stretch; }
   .wk-request:has(.card) { flex-basis: auto; }
   .wk-layouts button:focus-visible { outline-offset: calc(-1 * var(--sp-0)); }
@@ -83,7 +83,7 @@
   .wk-line .wk-query, .searching .wk-line > :not(.wk-query) { display: none; }
   .searching .wk-query { display: flex; flex: 1; }
   .wk-q::-webkit-search-cancel-button { display: none; }
-  @container wk-bar (max-width: 29rem) {
+  @container wk-bar (width <= 29rem) {
     .wk-layouts button span { display: none; }
     .wk-line .wk-layouts button > svg:first-child { margin: 0; }
   }
@@ -117,7 +117,7 @@
 .wk-line:has(~ .wk-request) > .zoom .icon-act { display: none; }
 .wk-line:has(~ .wk-request):has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 2); }
 @container wk-bar (width <= 60rem) { .wk-line > .zoom .icon-act { display: none; } }
-@media (max-width: 959px) {
+@media (width <= 959px) {
   .wk-line > .zoom { display: none; }
   .wk-disp > .zoom { display: flex; }
   .wk-disp > .zoom select { flex: 1; }
@@ -212,7 +212,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 
 
 /* --- Narrow: a row takes two lines, the title over its details (empty columns drop out), and nothing scrolls sideways --- */
-@media (max-width: 960px) {
+@media (width <= 960px) {
   .wk-row { grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--sp-2); padding-block: var(--sp-1) var(--sp-2); }
   .wk-row.is-done { padding-block: 0 var(--sp-1); }
   .wk-rows > .wk-row:not(:has(.wk-state)):has(.wk-main) { grid-template-columns: minmax(0, 1fr); }
@@ -236,7 +236,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 
 
 /* --- Phone --- */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .wk-pop-wrap { position: static; }
   .wk-pop, .wk-display .wk-pop { inset-inline-start: 0; inset-inline-end: 0; max-width: none; min-width: 0; }
 }

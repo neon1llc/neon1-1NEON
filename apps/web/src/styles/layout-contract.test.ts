@@ -63,12 +63,12 @@ describe("Home's calendar card", () => {
     expect(css).toContain("grid-template-columns: var(--ag-cols, 56px minmax(0, 1fr) auto);");
     expect(css).toContain(".cal .ag-group ul { --ag-cols: 64px minmax(0, 1fr) fit-content(40%); }");
     expect(css).toMatch(/\.cal \.ag-group li > :is\(a, \.t, \.s, \.linkish\) \{ white-space: normal; overflow-wrap: anywhere; min-width: 0; \}/);
-    expect(css).toMatch(/@media \(max-width: 520px\) \{\s*\.cal \.ag-group ul \{ --ag-cols: 52px minmax\(0, 1fr\); \}/);
+    expect(css).toMatch(/@media \(width <= 520px\) \{\s*\.cal \.ag-group ul \{ --ag-cols: 52px minmax\(0, 1fr\); \}/);
     expect(css).not.toMatch(/\.cal \.ag-group[^{]*\{[^}]*overflow-x: auto/);
     expect(css).not.toMatch(/\.cal \.ag-group ul \{ width: max-content/);
   });
   it("keeps one gap from a title to its details on a phone, even when a date wraps", () => {
-    expect(css).toMatch(/@media \(max-width: 520px\) \{[^@]*\.cal \.ag-group li > time \{ margin-bottom: -1lh; \}/);
+    expect(css).toMatch(/@media \(width <= 520px\) \{[^@]*\.cal \.ag-group li > time \{ margin-bottom: -1lh; \}/);
   });
   it("gets its touch size from the row's padding, so the touch layer stays inside its column", () => {
     expect(css).toContain(".ag-group li { padding-block: var(--sp-3); }");
@@ -315,8 +315,8 @@ describe("Work's layout switch", () => {
   it("sizes its names by the bar, not the window, so it never runs past the bar with or without the rail", () => {
     expect(work).toMatch(/\.wk-bar \{[^}]*container: wk-bar \/ inline-size; \}/);
     // Wider than the five names in mono (556px) and than the longest pressed one, Spreadsheet (332px on touch, under 21rem)
-    expect(work).toMatch(/@container wk-bar \(max-width: 36rem\) \{\s*\.wk-layouts button:not\(\[aria-pressed="true"\]\) span \{ position: absolute;/);
-    expect(work).toMatch(/@container wk-bar \(max-width: 22\.3rem\) \{\s*\.wk-layout \{ display: inline-flex; \}\s*\.wk-bar \.wk-layouts \{ display: none; \}/);
+    expect(work).toMatch(/@container wk-bar \(width <= 36rem\) \{\s*\.wk-layouts button:not\(\[aria-pressed="true"\]\) span \{ position: absolute;/);
+    expect(work).toMatch(/@container wk-bar \(width <= 22\.3rem\) \{\s*\.wk-layout \{ display: inline-flex; \}\s*\.wk-bar \.wk-layouts \{ display: none; \}/);
   });
 });
 

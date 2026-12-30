@@ -85,7 +85,7 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
 
 
 /* --- Phone: the panel's pickers take the row's width, and a manager row takes two lines --- */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .pl-req { grid-template-columns: minmax(0, 1fr); }
   .pl-mrow { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   .pl-mrow select { grid-column: 2 / -1; grid-row: 2; width: 100%; max-width: none; }

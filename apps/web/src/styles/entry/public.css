@@ -107,14 +107,14 @@ details.faq p { margin: 0 0 var(--sp-3); }
 
 /* On a phone the agreement and the button sit right under what's needed; the optional fields wait behind their own button, after it, past a faint line */
 .signin .signup-form .su-opt { border-top: 1px solid var(--line); padding-top: var(--sp-4); }
-@media (max-width: 759px) {
+@media (width <= 759px) {
   .signin .signup-form :is(.su-more, .su-opt) { order: 1; }
   .signin .signup-form .su-end3 { order: 2; }
   .signin .signup-form .su-opt:not(.open) { display: none; }
 }
 
 /* A tablet or desktop sets what's needed (left) beside what's optional (right), so the whole form shows without scrolling. The terms sit under what's needed */
-@media (min-width: 760px) {
+@media (width >= 760px) {
   .signin .signing-up { --wide: 51rem; }
   .signin .signup-form { --cols: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-6); }
   .signin .signup-form .su-need { grid-area: 1 / 1; }

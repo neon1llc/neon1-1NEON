@@ -59,18 +59,18 @@
 .next-step.handover > .add-form { grid-column: 1 / -1; }
 .next-step .handover-list dt { font-weight: 600; }
 .next-step .handover-list dd { margin: 0; }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .next-step .handover-list { grid-template-columns: 1fr; gap: var(--sp-0); }
 }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .next-step .handover-list dd { margin-bottom: var(--sp-1); }
 }
 .people-edit { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-4); }
 .pe-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--sp-2); align-items: center; }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .pe-row { grid-template-columns: 1fr auto; }
 }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .pe-row select { grid-column: 1 / -1; grid-row: 2; }
 }
 /* level with the button that ends its row */
@@ -78,7 +78,7 @@
 .people-edit .pe-more label.check { display: inline-flex; gap: var(--sp-1); min-height: var(--ctl-h-sm); align-items: center; }
 .pe-limit { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-label); color: var(--muted); }
 /* A column and a bit of the next, of the width the board really has: the icon rail takes some of the screen's */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .board-in { --board-col: calc(var(--board-w, 100vw) * .82); }
 }
 /* A message's ... menu sits in the card's top right corner, so it is in one place whatever the words do */
@@ -91,7 +91,7 @@
 .title-input:hover, .title-input:focus { border-color: var(--line-strong); background: var(--panel); }
 /* An option's ratings: one titled group spanning the row, three across at every width */
 .props fieldset.ratings { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-0) 0 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .props fieldset.ratings { gap: var(--sp-1); padding: var(--sp-2); }
 }
 /* The item panel's facts (Linear's issue page): a name in a fixed column, the value beside it, one row a fact in one column. The field is the real
@@ -112,7 +112,7 @@
 .panel-facts .pfact-v:has(input:focus) .pfact-none { display: none; }
 .title-input { resize: none; min-height: 0; line-height: 1.35; }
 .reading-add { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); flex-wrap: wrap; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .page-head .board-how .switch { flex: 1; }
 }
 .zoom select { font-variant-numeric: tabular-nums; }
@@ -128,19 +128,19 @@
 .ptr-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .ptr-link:focus-visible { outline: none; }
 .ptr-more { position: relative; z-index: 1; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptr > .ptr-more { grid-column: 2; grid-row: 1 / span 2; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .filters::-webkit-scrollbar { display: none; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .filters.more-r { mask-image: linear-gradient(to right, #000 calc(100% - var(--sp-6)), transparent); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .filters.more-l { mask-image: linear-gradient(to left, #000 calc(100% - var(--sp-6)), transparent); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .filters.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 var(--sp-6) calc(100% - var(--sp-6)), transparent); }
 }
 .pp-who { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-items: center; min-width: 0; }
@@ -152,36 +152,36 @@
 .ptable.people .pp-name > .tag { min-width: 0; max-width: 100%; white-space: normal; }
 .pp-contact { display: grid; min-width: 0; }
 .pp-contact .mono { overflow-wrap: anywhere; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .pp-who { display: contents; }
 }
 /* A status too wide for the name's column takes its own line under it */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .pp-name { display: contents; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .pp-name > .t { grid-column: 2; grid-row: 1; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .pp-name > .tag { grid-column: 2 / -1; justify-self: start; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .pp-contact, .ptable.people .pp-id > .s { grid-column: 2 / -1; grid-row: auto; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .pp-contact { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .pp-role { grid-column: 3; grid-row: 1; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .ptr > .ptr-more { grid-column: 4; grid-row: 1; }
 }
 /* The access menu goes under the name before it would squeeze the name into pieces */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people { container: people / inline-size; font-size: var(--t-body); }
 }
-@container people (max-width: 21em) {
+@container people (width <= 21em) {
   .ptable.people .pp-role { grid-column: 2 / -1; grid-row: auto; justify-self: start; margin-top: var(--sp-1); }
 }
 .tl-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: var(--sp-0) 0 var(--sp-2); }
@@ -202,22 +202,22 @@
 .tl-bar.cut { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 /* The date on a bar takes the layer greens' own ink, which holds 4.5:1 on --l2 in every look (white did not on Matrix dark) */
 .tl-date { padding: 0 var(--sp-2); font: 600 var(--t-label) var(--mono); color: var(--badge-ink); white-space: nowrap; }
-@container (max-width: 4.5rem) {
+@container (width <= 4.5rem) {
   .tl-date { position: absolute; right: 100%; padding: 0 var(--sp-1) 0 0; color: var(--muted); font-weight: 400; }
 }
-@container (max-width: 4.5rem) {
+@container (width <= 4.5rem) {
   .tl-bar.first > .tl-date { right: auto; left: 100%; padding: 0 0 0 var(--sp-1); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .tl-row .tl-track { grid-column: 1 / -1; grid-row: 2; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .tl-more { grid-column: 2; grid-row: 1; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .tl-row.head .tl-track { margin-top: var(--sp-3); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .tl-month:not(.today):nth-child(even) { visibility: hidden; }
 }
 /* --- Guided input: hints, one-tap starters, the request sentence, and in-place answers --- */
@@ -285,7 +285,7 @@
 @media (pointer: coarse) {
   .wk-card .item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: 100%; height: max(100%, var(--hit)); translate: 0 -50%; }
 }
-@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+@media (width >= 1200px) and (hover: hover) and (pointer: fine) {
   .kinds-cols:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); align-items: start; }
 }
 .contract-form { margin-top: var(--sp-3); }
@@ -294,7 +294,7 @@
 .form.cp { max-width: 44rem; display: grid; gap: var(--sp-3); }
 .cp .field-error { margin-top: calc(-1 * var(--sp-2)); }
 .cp-props { position: relative; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-top: var(--sp-2); }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .cp-props .wk-pop-wrap { position: static; }
 }
 .cp-prop-v { display: inline-flex; align-items: center; gap: var(--sp-2); }
@@ -350,7 +350,7 @@
 .proj-meta { margin: 0; display: flex; align-items: center; gap: var(--sp-1); flex-wrap: wrap; }
 .lens-updates .say-acts { display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; flex-wrap: wrap; }
 .lens-updates .say-acts select { width: auto; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .lens-updates .say-acts { justify-content: flex-start; }
 }
 .stream .s-head { margin: 0; display: flex; align-items: baseline; gap: var(--sp-2); }
@@ -384,7 +384,7 @@
 .stream .s-fold > details > .stream > .s-event { padding-left: 0; }
 /* The project page reads as a document: one card at a reading measure */
 .lens-page { margin: var(--sp-3) auto 0; max-width: 760px; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .lens-page { padding: var(--sp-3); }
 }
 .project-wait { display: grid; gap: var(--sp-3); align-content: start; min-height: calc(var(--sp-7) * 4); margin-top: var(--sp-3); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: color-mix(in srgb, var(--line) 20%, var(--panel)); }
@@ -396,10 +396,10 @@
 .wait-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); min-height: calc(var(--sp-7) * 2); }
 .wait-cards span, .wait-rows span { display: block; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
 .wait-rows { display: grid; gap: var(--sp-2); min-height: calc(var(--sp-7) * 2); }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .project-wait { min-height: calc(var(--sp-7) * 3); padding: var(--sp-3); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .wait-cards { grid-template-columns: 1fr; }
 }
 .lens-card { display: grid; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
@@ -430,36 +430,36 @@
 .neon-path .np-now a:hover { --np-bg: color-mix(in srgb, var(--np) 20%, var(--panel)); }
 .neon-path .np-stages i.here { height: var(--sp-1); }
 .neon-path a.np-open::before { border-color: var(--accent); box-shadow: 1px -1px 0 0 var(--accent); }
-@media (max-width: 1000px) {
+@media (width <= 1000px) {
   .neon-path .np-count { display: none; }
 }
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .neon-path .np-text { justify-items: center; }
 }
-@media (max-width: 760px) {
+@media (width <= 760px) {
   /* "Normalize" fits its quarter of the bar at every Content size */
   .neon-path .np-name { font-size: min(var(--t-label), 4.2cqi); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .neon-path .np-now .np-sub { display: block; max-width: 100%; font-size: min(var(--t-label), 4.2cqi); }
 }
 /* Beside its count, a phase has no room for the lane and its date, so the date goes first, and then the count */
 .neon-path:not(.slim) { container: path / inline-size; font-size: var(--t-body); }
-@container path (max-width: 70em) {
+@container path (width <= 70em) {
   .np-since { display: none; }
 }
-@container path (max-width: 60em) {
+@container path (width <= 60em) {
   .neon-path .np-count { display: none; }
 }
-@media (min-width: 761px) {
-  @container path (max-width: 40em) {
+@media (width >= 761px) {
+  @container path (width <= 40em) {
     .neon-path:not(.slim) a { padding-inline: var(--sp-4) var(--sp-2); column-gap: var(--sp-2); }
   }
 }
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .neon-path .np-since { display: none; }
 }
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .neon-path .np-stages, .neon-path li:first-child .np-stages { inset-inline: var(--sp-3); }
 }
 .project-empty-pair { display: grid; gap: var(--sp-3); }
@@ -472,7 +472,7 @@
 .im-due .im-meta { display: contents; }
 .im-due .im-meta > :is(.due-late, .small:not(.im-why)) { grid-column: 3; grid-row: 1; }
 .im-due .im-meta > .im-why { grid-column: 1 / -1; }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .im-due .im-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 }
 .neon-path.slim .np-badge { width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-xs); font-size: var(--t-label); }
@@ -481,19 +481,19 @@
 .neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
 /* Measured in the page's text, so a larger Content size drops the words that no longer fit too */
 .neon-path.slim { container-type: inline-size; font-size: var(--t-body); }
-@container (max-width: 64em) {
+@container (width <= 64em) {
   .neon-path.slim li:not(.np-now) .np-sub { display: none; }
 }
-@container (max-width: 56em) {
+@container (width <= 56em) {
   .neon-path.slim .np-since { display: none; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .neon-path.slim .np-badge, .neon-path.slim .np-sub { display: none; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .neon-path.slim .np-text { justify-content: center; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .neon-path.slim .np-name { font-size: min(var(--t-label), 4.2cqi); }
 }
 /* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
@@ -511,7 +511,7 @@
 .care-line b.late { color: var(--red); }
 /* Two short fields side by side in an add form; stacked on a phone */
 .add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: end; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .add-pair { grid-template-columns: 1fr; }
 }
 /* A finished phase's empty groups, folded under one line */
@@ -551,10 +551,10 @@
 .rp > .rp-acts:not(:has(.act)) { display: none; }
 /* Files on a phone: the actions are one "..." menu at the row's right, so a row stays about two lines */
 .rp-more { display: none; }
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .rp.rp-wrap > .rp-acts { display: none; }
 }
-@media (max-width: 600px) {
+@media (width <= 600px) {
   .rp.rp-wrap > .rp-more { display: flex; grid-column: 3; grid-row: 1 / span 4; align-self: center; }
 }
 @media (pointer: coarse) {
@@ -617,22 +617,22 @@
 /* A phone: the pick box, the name (with any alerts after its tags), and the menu on the first line; access,
      people, and last active in even columns under it, so each fact sits at the same place on every row. Age is in
      the details */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctable { display: block; container: clients / inline-size; font-size: var(--t-body); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > .ct-pick { grid-area: 1 / 1; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > .ct-org { grid-area: 1 / 2 / 2 / 5; min-width: 0; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > .ct-more { grid-area: 1 / 5; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ct-detail { grid-area: 3 / 2 / 4 / 6; min-width: 0; padding: 0 0 var(--sp-3); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); flex: 1 1 0; min-width: calc(100% - var(--hit) - var(--sp-2)); }
   /* The arrow and the name share the first line (the name wraps inside its own room, never under the arrow); the tags start under the name */
   .ct-name { flex-wrap: wrap; }
@@ -641,7 +641,7 @@
 }
 
 /* At 400% zoom a long name and address wrap in full */
-@media (max-width: 400px) {
+@media (width <= 400px) {
   .ct-hit, .ct-hit > a { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 }
 /* "Confirm it's you": a code and its button on one line, what was sent above it, and another under it */

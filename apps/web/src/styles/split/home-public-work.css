@@ -13,7 +13,7 @@
 .ag-group li:first-child { border-top: 0; }
 .ag-group time { font: var(--t-label) var(--mono); color: var(--muted); }
 .ag-group.late time { color: var(--red); }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .ag-group ul { --ag-cols: 52px minmax(0, 1fr); }
 }
 .strip.month .day.blank { background: none; cursor: default; }
@@ -37,14 +37,14 @@
 }
 .cal .ag-group ul { --ag-cols: 64px minmax(0, 1fr) fit-content(40%); }
 .cal .ag-group li > time { position: static; }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .cal .ag-group ul { --ag-cols: 52px minmax(0, 1fr); }
 }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .cal .ag-group li > .s { grid-column: 2; }
 }
 /* A narrow card in a wide window (a calendar placed four columns wide) stacks them too, or a title gets a word a line */
-@container tile (max-width: 22rem) {
+@container tile (width <= 22rem) {
   .cal .ag-group ul { --ag-cols: 52px minmax(0, 1fr); }
   .cal .ag-group li > .s { grid-column: 2; text-align: left; }
 }
@@ -52,10 +52,10 @@
    one WebKit build lines a wrapped title up by its last line, which lifted it over the row above */
 .ag-group li > time { line-height: inherit; }
 .ag-group li > time::before { content: "\200b"; font: var(--t-note)/1 var(--sans); }
-@media (min-width: 521px) {
+@media (width >= 521px) {
   .ag-group li > .s { line-height: inherit; }
 }
-@media (min-width: 521px) {
+@media (width >= 521px) {
   .ag-group li > .s::before { content: "\200b"; font: var(--t-note)/1 var(--sans); }
 }
 .ag-group.fold[open] > summary { width: auto; margin-bottom: var(--sp-1); }

@@ -44,9 +44,9 @@
 
 /* On a phone the sheet is the full width of the screen, with no border */
 /* An invoice's comments sit under the sheet, on its edges */
-@media (min-width: 641px) { .doc-sheet ~ .invoice-comments { max-width: 860px; margin-inline: auto; } }
+@media (width >= 641px) { .doc-sheet ~ .invoice-comments { max-width: 860px; margin-inline: auto; } }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .doc-sheet { --sh-title: var(--t-h2); max-width: none; margin: 0 calc(-1 * var(--gut, var(--sp-3))) var(--sp-5); padding: var(--sp-5) var(--sp-4); border-width: 1px 0; border-radius: 0; }
 }
 
@@ -67,7 +67,7 @@
 .doc-sheet .sh-line p + p { margin-top: var(--sp-0); }
 .doc-sheet .sh-line span + span::before { content: " · "; }
 .doc-sheet .sh-sweep { position: absolute; right: 0; top: 52px; width: auto; height: 99px; color: var(--sh-green); opacity: .85; }
-@container (max-width: 34rem) { .doc-sheet .sh-sweep { display: none; } }
+@container (width <= 34rem) { .doc-sheet .sh-sweep { display: none; } }
 
 /* An invoice's amount beside its title, at the title's size, with its date under it in the mono */
 .doc-sheet .sh-amount { display: grid; gap: var(--sp-0); margin: 0; font: 800 var(--sh-title)/1.06 var(--sans); letter-spacing: -.02em; color: var(--sh-green); font-variant-numeric: tabular-nums lining-nums; }
@@ -86,7 +86,7 @@
 .doc-sheet .sh-figs :is(dt, .sh-fig-note) { margin-top: var(--sp-0); }
 .doc-sheet .sh-figs dd:not(.sh-fig-note) { order: -1; }
 /* With room for one row, each figure is as wide as its own words, so a price range stays on one line */
-@container (min-width: 34rem) {
+@container (width >= 34rem) {
   .doc-sheet .sh-figs { display: flex; flex-wrap: wrap; column-gap: var(--sp-5); }
   .doc-sheet .sh-figs > div { flex: 1 0 auto; max-width: 100%; }
 }
@@ -112,7 +112,7 @@
 .doc-sheet .sh-pay > div { display: grid; align-items: baseline; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-1) 0; border-bottom: 1px solid var(--sh-rule); break-inside: avoid; }
 .doc-sheet .sh-pay dt { color: var(--sh-green); font: 500 var(--t-label) var(--mono); }
 .doc-sheet .sh-pay dd { margin: 0; }
-@container (max-width: 34rem) { .doc-sheet .sh-pay > div { grid-template-columns: 1fr; gap: 0; } }
+@container (width <= 34rem) { .doc-sheet .sh-pay > div { grid-template-columns: 1fr; gap: 0; } }
 .doc-sheet .sh-nowrap { white-space: nowrap; }
 
 /* A point is marked by one stroke of the mark: a quarter circle that turns down into a line */
@@ -144,7 +144,7 @@
 .doc-sheet .sh-table td > p:last-child { margin-bottom: 0; }
 
 /* Four columns or more become a card for each row on a narrow sheet, so nothing scrolls sideways */
-@container (max-width: 34rem) {
+@container (width <= 34rem) {
   .doc-sheet .sh-table.cards, .doc-sheet .sh-table.cards :is(tbody, tfoot, tr, td, th) { display: block; }
   .doc-sheet .sh-table.cards tfoot tr { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); padding: 0; }
   .doc-sheet .sh-table.cards tfoot :is(th, td) { padding: var(--sp-1) 0; border: 0; text-align: left; }
@@ -187,7 +187,7 @@
 .doc-sheet .sh-boxes li { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font: 500 var(--t-label) var(--mono); color: var(--sh-green); }
 .doc-sheet .sh-boxes li::before { content: ""; flex: none; width: 1em; height: 1em; border: 1.5px solid var(--sh-green); border-radius: var(--r-sm); background: #fff; }
 .doc-sheet .sh-sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-6); margin: var(--sp-3) 0 0; }
-@container (max-width: 34rem) { .doc-sheet .sh-sign-blocks { grid-template-columns: 1fr; } }
+@container (width <= 34rem) { .doc-sheet .sh-sign-blocks { grid-template-columns: 1fr; } }
 .doc-sheet .sh-sign { display: flex; flex-direction: column; gap: var(--sp-3); }
 .doc-sheet .sh-f-row { display: grid; grid-template-columns: 2fr 1fr; gap: var(--sp-4); }
 .doc-sheet .sh-party { margin: 0; padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--sh-green); color: var(--sh-ink); font-weight: 800; }
@@ -282,10 +282,10 @@
 }
 
 /* At 400% zoom figures and labels wrap, and a table that still can't fit scrolls inside itself */
-@media screen and (max-width: 640px) {
+@media screen and (width <= 640px) {
   .doc-sheet .sh-table .sh-num { white-space: normal; }
   .doc-sheet .sh-table.cards td { flex-wrap: wrap; }
 }
-@media screen and (max-width: 400px) {
+@media screen and (width <= 400px) {
   .doc-sheet .sh-table:not(.cards, .halves) { display: block; overflow-x: auto; }
 }

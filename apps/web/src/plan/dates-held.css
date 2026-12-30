@@ -32,5 +32,5 @@
 .held-more > summary { min-height: var(--hit); color: var(--accent); }
 
 /* With room, the words stand beside the line */
-@container (min-width: 40rem) { .held-list li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-5); } }
+@container (width >= 40rem) { .held-list li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-5); } }
 @media (forced-colors: active) { .held [data-now] { background: CanvasText; border-color: CanvasText; forced-color-adjust: none; } }

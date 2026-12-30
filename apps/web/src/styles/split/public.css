@@ -10,21 +10,21 @@
 .example .top-acts .btn::after { content: ""; position: absolute; inset: -9px 0; }
 /* A phone has room for the buttons and the switch only: the crumb keeps "1NEON" and the demo button says "Demo" */
 .example .top-acts .narrow-only { display: none; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .example .crumb-tail { display: none; }
 }
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .example .top-acts .wide-only { display: none; }
 }
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .example .top-acts .narrow-only { display: inline; }
 }
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .example .top-acts { gap: var(--sp-1); }
 }
 .example-layer { margin-top: var(--sp-7); scroll-margin-top: 80px; }
 .example-h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-h2); margin: 0 0 var(--sp-1); }
-@media (max-width: 640px) { .example-h { font-size: var(--t-group); } }
+@media (width <= 640px) { .example-h { font-size: var(--t-group); } }
 .example-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
 .example-list { list-style: none; padding: 0; margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); }
 .example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
@@ -42,13 +42,13 @@
 .toc-bar[data-open] .toc-body { grid-template-rows: 1fr; }
 .toc-body li a small { font: var(--t-label) var(--sans); color: var(--muted); }
 .toc-body li ol a, .toc-side li ol a { padding: var(--sp-1) 0; font-size: var(--t-label); }
-@media (min-width: 1420px) {
+@media (width >= 1420px) {
   .example .toc-bar { display: none; }
 }
-@media (min-width: 1420px) {
+@media (width >= 1420px) {
   .toc-side-title { margin: 0 0 var(--sp-2); font: 600 var(--t-label) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
 }
-@media (min-width: 1420px) {
+@media (width >= 1420px) {
   .toc-side li > a small { display: none; }
 }
 /* A piece of the work itself: its kind, a note, and the table, scrolling inside the card on a phone */
@@ -65,10 +65,10 @@
 .piece-diagram .pd-b { font-weight: 600; font-size: var(--t-note); }
 .piece-diagram .pd-s { fill: var(--muted); font-size: var(--t-label); }
 .example-end { margin: var(--sp-7) 0 var(--sp-5); }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .example .top-acts a[href="/"] { display: none; }
 }
-@media (max-width: 360px) {
+@media (width <= 360px) {
   .example .top-acts { gap: var(--sp-1); }
 }
 /* --- FAQ links (2026-11-10): each answer ends with a way to copy its own address --- */

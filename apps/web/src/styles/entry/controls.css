@@ -99,7 +99,7 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .chips .chip { display: inline-flex; align-items: center; gap: var(--sp-1); }
 
 /* Phones, upright or sideways: action buttons and the notes beside them sit centered at the end of a page */
-@media (max-width: 900px) {
+@media (width <= 900px) {
   .actions { justify-content: center; text-align: center; }
   .actions .muted { flex-basis: 100%; }
 }
@@ -113,7 +113,7 @@ fieldset legend { padding: 0; font: var(--t-label) var(--mono); color: var(--mut
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .icon-btn { display: inline-grid; place-items: center; width: var(--ctl-h); height: var(--ctl-h); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--panel); color: var(--accent); cursor: pointer; }
 .icon-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-@media (max-width: 640px) { /* room for half a word at most; the menu has the same way back */
+@media (width <= 640px) { /* room for half a word at most; the menu has the same way back */
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 
@@ -134,7 +134,7 @@ dialog:not(.palette, .sheet, .item-panel) .dlg > :is(h2, .card-top):first-child 
 /* Help sheet: from the right on wide screens, from the bottom on phones */
 dialog.sheet { margin: 0 0 0 auto; height: 100%; max-height: 100%; max-width: 420px; border-radius: var(--r) 0 0 var(--r); }
 .actions.help-tours { justify-content: flex-start; margin: var(--sp-3) 0 var(--sp-4); }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   dialog.sheet { inset: auto 0 0 0; margin: 0; height: fit-content; max-height: 85vh; width: 100%; max-width: 100%; border-radius: var(--r) var(--r) 0 0; }
 
 }
@@ -167,7 +167,7 @@ dialog.palette .dlg { padding: 0; }
 @media (pointer: coarse) { .palette [cmdk-item] { min-height: var(--ctl-h); } }
 
 /* On a phone the palette is nearly the whole window, above the keyboard when it is up (--vvh), so no result hides under it */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   dialog.palette { margin: var(--sp-2) auto 0; width: calc(100% - var(--sp-4)); height: calc(var(--vvh, 100dvh) - var(--chrome-top) - var(--sp-4)); max-height: none; }
   dialog.palette .dlg, .palette [cmdk-root] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .palette [cmdk-list] { flex: 1; max-height: none; }
@@ -289,7 +289,7 @@ input, textarea, select, .chip { transition: border-color var(--t-fast) var(--ea
 dialog[open] { animation: pop var(--t-base) var(--ease); }
 dialog[open]::backdrop { animation: fade-in var(--t-base) var(--ease); }
 dialog.sheet[open] { animation: sheet-in var(--t-base) var(--ease); }
-@media (max-width: 640px) { dialog.sheet[open] { animation-name: sheet-up; } }
+@media (width <= 640px) { dialog.sheet[open] { animation-name: sheet-up; } }
 dialog.palette[open] { animation-duration: var(--t-fast); }
 
 /* A field's message, a form's notice, and a field a choice reveals ("In your words", "Where?", the

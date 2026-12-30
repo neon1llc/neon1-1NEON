@@ -9,7 +9,7 @@
 
 /* On a phone the arrow says "back to", as in the top bar, and the place keeps its whole name */
 .doc-back-w { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-@media (max-width: 480px) { .doc-back-to { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .doc-back-w::first-letter { text-transform: uppercase; } .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } .doc-acts button.btn > svg:first-child { margin-inline-start: 0; } }
+@media (width <= 480px) { .doc-back-to { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .doc-back-w::first-letter { text-transform: uppercase; } .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } .doc-acts button.btn > svg:first-child { margin-inline-start: 0; } }
 
 /* Where a copy stands: a draft, an earlier revision, or one past its price check (grayed, still readable) */
 .pp-state { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); background: var(--frame); color: var(--text); font-size: var(--t-label); }
@@ -20,7 +20,7 @@
 dialog.write-sheet .dlg { display: grid; gap: var(--sp-3); align-content: start; }
 dialog.write-sheet.wide { max-width: min(760px, 100%); width: 100%; }
 dialog.write-sheet.full { max-width: 100%; border-radius: 0; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   dialog.write-sheet { inset: 0; height: var(--vvh, 100dvh); max-height: var(--vvh, 100dvh); border-radius: 0; }
   dialog.write-sheet .dlg { padding: var(--sp-4); }
 }

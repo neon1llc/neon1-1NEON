@@ -42,7 +42,7 @@ body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold
 /* The line under a message: a button that wraps starts where the words do */
 .talk-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); }
 .talk-edit-btn { padding: 0; background: none; border: 0; text-align: start; scroll-margin-block: var(--sp-2); }
-@media (pointer: coarse), (max-width: 700px) {
+@media (pointer: coarse), (width <= 700px) {
   /* Each keeps its own 44px, so two side by side never share a press */
   .n1chat .talk-edit-btn { min-inline-size: var(--hit); }
   .n1chat .talk-row { min-height: var(--hit); align-content: center; }

@@ -5,7 +5,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
 
 /* On a phone, upright or on its side, it fills the content area: under the top bar, above the tab bar, beside the rail, with one
    gap on all four sides. --neo-topbar-bottom is the bar's live lower edge (main.tsx), so it follows a banner that scrolls away */
-@media (max-width: 640px), (max-height: 480px) {
+@media (width <= 640px), (height <= 480px) {
   body:has(.shell) {
     --chat-gap: var(--neo-gap);
     --chat-top: calc(max(var(--neo-topbar-bottom, 0px), var(--vvt, 0px), env(safe-area-inset-top)) + var(--chat-gap));
@@ -39,7 +39,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
 
 /* Where the tabs and the buttons don't fit on one line, new and close take their own line at the right. Beside them the tabs
    stacked three high */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   body:has(.shell) .n1chat-head { flex-wrap: wrap; row-gap: var(--sp-1); }
   body:has(.shell) .n1chat-head > .n1chat-tabs { min-width: 0; max-width: 100%; }
   /* Each tab reaches past its line above and below, so wrapped tabs keep that much between them */

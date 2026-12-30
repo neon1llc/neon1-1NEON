@@ -127,14 +127,14 @@ small { font-size: var(--t-label); }
 /* Since the four layer rows left the menu the rail has room: larger icon boxes and rows */
 
 /* Required fields: a small superscript asterisk after the label, keyed once on the form */
-@media (max-width: 900px) { :root { --side: 16px; --gut: 16px; } }
+@media (width <= 900px) { :root { --side: 16px; --gut: 16px; } }
 
 /* The page's column (--wrap) sits in the middle of the window, as on neon1.tech, and the menu's rail stands in its left margin. Everything that runs
    the page's width (the top bar, the content, the read-only bar) pads itself to that column */
 :root, .main { --col-start: calc(var(--col-in) + var(--inl)); --col-end: calc(var(--col-in) + env(safe-area-inset-right)); }
 
 /* Desktop: the same 64px top bar as neon1.tech */
-@media (min-width: 901px) { :root { --top-h: var(--chrome-h); } }
+@media (width >= 901px) { :root { --top-h: var(--chrome-h); } }
 
 /* Read by screen readers, not drawn */
 .sr-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

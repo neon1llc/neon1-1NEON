@@ -118,11 +118,11 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .own-links { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-3); font-size: var(--t-label); }
 .who { display: flex; align-items: center; gap: var(--sp-2); }
 
-@media (max-width: 900px) {
+@media (width <= 900px) {
   /* Inside a card, a row, or a group, actions start where the content starts, like the rest of it */
   :is(.card, .settings-row, .kind-group) .actions { justify-content: flex-start; text-align: start; }
 }
-@media (max-width: 900px) {
+@media (width <= 900px) {
   .two { grid-template-columns: 1fr; }
 }
 
@@ -185,7 +185,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .s-head > .act-slot { margin-inline-start: auto; align-self: center; }
 .s-head > .row-menu { position: absolute; top: var(--sp-1); right: var(--sp-1); }
 .card-head .icon-act { margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; flex: none; }
-@media (max-width: 640px) { .steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .steps::-webkit-scrollbar { display: none; } .steps span { flex: none; } }
+@media (width <= 640px) { .steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .steps::-webkit-scrollbar { display: none; } .steps span { flex: none; } }
 
 /* Sign-in security: the two second steps, and the authenticator setup */
 /* In a two-column row the shorter card keeps its rows at the top */
@@ -299,7 +299,7 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 /* Coming up: no phase badge, since a letter can't tell Needs from Normalize; the link says where it goes */
 .im-due li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 0 var(--sp-2); }
 .im-due .im-meta > .tag { grid-column: 2; }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .im-due li { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
 }
 .progress.over i { background: var(--red); }

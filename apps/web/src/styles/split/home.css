@@ -8,16 +8,16 @@
 .todo-pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .todo-due { flex: none; white-space: nowrap; }
 .todo-due :is(.w-late, .due-late) { white-space: nowrap; } /* "Dec 7 · 9d late" is one thing */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .todo-t small { flex-wrap: wrap; row-gap: 0; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .todo-pn { flex: 1 1 0; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .todo-due { flex: 0 0 100%; min-width: 0; white-space: normal; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .todo-due::first-letter { text-transform: uppercase; }
 }
 /* Needs you under small heads by when (Linear's My issues, GitHub's inbox). A row is one link: its end is the verb when that says
@@ -33,10 +33,10 @@
 .todo-arr { color: var(--muted); transition: color var(--t-hover); }
 .todo-go:hover .todo-verb { background: var(--accent-soft); }
 .todo-verb + .todo-arr { display: none; }
-@container tile (max-width: 30rem) {
+@container tile (width <= 30rem) {
   .todo-verb { display: none; }
 }
-@container tile (max-width: 30rem) {
+@container tile (width <= 30rem) {
   .todo-verb + .todo-arr { display: inline-block; }
 }
 .updates .u-line { display: flex; gap: var(--sp-2); align-items: center; font: var(--t-label) var(--mono); color: var(--muted); }
@@ -48,7 +48,7 @@
 .charts + .chart { margin-top: var(--sp-4); }
 .split .empty-bar { flex: 1; }
 .cal-title { display: flex; align-items: center; column-gap: var(--sp-2); min-width: 0; }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .cal-head > .cal-title:has(> .head-counts-at > .head-counts) { display: contents; }
 }
 .cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--t-body) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
@@ -64,7 +64,7 @@
 .cal-form .row2, .cal-form .row3 { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cal-form .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cal-form .form-acts { display: flex; gap: var(--sp-2); }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .cal-form .row2, .cal-form .row3 { grid-template-columns: minmax(0, 1fr); }
 }
 .glance .g-name { grid-area: name; color: inherit; text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -111,7 +111,7 @@
 /* Turned down, the arrow is narrower than its box (.8em in .95em): move it half the difference so both ends of the button match */
 .vm[data-open] .vm-btn .arr { transform: rotate(-90deg); translate: .075em 0; }
 .vm-panel { position: absolute; right: 0; top: calc(100% + var(--sp-1)); z-index: 30; width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: min(var(--fit, 70dvh), 560px); overflow: auto; overscroll-behavior: contain; padding: var(--sp-2) 0; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow-pop); animation: pop var(--t-base) var(--ease) backwards; transform-origin: top right; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .vm-panel { width: min(288px, calc(100vw - 6 * var(--sp-4))); }
 }
 /* On phones the panel leaves a strip of page beside it to scroll by */
@@ -177,10 +177,10 @@
 /* The word a pill counts: read by a screen reader always, shown once the card's head has room (the calendar's
    head is crowded, so its words wait for a wider card). Never a second line of head */
 .cw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@container tile (min-width: 22rem) {
+@container tile (width >= 22rem) {
   .head-counts:not(.long) .cw { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
-@container tile (min-width: 36rem) {
+@container tile (width >= 36rem) {
   .head-counts.long .cw { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 }
 .cpill.urgent { --k: var(--k-urgent); }
@@ -238,7 +238,7 @@
 .quick.v-B { display: flex; align-items: center; gap: var(--sp-3); }
 .quick .q-g { margin: var(--sp-2) 0 var(--sp-1); font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .quick .q-t small { font-size: var(--t-label); color: var(--muted); }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .quick.v-B { flex-wrap: wrap; }
 }
 .layers.v-B .layers-body { display: flex; align-items: center; gap: var(--sp-4); }
@@ -272,7 +272,7 @@
 .needs .late-elsewhere { margin-top: var(--sp-4); }
 
 /* A zoomed window (entry/frame.css's .top) keeps card headings from holding its height too */
-@media (max-width: 640px) and (max-height: 320px) {
+@media (width <= 640px) and (height <= 320px) {
   .tile-body > .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child { position: static; }
 }
 

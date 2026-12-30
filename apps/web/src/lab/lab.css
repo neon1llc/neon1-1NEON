@@ -5,7 +5,7 @@
 /* The prototype answers nothing, so Neo's button stays out of its way */
 body:has(.shell.lab) .n1chat-launch { display: none; }
 /* Wide screens: the current step beside its part's records */
-@media (min-width: 1080px) {
+@media (width >= 1080px) {
   .project-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
   .project-cols .folds { margin-top: 0; }
 }
@@ -152,7 +152,7 @@ button.pick-row { grid-template-columns: 1fr; }
   .lab .chip { min-height: 36px; }
 }
 
-@media (max-width: 860px) {
+@media (width <= 860px) {
   .ways, .bench, .phase-more { grid-template-columns: minmax(0, 1fr); }
   .prop { grid-template-columns: minmax(0, 1fr); }
   /* The outline becomes a strip above the document */
@@ -165,7 +165,7 @@ button.pick-row { grid-template-columns: 1fr; }
   .board.states .col { display: none; }
   .board.states .col.picked { display: block; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   /* The path stands up: one part per row */
   .path { flex-direction: column; gap: var(--sp-1); }
   .path-g button { grid-template-columns: 64px auto 1fr; align-items: center; column-gap: var(--sp-3); }

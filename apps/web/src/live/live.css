@@ -24,4 +24,4 @@ body:has(.signin) .live-cursor { --c-fill: #0d0208; --c-line: #6cffa8; --c-glow:
 dialog.live-modal[open][open] { --live-room: calc(var(--vvh, 100dvh) - var(--live-top)); max-height: calc(var(--live-room) - 12px); }
 dialog.live-modal.settings-dialog[open][open]:not(.sheet) { max-height: min(var(--live-room) - 24px, 44rem); }
 dialog.live-modal.settings-dialog[open][open] .settings-dialog-body { max-height: inherit; }
-@media (min-width: 641px) { dialog.live-modal.sheet[open][open] { max-height: var(--live-room); } }
+@media (width >= 641px) { dialog.live-modal.sheet[open][open] { max-height: var(--live-room); } }

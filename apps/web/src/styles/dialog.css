@@ -44,6 +44,6 @@ dialog.settings-dialog.sheet .settings-dialog-body { max-height: 100%; }
   dialog.settings-dialog.sheet .settings-dialog-body { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 12px); }
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   dialog.settings-dialog.sheet { max-height: 85dvh; }
 }

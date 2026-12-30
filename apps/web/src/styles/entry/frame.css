@@ -27,7 +27,7 @@
 
 /* The trail (Shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
 .crumb .trail-up, .crumb .trail-short { display: none; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .trail-full { display: none; }
   .crumb .trail-short { display: inline; }
   .crumb .trail-up { display: inline-flex; gap: var(--sp-1); }
@@ -62,7 +62,7 @@ body:has(.live-bar) n1-frame { --frame-top: var(--live-top, var(--demo-h)); }
 body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 
 /* Phones and small tablets: side columns stack */
-@media (max-width: 900px) {
+@media (width <= 900px) {
   .content { padding-block: var(--sp-4); }
   .hide-sm { display: none; }
   /* Only the magnifier is left, so it centers by its box */
@@ -82,7 +82,7 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 
 /* Phone tab bar: hidden until phone widths */
 .tabbar { display: none; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   /* The bar's own box runs --under past the screen's bottom edge. Some phone browsers (DuckDuckGo on
      iPhone) pin bottom:0 above their floating toolbar yet draw the page below it, and a painted overhang
      (a pseudo-element) didn't cover that strip there; the bar's box itself does. Off screen elsewhere */
@@ -110,7 +110,7 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 .page-head .page-title { margin: 0 auto 0 0; }
 
 /* On a phone the title and its main action share the first line, and the view switch spans the second */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .page-head > :is(.switch, .board-how) { order: 3; flex: 1 0 100%; }
   .page-head .switch button { flex: 1 1 auto; white-space: normal; }
 }
@@ -141,7 +141,7 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
 .demo-bar .linkish { color: var(--neon, #6cffa8); font: inherit; min-height: var(--demo-h, 36px); }
 body:has(.demo-bar) { --demo-h: 36px; padding-top: var(--demo-h); }
 body:has(.demo-bar) .top { top: var(--demo-h); }
-@media (max-width: 640px) { .demo-note { display: none; } .demo-acts { margin-left: auto; } }
+@media (width <= 640px) { .demo-note { display: none; } .demo-acts { margin-left: auto; } }
 
 /* The demo can't save on this device: one calm line, in the bar and on the picker (13:1 on the void) */
 .demo-tab-only { color: #FFD27A; }
@@ -161,7 +161,7 @@ body:has(.demo-bar) .top { top: var(--demo-h); }
 .example-picker a[aria-current="page"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* The sample's bar keeps the name beside the mark on a phone, as the user asked; the other bar buttons give way */
-@media (max-width: 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
+@media (width <= 480px) { .example .top-brand .lbl { display: inline; } .example .top-brand { margin-right: 0; } }
 
 /* Large controls take a phone's bar the same way: a name that no longer fits beside the buttons wraps under the mark, out of sight */
 @media (width <= 520px) {
@@ -171,7 +171,7 @@ body:has(.demo-bar) .top { top: var(--demo-h); }
 
 /* No menu rail here, so the mark stands on the page's own edge; the narrowest phones show the mark alone, which keeps the buttons in one row */
 .example .top .top-brand { margin-left: calc(-1 * var(--sp-1)); }
-@media (max-width: 345px) { .example .top .top-brand .lbl { display: none; } }
+@media (width <= 345px) { .example .top .top-brand .lbl { display: none; } }
 .example .example-layer { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + 60px); }
 .example { overflow-x: clip; }
 .toc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: baseline; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: 0; background: none; border: 0; cursor: pointer; font: 600 var(--t-note) var(--sans); color: var(--accent); text-align: left; }
@@ -194,7 +194,7 @@ body:has(.demo-bar) .top { top: var(--demo-h); }
 
 /* Wide screens: the contents stay open at the right of the page and the bar steps aside; a bar is for the width where there is no room at the side */
 .toc-side { display: none; }
-@media (min-width: 1420px) {
+@media (width >= 1420px) {
   .toc-side { display: block; position: fixed; top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-6)); right: calc(var(--sp-5) - var(--sp-1)); width: 212px; max-height: calc(100vh - var(--top-h) - var(--demo-h, 0px) - var(--sp-7)); overflow-y: auto; padding-inline: var(--sp-3) var(--sp-1); border-left: 1px solid var(--line); }
   .toc-side ul { list-style: none; margin: 0; padding: 0; }
   .toc-side li a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font: var(--t-label)/1.4 var(--sans); }
@@ -204,10 +204,7 @@ body:has(.demo-bar) .top { top: var(--demo-h); }
 /* Following a contents link glides to its layer; less motion jumps */
 body:has(.shell.example) { scroll-behavior: smooth; }
 .example-picker a:hover { border-color: var(--accent); }
-@media (max-width: 640px) { .example-body { padding-top: var(--sp-5); } }
-
-/* The narrowest phones (320px): the two buttons tighten so they fit beside the title without a sideways scroll */
-@media (max-width: 360px) { .example .top-acts .btn { padding-left: var(--sp-2); padding-right: var(--sp-2); } }
+@media (width <= 640px) { .example-body { padding-top: var(--sp-5); } }
 
 /* Notifications: the bell breathes softly when something new arrives; its list drops below it */
 .bell { position: relative; }
@@ -239,7 +236,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-empty { padding: var(--sp-3); margin: 0; }
 
 /* On phones the list uses the same content gutters as the page, and clears every bar in the frame */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .bell-list { --bell-top: calc(var(--top-h) + 8px); position: fixed; left: calc(var(--gut) + env(safe-area-inset-left)); right: calc(var(--gut) + env(safe-area-inset-right));
     top: var(--bell-top); width: auto; max-height: calc(100dvh - var(--bell-top) - var(--top-h) - env(safe-area-inset-bottom) - 8px); }
   body:has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + 8px); }
@@ -248,7 +245,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 }
 
 /* A public page stands between the site's bar and footer, so it keeps the site's phone margin */
-@media (max-width: 900px) { :root:has(.shell.example, .pub-page) { --side: 24px; --gut: 24px; } }
+@media (width <= 900px) { :root:has(.shell.example, .pub-page) { --side: 24px; --gut: 24px; } }
 .shell:not(.mini) { --inl: env(safe-area-inset-left); }
 
 /* A document on its own page is already narrow and centered, so it keeps the gutter; a page inside the page's column has the margins already */
@@ -257,7 +254,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 
 /* 1NEON's phone tab bar: Neo's launcher and window sit above it, safe area included (AUTH-UI01) */
 /* Only where that bar is on screen: the sign-in page has none, so Neo stays on the rain controls' line */
-@media (max-width: 640px) { :root:has(.tabbar) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--neo-gap)); } }
+@media (width <= 640px) { :root:has(.tabbar) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--neo-gap)); } }
 
 /* What the keyboard moves to is scrolled out from under the sticky bar, not just into the window */
 .main :is(a, button, input, select, textarea, summary):focus-visible { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-3)); scroll-margin-bottom: var(--sp-7); }
@@ -265,7 +262,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   color: var(--accent); font: 700 var(--t-note) var(--mono); letter-spacing: .08em; text-decoration: none; }
 
 /* On a desktop the bar's ends keep to the page's column, away from the menu's edge, so the mark's ink starts where the page's words do */
-@media (min-width: 901px) and (hover: hover) and (pointer: fine) { .top-brand { margin-left: calc(-1 * var(--sp-1)); } }
+@media (width >= 901px) and (hover: hover) and (pointer: fine) { .top-brand { margin-left: calc(-1 * var(--sp-1)); } }
 .top-brand:hover { background: var(--accent-soft); }
 .top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .top-brand .mark-box { flex: none; width: var(--mark-ink); height: var(--mark-ink); display: inline-grid; place-items: center; }
@@ -277,7 +274,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 @supports (text-box: trim-both cap alphabetic) { .top-brand .lbl { text-box: trim-both cap alphabetic; } }
 
 /* Phones keep the mark alone, so the page's crumbs keep their room */
-@media (max-width: 480px) { .top-brand .lbl { display: none; } .top-brand { margin-right: calc(-1 * var(--sp-2)); } }
+@media (width <= 480px) { .top-brand .lbl { display: none; } .top-brand { margin-right: calc(-1 * var(--sp-2)); } }
 
 /* Notifications, viewed.
    What was new when the list opened sits under "New": a filled dot, the summary in bold, and a green
@@ -299,7 +296,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-pay { display: inline-grid; place-items: center; width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
 
 /* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
-@media (max-width: 640px) { body:has(.bell-list) .n1chat-launch { visibility: hidden; } }
+@media (width <= 640px) { body:has(.bell-list) .n1chat-launch { visibility: hidden; } }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--t-label); padding: 0 var(--sp-1); }
 
 @media (hover: none) and (pointer: coarse) {
@@ -326,13 +323,13 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    All clients' amber banner sits above the top bar, so its bottom edge lands on the menu's line under the
    mark row (which is --top-h from the top). Text that doesn't fit wraps to two lines on a phone, then ellipsizes */
 .readonly-bar > strong { flex: none; }
-@media (max-width: 480px) { .readonly-bar { font-size: var(--t-label); flex-wrap: wrap; align-content: center; gap: 0 var(--sp-1); } }
+@media (width <= 480px) { .readonly-bar { font-size: var(--t-label); flex-wrap: wrap; align-content: center; gap: 0 var(--sp-1); } }
 
 /* A suspension's banner carries super's own words, so it grows to fit them instead of clipping at the top bar's height */
 .readonly-bar.suspend-bar { height: auto; min-height: var(--top-h); padding-top: var(--sp-2); padding-bottom: var(--sp-2); overflow: visible; }
 .help-mark { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
 
-@media (pointer: coarse) and (max-width: 640px) {
+@media (pointer: coarse) and (width <= 640px) {
   .search-btn, .top .search-btn { width: var(--hit); min-width: var(--hit); }
   .top { gap: var(--sp-2); }
   .top-brand { margin-right: calc(-1 * var(--sp-3)); }
@@ -352,7 +349,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 
 /* Where four lines of words don't fit, the current phase keeps its own */
 /* The narrowest phones, where the menu's rail also takes its share */
-@media (max-width: 380px) {
+@media (width <= 380px) {
   .trail-word { display: none; } /* the back arrow keeps its 44px and its name for screen readers */
 }
 
@@ -362,7 +359,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .example .top-acts { flex-wrap: wrap; justify-content: flex-end; }
 .example .top-acts:has(> :nth-child(2)) { padding-block: var(--sp-1); }
 
-/* On the narrowest phone it stays one row at every Controls size, since the page's index holds its place one row down */
+/* On the narrowest phones the two buttons tighten and it stays one row at every Controls size, since the page's index holds its place one row down */
 @media (width <= 360px) { .example .top { gap: 0; } .example .top-acts { flex-wrap: nowrap; } .example .top-acts .btn { padding-inline: min(var(--sp-2), 2.25vw); font-size: min(1em, 4.4vw); } }
 
 /* A read in flight: three faint bars that breathe, still under reduced motion */

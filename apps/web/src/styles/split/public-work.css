@@ -19,23 +19,23 @@
 .ptable.wait .ptr { pointer-events: none; }
 /* On a phone each project is two lines: its name with the menu beside it, then lane, health, whose move it is, and target in one wrapping line.
      The menu spans both lines, so its 44px target never pushes the facts further than the row gap from the name */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable { display: block; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptr.head { display: none; }
 }
 /* People is the Projects table with its own columns: person with title, email and links, seen, access, and the row's "..." */
 .ptable.people { grid-template-columns: minmax(0, 2fr) minmax(0, 2.2fr) minmax(0, .9fr) 8rem var(--ctl-h-sm); }
 .ptr.gone .av { filter: grayscale(1); }
 /* One line: face, name, access, and "..."; email, links, and last seen follow under the name */
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people .ptr { grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: var(--sp-0); align-items: center; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ptable.people { container-type: inline-size; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .tl-row { grid-template-columns: minmax(0, 1fr) var(--hit); gap: var(--sp-1); }
 }
 .add-form { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); }
@@ -43,7 +43,7 @@
 /* The approval screen restates the terms being accepted */
 .terms-list { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--t-note); }
 .terms-list dt { color: var(--muted); }
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .terms-list { grid-template-columns: 1fr; }
 }
 .purchase-meta { display: flex; gap: var(--sp-1) var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); font-size: var(--t-label); }
@@ -96,28 +96,28 @@
 .hours-add .grow { flex: 1 1 240px; }
 .hours-add input[type="number"] { max-width: 96px; }
 /* On a phone each entry is two lines: the work with its hours at the right, then the date with the billing tag or Delete at the right */
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table thead { display: none; }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table tr { display: grid; grid-template-columns: minmax(min-content, 1fr) auto auto; grid-template-areas: "work work hours" "date bill bill"; align-items: center; gap: var(--sp-0) var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table td { border: 0; padding: 0; height: auto; }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table td:nth-child(1) { grid-area: date; color: var(--muted); }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table td:nth-child(2) { grid-area: work; }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table td:nth-child(3) { grid-area: hours; }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table td:last-child { grid-area: bill; text-align: right; }
 }
-@media (max-width: 560px) {
+@media (width <= 560px) {
   .hours-table .act-slot { margin-block: 0; }
 }
 /* An invoice row: number, type, and state on one line, amounts and payments under it */
@@ -147,22 +147,22 @@
 @media (prefers-reduced-motion: reduce) {
   .dc-spin { animation-duration: 2.4s; }
 }
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .dc-grid { grid-template-columns: 1fr; min-height: 0; }
 }
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .dc-summary { padding: var(--sp-3) var(--sp-4) var(--sp-3); border-right: 0; border-bottom: 1px solid #e3e8ee; }
 }
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .dc-back { margin-bottom: var(--sp-2); }
 }
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .dc-merchant { margin-bottom: var(--sp-1); }
 }
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .dc-amount { margin: 0 0 var(--sp-0); font-size: var(--t-h2); }
 }
-@media (max-width: 700px) {
+@media (width <= 700px) {
   .dc-pay { padding: var(--sp-4) var(--sp-4) var(--sp-5); }
 }
 .demo-bank { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
@@ -175,7 +175,7 @@ fieldset.inv-lines { border: 1px solid var(--line); border-radius: var(--r-sm); 
 .inv-line { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: var(--sp-2); align-items: center; }
 .inv-line:not(:has(.icon-act)) { grid-template-columns: minmax(0, 1fr) 130px; }
 .inv-lines-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-0); }
-@media (max-width: 420px) {
+@media (width <= 420px) {
   .inv-line { grid-template-columns: minmax(0, 1fr) 110px auto; }
 }
 .hours-add > div { min-width: 0; }
@@ -199,10 +199,10 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 /* Project lenses (pages/Lenses.tsx): a segmented switch like Notion's and Asana's view tabs, icons with
    short names */
 .lens-bar { flex: none; overflow-x: auto; }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .lens-bar { width: 100%; justify-content: space-between; }
 }
-@media (max-width: 520px) {
+@media (width <= 520px) {
   .lens-bar a svg { display: none; }
 }
 /* A reading column, centred under the path so a wide screen has even margins instead of an empty right half */
@@ -228,12 +228,12 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 /* The point between two phases: a turned square on the earlier phase's edge, in its own fill */
 .neon-path li:not(:last-child) a::before { content: ""; position: absolute; z-index: 1; top: 50%; right: calc(-1 * var(--sp-2)); width: var(--sp-3); height: var(--sp-3); translate: 0 -50%; rotate: 45deg; background: var(--np-bg); border: solid var(--line-strong); border-width: 1px 1px 0 0; }
 .neon-path a:focus-visible { z-index: 3; outline: 2px solid var(--focus); outline-offset: -2px; border-radius: inherit; }
-@media (max-width: 760px) {
+@media (width <= 760px) {
   .neon-path li:first-child a { padding-left: var(--sp-2); }
 }
 /* --- Overview: what's due next and what was last said, under the summary --- */
 .in-motion { display: grid; gap: var(--sp-5); }
-@media (max-width: 380px) {
+@media (width <= 380px) {
   .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); }
 }
 /* The slim path, above every view but NEON's own: phase names on one quiet line, the current one with its stage */
@@ -243,13 +243,13 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 /* each phase takes the room its words need, so none is cut */
 .neon-path.slim a { min-height: var(--sp-6); padding-block: var(--sp-1); column-gap: var(--sp-2); grid-template-columns: auto minmax(0, 1fr); }
 .neon-path.slim :is(.np-count, .np-stages) { display: none; }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .neon-path.slim a, .neon-path.slim li:first-child a { grid-template-columns: minmax(0, 1fr); padding: var(--sp-1) var(--sp-2); align-content: center; }
 }
-@media (max-width: 380px) {
+@media (width <= 380px) {
   .neon-path.slim a, .neon-path.slim li:first-child a { padding-inline: var(--sp-2) var(--sp-1); }
 }
-@media (max-width: 380px) {
+@media (width <= 380px) {
   .lens-bar a.on > svg { display: none; }
 }
 /* Layer pages, structure (2026-12-09). Both columns start level: a column break drops the top margin of the
@@ -267,33 +267,33 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 @media (hover: hover) {
   .ctr:not(.head):not(.picked):hover { background: var(--accent-soft); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr.head > :not(.ct-pick, .ct-all) { display: none; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr.head { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-0); }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   /* Access and people are as wide as their words ("1 person" stays on one line); "active yesterday" takes the rest */
   .ctr:not(.head) { grid-template-columns: var(--hit) auto auto minmax(0, 1fr) var(--hit); column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > [role="cell"]:nth-child(4) { grid-area: 2 / 2; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > [role="cell"]:nth-child(5) { grid-area: 2 / 3; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > [role="cell"]:nth-child(6) { display: none; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > [role="cell"]:nth-child(7) { grid-area: 2 / 4 / 3 / 6; }
 }
 /* Where "active yesterday" would leave the card, it takes the next line */
-@container clients (max-width: 16em) {
+@container clients (width <= 16em) {
   .ctr > [role="cell"]:nth-child(7) { grid-area: 3 / 2 / 4 / 6; }
   .ctr > .ct-detail { grid-row: 4 / 5; }
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .ctr > [role="cell"]:nth-child(3) { display: none; }
 }

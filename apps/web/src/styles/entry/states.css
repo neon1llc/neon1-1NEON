@@ -193,7 +193,7 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
 @media (pointer: coarse) { .file .rp-t.item-open { position: relative; } .file .rp-t.item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: var(--hit); translate: 0 -50%; } }
 
 /* A phone-width window under 320px tall is a zoomed one: the top bar scrolls away so the page keeps the height */
-@media (max-width: 640px) and (max-height: 320px) {
+@media (width <= 640px) and (height <= 320px) {
   .top { position: static; }
   .example .toc-bar, .page-doc .page-bar, .tl-row.head { top: 0; }
 }
