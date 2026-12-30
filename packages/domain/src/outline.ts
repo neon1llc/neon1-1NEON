@@ -1,6 +1,6 @@
 // packages/domain/src/outline.ts - How well a project is outlined before neon1 assesses it. Six parts,
 // each read from what the project already holds, so nothing new has to be filled in to count. The API
-// uses it for the assessment request (and its email); the web app uses the same parts for Home's Next
+// uses it for the first read request (and its email); the web app uses the same parts for Home's Next
 // step and the project's Overview, so the tips a person sees are the ones neon1 reads by.
 
 
@@ -83,7 +83,7 @@ export function outlineTip(missing: readonly OutlinePart[], max = 3): string {
 
 
 // --- Readiness: from a first outline to an agreed option ---------------------------------------
-// The outline is the part the client writes. After it come the assessment, the options neon1 writes,
+// The outline is the part the client writes. After it come the first read, the options neon1 writes,
 // and one approved option, which is when Execute can start. Readiness counts all four, so a project
 // is 100% ready exactly when there is a decision.
 
@@ -107,11 +107,11 @@ export interface Readiness {
   steps: Record<ReadyStep, boolean>;
 }
 
-// Each outline part is worth 10, the assessment 10, options 10, and the decision 20
+// Each outline part is worth 10, the first read 10, options 10, and the decision 20
 const PART = 10;
 
-/** Readiness from a project's basics and items, and when it was sent for assessment (if known). An
- * option already proposed means the assessment happened, whether or not it was asked for in 1NEON */
+/** Readiness from a project's basics and items, and when it was sent for a first read (if known). An
+ * option already proposed means the first read happened, whether or not it was asked for in 1NEON */
 export function readinessOf(p: OutlineProject, items: readonly (OutlineItem & { status?: string })[], sentAt?: string): Readiness {
   const outline = outlineOf(p, items);
   const decide = items.some((i) => i.kind === "decision") || items.some((i) => i.kind === "option" && i.status === "approved");

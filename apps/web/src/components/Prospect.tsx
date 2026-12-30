@@ -1,6 +1,6 @@
 // apps/web/src/components/Prospect.tsx - What a new (prospect) account sees on Home: a calm note, its
 // expiry, the guide to the sample project, walkthrough, demo, and FAQs, and Next step (outline, then ask
-// for an assessment). Also the account-level check for things that never open for it (Neo, texts).
+// for a first read). Also the account-level check for things that never open for it (Neo, texts).
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +50,7 @@ export function GuideCard({ me, prospect }: { me: Me; prospect: boolean }) {
 }
 
 
-// Next step's answer from routes/requests.ts: the assessment request as saved, when a call was last asked,
+// Next step's answer from routes/requests.ts: the first read request as saved, when a call was last asked,
 // and the open projects
 type RequestProject = { key: string; name: string; outline: Outline; sentAt?: string; decided?: boolean };
 type Saved = { state: "waiting" | "sent"; note: string; projects: string[]; editedAt?: string; dueAt?: string; sentAt?: string };
@@ -77,7 +77,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const draftKey = `1neon.assessment.${orgId}`;
   const [note, keep] = useState(() => { try { return sessionStorage.getItem(draftKey) ?? ""; } catch { return ""; } });
   const setNote = (text: string) => { keep(text); try { if (text) sessionStorage.setItem(draftKey, text); else sessionStorage.removeItem(draftKey); } catch { /* storage blocked: this page only */ } };
-  // A project's "Review assessment request" link arrives with that project chosen
+  // A project's "Review first read request" link arrives with that project chosen
   const [picked, setPicked] = useState<string[] | undefined>(() => { const ask = new URLSearchParams(location.search).get("ask"); return ask ? [ask] : undefined; });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -109,8 +109,8 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const toggle = (key: string) => setPicked(chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key].slice(-limit));
   const callAsked = requestOpen(asked.data?.call?.at, "call") ? asked.data!.call! : undefined;
   const intro = prospect
-    ? "An assessment is a written read of what's here, plausible approaches, and the first questions to settle."
-    : "An assessment is a written read of what's here, plausible approaches, and the first questions to settle, before any options or prices.";
+    ? "A first read is neon1's written take on what's here, plausible approaches, and the first questions to settle."
+    : "A first read is neon1's written take on what's here, plausible approaches, and the first questions to settle, before any options or prices.";
   // The chat with Pradeep opens in Neo's panel, wherever the person is (components/Neo.tsx listens)
   const chat = <button data-content="" type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>;
   const call = !prospect
@@ -199,7 +199,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
       </section>
     );
   }
-  // A client with nothing waiting for an assessment: no card. Free accounts always see it
+  // A client with nothing waiting for a first read: no card. Free accounts always see it
   if (!prospect && (!asked.data || (list.length === 0 && !saved))) return null;
   // Nothing outlined yet: the card says what comes first, dimmed until there's something to assess
   if (asked.data && list.length === 0) {
@@ -219,7 +219,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
     return (
       <section id="next-step" className="card next-step-ask is-waiting" aria-labelledby="next-step-h" data-tour="next-step-ask">
         <h2 className="section-h" id="next-step-h">Next step</h2>
-        <p className="ns-note">Outline up to {limit} <Link to={`${base}/projects`}>projects</Link>, then request an assessment for any of them here. The more you write first, the more our call can cover.</p>
+        <p className="ns-note">Outline up to {limit} <Link to={`${base}/projects`}>projects</Link>, then request a first read for any of them here. The more you write first, the more our call can cover.</p>
         <p className="muted ns-intro">{intro}</p>
         <div className="actions next-actions">
           <Link className="btn btn-primary btn-sm" to={`${base}/projects/new`}>Start a project</Link>
@@ -241,11 +241,11 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
 
   return (
     <>
-    {/* Next step: how far each project is outlined, and a way to outline another. Clients have no outline, so for them Request assessment stands alone */}
+    {/* Next step: how far each project is outlined, and a way to outline another. Clients have no outline, so for them Request a first read stands alone */}
     {prospect && (
       <section id="next-step" className="card next-step-ask" aria-labelledby="next-step-h" aria-busy={asked.isPending} data-tour="next-step-ask">
         <h2 className="section-h" id="next-step-h">Next step</h2>
-        <p className="ns-note">Outline up to {limit} <Link to={`${base}/projects`}>projects</Link>, then request an assessment for any of them here. The more you write first, the more our call can cover.</p>
+        <p className="ns-note">Outline up to {limit} <Link to={`${base}/projects`}>projects</Link>, then request a first read for any of them here. The more you write first, the more our call can cover.</p>
         {/* One line per project, how far along it is, and what would help most */}
         {list.length > 0 && (
           <ul className="outline-list" aria-label="How your projects are coming along">
@@ -261,7 +261,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
                     {p.outline.missing.length
                       ? <><Link to={`${base}/projects/${p.key}`}>Continue</Link><span className="muted"> · Tip: {outlineTip(p.outline.missing)}.</span></>
                       : <><Link to={`${base}/projects/${p.key}`}>Review</Link><span className="muted"> · Fully outlined.</span></>}
-                    {p.sentAt && <span className="muted"> Sent for assessment {dateLabel(p.sentAt)}.</span>}
+                    {p.sentAt && <span className="muted"> Sent for a first read {dateLabel(p.sentAt)}.</span>}
                   </span>
                 </li>
               );
@@ -270,16 +270,16 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
         )}
         {/* The way to the request stays up here, so it's in sight however short the card is */}
         <div className="actions">
-          {unsent.length > 0 && !saved && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const el = document.getElementById("ask-note"); el?.focus(); el?.scrollIntoView({ block: "center" }); }}>Review assessment request</button>}
+          {unsent.length > 0 && !saved && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const el = document.getElementById("ask-note"); el?.focus(); el?.scrollIntoView({ block: "center" }); }}>Review first read request</button>}
           {list.length < limit && <Link className="btn btn-ghost btn-sm" to={`${base}/projects/new`}>Outline another project</Link>}
         </div>
       </section>
     )}
     <section id="next-step" className={`card request-ask${locked ? " is-locked" : ""}`} aria-labelledby="request-h" aria-busy={asked.isPending} {...(prospect ? {} : { "data-tour": "next-step-ask" })}>
-      <h2 className="section-h" id="request-h">Request assessment</h2>
+      <h2 className="section-h" id="request-h">Request a first read</h2>
       <p className="muted ns-intro">{intro}</p>
       {/* A client keeps it simple: only what was sent, and when */}
-      {!prospect && sentKeys.length > 0 && <p className="muted" role="status">{keys(sentKeys)} sent for assessment {dateLabel(sentKeys[0]!.sentAt)}.</p>}
+      {!prospect && sentKeys.length > 0 && <p className="muted" role="status">{keys(sentKeys)} sent for a first read {dateLabel(sentKeys[0]!.sentAt)}.</p>}
       {error && <p className="notice" role="alert">{error}</p>}
       <form className="next-form" onSubmit={(e) => { e.preventDefault(); if (ready && !locked) setReview(true); }}>
         {prospect && !saved && <p className="ns-closing">{outlineClosing(unsent.length ? unsent : list)}</p>}
@@ -309,7 +309,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
                 {saved?.state === "waiting" && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void withdraw()}>Withdraw</button>}
               </>
             : <>
-                <button type="submit" className="btn btn-primary btn-sm" disabled={!ready || busy} aria-describedby={blocker && !busy ? "ask-why" : undefined}>{busy ? "Saving…" : saved ? "Save changes" : "Request assessment"}</button>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={!ready || busy} aria-describedby={blocker && !busy ? "ask-why" : undefined}>{busy ? "Saving…" : saved ? "Save changes" : "Request a first read"}</button>
                 {blocker && !busy && <span id="ask-why" className="ns-why">{blocker}</span>}
                 {editing && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { setEditing(false); setPicked(undefined); setError(""); setTouched(false); }}>Cancel</button>}
               </>}
@@ -318,7 +318,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
         {call}
       </form>
       {/* The last look: what's being sent, what could still be added, and when it goes. Everything is optional */}
-      <Dialog open={review} onClose={() => setReview(false)} label="Request an assessment" title={saved ? "Save these changes?" : "Request an assessment?"} settingsHeader>
+      <Dialog open={review} onClose={() => setReview(false)} label="Request a first read" title={saved ? "Save these changes?" : "Request a first read?"} settingsHeader>
         <p>neon1 reads what's written in <b>{listWords(chosen)}</b> and replies by email. Your note:</p>
         <blockquote className="ns-quote">{note}</blockquote>
         {short.length > 0 && (

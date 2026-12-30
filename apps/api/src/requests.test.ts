@@ -1,4 +1,4 @@
-// apps/api/src/requests.test.ts - Asking neon1 for an assessment or a call, under pressure: saves at the
+// apps/api/src/requests.test.ts - Asking neon1 for a first read or a call, under pressure: saves at the
 // same moment and overlapping passes send one email, an edit during a send is kept and goes an hour later,
 // and a call holds one a week, answers a retry with the same key, and gives the week back on a failed send.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,7 +52,7 @@ async function account(email = "r@example.com") {
 const NOTE = "The intake form matters most; we are on QuickBooks.";
 const DAYS = (n: number) => n * DAY;
 
-describe("an assessment request under pressure", () => {
+describe("a first read request under pressure", () => {
   const sweep = (ms: number) => sweepRequests({ repo, d: { mailer } as never, cfg }, { at: new Date(Date.now() + ms) });
   const MIN = 60 * 1000;
 
@@ -133,7 +133,7 @@ describe("a request row from before versions existed", () => {
 
 
 describe("a call request", () => {
-  it("is separate from an assessment, needs no note or project, and holds one a week", async () => {
+  it("is separate from a first read, needs no note or project, and holds one a week", async () => {
     const a = await account();
     const p = await a.project("Intake forms");
     expect((await a.save({ note: NOTE, projects: [p.key] })).status).toBe(200);

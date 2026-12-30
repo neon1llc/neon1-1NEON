@@ -2186,7 +2186,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side :is(.bug-row, .site-end), .side :is(.bug-row, .site-end) .lbl { color: var(--accent); }
 
 
-/* Home's Next step: outline projects, then ask for an assessment (components/Prospect.tsx) */
+/* Home's Next step: outline projects, then ask for a first read (components/Prospect.tsx) */
 :is(.next-step-ask, .request-ask) > p { margin: 0 0 var(--sp-3); }
 /* A card's explanatory line: muted, one step below body, the same in every card */
 :is(.ns-note, .ns-intro) { color: var(--muted); font-size: var(--t-note); }

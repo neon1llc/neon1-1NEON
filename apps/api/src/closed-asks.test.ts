@@ -116,7 +116,7 @@ describe("what a closed or ended project no longer asks", () => {
     expect(updates.find((u: { projectKey: string }) => u.projectKey === "FLOW-1")).toMatchObject({ closed: true, closedAt: closed.json.stageEnteredAt });
   });
 
-  it("asks for none of them after an ending either, nor offers it for an assessment", async () => {
+  it("asks for none of them after an ending either, nor offers it for a first read", async () => {
     await ready();
     const offered = async () => ((await call(s.raj.email, "GET", `/t/${s.acme.id}/requests`)).json.projects as { key: string }[]).some((x) => x.key === "FLOW-1");
     expect(await offered()).toBe(true);

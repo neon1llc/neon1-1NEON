@@ -63,11 +63,11 @@ describe("emails take the reader's zone", () => {
 
 
 describe("who mail is from", () => {
-  it("names what the mail is: 1NEON for the portal, Trial and Reach for free accounts, neon1 Reach, Bugs, and Feedback for the site", async () => {
+  it("names what the mail is: 1NEON for the portal and free accounts, Reach for a free account's important actions, neon1 Reach, Bugs, and Feedback for the site", async () => {
     const { fromHeader } = await import("./mail.ts");
     const d = "notify.neon1.tech";
     expect(fromHeader("portal", d)).toBe('"1NEON" <noreply@notify.neon1.tech>');
-    expect(fromHeader("trial", d)).toBe('"1NEON Trial" <trial@notify.neon1.tech>');
+    expect(fromHeader("trial", d)).toBe('"1NEON" <trial@notify.neon1.tech>');
     expect(fromHeader("reach", d)).toBe('"1NEON Reach" <reach@notify.neon1.tech>');
     expect(fromHeader("requests", d)).toBe('"neon1 Reach" <requests@notify.neon1.tech>');
     expect(fromHeader("bugs", d)).toBe('"neon1 Bugs" <bugs@notify.neon1.tech>');
@@ -141,7 +141,7 @@ describe("notice emails", () => {
     const { passkeyEmail, factorRemovedEmail, requestEmail } = await import("./emails.ts");
     const passkey = passkeyEmail({ url: "https://x/me", what: "A passkey" });
     const removed = factorRemovedEmail({ url: "https://x/me", what: "Your authenticator app", how: "removed" });
-    const request = requestEmail({ kind: "assessment", what: "an assessment", note: "", who: "Dana", email: "dana@example.com", org: "Kim Dental", free: true, url: "https://x/o", at: new Date("2026-11-19T22:45:00Z") });
+    const request = requestEmail({ kind: "assessment", what: "a first read", note: "", who: "Dana", email: "dana@example.com", org: "Kim Dental", free: true, url: "https://x/o", at: new Date("2026-11-19T22:45:00Z") });
     expect(passkey.text).toContain("You can now use it to confirm admin actions.");
     expect(passkey.text).not.toContain("A passkey was just added");
     expect(passkey.text).not.toMatch(/Change\s+Added/);
@@ -212,12 +212,14 @@ describe("every email", () => {
     }
   });
 
-  it("names its sender by what the email is, one name per kind, so no two kinds share a name", async () => {
+  it("names its sender by what the email is, one name per kind; only a free account's mail shares the portal's name, from its own address", async () => {
     const { samples } = await import("./scripts/mail-samples.ts");
     const { SENDERS } = await import("./mail.ts");
     const used = new Set(samples().map((m) => m.as));
     for (const k of ["requests", "bugs", "feedback", "reach", "trial", "portal", "billing", "security", "alerts"] as const) expect(used.has(k), k).toBe(true);
-    expect(new Set(Object.values(SENDERS).map((x) => x.name)).size).toBe(Object.keys(SENDERS).length);
+    const { trial, ...others } = SENDERS;
+    expect(trial.name).toBe(others.portal.name);
+    expect(new Set(Object.values(others).map((x) => x.name)).size).toBe(Object.keys(others).length);
     expect(new Set(Object.values(SENDERS).map((x) => x.local)).size).toBe(Object.keys(SENDERS).length);
   });
 

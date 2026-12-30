@@ -511,7 +511,7 @@ export const STORY: Section[] = [
       await s.top();
       await s.hover(".next-step, .card", 900);
       await openTab(s, "Overview", 1000);
-      await s.say("Overview shows the project's readiness for Execute: outline, assessment, and options done");
+      await s.say("Overview shows the project's readiness for Execute: outline, first read, and options done");
       await s.think("Eighty percent. The only step left is mine: approve one option.");
       await s.hover(".readiness", 1400);
     },
