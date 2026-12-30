@@ -77,6 +77,8 @@ const ONCE = [
   ["status-report", P("MORPH-1", "/status-report")],
   ["welcome", `${O}/workspace`, { welcome: true }],
   ["invoice", P("MORPH-1", "/execute"), { follow: 'a[href*="/invoices/"]' }],
+  // Answering a dispute with more than it is about, and the line that says so
+  ["invoice-answer", P("MORPH-1", "/execute"), { follow: 'a[href*="/invoices/"]', click: 'button:text-is("Answer the dispute")', type: "999999" }],
   ["agreement", `${O}/agreement`],
   ["new-project", `${O}/projects/new`, { focus: ".cp-name" }],
 ];

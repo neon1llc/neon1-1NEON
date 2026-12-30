@@ -1489,10 +1489,11 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 dialog.demo-checkout { max-width: 880px; width: calc(100% - 32px); background: #fff; color: #1a1f36; }
 dialog.demo-checkout .dlg { padding: 0; }
 .dc-pay label, .dc-h { margin: var(--sp-2) 0 0; font-size: var(--t-label); font-weight: 500; color: #30313d; }
-.dc-pay input { width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-xs); background: #fff; color: #1a1f36; font: var(--t-ctl) var(--sans); }
+.dc-pay input { width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-sm); background: #fff; color: #1a1f36; font: var(--t-ctl) var(--sans); }
+.dc-pay input::placeholder { color: inherit; opacity: .7; }
 .dc-pay input:focus { outline: 2px solid #7a9cff; outline-offset: 0; border-color: #7a9cff; }
 .dc-pay input[readonly] { background: #f6f8fa; color: #4f566b; }
-.dc-methods button, .dc-choice { padding: var(--sp-3) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-xs); background: #fff; color: #30313d; font: var(--t-ctl) var(--sans); text-align: left; cursor: pointer; }
+.dc-methods button, .dc-choice { padding: var(--sp-3) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-sm); background: #fff; color: #30313d; font: var(--t-ctl) var(--sans); text-align: left; cursor: pointer; }
 .dc-methods button.on, .dc-choice.on { border-color: #1a1f36; box-shadow: 0 0 0 1px #1a1f36; }
 .dc-methods button:hover, .dc-choice:hover { background: #f6f8fa; }
 @keyframes dc-spin { to { transform: rotate(360deg); } }
