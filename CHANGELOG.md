@@ -9,6 +9,7 @@
 - At the largest text on a phone, the work timeline fits the window and its names keep their own rows, and a page's checkboxes no longer touch.
 - On a touch screen, a tap anywhere on the menu's organization row opens the list. Before, the row's top and bottom edges did nothing.
 - On a phone, the figures at the top of a proposal, a status report, and a closeout are evenly spaced.
+- The dark mode switch's dimmer icon is easier to see, most of all while the switch is held down.
 - An invoice's address with its number taken off opens the project's billing.
 - On a phone, the search button above Projects keeps its icon's size when text is enlarged.
 - At the largest text, a project's People, Status, and Project files cards keep names, roles, values, and buttons apart. They had run over each other.
