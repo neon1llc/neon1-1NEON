@@ -1021,16 +1021,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     side.current?.classList.remove("leaving");
     document.querySelector(".scrim")?.classList.remove("closing");
   }, [open]);
-  // The collapsed rail's organization button gives way to the chooser, so a keyboard press follows it there; Escape brings it back
-  const fromRail = useRef(false);
-  const openFromRail = (from: HTMLButtonElement, byKey: boolean) => { menuTrigger.current = from; trigger.current = from; fromRail.current = byKey; setOpen(true); };
-  useEffect(() => {
-    if (!open || !fromRail.current) return;
-    fromRail.current = false;
-    // The full menu is shown on the next frame
-    const frame = requestAnimationFrame(() => side.current?.querySelector<HTMLElement>(".org-full .org:not(:disabled)")?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [open]);
   const [scrimVisible, setScrimVisible] = useState(false);
   // The page behind the open menu turns inert only once the menu has finished moving, and stays so until it has finished
   // closing: changing inert restyles the whole page, and in the frame the menu starts to move that was a visible stutter
@@ -1225,7 +1215,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </>}
         switcher={drawMenu && <>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
-        <button className="org-mini" type="button" onClick={(e) => openFromRail(e.currentTarget, e.detail === 0)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
+        <button className="org-mini" type="button" onClick={(e) => {
+          menuTrigger.current = e.currentTarget;
+          setOpen(true);
+          // This button gives way to the chooser, so a keyboard press (no click count) follows it there; Escape brings it back
+          if (!e.detail) setTimeout(() => side.current?.querySelector<HTMLElement>(".org-full .org")?.focus(), 50);
+        }} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
           <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
