@@ -96,15 +96,17 @@
 /* The item panel's facts (Linear's issue page): a name in a fixed column, the value beside it, one row a fact in one column. The field is the real
    select or date input with no border or fill at rest; the ordinary border shows on hover and focus. Written under .panel-facts so the dialog's
    own label rule (block, small mono, a margin below) does not stack the name over the value */
-.panel-facts { --fact-k: calc(var(--sp-7) + var(--sp-6) + var(--sp-2)); display: grid; grid-template-columns: minmax(0, 1fr); }
-.panel-facts .pfact { display: grid; grid-template-columns: var(--fact-k) minmax(0, 1fr); align-items: center; gap: 0; margin: 0; min-height: var(--ctl-h); min-width: 0; font: var(--t-note) var(--sans); color: var(--text); }
+.panel-facts { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* The name over its value, whether the value is a field or only words */
+.panel-facts .pfact { display: block; margin: 0 0 var(--sp-1); min-height: var(--ctl-h); min-width: 0; font: var(--t-note) var(--sans); color: var(--text); }
 .panel-facts .pfact-k { font: var(--t-label) var(--mono); color: var(--muted); }
 .panel-facts .pfact-v { position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
 .panel-facts .pfact-mark { flex: none; color: var(--muted); }
-.panel-facts .pfact-t { min-width: 0; overflow-wrap: anywhere; }
+.panel-facts .pfact-t { min-width: 0; font: var(--t-ctl) var(--sans); padding-block: var(--sp-1); overflow-wrap: anywhere; }
+.panel-facts .pfact-t:first-child { padding-inline: calc(var(--sp-2) + 1px); } /* starts where a field's words do */
 .panel-facts .pfact-date.is-empty input::-webkit-datetime-edit, .panel-facts .pfact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .panel-facts .pfact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
-.panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--t-note) var(--sans); pointer-events: none; }
+.panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--t-ctl) var(--sans); pointer-events: none; }
 .panel-facts .pfact-v:has(input:focus) .pfact-none { display: none; }
 .title-input { resize: none; min-height: 0; line-height: 1.35; }
 .reading-add { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); flex-wrap: wrap; }

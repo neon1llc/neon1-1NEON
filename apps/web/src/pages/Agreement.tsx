@@ -96,7 +96,7 @@ export function AgreementPage() {
     <div className="content agreement" style={{ maxWidth: "47.5rem" }}>
       {/* Where it stands: signed (by whom, when), waiting on an admin, or not needed */}
       {a.signed ? (
-        <p className="notice ok small" role="status">Signed for {org.name} by {a.signed.typedName} ({a.signed.email}) on {dateLabel(a.signed.at)}, edition {a.signed.ref}.{back && <> You can approve an option now. <Link className="btn btn-primary btn-sm agreement-back" to={back}>{backLabel}</Link></>}</p>
+        <p className="notice ok small" role="status">Signed for {org.name} by {a.signed.typedName} ({a.signed.email.split("@")[0]}<wbr />@{a.signed.email.split("@")[1]}) on {dateLabel(a.signed.at)}, edition {a.signed.ref}.{back && <> You can approve an option now. <Link className="btn btn-primary btn-sm agreement-back" to={back}>{backLabel}</Link></>}</p>
       ) : !a.required ? (
         <p className="notice small" role="status">neon1's own organization doesn't sign its own agreement.</p>
       ) : maySign ? (

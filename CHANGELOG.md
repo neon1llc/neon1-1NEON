@@ -5,6 +5,8 @@
 ## Unreleased
 
 ### Fixed
+- In an item's panel, a value a person can only read has its name above it, like the fields around it. A card with nothing under its title no longer ends in an empty strip.
+- At the largest text on a phone, a notification keeps its gap beside the picture, Contact's details stand under their names instead of breaking mid-word, and the sample project's bar no longer stacks three rows. On the agreement page, the text starts clear of the card above it.
 - In an item's panel, a long part or deliverable takes a second line. It had run under the dropdown's arrow.
 - At the largest text on a phone, the work timeline fits the window and its names keep their own rows, and a page's checkboxes no longer touch.
 - On a touch screen, a tap anywhere on the menu's organization row opens the list. Before, the row's top and bottom edges did nothing.

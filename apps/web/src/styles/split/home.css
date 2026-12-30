@@ -7,6 +7,7 @@
 /* The project's name gives way first, so the date and how late it is always show and a row stays two lines */
 .todo-pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .todo-due { flex: none; white-space: nowrap; }
+.todo-due :is(.w-late, .due-late) { white-space: nowrap; } /* "Dec 7 · 9d late" is one thing */
 @media (max-width: 640px) {
   .todo-t small { flex-wrap: wrap; row-gap: 0; }
 }
