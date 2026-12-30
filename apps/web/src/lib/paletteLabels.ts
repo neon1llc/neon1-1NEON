@@ -5,6 +5,15 @@
 import type { Step } from "./paletteActions.ts";
 
 
+// Under four letters, a word typed must start a word: "ill" would find Billing and "age" outage. Longer ones may sit inside,
+// so "mail" finds email and "books" finds QuickBooks
+const INSIDE = 4;
+/** Is one word typed in the text */
+export const holds = (text: string, word: string) => {
+  for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) if (word.length >= INSIDE || !/[\p{Script=Latin}\p{N}]/u.test(text.charAt(at - 1))) return true;
+  return false;
+};
+
 /** How well an action answers what was typed, 0 to 1 (0 hides it). Every word must land: on the start of a word of the label (best),
  * inside the label, or in its keywords. Nothing typed ranks all at 1, so the list keeps its order */
 export function scoreAction(a: { label: string; words?: string }, search: string): number {
@@ -16,7 +25,7 @@ export function scoreAction(a: { label: string; words?: string }, search: string
   let total = 0;
   for (const w of typed) {
     // The first word of a label is its verb, so typing it ranks above a word further in
-    const s = parts[0]?.startsWith(w) ? 1 : parts.some((p) => p.startsWith(w)) ? 0.9 : label.includes(w) ? 0.7 : extra.split(/\s+/).some((p) => p.startsWith(w)) ? 0.5 : 0;
+    const s = parts[0]?.startsWith(w) ? 1 : parts.some((p) => p.startsWith(w)) ? 0.9 : holds(label, w) ? 0.7 : extra.split(/\s+/).some((p) => p.startsWith(w)) ? 0.5 : 0;
     if (!s) return 0;
     total += s;
   }

@@ -12,7 +12,10 @@ import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts"
 import { feedbackMail, feedbackSubject } from "../lib/feedbackmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
 import { messageMail } from "../lib/messagemail.ts";
-import { approveCodeEmail, codeEmail, factorRemovedEmail, inviteEmail, noticeEmail, passkeyEmail, prospectFacts, requestEmail, signInCodeEmail } from "../emails.ts";
+import { approveCodeEmail, codeEmail, deletionAskedEmail, factorRemovedEmail, heldEmail, inviteEmail, newDeviceEmail, noticeEmail, orgFateEmail, passkeyEmail, phoneEmail, prospectFacts, requestEmail, signInCodeEmail, siteCodeEmail, unknownPasskeyEmail } from "../emails.ts";
+import { closingMail } from "../lib/closingmail.ts";
+import { payablesMail } from "../lib/payablesmail.ts";
+import { workDueEmail } from "../routes/workdue.ts";
 import { quietEmail } from "../routes/prospects.ts";
 import { decisionEmail } from "../routes/reminders.ts";
 import { fromHeader, type SenderKind } from "../mail.ts";
@@ -92,6 +95,23 @@ export function samples(): Sample[] {
   add("1neon-security-passkey", "security", passkeyEmail({ url: "https://dev.neon1.tech/1NEON/me", email: "tomas@example.com", at }));
   add("1neon-security-factor-removed", "security", factorRemovedEmail({ url: "https://dev.neon1.tech/1NEON/me", what: "Your authenticator app", how: "removed", email: "tomas@example.com", at }));
 
+  add("1neon-security-site-code", "security", siteCodeEmail({ code: "640127", at }));
+  const me = "https://dev.neon1.tech/1NEON/me#security", notMe = "https://dev.neon1.tech/1NEON/not-me#sample", email = "tomas@example.com";
+  add("1neon-security-phone", "security", phoneEmail({ url: me, notMe, email, at, last4: "0142" }));
+  add("1neon-security-unknown-passkey", "security", unknownPasskeyEmail({ url: me, notMe, email, at }));
+  add("1neon-security-new-device", "security", newDeviceEmail({ email, device: "Safari on iPhone", place: "Albany, NY", notMe, at, others: 2 }));
+  add("1neon-security-reported", "security", heldEmail({ name: "Tomas Greer", email, url: "https://dev.neon1.tech/1NEON/" }));
+  add("1neon-security-deletion-asked", "security", deletionAskedEmail({ email, at }));
+  const fate = { orgName: "Harborline Outfitters", url: portal, settingsUrl: "https://dev.neon1.tech/1NEON/me" };
+  add("1neon-org-deleted", "portal", orgFateEmail({ ...fate, action: "org.archived", until: "January 18, 2027" }));
+  add("1neon-org-reset", "portal", orgFateEmail({ ...fate, action: "org.reset", until: "January 18, 2027", cleared: true, contact: "mailto:hello@neon1.tech" }));
+  add("1neon-org-back", "portal", orgFateEmail({ ...fate, action: "org.restored", suspended: "org" }));
+  const bill = { type: "invoice", number: "INV-0007", dueDate: "2026-12-04", taxCents: 0, lines: [{ text: "Nightly stock sync", qty: 1, unitCents: 120000 }], billTo: { org: "Harborline Outfitters", po: "PO-5531" } } as never;
+  add("1neon-payables-invoice", "billing", payablesMail(bill, { org: "Harborline Outfitters", voided: false, url: portal }));
+  add("1neon-payables-voided", "billing", payablesMail(bill, { org: "Harborline Outfitters", voided: true, url: portal }));
+  add("1neon-closing", "portal", closingMail({ org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", delivered: ["Nightly stock sync", "A one-page run guide"], handover: "The run guide is on the project, with who to call if a night fails.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
+  const due = [{ p: { key: "FLOW-1" }, i: { id: "a", kind: "task", title: "Send the sample file", dueDate: "2026-11-18" } }, { p: { key: "FLOW-2" }, i: { id: "b", kind: "task", title: "Choose the label printer", dueDate: "2026-11-20" } }] as never;
+  add("1neon-work-due", "portal", workDueEmail({ name: "Harborline Outfitters", slug: "harborline" } as Tenant, due, "2026-11-19", "https://dev.neon1.tech/1NEON/"));
   // Decisions, quotes, project messages, and chat use the same mail layout
   add("1neon-decision-reminder", "portal", decisionEmail({ name: "Harborline Outfitters", slug: "harborline" } as Tenant, [{ title: "Approve the stock export", projectKey: "FLOW-1" } as never], true, "https://dev.neon1.tech/1NEON/", false));
   const before = [{ id: "a", title: "Weekly export", version: 1 }] as never;

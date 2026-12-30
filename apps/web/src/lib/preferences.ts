@@ -9,11 +9,14 @@ let loading: Promise<Dialog | undefined> | undefined;
 
 
 export function loadPreferences(): Promise<Dialog | undefined> {
-  return (loading ||= import("@neon1llc/ui/settings").then(() => {
+  return (loading ||= Promise.all([import("@neon1llc/ui/settings"), import("@neon1llc/ui/privacy")]).then(([, { privacyPanel }]) => {
+    // Its "cookies: manage" row opens the privacy panel: sessions and preferences as on neon1.tech, which govern 1NEON's sign-in too
+    privacyPanel({ sessions: true });
     const dialog = document.createElement("n1-settings") as Dialog;
     dialog.setAttribute("product", "1neon");
     // Named for what it is, as on neon1.tech
     dialog.setAttribute("noun", "preferences");
+    dialog.setAttribute("cookies", "");
     // The page's own store, so the dialog opens on the look in use even before a choice is saved in this browser
     Object.assign(dialog, { prefs });
     // Into the place index.html keeps for it, so its arrival moves nothing else in the page

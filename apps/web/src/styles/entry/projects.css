@@ -358,6 +358,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 
 /* The sheet's tools and notes (pages/Proposal.tsx, pages/Invoice.tsx): the sheet itself is styles/sheet.css */
 .pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: center; max-width: 860px; margin: 0 auto var(--sp-3); }
+.pp-end { justify-content: end; margin-top: var(--sp-3); }
 
 /* quiet, yet 3 to 1 on every ground it rests on */
 :is(.ptr, .tl-row, .pcard):hover .row-menu-btn, .row-menu-btn:focus-visible, .row-menu.open .row-menu-btn { opacity: 1; }

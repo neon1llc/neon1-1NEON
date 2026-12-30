@@ -21,7 +21,7 @@ export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean
     title,
     sub: o.org,
     preheader: o.voided ? "Nothing is due on it." : o.failed ? (!again ? "It is still to be paid." : again.status === "started" ? "It is being charged again." : `It is charged again ${longDay(again.on)}.`) : charge ? `${charge.method} is charged ${longDay(charge.on)}` : f.dueDate && f.type !== "credit" ? `Due ${longDay(f.dueDate)}` : title,
-    figure: o.voided || f.type === "credit" || !f.dueDate ? undefined : { kind: "date", value: longDay(f.dueDate), note: charge ? "charged" : "due" },
+    figure: o.voided || f.type === "credit" || !f.dueDate ? undefined : { kind: "date", value: longDay(f.dueDate), note: charge ? "Charged" : "Due" },
     facts: [
       ...(o.failed ? [{ k: "Payment", v: retry ? `It didn't go through. ${retry}` : "It didn't go through, so the invoice is still to be paid" }] : []),
       ...(charge ? [{ k: "Payment", v: `${charge.method} is charged ${longDay(charge.on)}, so there's nothing to send unless the charge fails or your organization pays another way` }] : []),

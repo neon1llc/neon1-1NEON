@@ -99,3 +99,11 @@ describe("one look and one word for one thing", () => {
     expect(source("../pages/Proposal.tsx")).toContain("<td>Say when neon1 is working and what it will do");
   });
 });
+
+describe("a proposal", () => {
+  it("offers the decision above the document and again at its end, off the printed page", () => {
+    const page = source("../pages/Proposal.tsx");
+    expect(page.split("{say}")).toHaveLength(3);
+    expect(page).toMatch(/<\/Sheet>\s*\{\/\*[^*]*\*\/\}\s*\{say && <div className="pp-tools pp-end">/);
+  });
+});

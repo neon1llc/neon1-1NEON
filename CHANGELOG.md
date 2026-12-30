@@ -4,9 +4,15 @@
 
 ## Unreleased
 
+### Added
+- Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
+
 ### Fixed
 - With the menu collapsed to icons, pressing the organization with the keyboard moves you into the list, and Escape brings you back. A screen reader hears a different name for each table on a sample.
 - On a client's board, the bar keeps Display and "Request something" on one row at every computer width.
+- The project board's tools keep one row at every computer width, in every theme, with "Request something" beside them.
+- Whoever can approve a proposal or quote can say yes at its end too, not only at the top.
+- Search no longer finds a short word inside a longer one: "ill" had listed Billing, and "age" had listed outage. Four letters or more still match inside, so "mail" finds email.
 - Neo doesn't call work left open in a closed project stuck, and a source number leads to the project its sentence names.
 - The notifications list and Home's View panel fade out as they close, instead of vanishing.
 - "Confirm it's you" says which code box is for your authenticator app, and at large text on a phone its button goes under the box so all six digits show. Checkboxes on a project's Page no longer touch, and the privacy page's tables have no pale bands at their edges.
