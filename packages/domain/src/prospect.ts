@@ -172,6 +172,8 @@ export const PROSPECT_FILE_TYPES: Record<string, readonly string[]> = {
   "image/webp": ["webp"],
   "image/heic": ["heic"],
   "text/plain": ["txt"],
+  // A page saved to Files is Markdown (apps/web Write.tsx): plain text, shown as text
+  "text/markdown": ["md"],
   "text/csv": ["csv"],
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"],
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ["xlsx"],
