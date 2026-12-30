@@ -1,8 +1,8 @@
 {
- "ref": "docs/reconcile-1230",
- "commit": "947527c45186e4e887803f2ace530551f8dcc11b",
- "digest": "sha256:c89c2726ccbbc1f4e22d4ff702e95a97e63272c6923c8387935448cb72674c8a",
- "chars": 99692,
+ "ref": "07bcf507dfa5a9c0f6a5372c2bf9f22fbe01fb97",
+ "commit": "07bcf507dfa5a9c0f6a5372c2bf9f22fbe01fb97",
+ "digest": "sha256:fb9c21bdd20ee4e134101dee975e532aada7e300060dbc701d60e166cb3e1310",
+ "chars": 99798,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -477,7 +477,7 @@
   {
    "title": "1NEON help: Who owns what you build?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Who owns what you build?\nYou do, once it's paid for: software, configurations, scripts, documents, and training material. Your data and accounts are yours from the start. The [service agreement](../engagement/service-agreement.md#ownership) has the terms."
+   "text": "Who owns what you build?\nYou do, once it's paid for: what neon1 makes for you, down to the configurations, scripts, documents, and training material. Where it uses one of neon1's own tools, you get a permanent license to that tool. Your data and accounts are yours throughout. The [service agreement](../engagement/service-agreement.md#ownership) has the terms."
   },
   {
    "title": "1NEON help: What happens after it's finished?",
