@@ -112,10 +112,11 @@
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 - Going back to a section you already opened shows it at once, without waiting for its refresh.
 
-## v0.32.1 - 2026-12-29
+## v0.32.1 - 2026-12-30
 
 ### Fixed
 - Sign out and Preferences at the foot of the menu keep their name and icon when pressed. With the pointer still on one, it had turned into a solid block, in every theme.
+- An approval, invitation, or other step that asks to confirm it's you now finishes by itself once you do. It had closed the signed form and said to try again. Closing the check brings the signed form back.
 
 ## v0.32.0 - 2026-12-29
 
