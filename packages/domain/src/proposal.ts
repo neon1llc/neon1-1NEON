@@ -116,7 +116,7 @@ export const noteHead = (rev: number) => (rev === 1 ? "Note" : `What changed in 
 /** One letter per option, never twice: a title's own letter first, then the next free one from its position */
 function optionLetters(titles: string[]) {
   const used = new Set<string>();
-  const own = titles.map((t, i) => {
+  const own = titles.map((t) => {
     const named = /^([A-Z])[.)]\s/.exec(t)?.[1];
     if (!named || used.has(named)) return undefined;
     used.add(named);

@@ -35,7 +35,7 @@ const probe = () => {
 
 const site = await serve(); const seen = new Map();
 for (const sc of screens) {
-  const { engine, opts } = SCREENS[sc]; const browser = await engine.launch();
+  const { engine } = SCREENS[sc]; const browser = await engine.launch();
   for (const look of looks) for (const c of CASES.filter((x) => !a.only || new RegExp(a.only).test(x.name))) {
     const page = await person(browser, sc, look, c.as).catch(() => null); if (!page) continue;
     try { await open(page, site.base, c); for (const f of await page.evaluate(probe)) { const k = c.name.replace(/^[a-z]+-/, "") + " | " + f.row + " | " + f.members.join(" ; "); if (!seen.has(k)) seen.set(k, sc); } } catch (e) { /* a screen that did not open is the layout check's finding */ }

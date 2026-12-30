@@ -243,7 +243,7 @@ export function WorkspacePage() {
     { id: "coming", title: "Coming up", group: "movement", when: true, words: ["overdue", "yours", "to know"], long: true, counts: calCounts,
       sizes: { wide: [sz("L", 6, 13), sz("W", 12, 13)], narrow: [sz("L", 4, 18)] }, body: () => <ComingUp tid={org.id} base={base} /> },
     { id: "updates", title: "Project updates", group: "movement", when: true, counts: cnt(0, 0, ws.data?.updates?.length ?? 0),
-      sizes: { wide: [sz("M", 6, 7), sz("T", 4, 9), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 13)] }, body: (v) => projectUpdates(v) },
+      sizes: { wide: [sz("M", 6, 7), sz("T", 4, 9), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 13)] }, body: () => projectUpdates() },
     { id: "face", title: "Where to find your business", group: "todo", when: admin && !me.operator && !org.place && !org.link, counts: cnt(0, 1),
       shown: !faceSkipped, toggle: (show) => { setFaceAsk(org.id, show); setFaceSkipped(!show); },
       sizes: { wide: [sz("M", 6, 8), sz("W", 12, 6)], narrow: [sz("M", 4, 11)] }, body: () => <FaceForm ask onDone={() => setFaceSkipped(true)} /> },
@@ -585,7 +585,7 @@ export function WorkspacePage() {
   }
 
   // Each project's latest update; tall and narrow keeps the headline and health
-  function projectUpdates(view: string) {
+  function projectUpdates() {
     const written = ws.data?.updates ?? [];
     const news = projectNews(written, ws.data?.glance, ws.data?.activity);
     return (

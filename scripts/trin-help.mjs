@@ -33,12 +33,10 @@ fromCorpus(ref, "portal", (commit, exported) => {
     // The 1NEON guide isn't published there, so its pieces point to the help page, which is
     const page = folder === "1neon" ? "/1NEON/faqs" : `https://neon1.tech/knowledge/${folder}/${file}/`;
     // One piece for each "## " part, and for the 1NEON FAQ each "### " question, which has its own page in 1NEON
-    let topic = f.title;
     for (const part of f.text.split(/^(?=##+ )/m)) {
       const m = /^(##+) (.*)\n/.exec(part);
       if (!m) continue;
       const text = part.slice(m[0].length).trim();
-      if (m[1] === "##" && !faq) topic = m[2];
       if (!text) continue;
       pieces.push(faq && m[1] === "###"
         ? { title: `1NEON help: ${m[2]}`, href: f.id === "faq-1neon-help" ? `/1NEON/faqs#${slug(m[2])}` : `${page}#${slug(m[2])}`, text: `${m[2]}\n${text}` }

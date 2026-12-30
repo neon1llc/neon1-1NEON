@@ -61,7 +61,7 @@ async function look(page, win) {
 }
 
 /** One sequence on one screen once. Returns the findings, or null when the screen cannot do the sequence */
-async function trial(browser, win, c, seq, start, keep) {
+async function trial(browser, win, c, seq, start) {
   const page = await person(browser, win, start, c.as, { bare: seq.bare });
   const found = [];
   try {

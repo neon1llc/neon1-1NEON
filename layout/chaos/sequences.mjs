@@ -210,12 +210,12 @@ export const SEQUENCES = [
   // --- Loading ---
   { id: "load:fonts-late",
     pre: (t) => t.page.context().route(/\.woff2?(\?|$)/, async (r) => { await pause(3000); await r.continue(); }),
-    async run(t) { await pause(1200); return { }; } },
+    async run() { await pause(1200); return { }; } },
   { id: "load:fonts-blocked", pre: (t) => t.page.context().route(/\.woff2?(\?|$)/, (r) => r.abort()),
     async run() { return { block: /\.woff2?(\?|$)/ }; } },
   { id: "load:css-late", core: true,
     pre: (t) => t.page.context().route(/\.css(\?|$)/, async (r) => { await pause(3000); await r.continue(); }),
-    async run(t) { await pause(1200); return {}; } },
+    async run() { await pause(1200); return {}; } },
   { id: "load:chunk-fails-once", when: (c) => /work-list$/.test(c.name), core: true,
     // A layout's code fails to download once; the person gets a way to try again and the second try works
     async run(t) {

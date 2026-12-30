@@ -15,7 +15,6 @@ import { Repo } from "./store/repo.ts";
 
 
 const OP = "pradeep@neon1.tech";
-const REFUSALS = ["signin.failed", "code.failed", "request.denied"];
 const cfg = { env: "prod" as const, publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false, originSecret: "test-secret" };
 
 let repo: Repo;

@@ -28,7 +28,6 @@ export function exportRoutes(app: App, k: Kit) {
   app.get("/t/:tid/export/trash", async (c) => {
     need(c, "manage_settings");
     const t = c.get("tenant");
-    const operator = who(c).actor.operator;
     const projects = await Promise.all((await repo.listTrashedProjects(t.id)).map(async (project) => {
       const [items, docs, labels, relations, deliverables, parts] = await Promise.all([repo.listItems(t.id, project.id), repo.listDocs(t.id, project.id), repo.listLabels(t.id, project.id), repo.listRelations(t.id, project.id), repo.listDeliverables(t.id, project.id), repo.listParts(t.id, project.id)]);
       const pages = (await repo.listPages(t.id, project.id)).map(({ id, title, text, updatedAt }) => ({ id, title, text, updatedAt }));

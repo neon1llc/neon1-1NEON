@@ -10,7 +10,7 @@ import type { SmsState } from "../lib/types.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useTopBar } from "../components/shell.tsx";
 import { Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -56,7 +56,6 @@ export function MePage() {
   const me = useSession();
   const signOut = useSignOut();
   const qc = useQueryClient();
-  const navigate = useNavigate();
   // A link to a part of the profile (#security, #notifications) lands on it
   const { hash } = useLocation();
   useEffect(() => {
