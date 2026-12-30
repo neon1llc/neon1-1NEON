@@ -57,6 +57,6 @@
     "@neon1llc/tokens": "0.1.70",
     "@neon1llc/ui": "0.3.63",
     "axe-core": "4.14.1",
-    "playwright": "1.65.1"
+    "playwright": "1.66.1"
   }
 }
