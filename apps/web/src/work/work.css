@@ -82,7 +82,7 @@
   .wk-line .wk-pop { inset-inline: 0; min-width: 0; max-width: none; }
   .wk-line .wk-add { position: relative; }
   .wk-line .wk-query, .searching .wk-line > :not(.wk-query) { display: none; }
-  .searching .wk-query { display: flex; flex: 1; }
+  .searching .wk-query { display: flex; flex: 1; max-width: none; }
   .wk-q::-webkit-search-cancel-button { display: none; }
   @container wk-bar (width <= 29rem) {
     .wk-layouts button span { display: none; }
