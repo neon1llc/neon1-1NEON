@@ -28,6 +28,8 @@
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
 
 ### Changed
+- A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.
+- A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
 - Shared credits package 0.6.3.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.

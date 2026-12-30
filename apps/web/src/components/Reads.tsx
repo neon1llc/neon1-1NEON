@@ -8,6 +8,7 @@ import { RotateCw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useRouteError } from "react-router";
 import { chunkFailed } from "../lib/lazychunk.ts";
+import { reportCrash } from "../lib/crash.ts";
 import { failureOf, hidesData, offline } from "../lib/reads.ts";
 import { ago } from "./ui.tsx";
 import { Act } from "./Act.tsx";
@@ -125,6 +126,7 @@ export function RouteError({ inFrame }: { inFrame?: boolean }) {
   const loc = useLocation();
   // Logged for whoever is debugging; the page itself only offers a way forward
   console.error(error);
+  useEffect(() => reportCrash(error), [error]);
   const qc = useQueryClient();
   // Try again drops the page's cached reads (a bad record would only throw again), keeping the session
   // so the app doesn't flash back to loading; navigating to the same address clears the router's error

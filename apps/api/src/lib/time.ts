@@ -2,7 +2,7 @@
 // organization, which runs on that organization's own clock (clock.ts sets it for the request). Writes made in such a
 // request are stamped with that time too, so activity, notices, and the passes that read them agree. The store is
 // Node's AsyncLocalStorage, handed in by the Lambda entry (handlers/api.ts), so the browser build never imports Node
-import { todayIn } from "@1neon/domain";
+import { isBusinessDay, todayIn } from "@1neon/domain";
 
 
 export interface ClockStore { getStore(): number | undefined; run<R>(ahead: number, f: () => R): R }
@@ -21,14 +21,13 @@ export const clockStore = () => store;
 export const timeNow = (): Date => new Date(Date.now() + (store?.getStore() ?? 0));
 
 
-// Reminders arrive on weekdays from 9am to 5pm in the organization's time zone
+// Reminders arrive on business days from 9am to 5pm in the organization's time zone
 const HOURS = { from: 9, to: 17 };
 
-/** Is it a weekday within sending hours where the organization is? */
+/** Is it a business day within sending hours where the organization is? */
 export function inSendingHours(at: Date, timeZone: string | undefined) {
-  const day = new Date(`${todayIn(timeZone, at)}T00:00:00Z`).getUTCDay();
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: timeZone || "America/New_York", hour: "numeric", hourCycle: "h23" }).format(at));
-  return day !== 0 && day !== 6 && hour >= HOURS.from && hour < HOURS.to;
+  return isBusinessDay(todayIn(timeZone, at)) && hour >= HOURS.from && hour < HOURS.to;
 }
 
 

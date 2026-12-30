@@ -1,4 +1,4 @@
-// apps/api/src/lib/hoursBurn.ts - The warning the proposal promises: when logging hours first takes an hourly
+// apps/api/src/lib/hoursBurn.ts - The warning the proposal promises: when logging or correcting hours first takes an hourly
 // estimate near its high end, or to it, the project gets an activity line, neon1 gets its operator notice, and
 // the client's decision maker is told once, at the near line. Each line is crossed once per estimate: a marker
 // row keyed by the decision in force holds it, and a revised option, being a new decision, starts its own.
@@ -10,10 +10,11 @@ import { alertNeon1, type Alert } from "./alert.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 /**
- * Called after an hour entry is stored. `items` are the project's items with the new entry in them. Says
- * nothing unless this entry moved the estimate up a state; a failure here never fails the log
+ * Called after an hour entry is stored. `items` are the project's items with the entry in them as it is now, and
+ * `before` is the entry as it was when this was an edit. Says nothing unless this save moved the estimate up a
+ * state; a failure here never fails the save
  */
-export async function noteHoursBurn(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenant, p: Project, entry: Item, items: Item[], by: { id: string; email?: string }) {
+export async function noteHoursBurn(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenant, p: Project, entry: Item, items: Item[], by: { id: string; email?: string }, before?: Item) {
   try {
     if (entry.kind !== "time") return;
     // With more than one phase in force, only the phase these hours are for is near its own high end
@@ -23,7 +24,7 @@ export async function noteHoursBurn(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenan
     const terms = (decision?.fields.terms ?? {}) as PriceTerms;
     const now = hoursBurn(terms, items);
     if (!decision || !now) return;
-    const was = hoursBurn(terms, items.filter((i) => i.id !== entry.id))!;
+    const was = hoursBurn(terms, items.flatMap((i) => (i.id !== entry.id ? [i] : before ? [before] : [])))!;
     if (BURN_RANK[now.state] <= BURN_RANK[was.state]) return;
     const { repo, d, cfg } = k;
     const at = new Date().toISOString();
