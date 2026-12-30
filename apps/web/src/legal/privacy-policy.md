@@ -2,7 +2,7 @@
 
 What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
 
-*Last updated December 29, 2026.*
+*Last updated December 30, 2026.*
 
 > [!summary] Summary
 > - Clients' work is kept until they ask for deletion.
@@ -110,6 +110,7 @@ Clients' projects and files are never deleted on a schedule.
 | Email replies to notices | 7 days; the reply stays in the conversation |
 | Email and text delivery records | 30 days |
 | Server logs (time, page or route, IP address, browser, country, network, status, errors, never content) | 90 days, or up to a year after an attack |
+| Crash reports: when a page breaks, the time, the kind of error, the lines of neon1's code, the type of page, and your browser's name and version. The report never holds what was on the page, your name, or your account. Sending it is a request like any other, so the server logs above keep its IP address | 90 days, or up to a year after an attack |
 | Chat network-address counters | Two days |
 | AI credit records (date, tool, tokens, cost, payments) | 7 years, then erased within about a month. Credit you bought and haven't used stays yours, as one balance |
 | Information copied from your systems | Deleted when the project ends, unless you ask neon1 to keep it |
