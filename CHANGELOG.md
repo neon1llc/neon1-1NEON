@@ -10,6 +10,7 @@
 ### Fixed
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 - Going back to a section you already opened shows it at once, without waiting for its refresh.
+- A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.
 - On opening 1NEON, the bars are drawn once, and their names, buttons, and counts arrive with the page.
 - Opening a page from the Pages sheet with the keyboard keeps your place.
 - With the menu collapsed to icons, pressing the organization with the keyboard moves you into the list, and Escape brings you back. A screen reader hears a different name for each table on a sample.
