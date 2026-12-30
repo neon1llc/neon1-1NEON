@@ -34,7 +34,7 @@ const homeChunks = (): Plugin => ({
       if (!bundle) return;
       const chunks = Object.values(bundle).filter((o) => o.type === "chunk");
       const entry = chunks.find((c) => c.isEntry);
-      const home = chunks.find((c) => c.facadeModuleId?.endsWith("/pages/Workspace.tsx"));
+      const home = chunks.find((c) => c.facadeModuleId?.endsWith("/pages/workspace.tsx"));
       if (!entry || !home) return;
       // The page and its static imports, minus what the page already loads (the entry and its imports)
       const have = new Set<string>();
@@ -84,7 +84,7 @@ const compileEarly = (): Plugin => ({
     order: "post",
     handler(_options, bundle) {
       for (const file of Object.values(bundle)) {
-        if (file.type !== "chunk" || !(file.isEntry || file.name === "plain" || file.name === "vendor" || file.facadeModuleId?.endsWith("/pages/Workspace.tsx"))) continue;
+        if (file.type !== "chunk" || !(file.isEntry || file.name === "plain" || file.name === "vendor" || file.facadeModuleId?.endsWith("/pages/workspace.tsx"))) continue;
         file.code = `//# allFunctionsCalledOnLoad\n${file.code}`;
         // One line more at the top, so one empty line in its source map, which is a file of its own by now
         const map = bundle[`${file.fileName}.map`];

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 
 vi.hoisted(() => vi.stubGlobal("location", new URL("https://example.invalid/1NEON/")));
-const { history } = await import("./Trin.tsx");
+const { history } = await import("./trin.tsx");
 
 
 describe("the history sent with a question", () => {

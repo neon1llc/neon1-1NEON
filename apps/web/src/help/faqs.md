@@ -7,8 +7,11 @@ Signed in? Tap **?** at the top right of any page for help with that page.
 ### What is 1NEON?
 The portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](/1NEON/live).
 
-### What if 1NEON is paused?
-It's read only until the pause ends, and the sign-in screen gives the end time when there is one. Nothing is lost, and account dates move back by the length of the pause. An automatic charge that came due waits for neon1, then shows a new day with the usual notice.
+### Is 1NEON free?
+Yes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How 1NEON accounts work](/knowledge/guides/free-accounts/) has the limits.
+
+### Who can see our projects?
+Your organization's members, the people you invite, and neon1. [Privacy in 1NEON](/knowledge/policies/privacy-1neon/) has the details.
 
 ### Can I try it first?
 Yes, without signing in: the [guided walkthrough](/1NEON/live) (about four minutes; the full story takes 20), the [sample project](/1NEON/example), and the [interactive demo](/1NEON/demo/), where changes stay in your browser.
@@ -331,6 +334,9 @@ Every adult account gets $0.75 of free credit each month, which Neo and bright's
 
 ### Can I message you directly?
 Yes. Open the round Neo button at the bottom of any page and choose **neon1**. Everyone in your organization sees the conversation, with names, and **private** keeps one message between you and neon1. You can edit your own messages, and a reply also comes to your email. Chat is paused for anyone who spams or abuses it.
+
+### What if 1NEON is paused?
+It's read only until the pause ends, and the sign-in screen gives the end time when there is one. Nothing is lost, and account dates move back by the length of the pause. An automatic charge that came due waits for neon1, then shows a new day with the usual notice.
 
 ### Who can I contact?
 Message neon1 in the chat, email [hello@neon1.tech](mailto:hello@neon1.tech), or see [Contact](/1NEON/contact).

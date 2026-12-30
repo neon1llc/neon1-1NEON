@@ -6,28 +6,28 @@
       "id": "label-content-name-mismatch",
       "impact": "serious",
       "selector": "a[aria-label=\"Needs: 2\"]",
-      "reason": "The layer summary links are in protected Workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
+      "reason": "The layer summary links are in protected workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
     },
     {
       "key": "label-content-name-mismatch|a[aria-label=\"Execute: 1\"]",
       "id": "label-content-name-mismatch",
       "impact": "serious",
       "selector": "a[aria-label=\"Execute: 1\"]",
-      "reason": "The layer summary links are in protected Workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
+      "reason": "The layer summary links are in protected workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
     },
     {
       "key": "label-content-name-mismatch|a[aria-label=\"Observe: 0\"]",
       "id": "label-content-name-mismatch",
       "impact": "serious",
       "selector": "a[aria-label=\"Observe: 0\"]",
-      "reason": "The layer summary links are in protected Workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
+      "reason": "The layer summary links are in protected workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
     },
     {
       "key": "label-content-name-mismatch|a[aria-label=\"Normalize: 0\"]",
       "id": "label-content-name-mismatch",
       "impact": "serious",
       "selector": "a[aria-label=\"Normalize: 0\"]",
-      "reason": "The layer summary links are in protected Workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
+      "reason": "The layer summary links are in protected workspace.tsx. Their expanded aria-label omits the visible layer abbreviation and count; this remains a known serious issue for the protected-path follow-up."
     },
     {
       "key": "target-size|p > .linkish:nth-child(1)",

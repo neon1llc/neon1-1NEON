@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { Arr } from "../components/ui.tsx";
 import type { Progress } from "../lib/work.ts";
-import { deliverableWords, fillOf } from "./planLogic.ts";
+import { deliverableWords, fillOf } from "./plan-logic.ts";
 
 
 /** How far something is, as the portal's own bar (.progress); the words are what a screen reader hears */

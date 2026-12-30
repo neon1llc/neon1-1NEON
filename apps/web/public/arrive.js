@@ -58,7 +58,7 @@ try {
 
 // The site's bar and footer (/shared/site-frame.js) go around the public screens only. Someone last signed in here
 // is almost certainly headed for the portal, which never draws them, so on a slow phone they stay out of its way
-// until the session check says otherwise; everyone else gets them at once (components/SiteFrame.tsx waits for them)
+// until the session check says otherwise; everyone else gets them at once (components/site-frame.tsx waits for them)
 const siteFrame = () => (window.__n1frame ||= new Promise((done) => {
   const s = document.createElement("script");
   s.type = "module"; s.src = "/shared/site-frame.js";
@@ -85,7 +85,7 @@ if (/^\/1NEON(\/|$)/.test(at) && !/^\/1NEON\/(demo|live)(\/|$)/.test(at) && !/\.
     const read = (path) => { const r = fetch("/1NEON/api" + path, { headers: { "x-1neon": "1" }, credentials: "same-origin" }); r.catch(() => undefined); early[path] = { at: Date.now(), r }; return r; };
     read("/me").then((r) => (r.ok ? r.clone().json() : (siteFrame(), undefined))).then((me) => {
       if (!me || me.locked) return;
-      // The organization whose Home this opens, as App and lib/homeReads.ts choose it. An address that names nothing
+      // The organization whose Home this opens, as App and lib/home-reads.ts choose it. An address that names nothing
       // becomes Home's own here, so the app's router starts on it instead of drawing once to be sent there
       const bare = /^\/1NEON\/?$/.test(at);
       const slug = bare ? (me.operator ? undefined : (me.orgs.find((o) => o.slug !== "neon1") || me.orgs[0] || {}).slug) : (/^\/1NEON\/o\/([^/]+)\/workspace\/?$/.exec(at) || [])[1];

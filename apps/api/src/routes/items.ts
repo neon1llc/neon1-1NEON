@@ -13,7 +13,7 @@ import { keys, type Repo } from "../store/repo.ts";
 import { ConflictError, StoreBusyError, type WriteOp } from "../store/types.ts";
 import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
-import { noteHoursBurn } from "../lib/hoursBurn.ts";
+import { noteHoursBurn } from "../lib/hours-burn.ts";
 import { holdQuickFix, keep as keepCopy, releaseHold } from "../charges.ts";
 import { replayKey } from "../lib/once.ts";
 
@@ -202,7 +202,7 @@ export function itemRoutes(app: App, k: Kit) {
       if (made) return c.json(made, 200);
       throw e;
     }
-    // Hours that take an estimate near its high end, or to it, say so once (lib/hoursBurn.ts)
+    // Hours that take an estimate near its high end, or to it, say so once (lib/hours-burn.ts)
     if (item.kind === "time") await noteHoursBurn(k, c.get("tenant"), p, item, await repo.listItems(p.tenantId, p.id), { id: actorId(c), email: who(c).user.email });
     return c.json(item, 201);
   });
@@ -347,7 +347,7 @@ export function itemRoutes(app: App, k: Kit) {
     const ask = reask ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "purchase.asked", target: item.id, ...told(`${p.key}: the purchase "${next.title}" waits on the decision maker's initials again`), ...(record ? { details: record.details } : {}) })] : asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, ...told(`${p.key}: the change "${next.title}" waits on the decision maker's initials${ended ? " again" : ""}${effect(f)}`), ...(record ? { details: record.details } : {}) })]; })() : [];
     await repo.table.write([repo.itemOp(next, { version }), ...(record && !asked && !reask ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: ended ? `${item.kind}.approval_ended` : `${item.kind}.updated`, target: item.id, ...record })] : []), ...ask, ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
     await repo.clearEditing(p.tenantId, p.id, item.id, actorId(c));
-    // Hours corrected upward can cross the same lines as hours logged (lib/hoursBurn.ts)
+    // Hours corrected upward can cross the same lines as hours logged (lib/hours-burn.ts)
     if (next.kind === "time") await noteHoursBurn(k, c.get("tenant"), p, next, await repo.listItems(p.tenantId, p.id), { id: actorId(c), email: who(c).user.email }, item);
     return c.json(next);
   });

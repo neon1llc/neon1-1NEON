@@ -1,5 +1,5 @@
 // apps/web/src/lib/useprospect.ts - Whether this person is limited as a prospect everywhere they belong.
-// Apart from components/Prospect.tsx, so the app frame doesn't carry Home's prospect cards.
+// Apart from components/prospect.tsx, so the app frame doesn't carry Home's prospect cards.
 
 
 import { useQueries } from "@tanstack/react-query";

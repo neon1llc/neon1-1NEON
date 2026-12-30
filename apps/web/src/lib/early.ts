@@ -5,7 +5,7 @@
 declare global {
   interface Window {
     __n1early?: Record<string, { at: number; r: Promise<Response> }>;
-    // The site's frame for public screens, once asked for (components/SiteFrame.tsx)
+    // The site's frame for public screens, once asked for (components/site-frame.tsx)
     __n1frame?: Promise<void>;
     // Set once the app has taken over the address, so the page stops starting things for it
     __n1app?: true;

@@ -25,8 +25,12 @@ const looks = args.looks ? LOOKS.filter((l) => args.looks.split(",").includes(l.
 
 const site = await serve();
 const browser = await chromium.launch();
+// Some browser calls have no limit of their own, and one that never answers holds the walk until CI cuts it, naming
+// nothing. Closing a page that has been open this long ends the call, and the walk tries the way in once more, then names it
+const STEP_MS = 5 * 60_000;
+const limited = (page) => { const timer = setTimeout(() => page.context().close().catch(() => {}), STEP_MS); page.context().once("close", () => clearTimeout(timer)); return page; };
 // Each opening is a new visitor, so nothing a press saved carries to the next
-const screens = windows.flatMap((screen) => cases.map((c) => ({ name: `${screen} ${c.name}`, touch: !!SCREENS[screen].touch, open: async (cookie) => { const page = await person(browser, screen, "sentinel-light", c.as); if (cookie) await page.context().addCookies([{ name: "n1_look", value: cookie, url: site.base }]); await open(page, site.base, c); return page; } })));
+const screens = windows.flatMap((screen) => cases.map((c) => ({ name: `${screen} ${c.name}`, touch: !!SCREENS[screen].touch, open: async (cookie) => { const page = limited(await person(browser, screen, "sentinel-light", c.as)); if (cookie) await page.context().addCookies([{ name: "n1_look", value: cookie, url: site.base }]); await open(page, site.base, c); return page; } })));
 const [part, parts] = args.part.split("/").map(Number), mine = screens.filter((_, i) => i % parts === part - 1);
 const trace = args.since ? changeTrace({ base: args.since, styles: ["apps/web/src", "layout/site/shared"], source: ["apps/web/src"] }) : null;
 const exceptions = [

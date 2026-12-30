@@ -3,7 +3,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { parseBlocks } from "./Markdown.tsx";
+import { parseBlocks } from "./markdown.tsx";
 
 
 describe("parseBlocks", () => {

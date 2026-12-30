@@ -47,6 +47,6 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
   body:has(.shell) .n1chat-tools { margin-left: auto; }
 }
 
-/* The note row carries the AI credit balance at its end (AiNote.tsx): the same small, muted text, wrapping under the note on a narrow window */
+/* The note row carries the AI credit balance at its end (ai-note.tsx): the same small, muted text, wrapping under the note on a narrow window */
 .n1chat-credit { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--sp-3); row-gap: 0; }
 .n1chat-bal { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }

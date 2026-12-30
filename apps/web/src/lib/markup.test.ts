@@ -113,7 +113,7 @@ describe("Word mark-up mapping: suggest only, and nothing lost", () => {
   it("applies to an approved option only as a new draft that revises it, never as an edit of the signed option", () => {
     // No React harness here, so this reads the review's source: its approved-option branch writes a
     // new option that points back at the approved one (or edits the revised copy), never the option
-    const src = readFileSync(new URL("../components/Markup.tsx", import.meta.url), "utf8");
+    const src = readFileSync(new URL("../components/markup.tsx", import.meta.url), "utf8");
     const branch = src.slice(src.indexOf('if (opt.status === "approved") {'), src.indexOf("} else {", src.indexOf('if (opt.status === "approved") {')));
     expect(branch).toContain('method: "POST"');
     expect(branch).toContain("revises: opt.id");

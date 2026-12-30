@@ -16,7 +16,8 @@ const names = (await readdir(OUT)).filter((name) => name.endsWith(".js") && !nam
 const groups = new Map();
 
 for (const name of names) {
-  const key = basename(name).split("-")[0];
+  // The name before the build hash: a chunk is named for its file, which may itself be hyphenated
+  const key = basename(name).replace(/-[\w-]{8}\.js$/, "");
   const bytes = await readFile(join(OUT, name));
   const total = groups.get(key) ?? { bytes: 0, gzip: 0 };
   total.bytes += bytes.byteLength;

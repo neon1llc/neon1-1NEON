@@ -842,7 +842,7 @@ describe("texts", () => {
   it("stops texting a number that replied STOP, and records it", async () => {
     const texter = new MemoryTexter();
     app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), texter });
-    const me = await call(dana, "GET", "/me");
+    await call(dana, "GET", "/me");
     await optIn(dana, "5550102030", { notify: { workflow: { email: false, sms: true } } });
     await call(dana, "POST", "/me/phone/verify", {});
     await call(dana, "POST", "/me/phone/confirm", { code: lastCode(texter) });
@@ -871,7 +871,7 @@ describe("texts", () => {
   it("stops at a declined consent or a removed number, and keeps to the daily budget", async () => {
     const texter = new MemoryTexter();
     app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), texter });
-    const me = await call(dana, "GET", "/me");
+    await call(dana, "GET", "/me");
     await optIn(dana, "5550102030", { notify: { workflow: { email: false, sms: true } } });
     await call(dana, "POST", "/me/phone/verify", {});
     await call(dana, "POST", "/me/phone/confirm", { code: lastCode(texter) });

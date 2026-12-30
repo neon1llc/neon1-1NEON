@@ -1,6 +1,6 @@
 // apps/web/src/live/tabs.ts - Open a project's Overview or one of its NEON layers in the walkthroughs.
 // Overview is the first project view, and each layer opens from the NEON path above every view
-// (components/NeonPath.tsx), one tap from anywhere in the project.
+// (components/neon-path.tsx), one tap from anywhere in the project.
 
 
 import type { Stage } from "@neon1llc/portal/walkthrough";

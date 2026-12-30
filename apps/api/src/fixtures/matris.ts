@@ -232,7 +232,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     return d;
   };
   // A page written in the editor's own format (PageEditor: StarterKit, task lists, field "page")
-  // An item named in a page: the same name and attributes as the editor's chip (web components/PageItems.tsx)
+  // An item named in a page: the same name and attributes as the editor's chip (web components/page-items.tsx)
   const ItemRef = Node.create({ name: "itemRef", group: "inline", inline: true, atom: true, addAttributes: () => ({ id: { default: "" }, title: { default: "" } }) });
   const schema = getSchema([StarterKit, TaskList, TaskItem, ItemRef]);
   const page = async (projectId: string | undefined, id: string, title: string, blocks: unknown[], by: User, ago: number, text: string) => {

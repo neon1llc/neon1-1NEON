@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import blocks from "../legal/blocks.json";
-import { Markdown } from "./Markdown.tsx";
+import { Markdown } from "./markdown.tsx";
 
 
 // Words only: no tags, entities, or spacing, so the two renderers' markup doesn't matter

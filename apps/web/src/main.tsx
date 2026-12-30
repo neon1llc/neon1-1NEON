@@ -7,24 +7,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, createHashRouter, Navigate, Outlet, redirect, RouterProvider, useLocation, useNavigationType } from "react-router";
-import { RouteError } from "./components/Reads.tsx";
+import { RouteError } from "./components/reads.tsx";
 import { AskProvider, ToastProvider } from "./components/ui.tsx";
-import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/Shell.tsx";
-import { NotFound } from "./pages/NotFound.tsx";
+import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/shell.tsx";
+import { NotFound } from "./pages/not-found.tsx";
 import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts";
 import { loadPreferences } from "./lib/preferences.ts";
-import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
+import { setPublicNeo, type PublicNeo } from "./lib/public-neo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
 import { keepEdgeStill } from "@neon1llc/portal/edge";
 import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
-import { siteFrame } from "./components/SiteFrame.tsx";
+import { siteFrame } from "./components/site-frame.tsx";
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry, useEntryScroll } from "./lib/scrollmemory.ts";
 import { takeInviteEmail } from "./lib/invite.ts";
-import { firstReads, meRead } from "./lib/homeReads.ts";
+import { firstReads, meRead } from "./lib/home-reads.ts";
 import { offline } from "./lib/reads.ts";
-import { arrived } from "./components/Arrive.tsx";
+import { arrived } from "./components/arrive.tsx";
 import { crashPlace } from "./lib/crash.ts";
 import { settled } from "./lib/settled.ts";
 // The first screen's styles. The order matters: a later sheet wins a tie
@@ -101,7 +101,7 @@ const page = <K extends string>(load: () => Promise<Record<K, () => React.ReactN
 
 // One page serves the four legal documents
 const legal = (doc: "privacy" | "terms" | "cookies" | "agreement") => () =>
-  import("./pages/Legal.tsx").then(({ Legal }) => ({ Component: () => <Legal doc={doc} /> }));
+  import("./pages/legal.tsx").then(({ Legal }) => ({ Component: () => <Legal doc={doc} /> }));
 
 
 // One scroll memory for every page, signed in or not: Back, Forward, and reload return to where each history entry was
@@ -124,11 +124,11 @@ const routes = [
     { path: "terms", lazy: legal("terms"), errorElement: <RouteError /> },
     { path: "cookies", lazy: legal("cookies"), errorElement: <RouteError /> },
     { path: "agreement", lazy: legal("agreement"), errorElement: <RouteError /> },
-    { path: "not-me", lazy: page(() => import("./pages/NotMe.tsx"), "NotMe"), errorElement: <RouteError /> },
-    { path: "faqs", lazy: page(() => import("./pages/Faqs.tsx"), "Faqs"), errorElement: <RouteError /> },
-    { path: "example", lazy: page(() => import("./pages/Example.tsx"), "Example"), errorElement: <RouteError /> },
+    { path: "not-me", lazy: page(() => import("./pages/not-me.tsx"), "NotMe"), errorElement: <RouteError /> },
+    { path: "faqs", lazy: page(() => import("./pages/faqs.tsx"), "Faqs"), errorElement: <RouteError /> },
+    { path: "example", lazy: page(() => import("./pages/example.tsx"), "Example"), errorElement: <RouteError /> },
     // Clickable design prototypes: local and dev builds only, left out of a production build
-    ...(import.meta.env.DEV || import.meta.env.VITE_LAB ? [{ path: "lab/workflows", lazy: page(() => import("./lab/WorkflowLab.tsx"), "WorkflowLab"), errorElement: <RouteError /> }] : []),
+    ...(import.meta.env.DEV || import.meta.env.VITE_LAB ? [{ path: "lab/workflows", lazy: page(() => import("./lab/workflow-lab.tsx"), "WorkflowLab"), errorElement: <RouteError /> }] : []),
     // A text's short link opens the item it names, or Home once it has expired
     { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null, errorElement: <RouteError /> },
     { path: "faq", element: <Navigate to="/faqs" replace /> },
@@ -143,29 +143,29 @@ const routes = [
           element: <OrgLayout />,
           children: [{ errorElement: <RouteError inFrame />, children: [
             { index: true, element: <Navigate to="workspace" replace /> },
-            { path: "workspace", lazy: page(() => import("./pages/Workspace.tsx"), "WorkspacePage") },
+            { path: "workspace", lazy: page(() => import("./pages/workspace.tsx"), "WorkspacePage") },
             { path: "workflow", element: <Navigate to="../projects?view=board" relative="path" replace /> },
-            { path: "projects", lazy: page(() => import("./pages/Projects.tsx"), "Projects") },
-            { path: "projects/new", lazy: page(() => import("./pages/NewProject.tsx"), "NewProject") },
-            { path: "projects/:key", lazy: page(() => import("./pages/Project.tsx"), "ProjectPage") },
-            { path: "projects/:key/closeout", lazy: page(() => import("./pages/Closeout.tsx"), "CloseoutPage") },
-      { path: "projects/:key/status-report", lazy: page(() => import("./pages/StatusReport.tsx"), "StatusReportPage") },
-            { path: "projects/:key/proposal", lazy: page(() => import("./pages/Proposal.tsx"), "ProposalPage") },
+            { path: "projects", lazy: page(() => import("./pages/projects.tsx"), "Projects") },
+            { path: "projects/new", lazy: page(() => import("./pages/new-project.tsx"), "NewProject") },
+            { path: "projects/:key", lazy: page(() => import("./pages/project.tsx"), "ProjectPage") },
+            { path: "projects/:key/closeout", lazy: page(() => import("./pages/closeout.tsx"), "CloseoutPage") },
+      { path: "projects/:key/status-report", lazy: page(() => import("./pages/status-report.tsx"), "StatusReportPage") },
+            { path: "projects/:key/proposal", lazy: page(() => import("./pages/proposal.tsx"), "ProposalPage") },
             // One invoice's address with its number taken off: the project's billing, where its invoices are
             { path: "projects/:key/invoices", element: <Navigate to="../execute#billing" relative="path" replace /> },
-            { path: "projects/:key/invoices/:iid", lazy: page(() => import("./pages/Invoice.tsx"), "InvoicePage") },
-            { path: "agreement", lazy: page(() => import("./pages/Agreement.tsx"), "AgreementPage") },
-            { path: "projects/:key/:tab", lazy: page(() => import("./pages/Project.tsx"), "ProjectPage") },
-            { path: "layer/:layer", lazy: page(() => import("./pages/Projects.tsx"), "LayerRedirect") },
-            { path: "people", lazy: page(() => import("./pages/People.tsx"), "People") },
-            { path: "documents", lazy: page(() => import("./pages/Documents.tsx"), "Documents") },
+            { path: "projects/:key/invoices/:iid", lazy: page(() => import("./pages/invoice.tsx"), "InvoicePage") },
+            { path: "agreement", lazy: page(() => import("./pages/agreement.tsx"), "AgreementPage") },
+            { path: "projects/:key/:tab", lazy: page(() => import("./pages/project.tsx"), "ProjectPage") },
+            { path: "layer/:layer", lazy: page(() => import("./pages/projects.tsx"), "LayerRedirect") },
+            { path: "people", lazy: page(() => import("./pages/people.tsx"), "People") },
+            { path: "documents", lazy: page(() => import("./pages/documents.tsx"), "Documents") },
             // Insights now lives on Home as its Visuals cards; old links land on the charts
             { path: "insights", element: <Navigate to="../workspace#insights" relative="path" replace /> },
-            { path: "settings", lazy: page(() => import("./pages/Settings.tsx"), "Settings") },
+            { path: "settings", lazy: page(() => import("./pages/settings.tsx"), "Settings") },
           ] }],
         },
-        { path: "all", element: <AllLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ index: true, element: <Navigate to="workflow" replace /> }, { path: "workflow", lazy: page(() => import("./pages/AllWorkflow.tsx"), "AllWorkflow") }, { path: "clients", lazy: page(() => import("./pages/Clients.tsx"), "Clients") }, { path: "settings", lazy: page(() => import("./pages/AllSettings.tsx"), "AllSettings") }, { path: "prospects", element: <Navigate to="/all/clients?kind=free" replace /> }, { path: "me", lazy: page(() => import("./pages/Me.tsx"), "MePage") }, { path: "contact", element: <Navigate to="/contact" replace /> }] }] },
-        { element: <PlainLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ path: "me", lazy: page(() => import("./pages/Me.tsx"), "MePage") }, { path: "contact", lazy: page(() => import("./pages/Contact.tsx"), "ContactPage") }, { path: "*", element: <NotFound /> }] }] },
+        { path: "all", element: <AllLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ index: true, element: <Navigate to="workflow" replace /> }, { path: "workflow", lazy: page(() => import("./pages/all-workflow.tsx"), "AllWorkflow") }, { path: "clients", lazy: page(() => import("./pages/clients.tsx"), "Clients") }, { path: "settings", lazy: page(() => import("./pages/all-settings.tsx"), "AllSettings") }, { path: "prospects", element: <Navigate to="/all/clients?kind=free" replace /> }, { path: "me", lazy: page(() => import("./pages/me.tsx"), "MePage") }, { path: "contact", element: <Navigate to="/contact" replace /> }] }] },
+        { element: <PlainLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ path: "me", lazy: page(() => import("./pages/me.tsx"), "MePage") }, { path: "contact", lazy: page(() => import("./pages/contact.tsx"), "ContactPage") }, { path: "*", element: <NotFound /> }] }] },
       ],
     },
 ];
@@ -257,7 +257,7 @@ const draw = () => createRoot(document.getElementById("root")!).render(
 // On a real visit the page has already asked for the session and Home (public/arrive.js), so the first paint waits
 // a moment for those answers and is whole. In the demo it waits for the frame its public screens sit in, and for the
 // session its own API in this browser answers, or the ground alone would show for a few frames first
-// Never past this, so a slow or failed answer still gets the page's own waiting screen (a real visit's limit is in lib/homeReads.ts)
+// Never past this, so a slow or failed answer still gets the page's own waiting screen (a real visit's limit is in lib/home-reads.ts)
 const DRAW_BY_MS = 2_000;
 const session = DEMO && !LIVE ? queries.prefetchQuery(meRead) : undefined;
 const reads = firstReads(queries, router.state.location.pathname.slice(BASE_PATH.length) || "/", location) ?? Promise.race([Promise.all([window.__n1frame, session]), new Promise((late) => setTimeout(late, DRAW_BY_MS))]);
@@ -290,7 +290,7 @@ const mountChat = () => (keepNeoBelowTopBar(), Promise.all([import(/* @vite-igno
       light: () => (document.querySelector(".signin") ? !!document.querySelector(".signin.awake") : !document.documentElement.classList.contains("n1-dark")),
       watch: [document.documentElement],
     });
-    // Components that add a tab to it (the chat with Pradeep) reach it through lib/publicNeo.ts
+    // Components that add a tab to it (the chat with Pradeep) reach it through lib/public-neo.ts
     setPublicNeo(neo);
     // The shared chat is mounted outside React. Close it at the portal boundary when a
     // different app control is used; this covers buttons and controls in React portals too.

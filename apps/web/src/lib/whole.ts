@@ -1,12 +1,12 @@
 // apps/web/src/lib/whole.ts - A page appears whole. Its reads are counted while on the way, and a page just opened stays unseen
-// until none is and nothing in it says it is loading, then fades in once (components/Arrive.tsx). A read that hangs doesn't hold
+// until none is and nothing in it says it is loading, then fades in once (components/arrive.tsx). A read that hangs doesn't hold
 // the page: after six seconds it shows as it is, with its own waiting shapes.
 
 
 import { createLoadLine } from "@neon1llc/portal/load-line";
 
 
-// The top bar's loading line (components/Shell.tsx draws it): the same reads move it
+// The top bar's loading line (components/shell.tsx draws it): the same reads move it
 export const line = createLoadLine();
 
 

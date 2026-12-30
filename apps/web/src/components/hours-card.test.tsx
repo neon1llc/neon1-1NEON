@@ -11,7 +11,7 @@ import { MeCtx, OrgCtx } from "../lib/context.ts";
 
 // The component's modules read the address bar as they load, which this run doesn't have
 vi.hoisted(() => vi.stubGlobal("location", new URL("https://example.invalid/1NEON/")));
-const { Hours } = await import("./Billing.tsx");
+const { Hours } = await import("./billing.tsx");
 
 const TERMS = { pricing: "estimate", rateCents: 10_000, hoursLow: 10, hoursHigh: 20 };
 const row = (kind: string, id: string, status: string, fields: Record<string, unknown>, title = id) => Item.parse({ tenantId: "t", projectId: "p", version: 1, createdAt: "2026-12-05T00:00:00.000Z", updatedAt: "2026-12-05T00:00:00.000Z", updatedBy: "u", id, kind, status, title, rank: id, fields });

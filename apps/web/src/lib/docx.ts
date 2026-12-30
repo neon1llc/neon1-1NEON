@@ -6,9 +6,9 @@
 
 import { dateIn } from "@1neon/domain/src/timing.ts";
 import { atEnd, discoveryOf, findProposalRef, hoursRange, hoursText, noteHead, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
-import type { StatusReport } from "./statusReport.ts";
+import type { StatusReport } from "./status-report.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
-import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, readerDate, runIn, standingOf, statusClosing, dueWords, nothingAsked, unpricedLine, usd, waitingCount } from "./reportText.ts";
+import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, readerDate, runIn, standingOf, statusClosing, dueWords, nothingAsked, unpricedLine, usd, waitingCount } from "./report-text.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal

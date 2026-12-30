@@ -130,7 +130,7 @@
 /* At 320px with enlarged text spacing the bar's three controls still fit */
 .cal-day-head .btn { white-space: nowrap; }
 
-/* Home's Next step: outline projects, then ask for a first read (components/Prospect.tsx) */
+/* Home's Next step: outline projects, then ask for a first read (components/prospect.tsx) */
 :is(.next-step-ask, .request-ask) > p { margin: 0 0 var(--sp-3); }
 
 /* A card's explanatory line: muted, one step below body, the same in every card */
@@ -141,7 +141,7 @@
 dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw - 32px)); }
 .guide-links li { display: grid; gap: var(--sp-0); }
 
-/* A project's readiness for Execute (components/Readiness.tsx) */
+/* A project's readiness for Execute (components/readiness.tsx) */
 .readiness { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 .readiness > p { margin: 0; }
 .ready-bar i { display: block; height: 100%; background: var(--accent); }
@@ -167,7 +167,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .strip.month.sparse .day { min-height: var(--tap); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
 .strip.month.sparse { margin-bottom: var(--sp-2); }
 
-/* Home's greeting row, View menu, and card grid (Workspace.tsx, HomeViews.tsx, HomeGrid.tsx) */
+/* Home's greeting row, View menu, and card grid (workspace.tsx, home-views.tsx, home-grid.tsx) */
 /* The greeting takes what's left of the row and wraps there, long names included; the View button keeps its
    size at the end of the row, level with the greeting's last line, on every screen */
 .home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-1); }
