@@ -11,7 +11,7 @@ import { RouteError } from "./components/reads.tsx";
 import { AskProvider, ToastProvider } from "./components/ui.tsx";
 import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/shell.tsx";
 import { NotFound } from "./pages/not-found.tsx";
-import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts";
+import { BASE_PATH, DEMO, devUser, LIVE, pickPerson, PREVIEW, shortPath } from "./lib/api.ts";
 import { loadPreferences } from "./lib/preferences.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/public-neo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
@@ -22,6 +22,7 @@ import { siteFrame } from "./components/site-frame.tsx";
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry, useEntryScroll } from "./lib/scrollmemory.ts";
 import { takeInviteEmail } from "./lib/invite.ts";
+import { startEarly } from "./lib/early.ts";
 import { firstReads, meRead } from "./lib/home-reads.ts";
 import { offline } from "./lib/reads.ts";
 import { arrived } from "./components/arrive.tsx";
@@ -99,6 +100,13 @@ const queries = new QueryClient({
 const page = <K extends string>(load: () => Promise<Record<K, () => React.ReactNode>>, name: K) => () =>
   load().then((m) => ({ Component: m[name] }));
 
+// The profile is drawn before its cards ask for anything, so their reads, and the credit card's code, start as it is opened
+const meReads = () => {
+  if (!pickPerson) for (const path of ["/me/security", "/me/credits"]) startEarly(path);
+  void import("./components/ai-credit.tsx").catch(() => undefined); // asked for again when the card draws
+  return null;
+};
+
 // One page serves the four legal documents
 const legal = (doc: "privacy" | "terms" | "cookies" | "agreement") => () =>
   import("./pages/legal.tsx").then(({ Legal }) => ({ Component: () => <Legal doc={doc} /> }));
@@ -164,8 +172,8 @@ const routes = [
             { path: "settings", lazy: page(() => import("./pages/settings.tsx"), "Settings") },
           ] }],
         },
-        { path: "all", element: <AllLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ index: true, element: <Navigate to="workflow" replace /> }, { path: "workflow", lazy: page(() => import("./pages/all-workflow.tsx"), "AllWorkflow") }, { path: "clients", lazy: page(() => import("./pages/clients.tsx"), "Clients") }, { path: "settings", lazy: page(() => import("./pages/all-settings.tsx"), "AllSettings") }, { path: "prospects", element: <Navigate to="/all/clients?kind=free" replace /> }, { path: "me", lazy: page(() => import("./pages/me.tsx"), "MePage") }, { path: "contact", element: <Navigate to="/contact" replace /> }] }] },
-        { element: <PlainLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ path: "me", lazy: page(() => import("./pages/me.tsx"), "MePage") }, { path: "contact", lazy: page(() => import("./pages/contact.tsx"), "ContactPage") }, { path: "*", element: <NotFound /> }] }] },
+        { path: "all", element: <AllLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ index: true, element: <Navigate to="workflow" replace /> }, { path: "workflow", lazy: page(() => import("./pages/all-workflow.tsx"), "AllWorkflow") }, { path: "clients", lazy: page(() => import("./pages/clients.tsx"), "Clients") }, { path: "settings", lazy: page(() => import("./pages/all-settings.tsx"), "AllSettings") }, { path: "prospects", element: <Navigate to="/all/clients?kind=free" replace /> }, { path: "me", loader: meReads, lazy: page(() => import("./pages/me.tsx"), "MePage") }, { path: "contact", element: <Navigate to="/contact" replace /> }] }] },
+        { element: <PlainLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ path: "me", loader: meReads, lazy: page(() => import("./pages/me.tsx"), "MePage") }, { path: "contact", lazy: page(() => import("./pages/contact.tsx"), "ContactPage") }, { path: "*", element: <NotFound /> }] }] },
       ],
     },
 ];
