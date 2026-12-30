@@ -2,12 +2,12 @@
 // Usage: npm run layout -- [--screens desktop,iphone] [--looks sentinel-light] [--only <regex>] [--folds] [--out <file>]
 
 
-import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CASES } from "./cases.mjs";
 import { LOOKS, open, person, ROUNDING, SCREENS, serve, settle } from "./harness.mjs";
 import { EXCEPTIONS, OFF_TOKEN } from "./exceptions.mjs";
+import { findingList } from "./findings.mjs";
 
 
 const { values: args } = parseArgs({ options: { screens: { type: "string" }, looks: { type: "string" }, only: { type: "string" }, folds: { type: "boolean" }, out: { type: "string" } } });
@@ -16,18 +16,14 @@ const looks = args.looks?.split(",") ?? LOOKS;
 const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.name));
 const people = [...new Set(cases.map((c) => c.as))];
 
-// Serve the built app; findings are keyed so a repeat on another screen adds a place
+// Serve the built app
 const site = await serve();
-const findings = new Map();
+const findings = findingList();
 let opened = 0;
 
-// The same fault on many screens is one finding with a count
 function add(f, where) {
   if (EXCEPTIONS.some((e) => e.rule === f.rule && f.at.includes(e.at) && (!e.detail || e.detail.test(f.detail)))) return;
-  const key = `${f.rule} | ${f.at} | ${f.detail}`;
-  const was = findings.get(key) ?? { ...f, where: new Set() };
-  was.where.add(where);
-  findings.set(key, was);
+  findings.add(f, where);
 }
 
 // Run the in-page layout rules on one screen and record what they find
@@ -65,9 +61,4 @@ for (const screen of screens) {
 }
 site.close();
 
-// Report the findings, sorted by rule, and save them with --out
-const list = [...findings.values()].map((f) => ({ ...f, where: [...f.where] })).sort((a, b) => a.rule.localeCompare(b.rule) || b.where.length - a.where.length);
-if (args.out) await writeFile(args.out, JSON.stringify(list, null, 1));
-for (const f of list) console.log(`${f.rule}: ${f.at}${f.label ? ` "${f.label}"` : ""}: ${f.detail} (${f.where.length}x, ${f.where[0]})`);
-console.log(`\n${list.length ? "FAIL" : "PASS"}: ${list.length} findings on ${opened} screens (${cases.length} cases, ${screens.length} windows, ${looks.length} looks)`);
-process.exitCode = list.length ? 1 : 0;
+await findings.report(args.out, `${opened} screens (${cases.length} cases, ${screens.length} windows, ${looks.length} looks)`);

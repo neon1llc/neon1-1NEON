@@ -2,9 +2,9 @@
 // Usage: npm run a11y:keys -- [--looks sentinel-light] [--only <regex>]
 
 
-import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { CASES } from "../layout/cases.mjs";
+import { findingList } from "../layout/findings.mjs";
 import { open, person, SCREENS, serve, still } from "../layout/harness.mjs";
 
 
@@ -14,15 +14,9 @@ const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.nam
 const people = [...new Set(cases.map((c) => c.as))];
 
 const site = await serve();
-const findings = new Map();
+const findings = findingList();
 let opened = 0;
 
-function add(rule, at, detail, where) {
-  const key = `${rule} | ${at} | ${detail}`;
-  const was = findings.get(key) ?? { rule, at, detail, where: new Set() };
-  was.where.add(where);
-  findings.set(key, was);
-}
 
 // What has focus: its name, whether a ring shows, and whether something else covers it
 function stop() {
@@ -69,7 +63,7 @@ for (const look of looks) {
       try {
         await open(page, site.base, c);
         await still(page);
-        for (const at of await page.evaluate(unreachable)) add("no-key", at, "pressable by mouse only", where);
+        for (const at of await page.evaluate(unreachable)) findings.add({ rule: "no-key", at: at, detail: "pressable by mouse only" }, where);
         const seen = new Set();
         for (let i = 0; i < 160; i++) {
           await page.keyboard.press("Tab");
@@ -79,10 +73,10 @@ for (const look of looks) {
           if (!s) continue;
           if (seen.has(s.id)) break;
           seen.add(s.id);
-          if (!s.ring && !s.typing) add("no-ring", s.at, "focus shows nothing", where);
-          if (s.covered) add("covered", s.at, `focused control is out of view or covered, ${s.by}`, where);
+          if (!s.ring && !s.typing) findings.add({ rule: "no-ring", at: s.at, detail: "focus shows nothing" }, where);
+          if (s.covered) findings.add({ rule: "covered", at: s.at, detail: `focused control is out of view or covered, ${s.by}` }, where);
         }
-      } catch (e) { add("did-not-open", c.path, e.message.split("\n")[0], where); }
+      } catch (e) { findings.add({ rule: "did-not-open", at: c.path, detail: e.message.split("\n")[0] }, where); }
       opened++;
     }
     await page.context().close();
@@ -91,8 +85,4 @@ for (const look of looks) {
 await browser.close();
 site.close();
 
-const list = [...findings.values()].map((f) => ({ ...f, where: [...f.where] })).sort((a, b) => a.rule.localeCompare(b.rule) || b.where.length - a.where.length);
-if (args.out) await writeFile(args.out, JSON.stringify(list, null, 1));
-for (const f of list) console.log(`${f.rule}: ${f.at}: ${f.detail} (${f.where.length}x, ${f.where[0]})`);
-console.log(`\n${list.length ? "FAIL" : "PASS"}: ${list.length} findings on ${opened} screens`);
-process.exitCode = list.length ? 1 : 0;
+await findings.report(args.out, `${opened} screens`);
