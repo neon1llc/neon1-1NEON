@@ -1,8 +1,8 @@
 {
- "ref": "857f34a3ac677e4252fe6f6933ee8dba8a32f501",
- "commit": "857f34a3ac677e4252fe6f6933ee8dba8a32f501",
- "digest": "sha256:384e21a12b19f5886270548dd30b222e891c2aaf95a726702c8b33703a5ab9b3",
- "chars": 97480,
+ "ref": "b8bd915235c3109c576731463149e28e165cbea3",
+ "commit": "b8bd915235c3109c576731463149e28e165cbea3",
+ "digest": "sha256:f5e03ddea99cdd68a24bc78754a442aebf5c1040da2c0dc51b2bafee2f94a20a",
+ "chars": 97631,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -12,7 +12,7 @@
   {
    "title": "How 1NEON accounts work — What it holds",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-it-holds",
-   "text": "What it holds\n| | Free | Client |\n| --- | --- | --- |\n| Projects | 3 | No limit |\n| Open items per project | 50 | No limit |\n| Largest file | 25 MB | 100 MB |\n| People | You, 2 editors, 5 viewers | Your whole team |\n| Proposals and invoices | Once we work together | Yes |\n| Who sees it | You, invitees, and neon1 | Your team and neon1 |\n\n- **Free file limit:** 10 files, 50 MB in all: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint.\n- **Both can** sign the service agreement, approve an option, initial a change, and accept a handover (free accounts confirm it's you first), message neon1 in the chat, and, where it's turned on, use Neo's Project tab (free accounts from their free AI credit)."
+   "text": "What it holds\n| | Free | Client |\n| --- | --- | --- |\n| Projects | 3 | No limit |\n| Open items per project | 50 | No limit |\n| Largest file | 25 MB | 100 MB |\n| People | You, 2 editors, 5 viewers | Your whole team |\n| Invitations sent | 10 a day, 30 a month | No limit |\n| Proposals and invoices | Once we work together | Yes |\n| Who sees it | You, invitees, and neon1 | Your team and neon1 |\n\n- **Free file limit:** 10 files, 50 MB in all: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint.\n- **Both can** sign the service agreement, approve an option, initial a change, and accept a handover (free accounts confirm it's you first), message neon1 in the chat, and, where it's turned on, use Neo's Project tab (free accounts from their free AI credit)."
   },
   {
    "title": "How 1NEON accounts work — How long it lasts",
@@ -52,7 +52,7 @@
   {
    "title": "1NEON help: How do I see where I'm signed in?",
    "href": "/1NEON/faqs#how-do-i-see-where-i-m-signed-in",
-   "text": "How do I see where I'm signed in?\nOpen your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before."
+   "text": "How do I see where I'm signed in?\nOpen your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method or phone number for texts added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before."
   },
   {
    "title": "1NEON help: Why was I signed out?",
@@ -527,7 +527,7 @@
   {
    "title": "1NEON guide: projects, phases, lanes, and work — A project",
    "href": "/1NEON/faqs",
-   "text": "A project\nA project is one piece of work for one organization. It has:\n\n- A key (such as `FLOW-1`).\n- A name and summary.\n- An outcome (\"what will be true when it's done\").\n- A target date, lane, and health.\n- The people on it.\n- Sensitive-data flags (personal, health, or payment card data), set in **Edit** whenever such data turns up. Each change is on the project's activity, and Neo leaves a flagged project out of its answers.\n- Work in the four NEON phases.\n\nEvery change records who and when. Every edit carries the version last seen, so two people can't silently overwrite each other. The later save is shown what changed and asked to choose.\n\nEditors and admins can **Archive** a project before the work starts or after it closes (kept, read only, off the main lists), and **Restore from archive** brings it back. neon1 archives a project while work is under way."
+   "text": "A project\nA project is one piece of work for one organization. It has:\n\n- A key (such as `FLOW-1`).\n- A name and summary.\n- An outcome (\"what will be true when it's done\").\n- A target date, lane, and health.\n- The people on it.\n- Sensitive-data flags (personal, health, or payment card data), set in **Edit** whenever such data turns up. Anyone who can edit can add one; only an admin or neon1 can clear it. Each change is on the project's activity, and Neo leaves a flagged project out of its answers.\n- Work in the four NEON phases.\n\nEvery change records who and when. Every edit carries the version last seen, so two people can't silently overwrite each other. The later save is shown what changed and asked to choose.\n\nEditors and admins can **Archive** a project before the work starts or after it closes (kept, read only, off the main lists), and **Restore from archive** brings it back. neon1 archives a project while work is under way."
   },
   {
    "title": "1NEON guide: projects, phases, lanes, and work — Phases, lanes, and the Projects board",
