@@ -18,6 +18,23 @@ export async function forgetProofs(store, uid, { keepSessions = false, now = new
   if (profile) await store.put({ ...profile, passkey: false, strongAuth: false, version: profile.version + 1, updatedAt: now.toISOString() });
 }
 
+/**
+ * The person's own record that neon1 reset their sign-in, with its date, and the email that tells them. The record is
+ * in their security history, and the email goes out with the portal's next minute of mail. One of each a day: a run
+ * that stopped and started again adds nothing
+ */
+export async function recordReset(store, uid, { now = new Date() } = {}) {
+  const at = now.toISOString(), day = at.slice(0, 10), PK = `USER#${uid}`;
+  if ((await store.list(PK, `SEC#${day}`)).some((r) => r.action === RESET)) return false;
+  // The email first: a stop after it leaves a notice without a record, which the next run completes
+  await store.put({ PK: "OUTBOX", SK: `S#${uid}#RESET#${day}`, type: "outbox", state: "pending", payload: { kind: "signin-reset", userId: uid, at }, createdAt: at, nextAt: at, attempts: 0, version: 1 });
+  // Kept three years, as the portal keeps its own security events (apps/api/src/store/repo.ts, securityEvent)
+  await store.put({ PK, SK: `SEC#${at}#reset`, type: "security", action: RESET, summary: "neon1 reset your sign-in after checking it was you", at, ttl: Math.floor(now.getTime() / 1000) + 3 * 365 * 24 * 3600 });
+  return true;
+}
+
+const RESET = "signin.reset";
+
 /** The passkey and session rows 1NEON holds for someone */
 export async function proofs(store, uid) {
   const PK = `USER#${uid}`;

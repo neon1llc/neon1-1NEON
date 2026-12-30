@@ -5,6 +5,7 @@
 ## v0.33.0 - 2026-12-30
 
 ### Added
+- When neon1 resets a lost sign-in, the date goes in your security history and you get an email saying it was done.
 - neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
 - Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.

@@ -12,7 +12,7 @@ import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts"
 import { feedbackMail, feedbackSubject } from "../lib/feedbackmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
 import { messageMail } from "../lib/messagemail.ts";
-import { approveCodeEmail, codeEmail, deletionAskedEmail, factorRemovedEmail, heldEmail, inviteEmail, newDeviceEmail, noticeEmail, orgFateEmail, passkeyEmail, phoneEmail, prospectFacts, requestEmail, signInCodeEmail, siteCodeEmail, unknownPasskeyEmail } from "../emails.ts";
+import { approveCodeEmail, codeEmail, deletionAskedEmail, signInResetEmail, factorRemovedEmail, heldEmail, inviteEmail, newDeviceEmail, noticeEmail, orgFateEmail, passkeyEmail, phoneEmail, prospectFacts, requestEmail, signInCodeEmail, siteCodeEmail, unknownPasskeyEmail } from "../emails.ts";
 import { closingMail } from "../lib/closingmail.ts";
 import { payablesMail } from "../lib/payablesmail.ts";
 import { workDueEmail } from "../routes/workdue.ts";
@@ -102,6 +102,7 @@ export function samples(): Sample[] {
   add("1neon-security-new-device", "security", newDeviceEmail({ email, device: "Safari on iPhone", place: "Albany, NY", notMe, at, others: 2 }));
   add("1neon-security-reported", "security", heldEmail({ name: "Tomas Greer", email, url: "https://dev.neon1.tech/1NEON/" }));
   add("1neon-security-deletion-asked", "security", deletionAskedEmail({ email, at }));
+  add("1neon-security-signin-reset", "security", signInResetEmail({ url: "https://neon1.tech/1NEON/", email, at }));
   const fate = { orgName: "Harborline Outfitters", url: portal, settingsUrl: "https://dev.neon1.tech/1NEON/me" };
   add("1neon-org-deleted", "portal", orgFateEmail({ ...fate, action: "org.archived", until: "January 18, 2027" }));
   add("1neon-org-reset", "portal", orgFateEmail({ ...fate, action: "org.reset", until: "January 18, 2027", cleared: true, contact: "mailto:hello@neon1.tech" }));

@@ -129,6 +129,26 @@ export function factorRemovedEmail(opts: { url: string; what: string; how: "remo
 }
 
 
+/** Notice that neon1 reset someone's sign-in after a lost passkey (scripts/reset-sign-in.mjs), in case it wasn't them who asked */
+export function signInResetEmail(opts: { url: string; email?: string; at?: Date; zone?: string }) {
+  const mail = factMail({
+    kicker: "security notice",
+    title: "neon1 reset your sign-in",
+    sub: "on your neon1 account",
+    preheader: "Your old passkeys no longer work, and every device was signed out.",
+    intro: ["neon1 reset your sign-in after checking by phone that it was you. Your old passkeys no longer work, and every device was signed out. Sign in with a code sent to this address, then add a new passkey."],
+    facts: [
+      ...(opts.email ? [{ k: "Account", v: opts.email }] : []),
+      { k: "When", v: when(opts.at ?? new Date(), opts.zone) },
+    ],
+    ask: { lead: "Didn't ask for this?", text: "Reply to this email now." },
+    action: { label: "Sign in", url: opts.url },
+    why: "Every sign-in change is emailed to you, even one neon1 makes for you.",
+  });
+  return { subject: subjectOf("neon1 reset your sign-in", "your neon1 account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
+}
+
+
 /** The person's own record that they asked neon1 to delete their account, and how to take it back */
 export function deletionAskedEmail(opts: { email: string; at?: Date; zone?: string }) {
   const mail = factMail({
