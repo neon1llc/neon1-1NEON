@@ -154,3 +154,16 @@ test("a pool name must match exactly one pool", async () => {
   await assert.rejects(findPool(idp(["1neon-dev"]), sdk, "1neon-prod"), /No user pool/);
   await assert.rejects(findPool(idp(["1neon-prod", "1neon-prod"]), sdk, "1neon-prod"), /2 user pools/);
 });
+
+
+test("the scripts that use this file find every name they import", async () => {
+  // Their imports are checked when the file is read, before any AWS call, and a missing name stops the script
+  const { readFile } = await import("node:fs/promises");
+  const lib = await import("./lib.mjs");
+  for (const script of ["reset-sign-in.mjs", "rebuild-sign-ins.mjs"]) {
+    const source = await readFile(new URL(`../${script}`, import.meta.url), "utf8");
+    const names = /import \{([^}]+)\} from "\.\/sign-ins\/lib\.mjs"/.exec(source)?.[1].split(",").map((n) => n.trim()) ?? [];
+    assert.ok(names.length, `${script} imports from lib.mjs`);
+    for (const n of names) assert.equal(typeof lib[n], "function", `${script} imports ${n}`);
+  }
+});

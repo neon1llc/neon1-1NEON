@@ -7,6 +7,7 @@
 import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoice-words.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
+import { invoiceSum } from "../lib/invoice-sum.ts";
 import { Act } from "./act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type ReactNode, useRef } from "react";
@@ -589,10 +590,13 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
       toast(url);
     }
   };
+  const sum = invoiceSum(items);
   if (!invoices.length && !me.operator) return null;
   return (
     <section className="kind-group" id="billing">
       <h2 className="section-h">Invoices <small>{invoices.filter((i) => i.status !== "draft").length}</small></h2>
+      {/* With more than one invoice, what they come to together: the same figures the rows below show */}
+      {sum.count > 1 && <p className="small muted">{[`${money(sum.invoiced)} invoiced`, `${money(sum.settled)} paid or credited`, sum.held > 0 && `${money(sum.held)} in dispute, held`, `${money(sum.owed)} owed`].filter(Boolean).join(" · ")}</p>}
       {invoices.map((inv) => {
         const f = InvoiceFields.parse(inv.fields);
         const state = invoiceState(inv, items, today);

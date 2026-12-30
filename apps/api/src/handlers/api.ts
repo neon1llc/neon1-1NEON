@@ -21,6 +21,7 @@ import { liftDue } from "../routes/clients.ts";
 import { sweepOutlineNudges } from "../routes/nudges.ts";
 import { sweepWorkDue } from "../routes/workdue.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
+import { sweepDeletionAnswers } from "../routes/mydata.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { StripePayments } from "../payments.ts";
 import { StripeCheckout } from "../credits-checkout.ts";
@@ -318,6 +319,8 @@ async function sweepRun(end: number) {
   const workdue = await step("workdue", end, () => sweepWorkDue(k, new Date(), opts));
   // Quiet prospects get their emails (and, at the end, deletion) once a day
   const quiet = await step("quiet", end, () => sweepQuietProspects(k, new Date(), opts));
+  // neon1 is reminded before a deletion request's 30-day answer is due, once a day (routes/mydata.ts)
+  const deletionAnswers = await step("deletionAnswers", end, () => sweepDeletionAnswers(k));
   // Organizations nobody has opened in a long while get their reminders, then a suspension, once a day
   const dormant = await step("dormant", end, () => sweepDormant(k, new Date(), opts));
   // Unfinished outlines get their tips once a day, after the check-ins so the two never land together
@@ -328,7 +331,7 @@ async function sweepRun(end: number) {
   const testOrgs = new Date().getUTCMinutes() === 7 ? await step("testOrgs", end, () => sweepTestOrgs(k, { deadline: end - 600 })) : undefined;
   // AI credit entries past seven years are ended, once an hour (lib/credits.ts)
   const creditRecords = new Date().getUTCMinutes() === 23 ? await step("creditRecords", end, () => sweepCreditRecords(deps.credits, { deadline: end - 600 })) : undefined;
-  const result = { lifts, missed, topUps, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs, creditRecords };
+  const result = { lifts, missed, topUps, autopay, overdue, reminders, workdue, quiet, deletionAnswers, dormant, nudges, archives, testOrgs, creditRecords };
   console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
   return result;
 }
