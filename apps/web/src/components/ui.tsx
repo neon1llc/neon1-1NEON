@@ -11,7 +11,6 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import type * as React from "react";
 import { X } from "lucide-react";
 import { askedAbove } from "../lib/confirmWords.ts";
-import { leave } from "@neon1llc/portal/leave";
 import { firstControl, needsInitialFocus } from "../lib/dialogfocus.ts";
 import "../lib/page-index-a11y.ts";
 
@@ -416,6 +415,10 @@ export function shouldConfirmDraftClose(protectDraft: boolean, draftTouched: boo
   return protectDraft && draftTouched;
 }
 
+// The way a dialog leaves (the shared portal's), fetched as the first one opens so no page waits for it
+let leave: typeof import("@neon1llc/portal/leave").leave = () => {};
+const readyLeave = () => void import("@neon1llc/portal/leave").then((m) => { leave = m.leave; }, () => {});
+
 /** A native modal dialog with an explicit Tab boundary for browser support; content mounts while open so `autoFocus` works */
 export function Dialog({ open, onClose, children, label, className, ownClose, settingsHeader, protectDraft, title, headActions }: { open: boolean; onClose: () => void; children: ReactNode; label: string; className?: string; ownClose?: boolean; settingsHeader?: boolean; protectDraft?: boolean; title?: string; headActions?: ReactNode }) {
   const pressedOut = useRef<boolean>(undefined);
@@ -429,7 +432,7 @@ export function Dialog({ open, onClose, children, label, className, ownClose, se
   useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) { d.showModal(); readyLeave(); }
     if (!open && d.open) { leave(d); d.close(); }
     setShown(open);
   }, [open]);
