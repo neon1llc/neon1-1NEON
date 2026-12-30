@@ -4,6 +4,9 @@
 // and, on a phone, up and down too; on a wide screen the page does the up and down.
 
 
+import { lessMotion } from "./motion.ts";
+
+
 // Zoom bounds, as a scale
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 2;
@@ -18,7 +21,6 @@ const PINCH_GAP = 250;
 
 // Keep a zoom in bounds; with reduced motion, a zoom jumps instead of easing
 const clamp = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
 const page = () => (document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement));
 
 /** The next percent up or down from where the zoom is */
@@ -73,7 +75,7 @@ export function makeZoom() {
   const glide = (to: number, hold?: Hold) => {
     cancelAnimationFrame(gliding);
     const from = z, end = clamp(to), t0 = performance.now();
-    if (still() || from === end) { set(end, hold); return; }
+    if (lessMotion() || from === end) { set(end, hold); return; }
     const step = (t: number) => {
       const k = Math.min(1, Math.max(0, (t - t0) / GLIDE));
       set(k === 1 ? end : from * (end / from) ** (1 - (1 - k) ** 3), hold);

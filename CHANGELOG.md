@@ -5,6 +5,8 @@
 ## Unreleased
 
 ### Fixed
+- On a client's board, the bar keeps Display and "Request something" on one row at every computer width.
+- Neo doesn't call work left open in a closed project stuck, and a source number leads to the project its sentence names.
 - The notifications list and Home's View panel fade out as they close, instead of vanishing.
 - "Confirm it's you" says which code box is for your authenticator app, and at large text on a phone its button goes under the box so all six digits show. Checkboxes on a project's Page no longer touch, and the privacy page's tables have no pale bands at their edges.
 - A step waiting on "Confirm it's you" is given up when you go back or someone else signs in, and only one waits at a time. The box says when a code is asked for: when your last one is over 10 minutes old.
@@ -72,7 +74,8 @@
 - The portal's one 2,500-line stylesheet is now 12, one for each area, with 70 repeated rules merged. On Home, the words in a Numbers cell line up with the cells beside it when one holds a second line.
 - An open board or list of projects shows a project's change within about 20 seconds, without a reload.
 - A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
-- Shared credits package 0.6.3.
+- Shared credits package 0.7.1.
+- With motion turned off, the loading line stays still too.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.
 - A thin line along the top bar shows that a page is loading, and sections open with fewer waits.

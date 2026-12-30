@@ -10,6 +10,7 @@ import { EyeOff, Settings } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { compact, move, presetOf, resizeTo, settleCards, settleHeight, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "@neon1llc/portal/card-grid";
+import { lessMotion } from "../lib/motion.ts";
 
 
 /** What a card holds, by kind: urgent (red), suggested (amber), general (green) */
@@ -28,8 +29,6 @@ type Hold = { id: string; mode: "move" | "w" | "h" | "wh"; x0: number; y0: numbe
 const HOLD_MS = 500;
 const SLOP = 8;
 
-// Less motion from the device or the profile's "Reduced"
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
 // The page's scroller: the body when the shell says so (html.body-scrolls), else the document
 const scroller = () => (document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement));
 
@@ -339,7 +338,7 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
     : new Map<string, { y: number; h: number; even: boolean }>();
   const height = settled.size ? Math.max(...[...settled.values()].map((r) => r.y + r.h)) : bottom ? bottom * sy - gap : 0;
   return (
-    <div ref={grid} className={`hg${arranging ? " arranging" : ""}${hold ? " holding" : ""}${still() ? " still" : ""}`} data-bp={bp} style={{ height }}>
+    <div ref={grid} className={`hg${arranging ? " arranging" : ""}${hold ? " holding" : ""}${lessMotion() ? " still" : ""}`} data-bp={bp} style={{ height }}>
       {/* The cells the held card will take: solid on a preset, dashed between */}
       {hold && width > 0 && (() => {
         const g = px(hold.target);

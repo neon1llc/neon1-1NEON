@@ -1,13 +1,13 @@
 {
  "ref": "content-clean",
- "commit": "96871e03d1b40ff1965508f72aca44e999e49f41",
- "digest": "sha256:f9b22addb120009d711a3e7c58439df419814a4c957cf6e47a6ae5c0a756b2da",
- "chars": 98250,
+ "commit": "7e1bcc77da5b9ed7c3f491a5483a84db91f02ee9",
+ "digest": "sha256:85b519464ddd79fbcaebff15a5477cec61c8ae8aaa97763d3c379c275f35d7ee",
+ "chars": 98282,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-it-goes",
-   "text": "How it goes\n1. **Sign up** with your email, your name, and which describes you best. A code emailed to you finishes it.\n   - Organization name unless you're an individual (optional for \"Something else\"), and, if you like, a website or location.\n   - You agree to the [terms](https://neon1.tech/1NEON/terms) and must be at least 18.\n2. **Outline a project.** **Next step** on Home and the project's **Overview** show [six optional parts](#what-to-write), with a tip for each one missing.\n3. **Ask for a first read** from **Next step**: choose one to three projects and add a note of a sentence or two.\n   - The reply comes by email. It isn't a design, a proposal, or the paid [assessment](../engagement/ways-to-engage.md#assessment) with costed next steps.\n   - neon1 gets your request 30 minutes after your last change, so you can edit or withdraw it until then.\n4. **Talk,** if you like: message neon1 in the chat (the round Neo button, then **neon1**), or book a call from **Next step** ([other ways and hours](../engagement/contact.md)). Options come afterward, in writing.\n5. **If it fits,** we agree on the work and your account becomes a client account. Everything you wrote stays, and the outline becomes the plan.\n\nneon1 works remotely across the US, and on site by arrangement. Outside the US, ask."
+   "text": "How it goes\n1. **Sign up.** Give your email, your name, and which describes you best. A code emailed to you finishes it.\n   - Organization name unless you're an individual (optional for \"Something else\"), and, if you like, a website or location.\n   - You agree to the [terms](https://neon1.tech/1NEON/terms) and must be at least 18.\n2. **Outline a project.** **Next step** on Home and the project's **Overview** show [six optional parts](#what-to-write), with a tip for each one missing.\n3. **Ask for a first read.** Under **Next step**, choose one to three projects and add a note of a sentence or two.\n   - The reply comes by email. It isn't a design, a proposal, or the paid [assessment](../engagement/ways-to-engage.md#assessment) with costed next steps.\n   - neon1 gets your request 30 minutes after your last change, so you can edit or withdraw it until then.\n4. **Talk, if you like.** Message neon1 in the chat (the round Neo button, then **neon1**), or book a call from **Next step** ([other ways and hours](../engagement/contact.md)). Options come afterward, in writing.\n5. **Become a client, if it fits.** You and neon1 agree on the work, and your account becomes a client account. Everything you wrote stays, and the outline becomes the plan.\n\nneon1 works remotely across the US, and on site by arrangement. Outside the US, ask."
   },
   {
    "title": "How 1NEON accounts work — What it holds",

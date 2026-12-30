@@ -4,15 +4,13 @@
 // transitions gets html.theme-dawn, the same colors on a slow transition. Reduced motion, or motion turned off, is a plain change.
 // The site's own switch does the same in neon1.tech's js/theme.js, so the two feel alike.
 
-
-// Reduced motion, by the device or the profile, skips the dawn
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
+import { lessMotion } from "./motion.ts";
 
 
 /** Run `change` (it must update the page synchronously) as a slow dawn when `leavingDark`, else just run it */
 export function dawn(leavingDark: boolean, change: () => void) {
   const root = document.documentElement;
-  if (!leavingDark || still()) { change(); return; }
+  if (!leavingDark || lessMotion()) { change(); return; }
   root.classList.remove("flick-on", "flick-off");
   const done = () => root.classList.remove("dawn-vt", "theme-dawn");
   if (typeof document.startViewTransition === "function") {

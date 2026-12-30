@@ -3,7 +3,7 @@
 // cites them as the real model is told to, so the sources under each answer are the real links.
 
 
-import type { TrinModel } from "../../../api/src/trin/trin.ts";
+import { IS_CLOSED, type TrinModel } from "../../../api/src/trin/trin.ts";
 
 
 // A piece the search found, as the prompt lists it
@@ -22,7 +22,7 @@ function stuck(ps: Piece[], on: string) {
   const out: { p: Piece; why: string }[] = [];
   for (const p of ps) {
     const h = head(p);
-    if (!/^\w+ in /.test(h) || /\(done/.test(h)) continue;
+    if (!/^\w+ in /.test(h) || /\(done/.test(h) || p.text.includes(IS_CLOSED)) continue;
     const due = /due (\d{4}-\d{2}-\d{2})/.exec(h)?.[1];
     if (due && due < on) out.push({ p, why: `was due ${short(due)}` });
     else if (/\(blocked/.test(h)) out.push({ p, why: "is blocked" });
