@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Changed
+- A thin line along the top bar shows that a page is loading, and sections open with fewer waits.
+- A section you've already opened shows at once while it refreshes.
+
 ### Fixed
 - Preferences no longer draws a box around the size sliders, which had crowded their labels.
 - In Matrix's dark mode, the arrow on "Close all" and the line of an open fold show clearly.
