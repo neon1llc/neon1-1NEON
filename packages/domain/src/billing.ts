@@ -1045,6 +1045,9 @@ export function billedOnInvoice(purchaseId: string, items: Rec[]): Rec | undefin
     && cents(i) > items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && c.fields.appliesTo === i.id).reduce((n, c) => n + Math.abs(cents(c)), 0));
 }
 
+// "About 3 more hours", "3 to 5 hours": the hours a cost in words names
+const HOURS_IN_WORDS = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(?:more |extra |additional )?(?:hours?|hrs?)\b/i;
+
 /**
  * A change's cost as the client reads it: its words, then its dollars when the words carry none. The agreed amount if
  * neon1 set one; otherwise hours named in the words at the rate in force, when there is one
@@ -1054,11 +1057,65 @@ export function changeCostWords(f: { cost?: string; amount?: number }, rateCents
   if (!cost) return f.amount ? dollars(f.amount * 100) : "";
   if (/\$\s*\d/.test(cost)) return cost;
   if (f.amount) return `${cost} (${dollars(f.amount * 100)})`;
-  const h = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(?:more |extra |additional )?(?:hours?|hrs?)\b/i.exec(cost);
+  const h = HOURS_IN_WORDS.exec(cost);
   if (!h || !rateCents) return cost;
   const at = (n: string) => dollars(Math.round(Number(n) * rateCents));
   const [, low = "0", high] = h;
   return `${cost} (${high ? `${at(low)} to ${at(high)}` : at(low)} at ${dollars(rateCents)} an hour)`;
+}
+
+/** What approving a change does to the price in force (changePriceEffect) */
+export type ChangeEffect =
+  // Its amount is added to the price at once and billed once, on a line of its own
+  | { kind: "adds"; cents: number; phase?: string }
+  // Hours in words on an estimate: billed as worked, inside the estimate, whose high end doesn't move
+  | { kind: "hours"; lowCents: number; highCents?: number; capCents: number; phase?: string }
+  // A cost in words alone: in no figure until neon1 prices it in a revised option
+  | { kind: "unpriced"; phase?: string }
+  // Time only
+  | { kind: "time" }
+  // Approved before the price in force was: that price already counts it
+  | { kind: "inside" }
+  // No price in numbers is in force, so there is nothing to say it does to one
+  | { kind: "none"; cents?: number };
+
+/**
+ * What a change does to the price when the decision maker initials it, read the way the price itself is (phasePrice,
+ * quickFixCap, hoursStanding): an amount adds to it at once, hours in words are worked inside an estimate, and a cost
+ * in words alone waits for a revised option. With more than one phase in force, the phase it adds to is named
+ */
+export function changePriceEffect(change: Rec, items: Rec[]): ChangeEffect {
+  const time = String(change.fields.time ?? "").trim(), cost = String(change.fields.cost ?? "").trim(), amount = approvalAmount(change as Item);
+  const all = phases(items);
+  const at = all.find((p) => p.decision.id === change.fields.phase) ?? (all.length > 1 ? all.find((p) => p.items.some((i) => i.id === change.id)) : undefined) ?? all.at(-1);
+  const d = at?.decision ?? (currentDecision(items).decision as Rec | undefined);
+  const terms = (d?.fields.terms ?? {}) as Terms;
+  const price = d && priceOf(terms);
+  if (!d || !price) return amount ? { kind: "none", cents: amount * 100 } : { kind: "none" };
+  const agreedAt = String((change.fields.agreed as { at?: unknown } | undefined)?.at ?? "");
+  if (agreedAt && agreedAt <= String(d.fields.approvedAt ?? "")) return { kind: "inside" };
+  const phase = all.length > 1 ? (terms.title ?? String((d as { title?: string }).title ?? "").replace(/^Approved: /, "")) : undefined;
+  if (amount) return { kind: "adds", cents: amount * 100, phase };
+  if (!cost) return time ? { kind: "time" } : { kind: "none" };
+  const h = !/\$\s*\d/.test(cost) && HOURS_IN_WORDS.exec(cost);
+  if (price.kind === "estimate" && h) return { kind: "hours", lowCents: Math.round(Number(h[1]) * price.rateCents), highCents: h[2] ? Math.round(Number(h[2]) * price.rateCents) : undefined, capCents: price.highCents, phase };
+  return { kind: "unpriced", phase };
+}
+
+/** The sentence beside the initials. `quick`: a quick fix has a quote, not a price. `plain`: no dollars worked out from the rate (the demo shows none) */
+export function changeEffectWords(e: ChangeEffect, o: { quick?: boolean; plain?: boolean } = {}): string {
+  const price = `${o.quick ? "quote" : "price"}${"phase" in e && e.phase ? ` of ${e.phase}` : ""}`;
+  if (e.kind === "adds") return `Your initials add ${dollars(e.cents)} to the ${price}.`;
+  if (e.kind === "hours") {
+    const about = `${dollars(e.lowCents)}${e.highCents ? ` to ${dollars(e.highCents)}` : ""}`;
+    return o.plain
+      ? "These hours are billed as they're worked, inside the estimate. Its high end doesn't move until you approve a revised option."
+      : `About ${about} more as these hours are worked, inside the estimate${e.phase ? ` for ${e.phase}` : ""}. Its high end of ${dollars(e.capCents)} doesn't move until you approve a revised option.`;
+  }
+  if (e.kind === "unpriced") return `Not in the ${price} yet. neon1 prices it in a revised option for you to approve.`;
+  if (e.kind === "time") return "Your initials agree to the new time. The price doesn't change.";
+  if (e.kind === "inside") return "";
+  return e.cents ? `Your initials agree to ${dollars(e.cents)} for this change.` : "Your initials agree to the time and cost above.";
 }
 
 /** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */
