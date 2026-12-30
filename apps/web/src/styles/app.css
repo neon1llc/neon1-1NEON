@@ -2826,3 +2826,6 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .load-skel i:nth-child(3) { width: 55%; animation-delay: .3s; }
 @keyframes load-breathe { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .load-skel i { animation: none; } }
+
+/* The loading line sets its progress on itself (@neon1llc/portal); defined here for served-tokens.mjs */
+.load-line { --load: 0; }
