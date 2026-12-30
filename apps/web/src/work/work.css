@@ -89,8 +89,8 @@
     .wk-line .wk-layouts button > svg:first-child { margin: 0; }
   }
 }
-/* Wider than a phone, the short tools leave room for "Request something" on their row */
-@media (641px <= width <= 959px) { .wk-bar:not(:has(.wk-request .card)) { flex-flow: row; align-items: center; } }
+/* Wider than a phone, the tools leave room for "Request something" on their row */
+@media (width >= 641px) { .wk-bar:not(:has(.wk-request .card)) { flex-flow: row; align-items: center; } }
 .wk-add { display: inline-flex; align-items: center; gap: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); font: var(--t-label) var(--mono); padding: 0 var(--ctl-px-sm); min-height: var(--ctl-h); cursor: pointer; }
 .wk-add:hover, .wk-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 
