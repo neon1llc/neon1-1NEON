@@ -9,6 +9,7 @@ import { SIGN_CONSENT } from "./agreement.ts";
 import { Autopay, PayHold } from "./autopay.ts";
 import { isQuickFix } from "./defaults.ts";
 import { lineage, phaseFor, phaseItems, phases } from "./phases.ts";
+import { longDay } from "./timing.ts";
 
 
 // --- Signatures ----------------------------------------------------------------------
@@ -417,7 +418,7 @@ export const SALES_TAX_WORDS = "Any sales tax that applies is added on the invoi
 /** What the kind of price means for the person paying, in a sentence or two */
 export function priceMeaning(p: Price, showRate = true): string {
   if (p.kind === "fixed") return `A fixed price. It changes only if you approve a change to the work. ${SALES_TAX_WORDS}`;
-  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first. ${SALES_TAX_WORDS}`;
+  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change with its price first. ${SALES_TAX_WORDS}`;
 }
 
 /** When the money is due, as short lines: the deposit at approval, and the rest at handover */
@@ -667,6 +668,26 @@ const less = (lines: InvoiceLine[], items: Rec[]) => [...lines, ...creditedLines
 /** What invoices ask for on this decision's work, including any decision it replaced, less what was refunded */
 export const billedOn = (d: Decision, items: Rec[]) => workAccount(d, items).billed;
 // "INV-0039-01 and INV-0039-02": the earlier invoices by number, so the subtraction can be checked
+/**
+ * What a final invoice takes off, in a bookkeeper's words: a deposit is called one, with the day it was paid, and
+ * anything else is named as invoiced earlier
+ */
+function lessEarlier(d: Decision, items: Rec[]): string {
+  const before = earlier(d, items).filter((f) => f.number);
+  if (!before.length) return "Less what was invoiced earlier for this work";
+  let plain = false;
+  const names = before.map((f) => {
+    if (f.type !== "deposit") { plain = true; return String(f.number); }
+    const rec = items.find((i) => i.kind === "invoice" && i.fields.number === f.number);
+    const paid = rec && (rec.status === "paid" || balanceOf(rec, items) === 0);
+    if (!paid) { plain = true; return `the deposit on ${f.number}`; }
+    const day = paymentsOn(rec, items).filter(received).map((p) => String(p.fields.receivedAt ?? "")).sort().at(-1);
+    return `the deposit on ${f.number}, paid${day ? ` ${longDay(day)}` : ""}`;
+  });
+  // Dates carry commas, so a list of them is set apart with semicolons
+  const list = names.some((n) => n.includes(", ")) && names.length > 1 ? names.join("; ") : listed(names);
+  return `Less ${list}${plain ? ", invoiced earlier for this work" : ""}`;
+}
 const listed = (names: string[]) => (names.length > 2 ? `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}` : names.join(" and "));
 
 /**
@@ -712,8 +733,7 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
   const lines: InvoiceLine[] = [{ text: `${hoursText(at.billable)} on ${named(d)} at ${dollars(price.rateCents)} an hour`.slice(0, 200), qty: at.billable, unitCents: price.rateCents, ref: d.id }];
   if (at.over > 0) lines.push({ text: `${hoursText(at.over)} past the estimate's high end, not billed`, qty: at.over, unitCents: 0, ref: d.id });
   if (at.free > 0) lines.push({ text: `${hoursText(at.free)} of defect fixes, warranty, or goodwill work, at no charge`, qty: at.free, unitCents: 0, ref: d.id });
-  const numbers = earlier(d, items).flatMap((f) => (f.number ? [f.number] : []));
-  if (billed > 0) lines.push({ text: (numbers.length ? `Less ${listed(numbers)}, invoiced earlier for this work` : "Less what was invoiced earlier for this work").concat(billed < workAccount(d, items).gross ? ", after refunds" : "").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
+  if (billed > 0) lines.push({ text: lessEarlier(d, items).concat(billed < workAccount(d, items).gross ? ", after refunds" : "").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
   return less(lines, items);
 }
 
@@ -1023,6 +1043,22 @@ export function billedOnInvoice(purchaseId: string, items: Rec[]): Rec | undefin
   const cents = (i: Rec) => InvoiceFields.parse(i.fields).lines.filter((l) => l.ref === purchaseId).reduce((n, l) => n + lineCents(l), 0);
   return items.find((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit"
     && cents(i) > items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && c.fields.appliesTo === i.id).reduce((n, c) => n + Math.abs(cents(c)), 0));
+}
+
+/**
+ * A change's cost as the client reads it: its words, then its dollars when the words carry none. The agreed amount if
+ * neon1 set one; otherwise hours named in the words at the rate in force, when there is one
+ */
+export function changeCostWords(f: { cost?: string; amount?: number }, rateCents?: number): string {
+  const cost = (f.cost ?? "").trim();
+  if (!cost) return f.amount ? dollars(f.amount * 100) : "";
+  if (/\$\s*\d/.test(cost)) return cost;
+  if (f.amount) return `${cost} (${dollars(f.amount * 100)})`;
+  const h = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(?:more |extra |additional )?(?:hours?|hrs?)\b/i.exec(cost);
+  if (!h || !rateCents) return cost;
+  const at = (n: string) => dollars(Math.round(Number(n) * rateCents));
+  const [, low = "0", high] = h;
+  return `${cost} (${high ? `${at(low)} to ${at(high)}` : at(low)} at ${dollars(rateCents)} an hour)`;
 }
 
 /** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */

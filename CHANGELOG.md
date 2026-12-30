@@ -21,6 +21,7 @@
 - An answered dispute stays on its invoice. neon1 hears when a payment was refunded at Stripe and the invoice doesn't show it.
 - A card or bank account is kept only when whoever saved it is still an admin of the organization when Stripe confirms it.
 - The answer to an invoice dispute, on the invoice and in its email, says what to do if you don't agree with it.
+- A final invoice names the deposit it takes off and the day it was paid. A change's cost in hours also says its dollars, and Billing tells a change approved with an amount from one still waiting for a revised option. The dispute form says the rest stays due and where the answer comes. A change waiting for initials has no tick box.
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 - Going back to a section you already opened shows it at once, without waiting for its refresh.
 - A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.

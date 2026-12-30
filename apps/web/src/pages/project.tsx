@@ -3,7 +3,7 @@
 
 
 import { DateInput } from "../components/ui.tsx";
-import { addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
+import { changeCostWords, addsTo, phases, approversOf, clientMayReopen, isApprover, isVendor, keepApprovers, plusDays, PRICE_CHECK_DAYS, PRICE_HOLD_MAX_DAYS, priceTextProblem, hasPayMethod, heldOn, clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, canApprove, changedSince, currentDecision, decisionsInForce, phaseItems, replacedBy, todayIn, isClosed, isOver, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf, asksFileOf, isRated, onlyWatched } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -243,7 +243,7 @@ const answers = new Map<string, string>();
 function askWords(i: Item): ReactNode {
   if (i.kind !== "change") return <>Agree to the purchase: <b>{i.title}</b></>;
   const f = ChangeFields.parse(i.fields);
-  const what = [f.time, f.cost || (f.amount ? wholeDollars(f.amount * 100) : "")].filter(Boolean).join(", ");
+  const what = [f.time, changeCostWords(f)].filter(Boolean).join(", ");
   return <>Approve the change: <b>{i.title}</b>{what ? ` (${what})` : ""}</>;
 }
 
@@ -1087,6 +1087,13 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   // With more than one approved phase, a change says which one its cost is added to
   const inForce = phases(items);
   const phaseName = (i: Item) => inForce.length > 1 ? inForce.find((x) => x.items.some((y) => y.id === i.id))?.decision.title.replace(/^Approved: /, "") : undefined;
+  // A change still waiting for initials isn't done or not done yet: no tick box until it is approved or dropped
+  const waiting = new Set(initialsWaiting(items).filter((i) => i.kind === "change").map((i) => i.id));
+  // The hourly rate a change's hours are worked at: its own phase's estimate, when that is the price in force
+  const rateFor = (i: Item) => {
+    const price = priceOf(((inForce.find((x) => x.items.some((y) => y.id === i.id)) ?? inForce.at(-1))?.decision.fields.terms ?? {}) as Parameters<typeof priceOf>[0]);
+    return price?.kind === "estimate" ? price.rateCents : undefined;
+  };
   const group = (kind: ItemKind) => {
     const list = items.filter((i) => i.kind === kind);
     const { open: openItems, done: doneItems } = partitionProjectItems(list, settling);
@@ -1096,7 +1103,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     const extraFor = (i: Item) => kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
                 : kind === "discovery" && (!i.body.trim() || answers.has(i.id)) && canWrite ? <Answer id={i.id} question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" }).then((ok) => { if (ok) answers.delete(i.id); })} />
                 : kind === "handoff" ? <Accept item={i} path={path} project={project} />
-                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} phase={phaseName(i)} />
+                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} phase={phaseName(i)} rateCents={DEMO ? undefined : rateFor(i)} />
                 : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
                 : isVendor(i) ? <span className="tag">vendor</span>
                 : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
@@ -1140,12 +1147,12 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         ) : (
           <>
           <div className="item-list">{openItems.map((i) => (
-            <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} settling={settling.has(i.id)} onSettled={() => settled(i.id)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined}
+            <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} settling={settling.has(i.id)} onSettled={() => settled(i.id)} onToggle={CHECKABLE.has(kind) && canWrite && !waiting.has(i.id) ? () => void toggle(i) : undefined}
               extra={extraFor(i)} />
           ))}</div>
         {doneItems.length > 0 && <details className="ag-group fold done-items" open={openItems.length === 0}>
             <summary><h3>{finishedLabel(doneItems)}</h3><Arr mixed /></summary>
-            <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined} extra={extraFor(i)} />)}</div>
+            <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite && !waiting.has(i.id) ? () => void toggle(i) : undefined} extra={extraFor(i)} />)}</div>
           </details>}
           </>
         )}
