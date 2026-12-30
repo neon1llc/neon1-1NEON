@@ -223,7 +223,7 @@ a.org { text-decoration: none; }
 .menu button:hover, .menu a:hover, .menu [aria-selected="true"], .menu [aria-current="true"] { background: var(--accent-soft); }
 .menu small { font: var(--t-label) var(--mono); color: var(--muted); }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-1) var(--sp-1); }
-/* A menu that ends on screen (--fit, lib/menufit.ts) and scrolls inside itself without moving what's behind */
+/* A menu that ends on screen (--fit, @neon1llc/ui/menufit) and scrolls inside itself without moving what's behind */
 .menu-fit { display: flex; flex-direction: column; max-height: var(--fit, 70dvh); }
 .menu-fit > input { flex: none; }
 .menu-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

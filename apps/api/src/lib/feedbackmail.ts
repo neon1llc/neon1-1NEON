@@ -2,7 +2,7 @@
 // (sender, page, device, time). Plain
 // text carries the same rows in aligned columns.
 import { sentAt } from "../mail.ts";
-import { factMail, gist, replyTo, subjectOf } from "./factmail.ts";
+import { factMail, gist, replyTo, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { browserName } from "./bugmail.ts";
 
 /** What the page sent and the route fixed: everything one piece of feedback holds */

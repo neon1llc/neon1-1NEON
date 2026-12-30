@@ -6,7 +6,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useRef, useState } from "react";
 import { Link } from "react-router";
-import { OutLink } from "../lib/portal/out-link.tsx";
+import { OutLink } from "@neon1llc/portal/out-link";
 import { api, BASE_PATH, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
@@ -14,6 +14,7 @@ import { dateLabel, Dialog, useToast } from "./ui.tsx";
 import { assessmentNoteProblem } from "@1neon/domain/src/forms.ts";
 import { listWords, outlineTip, type Outline } from "@1neon/domain/src/outline.ts";
 import { requestAgainAt, requestOpen } from "@1neon/domain/src/requests.ts";
+import { tab } from "@neon1llc/ui/browser-store";
 import { askBlocker, BOOK_A_CALL, outlineClosing } from "../lib/prospect.ts";
 import type { Me, OrgResponse } from "../lib/types.ts";
 
@@ -75,8 +76,8 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const [editing, setEditing] = useState(false);
   // The unsent note outlives leaving Home (the review dialog links to projects to add more)
   const draftKey = `1neon.assessment.${orgId}`;
-  const [note, keep] = useState(() => { try { return sessionStorage.getItem(draftKey) ?? ""; } catch { return ""; } });
-  const setNote = (text: string) => { keep(text); try { if (text) sessionStorage.setItem(draftKey, text); else sessionStorage.removeItem(draftKey); } catch { /* storage blocked: this page only */ } };
+  const [note, keep] = useState(() => tab.text(draftKey) ?? "");
+  const setNote = (text: string) => { keep(text); if (text) tab.setText(draftKey, text); else tab.drop(draftKey); };
   // A project's "Review first read request" link arrives with that project chosen
   const [picked, setPicked] = useState<string[] | undefined>(() => { const ask = new URLSearchParams(location.search).get("ask"); return ask ? [ask] : undefined; });
   const [busy, setBusy] = useState(false);
@@ -133,7 +134,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
     try {
       const r = await api<{ state: string; dueAt: string }>(`/t/${orgId}/requests/assessment`, { method: "PUT", body: { note, projects: chosen } });
       // Saved on the server, so this tab keeps no copy
-      try { sessionStorage.removeItem(draftKey); } catch { /* storage blocked */ }
+      tab.drop(draftKey);
       setEditing(false);
       setPicked(undefined);
       toast(r?.state === "sent" ? "Sent. The reply comes by email." : `Saved. It goes to neon1 at ${new Date(r?.dueAt ?? Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} unless you change it.`);

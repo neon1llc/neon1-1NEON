@@ -7,7 +7,7 @@ import { testRun } from "../dev-guard.ts";
 import type { Kit } from "./kit.ts";
 import type { WriteOp } from "../store/types.ts";
 import { alertNeon1, type Alert } from "./alert.ts";
-import { factMail, subjectOf } from "./factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 /**
  * Called after an hour entry is stored. `items` are the project's items with the new entry in them. Says

@@ -17,7 +17,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run typecheck && node scripts/theme-lint.mjs check && node scripts/size-check.mjs apps/web/src && npm run test && npm run build && node scripts/check-prod-build.mjs && node scripts/web-build-budget.mjs",
+    "check": "npm run typecheck && node node_modules/@neon1llc/ui/src/theme-lint.mjs check && node node_modules/@neon1llc/tokens/src/tools/size-check.mjs apps/web/src && npm run test && npm run build && node scripts/check-prod-build.mjs && node scripts/web-build-budget.mjs",
     "a11y": "node a11y/portal.mjs",
     "a11y:screens": "node a11y/screens.mjs",
     "a11y:keys": "node a11y/keys.mjs",
@@ -52,6 +52,8 @@
     "restore:drill:test": "node --test scripts/restore-drill/lib.test.mjs scripts/sign-ins/lib.test.mjs infra/modules/audit-copy/index.test.mjs"
   },
   "devDependencies": {
+    "@neon1llc/tokens": "0.1.61",
+    "@neon1llc/ui": "0.3.44",
     "axe-core": "4.14.1",
     "playwright": "1.65.1"
   }

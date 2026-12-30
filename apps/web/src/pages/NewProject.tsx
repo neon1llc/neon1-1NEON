@@ -9,12 +9,13 @@ import { atEnd, flowOf, LAYER_NAMES, QUICK_FIX, TEMPLATES, workflowsOf, type Lay
 import { CalendarDays, Check, Columns3, LayoutGrid } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { dateLabel, useToast } from "../components/ui.tsx";
 import { api, Unconfirmed } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import type { Project } from "@1neon/domain";
 import { Pop } from "../work/Pop.tsx";
+import { useOrg } from "../lib/context.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";

@@ -3,7 +3,7 @@
 
 
 // Only in a browser: tests and other non-DOM imports of ui.tsx load this module too
-import { scaleQuery } from "../../../../scripts/desktop-scale.mjs";
+import { scaleQuery } from "@neon1llc/tokens/tools/desktop-scale.mjs";
 if (typeof matchMedia === "function" && typeof document !== "undefined") {
   const compact = matchMedia(scaleQuery("(max-width: 1199px), (pointer: coarse)"));
   const sync = () => {

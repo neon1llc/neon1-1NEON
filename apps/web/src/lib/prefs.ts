@@ -4,10 +4,11 @@
 
 
 import { LIVE } from "./api.ts";
-import { DISPLAY, displayStore } from "./ui/prefs.js";
+import { DISPLAY, keeps } from "@neon1llc/ui/prefs";
+import { device, tab } from "@neon1llc/ui/browser-store";
 
 // How things look is kept only for the tab when the person has switched preferences off (neon1.tech's privacy panel)
-const box = (key: string) => (DISPLAY.test(key) ? displayStore() : localStorage);
+const box = (key: string) => (DISPLAY.test(key) && !keeps("preferences") ? tab : device);
 
 
 // The playback's preferences, for this page load only
@@ -19,13 +20,13 @@ function get(key: string, fallback: string): string;
 function get(key: string): string | null;
 function get(key: string, fallback?: string): string | null {
   if (LIVE) return live.get(key) ?? fallback ?? null;
-  try { return box(key).getItem(key) ?? fallback ?? null; } catch { return fallback ?? null; }
+  return box(key).text(key) ?? fallback ?? null;
 }
 
 /** Write one preference; a refusal keeps it for this view only */
 function set(key: string, value: string) {
   if (LIVE) return void live.set(key, value);
-  try { box(key).setItem(key, value); } catch { /* private mode or full */ }
+  box(key).setText(key, value);
 }
 
 // Device preferences: read and write

@@ -9,8 +9,8 @@ import { api } from "../lib/api.ts";
 import { problem, useMembers } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { Loading, Problem } from "./Reads.tsx";
-import { useOrg, useSession } from "./Shell.tsx";
 import { useToast } from "./ui.tsx";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 /** The saved details, for the people allowed them; everyone else never asks */

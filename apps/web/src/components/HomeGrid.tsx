@@ -9,7 +9,7 @@
 import { EyeOff, Settings } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { compact, move, presetOf, resizeTo, settleCards, settleHeight, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "../lib/portal/card-grid.ts";
+import { compact, move, presetOf, resizeTo, settleCards, settleHeight, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "@neon1llc/portal/card-grid";
 
 
 /** What a card holds, by kind: urgent (red), suggested (amber), general (green) */

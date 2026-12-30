@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteFile } from "../layout/site.mjs";
 
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -26,9 +27,9 @@ export async function serve() {
         const file = !rel.startsWith("..") && (await isFile(join(APP, rel))) ? join(APP, rel) : join(APP, "index.html");
         return send(await readFile(file), TYPES[extname(file)] ?? "application/octet-stream");
       }
-      // The pinned copy of the site's shared files (layout/site) is what this build ships with; production may be a release behind
-      const pinned = join(ROOT, "layout/site", normalize(path));
-      if (!process.env.NEON1_SITE && !normalize(path).startsWith("..") && (await isFile(pinned))) return send(await readFile(pinned), TYPES[extname(pinned)] ?? "application/octet-stream");
+      // The site files this build ships with (layout/site.mjs) come first; production may be a release behind
+      const pinned = await siteFile(path);
+      if (!process.env.NEON1_SITE && pinned) return send(await readFile(pinned), TYPES[extname(pinned)] ?? "application/octet-stream");
       if (!fetched.has(path)) {
         const r = await fetch(SITE + path);
         fetched.set(path, { status: r.status, type: r.headers.get("content-type") ?? "application/octet-stream", body: Buffer.from(await r.arrayBuffer()) });

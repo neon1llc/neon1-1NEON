@@ -15,6 +15,7 @@
 - The free read of a project's outline is called a **first read**, not an assessment, so it no longer shares a name with neon1's paid assessment. Requests already sent and past activity keep the words they were written with.
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
 - Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
+- The menu, sign-in, preferences, colors, email layout, and design checks come straight from neon1's shared packages; the copies kept here are gone. The spacing around paragraphs in emails follows the shared layout.
 
 ## v0.32.2 - Unreleased
 

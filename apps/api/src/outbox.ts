@@ -11,7 +11,7 @@
 
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
-import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
+import { replyAddress, type Replies } from "./lib/reply.ts";
 import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
@@ -27,8 +27,8 @@ import { payablesMail } from "./lib/payablesmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "./lib/chatmail.ts";
 import { smsReady, smsSendAllowed, textNotice, shortCode, welcomeText, confirmedText, isOptOut } from "./sms.ts";
 import { keys, type Repo } from "./store/repo.ts";
-import { ConflictError, type Row, type WriteOp } from "./store/types.ts";
-import { optionsEmail } from "./routes/reminders.ts";
+import { ConflictError, type Row, type WriteOp, THREAD } from "./store/types.ts";
+import { optionsEmail } from "./lib/optionsmail.ts";
 
 
 // --- Storage --------------------------------------------------------------

@@ -1,0 +1,39 @@
+# .github/workflows/shared-versions.yml - The shared @neon1llc packages stay in one version each, and no more than a week behind.
+
+name: shared versions
+
+on:
+  pull_request:
+    paths: ["package.json", "package-lock.json", "apps/*/package.json"]
+  # On every push to dev, since a product falls behind while nothing here changes
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+# A newer push to a branch or pull request replaces its older checks; nothing here deploys
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+      - run: npm ci --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: node node_modules/@neon1llc/tokens/src/tools/pins-check.mjs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

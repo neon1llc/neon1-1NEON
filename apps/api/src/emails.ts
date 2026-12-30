@@ -1,10 +1,10 @@
-// apps/api/src/emails.ts - The emails 1NEON sends to its people, as plain text plus HTML in one layout (lib/factmail.ts).
+// apps/api/src/emails.ts - The emails 1NEON sends to its people, as plain text plus HTML in one layout (@neon1llc/tokens/email/fact-mail).
 // Every email says what happened in a short subject, shows the facts in a table, offers one action, and says why it
 // arrived and how to change that. The sender name (mail.ts) says what kind of mail it is; dev marks only that name.
 
 
 import { atEnd, describesLabel, foundLabel } from "@1neon/domain";
-import { factMail, gist, subjectOf, type Block, type ChangeRow, type Fact, type Figure } from "./lib/factmail.ts";
+import { factMail, gist, subjectOf, type Block, type ChangeRow, type Fact, type Figure } from "@neon1llc/tokens/email/fact-mail";
 import { sentAt, type SenderKind } from "./mail.ts";
 
 // Replies to mail sent from a no-reply address go to neon1's inbox

@@ -5,13 +5,13 @@
 
 import { KIND_LAYER, assignedForEmail, dateIn, daysToNextBusinessDay, isClosed, isOwnOrg, isProspect, plusDays, stagesFor, suspensionOf, todayIn, wants, type Item, type ItemKind, type Project, type Tenant, unshared } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
-import { factMail, subjectOf, type ListRow } from "../lib/factmail.ts";
+import { factMail, subjectOf, type ListRow } from "@neon1llc/tokens/email/fact-mail";
 import { linkUrl } from "../lib/links.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
 import { activePause } from "../lib/pause.ts";
-import { inSendingHours } from "./reminders.ts";
 import type { SenderKind } from "../mail.ts";
+import { inSendingHours } from "../lib/time.ts";
 
 
 // How long a day's claim is kept, in seconds

@@ -2,7 +2,7 @@
 
 
 import { api, HttpError, Unconfirmed } from "./api.ts";
-import { passkeyAssertion } from "./portal/passkey.ts";
+import { passkeyAssertion } from "@neon1llc/portal/passkey";
 import { UNKNOWN_PASSKEY } from "./signin.ts";
 
 

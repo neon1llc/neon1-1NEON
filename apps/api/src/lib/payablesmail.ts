@@ -4,7 +4,7 @@
 
 
 import { invoiceTotal, longDay, money, type InvoiceFields } from "@1neon/domain";
-import { factMail, subjectOf } from "./factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 
 export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean; failed?: boolean; url: string }) {

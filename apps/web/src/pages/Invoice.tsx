@@ -12,12 +12,13 @@ import { InvoiceDispute } from "../components/Dispute.tsx";
 import { gate } from "../components/Reads.tsx";
 import { useBillDetails } from "../components/BillDetails.tsx";
 import { longDate, Part, Sheet } from "../components/Sheet.tsx";
-import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { api, DEMO } from "../lib/api.ts";
 import { FICTIONAL } from "../lib/docx.ts";
 import { problem, useProject, useProjects, useRefresh } from "../lib/hooks.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";

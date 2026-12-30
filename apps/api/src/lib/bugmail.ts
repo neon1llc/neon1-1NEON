@@ -2,7 +2,7 @@
 // left-aligned table of facts (reporter, page, device, time). Plain text carries the same rows in aligned columns, so mail apps without HTML read it the same way.
 // Screenshots show inline in the HTML (cid:) and also attach.
 import { esc, sentAt } from "../mail.ts";
-import { factMail, gist, replyTo, subjectOf } from "./factmail.ts";
+import { factMail, gist, replyTo, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 /** What the page sent and the route fixed: everything one report holds */
 export interface BugReport {

@@ -8,10 +8,10 @@ import { CORE, ESTABLISHED, FULL, QUICK_LIST, Step, TEMPLATES, guideFor, isBuilt
 import { useQueryClient } from "@tanstack/react-query";
 import { Link2, Unlink2 } from "lucide-react";
 import { useState, useEffect } from "react";
-import { useOrg } from "../components/Shell.tsx";
 import { Arr, LAYERS, layerName, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers } from "../lib/hooks.ts";
+import { useOrg } from "../lib/context.ts";
 
 
 // What a lane can stand for, in the words of the lanes people know

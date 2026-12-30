@@ -1,6 +1,6 @@
 // apps/api/src/lib/closingmail.ts - The email a client's people get when their project closes: thanks, what
 // was delivered, and where to leave a review. It goes in place of the "moved to Closed" notice.
-import { factMail, subjectOf } from "./factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 
 /** neon1's Google Business Profile review form */

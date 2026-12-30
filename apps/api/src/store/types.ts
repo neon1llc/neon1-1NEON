@@ -78,3 +78,7 @@ export class StoreBusyError extends Error {
     super("The database is busy. Try again in a moment.");
   }
 }
+
+
+/** The project's own comment thread, where its messages live */
+export const THREAD = "thread";

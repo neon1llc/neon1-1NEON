@@ -8,8 +8,7 @@
 import { RECORD_KINDS, clockDay, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
 import { Suspense, useMemo, useState, type ReactNode, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { ItemPanel, STATUS_WORDS, statusWord } from "../components/ItemPanel.tsx";
-import { useOrg, useSession } from "../components/Shell.tsx";
+import { ItemPanel } from "../components/ItemPanel.tsx";
 import { BoardZoom } from "../components/BoardZoom.tsx";
 import { useToast } from "../components/ui.tsx";
 import { api, clashed } from "../lib/api.ts";
@@ -29,6 +28,8 @@ import { TriageInbox, useMayTriage } from "./Triage.tsx";
 import type { WorkLayoutProps } from "./types.ts";
 import { useWorkView } from "./useWorkView.ts";
 import { blankView, differs, type Names } from "./viewState.ts";
+import { STATUS_WORDS, statusWord } from "../lib/statuswords.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 import "./work.css";
 import "./layouts.css";
 import "./planning.css";

@@ -1,6 +1,6 @@
 // layout/harness.mjs - Serves the built portal on fixture data and opens one screen of it the same way every time.
 // The build is the branch preview (VITE_PREVIEW=layout): the real API and the MATRIS fixture run in the browser, so a
-// check needs no backend. Shared site files come from layout/site, a pinned copy (layout/site/PIN).
+// check needs no backend. Shared site files come from layout/site.mjs: a pinned copy, and the shared stylesheet from its package.
 
 
 import { createServer } from "node:http";
@@ -9,13 +9,14 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices, webkit } from "playwright";
 import { PEOPLE } from "./cases.mjs";
-import { scaleCss } from "../scripts/desktop-scale.mjs";
+import { SITE, siteFile } from "./site.mjs";
+import { scaleCss } from "@neon1llc/tokens/tools/desktop-scale.mjs";
 
 
 // The repo root and the layout build the checks serve
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const APP = process.env.LAYOUT_APP || join(ROOT, "apps/web/dist-layout/1NEON");
-const SITE = process.env.LAYOUT_SITE || join(ROOT, "layout/site");
+const SITE_COPY = process.env.LAYOUT_SITE || SITE;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp" };
 
 // Every screen is drawn at one moment, so "2 days late" and the calendar's month never move
@@ -49,13 +50,14 @@ export async function serve() {
   await stat(join(APP, "index.html")).catch(() => { throw new Error(`no build at ${APP}: run npm run layout:build`); });
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, "http://local").pathname));
-    const file = path.startsWith("/1NEON") ? join(APP, path.slice(6)) : join(SITE, path);
-    const found = (await isFile(file)) ? file : path.startsWith("/1NEON") && !extname(path) ? join(APP, "index.html") : undefined;
+    const app = path.startsWith("/1NEON");
+    const file = app ? join(APP, path.slice(6)) : await siteFile(path, SITE_COPY);
+    const found = file && (!app || (await isFile(file))) ? file : app && !extname(path) ? join(APP, "index.html") : undefined;
     if (!found) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": TYPES[extname(found)] ?? "application/octet-stream", "cache-control": "max-age=600" });
     const body = await readFile(found);
     // The site's build scales its stylesheets for desktops (neon1-site scripts/bundle.mjs); the pinned copies are as written
-    res.end(found.startsWith(SITE) && found.endsWith(".css") ? scaleCss(body.toString(), { root: path.endsWith("/neon1.css") }) : body);
+    res.end(!app && found.endsWith(".css") ? scaleCss(body.toString(), { root: path.endsWith("/neon1.css") }) : body);
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   return { base: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };

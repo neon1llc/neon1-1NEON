@@ -9,7 +9,6 @@
 
 
 import * as Y from "yjs";
-import { THREAD } from "../lib/reply.ts";
 import { Node, getSchema } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
@@ -21,6 +20,7 @@ import {
 } from "@1neon/domain";
 import { issueProposal } from "../proposals.ts";
 import type { Repo } from "../store/repo.ts";
+import { THREAD } from "../store/types.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */

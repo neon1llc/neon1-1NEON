@@ -3,8 +3,8 @@
 
 import { neon1Only, ProposalFields, saidOnDraft, unshared, withheldAt, type AuditEvent, type Item, type Project, type Relation } from "@1neon/domain";
 import type { Viewer } from "../lib/viewer.ts";
-import { THREAD } from "../lib/reply.ts";
 import type { Comment, Repo } from "./repo.ts";
+import { THREAD } from "./types.ts";
 
 
 // Actions that carry an item's own words, so they aren't shown once the item is gone: what was neon1's went with it.

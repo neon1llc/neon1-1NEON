@@ -3,6 +3,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { device } from "@neon1llc/ui/browser-store";
 import { useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, devUser, LIVE, pickPerson } from "./api.ts";
 import { forgetScroll } from "./scrollmemory.ts";
@@ -10,7 +11,7 @@ import { forgetScroll } from "./scrollmemory.ts";
 
 /** Unsent chat drafts stay in this browser between visits, but not past a sign-out: the next person here may be someone else */
 export function forgetDrafts() {
-  try { for (const key of Object.keys(localStorage)) if (key.startsWith("1neon.chat.draft.")) localStorage.removeItem(key); } catch { /* storage blocked: none were kept */ }
+  device.dropWhere((key) => key.startsWith("1neon.chat.draft."));
 }
 
 /** Dev and demo: forget who you picked. Production: the API revokes tokens and returns Cognito's logout URL */

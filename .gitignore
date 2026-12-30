@@ -26,3 +26,4 @@ layout/chaos-out/
 # Secrets and OS clutter
 .env*
 .DS_Store
+*.tsbuildinfo

@@ -77,7 +77,7 @@ for (const screen of screens) {
     for (let c = queue.shift(); c; c = queue.shift()) {
       if (!pages.has(c.as)) {
         const page = await person(browser, screen, look, c.as);
-        await page.addInitScript({ path: fileURLToPath(new URL("./measure.js", import.meta.url)) });
+        await page.addInitScript({ path: fileURLToPath(import.meta.resolve("@neon1llc/tokens/tools/measure.js")) });
         page.setDefaultTimeout(4000);
         pages.set(c.as, page);
       }

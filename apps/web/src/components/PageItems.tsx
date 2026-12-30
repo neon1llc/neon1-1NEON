@@ -17,9 +17,10 @@ import { problem, useProject, useRefresh } from "../lib/hooks.ts";
 import { useItemRoute } from "../lib/itemRoute.ts";
 import { ITEM_NODE, lineToTake, mentionAt } from "../lib/pageline.ts";
 import { KIND_LABEL } from "../pages/Project.tsx";
-import { ItemPanel, statusWord } from "./ItemPanel.tsx";
-import { useOrg } from "./Shell.tsx";
+import { ItemPanel } from "./ItemPanel.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
+import { statusWord } from "../lib/statuswords.ts";
+import { useOrg } from "../lib/context.ts";
 
 
 /** The project a page belongs to, which its chips read their items from, and the page's own ID */

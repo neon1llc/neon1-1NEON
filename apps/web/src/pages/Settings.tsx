@@ -10,7 +10,7 @@ import { Link, useNavigate } from "react-router";
 import { EndDialog, HoldDialog } from "../components/Archive.tsx";
 import { FaceFacts, FaceForm } from "../components/OrgFace.tsx";
 import { SettingsWorkflows } from "./SettingsWorkflows.tsx";
-import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
+import { Trail, useTopBar } from "../components/Shell.tsx";
 import { NoteDialog, useSuperAct } from "../components/Suspend.tsx";
 import { ReportBug } from "../components/BugReport.tsx";
 import { Dialog, LAYERS, layerName, useAsk, useToast } from "../components/ui.tsx";
@@ -22,6 +22,7 @@ import { problem } from "../lib/hooks.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
+import { useOrg, useSession } from "../lib/context.ts";
 import "../styles/split/settings.css";
 
 

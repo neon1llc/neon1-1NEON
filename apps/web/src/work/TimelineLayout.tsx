@@ -9,12 +9,12 @@
 import { Check, CircleAlert } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { isFinished, isOverdue, type Item } from "@1neon/domain";
-import { statusWord } from "../components/ItemPanel.tsx";
 import { dateLabel, daysLate } from "../components/ui.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
 import { ZOOMS, barKind, barSpan, daysBetween, dragDates, place, ticks, timelineRange, type Zoom } from "./layoutMath.ts";
 import { nestedIds } from "./viewState.ts";
 import type { WorkLayoutProps } from "./types.ts";
+import { statusWord } from "../lib/statuswords.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";

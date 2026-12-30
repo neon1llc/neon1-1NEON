@@ -20,7 +20,7 @@ import { settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
 import type { SenderKind } from "../mail.ts";
 import { phoneDigest } from "../sms.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { keys } from "../store/repo.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 import type { WriteOp } from "../store/types.ts";

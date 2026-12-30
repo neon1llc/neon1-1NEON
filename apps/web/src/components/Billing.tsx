@@ -15,8 +15,8 @@ import { api, DEMO, HttpError, NEW_TAB, send, apiOnce } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { logHours } from "../lib/work.ts";
 import { useDeleteItem } from "./deleteItem.ts";
-import { useOrg, useSession } from "./Shell.tsx";
 import { Dialog, Money, dateLabel, useAsk, useToast } from "./ui.tsx";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 // --- Paying ---------------------------------------------------------------------------------

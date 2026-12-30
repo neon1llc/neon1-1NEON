@@ -7,7 +7,7 @@
 // (closed): the events that come back every week or month.
 
 
-import { CloseAll } from "../lib/portal/close-all.tsx";
+import { CloseAll } from "@neon1llc/portal/close-all";
 import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,9 +20,9 @@ import { moveDay, tabDay } from "../lib/calendar-keys.ts";
 import { read } from "../lib/reads.ts";
 import type { CalEntry, CalendarMonth } from "../lib/types.ts";
 import { gate } from "./Reads.tsx";
-import { useOrg } from "./Shell.tsx";
 import { Arr, layerSlug, useAsk, useToast } from "./ui.tsx";
 import { Act } from "./Act.tsx";
+import { useOrg } from "../lib/context.ts";
 
 
 // Short names for the kinds that show up here: work, targets, and the organization's own events

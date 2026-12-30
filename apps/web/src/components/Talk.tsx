@@ -7,6 +7,7 @@
 import { blockMessage, CHAT_MAX, chatVisibleTo, type ChatBlock, type ChatMessage, type ChatThread, type ChatView } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { device } from "@neon1llc/ui/browser-store";
 import { api, apiOnce } from "../lib/api.ts";
 import { problem, useMembers } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
@@ -27,16 +28,14 @@ const POLL = 15_000;
 const VIEW_SHAPE = { messages: "array", hours: "object" } as const;
 // The unsent draft, one per organization, in this browser only (listed in the cookie notice)
 const DRAFT = (tid: string) => `1neon.chat.draft.${tid}`;
-const savedDraft = (tid: string) => { try { return localStorage.getItem(DRAFT(tid)) ?? ""; } catch { return ""; } };
+const savedDraft = (tid: string) => device.text(DRAFT(tid)) ?? "";
 // Who a draft is for stays with it, so a restored private message is never sent to everyone
 // `set` once the person picked it; `choose` while nobody is picked and sending waits
 interface How { priv?: boolean; to?: string; set?: boolean; choose?: boolean }
-const savedHow = (tid: string): How => { try { return JSON.parse(localStorage.getItem(`${DRAFT(tid)}.how`) ?? "{}") as How; } catch { return {}; } };
+const savedHow = (tid: string): How => device.json<How>(`${DRAFT(tid)}.how`) ?? {};
 const keepDraft = (tid: string, text: string, how: How = {}) => {
-  try {
-    if (text) localStorage.setItem(DRAFT(tid), text); else localStorage.removeItem(DRAFT(tid));
-    if (text && (how.priv || how.to || how.set || how.choose)) localStorage.setItem(`${DRAFT(tid)}.how`, JSON.stringify(how)); else localStorage.removeItem(`${DRAFT(tid)}.how`);
-  } catch { /* storage blocked: no draft is kept */ }
+  if (text) device.setText(DRAFT(tid), text); else device.drop(DRAFT(tid));
+  if (text && (how.priv || how.to || how.set || how.choose)) device.setJson(`${DRAFT(tid)}.how`, how); else device.drop(`${DRAFT(tid)}.how`);
 };
 
 
