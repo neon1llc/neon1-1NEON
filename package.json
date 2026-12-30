@@ -17,7 +17,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run typecheck && node node_modules/@neon1llc/tokens/src/tools/widths-check.mjs apps/web/src && node node_modules/@neon1llc/ui/src/theme-lint.mjs check && node node_modules/@neon1llc/tokens/src/tools/size-check.mjs apps/web/src && npm run test && npm run build && node scripts/check-prod-build.mjs && node scripts/web-build-budget.mjs && node --test scripts/apply-stack.test.mjs && bash .github/release.test.sh",
+    "check": "npm run typecheck && node node_modules/@neon1llc/tokens/src/tools/widths-check.mjs apps/web/src && node node_modules/@neon1llc/ui/src/theme-lint.mjs check && node node_modules/@neon1llc/tokens/src/tools/size-check.mjs apps/web/src && npm run test && npm run build && node scripts/check-prod-build.mjs && node scripts/web-build-budget.mjs && node --test scripts/apply-stack.test.mjs scripts/walkthroughs-proof.test.mjs && bash .github/release.test.sh",
     "a11y": "node a11y/portal.mjs",
     "a11y:screens": "node a11y/screens.mjs",
     "a11y:keys": "node a11y/keys.mjs",
