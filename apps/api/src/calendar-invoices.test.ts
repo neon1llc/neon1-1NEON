@@ -1,0 +1,63 @@
+// apps/api/src/calendar-invoices.test.ts - Coming up shows an invoice still owed on its due day to everyone who reads the
+// project, and leaves out paid invoices and drafts.
+
+
+import { beforeEach, expect, it } from "vitest";
+import { balanceOf, InvoiceFields, type CalendarMonth } from "@1neon/domain";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const OP = "pradeep@neon1.tech";
+let app: ReturnType<typeof createApp>;
+let repo: Repo;
+let s: Awaited<ReturnType<typeof seed>>;
+
+beforeEach(async () => {
+  repo = new Repo(new MemoryTable());
+  s = await seed(repo, OP);
+  app = createApp({
+    cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true },
+    repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage(),
+  });
+});
+
+/** One month of the calendar, as the person with this email sees it */
+async function month(email: string, m: string) {
+  const r = await app.request(`/1NEON/api/t/${s.acme.id}/calendar?month=${m}`, { headers: { "x-1neon": "1", "x-dev-user": email } });
+  expect(r.status).toBe(200);
+  return (await r.json()) as CalendarMonth;
+}
+
+
+it("shows each invoice still owed on its due day, and no paid invoice or draft", async () => {
+  const invoices = [];
+  for (const p of await repo.listProjects(s.acme.id)) {
+    const items = await repo.listItems(s.acme.id, p.id);
+    for (const i of items.filter((x) => x.kind === "invoice")) invoices.push({ i, f: InvoiceFields.parse(i.fields), left: balanceOf(i, items), key: p.key });
+  }
+  const owed = invoices.filter((x) => x.i.status === "issued" && x.f.type !== "credit" && x.left > 0 && x.f.dueDate);
+  const settled = invoices.filter((x) => !owed.includes(x));
+  // The seed has both kinds, or this test proves nothing
+  expect(owed.length).toBeGreaterThan(0);
+  expect(settled.length).toBeGreaterThan(0);
+
+  // Someone at the client who isn't asked to pay sees it too, as neon1 does
+  for (const email of [s.raj.email, s.dana.email, OP]) {
+    const seen = new Map<string, { date: string; title: string; kind: string; projectKey?: string }>();
+    for (const m of new Set(invoices.map((x) => (x.f.dueDate ?? "").slice(0, 7)).filter(Boolean))) {
+      const cal = await month(email, m);
+      for (const e of [...cal.entries, ...cal.overdue]) if (e.kind === "invoice" && e.itemId) seen.set(e.itemId, e);
+    }
+    for (const x of owed) {
+      const e = seen.get(x.i.id);
+      expect(e, `${email} sees ${x.f.number}`).toBeDefined();
+      expect([e!.date, e!.projectKey]).toEqual([x.f.dueDate, x.key]);
+      expect(e!.title).toContain(x.f.number!);
+    }
+    for (const x of settled) expect(seen.has(x.i.id), `${x.f.number ?? x.i.title} is left out`).toBe(false);
+  }
+});

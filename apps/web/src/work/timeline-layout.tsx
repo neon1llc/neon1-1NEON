@@ -96,7 +96,9 @@ export function TimelineLayout(p: WorkLayoutProps) {
     const el = scroll.current;
     if (!el) return;
     return edgePan(el, {
-      dragging: () => Boolean(carried.current),
+      // Held only once the pointer itself has dragged the bar: a press that stays put is a click, and must not pan the
+      // chart under it and change the bar's dates
+      dragging: () => Boolean(carried.current) && press.current.moved,
       pinned: () => ({ left: el.querySelector<HTMLElement>(".wk-tl-corner")?.offsetWidth ?? 0, top: el.querySelector<HTMLElement>(".wk-tl-head")?.offsetHeight ?? 0 }),
       limit: () => carried.current?.max,
       onPan: () => carried.current?.to(),

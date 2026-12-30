@@ -9,7 +9,7 @@ import { CASES } from "./cases.mjs";
 const { values: a } = parseArgs({ options: { screens: { type: "string" }, only: { type: "string" }, delay: { type: "string" } } });
 const screens = (a.screens || "iphone,desktop").split(","), DELAY = Number(a.delay || 1200);
 // Loaded and moved to. --only all loads every case in cases.mjs and moves to these as well
-const MOVED = "operator-home,operator-projects,operator-projects-board,operator-projects-timeline,operator-overview,operator-work-list,operator-work-board,operator-plan,operator-updates,operator-neon,operator-files,operator-people,operator-settings,operator-me,arranged-home,viewer-home,prospect-home".split(",");
+const MOVED = "operator-home,operator-projects,operator-projects-board,operator-projects-timeline,operator-overview,operator-work-list,operator-work-board,operator-plan,operator-updates,operator-neon,operator-files,operator-people,operator-settings,operator-me,arranged-home,viewer-home,prospect-home,suspended-home".split(",");
 const NAMES = a.only === "all" ? CASES.map((c) => c.name) : a.only?.split(",") ?? MOVED;
 
 // Runs in the page: notes every move of something already on screen, and anything that says it is still loading
