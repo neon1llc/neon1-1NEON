@@ -24,7 +24,7 @@
     "@neon1llc/credits": "0.6.3",
     "@neon1llc/signup-guard": "0.1.4",
     "@neon1llc/tokens": "0.1.61",
-    "@neon1llc/ui": "0.3.47",
+    "@neon1llc/ui": "0.3.48",
     "aws-jwt-verify": "^5.1.0",
     "hono": "^4.13.26",
     "otpauth": "^9.6.0",
