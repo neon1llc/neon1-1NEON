@@ -15,7 +15,7 @@ import { scaleCss } from "@neon1llc/tokens/tools/desktop-scale.mjs";
 
 // The repo root and the layout build the checks serve
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-export const APP = process.env.LAYOUT_APP || join(ROOT, "apps/web/dist-layout/1NEON");
+const APP = process.env.LAYOUT_APP || join(ROOT, "apps/web/dist-layout/1NEON");
 const SITE_COPY = process.env.LAYOUT_SITE || SITE;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp" };
 

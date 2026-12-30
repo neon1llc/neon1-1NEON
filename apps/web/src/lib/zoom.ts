@@ -8,8 +8,8 @@ import { lessMotion } from "./motion.ts";
 
 
 // Zoom bounds, as a scale
-export const ZOOM_MIN = 0.1;
-export const ZOOM_MAX = 2;
+const ZOOM_MIN = 0.1;
+const ZOOM_MAX = 2;
 /** The menu's percents; the buttons go from one to the next */
 export const ZOOM_STEPS = [50, 75, 100, 125, 150, 200] as const;
 // Letting go this near to 100% lands on it

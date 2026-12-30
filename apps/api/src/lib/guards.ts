@@ -47,7 +47,7 @@ async function countChange(k: Pick<Kit, "repo">, scope: string, uid: string, lim
  * Is this person limited to prospect rules everywhere? True when they aren't neon1 and every active
  * membership they hold is in a prospect organization (or they hold none)
  */
-export async function prospectOnly(k: Pick<Kit, "repo">, uid: string, operator: boolean) {
+async function prospectOnly(k: Pick<Kit, "repo">, uid: string, operator: boolean) {
   if (operator) return false;
   const active = (await k.repo.membershipsOf(uid)).filter((m) => m.status !== "deactivated");
   const tenants = await Promise.all(active.map((m) => k.repo.getTenant(m.tenantId)));

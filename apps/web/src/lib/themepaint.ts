@@ -17,7 +17,7 @@ const still = () => lessMotion();
 
 
 /** Apply a theme to the page; with no attribute the styles show awake */
-export function applyTheme(theme: string) {
+function applyTheme(theme: string) {
   // A named look is a family and a mode: the pair paints the palette, and Matrix's effects layer is a separate mark on the root
   const look = normalizeLook(theme);
   const dark = theme === "device" ? deviceDark() : isDarkLook(look);
@@ -28,7 +28,7 @@ export function applyTheme(theme: string) {
 
 /** Whether the page shows a dark mode right now: chosen outright, or "device" on a device set to dark. The html element carries
  * it as the class n1-dark, so Neo's window can follow the same look and repaint the moment it changes */
-export function isDark() {
+function isDark() {
   return document.documentElement.classList.contains("n1-dark");
 }
 function syncDark() {

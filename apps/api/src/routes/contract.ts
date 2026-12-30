@@ -18,14 +18,14 @@ import { closingDrafts, draftInvoice } from "./items.ts";
 const dateLabelOf = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const Note = z.string().trim().max(1000).default("");
 const Versioned = { version: z.number().int() };
-export const HandoverInput = z.object({ ...Versioned, note: z.string().trim().min(3).max(1000), fixesThrough: z.string().date().optional() });
-export const WaitingInput = z.object({ ...Versioned, need: z.string().trim().min(3).max(500) });
-export const PauseInput = z.object({ ...Versioned, reason: z.enum(["waiting", "overdue", "other"]), note: Note });
-export const EndInput = z.object({ ...Versioned, reason: z.enum(["notice", "waiting", "other"]), note: z.string().trim().min(3).max(1000), noticeSent: z.string().date().optional() });
-export const ClearInput = z.object({ ...Versioned, note: Note });
-export const DisputeInput = z.object({ version: z.number().int(), cents: z.number().int().positive(), reason: z.string().trim().min(3).max(1000) });
+const HandoverInput = z.object({ ...Versioned, note: z.string().trim().min(3).max(1000), fixesThrough: z.string().date().optional() });
+const WaitingInput = z.object({ ...Versioned, need: z.string().trim().min(3).max(500) });
+const PauseInput = z.object({ ...Versioned, reason: z.enum(["waiting", "overdue", "other"]), note: Note });
+const EndInput = z.object({ ...Versioned, reason: z.enum(["notice", "waiting", "other"]), note: z.string().trim().min(3).max(1000), noticeSent: z.string().date().optional() });
+const ClearInput = z.object({ ...Versioned, note: Note });
+const DisputeInput = z.object({ version: z.number().int(), cents: z.number().int().positive(), reason: z.string().trim().min(3).max(1000) });
 // creditCents: the part neon1 agrees to take off, credited against the invoice in the same step
-export const ResolveInput = z.object({ version: z.number().int(), note: z.string().trim().min(3).max(1000), creditCents: z.number().int().positive().optional() });
+const ResolveInput = z.object({ version: z.number().int(), note: z.string().trim().min(3).max(1000), creditCents: z.number().int().positive().optional() });
 
 
 /** Join the parts of a feed line with one stop between them, whether or not a typed note brought its own */

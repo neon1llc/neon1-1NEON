@@ -26,7 +26,7 @@ export const DISK_MARGIN_BYTES = 64 * 1024 ** 2;
 export const safe = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
 
 /** Top-level names the export writes itself; a project folder never takes one */
-export const RESERVED = ["organization.json", "members.csv", "projects.csv", "decisions.csv", "invoices.csv", "payments.csv", "risks.csv", "items.csv", "comments.csv", "chat.csv", "activity.csv", "activity.json", "manifest.json", "README.txt", "files", "trash"];
+const RESERVED = ["organization.json", "members.csv", "projects.csv", "decisions.csv", "invoices.csv", "payments.csv", "risks.csv", "items.csv", "comments.csv", "chat.csv", "activity.csv", "activity.json", "manifest.json", "README.txt", "files", "trash"];
 
 /**
  * Hands out unique zip paths. Compared without case, since Windows and macOS treat "A.pdf" and "a.pdf"
@@ -46,7 +46,7 @@ export class Paths {
 }
 
 /** A project's folder: its key at the top, or under trash/ when it's in Trash */
-export const projectFolder = (key: string, trashed: boolean) => (trashed ? `trash/${safe(key)}` : safe(key));
+const projectFolder = (key: string, trashed: boolean) => (trashed ? `trash/${safe(key)}` : safe(key));
 
 
 // --- What goes in -----------------------------------------------------------------------------
@@ -143,7 +143,7 @@ export type Manifest = {
 };
 
 /** What the export never holds, by design, and what it couldn't read this time */
-export function notIncluded(reads: Reads, held: Held[]): NotIncluded[] {
+function notIncluded(reads: Reads, held: Held[]): NotIncluded[] {
   const out: NotIncluded[] = [];
   if (reads.trash === "unavailable") out.push({ what: "Projects in Trash", why: "this version of 1NEON can't export them; ask neon1 for them", partial: true });
   if (reads.history === "unavailable") out.push({ what: "Comments, the chat, and the activity history", why: "this version of 1NEON can't export them; ask neon1 for them", partial: true });

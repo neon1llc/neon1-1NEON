@@ -11,7 +11,7 @@ export interface Recurring {
 }
 
 /** A price split into what's paid once and what repeats */
-export interface CostParts {
+interface CostParts {
   oneTime?: { amount: number; approx: boolean };
   recurring: Recurring[];
 }

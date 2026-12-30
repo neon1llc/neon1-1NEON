@@ -117,7 +117,7 @@ export function parseHours(text: string): number | undefined {
 }
 
 /** The chips a due date step opens with */
-export const DUE_CHIPS = [{ key: "today", label: "Today" }, { key: "tomorrow", label: "Tomorrow" }, { key: "next week", label: "Next week" }] as const;
+const DUE_CHIPS = [{ key: "today", label: "Today" }, { key: "tomorrow", label: "Tomorrow" }, { key: "next week", label: "Next week" }] as const;
 
 
 /** What a step offers for what was typed: the choices left after narrowing, or the one thing Enter will do */

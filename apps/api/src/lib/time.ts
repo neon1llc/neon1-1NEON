@@ -5,7 +5,7 @@
 import { isBusinessDay, todayIn } from "@1neon/domain";
 
 
-export interface ClockStore { getStore(): number | undefined; run<R>(ahead: number, f: () => R): R }
+interface ClockStore { getStore(): number | undefined; run<R>(ahead: number, f: () => R): R }
 
 
 // The clock store this process uses, if any

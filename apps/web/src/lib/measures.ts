@@ -12,7 +12,7 @@ export const MEASURE_UNIT_MAX = 24;
 
 
 /** A measure as typed: every field is the raw text */
-export interface MetricDraft {
+interface MetricDraft {
   title: string;
   unit: string;
   baseline: string;
@@ -21,7 +21,7 @@ export interface MetricDraft {
 
 
 /** A measure as it will be sent; a missing number is unset, which is not the same as zero */
-export interface MetricValue {
+interface MetricValue {
   title: string;
   unit: string;
   baseline?: number;
@@ -30,7 +30,7 @@ export interface MetricValue {
 
 
 /** What's wrong with each field, in words for the person */
-export type MetricErrors = Partial<Record<keyof MetricDraft, string>>;
+type MetricErrors = Partial<Record<keyof MetricDraft, string>>;
 
 
 // A plain decimal: optional minus, digits with at most one point (".5" and "5." read as numbers)
@@ -65,13 +65,13 @@ export function numberProblem(raw: string, { required = false } = {}): string | 
 
 
 /** True when nothing at all was typed in this measure; such a row is left out, not an error */
-export function isBlank(m: MetricDraft) {
+function isBlank(m: MetricDraft) {
   return !m.title.trim() && !m.unit.trim() && !m.baseline.trim() && !m.target.trim();
 }
 
 
 /** Check one measure and, when it's valid, give the values that will be saved */
-export function checkMeasure(m: MetricDraft): { errors: MetricErrors; value?: MetricValue } {
+function checkMeasure(m: MetricDraft): { errors: MetricErrors; value?: MetricValue } {
   const errors: MetricErrors = {};
   const title = m.title.trim();
   const unit = m.unit.trim();

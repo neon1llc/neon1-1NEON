@@ -4,7 +4,7 @@
 
 
 // neon1's time zone, which the hours below are in
-export const ZONE = "America/New_York";
+const ZONE = "America/New_York";
 
 /** Monday first. Hours are whole hours on a 24-hour clock: from, until */
 export const WEEK: { day: string; from: number; until: number }[] = [
@@ -21,7 +21,7 @@ export const WEEK: { day: string; from: number; until: number }[] = [
 export const hourWord = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h % 24 < 12 ? "am" : "pm"}`;
 
 /** The weekday (0 is Monday) and the minutes since midnight in Eastern time at an instant */
-export function easternNow(now: Date): { day: number; minutes: number } {
+function easternNow(now: Date): { day: number; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, weekday: "long", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return { day: WEEK.findIndex((w) => w.day === get("weekday")), minutes: Number(get("hour")) * 60 + Number(get("minute")) };

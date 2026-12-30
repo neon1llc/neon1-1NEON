@@ -30,7 +30,7 @@ const digest = (token: string) => createHash("sha256").update(token).digest();
 const log = (level: "info" | "warn", message: string, more: object) => console.log(JSON.stringify({ level, message, ...more }));
 
 /** Who the pages say is signed in. Made here, never stored */
-export const INSPECTOR: User = {
+const INSPECTOR: User = {
   id: "u_inspector", email: "inspector@neon1.invalid", name: "Page check", title: "", phone: "", operator: false, strongAuth: false,
   theme: "providence", menu: "default", tour: "done", version: 1, createdAt: "2026-12-28T00:00:00.000Z", updatedAt: "2026-12-28T00:00:00.000Z", updatedBy: "u_inspector",
 };

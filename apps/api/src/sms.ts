@@ -10,7 +10,7 @@ import type { WriteOp } from "./store/types.ts";
 
 
 // The consent wording version shown on the profile; recorded with each yes
-export const SMS_POLICY = "2026-11-18";
+const SMS_POLICY = "2026-11-18";
 // A verification code lives ten minutes and allows five tries. A person may ask for three an hour for
 // each purpose (proving a number, confirming it's you) at each number, and six an hour in all. The
 // limits count sends, not unused codes, so using a code never frees another send
@@ -19,11 +19,11 @@ export const CODE_TRIES = 5;
 export const CODES_PER_HOUR = 3;
 export const CODES_PER_HOUR_PERSON = 6;
 // Daily ceilings: per person for notices, and for every text the account sends (codes included)
-export const PERSON_DAILY = 10;
-export const ACCOUNT_DAILY = 200;
+const PERSON_DAILY = 10;
+const ACCOUNT_DAILY = 200;
 // A destination shared across accounts receives at most three texts per hour and six per day
-export const DESTINATION_HOURLY = 3;
-export const DESTINATION_DAILY = 6;
+const DESTINATION_HOURLY = 3;
+const DESTINATION_DAILY = 6;
 
 
 /** The keyed identifier a deleted account's number is held as: it matches a number without storing it,
@@ -192,7 +192,7 @@ export async function smsSendAllowed(repo: Repo, uid: string, to: string, allowe
 
 
 /** Limit all sends to one phone across accounts, including setup and code requests */
-export async function smsDestinationAllowed(repo: Repo, to: string, allowed?: string[]) {
+async function smsDestinationAllowed(repo: Repo, to: string, allowed?: string[]) {
   if (!smsDestinationAllowedByConfig(to, allowed)) return false;
   const hour = Math.floor(Date.now() / 3_600_000);
   const day = new Date().toISOString().slice(0, 10);
@@ -205,7 +205,7 @@ export async function smsDestinationAllowed(repo: Repo, to: string, allowed?: st
 
 
 /** Count one text against the account's daily budget */
-export async function accountAllows(repo: Repo, day = new Date().toISOString().slice(0, 10), expiresAt = Math.floor(Date.now() / 1000) + 8 * 86400) {
+async function accountAllows(repo: Repo, day = new Date().toISOString().slice(0, 10), expiresAt = Math.floor(Date.now() / 1000) + 8 * 86400) {
   return (await repo.table.increment("COUNTER", `SMS#${day}`, 1, expiresAt)) <= ACCOUNT_DAILY;
 }
 

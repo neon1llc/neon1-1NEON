@@ -7,7 +7,7 @@ import { withUnit } from "./withunit.ts";
 
 
 /** "A", "A or B", "A, B, or C" */
-export const orList = (words: string[]) => (words.length < 3 ? words.join(" or ") : `${words.slice(0, -1).join(", ")}, or ${words.at(-1)}`);
+const orList = (words: string[]) => (words.length < 3 ? words.join(" or ") : `${words.slice(0, -1).join(", ")}, or ${words.at(-1)}`);
 
 /** Whole days from one date-only day to another, signed */
 export const daysFrom = (from: string, to: string) => Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000);

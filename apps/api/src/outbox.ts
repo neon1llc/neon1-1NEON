@@ -62,7 +62,7 @@ const RESERVE_MS = 1_000;
 
 
 /** What an outbox row carries: an audit event to fan out, or one invitation email */
-export type OutboxPayload =
+type OutboxPayload =
   | { kind: "event"; event: AuditEvent }
   | { kind: "sms-confirmation"; userId: string; to: string; consentAt: string }
   | { kind: "sms-confirmed"; userId: string; to: string; verifiedAt: string }
@@ -133,7 +133,7 @@ const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", 
 
 /** How long a lane move waits before it is sent. A project often moves again within moments (neon1 setting it up, a
  * workflow change); by then the later move is on record, and the earlier one is dropped when its turn comes (eventTargets) */
-export const MOVE_HOLD_MS = 2 * 60_000;
+const MOVE_HOLD_MS = 2 * 60_000;
 
 /** Outbox rows for audit events that can notify people. */
 export function outboxForAudit(ops: WriteOp[]): WriteOp[] {
@@ -145,7 +145,7 @@ export function outboxForAudit(ops: WriteOp[]): WriteOp[] {
 // --- Worker ---------------------------------------------------------------
 
 /** What the worker needs from outside */
-export interface OutboxDeps {
+interface OutboxDeps {
   repo: Repo;
   mailer: Mailer;
   texter?: Texter;
@@ -174,13 +174,13 @@ interface Clock {
 
 
 /** The deadline passed while waiting on storage or a provider; the pass stops where it is */
-export class DeadlineError extends Error {
+class DeadlineError extends Error {
   override name = "Deadline";
 }
 
 
 /** One pass's counts, logged without message bodies or addresses */
-export interface DrainResult {
+interface DrainResult {
   processed: number;
   sent: number;
   retrying: number;
@@ -702,7 +702,7 @@ async function markOptedOut(repo: Repo, u: User) {
 // --- helpers --------------------------------------------------------------
 
 /** Reject a provider call that runs past `ms`; the provider may still finish, which a retry tolerates */
-export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([p, new Promise<T>((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error("send timed out"), { name: "Timeout" })), ms); })]).finally(() => clearTimeout(timer));
 }

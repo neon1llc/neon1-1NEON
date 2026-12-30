@@ -6,33 +6,19 @@
 // All or nothing: the file is written only after every document checks out against its digest.
 
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fromCorpus, namedRef } from "./corpus.mjs";
 
 
 // The corpus ref to export from is required
-const ref = process.argv[2];
-if (!ref) {
-  console.error("Name a neon1-corpus ref: node scripts/trin-help.mjs v0.24.0");
-  process.exit(1);
-}
-const REPO = "https://github.com/neon1llc/neon1-corpus";
+const ref = namedRef("trin-help.mjs", "v0.24.0");
 const out = join(dirname(fileURLToPath(import.meta.url)), "../apps/api/src/trin/help.json");
 
-// A shallow copy of the corpus at that ref, exported with its own tools (Node, no dependencies)
-const dir = mkdtempSync(join(tmpdir(), "corpus-"));
-try {
-  const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
-  git("init", "-q");
-  git("fetch", "-q", "--depth", "1", REPO, ref);
-  git("checkout", "-q", "FETCH_HEAD");
-  const commit = git("rev-parse", "HEAD");
-  execFileSync("node", ["tools/export.mjs", "--target", "portal"], { cwd: dir, stdio: "ignore" });
-  const bundle = JSON.parse(readFileSync(join(dir, "dist/portal/bundle.json"), "utf8"));
+fromCorpus(ref, "portal", (commit, exported) => {
+  const bundle = JSON.parse(exported("bundle.json"));
 
   // Every document must match its digest
   const HOWTO = ["1neon-guide-overview", "1neon-guide-projects", "1neon-guide-pages", "1neon-guide-account", "guides-free-accounts", "faq-1neon-help", "faq-working-with-neon1", "company-process"];
@@ -64,6 +50,4 @@ try {
   const chars = pieces.reduce((n, p) => n + p.text.length, 0);
   writeFileSync(out, `${JSON.stringify({ ref, commit, digest: bundle.digest, chars, pieces }, null, 1)}\n`);
   console.log(`trin help: ${pieces.length} pieces, ${chars} characters, neon1-corpus ${ref} (${commit.slice(0, 7)})`);
-} finally {
-  rmSync(dir, { recursive: true, force: true });
-}
+});

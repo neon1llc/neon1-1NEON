@@ -9,7 +9,7 @@
 // --- One person -------------------------------------------------------------
 
 /** Forget the passkeys 1NEON knew for someone and end their sessions, unless told to keep those. Safe to repeat */
-export async function forgetProofs(store, uid, { keepSessions = false, now = new Date() } = {}) {
+async function forgetProofs(store, uid, { keepSessions = false, now = new Date() } = {}) {
   const { passkeys, sessions } = await proofs(store, uid);
   const ttl = Math.floor(now.getTime() / 1000) + 31 * 24 * 3600;
   if (!keepSessions) for (const r of sessions) await store.put({ PK: `SESSION#${r.SK.slice("SESSIONREF#".length)}`, SK: "META", ended: true, strong: false, ttl });
@@ -19,7 +19,7 @@ export async function forgetProofs(store, uid, { keepSessions = false, now = new
 }
 
 /** The passkey and session rows 1NEON holds for someone */
-export async function proofs(store, uid) {
+async function proofs(store, uid) {
   const PK = `USER#${uid}`;
   return { passkeys: [...(await store.list(PK, "PASSKEY#")), ...(await store.list(PK, "PASSKEYS"))], sessions: await store.list(PK, "SESSIONREF#") };
 }
@@ -42,7 +42,7 @@ const idOf = (learner) => learner.pk.slice("PERSON#".length);
 const accountOf = (learner) => learner.signIn ?? learner.login ?? idOf(learner);
 
 /** True when signing in with this account opens this person's record in bright */
-export async function opensBright(store, learner, sub) {
+async function opensBright(store, learner, sub) {
   return accountOf(learner) === sub && (idOf(learner) === sub || (await store.brightPersonFor(sub)) === idOf(learner));
 }
 

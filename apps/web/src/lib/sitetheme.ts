@@ -16,7 +16,7 @@ export type SiteTheme = Look;
 
 
 /** The saved pick in the chosen style (storage can be blocked) */
-export function readSiteTheme(): SiteTheme { return readLook(); }
+function readSiteTheme(): SiteTheme { return readLook(); }
 
 
 /** The page's theme for a public screen: set on arrival, changed by the switch, and following the site's other tabs and pages */

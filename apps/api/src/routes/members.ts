@@ -28,7 +28,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Invitation emails one free account may send, resends included. Its seats hold seven people, so this leaves room for
 // changes of mind
-export const FREE_INVITES = { daily: 10, monthly: 30 } as const;
+const FREE_INVITES = { daily: 10, monthly: 30 } as const;
 
 
 // Member routes: list, invite, change, resend, and neon1's own place in an organization

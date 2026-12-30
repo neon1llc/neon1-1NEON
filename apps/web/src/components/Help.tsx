@@ -43,7 +43,7 @@ interface Guide {
 
 
 // The pages that have guidance; every signed-in route maps to one
-export type PageKey = "home" | "projects" | "project" | "newproject" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "clients" | "allsettings" | "needs" | "execute" | "observe" | "normalize" | "statusreport" | "closeout";
+type PageKey = "home" | "projects" | "project" | "newproject" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "clients" | "allsettings" | "needs" | "execute" | "observe" | "normalize" | "statusreport" | "closeout";
 
 
 // The words come from neon1-corpus (corpus/1neon/page-help.md) through scripts/help.mjs. The tours point at
@@ -57,7 +57,7 @@ const guides = () => (words ??= import("../help/guides.json").then((m) => m.defa
 
 
 /** The guide for the page at this path */
-export function pageKey(path: string): PageKey {
+function pageKey(path: string): PageKey {
   if (path.startsWith("/all/me")) return "me";
   if (path.startsWith("/all/clients") || path.startsWith("/all/prospects")) return "clients";
   if (path.startsWith("/all/settings")) return "allsettings";
@@ -119,7 +119,7 @@ export function endTour() {
 
 /** Run a spotlight tour: everything else is shaded, one short popover at a time.
  * driver.js and its styles load with the first tour, so they stay out of the entry */
-export function runTour(steps: Step[], onDone?: () => void) {
+function runTour(steps: Step[], onDone?: () => void) {
   const list = visible(steps);
   if (!list.length) {
     onDone?.();

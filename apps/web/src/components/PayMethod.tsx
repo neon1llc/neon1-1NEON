@@ -25,7 +25,7 @@ type MethodResponse = {
 };
 
 /** The saved method as the API gives it, shared by every place that shows it */
-export function usePayMethod() {
+function usePayMethod() {
   const { org } = useOrg();
   return useQuery({ queryKey: ["payMethod", org.id], queryFn: () => read<MethodResponse>(`/t/${org.id}/billing/method`, { authorization: "object" }) });
 }

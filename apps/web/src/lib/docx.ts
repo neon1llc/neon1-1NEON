@@ -15,7 +15,7 @@ import { bindNumbers, closeoutClosing, daysFrom, distance, doneHead, figure, rea
 export const FICTIONAL = "Fictional sample: a made-up business and illustrative figures, to show what a real proposal looks like. Not an offer.";
 
 // The property name a markup carries the proposal's ID under
-export const ID_PROPERTY = "neon1-proposal-id";
+const ID_PROPERTY = "neon1-proposal-id";
 
 // A long date, the way the letter writes it
 const longDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });

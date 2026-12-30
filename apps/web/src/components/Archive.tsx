@@ -14,7 +14,7 @@ import { Problem } from "./Reads.tsx";
 
 
 // The organization a Delete or Reset acts on
-export interface EndTarget {
+interface EndTarget {
   id: string;
   name: string;
   test?: boolean;

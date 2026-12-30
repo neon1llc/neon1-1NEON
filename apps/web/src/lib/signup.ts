@@ -7,7 +7,7 @@ import { emailShapeOk, joinPlace, MIN_TEXT, nameProblem, normalizeLink, placeSha
 
 /** What a person types. `kind` is "Which describes you best?"; `org` is asked for every answer but an
  * individual; `kindOther` and `foundOther` are their words for "Something else" and "Somewhere else" */
-export interface SignUpFields {
+interface SignUpFields {
   email: string;
   name: string;
   kind: string;
@@ -24,7 +24,7 @@ export interface SignUpFields {
 
 
 /** Is the link field fine? Empty, or something that makes a web address */
-export function linkOk(link: string) {
+function linkOk(link: string) {
   return link.trim() === "" || normalizeLink(link) !== undefined;
 }
 

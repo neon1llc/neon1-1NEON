@@ -6,7 +6,7 @@ import { heldEmail, when } from "../emails.ts";
 import { keys, type Repo } from "../store/repo.ts";
 import type { Kit } from "./kit.ts";
 
-export const HOLD_S = 24 * 3600;
+const HOLD_S = 24 * 3600;
 
 /** The changes a hold covers, by path under /1NEON/api. Reads are never held */
 const HELD = [

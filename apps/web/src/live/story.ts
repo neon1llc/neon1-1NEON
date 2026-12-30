@@ -8,11 +8,11 @@ import { isFinished } from "@1neon/domain";
 import { openDone, openTab } from "./tabs.ts";
 import { demoPaymentEvent } from "../components/Billing.tsx";
 import { liveEngine } from "../lib/api.ts";
-import { CARE, fileText, sum } from "../lib/scenarios.ts";
+import { CARE, fileText } from "../lib/scenarios.ts";
 import type { Section, Show, Stage } from "@neon1llc/portal/walkthrough";
 import { signInWithCode, walkTo } from "./opening.ts";
 import { PRADEEP } from "./seed.ts";
-import { CHOSEN, COLLEAGUE, MONEY, OWNER, S, SUMMARY } from "./scenario.ts";
+import { CHOSEN, COLLEAGUE, MONEY, OWNER, S } from "./scenario.ts";
 import { FULL_LENGTH } from "./where.ts";
 import "../styles/split/public-work.css";
 import "../styles/split/public.css";
@@ -24,9 +24,8 @@ export const SLUG = S.org.slug;
 export const KEY = S.template.key;
 export const base = `/o/${SLUG}`;
 /** The chosen option's ID in the first proposal, and the letter after a scope change */
-export const LETTER = "ABC"[S.chosen]!;
-export const CODE = `0039-r1-${LETTER}`;
-export const CODE_R2 = `0039-r2-${LETTER}`;
+const LETTER = "ABC"[S.chosen]!;
+const CODE = `0039-r1-${LETTER}`;
 /** The owner's first name for captions, and the first name of the teammate */
 const owner = S.owner.first;
 const mate = S.colleague.first;
@@ -164,7 +163,7 @@ export async function issueDeposit() {
 }
 
 /** Two weeks in on an estimate: Pradeep bills the hours logged so far, less the deposit */
-export async function issueProgress() {
+async function issueProgress() {
   const { t, p, items } = await project();
   if (items.some((i) => i.kind === "invoice" && i.fields.type === "progress")) return;
   await as(`/t/${t}/projects/${p.id}/invoices`, "POST", { type: "progress" });
@@ -172,12 +171,12 @@ export async function issueProgress() {
 }
 
 /** That invoice's bank payment clears */
-export async function progressPaid() {
+async function progressPaid() {
   await paid("progress");
 }
 
 /** Pradeep checks the final invoice, drafted when he recorded the handover, and issues it */
-export async function issueFinal() {
+async function issueFinal() {
   await issue("final");
 }
 
@@ -189,12 +188,12 @@ async function issue(type: string) {
 }
 
 /** Her bank (ACH) payment clears; in the walkthrough it's recorded as Stripe's webhook would */
-export async function depositPaid() {
+async function depositPaid() {
   await paid("deposit");
 }
 
 /** The final invoice's bank payment clears the same way */
-export async function finalPaid() {
+async function finalPaid() {
   await paid("final");
 }
 
@@ -248,7 +247,7 @@ export async function failedDryRun() {
  * Revised terms: a copy of the approved option with the extra work and hours, shared and issued as the
  * proposal's next revision, so the client approves exactly what changed (and what didn't)
  */
-export async function reviseTerms() {
+async function reviseTerms() {
   const rev = S.revision;
   if (!rev) return;
   const { t, p, items } = await project();
@@ -262,7 +261,7 @@ export async function reviseTerms() {
 }
 
 /** The walkthrough the teammate takes, which the client marks done at handover */
-export const TRAINING = S.training;
+const TRAINING = S.training;
 
 // What the project started from and planned, all met by the handover, so the closeout record leaves open only what is
 const MET = new Set(["request", "discovery", "asset", "requirement", "constraint"]);
@@ -876,7 +875,3 @@ export const FULL: Show = {
   recap: S.voice.recap,
   sections: STORY,
 };
-
-// The hours behind the chosen option, summed, for the check that the story's figures agree
-export const EXPECTED_HOURS = sum(CHOSEN.fields.basis ?? []);
-export const SUMMARY_LINES = SUMMARY;

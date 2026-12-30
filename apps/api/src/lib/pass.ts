@@ -13,7 +13,7 @@ export interface PassOpts {
 }
 
 /** What kind of pass it is. `mails` is for one that emails people before it records that it did */
-export interface PassKind {
+interface PassKind {
   mails?: boolean;
   keepDays?: number;
 }

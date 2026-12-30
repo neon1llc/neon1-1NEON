@@ -8,14 +8,14 @@ import { PLAIN, settle } from "../harness.mjs";
 
 
 // The control that opens each overlay
-export const TRIGGERS = {
+const TRIGGERS = {
   menu: "button.menu-btn:visible", search: ".search-btn:visible", help: ".help-btn:visible", pages: "button[aria-label=Pages]:visible",
   bell: ".bell-btn:visible", view: ".vm-btn:visible", display: "button.wk-add:has-text('Display'):visible", item: "button.item-open:visible", neo: ".n1chat-launch:visible",
 };
 // One page for each stylesheet that loads on its own: the printed sheet, Work's layouts, the plan, and the item panel
 const SRC = "/o/matris/projects/SRC-1";
 const TOUR = [`${SRC}/proposal`, `${SRC}/work?layout=board`, `${SRC}/work?layout=calendar`, `${SRC}/plan`];
-export const LOOKS = ["matrix-dark", "matrix-light", "sentinel-dark", "sentinel-light"];
+const LOOKS = ["matrix-dark", "matrix-light", "sentinel-dark", "sentinel-light"];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const style = (look) => look.split("-")[0], mode = (look) => look.split("-")[1];
 

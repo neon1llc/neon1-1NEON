@@ -126,11 +126,11 @@ export const keys = {
 };
 
 // Every thread's summary sits in this one index partition, newest first by its sort key, so the inbox is one query
-export const CHAT_INBOX = "CHATBOX";
+const CHAT_INBOX = "CHATBOX";
 
 
 // How long a passkey or authenticator check keeps a session trusted for admin actions
-export const STEP_UP_MS = 12 * 60 * 60 * 1000;
+const STEP_UP_MS = 12 * 60 * 60 * 1000;
 // An approval needs a proof this recent: a passkey, authenticator, texted code, or emailed code
 export const FRESH_MS = 10 * 60 * 1000;
 
@@ -161,7 +161,7 @@ export interface Comment {
 
 
 /** An authenticator app: its secret, whether setup finished, the last code used, and lockout state */
-export interface TotpRecord {
+interface TotpRecord {
   // Sealed where there is a vault: read it with totpSecret
   secret: string;
   confirmed: boolean;
@@ -176,7 +176,7 @@ export interface TotpRecord {
 
 /** An authenticator setup in progress: bound to the session that started it, short-lived, and
  * limited in tries. It becomes the active record only through activateTotp */
-export interface PendingTotp {
+interface PendingTotp {
   secret: string;
   // The origin_jti of the session that started setup ("dev" locally)
   jti: string;

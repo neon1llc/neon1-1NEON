@@ -18,7 +18,7 @@ import { OutLink } from "@neon1llc/portal/out-link";
 
 
 /** The link as people read it: no https://, no trailing slash */
-export function linkLabel(link: string) {
+function linkLabel(link: string) {
   return link.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 

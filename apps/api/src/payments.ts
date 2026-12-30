@@ -158,7 +158,7 @@ function same(a: string, b: string) {
 }
 
 /** Verify a `Stripe-Signature` header ("t=...,v1=...") over the raw body, as Stripe documents it */
-export async function verifyStripeSignature(secret: string, rawBody: string, header: string | undefined, now = Date.now()) {
+async function verifyStripeSignature(secret: string, rawBody: string, header: string | undefined, now = Date.now()) {
   if (!header) return false;
   const parts = header.split(",").map((p) => p.split("=") as [string, string]);
   const t = parts.find(([k]) => k === "t")?.[1];

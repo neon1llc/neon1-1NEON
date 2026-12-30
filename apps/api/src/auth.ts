@@ -23,7 +23,7 @@ export const COOKIE = { access: "__Secure-1neon_at", refresh: "__Secure-1neon_rt
 
 
 /** Where an on-page sign-in stands: waiting for a code, a passkey, a method choice, or done */
-export type SignInStep =
+type SignInStep =
   | { step: "choose"; methods: ("code" | "passkey")[] }
   | { step: "code" }
   | { step: "totp" }

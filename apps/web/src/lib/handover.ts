@@ -28,7 +28,7 @@ export interface HandoverItem {
 }
 
 /** One measure as before and after, in the measure's own unit */
-export interface HandoverResult {
+interface HandoverResult {
   title: string;
   before?: string;
   now?: string;

@@ -41,7 +41,7 @@ function watchKey(x: Pick<DocumentRecord, "tenantId" | "projectId" | "id">) {
 // --- Settling -------------------------------------------------------------
 
 /** What settling needs: the store and the bytes */
-export interface FileDeps {
+interface FileDeps {
   repo: Repo;
   storage: Storage;
 }

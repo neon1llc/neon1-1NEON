@@ -19,7 +19,7 @@ function b64(data: Uint8Array | string): string {
 }
 
 /** A header value with non-ASCII text encoded as RFC 2047 words */
-export function headerText(s: string): string {
+function headerText(s: string): string {
   const clean = s.replace(/[\r\n]+/g, " ").trim();
   // eslint-disable-next-line no-control-regex
   if (/^[\x20-\x7e]*$/.test(clean)) return clean;

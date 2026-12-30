@@ -30,7 +30,7 @@ const SWEEP = (() => {
 
 
 /** What the running footer says: the kind and ID over the title, the date over the page of how many */
-export interface Foot { kind: string; id?: string; title: string; date: string; note?: string }
+interface Foot { kind: string; id?: string; title: string; date: string; note?: string }
 
 // The footer's type: the document's own fonts, which are in the page, so they are embedded in the PDF
 const MONO = `500 7.5pt "JetBrains Mono", ui-monospace, Menlo, monospace`;

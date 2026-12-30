@@ -46,7 +46,7 @@ function idAt(iso: string, prefix = "") {
 
 
 /** Who signs in: the five people Pradeep named, plus a former admin and someone invited who never joined */
-export interface MatrisPerson { key: string; name: string; title: string; access: Member["access"]; status: Member["status"]; tag: string }
+interface MatrisPerson { key: string; name: string; title: string; access: Member["access"]; status: Member["status"]; tag: string }
 export const PEOPLE: MatrisPerson[] = [
   { key: "jorgeus", name: "Jorgeus Hittemi", title: "Chief operating officer", access: "admin", status: "joined", tag: "matris.jhittemi" },
   { key: "neil", name: "Neil Dojj", title: "Network operations lead", access: "admin", status: "joined", tag: "matris.ndojj" },
@@ -64,11 +64,11 @@ export const matrisEmail = (base: string, tag: string) => { const [local, host] 
 
 
 /** A file whose bytes the wrapper uploads (records only exist here) */
-export interface MatrisFile { key: string; body: string; contentType: string }
+interface MatrisFile { key: string; body: string; contentType: string }
 
 
 /** The organization's board: renamed, one custom stage, one hidden, tighter WIP limits */
-export const MATRIS_STAGES: Stage[] = (() => {
+const MATRIS_STAGES: Stage[] = (() => {
   const s = DEFAULT_STAGES.map((x) => ({ ...x }));
   s.find((x) => x.id === "listen")!.name = "Discover";
   s.find((x) => x.id === "build")!.wipLimit = 2;

@@ -24,7 +24,7 @@ const until = (s?: string) => (s ? ` until ${new Date(s).toLocaleDateString("en-
 
 
 /** The public status: the pause in force and whether free sign-up is open */
-export async function serviceStatus(k: Pick<Kit, "repo" | "cfg">): Promise<ServiceStatus> {
+async function serviceStatus(k: Pick<Kit, "repo" | "cfg">): Promise<ServiceStatus> {
   const p = await readPause(k);
   return {
     pause: pauseOn(p) ? { at: p.at, note: pauseText(p), ...(p.until ? { until: p.until } : {}) } : null,

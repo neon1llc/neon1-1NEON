@@ -44,7 +44,7 @@ export const insightsRead = <T>(tid: string) => ({
 });
 
 // What Next step and the account card read; Home waits on it, so it starts with the rest
-export const requestsRead = (tid: string) => ({
+const requestsRead = (tid: string) => ({
   queryKey: ["requests", tid],
   queryFn: () => read<unknown>(`/t/${tid}/requests`, { projects: "array" }),
 });

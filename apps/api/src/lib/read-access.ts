@@ -7,7 +7,7 @@ import { actorId, who, type Env } from "./http.ts";
 
 
 /** A super reading a client organization belongs in that client's audit trail. */
-export function operatorInClient(c: Context<Env>) {
+function operatorInClient(c: Context<Env>) {
   const t = c.get("tenant");
   return who(c).actor.operator && !isOwnOrg(t.slug) && !isProspect(t);
 }

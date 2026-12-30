@@ -16,7 +16,7 @@ export const LANES: Record<string, Header["lane"]> = {
 };
 
 // The case's JSONL path in its lane folder; an unknown prefix throws
-export function caseFile(id: string) {
+function caseFile(id: string) {
   const lane = LANES[id.slice(0, 3)];
   if (!lane) throw new Error(`Unknown case prefix in ${id}`);
   return join(CASES_DIR, lane, `${id}.jsonl`);

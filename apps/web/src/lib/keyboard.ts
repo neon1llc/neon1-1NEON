@@ -68,7 +68,7 @@ function window_(el: Element): { top: number; bottom: number } {
 }
 
 /** Scroll whatever holds `el` so the box, or the line being typed in a tall one, is in view */
-export function bringIntoView(el: HTMLElement) {
+function bringIntoView(el: HTMLElement) {
   const r = el.getBoundingClientRect();
   if (!r.height) return;
   const view = window_(el);

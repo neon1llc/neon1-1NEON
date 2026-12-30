@@ -13,10 +13,10 @@ import { PRIORITY_ORDER, WORK_STATUSES, isOpenWork, isOverdue, priorityOf, setta
 const DAY = 86_400_000;
 
 /** Whole days from 1970-01-01 to an ISO day */
-export const dayNum = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
+const dayNum = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
 
 /** The ISO day a day count stands for */
-export const isoOf = (n: number) => new Date(n * DAY).toISOString().slice(0, 10);
+const isoOf = (n: number) => new Date(n * DAY).toISOString().slice(0, 10);
 
 /** An ISO day some days later (or earlier, when negative) */
 export const addDays = (iso: string, n: number) => isoOf(dayNum(iso) + n);
@@ -56,7 +56,7 @@ export const weekStart = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00
 export const monthTitle = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** A day in short words, "Dec 14", for a header or a tick */
-export const shortDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const shortDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /** A day with its weekday, "Mon, Dec 14", for an agenda's heading */
 export const longDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -277,7 +277,7 @@ export interface ColumnNames {
 
 
 /** The column keys an item sits in: one for most fields, each label for labels. Nothing set is "unassigned" or "none" */
-export function columnKeys(field: BoardField, i: Item): string[] {
+function columnKeys(field: BoardField, i: Item): string[] {
   switch (field) {
     case "status": return [i.status];
     case "priority": return [priorityOf(i)];

@@ -10,7 +10,7 @@ import { Act } from "./Act.tsx";
 
 
 /** What to write for one kind: a one-line hint, example title and details, and starters */
-export interface KindGuide {
+interface KindGuide {
   hint: string;
   title: string;
   body: string;
@@ -198,7 +198,7 @@ const blankNeed = (): Need => ({ goals: [], who: "", now: "", often: "", due: ""
 
 
 /** What a finished need becomes: a short title, readable details, a due date, and its answers */
-export interface RequestDraft {
+interface RequestDraft {
   title: string;
   body: string;
   dueDate?: string;

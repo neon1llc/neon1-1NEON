@@ -24,7 +24,7 @@ export const SIGNIN_LIMITS = {
   answersEach: 20,
 } as const;
 
-export type SignInTry = "start" | "code" | "answer";
+type SignInTry = "start" | "code" | "answer";
 
 
 /** Count this try, and refuse it with 429 once its connection has made too many */

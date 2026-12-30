@@ -14,7 +14,7 @@ import { orderParts, overWords, partNumber, progressWords, rangeWords, timingWor
 
 
 // The parts, their items, and what editing may do
-export interface PartsProps {
+interface PartsProps {
   rows: PartRow[];
   items: Item[];
   // The project is closed: every part is over, and nothing is upcoming

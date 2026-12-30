@@ -55,7 +55,7 @@ export interface Report {
 }
 
 /** The store, and optionally the stand-ins whose contents the caller wants afterwards (seed-dev uploads the files) */
-export interface ReplayDeps { repo: Repo; mailer?: MemoryMailer; storage?: MemoryStorage }
+interface ReplayDeps { repo: Repo; mailer?: MemoryMailer; storage?: MemoryStorage }
 
 
 // --- The clock: every `new Date()` and `Date.now()` in the app reads the event's moment ----------------

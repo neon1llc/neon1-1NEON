@@ -3,17 +3,14 @@
 // is given) and no screenshots, so there is no upload step: it answers with a reference and mails neon1 at once.
 //   POST /feedback   the feedback as JSON; answers with a reference to quote
 import { testRun } from "../dev-guard.ts";
-import { messageProblem } from "@1neon/domain";
 import { z } from "zod";
-import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
-import { fail } from "../lib/http.ts";
-import { Check, checkForm, spamShare } from "../lib/verify.ts";
-import { cleanPage, originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
+import { Check } from "../lib/verify.ts";
+import { cleanPage, themeOk, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { senderOf } from "../lib/edge.ts";
+import { takeReport } from "../lib/reportform.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { feedbackMail, feedbackSubject, type Feedback } from "../lib/feedbackmail.ts";
-import { COUNTER_KEEP_S, CONTACT_TO } from "./contact.ts";
+import { CONTACT_TO } from "./contact.ts";
 import { refCode, WHERE } from "./bug.ts";
 
 // What kind of feedback it is, as the page's dropdown names it
@@ -53,48 +50,11 @@ const Body = z.object({
 
 // The public feedback form route
 export function feedbackRoutes(app: App, k: Kit) {
-  const { d, repo } = k;
+  const { d } = k;
 
   app.post("/feedback", async (c) => {
-    // Where it came from and how big it is, before anything is read; then the shape, then the gates
-    originCheck(c, k);
-    const raw = await readForm(c);
-    const parsed = Body.safeParse(raw);
-    if (!parsed.success) fail(400, "invalid", parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
-    const m = parsed.data;
-    // A filled hidden field marks the message and never drops it, with or without the check, since a
-    // browser's autofill can fill that field for a real person
-    // Where neon1-verify is on it takes the form gate's place, with no email step. A report sent while it is down
-    // still arrives, marked, within this route's own counters
-    let mark = "";
-    let spam = Boolean(m.website);
-    if (d.verify) {
-      const checked = await checkForm(c, d.verify, "feedback", m.check, m.website);
-      mark = checked.unchecked ? " (unchecked)" : "";
-      spam = checked.suspect;
-    }
-    // Otherwise, a challenge this server issued, answered at person speed, once
-    else await verifyGate(k, "feedback", m.gate);
-
-    // Field by field, as the bug form answers, so the page shows each beside its field
-    const problems: FieldProblems = {};
-    const what = messageProblem(m.what);
-    if (what) problems.what = what.replace("Say a little more", "Add a little more").replace("Say what's going on.", "Say what's on your mind.");
-    if (m.email) {
-      const e = await emailProblem(d.vetting, m.email);
-      if (e) problems.email = e;
-    }
-    if (Object.keys(problems).length) failFields(problems);
-
-    // The sender's address, hashed before it's counted, so no address is stored
-    const who = await senderOf(c, k.d.cfg);
-    const hour = new Date().toISOString().slice(0, 13);
-    const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
-    if ((await repo.table.increment("COUNTER", `FDB#${who}#${hour}`, 1, keep)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of feedback in an hour. Email hello@neon1.tech instead.");
-    // Before the day's count, so refused spam doesn't use up the form for everyone
-    if (spam) await spamShare(repo.table, "feedback", keep);
-    if ((await repo.table.increment("COUNTER", `FDB#${hour.slice(0, 10)}`, 1, keep)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
-    if (spam) mark += " (possible spam)";
+    const { m, unchecked, spam } = await takeReport(c, k, { name: "feedback", shape: Body, sayWhat: "Say what's on your mind.", counter: "FDB", perSenderHourly: PER_SENDER_HOURLY, daily: DAILY, many: "feedback" });
+    const mark = `${unchecked ? " (unchecked)" : ""}${spam ? " (possible spam)" : ""}`;
 
     const ref = `FDB-${refCode()}`;
     const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };

@@ -57,7 +57,7 @@ async function saveChat(k: Pick<Kit, "repo" | "d" | "drainNow">, tid: string, ch
  * Write one message into an organization's chat: the summary, the row, and the alert or the members' email it
  * implies. The route calls this with the signed-in person; a reply by email calls it for neon1 (below)
  */
-export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { tenant: Tenant; user: User; operator: boolean; text: string; priv?: boolean; to?: string; flags?: ChatFlag[]; claim?: (made: string) => WriteOp[] }) {
+async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { tenant: Tenant; user: User; operator: boolean; text: string; priv?: boolean; to?: string; flags?: ChatFlag[]; claim?: (made: string) => WriteOp[] }) {
   const { tenant, user, operator, text, priv, to, flags, claim } = a;
   const { repo } = k;
   const free = isProspect(tenant);

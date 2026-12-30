@@ -9,7 +9,6 @@
 import { cleanName, orgNameProblem, DEFAULT_STAGES, DESCRIBES, DESCRIBES_KEYS, FOUND_KEYS, FOUND_VIA, PORTAL_TERMS_EDITION, PublicFace, describesLabel, foundLabel, formatProspectId, MIN_TEXT, newId, slugify, type Member, type Tenant, type User, afterPauses } from "@1neon/domain";
 import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textProblem, type FieldProblems } from "../lib/vet.ts";
 import type { Vetting } from "../vetting/types.ts";
-import type { Context } from "hono";
 import { z } from "zod";
 import { APPEAL_NOT_SAVED, MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { isDev, neon1Only } from "../dev-guard.ts";
@@ -36,7 +35,7 @@ export const SIGNUP_LIMITS = {
 } as const;
 // How long a sign-up waits for its code: the sweep removes the sign-in account after a day, and a
 // confirmation later than this is treated as a fresh visitor
-export const PENDING_MS = 24 * 60 * 60 * 1000;
+const PENDING_MS = 24 * 60 * 60 * 1000;
 // Counters only need to outlive the day they count
 const COUNTER_KEEP_S = 2 * 24 * 60 * 60;
 
@@ -79,7 +78,7 @@ export const SignUpBody = z.object({
 
 
 // What the request for another look sends
-export const AppealBody = z.object({
+const AppealBody = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(80),
   email: z.string().trim().toLowerCase().email("Enter a full email address.").max(254),
   note: z.string().trim().max(500).default(""),
@@ -110,9 +109,6 @@ export async function checkSignUp(v: Vetting | undefined, b: z.infer<typeof Sign
   return { place: "place" in place ? place.place : "" };
 }
 
-
-/** The caller's address, as CloudFront saw it (lib/edge.ts) */
-export const callerIp = (c: Context) => viewerIp(c);
 
 /** Whether sign-up is open right now: on in configuration, and not paused by neon1 */
 export async function signupOpen(k: Pick<Kit, "repo" | "cfg">) {

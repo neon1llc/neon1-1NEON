@@ -11,7 +11,7 @@ export const STATES = [
   { id: "done", name: "Done", hint: "Finished or stopped" },
 ] as const;
 export type StateId = (typeof STATES)[number]["id"];
-export const stateIndex = (s: StateId) => STATES.findIndex((x) => x.id === s);
+const stateIndex = (s: StateId) => STATES.findIndex((x) => x.id === s);
 export const stateName = (s: StateId) => STATES[stateIndex(s)]!.name;
 
 
