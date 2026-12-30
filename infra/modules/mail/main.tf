@@ -3,9 +3,20 @@
 
 
 # Inputs: the sending subdomain, its zone, and a name for the configuration set
-variable "domain" { type = string }
-variable "zone_id" { type = string }
-variable "name" { type = string }
+variable "domain" {
+  description = "Subdomain mail is sent from"
+  type        = string
+}
+
+variable "zone_id" {
+  description = "ID of the Route 53 zone records are added to"
+  type        = string
+}
+
+variable "name" {
+  description = "Name of the mail configuration set"
+  type        = string
+}
 
 
 # The sending domain, verified by Easy DKIM
@@ -76,11 +87,26 @@ resource "aws_sesv2_configuration_set" "main" {
 
 
 # Cognito and the API send through this identity and configuration set
-output "identity_arn" { value = aws_sesv2_email_identity.notify.arn }
-output "configuration_set" { value = aws_sesv2_configuration_set.main.configuration_set_name }
-output "from" { value = "1NEON <noreply@${var.domain}>" }
+output "identity_arn" {
+  description = "ARN of the mail identity senders use"
+  value       = aws_sesv2_email_identity.notify.arn
+}
+
+output "configuration_set" {
+  description = "Name of the mail configuration set"
+  value       = aws_sesv2_configuration_set.main.configuration_set_name
+}
+
+output "from" {
+  description = "From header for ordinary mail"
+  value       = "1NEON <noreply@${var.domain}>"
+}
+
 # Cognito's sign-in and confirmation codes read as security mail at a glance
-output "from_security" { value = "neon1 Security <security@${var.domain}>" }
+output "from_security" {
+  description = "From header for sign-in codes"
+  value       = "neon1 Security <security@${var.domain}>"
+}
 
 
 # Cognito sends sign-in codes from this identity on the pool's behalf

@@ -1,4 +1,4 @@
-// apps/api/src/release-review.test.ts - Who reads account notices, what sign-out-everywhere ends, and the saved card, and the first overdue reminders
+// apps/api/src/release-access.test.ts - Who reads account notices, what sign-out-everywhere ends, and the saved card, and the first overdue reminders
 
 import { expect, it } from "vitest";
 import { createApp } from "./app.ts";
