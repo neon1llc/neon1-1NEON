@@ -5,6 +5,7 @@ import { askedToDecide, businessDaysBetween, projectDecisions, signatureDecision
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { sweepDecisionReminders } from "./routes/reminders.ts";
+import { inSendingHours } from "./lib/time.ts";
 import { drainOutbox } from "./outbox.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
@@ -50,6 +51,35 @@ describe("business days", () => {
     expect(businessDaysBetween("2027-03-05", "2027-03-07")).toBe(0);
     expect(businessDaysBetween("2027-03-05", "2027-03-10")).toBe(3);
     expect(businessDaysBetween("2027-03-01", "2027-03-10")).toBe(7);
+  });
+});
+
+describe("sending hours", () => {
+  it("are business days: not a weekend, and not a federal holiday", () => {
+    const NY = "America/New_York";
+    // Thursday December 31, 2026 at 10 AM in New York, then New Year's Day, a Friday, at the same hour
+    expect(inSendingHours(new Date("2026-12-31T15:00:00Z"), NY)).toBe(true);
+    expect(inSendingHours(new Date("2027-01-01T15:00:00Z"), NY)).toBe(false);
+    expect(inSendingHours(new Date("2027-01-02T15:00:00Z"), NY)).toBe(false);
+    expect(inSendingHours(new Date("2027-01-04T15:00:00Z"), NY)).toBe(true);
+    // Late on the holiday's eve in UTC is still the working day in New York
+    expect(inSendingHours(new Date("2026-12-31T21:30:00Z"), NY)).toBe(true);
+  });
+});
+
+describe("a suspended organization", () => {
+  it("isn't reminded of decisions it can't make, and is once it's recommissioned", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, suspended: { at: at(1).toISOString(), why: "super" }, version: t.version + 1 } as typeof t, t.version);
+    await pass(at(1));
+    await pass(at(4));
+    expect(toClients()).toHaveLength(0);
+    const held = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...held, suspended: undefined, version: held.version + 1 } as typeof held, held.version);
+    // The wait is counted from when it could decide again
+    await pass(at(5));
+    await pass(at(10));
+    expect(toClients().length).toBeGreaterThan(0);
   });
 });
 
