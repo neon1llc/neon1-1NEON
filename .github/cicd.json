@@ -1,1 +1,1 @@
-{ "with": ["neon1-notify", "neon1-site", "neon1-verify"], "oneWay": [] }
+{ "with": ["neon1-bright", "neon1-notify", "neon1-site", "neon1-verify"], "oneWay": [] }
