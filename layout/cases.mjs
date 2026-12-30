@@ -8,6 +8,8 @@ export const PEOPLE = {
   admin: "hello+matris.ndojj@neon1.tech",
   arranged: "hello+matris.jhittemi@neon1.tech",
   editor: "hello+matris.fthise-dojj@neon1.tech",
+  // The editor again, by what the project gives them: they approve its options
+  decider: "hello+matris.fthise-dojj@neon1.tech",
   viewer: "hello+matris.icalderon@neon1.tech",
   suspended: "hello+matris.shill@neon1.tech",
   prospect: "noor@calderbuildingsupply.example",
@@ -118,6 +120,8 @@ export const CASES = [
     ["confirm", P("DOZER-1", "/overview"), { confirm: true }],
     ["not-found", "/nowhere"],
   ]),
+  // Whoever can approve gets the button above a proposal and at its end
+  ...each(["decider"], [["proposal", P("SRC-1", "/proposal")]]),
   // Signed in with a passkey 1NEON didn't add
   ...each(["viewer"], [
     ["passkey-note", `${O}/workspace`, { passkey: true }],
