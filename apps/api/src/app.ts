@@ -73,6 +73,7 @@ import { workspaceRoutes } from "./routes/workspace.ts";
 import { calendarRoutes } from "./routes/calendar.ts";
 import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
 import { contractRoutes } from "./routes/contract.ts";
+import { crashRoutes } from "./routes/crash.ts";
 import { e164 } from "./sms.ts";
 
 
@@ -155,6 +156,9 @@ export function createApp(d: Deps) {
 
   // Liveness for checks and deploys; no identity needed
   app.get("/health", (c) => c.json({ ok: true, env: cfg.env, version: (typeof process === "undefined" ? undefined : process.env.APP_VERSION) ?? "dev" }));
+
+  // A page that crashed says so here, before anything asks who is calling
+  crashRoutes(app);
 
   // --- Sign-in (Cognito) -------------------------------------------------
   authRoutes(app, k);
