@@ -3,20 +3,32 @@
 # triggers, and their clients never allow CUSTOM_AUTH. The key is set by hand, never in Terraform state.
 
 
-variable "name" { type = string }
-variable "boundary" { type = string }
-variable "log_retention_days" {
-  type    = number
-  default = 30
+variable "name" {
+  description = "Name of the function and its role"
+  type        = string
 }
+
+variable "boundary" {
+  description = "Permission ceiling for the roles made here"
+  type        = string
+}
+
+variable "log_retention_days" {
+  description = "Days logs are kept"
+  type        = number
+  default     = 30
+}
+
 variable "pool_arns" {
   description = "The only pools allowed to call this function."
   type        = list(string)
 }
+
 variable "key_param" {
   description = "SSM SecureString holding the machine key (at least 32 characters)."
   type        = string
 }
+
 variable "test_identities" {
   description = "Inboxes whose plus-aliases are test identities; nobody else can sign in this way."
   type        = list(string)
@@ -112,5 +124,6 @@ resource "aws_lambda_permission" "pool" {
 
 
 output "arn" {
-  value = aws_lambda_function.fn.arn
+  description = "ARN of the function"
+  value       = aws_lambda_function.fn.arn
 }

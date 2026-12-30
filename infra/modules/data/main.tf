@@ -3,7 +3,10 @@
 
 
 # Inputs
-variable "name" { type = string }
+variable "name" {
+  description = "Name of the table"
+  type        = string
+}
 
 
 # On-demand billing and deletion protection; the repository owns the key layout
@@ -72,6 +75,17 @@ resource "aws_dynamodb_table" "main" {
 
 
 # The API and alarms need the table's name and ARN
-output "name" { value = aws_dynamodb_table.main.name }
-output "arn" { value = aws_dynamodb_table.main.arn }
-output "stream_arn" { value = aws_dynamodb_table.main.stream_arn }
+output "name" {
+  description = "Name of the table"
+  value       = aws_dynamodb_table.main.name
+}
+
+output "arn" {
+  description = "ARN of the table"
+  value       = aws_dynamodb_table.main.arn
+}
+
+output "stream_arn" {
+  description = "ARN of the table's change stream"
+  value       = aws_dynamodb_table.main.stream_arn
+}

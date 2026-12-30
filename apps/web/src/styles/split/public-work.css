@@ -165,9 +165,6 @@
 }
 .demo-bank { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
 .notice .agreement-back { flex: none; }
-@media (hover: none) {
-  .row-menu-btn { opacity: .65; }
-}
 .row-menu-list { position: fixed; inset: auto; margin: 0; overflow: auto; overscroll-behavior: contain; display: grid; min-width: 180px; max-width: calc(100vw - 2 * var(--sp-2)); color: var(--text); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); }
 .row-menu-list button:hover, .row-menu-list button:focus-visible { background: var(--accent-soft); outline: none; }
 .row-menu-list button.danger { color: var(--red); }

@@ -1,3 +1,5 @@
+// scripts/desktop-scale.d.mts - Types for desktop-scale.mjs.
+
 export const SCALE: number;
 export const STEP: number;
 export const ROOT_SIZE: string;

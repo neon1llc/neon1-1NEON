@@ -91,7 +91,8 @@
 .wk-cal-bar .section-h { margin: 0; }
 .wk-cal-nav { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .wk-cal-btn { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--sp-6) + var(--sp-1)); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--t-label) var(--mono); cursor: pointer; }
-.wk-cal-btn:hover { color: var(--accent); border-color: var(--accent); }
+.wk-cal-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.wk-cal-btn:disabled { opacity: var(--btn-off); cursor: default; }
 /* Dates, work, and overflow each have their own track, even in an empty week */
 .wk-cal-grid { --cal-lane: calc(max(var(--tap), var(--sp-5)) + var(--sp-1)); --cal-head: var(--sp-6); --cal-foot: max(var(--tap), var(--sp-5)); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); overflow: clip; }
 .wk-cal-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }

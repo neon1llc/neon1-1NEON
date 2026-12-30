@@ -299,6 +299,7 @@ const mountChat = () => (keepNeoBelowTopBar(), Promise.all([import(/* @vite-igno
 // Neo and the preferences dialog wait for the first screen, so neither competes with it on a slow phone
 void settled(queries).then(() => {
   arrived();
+  void import("./lib/warm.ts").then((w) => w.warm()).catch(() => undefined);
   if (!LIVE) void mountChat();
   // Someone signed in still gets the site's frame, now, for the sign-in screen a session's end would bring
   void siteFrame();

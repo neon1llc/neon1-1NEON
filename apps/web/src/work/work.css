@@ -25,7 +25,7 @@
 .wk-tab > button, button.wk-tab { border: 0; background: none; color: inherit; cursor: pointer; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: var(--ctl-h-sm); }
 .wk-tab:hover, .wk-tab:has(> button:focus-visible) { color: var(--accent); }
 .wk-tab.on { background: var(--accent-soft); color: var(--accent); border-color: var(--line-strong); }
-.wk-tab .row-menu-btn { opacity: .65; width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); min-width: 0; }
+.wk-tab .row-menu-btn { width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); min-width: 0; }
 
 
 /* --- Layout switch and Display --- */

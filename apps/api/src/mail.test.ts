@@ -13,14 +13,14 @@ describe("mail sender", () => {
     const tf = readFileSync(new URL("../../../infra/modules/mail/main.tf", import.meta.url), "utf8");
     const prod = readFileSync(new URL("../../../infra/envs/prod/main.tf", import.meta.url), "utf8");
     // The module sends as `<name> <noreply@domain>`; prod's mail domain is notify.neon1.tech
-    expect(tf).toContain(`output "from" { value = "${MAIL_FROM.name} <noreply@\${var.domain}>" }`);
+    expect(tf).toContain(`value       = "${MAIL_FROM.name} <noreply@\${var.domain}>"`);
     expect(prod).toContain(MAIL_FROM.address.split("@")[1]!);
   });
   it("sends Cognito's codes from the same name as the API's security notices", () => {
     const tf = readFileSync(new URL("../../../infra/modules/mail/main.tf", import.meta.url), "utf8");
     const prod = readFileSync(new URL("../../../infra/envs/prod/main.tf", import.meta.url), "utf8");
     const dev = readFileSync(new URL("../../../infra/envs/dev/main.tf", import.meta.url), "utf8");
-    expect(tf).toContain(`output "from_security" { value = "${SENDERS.security.name} <${SENDERS.security.local}@\${var.domain}>" }`);
+    expect(tf).toContain(`value       = "${SENDERS.security.name} <${SENDERS.security.local}@\${var.domain}>"`);
     // Production sends its sign-in codes as "neon1 Security", like dev, while the API's own mail keeps its senders
     expect(prod).toContain("mail_from                      = module.mail.from_security\n");
     expect(prod).toContain("mail_from             = module.mail.from\n");
@@ -187,7 +187,7 @@ describe("every email", () => {
       // Why it arrived, in both versions; a mail app that shows only text still says it
       // The reason closes both versions, under a rule
       expect(m.text, at).toMatch(/\n-{60}\n[^\n]+\n?[^]*$/);
-      expect(m.html, at).toContain('class="muted rule" style="margin:14px 0 0');
+      expect(m.html, at).toContain('class="muted rule" style="margin:0;padding-top:12px');
       expect(m.html, at).toContain('<html lang="en">');
       expect(m.html, at).toMatch(/<title>[^<]+<\/title>/);
       expect(m.html, at).toContain("prefers-color-scheme:dark");
