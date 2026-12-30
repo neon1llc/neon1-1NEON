@@ -24,7 +24,7 @@
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
 
 ### Changed
-- A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and it goes without cookies. On dev only, until the privacy page says so.
+- A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
 - Shared credits package 0.6.3.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.

@@ -3,10 +3,12 @@
 
 import { watchCrashes } from "@neon1llc/ui/crash";
 import { chunkFailed } from "./lazychunk.ts";
-import { HttpError } from "./api.ts";
+import { DEMO, HttpError } from "./api.ts";
 
 // The public site joins the list only once its privacy page says what a report holds
 const HOSTS = ["dev.neon1.tech"];
+// The demo and its playback send nothing anywhere, as they say
+export const hosts = (demo: boolean) => (demo ? [] : HOSTS);
 
 let route: () => readonly (string | undefined)[] = () => [];
 /** main.tsx hands over the router's matched route patterns, such as "o/:slug" and "projects/:key" */
@@ -18,4 +20,4 @@ const place = () => `/${route().filter((p) => p && p !== "/").join("/")}`;
 const LOST = /^(Failed to fetch|Load failed|NetworkError)/;
 export const expected = (e: unknown) => e instanceof HttpError || chunkFailed(e) || LOST.test(String((e as Error | undefined)?.message));
 
-export const reportCrash = watchCrashes({ url: "/1NEON/api/crash", hosts: HOSTS, headers: { "x-1neon": "1" }, place, expected });
+export const reportCrash = watchCrashes({ url: "/1NEON/api/crash", hosts: hosts(DEMO), headers: { "x-1neon": "1" }, place, expected });

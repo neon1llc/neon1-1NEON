@@ -114,6 +114,12 @@ locals {
       dims      = {}
       what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment check, or record copy."
     }
+    # One crash can be one odd browser; three in five minutes is a broken page. Anyone can send a report, so it has its own count
+    pages-crashed = {
+      namespace = "1NEON", metric = "PagesCrashed-${var.env}", stat = "Sum", threshold = 3
+      dims      = {}
+      what      = "Three or more of 1NEON's pages crashed in five minutes. Search the API's log group for page crashed: each line names the file and line."
+    }
     # The API counts each one (apps/api/src/inspect.ts), so one nobody at neon1 opened is noticed at once
     page-check-opened = {
       namespace = "1NEON", metric = "InspectionOpened", stat = "Sum", threshold = 1
@@ -144,6 +150,7 @@ locals {
   log_metrics = {
     LoggedErrors = "{ $.level = \"ERROR\" }"
     MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check*\" || $.message = \"*record copy*\") }"
+    PagesCrashed = "{ $.level = \"WARN\" && $.message = \"*page crashed*\" }"
   }
 }
 

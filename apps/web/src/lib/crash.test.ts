@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 vi.stubGlobal("location", { hostname: "localhost", origin: "http://localhost", pathname: "/1NEON/", search: "", hash: "" });
 vi.stubGlobal("addEventListener", () => {});
 const { HttpError } = await import("./api.ts");
-const { expected } = await import("./crash.ts");
+const { expected, hosts } = await import("./crash.ts");
+
+it("the demo sends no crash report, and the public site none yet", () => {
+  expect(hosts(true)).toEqual([]);
+  expect(hosts(false)).toEqual(["dev.neon1.tech"]);
+});
 
 describe("errors that are not a crash", () => {
   it("leaves out a refused request, a dropped connection, and code that didn't download", () => {
