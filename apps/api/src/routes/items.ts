@@ -281,7 +281,9 @@ export function itemRoutes(app: App, k: Kit) {
     }
     // An approval covers the numbers it was given for. New ones need new initials, and the approval that ends stays
     // on the item with what it covered. A change already invoiced keeps its numbers: anything different is a new change
-    const ended = item.kind === "change" || item.kind === "purchase" ? endsApproval(item, next.fields) : undefined;
+    // endsApproval reads a missing field as unchanged, so one this edit cleared is passed as undefined
+    const cleared = Object.fromEntries(Object.keys(item.fields).map((k) => [k, undefined]));
+    const ended = item.kind === "change" || item.kind === "purchase" ? endsApproval(item, { ...cleared, ...next.fields }) : undefined;
     if (ended) {
       const all = item.kind === "change" ? await repo.listItems(p.tenantId, p.id) : [];
       const phase = all.length ? phases(all).find((x) => x.items.some((i) => i.id === item.id))?.items ?? all : [];
@@ -312,7 +314,8 @@ export function itemRoutes(app: App, k: Kit) {
         if (on) fail(409, "billed", `${String(on.fields.number ?? "An invoice")} bills this purchase, so who bought it and its cost stay as billed. To correct either, first credit that invoice for all of this purchase.`);
       }
       if (will.buyer === "neon1" && !next.fields.agreed && bought(next.status)) {
-        if (item.status !== next.status) fail(409, "needs_agreement", BUY_FIRST);
+        // Handing neon1 one the client already bought needs their agreement as much as buying it does
+        if (item.status !== next.status || was.buyer !== "neon1") fail(409, "needs_agreement", BUY_FIRST);
         // Already bought on the client's initials: they stay with the numbers they were given for
         if (item.fields.agreed) fail(409, "needs_agreement", who(c).actor.operator ? "The client agreed to this purchase as it is, and it's bought. Set it back to To buy to change who buys it or its price, and they'll agree again." : "This purchase was agreed as it is, and it's bought. Ask neon1 to change who buys it or its price.");
       }
@@ -322,10 +325,9 @@ export function itemRoutes(app: App, k: Kit) {
     if (item.kind === "change") {
       const was = ChangeFields.parse(item.fields), will = ChangeFields.parse(next.fields);
       if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
-      if (changeNeedsApproval(next.fields) && next.status === "done") {
-        if (item.status !== "done") fail(409, "needs_agreement", AGREE_FIRST);
-        if (was.time !== will.time || was.cost !== will.cost || was.amount !== will.amount) fail(409, "needs_agreement", "This change is done as it was approved. Reopen it to change its time or cost, and the decision maker will approve the new numbers.");
-      }
+      if (changeNeedsApproval(next.fields) && next.status === "done" && item.status !== "done") fail(409, "needs_agreement", AGREE_FIRST);
+      // Clearing its only number leaves nothing to approve, but still ends the approval it was done on
+      if (item.status === "done" && next.status === "done" && (ended || (changeNeedsApproval(next.fields) && (was.time !== will.time || was.cost !== will.cost || was.amount !== will.amount)))) fail(409, "needs_agreement", "This change is done as it was approved. Reopen it to change its time, cost, or phase, and the decision maker will approve it again.");
     }
     // Completion is its own event: an edit to wording, assignee, or fields never moves it
     next.completedAt = completionAfter(item, next.status, next.updatedAt);
