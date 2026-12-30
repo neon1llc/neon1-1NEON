@@ -2152,6 +2152,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   background: linear-gradient(to right, var(--scroll-bg) 30%, transparent) left center / 24px 100% no-repeat local, linear-gradient(to left, var(--scroll-bg) 30%, transparent) right center / 24px 100% no-repeat local,
     linear-gradient(to right, var(--line-strong), transparent) left center / 6px 100% no-repeat scroll, linear-gradient(to left, var(--line-strong), transparent) calc(100% - 1px) center / 6px 100% no-repeat scroll; } /* one pixel in: Safari rounds the cover down on a fractional width, which left a hairline */
 .scroll-x::-webkit-scrollbar { display: none; }
+/* A legal page has no card under its tables */
+.legal-doc .scroll-x { --scroll-bg: var(--bg); }
 /* A table or other block in it wraps its own text, and the region shows a focus ring when the keyboard reaches it */
 .scroll-x-block { white-space: normal; max-width: 100%; }
 .scroll-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
