@@ -678,29 +678,32 @@ export function OrgLayout() {
   }, [lost, qc]);
   // The suspension banner ends in "Ask to recommission" or in when it was asked, at different heights: the page waits to know which
   const asks = useOpenAsks(summary?.id ?? "", Boolean(org.data?.suspension) && !me.operator);
-  // Not in my list, or no longer mine: the same "not here", without saying whether it exists
-  if (!summary || lost) return <Frame><NotMember /></Frame>;
-  // Turned off for this person: it stays in their list, and says so here (docs/clients.md)
-  if (summary.off) return <Frame><Off name={summary.name} text={summary.off} /></Frame>;
   // Still loading, or failed with nothing to show: say which, with Try again
   const wait = gate([org]);
-  if (wait || !org.data || asks.isLoading) return <Frame org={summary}>{wait ?? gate([asks])}</Frame>;
-  const access = org.data.access;
-  // A suspended person reads only (the API refuses the rest), so nothing offers a change
-  const s = org.data.suspension;
-  const held = (Boolean(s) || paused) && !me.operator;
-  const subject = { userId: me.user.id, operator: me.operator, access, held };
-  const may = (action: Action) => allowed(subject, action);
-  const value: OrgCtxValue = { ...org.data, summary, may, mayName: mayNameDecider(subject, isOwnOrg(summary.slug)), mayOn: (ownerId, others, own) => may(actionOn(me.user.id, ownerId, others, own)), canWrite: may("write"), canAdmin: may("manage_people"), prospect: limitedProspect(org.data.org, me.operator) };
+  // Not in my list, or no longer mine: the same "not here", without saying whether it exists.
+  // Turned off for this person: it stays in their list, and says so here (docs/clients.md)
+  const stop = !summary || lost ? <NotMember /> : summary.off ? <Off name={summary.name} text={summary.off} /> : wait || !org.data || asks.isLoading ? wait ?? gate([asks]) ?? null : undefined;
+  let value: OrgCtxValue | null = null;
+  let banner: ReactNode;
+  if (stop === undefined && summary && org.data) {
+    const access = org.data.access;
+    // A suspended person reads only (the API refuses the rest), so nothing offers a change
+    const s = org.data.suspension;
+    const held = (Boolean(s) || paused) && !me.operator;
+    const subject = { userId: me.user.id, operator: me.operator, access, held };
+    const may = (action: Action) => allowed(subject, action);
+    value = { ...org.data, summary, may, mayName: mayNameDecider(subject, isOwnOrg(summary.slug)), mayOn: (ownerId, others, own) => may(actionOn(me.user.id, ownerId, others, own)), canWrite: may("write"), canAdmin: may("manage_people"), prospect: limitedProspect(org.data.org, me.operator) };
+    banner = s && <SuspendBar tid={summary.id} name={summary.name} s={s} operator={me.operator} admin={access === "admin"} me={me.user.id} />;
+  }
+  // One frame from the first draw to the last: the same elements while the organization loads and once it has, so the bars are drawn once
   return (
     <OrgCtx.Provider value={value}>
-      <Frame org={summary} reads={[org]} banner={s && <SuspendBar tid={summary.id} name={summary.name} s={s} operator={me.operator} admin={access === "admin"} me={me.user.id} />}>
-        <Outlet />
+      <Frame org={summary && !summary.off && !lost ? summary : undefined} reads={value ? [org] : undefined} banner={banner}>
+        {value ? <Outlet /> : stop}
       </Frame>
     </OrgCtx.Provider>
   );
 }
-
 
 /** Pages outside any organization (the profile) still get the frame, search, and help */
 export function PlainLayout() {

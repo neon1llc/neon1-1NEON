@@ -127,6 +127,10 @@ body:has(.demo-bar) n1-frame { --frame-top: var(--demo-h); }
  * them (lib/barfit.ts), and the others would move as it left */
 .main:has(.page-in[data-held]) > .top > .crumb:empty ~ :not(.spacer) { opacity: 0; }
 
+/* The first screen comes in whole, bars and all: their contents (the name, the buttons, the bell and its count, the tabs
+ * and the menu's rows) are drawn once, with the section, over bars that are already there. The loading line still shows */
+:root:has(.page-in[data-opening]) :is(.top > :not(.load-line), .tabbar > *, .side > *) { opacity: 0; pointer-events: none; }
+
 /* The loading words wait 700ms before they fade in: a load that takes less never shows them (a flash), a longer one does */
 .content.muted[aria-busy="true"], .load-wait, p.muted[aria-busy="true"], .ptable.wait, .hg-wait [aria-busy="true"] { animation: loading-in var(--t-base, .25s) ease-out 700ms backwards; }
 @keyframes loading-in { from { opacity: 0; } }
