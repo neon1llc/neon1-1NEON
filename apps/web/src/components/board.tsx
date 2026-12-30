@@ -5,10 +5,12 @@
 
 
 import { BUILT_IN_WORKFLOWS, CORE, isBench, isClosed, placeIn, type Layer, type Project, type Stage } from "@1neon/domain";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { RowMenu } from "./row-menu.tsx";
 import { byRank } from "../lib/hooks.ts";
+import { edgePan } from "../lib/edge-pan.ts";
 import { projectZoom } from "../lib/zoom.ts";
 import { dateLabel, daysLate, daysSince, LAYERS, Standing, stageAge } from "./ui.tsx";
 
@@ -47,6 +49,10 @@ export const inPhases = <P extends Project>(projects: P[], laneOf: (p: P) => Sta
 // Each board's scroll place at 100%, by its name, for this visit to the portal
 const PLACE = new Map<string, { x: number; y: number }>();
 
+// The page's scroller: the body when the shell says so, else the document
+const pageEl = () => (document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement));
+const pageTop = () => pageEl().scrollTop;
+
 // Bring the first column that has cards to the board's left edge
 const toCards = (el: HTMLElement) => {
   const col = el.querySelector(".col:not(.empty)");
@@ -83,7 +89,10 @@ export function Board({
   const [over, setOver] = useState<string>();
   const [slot, setSlot] = useState<{ stageId: string; index: number; h: number }>();
   const [shift, setShift] = useState({ x: 0, y: 0 });
-  const held = useRef<{ id: string; x: number; y: number; h: number; board: HTMLElement } | null>(null);
+  // moved: the pointer has carried the card somewhere since pickup; until then the board stays put under it, or a long
+  // press near an edge would slide other lanes under the card and drop the project into one of them.
+  // scroll: where the board and the page stood at pickup, so the card stays under the pointer as they move; max: the board's end then
+  const held = useRef<{ id: string; x: number; y: number; h: number; board: HTMLElement; mouse: boolean; moved: boolean; at: { x: number; y: number }; scroll: { left: number; top: number }; max: { x: number; y: number } } | null>(null);
   const pending = useRef<{ id: string; x: number; y: number; timer: number } | null>(null);
   // A drop is not also a click on the card's link
   const justDropped = useRef(0);
@@ -93,7 +102,14 @@ export function Board({
   const groups = groupBoardStages(stages, projects, phaseFilter);
   const shown = groups.flatMap((g) => g.stages);
   const board = useRef<HTMLDivElement>(null);
-  const join = useCallback((el: HTMLDivElement) => { board.current = el; const leave = projectZoom.join(el); return () => { leave(); board.current = null; }; }, []);
+  // The latest follow of the held card, for the edge pan to call as the board moves under a still pointer
+  const follow = useRef(() => {});
+  const join = useCallback((el: HTMLDivElement) => {
+    board.current = el;
+    const leave = projectZoom.join(el);
+    const stop = edgePan(el, { dragging: () => Boolean(held.current?.mouse && held.current.moved && held.current.board === el), limit: () => held.current?.max, onPan: () => flushSync(follow.current) });
+    return () => { stop(); leave(); board.current = null; };
+  }, []);
   // Where the board was left, kept for this page while the portal stays open, so Back returns to the same place
   useLayoutEffect(() => {
     const el = board.current;
@@ -183,9 +199,11 @@ export function Board({
     if (!onMove || e.button !== 0 || (e.target as HTMLElement).closest(".row-menu")) return;
     const card = e.currentTarget as HTMLElement;
     const p = { id, x: e.clientX, y: e.clientY, timer: 0 };
+    const mouse = e.pointerType === "mouse";
     p.timer = window.setTimeout(() => {
       pending.current = null;
-      held.current = { id, x: p.x, y: p.y, h: card.offsetHeight, board: card.closest<HTMLElement>(".board")! };
+      const el = card.closest<HTMLElement>(".board")!;
+      held.current = { id, x: p.x, y: p.y, h: card.offsetHeight, board: el, mouse, moved: false, at: { x: p.x, y: p.y }, scroll: { left: el.scrollLeft, top: el.scrollTop + pageTop() }, max: { x: el.scrollWidth - el.clientWidth, y: el.scrollHeight - el.clientHeight } };
       setDragging(id);
       setShift({ x: 0, y: 0 });
       const s0 = slotAt(p.x, p.y, id);
@@ -205,18 +223,24 @@ export function Board({
       }
       const h = held.current;
       if (!h) return;
-      // Near the window's edges the page scrolls, and near the board's sides the board does
-      const sc = document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement);
-      if (e.clientY > innerHeight - 56) sc.scrollTop += 12; else if (e.clientY < 110) sc.scrollTop -= 12;
-      const board = h.board;
-      if (board) {
-        const r = board.getBoundingClientRect();
+      h.at = { x: e.clientX, y: e.clientY };
+      if (Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) h.moved = true;
+      // A finger or pen near an edge moves the page or the board a step as it moves; a mouse is panned by lib/edge-pan.ts
+      if (!h.mouse) {
+        const sc = pageEl(), board = h.board, r = board.getBoundingClientRect();
+        if (e.clientY > innerHeight - 56) sc.scrollTop += 12; else if (e.clientY < 110) sc.scrollTop -= 12;
         if (e.clientX > r.right - 40) board.scrollLeft += 14; else if (e.clientX < r.left + 40) board.scrollLeft -= 14;
         // On a phone the board pans both ways inside itself, so near its top or bottom it scrolls too
         if (board.scrollHeight > board.clientHeight) { if (e.clientY > r.bottom - 40) board.scrollTop += 12; else if (e.clientY < r.top + 40) board.scrollTop -= 12; }
       }
-      setShift({ x: e.clientX - h.x, y: e.clientY - h.y });
-      const s1 = slotAt(e.clientX, e.clientY, h.id);
+      follow.current();
+    };
+    // The held card and its slot, where the pointer is now
+    follow.current = () => {
+      const h = held.current;
+      if (!h) return;
+      setShift({ x: h.at.x - h.x + h.board.scrollLeft - h.scroll.left, y: h.at.y - h.y + h.board.scrollTop + pageTop() - h.scroll.top });
+      const s1 = slotAt(h.at.x, h.at.y, h.id);
       setSlot(s1 ? { ...s1, h: h.h } : undefined);
       setOver(s1?.stageId);
     };
@@ -283,9 +307,12 @@ export function Board({
                 data-tour="board-card"
                 data-id={p.id}
                 className={`pcard${dragging === p.id ? " dragging" : ""}${onMove ? " movable" : ""}`}
-                style={dragging === p.id ? { transform: `translate(${shift.x / projectZoom.get()}px, ${shift.y / projectZoom.get()}px)` } : undefined}
+                // `translate`, not `transform`: the lift's scale would stretch the distance, and a far move would leave the pointer behind
+                style={dragging === p.id ? { translate: `${shift.x / projectZoom.get()}px ${shift.y / projectZoom.get()}px` } : undefined}
                 onPointerDown={(e) => press(e, p.id)}
                 onContextMenu={(e) => { if (onMove) e.preventDefault(); }}
+                // Or Firefox drags the card's link as its own, which cancels the held card
+                onDragStart={(e) => { if (onMove) e.preventDefault(); }}
                 onKeyDown={(e) => nudge(e, p, s)}
                 onClickCapture={(e) => { if (Date.now() - justDropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
               >

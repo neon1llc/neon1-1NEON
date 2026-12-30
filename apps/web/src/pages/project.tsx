@@ -365,6 +365,8 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
   const asks = initialsWaiting(items);
   // The decision maker initials anything; someone with an approval limit, what fits inside it
   const signable = asks.filter((i) => canApprove(actor, access, p.people, isOwnOrg(org.slug), approvalAmount(i)).ok);
+  // The first the reader can initial, for the next step to lead to
+  const ask = signable[0];
   const mayInitial = signable.length > 0;
   // A quick fix says "quote" where a project says "proposal" and "option", and asks for one approval
   const quick = isQuickFix(p);
@@ -419,7 +421,7 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
     const refused = owed.find((i) => failedOn(i, items));
     const first = refused ?? overdue[0] ?? owed[0]!;
     const f = InvoiceFields.parse(first.fields);
-    text = <>{refused ? <>The {failedOn(refused, items)!.method === "card" ? "charge" : "bank payment"} on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}{withOther ? ` ${withOther} is asked to pay it.` : ""}</>;
+    text = <>{refused ? <>The {failedOn(refused, items)!.method === "card" ? "charge" : "bank payment"} on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && ask ? <> <Link to={`${base}/${layerSlug(KIND_LAYER[ask.kind])}#item-${ask.id}`}>{asks.length} {asks.length === 1 ? "approval waits" : "approvals wait"} on your initials</Link> too.</> : ""}{withOther ? ` ${withOther} is asked to pay it.` : ""}</>;
     action = { to: `${base}/execute#billing`, label: withOther ? "See the invoice" : "See and pay" };
   } else if (me.operator && drafts.length) {
     text = <>{drafts.length === 1 ? `A ${String(drafts[0]!.fields.type)} invoice is` : `${drafts.length} invoices are`} drafted. Check {drafts.length === 1 ? "it" : "them"}, then issue.</>;

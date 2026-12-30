@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
-import { fitted } from "./routes/mydata.ts";
+import { fitted, sweepDeletionAnswers } from "./routes/mydata.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { seed } from "./seed.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -102,5 +102,45 @@ describe("asking neon1 to delete an account", () => {
     expect((await call(s.raj.email, "GET", "/me/security")).json.deletionAsked).toBeTruthy();
     expect((await call(s.raj.email, "POST", "/me/deletion-request", {})).status).toBe(409);
     expect(mailer.sent).toHaveLength(2);
+  });
+
+  it("reminds neon1 7 days and 1 day before the answer is due, once more when it's late, and never after the account is gone", async () => {
+    const cfg = { env: "local", publicUrl: "http://t", operatorEmails: [OP], devAuth: true } as never;
+    const kit = () => ({ repo, d: { mailer, storage: new MemoryStorage(), directory: new MemoryDirectory() } as never, cfg });
+    const day = 24 * 3600 * 1000, asked = Date.now();
+    const on = (n: number) => new Date(asked + n * day + 3600 * 1000);
+    expect((await call(s.raj.email, "POST", "/me/deletion-request", {})).status).toBe(201);
+    const ours = () => mailer.sent.filter((x) => x.to !== s.raj.email);
+    expect(ours()).toHaveLength(1);
+
+    // Nothing while there is time
+    expect(await sweepDeletionAnswers(kit(), on(10))).toEqual({ reminded: 0 });
+    expect(await sweepDeletionAnswers(kit(), on(22))).toEqual({ reminded: 0 });
+    // Seven days before: one reminder, and the same day's second run sends nothing
+    expect(await sweepDeletionAnswers(kit(), on(23))).toEqual({ reminded: 1 });
+    expect(await sweepDeletionAnswers(kit(), on(23))).toMatchObject({ reminded: 0, skipped: true });
+    expect(await sweepDeletionAnswers(kit(), on(25))).toEqual({ reminded: 0 });
+    expect(ours()).toHaveLength(2);
+    expect(ours()[1]!.text).toContain(s.raj.email);
+    expect(ours()[1]!.text).toContain(new Date(asked + 30 * day).toISOString().slice(0, 10));
+    // The day before, then late
+    expect(await sweepDeletionAnswers(kit(), on(29))).toEqual({ reminded: 1 });
+    expect(await sweepDeletionAnswers(kit(), on(31))).toEqual({ reminded: 1 });
+    expect(await sweepDeletionAnswers(kit(), on(33))).toEqual({ reminded: 0 });
+    expect(ours()).toHaveLength(4);
+    expect(ours()[3]!.subject + ours()[3]!.text).toMatch(/late|was due/);
+    // The person was never written to again
+    expect(mailer.sent.filter((x) => x.to === s.raj.email)).toHaveLength(1);
+  });
+
+  it("stops once the account is deleted", async () => {
+    const cfg = { env: "local", publicUrl: "http://t", operatorEmails: [OP], devAuth: true } as never;
+    const kit = () => ({ repo, d: { mailer, storage: new MemoryStorage(), directory: new MemoryDirectory() } as never, cfg });
+    expect((await call(s.dana.email, "POST", "/me/deletion-request", {})).status).toBe(201);
+    const before = mailer.sent.length;
+    await repo.table.write([{ delete: keys.user(s.dana.id) }]);
+    expect(await sweepDeletionAnswers(kit(), new Date(Date.now() + 24 * 24 * 3600 * 1000))).toEqual({ reminded: 0 });
+    expect(mailer.sent).toHaveLength(before);
+    expect(await repo.table.query("DELETION")).toHaveLength(0);
   });
 });

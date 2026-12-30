@@ -27,8 +27,10 @@ import { useOrg } from "../lib/context.ts";
 
 
 // Short names for the kinds that show up here: work, targets, and the organization's own events
-const KIND_WORD: Record<string, string> = { request: "Request", target: "Target", milestone: "Milestone", task: "Task", file_request: "File", change: "Change", check: "Check", handoff: "Handoff", training: "Training", option: "Option",
+const KIND_WORD: Record<string, string> = { request: "Request", target: "Target", milestone: "Milestone", task: "Task", file_request: "File", change: "Change", check: "Check", handoff: "Handoff", training: "Training", option: "Option", invoice: "Invoice",
   leave: "Leave", office: "Office", meeting: "Meeting", care: "Care plan", other: "Event" };
+// Where a dated item opens: an invoice has its own page, and work opens in its layer
+const itemLink = (base: string, e: CalEntry) => e.kind === "invoice" ? `${base}/projects/${e.projectKey}/invoices/${e.itemId}` : `${base}/projects/${e.projectKey}/${layerSlug(KIND_LAYER[e.kind as ItemKind] ?? "needs")}#item-${e.itemId}`;
 // The kinds whose mark on the month differs from the plain dot (styles/split/home.css)
 const OWN_MARK = new Set(["milestone", "target", "leave", "office", "meeting", "care", "other"]);
 // The organization's own kinds, in the order the form offers them
@@ -234,7 +236,7 @@ function Fold({ name, count, open, late, children }: { name: string; count: numb
 function Entries({ base, list }: { base: string; list: CalEntry[] }) {
   const at = useAt();
   const [all, setAll] = useState(false);
-  const link = (e: CalEntry) => e.itemId ? `${base}/projects/${e.projectKey}/${layerSlug(KIND_LAYER[e.kind as ItemKind] ?? "needs")}#item-${e.itemId}` : e.projectKey ? `${base}/projects/${e.projectKey}` : undefined;
+  const link = (e: CalEntry) => e.itemId ? itemLink(base, e) : e.projectKey ? `${base}/projects/${e.projectKey}` : undefined;
   const limit = 8;
   return (
     <ul>
@@ -288,7 +290,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
         <ul className="cal-day-list">
           {entries.map((e, i) => {
             const ev = e.eventId ? events.find((x) => x.id === e.eventId) : undefined;
-            const to = e.itemId ? `${base}/projects/${e.projectKey}/${layerSlug(KIND_LAYER[e.kind as ItemKind] ?? "needs")}#item-${e.itemId}` : e.projectKey && e.source !== "event" ? `${base}/projects/${e.projectKey}` : undefined;
+            const to = e.itemId ? itemLink(base, e) : e.projectKey && e.source !== "event" ? `${base}/projects/${e.projectKey}` : undefined;
             return (
               <li key={i}>
                 <i className={`mark k-${e.kind}`} aria-hidden="true" />

@@ -83,6 +83,7 @@ export function Documents() {
   // What's still to pay comes first (newest first within each group, as the API sends them)
   const owed = (s: InvoiceState) => s === "open" || s === "overdue" || s === "partly_paid";
   const invoices = [...(q.data?.invoices ?? [])].sort((a, b) => Number(owed(b.state)) - Number(owed(a.state)));
+  const due = invoices.filter((i) => owed(i.state) && i.balance > 0);
   const shown = docs.filter((d) => show === "all" || (show === "org" ? !d.projectId : show === "project" ? !!d.projectId : d.projectId && d.layer === show));
   return (
     <>
@@ -100,6 +101,8 @@ export function Documents() {
       {invoices.length > 0 && (
         <section className="kind-group" aria-labelledby="files-invoices">
           <h2 className="section-h" id="files-invoices">Invoices <small>{invoices.length}</small></h2>
+          {/* What a bookkeeper opens this list for: how much is owed now, across every project */}
+          {due.length > 0 && <p className="small muted">{money(due.reduce((n, i) => n + i.balance, 0))} owed on {due.length === 1 ? "1 invoice" : `${due.length} invoices`}</p>}
           <div className="rows">
             {invoices.map((i) => (
               <div className={`revision${i.state === "void" ? " faded" : ""}`} key={i.id}>
