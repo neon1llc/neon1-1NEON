@@ -21,6 +21,8 @@ const COOKIE_S = DEVICE_KEEP_S;
 const MAX_DEVICES = 30;
 // Last use is rewritten at most this often
 const SEEN_EVERY_MS = 3600_000;
+// And a warning that couldn't be emailed is tried again this often: the page waits for it
+const UNSENT_EVERY_MS = 5 * 60_000;
 
 
 export interface Device { id: string; name: string; place: string; firstSeen: string; lastSeen: string }
@@ -158,14 +160,20 @@ export async function noteDevice(repo: Repo, c: Context, cfg: Config, uid: strin
   return { device: toDevice(row), unfamiliar };
 }
 
-/** Keep last use fresh, and pick up a session signed in before devices were kept */
-export async function seenDevice(repo: Repo, c: Context, cfg: Config, uid: string, jti: string | undefined) {
+/** Keep last use fresh, and pick up a session signed in before devices were kept. Answers with the device when the session
+ * was signed in on another one: a browser keeps its own session, so this one may have been copied */
+export async function seenDevice(repo: Repo, c: Context, cfg: Config, uid: string, jti: string | undefined): Promise<Device | undefined> {
   const id = await currentDeviceId(c, cfg);
   const prev = id ? await repo.table.get(keys.device(uid, id).PK, keys.device(uid, id).SK) : undefined;
-  if (prev && Date.now() - Date.parse(String(prev.lastSeen)) < SEEN_EVERY_MS) return;
+  const since = prev ? Date.now() - Date.parse(String(prev.lastSeen)) : Infinity;
+  if (since < (prev?.unsent === true ? UNSENT_EVERY_MS : SEEN_EVERY_MS)) return;
   // Without a session there is nothing a device could be signed out of
   if (!jti) return;
-  await noteDevice(repo, c, cfg, uid, jti, getCookie(c, COOKIE.refresh));
+  // One whose email didn't go out is answered with again, until it does
+  const elsewhere = (!prev || prev.unsent === true) && (await repo.table.query(`USER#${uid}`, "DSESSION#")).some((r) => String(r.SK).endsWith(`#${jti}`) && !String(r.SK).startsWith(`DSESSION#${id}#`));
+  if (!elsewhere && since < SEEN_EVERY_MS) return;
+  const { device } = await noteDevice(repo, c, cfg, uid, jti, getCookie(c, COOKIE.refresh));
+  return elsewhere ? device : undefined;
 }
 
 /** The alert for this device went out */

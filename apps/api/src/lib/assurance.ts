@@ -26,6 +26,11 @@ interface SmsSend {
 }
 
 
+// Five wrong authenticator codes stop the session they were typed in for 15 minutes, so someone else's guesses don't
+// shut out the person themselves. Twenty across every session stop them all, so guesses can't be spread over sessions
+const TOTP_TRIES = 5, TOTP_TRIES_ALL = 20, TOTP_LOCK_MS = 15 * 60_000;
+
+
 /** Bind the helpers to one app's services; stateless, so each route module may build its own */
 export function assurance(k: Kit) {
   const { d, repo } = k;
@@ -226,19 +231,19 @@ export function assurance(k: Kit) {
   /**
    * Check one code against the active authenticator. A verdict is returned only after the write that
    * counts it (a wrong try, or the used time step) has landed; a write that loses a race is read
-   * again and decided afresh, so concurrent tries can't skip the count or reuse a code
+   * again and decided afresh, so concurrent tries can't skip the count or reuse a code. Tries are counted by session
    */
-  async function useTotpCode(uid: string, code: string): Promise<"ok" | "wrong" | "used" | "locked" | "none" | "busy"> {
-    for (let tries = 0; tries < 5; tries++) {
+  async function useTotpCode(uid: string, code: string, session = ""): Promise<"ok" | "wrong" | "used" | "locked" | "none" | "busy"> {
+    for (let attempt = 0; attempt < 5; attempt++) {
       const t = await repo.getTotp(uid);
       if (!t?.confirmed) return "none";
-      if (t.lockedUntil && Date.parse(t.lockedUntil) > Date.now()) return "locked";
+      const recent = Object.fromEntries(Object.entries(t.tries ?? {}).filter(([, x]) => Date.now() - Date.parse(x.at) < TOTP_LOCK_MS));
+      const { [session]: mine, ...others } = recent;
+      const all = Object.values(recent).reduce((n, x) => n + x.n, 0);
+      if ((mine?.n ?? 0) >= TOTP_TRIES || all >= TOTP_TRIES_ALL) return "locked";
       const step = checkTotp(await repo.totpSecret(uid, t), code);
       const ok = step !== undefined && step > t.lastCounter;
-      const fails = t.fails + 1;
-      const next = ok
-        ? { ...t, lastCounter: step, fails: 0, lockedUntil: undefined, version: t.version + 1 }
-        : { ...t, fails: fails >= 5 ? 0 : fails, lockedUntil: fails >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : t.lockedUntil, version: t.version + 1 };
+      const next = { ...t, ...(ok ? { lastCounter: step, tries: others } : { tries: { ...others, [session]: { n: (mine?.n ?? 0) + 1, at: now() } } }), version: t.version + 1 };
       try {
         await repo.saveTotp(uid, next, { version: t.version });
       } catch (e) {
