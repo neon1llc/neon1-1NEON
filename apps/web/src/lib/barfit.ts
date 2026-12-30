@@ -28,6 +28,9 @@ function measure(crumb: HTMLElement, help: HTMLElement) {
   return inMenu;
 }
 
+// The top bar's loading line and the words it says aloud (@neon1llc/portal/load-line): out of the bar's flow
+const LINE = ".load-line, .load-line-say";
+
 /** Whether the help button belongs in the menu, kept up with the window, Controls, text size, fonts, and the name */
 export function useHelpInMenu(help: RefObject<HTMLButtonElement | null>): boolean {
   const [inMenu, setInMenu] = useState(false);
@@ -44,8 +47,13 @@ export function useHelpInMenu(help: RefObject<HTMLButtonElement | null>): boolea
     };
     // Not the name's own box or the button's: placing changes those, and would be heard as a change
     const sizes = new ResizeObserver(place);
-    const watch = () => { for (const e of [top, ...top.children]) if (e !== crumb && e !== btn && !e.matches(".spacer")) sizes.observe(e); };
-    const words = new MutationObserver(() => { watch(); place(); });
+    const watch = () => { for (const e of [top, ...top.children]) if (e !== crumb && e !== btn && !e.matches(`.spacer, ${LINE}`)) sizes.observe(e); };
+    // The loading line is redrawn as each section arrives, and takes no room in the bar: measuring for it only held the section up
+    const lineOnly = (m: MutationRecord) => {
+      const of = (n: Node) => (n instanceof Element ? n : n.parentElement)?.closest(LINE);
+      return m.target !== top ? Boolean(of(m.target)) : [...m.addedNodes, ...m.removedNodes].every((n) => of(n));
+    };
+    const words = new MutationObserver((changes) => { if (changes.every((m) => m.target !== document.documentElement && lineOnly(m))) return; watch(); place(); });
     words.observe(top, { childList: true, subtree: true, characterData: true });
     words.observe(document.documentElement, { attributes: true });
     document.fonts.addEventListener("loadingdone", place);

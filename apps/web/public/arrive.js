@@ -69,8 +69,22 @@ const siteFrame = () => (window.__n1frame ||= new Promise((done) => {
 }));
 
 
-// Start the session check now, before the bundle arrives, and Home's reads as soon as it answers: the app's first
-// read of each path takes the answer from here (lib/early.ts), so on a slow phone none of them waits behind the
+// The build writes each section's code files here (vite.config.ts); empty in the dev server
+const sections = { /* sections */ };
+const fetchCode = (files) => {
+  for (const f of files) {
+    if (!f) continue;
+    const l = document.createElement("link"), css = f.endsWith(".css");
+    l.rel = css ? "preload" : "modulepreload"; if (css) l.as = "style";
+    l.crossOrigin = ""; l.href = f;
+    document.head.append(l);
+  }
+};
+const code = (name) => fetchCode(((sections.of || {})[name] || []).map((i) => `/1NEON/assets/${sections.all[i]}`));
+
+
+// Start the session check now, before the bundle arrives, and the section's reads as soon as it answers: the app's
+// first read of each path takes the answer from here (lib/early.ts), so on a slow phone none of them waits behind the
 // script. Real portal only; the demo, the walkthroughs, and a branch preview answer in the browser
 const at = location.pathname;
 let portal = false;
@@ -83,17 +97,53 @@ if (/^\/1NEON(\/|$)/.test(at) && !/^\/1NEON\/(demo|live)(\/|$)/.test(at) && !/\.
     const early = window.__n1early = {};
     // Unhandled if the app never asks (a stale tab): the failure belongs to the app's own retry
     const read = (path) => { const r = fetch("/1NEON/api" + path, { headers: { "x-1neon": "1" }, credentials: "same-origin" }); r.catch(() => undefined); early[path] = { at: Date.now(), r }; return r; };
-    read("/me").then((r) => (r.ok ? r.clone().json() : (siteFrame(), undefined))).then((me) => {
-      if (!me || me.locked) return;
+    // A copy of an answer to look into; asked for before the app's own look, so the body is still there
+    const look = (r) => (r.ok ? r.clone().json() : undefined);
+
+    // What a section other than Home reads first. A wrong guess costs one unused answer, never a wrong page
+    const all = { workflow: ["/all/projects"], clients: ["/clients", "/archives", "/prospects", "/suspensions"], settings: ["/platform"] };
+    const section = (me, org, page) => {
+      const t = `/t/${org.id}`;
+      const [, key, view = "overview"] = /^projects\/([^/]+)(?:\/([a-z-]+))?$/.exec(page) || [];
+      code(key && key !== "new" ? (["work", "plan", "updates"].includes(view) ? view : "project") : page);
+      for (const p of ["", "/members", "/notifications"]) read(t + p);
+      const list = read(`${t}/projects`);
+      read("/status");
+      if (page === "documents") read(`${t}/docs`);
+      if (page === "settings" && (me.operator || org.access === "admin")) { read(`${t}/billing/method`); read(`${t}/billing/details`); }
+      // One project: its key becomes an id through the list, then the project and what its view shows (pages/project.tsx)
+      if (!key || key === "new") return;
+      list.then(look).then((projects) => {
+        const project = (projects || []).find((p) => p.key === key);
+        if (!project || window.__n1app) return;
+        const one = `${t}/projects/${project.id}`;
+        read(one);
+        if (view === "overview" || view === "work" || view === "plan") { read(`${one}/deliverables`); read(`${one}/parts`); }
+        if (view === "overview") { read(`${one}/dates`); read(`${one}/pages`); }
+        if (view === "work") { read(`${one}/labels`); read(`${t}/views`); }
+      }).catch(() => undefined);
+    };
+
+    read("/me").then((r) => (r.ok ? look(r) : (siteFrame(), undefined))).then((me) => {
+      if (!me || me.locked || window.__n1app) return;
       // The organization whose Home this opens, as App and lib/home-reads.ts choose it. An address that names nothing
       // becomes Home's own here, so the app's router starts on it instead of drawing once to be sent there
       const bare = /^\/1NEON\/?$/.test(at);
-      const slug = bare ? (me.operator ? undefined : (me.orgs.find((o) => o.slug !== "neon1") || me.orgs[0] || {}).slug) : (/^\/1NEON\/o\/([^/]+)\/workspace\/?$/.exec(at) || [])[1];
+      const [, inSlug, inPage = ""] = /^\/1NEON\/o\/([^/]+)(?:\/(.*?))?\/?$/.exec(at) || [];
+      const slug = bare ? (me.operator ? undefined : (me.orgs.find((o) => o.slug !== "neon1") || me.orgs[0] || {}).slug) : inSlug;
       const org = slug && me.orgs.find((o) => o.slug === slug);
-      if (!org || org.off || window.__n1app) return;
+      if (!org) {
+        const [, across] = /^\/1NEON\/all\/([a-z]+)\/?$/.exec(at) || [];
+        const paths = me.operator && Object.hasOwn(all, across || "") ? all[across] : /^\/1NEON(\/all)?\/me\/?$/.test(at) ? ["/me/security", "/me/credits"] : [];
+        if (paths.length) for (const p of ["/status", ...paths]) read(p);
+        if (paths.length) code(across === "settings" ? "all-settings" : across || "me");
+        return;
+      }
+      if (org.off) return;
+      if (!bare && inPage !== "workspace") return section(me, org, inPage);
       if (bare && !location.search && !location.hash) history.replaceState(history.state, "", `/1NEON/o/${slug}/workspace`);
-      const all = new URLSearchParams(location.search).get("needs") === "all";
-      const paths = ["", all ? "/workspace?waiting=all" : "/workspace", "/calendar", "/members", "/notifications", "/projects"];
+      const waiting = new URLSearchParams(location.search).get("needs") === "all";
+      const paths = ["", waiting ? "/workspace?waiting=all" : "/workspace", "/calendar", "/members", "/notifications", "/projects"];
       // Only a person who can write sees Next step, which is what asks
       if (!me.operator && (org.access === "editor" || org.access === "admin")) paths.push("/requests");
       for (const p of paths) read(`/t/${org.id}${p}`);
@@ -102,14 +152,7 @@ if (/^\/1NEON(\/|$)/.test(at) && !/^\/1NEON\/(demo|live)(\/|$)/.test(at) && !/\.
       // dates, so that happens here, while the code is still downloading
       setTimeout(() => { for (const l of ["en-US", undefined]) new Intl.DateTimeFormat(l, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(0); }, 0);
       // Home's page code too (named by the build, vite.config.ts), beside the bundle that will ask for it
-      const files = (document.querySelector('meta[name="home-chunks"]') || {}).content || "";
-      for (const f of files.split(",")) {
-        if (!f) continue;
-        const l = document.createElement("link"), css = f.endsWith(".css");
-        l.rel = css ? "preload" : "modulepreload"; if (css) l.as = "style";
-        l.crossOrigin = ""; l.href = f;
-        document.head.append(l);
-      }
+      fetchCode(((document.querySelector('meta[name="home-chunks"]') || {}).content || "").split(","));
     }).catch(() => undefined);
   } catch { /* no fetch: the app asks for itself */ }
 }
