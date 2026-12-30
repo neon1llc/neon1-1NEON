@@ -83,11 +83,11 @@ export function AllSettings() {
                 <form className="stack-tight" onSubmit={(e) => { e.preventDefault(); void pause(); }}>
                   <p className="small">Every organization reads only for everyone but you.</p>
                   <label className="field">
-                    <span>Message <small className="muted">optional</small></span>
+                    <span>Message <small className="muted">(optional)</small></span>
                     <textarea rows={3} maxLength={400} value={note} placeholder="1NEON is read only for now. Nothing is lost, and everything opens again shortly." onChange={(e) => setNote(e.target.value)} />
                   </label>
                   <label className="field">
-                    <span>Ends <small className="muted">optional</small></span>
+                    <span>Ends <small className="muted">(optional)</small></span>
                     <input type="datetime-local" min={inAnHour()} value={end} onChange={(e) => setEnd(e.target.value)} />
                   </label>
                   <div className="actions"><button className="btn btn-danger" disabled={busy}>Pause</button></div>

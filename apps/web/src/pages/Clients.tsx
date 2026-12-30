@@ -70,11 +70,11 @@ function AccessDialog({ open, onClose, what, mode, go }: { open: boolean; onClos
       <p className="small muted">{mode === "off" ? "Nobody but neon1 can open it. Nothing is deleted." : "Everyone can sign in and read, and nobody can change anything."}</p>
       <form onSubmit={(e) => { e.preventDefault(); setBusy(true); void go(note.trim(), dayToIso(day)).then(onClose, () => undefined).finally(() => setBusy(false)); }}>
         <label className="field">
-          <span>Message they see <small className="muted">optional</small></span>
+          <span>Message they see <small className="muted">(optional)</small></span>
           <textarea rows={3} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
         </label>
         <label className="field">
-          <span>Ends on <small className="muted">optional</small></span>
+          <span>Ends on <small className="muted">(optional)</small></span>
           <input type="date" min={tomorrow()} value={day} onChange={(e) => setDay(e.target.value)} />
         </label>
         <div className="actions">

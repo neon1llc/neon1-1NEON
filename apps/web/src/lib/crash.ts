@@ -19,8 +19,8 @@ export const crashPlace = (matches: typeof matched) => { matched = matches; };
 export const place = () => {
   const matches = matched();
   let path = "";
-  for (let i = 0; i < matches.length; i++) {
-    const part = matches[i]!.route.path;
+  for (const { route } of matches) {
+    const part = route.path;
     if (part && part !== "/") path += `/${part}`;
   }
   return path || "/";

@@ -316,7 +316,7 @@ export function MePage() {
           const wrong = leftLinks[k] && bad(draft[k]);
           return (
             <div key={k}>
-              <label htmlFor={k}>{label} <small className="muted">optional</small></label>
+              <label htmlFor={k}>{label} <small className="muted">(optional)</small></label>
               <input id={k} inputMode="url" autoComplete={k === "website" ? "url" : "off"} placeholder={hint} value={draft[k]} maxLength={200} aria-invalid={wrong ? true : undefined} aria-describedby={wrong ? `${k}-error` : `links-who`}
                 onChange={(e) => { setLeftLinks((l) => ({ ...l, [k]: false })); setDraft({ ...draft, [k]: e.target.value }); }} onBlur={() => { setLeftLinks((l) => ({ ...l, [k]: true })); void flush(); }} />
               {wrong && <p className="small field-error" id={`${k}-error`} role="status">{why}</p>}

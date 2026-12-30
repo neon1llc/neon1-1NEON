@@ -42,7 +42,7 @@ export function hrefOf(slug: string, link: NoteLink | undefined) {
 interface Notes { unread: number; events: Note[]; board?: string }
 // Each row says what kind of change it is, the kind you chose to hear about (GitHub names a notification's reason the
 // same way), in a word; the profile's Notifications rows carry the full names
-const SHORT: Record<string, string> = { files: "Files", access: "People", decisions: "Decisions", billing: "Billing", workflow: "Lanes", messages: "Messages", assigned: "Assigned", comments: "Comments", updates: "Updates" };
+const SHORT: Record<string, string> = { files: "Files", access: "People", decisions: "Decisions", billing: "Billing", workflow: "Projects", messages: "Messages", assigned: "Assigned", comments: "Comments", updates: "Updates" };
 const GROUP_LABEL = new Map(NOTIFY_GROUPS.map((g) => [g.id, SHORT[g.id] ?? g.label]));
 
 /** The day a moment falls on in the organization's time zone, as 2026-12-16 */
@@ -157,7 +157,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
                       const who = e.actorId === "stripe" ? "The payment page" : e.actorId === myId ? "You, a copy for your records" : names.get(e.actorId) ?? "Someone";
                       const body = (
                         <>
-                          {e.actorId === "stripe" ? <span className="bell-pay" aria-hidden="true"><Receipt size={14} /></span> : <Avatar id={e.actorId} name={who} size={24} />}
+                          {e.actorId === "stripe" ? <span className="bell-pay" aria-hidden="true"><Receipt size={14} /></span> : <Avatar id={e.actorId} name={names.get(e.actorId) ?? who} size={24} />}
                           <span className="what">
                             <span className="sum">{e.unread && <span className="sr-only">Unread: </span>}{e.summary}</span>
                             <span className="muted small">{[!e.summary.includes(who) && who, timed && clock(tz, e.at)].filter(Boolean).join(" · ")}<span className={`tag why${e.level === "critical" ? " imp" : ""}`} title="Why it reached you: you follow this kind of change under Notifications on your profile">{GROUP_LABEL.get(e.group) ?? "Update"}</span></span>

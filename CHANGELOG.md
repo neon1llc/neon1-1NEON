@@ -7,6 +7,7 @@
 ### Fixed
 - A status report says what is asked of you: approvals, files, and payments. Blocked work that is past its date says so, on the page and in Word.
 - A new project without a name says so under the box and puts the cursor there. An invitation names the address that isn't an email. A dispute says when its amount is too high.
+- Your own copy of something you approved shows your initials in the bell and no longer counts as unread.
 - Pages has an icon that reads as a page, in the top bar and beside Edit in Pages, and search finds it.
 - An approval, invitation, or other step that asks to confirm it's you now finishes by itself once you do. It had closed the signed form and said to try again. Closing the check brings the signed form back.
 - Sending a request says it was sent and returns to the button. On a phone it had left you partway down the list with no word.

@@ -49,6 +49,7 @@
 }
 .purchase-meta { display: flex; gap: var(--sp-1) var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); font-size: var(--t-label); }
 .purchase-meta .tag { white-space: normal; }
+.purchase-meta + .to-approve { margin-top: var(--sp-2); }
 /* The signature box: a typed name set apart like a signature line, and the consent beneath it */
 .sign-box { display: grid; gap: var(--sp-1); margin: var(--sp-3) 0 var(--sp-1); }
 /* --- Signing and billing ------------------------------------------------------------------ */

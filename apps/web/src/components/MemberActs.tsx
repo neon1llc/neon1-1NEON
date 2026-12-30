@@ -93,7 +93,7 @@ export function MemberActDialog({ kind, m, org, admins, onClose, go }: {
             <li>The banner tells them why, and they can ask to be recommissioned.</li>
           </ul>
           <label className="field">
-            <span>Message on their banner <small className="muted">optional</small></span>
+            <span>Message on their banner <small className="muted">(optional)</small></span>
             <textarea rows={3} maxLength={400} value={note} placeholder={suspendText({ why: "super", scope: "account" })} onChange={(e) => setNote(e.target.value)} />
           </label>
         </>

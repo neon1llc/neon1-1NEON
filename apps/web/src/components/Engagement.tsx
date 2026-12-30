@@ -119,7 +119,7 @@ export function ChangeApproval({ item, path, project, phase }: { item: Item; pat
         {time && <span>Time: {time}</span>}
         {cost && <span>Cost: {cost}</span>}
         {phase && <span>Added to: {phase}</span>}
-        {agreed ? <span className="small muted">approved {agreed.initials} ({agreed.name}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
+        {agreed ? <span className="small muted">Approved by {agreed.name} ({agreed.initials}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
       </div>
       <ApprovalHistory item={item} />
       {!agreed && !dropped && decider && (

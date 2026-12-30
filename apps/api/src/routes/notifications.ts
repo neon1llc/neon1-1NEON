@@ -54,7 +54,7 @@ export function notificationRoutes(app: App, k: Kit) {
     const opened = new Set(state.ids);
     const op = who(c).actor.operator;
     // Others' events, plus the caller's own signed records (a copy of what they agreed to, so signing
-    // shows in the bell); in neon1's own organization, its billing too
+    // shows in the bell, already read); in neon1's own organization, its billing too
     const own = isOwnOrg(t.slug);
     // A notice for one person reaches only them
     const sees = (e: AuditEvent) => (!e.to || e.to === me) && (op || !neon1Only(e.action)) && seesAccount(e, { operator: op, admin: c.get("access") === "admin", userId: me }) && groupOf(e.action).level !== "info";
@@ -68,7 +68,7 @@ export function notificationRoutes(app: App, k: Kit) {
     const list = mine.map((e, i) => {
       const g = groupOf(e.action);
       const key = /^([A-Z][A-Z0-9]*-\d+):/.exec(e.summary)?.[1] ?? "";
-      return { ...e, summary: noticeSummary(op || c.get("access") === "admin" ? e.summary : hideMethod(e.summary), quickKeys.has(key)), group: g.id, level: g.level, unread: e.at > state.since && !opened.has(e.id) && g.level !== "info", link: links[i] };
+      return { ...e, summary: noticeSummary(op || c.get("access") === "admin" ? e.summary : hideMethod(e.summary), quickKeys.has(key)), group: g.id, level: g.level, unread: e.actorId !== me && e.at > state.since && !opened.has(e.id) && g.level !== "info", link: links[i] };
     });
     // The newest change to any project, the caller's own from another window included: when it differs from the last
     // answer, an open board reads its projects again (web, components/Bell.tsx)

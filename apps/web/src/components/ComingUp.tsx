@@ -347,21 +347,21 @@ function EventForm({ tid, day, ev, done }: { tid: string; day: string; ev?: CalE
       <div className="row2">
         <div><label htmlFor="ce-kind">What kind</label>
           <select id="ce-kind" value={f.kind} onChange={set("kind")}>{EVENT_KINDS.map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></div>
-        <div><label htmlFor="ce-who">{f.kind === "leave" ? "Who's away" : "Who it's for"} <small className="muted">optional</small></label>
+        <div><label htmlFor="ce-who">{f.kind === "leave" ? "Who's away" : "Who it's for"} <small className="muted">(optional)</small></label>
           <select id="ce-who" value={f.personId} onChange={set("personId")}><option value="">Nobody in particular</option>{people.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}</select></div>
       </div>
       <div><label htmlFor="ce-title">Title</label>
         <input id="ce-title" value={f.title} onChange={set("title")} maxLength={120} placeholder={f.kind === "leave" ? "e.g. Tomas on vacation" : f.kind === "care" ? "e.g. Monthly check-in call" : f.kind === "office" ? "e.g. Office closed for the holiday" : "e.g. Quarterly review"} required={!title} /></div>
       <div className="row3">
         <div><label htmlFor="ce-date">First day</label><input id="ce-date" type="date" value={f.date} onChange={set("date")} required /></div>
-        <div><label htmlFor="ce-end">Last day <small className="muted">optional</small></label><input id="ce-end" type="date" value={f.endDate} min={f.date} onChange={set("endDate")} /></div>
+        <div><label htmlFor="ce-end">Last day <small className="muted">(optional)</small></label><input id="ce-end" type="date" value={f.endDate} min={f.date} onChange={set("endDate")} /></div>
         <div><label htmlFor="ce-time">Time <small className="muted">blank is all day</small></label><input id="ce-time" type="time" value={f.time} onChange={set("time")} /></div>
       </div>
       <div className="row3">
         <div><label htmlFor="ce-rep">Repeats</label>
           <select id="ce-rep" value={f.repeat} onChange={set("repeat")}>{Object.entries(REPEAT_WORD).map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></div>
-        {f.repeat !== "none" && <div><label htmlFor="ce-until">Until <small className="muted">optional</small></label><input id="ce-until" type="date" value={f.until} min={f.date} onChange={set("until")} /></div>}
-        <div><label htmlFor="ce-proj">Project <small className="muted">optional</small></label>
+        {f.repeat !== "none" && <div><label htmlFor="ce-until">Until <small className="muted">(optional)</small></label><input id="ce-until" type="date" value={f.until} min={f.date} onChange={set("until")} /></div>}
+        <div><label htmlFor="ce-proj">Project <small className="muted">(optional)</small></label>
           <select id="ce-proj" value={f.projectId} onChange={set("projectId")}><option value="">None</option>{live.map((p) => <option key={p.id} value={p.id}>{p.key} {p.name}</option>)}</select></div>
       </div>
       <div className="form-acts">

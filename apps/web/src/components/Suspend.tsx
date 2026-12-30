@@ -77,7 +77,7 @@ export function NoteDialog({ open, onClose, title, why = "super", scope = "accou
     <Dialog open={open} onClose={onClose} label={title} className="ask">
       <h2>{title}</h2>
       <label className="field">
-        <span>Message on their banner <small className="muted">optional</small></span>
+        <span>Message on their banner <small className="muted">(optional)</small></span>
         <textarea rows={3} maxLength={400} value={note} placeholder={suspendText({ why, scope })} onChange={(e) => setNote(e.target.value)} autoFocus />
       </label>
       <div className="actions">
