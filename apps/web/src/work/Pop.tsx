@@ -4,7 +4,7 @@
 
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
+import { useMenuFit, useTapOutside } from "@neon1llc/ui/menufit";
 import "./work.css";
 
 

@@ -7,7 +7,7 @@
 
 import { Check, LayoutGrid, RotateCcw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
+import { useMenuFit, useTapOutside } from "@neon1llc/ui/menufit";
 import { CountPills, type Counts } from "./HomeGrid.tsx";
 import { hiddenHeld } from "../lib/homeCounts.ts";
 import { Act } from "./Act.tsx";

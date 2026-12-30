@@ -3,6 +3,7 @@
 // browser that refuses storage can still pick a person. Never used by the real portal's sign-in.
 
 
+import { device } from "@neon1llc/ui/browser-store";
 import { persistFailed } from "./persist.ts";
 
 
@@ -19,24 +20,12 @@ let current: string | undefined;
 export const devUser = {
   // Memory first; storage is read once, and a refusal reads as nobody picked yet
   get(): string {
-    if (current === undefined) {
-      try {
-        current = localStorage.getItem(KEY) ?? (PREVIEW ? "hello@neon1.tech" : "");
-      } catch {
-        current = "";
-        persistFailed();
-      }
-    }
-    return current;
+    return (current ??= device.text(KEY) ?? (PREVIEW ? "hello@neon1.tech" : ""));
   },
   // Always takes effect in memory; a failed save only means a reload forgets it
   set(email: string) {
     current = email;
-    try {
-      if (email) localStorage.setItem(KEY, email);
-      else localStorage.removeItem(KEY);
-    } catch {
-      persistFailed();
-    }
+    if (!email) device.drop(KEY);
+    else if (!device.setText(KEY, email)) persistFailed();
   },
 };

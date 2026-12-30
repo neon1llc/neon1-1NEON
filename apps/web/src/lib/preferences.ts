@@ -1,4 +1,4 @@
-// apps/web/src/lib/preferences.ts - Loads and opens the shared preferences dialog (<n1-settings>, lib/ui/settings.js). It loads when its
+// apps/web/src/lib/preferences.ts - Loads and opens the shared preferences dialog (<n1-settings>, @neon1llc/ui/settings). It loads when its
 // button is first pointed at or pressed, or long after the page is up, so the first screen never carries it.
 
 import { prefs } from "./style.ts";
@@ -9,7 +9,7 @@ let loading: Promise<Dialog | undefined> | undefined;
 
 
 export function loadPreferences(): Promise<Dialog | undefined> {
-  return (loading ||= import("./ui/settings.js").then(() => {
+  return (loading ||= import("@neon1llc/ui/settings").then(() => {
     const dialog = document.createElement("n1-settings") as Dialog;
     dialog.setAttribute("product", "1neon");
     // Named for what it is, as on neon1.tech

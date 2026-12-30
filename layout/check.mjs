@@ -42,7 +42,7 @@ for (const screen of screens) {
   for (const look of looks) {
     await Promise.all(people.map(async (who) => {
       const page = await person(browser, screen, look, who);
-      await page.addInitScript({ path: fileURLToPath(new URL("./measure.js", import.meta.url)) });
+      await page.addInitScript({ path: fileURLToPath(import.meta.resolve("@neon1llc/tokens/tools/measure.js")) });
       for (const c of cases.filter((x) => x.as === who)) {
         const where = `${c.name} ${screen} ${look}`;
         try {

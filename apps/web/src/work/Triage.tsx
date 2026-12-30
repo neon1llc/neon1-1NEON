@@ -6,12 +6,12 @@
 
 import { canTriage, isOwnOrg, type Item, type Project, type TriageState } from "@1neon/domain";
 import { useState, type ReactNode } from "react";
-import { statusWord } from "../components/ItemPanel.tsx";
-import { useOrg, useSession } from "../components/Shell.tsx";
 import { ago, dateLabel, useToast } from "../components/ui.tsx";
 import { dayAfter, pendingRequests, triageWords, useItemWrites } from "../lib/work.ts";
 import { Pop } from "./Pop.tsx";
 import { useReport } from "./report.ts";
+import { statusWord } from "../lib/statuswords.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 // Triage answers

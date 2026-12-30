@@ -6,7 +6,7 @@
 import { phases, latestPhase, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
-import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
+import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, DEMO, HttpError, clashed, apiOnce } from "../lib/api.ts";
 import { problem, useMembers, useProject, useRefresh, useSubmit } from "../lib/hooks.ts";
@@ -24,37 +24,16 @@ import { RowMenu } from "./RowMenu.tsx";
 import "../work/planning.css";
 import { gate } from "./Reads.tsx";
 import { useDeleteItem } from "./deleteItem.ts";
-import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Avatar, ConflictDialog, dateLabel, DateInput, Dialog, Money, useAsk, useToast } from "./ui.tsx";
 import { History } from "./History.tsx";
 import { Act } from "./Act.tsx";
 export { useDeleteItem };
 import { useWrite } from "./Write.tsx";
+import { statusWord } from "../lib/statuswords.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 // Plain words for every status a person can pick
-export const STATUS_WORDS: Record<string, string> = {
-  open: "To do",
-  doing: "In progress",
-  blocked: "Blocked",
-  done: "Done",
-  backlog: "Backlog",
-  cancelled: "Cancelled",
-  draft: "Draft",
-  proposed: "Shared for approval",
-  declined: "Declined",
-  approved: "Approved",
-  bought: "Bought",
-  returned: "Returned",
-  issued: "Issued",
-  superseded: "Replaced by a later revision",
-};
-// A purchase reads as to buy, bought, installed, or returned
-const PURCHASE_WORDS: Record<string, string> = { open: "To buy", bought: "Bought", done: "Installed", returned: "Returned" };
-/** A status in plain words for its kind */
-export const statusWord = (kind: string, s: string) => (kind === "purchase" ? PURCHASE_WORDS[s] : undefined) ?? STATUS_WORDS[s] ?? s;
-
-
 // An option's expected purchases edit as lines: "name | estimate | client or neon1 | why | example"
 export const linesOf = (list: PurchaseLine[]) => list.map((x) => [x.name, x.estimate, x.buyer, x.why, x.example].join(" | ").replace(/( \| )+$/, "")).join("\n");
 export function parseLines(text: string): PurchaseLine[] {

@@ -3,11 +3,11 @@
 
 import type { AccessLevel } from "@1neon/domain";
 import { useState } from "react";
-import { useOrg } from "../components/Shell.tsx";
 import { useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
+import { useOrg } from "../lib/context.ts";
 import "../styles/split/settings.css";
 
 

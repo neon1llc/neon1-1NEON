@@ -11,7 +11,7 @@ import { deletionAskedEmail } from "../emails.ts";
 import { CONTACT_TO } from "../lib/contact.ts";
 import { accountOf } from "../lib/credits.ts";
 import { listDevices } from "../lib/devices.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { body, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { offNow } from "../lib/off.ts";

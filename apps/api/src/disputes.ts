@@ -6,11 +6,11 @@
 import { InvoiceFields, PaymentFields, balanceOf, money, longDay, plusDays, todayIn, type Item, type PaymentReversal } from "@1neon/domain";
 import { settling } from "./charges.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
-import { factMail } from "./lib/factmail.ts";
+import { factMail } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { PaymentEvent } from "./payments.ts";
-import { paymentAlert } from "./settle.ts";
+import { paymentAlert } from "./lib/paymentalert.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;

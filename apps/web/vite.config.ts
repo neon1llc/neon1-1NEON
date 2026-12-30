@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defineConfig, transformWithEsbuild, type Plugin } from "vite";
-import { desktopScale } from "../../scripts/desktop-scale.mjs";
+import { desktopScale } from "@neon1llc/tokens/tools/desktop-scale.mjs";
 
 
 // The neon1.tech site serves the shared design files; set NEON1_SITE to a local site server instead

@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Driver, DriveStep } from "driver.js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
+import { tab } from "@neon1llc/ui/browser-store";
 import { api, DEMO, LIVE } from "../lib/api.ts";
 import type { Me, OrgResponse } from "../lib/types.ts";
 import { Dialog, useToast } from "./ui.tsx";
@@ -236,20 +237,16 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   useEffect(() => {
     // The interactive demo opens on the person's own work; the tour stays under Help. The walkthrough shows the offer as part of its story
     if (me.user.tour === "done") return;
-    try {
-      const offered = sessionStorage.getItem("1neon.tour-offered");
-      // In the demo only the browser checks ask for the offer, to check the window itself
-      if (offered === "1" || (DEMO && !LIVE && offered !== "ask")) return;
-    } catch {
-      // No storage: offer it anyway
-    }
+    const offered = tab.text("1neon.tour-offered");
+    // In the demo only the browser checks ask for the offer, to check the window itself
+    if (offered === "1" || (DEMO && !LIVE && offered !== "ask")) return;
     // Someone who followed a link to one item came for that item: the tour waits for the next visit
     if (window.location.hash.startsWith("#item-")) return;
     // Someone who opened the new-project form came to write: the offer never lands on top of it
     if (window.location.pathname.endsWith("/projects/new")) return;
     // The flag is set when the offer shows, so a remount before then doesn't swallow it
     const t = setTimeout(() => {
-      try { sessionStorage.setItem("1neon.tour-offered", "1"); } catch { /* no storage */ }
+      tab.setText("1neon.tour-offered", "1");
       setWelcome(true);
     }, 700);
     return () => clearTimeout(t);

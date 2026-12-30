@@ -4,7 +4,7 @@
 // themselves (native showModal, and Shell's inert page), so these only move between what is reachable.
 
 
-import { FOCUSABLE, inField, keyboardRings } from "./portal/keys.ts";
+import { FOCUSABLE, inField, keyboardRings } from "@neon1llc/portal/keys";
 
 
 // The page's regions in reading order; each is reached with F6 (Shift+F6 goes back)

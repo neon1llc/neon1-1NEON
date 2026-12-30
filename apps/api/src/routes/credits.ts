@@ -4,7 +4,7 @@
 
 
 import { z } from "zod";
-import { MICRO, MIN_TOP_UP, MAX_TOP_UP, TOP_UPS, validTopUp, quote, feeFor, dollars, monthOf, statement, DEFAULTS, type Method } from "@neon1llc/credits";
+import { MICRO, MIN_TOP_UP, MAX_TOP_UP, TOP_UPS, validTopUp, quote, dollars, monthOf, statement, DEFAULTS, type Method } from "@neon1llc/credits";
 import { accountOf, bookSession } from "../lib/credits.ts";
 import { body, fail, nowFor, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";

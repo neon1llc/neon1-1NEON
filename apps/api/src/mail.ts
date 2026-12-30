@@ -1,9 +1,9 @@
 // apps/api/src/mail.ts - What every email shares: who it is from, the escaping, links, and the sent-at line.
-// The layout is in lib/factmail.ts, copied from @neon1llc/tokens (scripts/tokens.sh), which bright's mail shares.
+// The layout is @neon1llc/tokens/email/fact-mail, which bright's mail shares.
 
 
 import { formatWhen } from "@1neon/domain";
-import { MARK, esc } from "./lib/factmail.ts";
+import { MARK, esc } from "@neon1llc/tokens/email/fact-mail";
 
 export { MARK, esc };
 

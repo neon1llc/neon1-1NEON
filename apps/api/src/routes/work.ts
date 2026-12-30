@@ -17,8 +17,7 @@ import { signed } from "../lib/signed.ts";
 import { itemQuota } from "../lib/guards.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
-import { replayKey } from "./items.ts";
-import { Named, once } from "../lib/once.ts";
+import { Named, once, replayKey } from "../lib/once.ts";
 
 
 // What one project may hold of each, so a list stays a screenful and a partition stays small

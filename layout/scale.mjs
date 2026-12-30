@@ -1,10 +1,10 @@
 // layout/scale.mjs - The size rules on every kind of screen (app-core docs/DESIGN.md, "Size, margins, and text roles"): the side margins hold, a title is
 // larger than the text under it, and the Controls and Content sizes each move what they should, icons included. The rules are the shared
-// scripts/scale-audit.mjs; this opens the screens for it, on a laptop and a large desktop. Usage: npm run layout:build, then npm run layout:scale -- [--only <regex>] [--widths 1440,1920] [--shots <dir>]
+// scale-audit.mjs in @neon1llc/tokens; this opens the screens for it, on a laptop and a large desktop. Usage: npm run layout:build, then npm run layout:scale -- [--only <regex>] [--widths 1440,1920] [--shots <dir>]
 
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
-import { auditPage } from "../scripts/scale-audit.mjs";
+import { auditPage } from "@neon1llc/tokens/tools/scale-audit.mjs";
 import { CASES } from "./cases.mjs";
 import { open, person, SCREENS, serve } from "./harness.mjs";
 

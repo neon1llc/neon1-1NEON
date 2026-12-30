@@ -2,8 +2,9 @@
 // the picked ones (restoring any that were archived), takes the mark off a case's earlier pick, lists one whose case ends with the client removing neon1 again, and gives other
 // open replay copies the same seven days a machine-made test organization gets (scripts/standing-orgs.ts)
 import type { Tenant } from "@1neon/domain";
-import { restoreArchive, testUntilFrom } from "../routes/archive.ts";
+import { restoreArchive } from "../routes/archive.ts";
 import type { Kit } from "../lib/kit.ts";
+import { testUntilFrom } from "../lib/time.ts";
 
 export interface StandingPick { case: string; tenantId: string; name: string }
 

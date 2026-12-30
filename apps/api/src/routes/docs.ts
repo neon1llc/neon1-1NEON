@@ -7,7 +7,7 @@ import { ConflictError } from "../store/types.ts";
 import type { Context } from "hono";
 import { settling } from "../charges.ts";
 import { settleFile, storedKeys, unwatchOp, watchOp } from "../files.ts";
-import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
+import { actorId, body, fail, need, now, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { recordFile } from "../lib/read-access.ts";
 import { fileQuota } from "../lib/guards.ts";

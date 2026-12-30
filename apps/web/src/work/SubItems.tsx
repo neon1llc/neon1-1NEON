@@ -5,10 +5,10 @@
 
 import { rollups, type Item } from "@1neon/domain";
 import { useMemo, useState } from "react";
-import { statusWord } from "../components/ItemPanel.tsx";
 import { api } from "../lib/api.ts";
 import { byRank, useRefresh } from "../lib/hooks.ts";
 import { useReport } from "./report.ts";
+import { statusWord } from "../lib/statuswords.ts";
 
 
 /** The item's parent, its sub-items, and Add a sub-item */

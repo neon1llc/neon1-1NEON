@@ -11,7 +11,7 @@ import { z } from "zod";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
 import { ConflictError, type WriteOp } from "../store/types.ts";

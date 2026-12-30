@@ -1,5 +1,5 @@
 // layout/states.mjs - Every control on every screen in cases.mjs, and in what a press opens, in every state and theme. The measuring is shared
-// (scripts/state-check.mjs, copied from @neon1llc/tokens); this opens the screens for it.
+// (state-check.mjs in @neon1llc/tokens); this opens the screens for it.
 // Usage: npm run layout:build && npm run layout:states -- [--only <regex>] [--screens desktop,phone] [--looks "ink light,ember dark"]
 //   [--since <commit>] [--part 1/4] [--map <file>] [--report <file.html>], a page picturing everything the change reaches
 
@@ -7,9 +7,9 @@
 import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
-import { LOOKS } from "../scripts/state-check.mjs";
-import { stateWalk } from "../scripts/state-walk.mjs";
-import { changeTrace } from "../scripts/change-trace.mjs";
+import { LOOKS } from "@neon1llc/tokens/tools/state-check.mjs";
+import { stateWalk } from "@neon1llc/tokens/tools/state-walk.mjs";
+import { changeTrace } from "@neon1llc/tokens/tools/change-trace.mjs";
 import { CASES } from "./cases.mjs";
 import { open, person, SCREENS, serve } from "./harness.mjs";
 

@@ -17,8 +17,8 @@ import { notesRead } from "../lib/homeReads.ts";
 import { gate, Stale } from "./Reads.tsx";
 import { useMembers } from "../lib/hooks.ts";
 import { Avatar, dateLabel, layerSlug } from "./ui.tsx";
-import { useOrg, useSession } from "./Shell.tsx";
 import { Act } from "./Act.tsx";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 /** Where one leads, as the API says it (apps/api/src/lib/links.ts) */

@@ -3,16 +3,16 @@
 // comes from Stripe's, so the same payment heard of twice is recorded once.
 
 
-import { InvoiceFields, balanceOf, money, type Item, type PaymentFields, type Project, type Tenant } from "@1neon/domain";
+import { balanceOf, money, type Item, type PaymentFields } from "@1neon/domain";
 import { UNREAD, freeHold, keep, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
-import { isDev, testActor, testRun } from "./dev-guard.ts";
 import { settleDispute } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { bookSession } from "./lib/credits.ts";
-import { factMail, subjectOf } from "./lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { HeardPayment, PaymentEvent } from "./payments.ts";
+import { paymentAlert, type About } from "./lib/paymentalert.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -321,30 +321,6 @@ async function alertOnce(k: K, what: string, at: Date, build: () => Promise<Aler
 const notRecorded = (k: K, x: Omit<About, "title" | "said">) =>
   paymentAlert(k, { ...x, title: "Payment not recorded", said: (amount, number) => `${amount} on ${number} is ${x.state} at Stripe, and 1NEON hasn't recorded it for over an hour.` });
 
-export interface About { t: Tenant; p: Project; invoice: Item; id: string; state: string; amountCents: number; why: string; title: string; said: (amount: string, number: string) => string }
-
-/** An alert to neon1 about one payment, with the client and invoice named */
-export async function paymentAlert(k: K, x: About): Promise<Alert> {
-  const { cfg, repo } = k, { t, p, invoice } = x;
-  const number = String(invoice.fields.number), amount = money(x.amountCents);
-  const url = `${cfg.publicUrl}/1NEON/o/${t.slug}/projects/${p.key}/execute?invoice=${invoice.id}`;
-  const said = x.said(amount, number);
-  const mail = factMail({
-    kicker: "payment", title: x.title, sub: `${p.key} · ${t.name}`,
-    preheader: said,
-    figure: { kind: "amount", value: amount, note: `For ${number}, ${x.state}`, tone: "warn" },
-    intro: [said, x.why],
-    facts: [{ k: "Stripe", v: x.id }],
-    action: { label: "Open the invoice", url },
-    why: "You run 1NEON.",
-  });
-  // A test organization's alert is logged marked test and sent to nobody, as the reminders do (routes/reminders.ts)
-  const test = testRun(cfg, t) || (isDev(cfg) && (await repo.listMembers(t.id)).every((m) => cfg.operatorEmails.includes(m.email.toLowerCase()) || testActor(m.email)));
-  return {
-    testRun: test, severity: "important", title: `${x.title}: ${t.name}`, text: said, source: "payment-missed",
-    url, to: cfg.operatorEmails, mail: { subject: subjectOf(x.title, `${number} ${t.name}`), text: mail.text, html: mail.html, as: "alerts" },
-  };
-}
 
 /** The alert that Stripe's list of payments can't be read, so a missed notice would go unseen */
 async function unreadable(k: K): Promise<Alert> {

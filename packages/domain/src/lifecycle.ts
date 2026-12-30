@@ -140,6 +140,16 @@ export function waitingOn(p: Pick<Project, "waiting" | "paused" | "ended"> & { c
   return p.waiting || p.choosing || stepOf(lane) === "decide" ? "client" : "neon1";
 }
 
+/** What an open project's next move is, for the same list: what neon1 asked for, the choice an issued option waits
+ *  for, or what finishes its lane, in the words Settings gives that lane */
+export function nextMove(p: Pick<Project, "waiting" | "paused" | "ended"> & { choosing?: boolean }, lane: { id: string; step?: Step; exit?: string } | undefined, closed: boolean): string | undefined {
+  if (closed || p.ended || p.paused) return undefined;
+  if (p.waiting?.need) return p.waiting.need;
+  if (p.choosing || stepOf(lane) === "decide") return "Choose an option";
+  const exit = lane?.exit?.trim().replace(/\.$/, "");
+  return exit ? `To finish: ${exit.charAt(0).toLowerCase()}${exit.slice(1)}` : undefined;
+}
+
 
 // The client's accountable person first, then neon1's engineer
 const OWNER_ROLES: ProjectRole[] = ["sponsor", "decision_maker", "lead_engineer"];

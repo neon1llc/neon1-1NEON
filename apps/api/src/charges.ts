@@ -6,23 +6,27 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, isQuickFix, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { takePass, type PassOpts } from "./lib/pass.ts";
 import { outboxOp } from "./outbox.ts";
 import { alertNeon1 } from "./lib/alert.ts";
-import { factMail, subjectOf } from "./lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { offNow } from "./lib/off.ts";
 import { payers } from "./lib/clients.ts";
 import { activePause, pauseSpans } from "./lib/pause.ts";
 import { fail, now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { ChargeResult, PaymentPage, SavedMethod } from "./payments.ts";
-import { inSendingHours } from "./routes/reminders.ts";
-import { ONE_PHASE, replayKey } from "./routes/items.ts";
 import { ConflictError, StoreBusyError, type WriteOp } from "./store/types.ts";
+import { inSendingHours } from "./lib/time.ts";
+import { replayKey } from "./lib/once.ts";
+
+
+// Each phase's deposit, price, and hours are checked on their own, so an invoice bills one of them
+export const ONE_PHASE = "This bills more than one approved piece of work. Make one invoice for each, so each can be checked against its own price.";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;

@@ -2,14 +2,14 @@
 // chooser, top bar, and the org context.
 
 
-import { keeps } from "../lib/ui/prefs.js";
+import { keeps } from "@neon1llc/ui/prefs";
 import { shortLink } from "../lib/spots.ts";
 import { forgetScroll, useSectionPress } from "../lib/scrollmemory.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
-import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
-import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
+import { useMenuFit, useTapOutside } from "@neon1llc/ui/menufit";
+import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "@neon1llc/portal";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
 // Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
 import type { Action } from "@1neon/domain";
@@ -17,9 +17,9 @@ import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/a
 import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
-import { failureOf, read } from "../lib/reads.ts";
+import { failureOf } from "../lib/reads.ts";
 import { meRead, orgRead, startHomeReads } from "../lib/homeReads.ts";
-import { passkeyAssertion } from "../lib/portal/passkey.ts";
+import { passkeyAssertion } from "@neon1llc/portal/passkey";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
@@ -29,8 +29,8 @@ import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
-import type { Me, OrgResponse, OrgSummary } from "../lib/types.ts";
-import { limitedProspect, prospectEverywhere } from "../lib/prospect.ts";
+import type { Me, OrgSummary } from "../lib/types.ts";
+import { limitedProspect } from "../lib/prospect.ts";
 import { Bell } from "./Bell.tsx";
 import { Offline } from "./Glitch.tsx";
 import { PublicLinks, SiteFrame } from "./SiteFrame.tsx";
@@ -43,7 +43,7 @@ import { HelpProvider, useHelp } from "./Help.tsx";
 import { WriteProvider } from "./Write.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
-import { rowCut } from "../lib/portal/rowcut.ts";
+import { rowCut } from "@neon1llc/portal/rowcut";
 import { useHelpInMenu } from "../lib/barfit.ts";
 import { LoadLine } from "@neon1llc/portal/load-line";
 import "@neon1llc/portal/load-line.css";
@@ -57,9 +57,9 @@ import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, ClientView, Icon, initials, Rings, useAsk } from "./ui.tsx";
 import { prefs } from "../lib/prefs.ts";
-import { useProjects } from "../lib/hooks.ts";
 import type { SignUpInfo } from "../lib/signup.ts";
 import { Wm } from "./Wordmark.tsx";
+import { MeCtx, useSession, OrgCtx, type OrgCtxValue } from "../lib/context.ts";
 
 
 // Search and its library load when first used
@@ -92,10 +92,6 @@ export function useMe() {
 }
 
 
-// Session context for everything below Root
-const MeCtx = createContext<Me | null>(null);
-// Only valid inside Root, after sign-in
-export const useSession = () => useContext(MeCtx)!;
 
 
 // The theme is painted by lib/themepaint.ts from the one saved choice (lib/style.ts); this file only tells it who is signed in
@@ -643,26 +639,6 @@ function SignIn({ unused = false }: { unused?: boolean }) {
 // --- Organization context ---------------------------------------------------------
 
 
-/** The organization in view, its stages, and what the caller may do in it */
-interface OrgCtxValue extends OrgResponse {
-  summary: OrgSummary;
-  canWrite: boolean;
-  canAdmin: boolean;
-  /** The one permission check, the API's own table (packages/domain access.ts): may I do this here? */
-  may: (action: Action) => boolean;
-  /** May I name or change a project's decision maker? (an admin of the client; neon1 only in its own organization) */
-  mayName: boolean;
-  /** May I do `others` to a record someone else made, or `own` to my own? (files, pages, comments) */
-  mayOn: (ownerId: string | undefined, others: Action, own?: Action) => boolean;
-  // A new account's own person: the API refuses what's hidden for them (packages/domain/src/prospect.ts)
-  prospect: boolean;
-}
-// Organization context for everything inside OrgLayout
-const OrgCtx = createContext<OrgCtxValue | null>(null);
-// Only valid inside OrgLayout
-export const useOrg = () => useContext(OrgCtx)!;
-/** The organization context where there is one (search also opens on pages outside any organization) */
-export const useMaybeOrg = () => useContext(OrgCtx);
 
 
 /** Routes under /o/:slug: resolve the slug from the person's own list, then load the organization */
@@ -965,7 +941,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Until it's known whether this is a new account, the panel stays away so it doesn't flash in. A new account never gets Neo, but it does get the panel with the chat with Pradeep in it
   const newAccount = useProspectEverywhere(me);
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
-  const inOrg = useContext(OrgCtx);
   const [open, setOpen] = useState(false);
   const queries = useQueryClient();
   const [menuIn, setMenuIn] = useState(menuDrawn);

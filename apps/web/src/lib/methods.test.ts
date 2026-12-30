@@ -46,7 +46,7 @@ describe("storage notice", () => {
     expect(keys.size).toBeGreaterThan(5);
     // The site's own domain looks like a key but isn't one
     keys.delete("neon1.tech");
-    // Written and taken back at once, to learn whether the browser keeps anything (lib/ui/privacy-state.js)
+    // Written and taken back at once, to learn whether the browser keeps anything (@neon1llc/ui/privacy-state)
     keys.delete("neon1.probe");
     const missing = [...keys].filter((k) => !notice.includes(`\`${k}\``));
     expect(missing).toEqual([]);

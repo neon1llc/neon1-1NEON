@@ -10,11 +10,11 @@
 // ARCHIVE#CLAIM / <tid>#<stamp> says whether a restore or a purge has it, so the two never overlap
 
 
-import { NEVER_QUIET, longDay, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
+import { NEVER_QUIET, longDay, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { alertNeon1 } from "../lib/alert.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
@@ -24,6 +24,7 @@ import { storedKeys } from "../files.ts";
 import { callOff, copyRecords, startPurge, uncountedJob } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
+import { TEST_ORG_DAYS, testUntilFrom } from "../lib/time.ts";
 
 
 // Archive records share one partition; each archive's copied rows get their own
@@ -464,10 +465,6 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
   return { purged, held, failed };
 }
 
-
-/** Days a machine-made test organization lives before it is archived, and days its archive stays restorable */
-export const TEST_ORG_DAYS = 7;
-export const testUntilFrom = (ts: string) => new Date(Date.parse(ts) + TEST_ORG_DAYS * 864e5).toISOString();
 
 /** Test organizations past their time are archived, a few a pass, so replays' leftovers stop being read by every
  * timed pass (403 of them cost about $20 in reads on 2026-12-22). Real time, not the organization's test clock */

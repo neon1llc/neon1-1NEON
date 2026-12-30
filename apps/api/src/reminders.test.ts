@@ -4,13 +4,14 @@
 import { askedToDecide, businessDaysBetween, projectDecisions, signatureDecision } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
-import { NAME_ONE, optionsEmail, sweepDecisionReminders } from "./routes/reminders.ts";
+import { sweepDecisionReminders } from "./routes/reminders.ts";
 import { drainOutbox } from "./outbox.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import type { Config } from "./config.ts";
+import { NAME_ONE, optionsEmail } from "./lib/optionsmail.ts";
 
 const OP = "pradeep@neon1.tech";
 const cfg: Config = { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true };

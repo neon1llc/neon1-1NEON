@@ -14,9 +14,10 @@ import type { App, Kit } from "../lib/kit.ts";
 import { offNow } from "../lib/off.ts";
 import { once } from "../lib/once.ts";
 import { activePause } from "../lib/pause.ts";
-import { readToken, THREAD } from "../lib/reply.ts";
+import { readToken } from "../lib/reply.ts";
 import type { Comment, Repo } from "../store/repo.ts";
 import type { WriteOp } from "../store/types.ts";
+import { THREAD } from "../store/types.ts";
 
 
 // A message's text, trimmed and bounded

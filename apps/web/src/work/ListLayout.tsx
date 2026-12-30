@@ -7,8 +7,6 @@
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Arr, Avatar, dateLabel, daysLate } from "../components/ui.tsx";
-import { useOrg } from "../components/Shell.tsx";
-import { statusWord } from "../components/ItemPanel.tsx";
 import { isFinished, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
 import type { WorkLayoutProps } from "./types.ts";
 import { PRIORITY_WORDS } from "../lib/work.ts";
@@ -18,6 +16,8 @@ import { useArchive } from "./Archive.tsx";
 import { triageLine } from "./Triage.tsx";
 import { DoneFold, keepRowFocus } from "./DoneFold.tsx";
 import { addIn, nestedIds } from "./viewState.ts";
+import { statusWord } from "../lib/statuswords.ts";
+import { useOrg } from "../lib/context.ts";
 
 
 // The icon for each state; a status with none of its own reads as an open circle

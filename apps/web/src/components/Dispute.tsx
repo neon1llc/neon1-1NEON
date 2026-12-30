@@ -5,10 +5,10 @@
 
 import { InvoiceFields, canApprove, chargingNow, creditRoomOn, isOwnOrg, money, parseMoney, payableOn, type Item, type Project } from "@1neon/domain";
 import { useState } from "react";
-import { useOrg, useSession } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 /** Words as a sentence: ends with a full stop unless it already ends with one */

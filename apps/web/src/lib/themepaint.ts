@@ -7,7 +7,7 @@
 
 import { dawn } from "./dawn.ts";
 import { lessMotion } from "./motion.ts";
-import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, startFrom, styleChoice, watchPaper, watchPrefs } from "./style.ts";
+import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, startFrom, watchPaper, watchPrefs } from "./style.ts";
 
 
 // The device's dark and reduced-motion settings

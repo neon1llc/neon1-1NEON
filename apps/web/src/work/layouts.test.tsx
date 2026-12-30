@@ -9,12 +9,9 @@ import * as m from "./layoutMath.ts";
 import { blankView } from "./viewState.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
-// The item panel and the shell pull in the whole app; the layouts use only the item panel's words
-vi.mock("../components/ItemPanel.tsx", () => {
-  const words: Record<string, string> = { open: "To do", doing: "In progress", blocked: "Blocked", done: "Done", backlog: "Backlog", cancelled: "Cancelled" };
-  return { STATUS_WORDS: words, statusWord: (_k: string, s: string) => words[s] ?? s, waitsOn: () => undefined };
-});
-vi.mock("../components/Shell.tsx", () => ({ useOrg: () => ({}), useSession: () => ({}) }));
+// The item panel pulls in the whole app; the layouts use one thing from it
+vi.mock("../components/ItemPanel.tsx", () => ({ waitsOn: () => undefined }));
+vi.mock("../lib/context.ts", () => ({ useOrg: () => ({}), useSession: () => ({}) }));
 // The move picker reads the organization's projects, so the layouts' markup tests leave it out
 vi.mock("./MoveItem.tsx", () => ({ useMoveItem: () => ({ action: () => undefined, duplicate: () => undefined, picker: null }) }));
 vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/work" });

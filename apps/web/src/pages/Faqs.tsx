@@ -3,13 +3,13 @@
 // src/help/faqs.md; parsing, anchors, and search are in lib/faq.ts.
 
 
-import { CloseAll } from "../lib/portal/close-all.tsx";
+import { CloseAll } from "@neon1llc/portal/close-all";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router";
 import { Markdown, marked } from "../components/Markdown.tsx";
-import { OutLink } from "../lib/portal/out-link.tsx";
+import { OutLink } from "@neon1llc/portal/out-link";
 import { PublicLinks, SiteFrame } from "../components/SiteFrame.tsx";
-import { useDocumentScroll } from "../lib/portal/edge.ts";
+import { useDocumentScroll } from "@neon1llc/portal/edge";
 import { decodeHash } from "../lib/hash.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import source from "../help/faqs.md?raw";

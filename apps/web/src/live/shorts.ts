@@ -5,6 +5,7 @@
 
 import { liveEngine } from "../lib/api.ts";
 import type { Show, Stage, Target } from "@neon1llc/portal/walkthrough";
+import { tab } from "@neon1llc/ui/browser-store";
 import { opening } from "./opening.ts";
 import { fakePasskeys, MailWindow, Phone } from "./props.ts";
 import { PREVIEW } from "./preview.ts";
@@ -107,7 +108,7 @@ const invite: Show = {
       title: "The invitation",
       run: async (s) => {
         // The tour is offered once per browser session; this demo always shows the offer
-        try { sessionStorage.removeItem("1neon.tour-offered"); } catch { /* storage blocked */ }
+        tab.drop("1neon.tour-offered");
         await s.say(`${owner} gets an email: neon1 invited ${S.org.name} to 1NEON`);
         const mail = await openMail(s);
         try {
@@ -149,7 +150,7 @@ const invite: Show = {
       title: "First look",
       run: async (s) => {
         // Offered again when this section replays (Back, or a retry), not only after the first section
-        try { sessionStorage.removeItem("1neon.tour-offered"); } catch { /* storage blocked */ }
+        tab.drop("1neon.tour-offered");
         await s.say("The first time in, 1NEON asks her name and offers a one-minute tour");
         await s.waitFor({ sel: "dialog[open] h2", text: "New here?" }, 8000);
         await s.type("#welcome-name", S.owner.name, 400);

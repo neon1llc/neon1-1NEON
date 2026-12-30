@@ -14,8 +14,8 @@ import { api } from "../lib/api.ts";
 import { briefOf, ITEM_NODE, type Block } from "../lib/pageline.ts";
 import type { PageMeta } from "../lib/pagesync.ts";
 import { read } from "../lib/reads.ts";
-import { useOrg } from "./Shell.tsx";
 import { pagesPath } from "./Write.tsx";
+import { useOrg } from "../lib/context.ts";
 
 
 /** A block's words, one line per list entry; an item's chip reads as its title */
