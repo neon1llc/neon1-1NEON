@@ -46,7 +46,7 @@ describe("words", () => {
 
 
 describe("readinessOf", () => {
-  it("counts the outline, the assessment, options, and the decision, reaching 100 only with a decision", async () => {
+  it("counts the outline, the first read, options, and the decision, reaching 100 only with a decision", async () => {
     const { readinessOf } = await import("./outline.ts");
     expect(readinessOf({}, []).percent).toBe(0);
     expect(readinessOf({ summary: "Patients email forms to one inbox." }, [], "2026-11-19T00:00:00Z").percent).toBe(20);

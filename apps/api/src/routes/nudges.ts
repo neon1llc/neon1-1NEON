@@ -65,7 +65,7 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
     title: one ? `Finish the ${one.p.key} outline` : `${shown.length} outlines to finish`,
     sub: one ? one.p.name : t.name,
     preheader: one ? `${one.p.key}: ${outlineTip(one.missing)}.` : `${shown.length} outlines to finish in ${atEnd(t.name)}`,
-    intro: ["A few words on what's missing sharpen the assessment and our call."],
+    intro: ["A few words on what's missing sharpen the first read and our call."],
     figure: one
       ? { kind: "progress", done: one.have, of: parts, note: `${one.have} of ${parts} parts written` }
       : { kind: "list", rows: shown.map((x) => ({ tag: `${x.have} of ${parts}`, v: `${x.p.key} ${x.p.name}`, href: `${base}/${x.p.key}`, note: tip(x) })) },

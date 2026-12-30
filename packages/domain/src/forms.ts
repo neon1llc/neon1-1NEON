@@ -266,7 +266,7 @@ export const MIN_TEXT = 2;
 export const MIN_ANSWER = 3;
 // A contact message says what's going on, so it needs a sentence's worth
 export const MIN_MESSAGE = 10;
-// An assessment request's note is the person's last word before neon1 reads their projects: a real
+// A first read request's note is the person's last word before neon1 reads their projects: a real
 // sentence, not "thanks"
 export const MIN_ASSESSMENT_NOTE = 20;
 
@@ -295,7 +295,7 @@ export function messageProblem(text: string): string | undefined {
 }
 
 
-/** An assessment request's note: required, a real sentence (MIN_ASSESSMENT_NOTE), and not junk. Returns
+/** A first read request's note: required, a real sentence (MIN_ASSESSMENT_NOTE), and not junk. Returns
  * what to tell them, or undefined when it's fine */
 export function assessmentNoteProblem(text: string): string | undefined {
   const t = text.trim().replace(/\s+/g, " ");

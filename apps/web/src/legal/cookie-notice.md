@@ -94,7 +94,7 @@ The portal also saves, on your device only:
 | `1neon.scroll` (session storage) | The older scroll record, kept per section; removed the next time the portal opens | Until then |
 | `1neon.recent.` and your and an organization's ID (local storage) | What you opened last, to list it on Home | Until you clear it |
 | `1neon.home.` and your and an organization's ID, also with `.unsent` (local storage) | How you arranged Home, and a change not yet saved to your account | Until you clear it |
-| `1neon.assessment.` and an organization's ID (session storage) | An assessment request you've started | Until the tab closes |
+| `1neon.assessment.` and an organization's ID (session storage) | A first read request you've started | Until the tab closes |
 | `1neon.chat.draft.` and an organization's ID (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it or clear it |
 | `1neon.peeked` (session storage) | That the chat button already showed its label once in this tab | Until the tab closes |
 | `1neon-export` (the browser's private file storage) | Admins only: the zip from **Download everything** while it's built, so a large export doesn't fill memory. Never sent anywhere; your browser copies it to your downloads | 30 minutes after it's saved; if you close the tab sooner, the next time you open Settings or start an export |
@@ -121,6 +121,7 @@ bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_at` | Keeps you signed in (access token) | Until you close the browser, renewed while you're signed in |
 | `__Secure-bright_rt` | Renews your sign-in without asking again | Up to 30 days, or until you sign out. Without "remember me", until you close the browser |
 | `__Secure-bright_step` | Holds a sign-in in progress between steps | 5 minutes |
+| `__Secure-bright_su` | Ties the name and birth month you gave at sign-up to this browser until your code is in | An hour, or until you sign in |
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
 | `__Secure-bright_pf` | Notes that you confirmed with a passkey, so you can add another | 5 minutes |
 | `__Secure-bright_in` | Tells the page that you're signed in, so what it showed last time can appear at once. It holds nothing else | As long as your sign-in |

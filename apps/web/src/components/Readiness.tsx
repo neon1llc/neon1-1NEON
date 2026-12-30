@@ -14,7 +14,7 @@ import { dateLabel, layerSlug } from "./ui.tsx";
 import { Act } from "./Act.tsx";
 
 
-// Home's Next step answer (routes/requests.ts), for when this project was sent for assessment
+// Home's Next step answer (routes/requests.ts), for when this project was sent for a first read
 export type Asked = { projects: { key: string; sentAt?: string }[]; assessment?: { projects: string[] } };
 
 
@@ -66,11 +66,11 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
     <>
       <li className={r.steps.assess ? "done" : ""}>
         {tick(r.steps.assess)}
-        <span><b>Assessment</b> <span className="small muted">{r.steps.options ? "Done." : sentAt ? `Sent ${dateLabel(sentAt)}. The reply comes by email.` : moved ? "Under way with neon1." : r.steps.assess ? "Done." : <>{prospect ? "Free: a" : "A"} written read of what's here, plausible approaches, and the first questions to settle. Ask for it under <Link to={`/o/${slug}/workspace`}>Next step</Link> on Home.</>}</span></span>
+        <span><b>First read</b> <span className="small muted">{r.steps.options ? "Done." : sentAt ? `Sent ${dateLabel(sentAt)}. The reply comes by email.` : moved ? "Under way with neon1." : r.steps.assess ? "Done." : <>{prospect ? "Free: a" : "A"} written read of what's here, plausible approaches, and the first questions to settle. Ask for it under <Link to={`/o/${slug}/workspace`}>Next step</Link> on Home.</>}</span></span>
       </li>
       <li className={r.steps.options ? "done" : ""}>
         {tick(r.steps.options)}
-        <span><b>Options</b> <span className="small muted">{r.steps.options ? <>Ready to compare under <Link to={`${base}/${layerSlug("needs")}#options`}>Needs</Link>.</> : prospect ? "After the assessment and the call, you get options with what each costs and takes." : "neon1 writes up options under Needs, with what each costs and takes."}</span></span>
+        <span><b>Options</b> <span className="small muted">{r.steps.options ? <>Ready to compare under <Link to={`${base}/${layerSlug("needs")}#options`}>Needs</Link>.</> : prospect ? "After the first read and the call, you get options with what each costs and takes." : "neon1 writes up options under Needs, with what each costs and takes."}</span></span>
       </li>
       <li>
         {tick(false)}
@@ -84,7 +84,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
       <h2 className="section-h" id="ready-h">Outline <small>{n} of {OUTLINE_PARTS.length}</small></h2>
       <p className="small muted">All optional. Add what you know.</p>
       {parts}
-      {canWrite && <p className="actions"><Link className="btn btn-primary btn-sm" to={`/o/${slug}/workspace?ask=${p.key}#next-step`}>Review assessment request</Link></p>}
+      {canWrite && <p className="actions"><Link className="btn btn-primary btn-sm" to={`/o/${slug}/workspace?ask=${p.key}#next-step`}>Review first read request</Link></p>}
       <details className="n1-fold n1-more">
         <summary><span>What happens after you ask</span></summary>
         <ol className="ready-steps">

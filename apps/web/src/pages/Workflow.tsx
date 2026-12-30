@@ -30,7 +30,7 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
     const lanes = stagesFor(org, p);
     const on = waitingOn(p, lanes.find((x) => x.id === p.stageId), false);
     if (on === "paused") return <span>Paused</span>;
-    if (on && drafts.has(p.key) && lanes[0]?.id === p.stageId) return <span>Draft · Review and request assessment</span>;
+    if (on && drafts.has(p.key) && lanes[0]?.id === p.stageId) return <span>Draft · Review and request a first read</span>;
     return <span>Waiting on {on === "client" && !isOwnOrg(summary.slug) ? org.name : "neon1"}</span>;
   };
   const projects = useProjects(org.id);
