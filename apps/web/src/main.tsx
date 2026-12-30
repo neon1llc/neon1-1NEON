@@ -162,7 +162,7 @@ const routes = [
 window.__n1app = true;
 const held = [{ element: <ScrollPlace />, HydrateFallback: () => null, children: routes.map((r) => ({ ...r, HydrateFallback: () => null })) }];
 const router = PREVIEW ? createHashRouter(held) : createBrowserRouter(held, { basename: BASE_PATH });
-crashPlace(() => router.state.matches.map((m) => m.route.path));
+crashPlace(() => router.state.matches);
 
 
 // The public chat is portaled to body, so follow the top bar's visible edge instead of the banner's old height
