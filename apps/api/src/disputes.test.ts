@@ -2,57 +2,13 @@
 // once at each turn. Memory store, synthetic data; Stripe is MemoryPayments, and its notices are signed as Stripe signs them.
 
 
-import { balanceOf, invoiceState, payableOn, plusDays, todayIn, type Item } from "@1neon/domain";
+import { plusDays, todayIn } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "./app.ts";
-import { MemoryPayments } from "./payments.ts";
-import { seed } from "./seed.ts";
-import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
-import { MemoryTable } from "./store/memory.ts";
-import { Repo } from "./store/repo.ts";
+import { alerts, call, dispute, inv, items, notice, now, paidByCard, path, payments, s } from "./test/card-invoice.ts";
 
 
-const OP = "pradeep@neon1.tech";
-const cfg = { env: "local" as const, publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true };
-let repo: Repo, app: ReturnType<typeof createApp>, s: Awaited<ReturnType<typeof seed>>, payments: MemoryPayments, mailer: MemoryMailer, inv: Item, path: string, n = 0;
 
-async function call(as: string, method: string, at: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${at}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
-async function notice(type: string, object: unknown) {
-  const { body, header } = await payments.sign({ id: `evt_${++n}`, type, data: { object } });
-  return (await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": header }, body })).status;
-}
-const dispute = (status: string, type = "charge.dispute.updated", amount = 225_000, id = "du_1") =>
-  notice(type, { object: "dispute", id, payment_intent: "pi_1", amount, status, reason: "insufficient_funds" });
-const items = () => repo.listItems(s.acme.id, inv.projectId);
-const now = async () => {
-  const all = await items(), it = all.find((i) => i.id === inv.id)!;
-  return { status: it.status, owed: balanceOf(it, all), payable: payableOn(it, all), state: invoiceState(it, all, "2020-01-01") };
-};
-const alerts = () => mailer.sent.filter((m) => /Payment disputed|Disputed payment|Question about|disputed payment|AI credit/i.test(m.subject));
-
-beforeEach(async () => {
-  repo = new Repo(new MemoryTable());
-  s = await seed(repo, OP);
-  payments = new MemoryPayments();
-  mailer = new MemoryMailer();
-  app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage(), payments });
-  const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
-  path = `/t/${p.tenantId}/projects/${p.id}`;
-  const all = () => repo.listItems(p.tenantId, p.id);
-  const b = (await all()).find((i) => i.kind === "option" && i.title.startsWith("B."))!;
-  expect((await call(s.raj.email, "POST", `${path}/items/${b.id}/approve`, { version: b.version, signature: { typedName: "Priya Raman", consent: true } })).status).toBe(201);
-  const d = (await all()).find((i) => i.kind === "invoice")!;
-  inv = (await call(OP, "POST", `${path}/invoices/${d.id}/issue`, { version: d.version })).json;
-  expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).status).toBe(200);
-  const page = payments.sessions.at(-1)!;
-  payments.intents.set("pi_1", page.metadata);
-  expect(await notice("checkout.session.completed", { object: "checkout.session", id: page.id, amount_total: page.amountCents, payment_status: "paid", payment_intent: "pi_1", payment_method_types: ["card"], metadata: page.metadata })).toBe(200);
-  expect(await now()).toMatchObject({ status: "paid", owed: 0 });
-});
+beforeEach(paidByCard);
 
 
 describe("a disputed payment", () => {

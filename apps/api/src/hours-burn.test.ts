@@ -12,6 +12,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./se
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import type { Config } from "./config.ts";
+import { caller } from "./test/api.ts";
 
 
 const SIGN = { typedName: "Priya Raman", consent: true };
@@ -30,11 +31,7 @@ beforeEach(async () => {
 });
 
 /** Call the API as a seeded person */
-async function call(as: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 // An hourly quote of 2 to 5 hours at $150: near from 4, at from 5
 const HOURLY = { title: "Fix the front desk printer", body: "Reinstall the driver.", pricing: "estimate", rateCents: 15_000, hoursLow: 2, hoursHigh: 5, timeline: "This week" };

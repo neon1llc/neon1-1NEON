@@ -3,9 +3,9 @@
 
 
 import { createRequire } from "node:module";
-import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { CASES } from "../layout/cases.mjs";
+import { findingList } from "../layout/findings.mjs";
 import { LOOKS, open, person, SCREENS, serve, still } from "../layout/harness.mjs";
 
 
@@ -16,9 +16,8 @@ const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.nam
 const people = [...new Set(cases.map((c) => c.as))];
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
-// The same fault on many screens is one finding with a count
 const site = await serve();
-const findings = new Map();
+const findings = findingList();
 let opened = 0;
 
 // Two dates a day apart are drawn where they fall (WCAG 2.5.8, essential place); the list layout holds the same items
@@ -26,10 +25,7 @@ const ALLOWED = [/^target-size \| .*\.wk-tl-ms/];
 
 function add(rule, at, detail, where) {
   if (ALLOWED.some((a) => a.test(`${rule} | ${at}`))) return;
-  const key = `${rule} | ${at} | ${detail}`;
-  const was = findings.get(key) ?? { rule, at, detail, where: new Set() };
-  was.where.add(where);
-  findings.set(key, was);
+  findings.add({ rule, at, detail }, where);
 }
 
 for (const screen of screens) {
@@ -60,8 +56,4 @@ for (const screen of screens) {
 }
 site.close();
 
-const list = [...findings.values()].map((f) => ({ ...f, where: [...f.where] })).sort((a, b) => a.rule.localeCompare(b.rule) || b.where.length - a.where.length);
-if (args.out) await writeFile(args.out, JSON.stringify(list, null, 1));
-for (const f of list) console.log(`${f.rule}: ${f.at}: ${f.detail} (${f.where.length}x, ${f.where[0]})`);
-console.log(`\n${list.length ? "FAIL" : "PASS"}: ${list.length} findings on ${opened} screens`);
-process.exitCode = list.length ? 1 : 0;
+await findings.report(args.out, `${opened} screens`);

@@ -19,6 +19,7 @@ import { Repo } from "./store/repo.ts";
 const SIGN = { typedName: "Priya Raman", consent: true };
 import { noticeEmail } from "./emails.ts";
 import { forgetPause } from "./lib/pause.ts";
+import { caller } from "./test/api.ts";
 
 const OP = "pradeep@neon1.tech";
 let repo: Repo;
@@ -36,11 +37,7 @@ beforeEach(async () => {
   app = createApp(deps);
 });
 
-async function call(as: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 /** Stripe calling the webhook with a signed event */
 async function hook(type: string, object: Record<string, unknown>) {

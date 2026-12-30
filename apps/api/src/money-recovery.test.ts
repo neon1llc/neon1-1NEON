@@ -15,6 +15,7 @@ import { sweepMissedPayments } from "./settle.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import type { Row, WriteOp } from "./store/types.ts";
+import { caller } from "./test/api.ts";
 
 
 // A table whose writes fail while a test says so
@@ -46,11 +47,7 @@ beforeEach(async () => {
   app = createApp(deps);
 });
 
-async function call(as: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 const T = () => `/t/${s.acme.id}`;
 const today = () => todayIn("America/New_York");

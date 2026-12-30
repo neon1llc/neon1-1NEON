@@ -2,27 +2,13 @@
 // and recorded once, or reported to neon1 once when it can't be.
 
 
-import { type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "./app.ts";
 import { stripePaymentId } from "./charges.ts";
-import { MemoryPayments, StripePayments, readEvent } from "./payments.ts";
-import { seed } from "./seed.ts";
-import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
+import { StripePayments, readEvent } from "./payments.ts";
 import { settle, sweepMissedPayments } from "./settle.ts";
-import { MemoryTable } from "./store/memory.ts";
-import { Repo } from "./store/repo.ts";
+import { OP, app, call, cfg, inv, issueDeposit, mailer, path, payments, repo, s } from "./test/card-invoice.ts";
 
 
-const OP = "pradeep@neon1.tech";
-const cfg = { env: "local" as const, publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true };
-let repo: Repo, app: ReturnType<typeof createApp>, s: Awaited<ReturnType<typeof seed>>, payments: MemoryPayments, mailer: MemoryMailer, inv: Item, path: string;
-
-async function call(as: string, method: string, at: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${at}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
 const k = () => ({ repo, cfg, d: { repo, cfg, payments, mailer } }) as unknown as Parameters<typeof sweepMissedPayments>[0];
 const t0 = Date.now();
 const at = (minutes: number) => new Date(t0 + minutes * 60_000);
@@ -41,20 +27,7 @@ async function pays(payment_status = "paid", type = "checkout.session.completed"
   return event;
 }
 
-beforeEach(async () => {
-  repo = new Repo(new MemoryTable());
-  s = await seed(repo, OP);
-  payments = new MemoryPayments();
-  mailer = new MemoryMailer();
-  app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage(), payments });
-  const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
-  path = `/t/${p.tenantId}/projects/${p.id}`;
-  const all = () => repo.listItems(p.tenantId, p.id);
-  const b = (await all()).find((i) => i.kind === "option" && i.title.startsWith("B."))!;
-  expect((await call(s.raj.email, "POST", `${path}/items/${b.id}/approve`, { version: b.version, signature: { typedName: "Priya Raman", consent: true } })).status).toBe(201);
-  const d = (await all()).find((i) => i.kind === "invoice")!;
-  inv = (await call(OP, "POST", `${path}/invoices/${d.id}/issue`, { version: d.version })).json;
-});
+beforeEach(issueDeposit);
 
 
 describe("a payment whose notice never came", () => {

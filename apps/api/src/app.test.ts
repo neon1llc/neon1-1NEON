@@ -11,6 +11,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { caller } from "./test/api.ts";
 
 
 // A signed approval or acceptance: the typed name and the consent box
@@ -41,13 +42,7 @@ beforeEach(async () => {
 
 
 /** Call the API as `as` (an email, or undefined for anonymous) and parse the JSON reply */
-async function call(as: string | undefined, method: string, path: string, body?: unknown) {
-  const headers: Record<string, string> = { "content-type": "application/json", "x-1neon": "1" };
-  if (as) headers["x-dev-user"] = as;
-  const r = await app.request(`/1NEON/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 
 // A private organization neon1 starts for itself: no members, no email, and open to its operator

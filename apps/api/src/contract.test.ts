@@ -14,6 +14,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./se
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import type { WriteOp } from "./store/types.ts";
+import { caller } from "./test/api.ts";
 
 
 const SIGN = { typedName: "Priya Raman", consent: true };
@@ -30,11 +31,7 @@ beforeEach(async () => {
   app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage(), payments, records: new MemoryRecords() });
 });
 
-async function call(as: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, json: text ? JSON.parse(text) : undefined };
-}
+const call = caller(() => app);
 
 async function flow() {
   const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
