@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@1neon/domain": "0.1.0",
-    "@neon1llc/portal": "0.5.3",
+    "@neon1llc/portal": "0.5.4",
     "@neon1llc/tokens": "0.1.61",
     "@neon1llc/ui": "0.3.47",
     "@tanstack/react-query": "^5.108.7",

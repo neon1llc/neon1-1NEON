@@ -107,7 +107,7 @@ export function InvoicePage() {
     : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
     : state === "credited" ? <p className="sh-amount">Nothing due<small>Credited, nothing is owed</small></p>
-    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
+    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="sh-held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
   return (
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}

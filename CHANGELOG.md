@@ -5,6 +5,15 @@
 ## Unreleased
 
 ### Fixed
+- In a chat with neon1, the "who?" list keeps its arrow beside the word instead of over it, and pressing send before choosing opens the list.
+- Home's "Needs you" leads with what is late. An overdue invoice had stood under work due next week, off a phone's screen.
+- Choosing a day in Home's calendar brings what's on it into view. It had opened past the card's end, so the press seemed to do nothing.
+- A card on Home keeps its place when Home redraws. A card scrolled partway jumped to its top, most visibly while leaving the page.
+- Search lists only what holds the words typed. "inv" had led with "Billing server off the basement". An invoice shows its amount and where it stands, and results no longer move down for "Searching…".
+- An item's panel names its title once, with its menu beside the close button.
+- Dialogs, side panels, and phone sheets ease out as they close, as they ease in.
+- The words beside a signature's checkbox stay beside it, "Confirm it's you" is said once, and an invoice's disputed amount keeps to one line.
+- The project board's tools keep one row on a 1440px window. The View menu's key shows its colors, and the mark around a section a link opens stands clear of its words.
 - With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.
 - Scrolling a project's page on a phone keeps the writing tools under the top bar, not behind it. The settings list and the example's index do the same at every Controls size.
 - The layout menu's word stands in the middle of its box on a phone.
@@ -27,6 +36,8 @@
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
 
 ### Changed
+- A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
+- Files has links to its invoices, proposals, and uploaded files at the top.
 - A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
 - Shared credits package 0.6.3.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.

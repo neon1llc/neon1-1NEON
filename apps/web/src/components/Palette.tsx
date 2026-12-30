@@ -4,16 +4,18 @@
 // their organization shows them (Linear's and GitHub's command palettes: results grouped by type).
 
 
-import { allowed, isOwnOrg, isOver, isProspect, stagesFor, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
+import { allowed, InvoiceFields, invoiceState, invoiceTotal, type Item, money, todayIn, isOwnOrg, isOver, isProspect, stagesFor, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Command, defaultFilter } from "cmdk";
+import { Command } from "cmdk";
 import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, Settings, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
-import { scoreAction, STEP_EMPTY, STEP_PLACEHOLDER, type ActionId } from "../lib/paletteActions.ts";
+import { STEP_EMPTY, STEP_PLACEHOLDER, type ActionId } from "../lib/paletteActions.ts";
+import { matches, rank } from "../lib/paletteRank.ts";
 import { read } from "../lib/reads.ts";
+import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { orgRead } from "../lib/homeReads.ts";
 import type { Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
 import { recents } from "../lib/recent.ts";
@@ -55,17 +57,15 @@ function Row({ icon, title, words, meta }: { icon: ReactNode; title: string; wor
 }
 const I = 16;
 
-/** Does every word typed appear somewhere in the text */
-const matches = (words: string[], text: string) => { const t = text.toLowerCase(); return words.every((w) => t.includes(w)); };
+/** What an invoice says beside its title, which already names it: its amount, and where it stands */
+function billWords(i: Item, items: Item[], today: string) {
+  if (i.kind !== "invoice") return undefined;
+  const f = InvoiceFields.safeParse(i.fields);
+  return f.success ? `${money(Math.abs(invoiceTotal(f.data)))} · ${STATE_WORDS[invoiceState(i, items, today)]}` : undefined;
+}
 
 
 /** The palette for one organization (or none, on profile and All clients) */
-// Rank on words only: an id in a value keeps it unique, but its letters would move matches up or down
-const ID_IN_VALUE = /^(item|person|file|recent \S+) \S+ /i;
-// An action ranks by its label and keywords (lib/paletteActions.ts), so typing "set" lists the verbs
-const ACTION_VALUE = /^action \S+ /;
-const rank = (value: string, search: string, keywords?: string[]) =>
-  ACTION_VALUE.test(value) ? scoreAction({ label: value.replace(ACTION_VALUE, ""), words: (keywords ?? []).join(" ") }, search) : defaultFilter!(value.replace(ID_IN_VALUE, "$1 "), search, keywords);
 // The icon each action carries
 const ACTION_ICON: Record<ActionId, ReactNode> = {
   assign: <UserRoundCheck size={16} />, status: <CircleDot size={16} />, priority: <Flag size={16} />, due: <CalendarDays size={16} />, move: <FolderInput size={16} />,
@@ -116,6 +116,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
   // Projects to jump to; fetched only while the palette is open
   const projects = useQuery({ queryKey: ["projects", org?.id], queryFn: () => read<Project[]>(`/t/${org!.id}/projects`, "array"), enabled: open && Boolean(org) });
   // Items, people, and files once two letters are typed, read as their own pages read them (shared cache)
+  const today = todayIn();
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const deep = open && Boolean(org) && q.trim().length >= 2;
   const live = (projects.data ?? []).filter((p) => !p.archived);
@@ -140,7 +141,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
       .filter((i) => !UNSEARCHED.has(i.kind) && matches(words, `${i.title} ${kindWord(i.kind)} ${keyOf.get(i.projectId) ?? ""} ${i.body}`))
       // Title matches first, then matches only in the details; ties by title, so the same words list the same items
       .sort((a, b) => Number(!matches(words, a.title)) - Number(!matches(words, b.title)) || a.title.localeCompare(b.title))
-      .slice(0, PER_GROUP).map((i) => ({ i, key: keyOf.get(i.projectId) ?? "", near: near(words, i.body) }));
+      .slice(0, PER_GROUP).map((i) => ({ i, key: keyOf.get(i.projectId) ?? "", near: near(words, i.body), bill: billWords(i, details.find((d) => d.data?.project.id === i.projectId)?.data?.items ?? [], today) }));
     const ppl = (people.data ?? []).filter((m) => m.status !== "deactivated" && matches(words, `${m.name} ${m.title} ${m.email}`)).slice(0, PER_GROUP);
     const docs = (files.data?.docs ?? []).filter((d) => matches(words, d.name)).slice(0, PER_GROUP).map((d) => ({ d, key: d.projectId ? keyOf.get(d.projectId) : undefined }));
     return { items, people: ppl, files: docs };
@@ -232,7 +233,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
           if (/^(Arrow(Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/i.test(e.key))) moved.current = true; }}>
         <Command.Input value={q} onValueChange={setQ} placeholder={ax?.step ? STEP_PLACEHOLDER[ax.step.id] : "Search projects, work, people, and files, or type a command"} autoFocus />
         <Command.List onPointerMove={() => { moved.current = true; }}>
-          {ax?.step ? <Command.Empty>{STEP_EMPTY[ax.step.id]}</Command.Empty> : searching ? <Command.Loading>Searching…</Command.Loading> : <Command.Empty>Nothing matches. Try another word.</Command.Empty>}
+          {ax?.step ? <Command.Empty>{STEP_EMPTY[ax.step.id]}</Command.Empty> : !searching && <Command.Empty>Nothing matches. Try another word.</Command.Empty>}
           {ax?.step && (
             <Command.Group heading={ax.heading}>
               {ax.rows(q).map((r) => (
@@ -283,9 +284,9 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
           )}
           {found.items.length > 0 && (
             <Command.Group heading="Work">
-              {found.items.map(({ i, key, near: bit }) => (
+              {found.items.map(({ i, key, near: bit, bill }) => (
                 <Command.Item key={i.id} value={`item ${i.id} ${i.title} ${kindWord(i.kind)} ${key} ${bit}`} onSelect={go(() => nav(`${base}/projects/${key}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`))}>
-                  <Row icon={<ListTodo size={I} />} title={i.title} words={words} meta={`${kindWord(i.kind)} · ${key}`} />
+                  <Row icon={<ListTodo size={I} />} title={i.title} words={words} meta={`${bill ?? kindWord(i.kind)} · ${key}`} />
                 </Command.Item>
               ))}
             </Command.Group>
@@ -351,6 +352,8 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
             <Command.Item onSelect={go(() => nav("/faqs"))}><Row icon={<CircleHelp size={I} />} title="FAQs" words={words} /></Command.Item>
             {!all && <Command.Item value="contact neon1 email call text phone" onSelect={go(() => nav("/contact"))}><Row icon={<Mail size={I} />} title="Contact neon1" words={words} /></Command.Item>}
           </Command.Group>
+          {/* Last, so what is already found stays where it is while the rest arrives */}
+          {searching && <Command.Loading>Searching…</Command.Loading>}
           </>}
         </Command.List>
       </Command>
