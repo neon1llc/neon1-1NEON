@@ -33,8 +33,8 @@ export function MemberActDialog({ kind, m, org, admins, onClose, go }: {
 
   const who = m.name || m.email;
   const invited = m.status === "invited";
-  // The API keeps one admin: deactivating the only one is refused, so it's said here before trying
-  const lastAdmin = kind === "deactivate" && m.access === "admin" && admins <= 1;
+  // The API keeps one admin who has joined: deactivating the only one is refused, so it's said here before trying
+  const lastAdmin = kind === "deactivate" && m.access === "admin" && !invited && admins <= 1;
   const run = async () => {
     setBusy(true);
     try { await go(kind, m, { access, note: note.trim() || undefined }); onClose(); } catch { /* the toast said why; the dialog keeps the choices */ } finally { setBusy(false); }
