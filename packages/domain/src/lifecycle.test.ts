@@ -3,11 +3,27 @@
 
 import { describe, expect, it } from "vitest";
 
-import { contractStates, endProblem, isOver, ownerOf, waitingOn } from "./lifecycle.ts";
+import { contractStates, endProblem, isOver, nextMove, ownerOf, waitingOn } from "./lifecycle.ts";
 
 
 const event = { at: "2026-12-01T10:00:00.000Z", by: "u1", name: "neon1", note: "" };
 
+
+describe("a project's next move, for a list", () => {
+  const build = { id: "build", exit: "All planned work done." };
+  it("is what neon1 asked for, then an open choice, then what finishes the lane", () => {
+    const waiting = { need: "Access to the billing export", at: "2026-12-01T00:00:00Z" } as never;
+    expect(nextMove({ waiting, choosing: true }, build, false)).toBe("Access to the billing export");
+    expect(nextMove({ choosing: true }, build, false)).toBe("Choose an option");
+    expect(nextMove({}, { id: "decide", exit: "An option approved" }, false)).toBe("Choose an option");
+    expect(nextMove({}, build, false)).toBe("To finish: all planned work done");
+  });
+  it("is nothing for a lane with no finish set, or a project that is paused or closed", () => {
+    expect(nextMove({}, { id: "build", exit: "" }, false)).toBeUndefined();
+    expect(nextMove({ paused: { at: "2026-12-01T00:00:00Z" } as never }, build, false)).toBeUndefined();
+    expect(nextMove({}, build, true)).toBeUndefined();
+  });
+});
 
 describe("whose move a project is", () => {
   it("is neon1's while the work is neon1's to do", () => {

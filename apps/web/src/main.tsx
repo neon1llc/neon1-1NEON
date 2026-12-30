@@ -136,6 +136,8 @@ const routes = [
             { path: "projects/:key/closeout", lazy: page(() => import("./pages/Closeout.tsx"), "CloseoutPage") },
       { path: "projects/:key/status-report", lazy: page(() => import("./pages/StatusReport.tsx"), "StatusReportPage") },
             { path: "projects/:key/proposal", lazy: page(() => import("./pages/Proposal.tsx"), "ProposalPage") },
+            // One invoice's address with its number taken off: the project's billing, where its invoices are
+            { path: "projects/:key/invoices", element: <Navigate to="../execute#billing" relative="path" replace /> },
             { path: "projects/:key/invoices/:iid", lazy: page(() => import("./pages/Invoice.tsx"), "InvoicePage") },
             { path: "agreement", lazy: page(() => import("./pages/Agreement.tsx"), "AgreementPage") },
             { path: "projects/:key/:tab", lazy: page(() => import("./pages/Project.tsx"), "ProjectPage") },

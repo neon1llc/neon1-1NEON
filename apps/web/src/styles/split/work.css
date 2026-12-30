@@ -114,7 +114,7 @@
 .zoom select { font-variant-numeric: tabular-nums; }
 .filters .chips { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 .filter-field .icon-act { position: absolute; inset-inline-end: 0; }
-.chip.filter-search { padding: 0; width: var(--ctl-h); }
+.filters .chip.filter-search { padding: 0; width: var(--ctl-h); }
 @media (prefers-reduced-motion: reduce) {
   .filter-field { animation: none; }
 }
@@ -275,7 +275,7 @@
 /* The part's name stands on its own line, then what to add, then what it feeds, as in a checklist's title and notes */
 .ready-ask, .ready-carries { display: block; }
 @media (pointer: coarse) {
-  .chip.filter-search { width: var(--hit); }
+  .filters .chip.filter-search { width: var(--hit); }
 }
 @media (pointer: coarse) {
   .page-text ul[data-type="taskList"] li > label::after { left: 50%; translate: -50% -50%; }
