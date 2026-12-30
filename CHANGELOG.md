@@ -15,6 +15,10 @@
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
 - A project card dragged a long way stays under the pointer.
+- When sign-in can't be reached, 1NEON says so and keeps you signed in, where it used to show the sign-in page.
+- Stripe's keys are read again after a read that failed when the API started. One failed read used to leave online payment off until the API restarted.
+- A record's locked copy that can't be saved is tried until it is. It used to be dropped after about four hours of failures.
+- neon1 is alerted when the timed passes (automatic charges, overdue marks, reminders) stop or keep skipping steps.
 - A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.
 - On opening 1NEON, the bars are drawn once, and their names, buttons, and counts arrive with the page.
 - Opening a page from the Pages sheet with the keyboard keeps your place.
