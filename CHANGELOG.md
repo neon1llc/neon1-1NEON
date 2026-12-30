@@ -20,6 +20,7 @@
 - A fixed price needs its dollar sign, so its deposit and invoices can be worked out from it.
 - An answered dispute stays on its invoice. neon1 hears when a payment was refunded at Stripe and the invoice doesn't show it.
 - A card or bank account is kept only when whoever saved it is still an admin of the organization when Stripe confirms it.
+- The answer to an invoice dispute, on the invoice and in its email, says what to do if you don't agree with it.
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 - Going back to a section you already opened shows it at once, without waiting for its refresh.
 - A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.

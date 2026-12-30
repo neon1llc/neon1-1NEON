@@ -347,6 +347,9 @@ export function orgFateEmail(o: { action: string; orgName: string; until?: strin
  * The headline is the sentence; the project and organization sit under it; a figure carries the one thing worth seeing
  * (an amount, what changed), and a comment's own words come before anything else
  */
+/** Said with every answer to an invoice dispute: the agreement takes a dispute in 1NEON or by email */
+export const DISPUTE_NEXT = "If you don't agree with the answer, write to neon1 in the project's chat or by email.";
+
 export function noticeEmail(o: NoticeOpts) {
   const at = o.at ?? new Date();
   const as = noticeSender(o);
@@ -427,6 +430,8 @@ export function noticeEmail(o: NoticeOpts) {
     intro = [/[.!?]$/.test(sentence) ? sentence : `${sentence}.`];
     title = label;
   }
+  // An invoice takes one dispute in 1NEON, so the answer says where a client who doesn't agree goes next
+  if (o.action === "invoice.dispute_resolved" && !o.operator) intro = [...intro, DISPUTE_NEXT];
   // What neon1 knows of a free account goes into its alerts as facts, with the address to answer
   if (o.details?.length) facts.push(...(o.byEmail && o.by !== "You" ? [{ k: "Email", v: o.byEmail }] : []), ...o.details);
   if (RECORDED.has(o.action)) facts.push({ k: "When", v: when(at, o.zone) });

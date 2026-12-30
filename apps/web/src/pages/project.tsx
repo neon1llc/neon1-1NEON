@@ -1779,7 +1779,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
       toast(`${inForce ? "Changed to" : "Approved"}: ${inRev(o)?.code ?? ""} ${o.title}`);
       setDraftFor(undefined);
     } catch (e) {
-      if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("That option changed since you opened it. Review it again, then approve.");
+      if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("The proposal or that option changed since you opened it. Review it again, then approve.");
       else {
         // Closing "Confirm it's you" brings the signed form back as it was
         if (e instanceof HttpError && e.body.error === "fresh_auth_required") setApproving(o);

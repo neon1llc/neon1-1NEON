@@ -61,7 +61,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
     return (
       <section className="dispute" aria-label="Dispute">
         <div className="pp-state dispute-notice">
-          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at)}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at)}: {sentence(d.resolved.note)}{d.resolved.creditCents ? voided ? <> {money(d.resolved.creditCents)} was credited ({d.resolved.credit}), and that credit was later voided.</> : <> {money(d.resolved.creditCents)} is credited{d.resolved.credit ? ` (${d.resolved.credit})` : ""} and already off the balance.</> : credited ? null : <> No credit was given.</>}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
+          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at)}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at)}: {sentence(d.resolved.note)}{d.resolved.creditCents ? voided ? <> {money(d.resolved.creditCents)} was credited ({d.resolved.credit}), and that credit was later voided.</> : <> {money(d.resolved.creditCents)} is credited{d.resolved.credit ? ` (${d.resolved.credit})` : ""} and already off the balance.</> : credited ? null : <> No credit was given.</>}{!me.operator && <> If you don't agree with the answer, write to neon1 in the project's chat or by email.</>}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
           {me.operator && !d.resolved && !open && <div className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Answer the dispute</button></div>}
         </div>
         {me.operator && !d.resolved && open && (

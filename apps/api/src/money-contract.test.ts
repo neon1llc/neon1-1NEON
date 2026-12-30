@@ -6,6 +6,7 @@
 
 import { balanceOf, plusDays, priceTextProblem, reimbursementLines, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
+import { noticeEmail } from "./emails.ts";
 import { sweepMissedPayments } from "./settle.ts";
 import { OP, call, cfg, inv, issueDeposit, items, mailer, notice, path, payments, pays, repo, s } from "./test/card-invoice.ts";
 import { createApp } from "./app.ts";
@@ -231,5 +232,22 @@ describe("a payment method saved after its admin was removed", () => {
     payments.complete(second.id, "card");
     await notice("setup_intent.succeeded", { object: "setup_intent", id: second.id });
     expect((await repo.getTenant(s.acme.id))!.payMethod!.id).toBe(onFile.id);
+  });
+});
+
+describe("the answer to an invoice dispute", () => {
+  const base = { orgName: "Harborline", trial: false, by: "neon1", url: "https://example.invalid", action: "invoice.dispute_resolved" };
+  const next = "If you don't agree with the answer, write to neon1 in the project's chat or by email.";
+
+  it("tells the client where to go when they don't agree, also when the answer is long", () => {
+    for (const note of ["The hours are as logged", "The hours are as logged, and the log for the week of December 14 is attached to the handover with each entry and who worked it"]) {
+      const mail = noticeEmail({ ...base, summary: `FLOW-1: answered the dispute on INV-0041: ${note}` } as never);
+      expect(mail.text).toContain(next);
+      expect(mail.html).toContain("write to neon1 in the project");
+    }
+  });
+
+  it("doesn't tell neon1 to write to itself", () => {
+    expect(noticeEmail({ ...base, operator: true, summary: "FLOW-1: answered the dispute on INV-0041: The hours are as logged" } as never).text).not.toContain(next);
   });
 });
