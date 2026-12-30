@@ -5,6 +5,9 @@
 ## Unreleased
 
 ### Fixed
+- With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.
+- Scrolling a project's page on a phone keeps the writing tools under the top bar, not behind it. The settings list and the example's index do the same at every Controls size.
+- The layout menu's word stands in the middle of its box on a phone.
 - In an item's panel, a value a person can only read has its name above it, like the fields around it. A card with nothing under its title no longer ends in an empty strip.
 - At the largest text on a phone, a notification keeps its gap beside the picture, Contact's details stand under their names instead of breaking mid-word, and the sample project's bar no longer stacks three rows. On the agreement page, the text starts clear of the card above it.
 - In an item's panel, a long part or deliverable takes a second line. It had run under the dropdown's arrow.

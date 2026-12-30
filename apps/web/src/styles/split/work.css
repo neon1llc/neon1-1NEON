@@ -303,7 +303,7 @@
 .cp-opt-on { position: absolute; inset-inline-end: var(--sp-2); top: var(--sp-2); color: var(--accent); }
 .cp-acts { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-2); }
 .page-doc { display: grid; gap: var(--sp-2); align-content: start; position: relative; }
-.page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0); position: sticky; top: var(--chrome-top, 0); z-index: 1; background: var(--panel); padding: var(--sp-1) 0; border-bottom: 1px solid var(--line); }
+.page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0); position: sticky; top: calc(var(--top-h) + var(--demo-h, 0px)); z-index: 1; background: var(--panel); padding: var(--sp-1) 0; border-bottom: 1px solid var(--line); }
 .page-text { min-height: 40vh; outline: none; font-size: var(--t-body); line-height: 1.6; color: var(--text); padding: var(--sp-2) 0 var(--sp-6); overflow-wrap: anywhere; }
 .page-text > * + * { margin-top: var(--sp-2); }
 .page-text h1, .page-text h2 { font-size: var(--t-group); margin-top: var(--sp-5); }
