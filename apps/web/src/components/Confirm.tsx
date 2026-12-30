@@ -166,6 +166,7 @@ export function ConfirmDialog({ me, first, from }: { me: Me; first?: ConfirmAsk;
         {(f?.passkey || (approving && me.passkeyOnly)) && <button className="btn btn-primary" disabled={busy} onClick={() => void byPasskey()}>Use my passkey</button>}
         {f?.totp && !(approving && me.passkeyOnly) && (
           <form className="code-line" onSubmit={(e) => { e.preventDefault(); void byCode(); }}>
+            <p className="helper">The code your authenticator app shows.</p>
             <input name="totp" aria-label="Code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} />
             <button className="btn btn-primary" disabled={busy || code.length < 6}>Confirm code</button>
           </form>
@@ -177,7 +178,7 @@ export function ConfirmDialog({ me, first, from }: { me: Me; first?: ConfirmAsk;
               <p className="helper" role="status">Code sent to your phone. It's good for 10 minutes.</p>
               <input name="sms-code" aria-label="Code from the text" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={texted} onChange={(e) => setTexted(cleanCode(e.target.value))} autoFocus />
               <button className="btn btn-primary" disabled={busy || texted.length < 6}>Confirm code</button>
-              <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
+              <p><button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button></p>
             </form>
           ))}
         {approving && me.passkeyOnly && <p className="helper">Lost it, or it can't ask for your face, fingerprint, or PIN? Email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>}
@@ -188,7 +189,7 @@ export function ConfirmDialog({ me, first, from }: { me: Me; first?: ConfirmAsk;
               <p className="helper" role="status">Code sent to {me.user.email}.</p>
               <input name="email-code" aria-label="Code from the email" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={emailed} onChange={(e) => setEmailed(cleanCode(e.target.value))} autoFocus />
               <button className="btn btn-primary" disabled={busy || emailed.length < 6}>Confirm code</button>
-              <button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button>
+              <p><button data-content="" className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button></p>
             </form>
           ))}
         <button className="btn btn-ghost" type="button" onClick={close}>Close</button>

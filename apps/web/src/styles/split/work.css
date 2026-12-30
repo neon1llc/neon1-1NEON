@@ -314,7 +314,7 @@
 .page-text p { margin: 0; }
 .page-text blockquote { margin: 0; padding-left: var(--sp-3); border-left: 3px solid var(--line); color: var(--muted); }
 .page-text code { font-family: var(--mono); font-size: var(--t-label); background: var(--accent-soft); padding: 0 var(--sp-1); border-radius: var(--r-xs); }
-.page-text ul[data-type="taskList"] { list-style: none; padding-left: var(--sp-1); }
+.page-text ul[data-type="taskList"] { display: grid; gap: var(--sp-1); list-style: none; padding-left: var(--sp-1); }
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 /* The box is a 24px target inside the editor, level with the first line */
 .page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); font: inherit; }
@@ -648,5 +648,7 @@
   .ct-hit, .ct-hit > a { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 }
 /* "Confirm it's you": a code and its button on one line, what was sent above it, and another under it */
-.code-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; }
-.code-line > :is(.helper, .linkish) { grid-column: 1 / -1; justify-self: start; margin: 0; overflow-wrap: anywhere; }
+.code-line { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.code-line > input { flex: 999 1 8em; min-width: 0; }
+.code-line > .btn { flex: 1 0 auto; } /* large text on a phone: it goes under the box, as wide as it */
+.code-line > p { flex: 0 0 100%; margin: 0; overflow-wrap: anywhere; }

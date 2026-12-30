@@ -109,12 +109,9 @@
 .wk-line > .zoom { margin-inline-start: auto; }
 .wk-line > .zoom + .wk-display { margin-inline-start: 0; }
 .wk-disp > :is(.zoom, .wk-zoom-l) { display: none; }
-/* Beside Display there isn't room for both steps on a 1440px window: the percent, a menu, stays, and the search gives a little,
-   so the bar keeps one row */
-@container wk-bar (width <= 76rem) {
-  .wk-line > .zoom .icon-act { display: none; }
-  .wk-line:has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 3); }
-}
+/* Beside Display the search gives a little, so the bar keeps one row. Below that width the zoom's two steps go, and the percent, a menu, stays */
+@container wk-bar (width <= 76rem) { .wk-line:has(> .zoom) .wk-query { flex-basis: calc(var(--sp-7) * 3); } }
+@container wk-bar (width <= 60rem) { .wk-line > .zoom .icon-act { display: none; } }
 @media (max-width: 959px) {
   .wk-line > .zoom { display: none; }
   .wk-disp > .zoom { display: flex; }
