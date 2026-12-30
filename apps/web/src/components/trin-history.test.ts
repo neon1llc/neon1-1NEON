@@ -1,4 +1,4 @@
-// apps/web/src/components/Trin.test.ts - What goes up with a follow-up question.
+// apps/web/src/components/trin-history.test.ts - What goes up with a follow-up question.
 
 
 import { describe, expect, it, vi } from "vitest";
