@@ -16,7 +16,7 @@ import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
 import { ONE_PHASE, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
-import { clientMembers } from "../lib/clients.ts";
+import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, from } from "./items.ts";
 import { settle } from "../settle.ts";
@@ -482,6 +482,11 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (m.tenantId !== t.id) fail(404, "not_found", "That doesn't belong to this organization.");
     // As in the webhook, only the original setup can establish who agreed and to which terms
     if (!m.by) fail(409, "authorization_missing", "The payment authorization is missing. Start again to save a card or bank account.");
+    // As in the webhook, whoever opened Stripe's page must still be an admin: the authorization kept is theirs, not the caller's
+    if (t.payMethod?.id !== m.id && !(await adminNow(repo, cfg, t, m.by.id))) {
+      await k.d.payments.detach(m.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
+      fail(409, "not_admin", `${m.by.name} opened this page and is no longer an admin of ${t.name}, so the card or bank account wasn't kept. Save it again yourself.`.slice(0, 400));
+    }
     const kept = await saveMethod(k, m, m.by);
     return c.json({ method: kept ? { label: methodLabel(kept), kind: kept.kind, last4: kept.last4 } : null });
   });

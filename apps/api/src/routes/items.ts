@@ -306,9 +306,10 @@ export function itemRoutes(app: App, k: Kit) {
       }
       // What neon1 paid is what gets billed, so it is an amount, and it stays once an issued invoice bills it
       if (will.buyer === "neon1" && will.actual && was.actual !== will.actual && receiptCents(will.actual) === undefined) fail(400, "invalid", COST_AS_AMOUNT);
-      if (was.buyer === "neon1" && was.actual !== will.actual) {
+      // Who bought it stays too: handed to the client, its cost would be anyone's to type and no invoice would be checked against it
+      if (was.buyer === "neon1" && (was.actual !== will.actual || will.buyer !== "neon1")) {
         const on = billedOnInvoice(item.id, await repo.listItems(p.tenantId, p.id));
-        if (on) fail(409, "billed", `${String(on.fields.number ?? "An invoice")} bills this purchase, so its cost stays as billed. To correct it, credit that invoice.`);
+        if (on) fail(409, "billed", `${String(on.fields.number ?? "An invoice")} bills this purchase, so who bought it and its cost stay as billed. To correct either, first credit that invoice for all of this purchase.`);
       }
       if (will.buyer === "neon1" && !next.fields.agreed && bought(next.status)) {
         if (item.status !== next.status) fail(409, "needs_agreement", BUY_FIRST);

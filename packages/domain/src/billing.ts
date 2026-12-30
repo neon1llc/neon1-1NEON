@@ -1015,9 +1015,15 @@ export function overReceipt(f: Pick<InvoiceFields, "type" | "lines">, items: (Re
   return undefined;
 }
 
-/** The issued invoice that bills this purchase, if one does: from then its cost is part of a record */
-export const billedOnInvoice = (purchaseId: string, items: Rec[]) =>
-  items.find((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit" && InvoiceFields.parse(i.fields).lines.some((l) => l.ref === purchaseId && lineCents(l) > 0));
+/**
+ * The issued invoice that still bills this purchase, if one does: from then its cost is part of a record. One whose credits
+ * name the purchase for all it billed no longer does, so the cost can be corrected and billed again
+ */
+export function billedOnInvoice(purchaseId: string, items: Rec[]): Rec | undefined {
+  const cents = (i: Rec) => InvoiceFields.parse(i.fields).lines.filter((l) => l.ref === purchaseId).reduce((n, l) => n + lineCents(l), 0);
+  return items.find((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit"
+    && cents(i) > items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && c.fields.appliesTo === i.id).reduce((n, c) => n + Math.abs(cents(c)), 0));
+}
 
 /** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */
 export function reimbursementLines(items: (Rec & { title: string })[], docs: Pick<DocumentRecord, "itemId" | "state" | "uploaded">[] = []): InvoiceLine[] {
