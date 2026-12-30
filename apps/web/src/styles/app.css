@@ -282,9 +282,11 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 /* Row lists: a title, a mono subtitle, and trailing details. No side padding, so a row starts on its heading's line */
 .rows { border-top: 1px solid var(--line); }
 /* A setting or fact in a card: its name at the start, its value or control at the end */
-.fact-line { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
+/* At the largest text a value that can't stand beside its name goes under it, whole */
+.fact-line { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
 .fact-line > :is(select, input) { width: auto; min-width: 0; text-overflow: ellipsis; }
 .fact-line > :first-child { flex: none; }
+.fact-line > :last-child { margin-inline-start: auto; }
 .project-status .fact-date.is-empty input { color: transparent; }
 .card.stack-tight { grid-template-columns: minmax(0, 1fr); }
 .two > * { display: flow-root; min-width: 0; }
@@ -394,7 +396,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .lanes { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
 .lanes, .lane { min-width: 0; }
 /* All clients as a list: the Projects table's columns without its menu column */
-.ptable.all { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .8fr); }
+.ptable.all { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .8fr); }
 /* One set of column names for the whole list: after the first client they stay for screen readers only */
 .lane ~ .lane .ptr.head { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .lane h3 a { color: inherit; text-decoration: none; }
@@ -949,7 +951,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .filter-field { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; background: var(--bg); animation: fade-in var(--t-fast) var(--ease); }
 .filter-field input { padding-inline-end: calc(var(--hit) + var(--sp-1)); }
 /* No clipping: a row's menu opens over its neighbors; the end rows round their own corners instead */
-.ptable { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .8fr) 32px; column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ptable { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, .8fr) 32px; column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .ptr { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 /* The facts wrapper takes no box on a wide screen: each fact is its own column of the subgrid */
 .ptr-facts { display: contents; }
@@ -962,6 +964,8 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .wait-bar { display: inline-block; height: .75em; max-width: 100%; border-radius: var(--r-pill); background: var(--line); vertical-align: baseline; }
 /* Words a cell needs only where its column name is hidden (.on-phone), and their short form under the name (.off-phone) */
 :is(.on-phone, .ptr .on-phone) { display: none; }
+/* Whose move it is, and the move itself under the name */
+.move { display: block; overflow-wrap: anywhere; }
 .stage-cell { display: inline-flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
 .stage-cell .badge { width: calc(20px * var(--k, 1)); height: calc(20px * var(--k, 1)); font-size: var(--t-label); }
 @media (max-width: 640px) {
@@ -971,6 +975,10 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
   .ptr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; font-size: var(--t-label); }
   /* The owner is on the project's Overview; the phone line keeps to lane, health, whose move, and target */
   .ptr-facts > .none, .ptr-facts > .owner-cell { display: none; }
+  /* The move is a sentence, so it takes a line of its own after the short facts */
+  .ptr-facts > .move-cell:has(.move) { order: 1; flex: 0 0 100%; }
+  .ptr-facts .move { display: inline; }
+  .ptr-facts .move::before { content: " · "; }
   /* A draft's link is one small line; a finger gets the whole height around it */
   .ptr-facts > .small > a { position: relative; }
   .ptr-facts > .small > a::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--hit); translate: 0 -50%; }
@@ -2826,3 +2834,6 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .load-skel i:nth-child(3) { width: 55%; animation-delay: .3s; }
 @keyframes load-breathe { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .load-skel i { animation: none; } }
+
+/* The loading line sets its progress on itself (@neon1llc/portal); defined here for served-tokens.mjs */
+.load-line { --load: 0; }
