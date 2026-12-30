@@ -34,6 +34,7 @@
     "layout:pictures": "node layout/pictures.mjs",
     "layout:menu": "node layout/menu-fit.mjs",
     "layout:size": "node layout/size-stress.mjs",
+    "layout:roll": "node layout/roll.mjs",
     "layout:scale": "node layout/scale.mjs",
     "layout:brand": "node layout/brand-still.mjs",
     "layout:chaos": "node layout/chaos.mjs",

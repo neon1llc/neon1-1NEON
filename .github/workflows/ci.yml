@@ -265,6 +265,7 @@ jobs:
           - name: sweep iPhone, first load, motion, print
             run: |
               npm run layout:sweep -- --part controls --screens iphone
+              npm run layout:roll
               node layout/first-load.mjs
               node layout/whole-load.mjs
               node layout/motion.mjs
