@@ -112,7 +112,7 @@ export const InvoiceFields = z.object({
   // Generated estimate invoices remember which time entries and amount they were drafted from
   sourceHours: z.array(z.object({ id, version: z.number().int().nonnegative() })).max(10_000).optional(),
   sourceCents: z.number().int().nonnegative().max(1_000_000_000).optional(),
-  // Kept on credits made before every credit not marked a refund became a discount; nothing reads it
+  // On credits made before every credit not marked a refund became a discount: having it says the credit was no refund (isRefund)
   goodwill: z.boolean().optional(),
   // A credit 1NEON suggested to give back money (refundCredit), not a discount: its amount is no longer invoiced
   refund: z.boolean().optional(),

@@ -8,7 +8,8 @@
 //     from a challenge this server issued. A script that posts straight at the route has none of that
 import type { Context } from "hono";
 import { fail } from "./http.ts";
-import { network, viewerIp } from "./edge.ts";
+import { senderOf } from "./edge.ts";
+import { hex } from "./hash.ts";
 import type { App, Kit } from "./kit.ts";
 import { COUNTER_KEEP_S } from "../routes/contact.ts";
 
@@ -26,7 +27,6 @@ export const FORM_MAX_BYTES = 16 * 1024;
 // Rows for issued gate challenges, and the counters that mark one used
 const GATE = "FORMGATE";
 const USED = "FORMGATE#USED#";
-const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** Does this hash start with at least `bits` zero bits? */
 function leadingZeroBits(h: Uint8Array, bits: number): boolean {
@@ -75,10 +75,23 @@ export async function readForm(c: Context): Promise<unknown> {
   return Object.fromEntries(Object.entries(raw as Record<string, unknown>).map(([key, v]) => [key, clean(v)]));
 }
 
+/** A page address kept to its own origin and path: no query or fragment, which can carry tokens */
+export function cleanPage(p: string): string {
+  try {
+    const u = new URL(p);
+    // Only neon1's own pages: a link to anywhere else would reach the inbox as bait
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    if (!/(^|\.)neon1\.tech$|^localhost$/.test(u.hostname)) return "";
+    return `${u.origin}${u.pathname}`.slice(0, 300);
+  } catch {
+    return "";
+  }
+}
+
 /** Issue a challenge for one form. Counted per sender, so asking for many is capped too */
 export async function issueGate(c: Context, k: Kit, form: string) {
   const { repo } = k;
-  const who = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(viewerIp(c))))).slice(0, 12));
+  const who = await senderOf(c);
   const hour = new Date().toISOString().slice(0, 13);
   const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
   if ((await repo.table.increment("COUNTER", `GATE#${who}#${hour}`, 1, keep)) > GATE_PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of tries in an hour. Email hello@neon1.tech instead.");

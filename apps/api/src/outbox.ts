@@ -583,7 +583,7 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
   if (p.kind === "chat-members") {
     const reply = recent.find((m) => m.from === "neon1" && m.at === p.at);
     if (!reply) return [];
-    const mail = chatReplyMail({ body: reply.body, url, at: new Date(reply.at), private: Boolean(reply.privateWith) });
+    const mail = chatReplyMail({ body: reply.body, url, private: Boolean(reply.privateWith) });
     const out: Target[] = [];
     for (const uid of p.userIds) {
       // Opened since the reply: the mark was cleared, so nothing is sent
@@ -599,7 +599,7 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
   const [author, tenant] = await Promise.all([repo.getUser(last.authorId), repo.getTenant(p.tenantId)]);
   // A test run's alert is only logged, marked test (lib/alert.ts)
   const test = testRun(cfg, tenant, author?.email);
-  const mail = chatAlertMail({ name: last.authorName, email: author?.email ?? "", org: thread.orgName, free: thread.free, body: last.body, private: Boolean(last.privateWith), replyable: Boolean(d.notifier) && !last.privateWith, unread: thread.ownerUnread, url, at: new Date(last.at) });
+  const mail = chatAlertMail({ name: last.authorName, email: author?.email ?? "", org: thread.orgName, free: thread.free, body: last.body, private: Boolean(last.privateWith), replyable: Boolean(d.notifier) && !last.privateWith, unread: thread.ownerUnread, url });
   // Through the alert service one call carries the email and the push, and the email gets a signed Reply-To so a reply
   // from the inbox lands in this chat. The push names who wrote, never what
   if (d.notifier) {
@@ -746,7 +746,7 @@ async function chatFlagTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: 
   const test = testRun(cfg, tenant, who?.email);
   const message = p.messageId ? await repo.getChatMessage(p.tenantId, p.messageId) : undefined;
   const url = `${cfg.publicUrl}/1NEON/o/${org.slug}/workspace?chat=1`;
-  const mail = chatFlagMail({ name: p.name, org: org.name, free: org.free, reason: p.reason, body: message?.body, url, at: new Date(p.at) });
+  const mail = chatFlagMail({ name: p.name, org: org.name, free: org.free, reason: p.reason, body: message?.body, url });
   const notifier = d.notifier;
   return [{
     key: "owner",

@@ -1,4 +1,4 @@
-// apps/api/src/lib/keep.ts - The "sessions" switch in neon1.tech's privacy panel, as the sign-in server sees it: the
+// apps/api/src/lib/session-choice.ts - The "sessions" switch in neon1.tech's privacy panel, as the sign-in server sees it: the
 // n1_keep cookie the panel writes ("on", or the letters of what is switched off: s sessions, p preferences), with or
 // without when it was picked ("sp.1700000000000"). With sessions off, nothing about a sign-in is kept past the
 // browser.

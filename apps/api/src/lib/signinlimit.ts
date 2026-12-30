@@ -5,7 +5,7 @@
 
 import type { Context } from "hono";
 import type { Repo } from "../store/repo.ts";
-import { digest } from "./devices.ts";
+import { sha256Hex } from "@1neon/domain";
 import { network, viewerIp } from "./edge.ts";
 import { fail } from "./http.ts";
 
@@ -35,7 +35,7 @@ export async function limitSignIn(repo: Repo, c: Context, tries: SignInTry[], em
   const over = async (what: string, limit: number) => {
     try {
       // Hashed, so the counters name no one
-      const key = (await digest(`${what}|${from}`)).slice(0, 32);
+      const key = (await sha256Hex(`${what}|${from}`)).slice(0, 32);
       return (await repo.table.increment("COUNTER", `SIGNIN#${key}#${window}`, 1, until)) > limit;
     } catch (e) {
       console.error(JSON.stringify({ level: "error", message: "sign-in count failed", name: (e as Error).name }));

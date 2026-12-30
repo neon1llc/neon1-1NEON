@@ -9,7 +9,7 @@ import { emailProblem, failFields, nameProblem, textProblem, type FieldProblems 
 import { z } from "zod";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { network, viewerIp } from "../lib/edge.ts";
+import { senderOf } from "../lib/edge.ts";
 import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { keepUntilSent } from "../outbox.ts";
 import { CONTACT_TO } from "../lib/contact.ts";
@@ -125,10 +125,7 @@ export function contactRoutes(app: App, k: Kit) {
     }
 
     // The sender's address is hashed before it's counted, so no address is stored
-    const ip = viewerIp(c);
-    // Web Crypto, not node:crypto, so the browser demo can run the same API
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(ip))));
-    const who = [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const who = await senderOf(c);
     const hour = new Date().toISOString().slice(0, 13);
     const expiresAt = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `CONTACT#${who}#${hour}`, 1, expiresAt)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of messages in an hour. Email hello@neon1.tech instead.");

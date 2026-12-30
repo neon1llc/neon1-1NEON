@@ -15,9 +15,8 @@ import { accountOf, creditOf, priced, refuse, tokensIn } from "../lib/credits.ts
 import { nowFor } from "../lib/http.ts";
 
 
-// Prices in dollars per million tokens (AWS Price List, us-east-1, 2026-11-26): the answering model in and out, and
-// Titan V2 embeddings (about four characters a token). Qwen3 Next 80B unless the model is Nova Lite
-const priceFor = (modelId: string) => (/nova-lite/.test(modelId) ? { input: 0.06, output: 0.24, embed: 0.02 } : { input: 0.14, output: 1.2, embed: 0.02 });
+// The credits package holds every price. Qwen3 Next 80B unless the model is Nova Lite, by whatever region it is reached
+const priceFor = (modelId: string) => MODELS[/nova-lite/.test(modelId) ? "amazon.nova-lite-v1:0" : "qwen.qwen3-next-80b-a3b"] ?? fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
 const DAILY_PER_PERSON = 40;
 // A month, in millionths of a dollar: one free organization, and all free organizations together
 const FREE_ORG = 100_000;
@@ -117,9 +116,9 @@ export function trinRoutes(app: App, k: Kit) {
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
       const question = `${material(top, nudges(projects, items, today, t.timeZone), today)}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
       const r = await d.trin.model.answer(RULES, [...ask.history.map((h) => ({ role: h.role, text: h.text })), { role: "user" as const, text: question }]);
-      // Millionths of a dollar: tokens times dollars per million tokens
+      // Millionths of a dollar. An embedding token is about four characters
       const price = priceFor(d.trin.modelId);
-      const micros = Math.ceil(r.inputTokens * price.input + r.outputTokens * price.output + (embedChars / 4) * price.embed);
+      const micros = Math.ceil((r.inputTokens * price.inputPerMTok + r.outputTokens * price.outputPerMTok + (embedChars / 4) * EMBED_PER_MTOK) / 1_000_000);
       for (const key of [`TRIN#${month}`, ...free.map((f) => f.key)]) {
         // The answer is already here: a count that can't be saved is logged, never a reason to throw it away
         await repo.table.increment("COUNTER", key, micros).catch((e: Error) => { console.error(JSON.stringify({ level: "error", message: "trin month count failed", error: e.name })); });

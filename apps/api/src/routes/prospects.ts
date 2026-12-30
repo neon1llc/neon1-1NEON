@@ -32,7 +32,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 
 /** When the prospect's own people last made a real change (lib/guards.ts marks it); its sign-up time if never */
-async function lastActive(k: Pick<Kit, "repo">, t: Tenant) {
+async function lastChanged(k: Pick<Kit, "repo">, t: Tenant) {
   const row = await k.repo.table.get(`T#${t.id}`, "ACTIVE");
   return [t.prospect?.since ?? t.createdAt, row?.at ? String(row.at) : ""].filter(Boolean).sort().at(-1)!;
 }
@@ -169,7 +169,7 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
     if (!job) await repo.table.write([{ put: { PK: PURGE_PK, SK: tid, markedAt: t.prospect!.deletingAt, reason: "operator", version: 1 }, guard: { create: true } }]);
     return { started: true as const };
   }
-  const last = await lastActive(k, t);
+  const last = await lastChanged(k, t);
   if (opts.quiet && (stopped(t) || !quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t) || await activePause(k))) return { started: false as const };
   const ts = at.toISOString();
   const marked: Tenant = { ...t, ...(client ? { deletingAt: ts } : { prospect: { ...t.prospect!, deletingAt: ts } }), version: t.version + 1, updatedAt: ts };
@@ -268,6 +268,24 @@ async function saveJob(k: PurgeKit, job: PurgeJob, change: Partial<PurgeJob>): P
 }
 
 
+/** The saved card is detached at Stripe: nothing of a deleted organization stays chargeable. Returns the job as saved */
+async function detachCard(k: PurgeKit, tid: string, slug: string, job: PurgeJob): Promise<PurgeJob> {
+  const { d, repo } = k;
+  const card = (await repo.getTenant(tid))?.payMethod?.id;
+  if (card) await d.payments?.detach(card).catch(async (e) => {
+    console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) }));
+    if (job.detachTold === card) return;
+    // The organization's rows go next, so neon1 gets what it needs to detach it by hand
+    const text = `A deleted organization's saved payment method (${card}) could not be detached at Stripe. Detach it there.`;
+    const mail = factMail({ kicker: "follow up", title: "Detach a saved payment method", sub: slug, preheader: text, intro: [text], facts: [], why: "You run 1NEON." });
+    await alertNeon1(d, { dedupeKey: `detach:${tid}:${card}`, testRun: false, severity: "important", title: "Saved payment method not detached", text, source: "purge", to: k.cfg.operatorEmails, mail: { subject: subjectOf("Detach payment method", slug), text: mail.text, html: mail.html, as: "alerts" } })
+      .then(() => true, (err) => { console.error(JSON.stringify({ level: "error", message: "detach alert failed", tenant: tid, error: String(err).slice(0, 200) })); return (err as Error).name === "NotifyError"; })
+      .then(async (said) => { if (said) job = await saveJob(k, job, { detachTold: card }); });
+  });
+  return job;
+}
+
+
 /**
  * Finish a deletion that has begun: after the wait, take the inventory (once), remove files and
  * sign-in accounts, then rows, check every step, and only then write the receipt. Throws
@@ -307,7 +325,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
       return { deleted: false, cancelled: true };
     }
     // The last word for a quiet deletion: a change that landed while requests drained keeps it
-    if (t && job.reason === "quiet" && job.quietSince && (stopped(t) || await shutOut(k, t) || (await lastActive(k, t)) > job.quietSince)) {
+    if (t && job.reason === "quiet" && job.quietSince && (stopped(t) || await shutOut(k, t) || (await lastChanged(k, t)) > job.quietSince)) {
       await repo.table.write([
         repo.tenantOp({ ...t, prospect: { ...t.prospect!, deletingAt: undefined }, version: t.version + 1, updatedAt: at.toISOString() }, { version: t.version }),
         { delete: { PK: PURGE_PK, SK: tid }, guard: { version: job.version } },
@@ -341,18 +359,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const { pks, files, accounts, slug } = job.inventory!;
   const globalRows = job.inventory!.globalRows ?? [];
   const failed: string[] = [];
-  // The saved card is detached at Stripe: nothing of a deleted organization stays chargeable
-  const card = (await repo.getTenant(tid))?.payMethod?.id;
-  if (card) await d.payments?.detach(card).catch(async (e) => {
-    console.error(JSON.stringify({ level: "error", message: "detach failed", tenant: tid, error: String(e).slice(0, 200) }));
-    if (job.detachTold === card) return;
-    // The organization's rows go next, so neon1 gets what it needs to detach it by hand
-    const text = `A deleted organization's saved payment method (${card}) could not be detached at Stripe. Detach it there.`;
-    const mail = factMail({ kicker: "follow up", title: "Detach a saved payment method", sub: slug, preheader: text, intro: [text], facts: [], why: "You run 1NEON." });
-    await alertNeon1(d, { dedupeKey: `detach:${tid}:${card}`, testRun: false, severity: "important", title: "Saved payment method not detached", text, source: "purge", to: k.cfg.operatorEmails, mail: { subject: subjectOf("Detach payment method", slug), text: mail.text, html: mail.html, as: "alerts" } })
-      .then(() => true, (err) => { console.error(JSON.stringify({ level: "error", message: "detach alert failed", tenant: tid, error: String(err).slice(0, 200) })); return (err as Error).name === "NotifyError"; })
-      .then(async (said) => { if (said) job = await saveJob(k, job, { detachTold: card }); });
-  });
+  job = await detachCard(k, tid, slug, job);
 
   // Files first, so no stored bytes outlive their records
   const filesDone = new Set(job.filesDone ?? []);
@@ -568,7 +575,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
     // One organization's failure never holds up the others
     try {
       if (!isProspect(t) || (t.test && !opts.only)) continue;
-      const last = await lastActive(k, t);
+      const last = await lastChanged(k, t);
       const p = t.prospect!;
       // A real change since the last email: the clock and the emails start again
       if (p.noticeAt && last > p.noticeAt) {
@@ -675,7 +682,7 @@ export function prospectRoutes(app: App, k: Kit) {
       // across every project including trashed ones, which keep their files until deleted
       const all = await repo.listProjectsWithTrash(t.id);
       const files = (await Promise.all([repo.listDocs(t.id, undefined), ...all.map((p) => repo.listDocs(t.id, p.id))])).flat();
-      const last = await lastActive(k, t);
+      const last = await lastChanged(k, t);
       const p = t.prospect!;
       return {
         id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, place: t.place, link: t.link, linkedin: t.linkedin, prospect: p, people,
@@ -786,7 +793,7 @@ export function keepRoutes(app: App, k: Kit) {
     const p = t.prospect!;
     // Whatever keeps it reads as held: there is no date to show, and nothing to extend, while it lasts
     const held = await kept(k, t);
-    return c.json({ free: true, held, deleteOn: held ? undefined : deleteOn(await pauseSpans(k, now()), p, await lastActive(k, t)), kept: p.keptAt, canKeep: !p.keptAt && !held });
+    return c.json({ free: true, held, deleteOn: held ? undefined : deleteOn(await pauseSpans(k, now()), p, await lastChanged(k, t)), kept: p.keptAt, canKeep: !p.keptAt && !held });
   });
 
   // Keep it 30 more days, once: 30 days past the date shown now (Pradeep, 2026-11-16), so pressing it
@@ -800,7 +807,7 @@ export function keepRoutes(app: App, k: Kit) {
     // Its one extension would be used up on a date that isn't running
     if (await kept(k, t)) fail(409, "held", "This account has no closing date now, so there's nothing to extend.");
     const at = now();
-    const shown = deleteOn(await pauseSpans(k, now()), p, await lastActive(k, t));
+    const shown = deleteOn(await pauseSpans(k, now()), p, await lastChanged(k, t));
     const keptUntil = prospectKeepUntil(shown, new Date(at));
     const next: Tenant = { ...t, prospect: { ...p, keptAt: at, keptUntil, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     // Guarded by the organization's version, so it can't cross a deletion that began meanwhile

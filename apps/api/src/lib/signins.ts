@@ -2,7 +2,7 @@
 // about a new one, pass it to the human check, and shut everything when asked.
 
 
-import { keepsSessions } from "./keep.ts";
+import { keepsSessions } from "./session-choice.ts";
 import type { User } from "@1neon/domain";
 import { newId } from "@1neon/domain";
 import type { Context } from "hono";
@@ -11,11 +11,13 @@ import type { Method } from "../auth.ts";
 import { newDeviceEmail } from "../emails.ts";
 import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
-import { PASS_COOKIE, alerted, noteDevice, notMeToken, notMeUrl, signOutAll, unseal, type Revoke } from "./devices.ts";
+import { alerted, noteDevice, notMeToken, notMeUrl, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
 import { dropPhone } from "../sms.ts";
 import { owePasses } from "./passforget.ts";
-import { RECENT_MS, revokeRecentPasskeys } from "./passkeys.ts";
+import { PASS_COOKIE } from "./verify.ts";
+import { RECENT_MS } from "./hold.ts";
+import { revokeRecentPasskeys } from "./passkeys.ts";
 
 
 // Sign-ins are kept briefly; changes to the account keep the audit period

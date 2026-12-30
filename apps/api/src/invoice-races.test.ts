@@ -498,7 +498,11 @@ describe("while a saved card is being charged", () => {
     it(`saves a ${name} when Stripe can't be reached`, async () => {
       await page();
       payments.pages = async () => { throw new Error("unreachable"); };
+      const { version } = await now();
       expect((await act()).status).toBeLessThan(300);
+      const after = await now();
+      expect(after.version).toBeGreaterThan(version);
+      expect([after.status, await paidIn(), (await credits()).length, Boolean(after.fields.dispute)]).toEqual([name === "void" ? "void" : "issued", name === "check" ? 25_000 : 0, name === "credit" ? 1 : 0, name === "dispute"]);
     });
   }
 

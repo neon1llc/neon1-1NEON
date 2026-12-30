@@ -2,6 +2,7 @@
 // signing out, run with production authentication against synthetic sessions and the memory table.
 
 
+import { sha256Hex } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -195,7 +196,7 @@ describe("This wasn't me", () => {
     await phone.signIn("s1");
     await browser(PC).signIn("s2");
     const t = token(alerts()[0]!.text);
-    const rows = await repo.table.query(`NOTME#${await (await import("./lib/devices.ts")).digest(t)}`);
+    const rows = await repo.table.query(`NOTME#${await sha256Hex(t)}`);
     await repo.table.write([{ put: { ...rows[0]!, expires: new Date(Date.now() - 1000).toISOString() }, guard: { always: true } }]);
     expect((await phone.send("POST", "/auth/not-me", undefined, { token: t })).status).toBe(410);
     expect((await phone.me("s1")).status).toBe(200);

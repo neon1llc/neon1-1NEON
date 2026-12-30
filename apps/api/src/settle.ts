@@ -4,7 +4,7 @@
 
 
 import { balanceOf, money, todayIn, type Item, type PaymentFields } from "@1neon/domain";
-import { UNREAD, freeHold, keep, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
+import { UNREAD, recordCharge, saveMethod, savePayment, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { settleDispute } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
@@ -25,7 +25,7 @@ const METHOD: Record<string, PaymentFields["method"]> = { us_bank_account: "ach"
  * Record what Stripe says about a Checkout session, once, however many times it sends the event.
  * A card is paid at once. A bank (ACH) transfer is recorded as started when the client finishes
  * Stripe's page, then marked received when the bank clears it days later, or failed if it refuses.
- * One that neon1 already recorded by hand isn't added, and neon1 is told when it's in doubt (byHand)
+ * One that neon1 already recorded by hand isn't added, and neon1 is told when it's in doubt (matchByHand)
  */
 export async function settle(k: K, e: PaymentEvent) {
   const { repo } = k;
@@ -34,10 +34,10 @@ export async function settle(k: K, e: PaymentEvent) {
   const pi = e.intent;
   if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
     const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
-    let hand: Awaited<ReturnType<typeof byHand>>;
+    let hand: Awaited<ReturnType<typeof matchByHand>>;
     const today = await dayOf(k, pi.metadata.tenantId, e.paidAt);
     const made = status && await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, today, async (invoice) => {
-      hand = await byHand(k, e, invoice);
+      hand = await matchByHand(k, e, invoice);
       return leftOut(e, invoice, hand);
     });
     if (made && hand === "beside") await tellBeside(k, e);
@@ -74,7 +74,7 @@ export async function settle(k: K, e: PaymentEvent) {
     const status = done ? "done" : e.type === "checkout.session.async_payment_failed" ? "failed" : e.type === "checkout.session.completed" && s.paymentStatus === "unpaid" ? "pending" : undefined;
     // Only a transfer still on its way moves on; a received or failed payment is a record and stays
     if (!status || (had && (had.status !== "pending" || status === "pending"))) return;
-    const hand = !had && status !== "failed" ? await byHand(k, e, invoice) : undefined;
+    const hand = !had && status !== "failed" ? await matchByHand(k, e, invoice) : undefined;
     if (leftOut(e, invoice, hand)) return;
     const today = await dayOf(k, tenantId, e.paidAt);
     // Checkout offers bank and card together, so the session doesn't say which was used. A bank
@@ -189,7 +189,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       if (!t || !p || !invoice) continue;
       // Nobody waits on a refused transfer once its invoice is paid or void
       if (before === "no" && state === "refused" && invoice.status !== "issued") continue;
-      const hand = before === "no" && state !== "refused" ? await byHand(k, e, invoice) : undefined;
+      const hand = before === "no" && state !== "refused" ? await matchByHand(k, e, invoice) : undefined;
       if (hand === "same") continue;
       const later = state === "on its way" ? " once it clears" : "";
       let why = hand === "maybe" ? `Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, ${invoice.status === "issued" ? `record this one by hand too${later}, with its Stripe number as the reference.` : `the client paid twice, so give this one back in Stripe${later}.`}`
@@ -229,9 +229,9 @@ const OFF_STRIPE = ["check", "zelle", "wire"];
  * the same amount, or the record is tied to this payment, or has just been raised to it. "maybe": one that names it, or
  * was recorded after this one's page or charge was made, settled the invoice or is for the same amount. "beside": there
  * is such a payment, but the invoice is still open. Then this one is added all the same, since what is left could
- * otherwise be charged to the client again, and neon1 is told
+ * otherwise be charged to the client again, and neon1 is told. A single record typed too low is raised here (correct)
  */
-async function byHand(k: K, e: PaymentEvent, invoice: Item) {
+async function matchByHand(k: K, e: PaymentEvent, invoice: Item) {
   const names = [e.session?.id, e.session?.paymentIntent, e.intent?.id].filter((x): x is string => Boolean(x));
   const amount = e.session?.amountTotal ?? e.intent?.amount, since = e.created === undefined ? undefined : new Date(e.created * 1000).toISOString();
   const payments = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id);
@@ -273,17 +273,9 @@ async function correct(k: K, session: NonNullable<PaymentEvent["session"]>, invo
   const typed = Number(was.fields.amountCents), cents = typed + more;
   const stripe = { session: id, intent: session.paymentIntent };
   const changed: Item = { ...was, fields: { ...was.fields, amountCents: cents, stripe }, version: was.version + 1, updatedAt: ts, updatedBy: "stripe" };
-  const left = balanceOf(invoice, items.map((i) => (i.id === was.id ? changed : i)));
-  const paid = invoice.status === "issued" && left === 0;
-  const next: Item = { ...invoice, ...(paid ? { status: "paid", completedAt: ts } : {}), version: invoice.version + 1, updatedAt: ts, updatedBy: "stripe" };
   const number = String(invoice.fields.number);
-  await repo.table.write([
-    repo.itemOp(changed, { version: was.version }),
-    repo.itemOp(next, { version: invoice.version }),
-    repo.auditOp({ tenantId: invoice.tenantId, actorId: "stripe", action: "payment.received", target: invoice.id, summary: `${p.key}: ${money(cents)} received on ${number}, first recorded as ${money(typed)}${left === 0 ? ", paid in full" : `, ${money(left)} left`}` }),
-  ]);
-  await keep(k, `t/${invoice.tenantId}/p/${invoice.projectId}/payments/${was.id}-v${changed.version}.json`, changed);
-  if (paid) await freeHold(k, next);
+  await savePayment(k, invoice, { payment: changed, was, items, by: "stripe", copy: `${was.id}-v${changed.version}`, line: (left) =>
+    ({ action: "payment.received", summary: `${p.key}: ${money(cents)} received on ${number}, first recorded as ${money(typed)}${left === 0 ? ", paid in full" : `, ${money(left)} left`}` }) });
   try {
     await alertNeon1(k.d, await paymentAlert(k, { t, p, invoice, id, amountCents: cents, state: "paid", title: "Payment record corrected", said: (amount) => `A payment on ${number} was recorded by hand as ${money(typed)}. Stripe took ${amount}, so 1NEON raised the record to match.`, why: "Nothing else was changed." }), AbortSignal.timeout(SEND_MS));
   } catch (x) {
@@ -293,7 +285,7 @@ async function correct(k: K, session: NonNullable<PaymentEvent["session"]>, invo
 
 
 /** Whether settle() leaves this one out, which is logged. The list check tells neon1 about a "maybe" */
-function leftOut(e: PaymentEvent, invoice: Item, hand: Awaited<ReturnType<typeof byHand>>) {
+function leftOut(e: PaymentEvent, invoice: Item, hand: Awaited<ReturnType<typeof matchByHand>>) {
   if (hand !== "same" && hand !== "maybe") return false;
   console.log(JSON.stringify({ level: "warn", message: "payment not added: recorded by hand", sure: hand === "same", tenant: invoice.tenantId, invoice: invoice.id, payment: e.session?.id ?? e.intent?.id }));
   return true;

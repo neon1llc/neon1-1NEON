@@ -11,14 +11,15 @@
 // most 15 minutes, until each is scanned clean, then goes out with them attached (a scheduled pass does this once a
 // minute), and the waiting rows are removed. Otherwise the table keeps counters and a two-hour upload session.
 import { testRun } from "../dev-guard.ts";
-import { messageProblem } from "@1neon/domain";
+import { messageProblem, sha256Hex } from "@1neon/domain";
 import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
 import { fail } from "../lib/http.ts";
 import { Check, checkForm, spamShare } from "../lib/verify.ts";
-import { originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
+import { cleanPage, originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { network, viewerIp } from "../lib/edge.ts";
+import { senderOf } from "../lib/edge.ts";
+import { hex } from "../lib/hash.ts";
 import type { Attachment } from "../lib/mime.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { ConflictError } from "../store/types.ts";
@@ -97,10 +98,6 @@ const WAIT_MS = 15 * 60_000;
 // Under SES's message limit with room for encoding: attachments past this total are named, not attached
 const ATTACH_MAX = 18 * 1024 * 1024;
 
-// Hex SHA-256, for hashing addresses and tokens before they're stored
-const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))));
-
 /** PNG or JPEG by the file's own first bytes; anything else is undefined */
 export function imageKind(b: Uint8Array): { type: "image/png" | "image/jpeg"; ext: "png" | "jpg" } | undefined {
   const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -109,29 +106,10 @@ export function imageKind(b: Uint8Array): { type: "image/png" | "image/jpeg"; ex
   return undefined;
 }
 
-/** A page address kept to its own origin and path: no query or fragment, which can carry tokens */
-function cleanPage(p: string): string {
-  try {
-    const u = new URL(p);
-    // Only neon1's own pages: a link to anywhere else would reach the inbox as bait
-    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
-    if (!/(^|\.)neon1\.tech$|^localhost$/.test(u.hostname)) return "";
-    return `${u.origin}${u.pathname}`.slice(0, 300);
-  } catch {
-    return "";
-  }
-}
-
-
 // Public bug report routes: the report, then each screenshot
 export function bugRoutes(app: App, k: Kit) {
   const { d, repo } = k;
 
-  // The sender's address, hashed before it's counted, so no address is stored
-  async function sender(c: Parameters<typeof viewerIp>[0]) {
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(viewerIp(c)))));
-    return hex(digest.slice(0, 12));
-  }
   const keep = () => Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
 
   app.post("/bug", async (c) => {
@@ -165,7 +143,7 @@ export function bugRoutes(app: App, k: Kit) {
     }
     if (Object.keys(problems).length) failFields(problems);
 
-    const who = await sender(c);
+    const who = await senderOf(c);
     const hour = new Date().toISOString().slice(0, 13);
     if ((await repo.table.increment("COUNTER", `BUG#${who}#${hour}`, 1, keep())) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of reports in an hour. Email hello@neon1.tech instead.");
     // Before the day's count, so refused spam doesn't use up the form for everyone
@@ -176,7 +154,7 @@ export function bugRoutes(app: App, k: Kit) {
     const ref = `BUG-${refCode()}`;
     const token = hex(crypto.getRandomValues(new Uint8Array(16)));
     if (m.images > 0) {
-      await repo.table.write([{ put: { PK: "BUGSESSION", SK: ref, tokenHash: await sha(token), max: m.images, ttl: Math.floor(Date.now() / 1000) + SESSION_S }, guard: { create: true } }]);
+      await repo.table.write([{ put: { PK: "BUGSESSION", SK: ref, tokenHash: await sha256Hex(token), max: m.images, ttl: Math.floor(Date.now() / 1000) + SESSION_S }, guard: { create: true } }]);
     }
 
     const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString(), ...(mark ? { unchecked: true } : {}), ...(spam ? { spam: true } : {}) };
@@ -196,7 +174,7 @@ export function bugRoutes(app: App, k: Kit) {
     const token = c.req.param("token");
     // The session row exists only for a report that declared screenshots, for two hours
     const session = /^BUG-[A-Z0-9]{6}$/.test(ref) && token ? await repo.table.get("BUGSESSION", ref) : undefined;
-    if (!session || session.tokenHash !== (await sha(token))) fail(403, "no_session", "That report can't take a screenshot. Send the report again.");
+    if (!session || session.tokenHash !== (await sha256Hex(token))) fail(403, "no_session", "That report can't take a screenshot. Send the report again.");
 
     const declared = (c.req.header("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
     if (declared !== "image/png" && declared !== "image/jpeg") fail(400, "image_type", "Screenshots must be PNG or JPEG.");
@@ -208,7 +186,7 @@ export function bugRoutes(app: App, k: Kit) {
     const kind = imageKind(bytes);
     if (!kind || kind.type !== declared) fail(400, "image_type", "Screenshots must be PNG or JPEG.");
 
-    const who = await sender(c);
+    const who = await senderOf(c);
     const hour = new Date().toISOString().slice(0, 13);
     if ((await repo.table.increment("COUNTER", `BUGIMG#${who}#${hour}`, 1, keep())) > IMAGES_PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of screenshots in an hour. Email hello@neon1.tech instead.");
     if ((await repo.table.increment("COUNTER", `BUGIMG#${hour.slice(0, 10)}`, 1, keep())) > IMAGES_DAILY) fail(429, "busy", "Screenshots are paused for today. Email hello@neon1.tech instead.");

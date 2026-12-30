@@ -10,6 +10,7 @@
 // knows are accepted for that account; to lift that, delete its REPORTED row too.
 
 import type { User } from "@1neon/domain";
+import { RECENT_MS } from "./hold.ts";
 import { keys, type Repo } from "../store/repo.ts";
 import type { Directory } from "../services.ts";
 import { ConflictError, type Row } from "../store/types.ts";
@@ -32,9 +33,6 @@ const idOf = (r: Row) => String(r.SK).slice("PASSKEY#".length);
 export async function revokedPasskeys(repo: Repo, uid: string): Promise<Set<string>> {
   return new Set((await passkeyRows(repo, uid)).filter((r) => r.revoked === true).map(idOf));
 }
-
-// A passkey added this recently may be the intruder's (the line lib/hold.ts draws)
-export const RECENT_MS = 7 * 24 * 3600 * 1000;
 
 /** After "This wasn't me": stop trusting every passkey added in the last seven days */
 export async function revokeRecentPasskeys(repo: Repo, uid: string) {

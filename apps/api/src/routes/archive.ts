@@ -19,7 +19,7 @@ import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
-import { freeHold, heldOn, nothingLost, nothingMoving, settling } from "../charges.ts";
+import { freeHold, cardHold, nothingLost, nothingMoving, settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
 import { callOff, copyRecords, startPurge, uncountedJob } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
@@ -115,7 +115,7 @@ async function noMoneyMoving(k: ArchiveKit, t: Tenant, projects: { id: string; d
       // Nobody can open a deleted project to let go of a card, so it's let go here (a hold Stripe can't be asked about lapses by itself),
       // unless Stripe may have charged it with the answer lost, which stops the archive as in any project
       const today = todayIn(t.timeZone, at);
-      if (!p.deletedAt || !heldOn(i)) { await nothingMoving(k, i, items, today); continue; }
+      if (!p.deletedAt || !cardHold(i)) { await nothingMoving(k, i, items, today); continue; }
       if (i.status === "issued") await nothingLost(k, i, today, true);
       const freed = await freeHold(k, i);
       await nothingMoving(k, { ...freed, fields: { ...freed.fields, hold: undefined } }, items, today);

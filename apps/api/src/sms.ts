@@ -3,7 +3,8 @@
 // link, never amounts, message text, reasons, or addresses.
 
 
-import type { User } from "@1neon/domain";
+import { sha256Hex, type User } from "@1neon/domain";
+import { hex } from "./lib/hash.ts";
 import { keys, type Repo } from "./store/repo.ts";
 import type { WriteOp } from "./store/types.ts";
 
@@ -31,7 +32,7 @@ export async function phoneDigest(key: string, phone: string) {
   // Web Crypto, so the in-browser demo can run the API too
   const bytes = new TextEncoder();
   const k = await crypto.subtle.importKey("raw", bytes.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return [...new Uint8Array(await crypto.subtle.sign("HMAC", k, bytes.encode(phone)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return hex(new Uint8Array(await crypto.subtle.sign("HMAC", k, bytes.encode(phone))));
 }
 
 
@@ -174,8 +175,7 @@ export async function newCode(uid: string) {
 
 /** Hash a code with the person's ID, so a stored hash is useless for anyone else */
 export async function hashCode(uid: string, code: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${uid}:${code.replace(/\D/g, "")}`));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sha256Hex(`${uid}:${code.replace(/\D/g, "")}`);
 }
 
 

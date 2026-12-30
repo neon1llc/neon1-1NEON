@@ -13,7 +13,7 @@ import type { Context } from "hono";
 import { actorId, body, byRank, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { WriteOp } from "../store/types.ts";
-import { signed } from "../lib/signed.ts";
+import { withAuthors } from "../lib/author-names.ts";
 import { itemQuota } from "../lib/guards.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
@@ -300,7 +300,7 @@ export function workRoutes(app: App, k: Kit) {
     const org = c.get("tenant"), tz = org.timeZone;
     let cut: string | undefined;
     const edits = await repo.listAuditMatching(p.tenantId, 2000, (e) => Boolean(dateChange(e)) || unrecorded(e), { changes: true, targets: dated, onCut: (at) => { cut = at; } });
-    return c.json(datesHeld(p, outcomes, items, await signed(repo, p.tenantId, edits), { today: clockDay(p, todayIn(tz), tz), closed: Boolean(p.ended) || isClosed(stagesFor(org, p), p.stageId), timeZone: tz, readFrom: cut }));
+    return c.json(datesHeld(p, outcomes, items, await withAuthors(repo, p.tenantId, edits), { today: clockDay(p, todayIn(tz), tz), closed: Boolean(p.ended) || isClosed(stagesFor(org, p), p.stageId), timeZone: tz, readFrom: cut }));
   });
 
   // --- Request triage -------------------------------------------------------------

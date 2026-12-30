@@ -105,9 +105,9 @@ export function samples(): Sample[] {
   const unfinished = [{ p: { key: "FLOW-1", name: "Stock export" }, have: 4, missing: ["today", "measure"], last: at.toISOString() }] as never;
   add("1neon-outline-tip", "portal", outlineEmail(tipsOrg, unfinished, 1, "https://dev.neon1.tech/1NEON/"));
   add("1neon-inactivity-reminder", "portal", { ...dormantEmail(tipsOrg, "December 16, 2026", "https://dev.neon1.tech/1NEON/o/harborline"), replyTo: "hello@neon1.tech" });
-  add("1neon-chat-alert", "reach", chatAlertMail({ name: "Dana Kim", email: "dana@example.com", org: "Kim Dental", free: true, body: "Could we review the intake steps?", replyable: true, unread: 2, url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
-  add("1neon-chat-reply", "portal", chatReplyMail({ body: "I can review the intake steps with you.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
-  add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "Reported by Tomas Greer", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-chat-alert", "reach", chatAlertMail({ name: "Dana Kim", email: "dana@example.com", org: "Kim Dental", free: true, body: "Could we review the intake steps?", replyable: true, unread: 2, url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat" }));
+  add("1neon-chat-reply", "portal", chatReplyMail({ body: "I can review the intake steps with you.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat" }));
+  add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "Reported by Tomas Greer", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat" }));
   add("1neon-project-message", "portal", messageMail({ by: "Tomas Greer", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "The sample file is ready to review.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
   // Longer, odder, and more crowded cases: a decision list, three outlines, a long comment, a long name, right to left
   const needs = [{ title: "Approve the stock export", projectKey: "FLOW-1" }, { title: "Choose the label printer", projectKey: "FLOW-2" }, { title: "Sign the service agreement", projectKey: undefined }] as never[];
@@ -124,7 +124,7 @@ export function samples(): Sample[] {
   add("1neon-client-file", "portal", noticeEmail({ ...client, action: "doc.uploaded", summary: 'FLOW-1: Uploaded "stock-export.csv"', ...project, important: true }));
   add("1neon-client-long-org", "portal", noticeEmail({ ...client, orgName: longOrg, action: "doc.uploaded", summary: 'FLOW-1: Uploaded "stock-export-nightly-sync-with-the-billing-system-2026-11-19-final-v3.csv"', ...project, important: true }));
   add("1neon-project-message-rtl", "portal", messageMail({ by: "ليلى حسن", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "ملف العينة جاهز للمراجعة. هل يمكنكم تأكيد التنسيق قبل يوم الجمعة؟", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
-  add("1neon-chat-flag-auto", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "Muted automatically for 24 hours: three refused messages", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at }));
+  add("1neon-chat-flag-auto", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "Muted automatically for 24 hours: three refused messages", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat" }));
   add("1neon-client-agreement", "portal", noticeEmail({ ...client, action: "agreement.signed", by: "Tomas Greer", summary: "Tomas Greer signed neon1's service agreement, edition 2.4, for Harborline Outfitters, confirming their authority to sign. Billing contact: Dana Kim", important: true }));
   return out;
 }

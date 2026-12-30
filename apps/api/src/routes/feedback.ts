@@ -8,9 +8,9 @@ import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
 import { fail } from "../lib/http.ts";
 import { Check, checkForm, spamShare } from "../lib/verify.ts";
-import { originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
+import { cleanPage, originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { network, viewerIp } from "../lib/edge.ts";
+import { senderOf } from "../lib/edge.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { feedbackMail, feedbackSubject, type Feedback } from "../lib/feedbackmail.ts";
 import { COUNTER_KEEP_S, CONTACT_TO } from "./contact.ts";
@@ -50,21 +50,6 @@ const Body = z.object({
   check: Check.optional(),
 });
 
-// Hex digest bytes, for the hashed sender IP the hourly cap counts by
-const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-
-/** A page address kept to its own origin and path: no query or fragment, which can carry tokens */
-function cleanPage(p: string): string {
-  try {
-    const u = new URL(p);
-    // Only neon1's own pages: a link to anywhere else would reach the inbox as bait
-    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
-    if (!/(^|\.)neon1\.tech$|^localhost$/.test(u.hostname)) return "";
-    return `${u.origin}${u.pathname}`.slice(0, 300);
-  } catch {
-    return "";
-  }
-}
 
 // The public feedback form route
 export function feedbackRoutes(app: App, k: Kit) {
@@ -102,7 +87,7 @@ export function feedbackRoutes(app: App, k: Kit) {
     if (Object.keys(problems).length) failFields(problems);
 
     // The sender's address, hashed before it's counted, so no address is stored
-    const who = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(viewerIp(c))))).slice(0, 12));
+    const who = await senderOf(c);
     const hour = new Date().toISOString().slice(0, 13);
     const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `FDB#${who}#${hour}`, 1, keep)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of feedback in an hour. Email hello@neon1.tech instead.");

@@ -65,19 +65,29 @@ export async function writePayment(k: K, p: Project, invoice: Item, x: { id: str
     fields: PaymentFields.parse({ invoiceId: invoice.id, amountCents: x.amountCents, method: x.method, ref: x.ref, receivedAt: x.receivedAt, startedAt: x.startedAt, recordedBy: x.by, stripe: x.stripe }),
     completedAt: status === "done" ? ts : undefined, version: (x.was?.version ?? 0) + 1, createdAt: x.was?.createdAt ?? ts, updatedAt: ts, updatedBy: x.by,
   });
-  const left = balanceOf(invoice, [...items, payment]);
-  const paid = status === "done" && left === 0 && invoice.status === "issued";
-  const next: Item = { ...invoice, ...(paid ? { status: "paid", completedAt: ts } : {}), fields: { ...invoice.fields, ...x.patch }, version: invoice.version + 1, updatedAt: ts, updatedBy: x.by };
-  const said = status === "pending" ? { action: "payment.started", summary: x.said ?? `${p.key}: a bank payment of ${money(x.amountCents)} was started on ${number}. It takes a few business days to clear` }
+  return savePayment(k, invoice, { payment, was: x.was, items, by: x.by, patch: x.patch, copy: status === "pending" ? undefined : `${payment.id}${status === "failed" ? "-failed" : ""}`, line: (left) =>
+    status === "pending" ? { action: "payment.started", summary: x.said ?? `${p.key}: a bank payment of ${money(x.amountCents)} was started on ${number}. It takes a few business days to clear` }
     : status === "failed" ? { action: "payment.failed", summary: x.said ?? `${p.key}: the bank payment of ${money(x.amountCents)} on ${number} didn't go through. ${money(payableOn(invoice, [...items, payment]))} is still owed` }
-    : { action: "payment.received", summary: x.said ?? `${p.key}: ${money(x.amountCents)} received on ${number}${invoice.status === "void" ? ", which is void" : left === 0 ? ", paid in full" : `, ${money(left)} left`}` };
+    : { action: "payment.received", summary: x.said ?? `${p.key}: ${money(x.amountCents)} received on ${number}${invoice.status === "void" ? ", which is void" : left === 0 ? ", paid in full" : `, ${money(left)} left`}` } });
+}
+
+
+/**
+ * One write for a payment, its invoice, and the activity line, for a new payment or one corrected (settle.ts). An open
+ * invoice with nothing left owing is marked paid, and what was held on the card for it is freed. `items` are the
+ * project's items as read after the invoice, `line` gets what is left owing, and `copy` names the locked copy
+ */
+export async function savePayment(k: K, invoice: Item, x: { payment: Item; was?: Item | undefined; items: Item[]; by: string; patch?: Partial<InvoiceFields> | undefined; copy?: string | undefined; line: (left: number) => { action: string; summary: string } }) {
+  const { repo } = k, { payment, by } = x, ts = payment.updatedAt;
+  const left = balanceOf(invoice, [...x.items.filter((i) => i.id !== payment.id), payment]);
+  const paid = payment.status === "done" && left === 0 && invoice.status === "issued";
+  const next: Item = { ...invoice, ...(paid ? { status: "paid", completedAt: ts } : {}), fields: { ...invoice.fields, ...x.patch }, version: invoice.version + 1, updatedAt: ts, updatedBy: by };
   await repo.table.write([
     repo.itemOp(payment, x.was ? { version: x.was.version } : { create: true }),
     repo.itemOp(next, { version: invoice.version }),
-    repo.auditOp({ tenantId: p.tenantId, actorId: x.by, target: invoice.id, ...said }),
+    repo.auditOp({ tenantId: invoice.tenantId, actorId: by, target: invoice.id, ...x.line(left) }),
   ]);
-  if (status !== "pending") await keep(k, `t/${p.tenantId}/p/${p.id}/payments/${payment.id}${status === "failed" ? "-failed" : ""}.json`, payment);
-  // Paid another way, so what is held on the card for it isn't needed
+  if (x.copy) await keep(k, `t/${invoice.tenantId}/p/${invoice.projectId}/payments/${x.copy}.json`, payment);
   return { payment, invoice: paid ? await freeHold(k, next) : next };
 }
 
@@ -105,30 +115,13 @@ export const asDiscount = <L extends { ref?: string | undefined }>(lines: L[], i
   lines.map((l) => (items.some((i) => i.id === l.ref && i.kind === "invoice") ? { ...l, ref: undefined } : l));
 
 
-/**
- * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
- * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
- * method, the invoice is charged to it AUTOPAY_NOTICE_DAYS business days later, or today when
- * `chargeNow` (a quick fix's handover), and that day is its due date.
- * A credit that answers something on its invoice (`answers`) is made, issued, and answered in one write, from the copy
- * of the invoice the answer was given on: all of it is saved or none is, so trying again can't credit twice.
- * When another invoice of the project took the same number first, it is worked out again (`again` counts the tries)
- */
-export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: string, today: string, opts: { chargeNow?: boolean; answers?: { version: number; with: (invoice: Item, credit: Item, left: number) => { invoice: Item; audit: WriteOp } }; again?: number } = {}): Promise<Item> {
-  const { repo, cfg } = k;
-  const f = InvoiceFields.parse(it.fields);
-  // The invoice a credit is on, read before the items its balance comes from (see writePayment)
-  const on = f.type === "credit" && f.appliesTo ? await repo.getItem(p.tenantId, p.id, f.appliesTo) : undefined;
-  const items = await repo.listItems(p.tenantId, p.id);
-  // A draft from before discounts stopped naming other credits
-  if (f.type === "credit" && !f.refund) f.lines = asDiscount(f.lines, items);
+/** Refuse a draft that shouldn't be issued as things stand: asked for already, over what is left to bill or credit, or out of date */
+function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPhase, answering }: { on: Item | undefined; items: Item[]; forPhase: ReturnType<typeof phaseFor>; answering: boolean }) {
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
   // final); once one is issued, the same ask is never issued again
   const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
   const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
   // Unless that much is still left to bill: another invoice for it was voided, or the work grew by the same amount
-  // The phase it bills: the project's one decision, or with a further phase added, the one this invoice is for
-  const forPhase = phaseFor(it, items);
   const decision = f.type === "final" ? forPhase?.decision : undefined;
   const stillOwed = decision && finalLines(decision as never, items).reduce((n, l) => n + lineCents(l), 0) >= f.lines.reduce((n, l) => n + lineCents(l), 0);
   if (twin && !stillOwed) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
@@ -138,7 +131,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     if (on?.status === "void") fail(409, "not_open", `${String(on.fields.number)} is void, so there is nothing to credit. Delete this draft.`);
     if (on) notWhileCharging(on);
     // The bank payment on its way would leave the client having paid more than the invoice asks
-    const onWay = on && !opts.answers ? clearingOn(on, items) : 0;
+    const onWay = on && !answering ? clearingOn(on, items) : 0;
     if (on && onWay > 0 && Math.abs(invoiceTotal(f)) > payableOn(on, items)) fail(409, "money_moving", `A bank payment of ${money(onWay)} is on its way for ${String(on.fields.number)}, so ${payableOn(on, items) > 0 ? `only ${money(payableOn(on, items))} can be credited now` : "it can't be credited now"}. Once it clears, issue this credit and send the money back.`);
     if (on && Math.abs(invoiceTotal(f)) > creditRoomOn(on, items, true)) fail(409, "over_credit", `${String(on.fields.number)} has ${money(creditRoomOn(on, items, true))} left to credit. This credit is more than that.`);
   }
@@ -164,6 +157,29 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const voided = voidedSince(f, items.filter((i) => i.id !== it.id), it.createdAt);
   if (voided) fail(409, "under_billed", `${String(voided.fields.number)} was voided after this draft was made, so this draft asks for less than is left to bill. Delete it and make a new one.`);
   if (spentAlready(f, items.filter((i) => i.id !== it.id))) fail(409, "already_given", "This is more than is owed back, or it was already refunded or taken off. Delete this draft, or make it a discount.");
+}
+
+
+/**
+ * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
+ * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
+ * method, the invoice is charged to it AUTOPAY_NOTICE_DAYS business days later, or today when
+ * `chargeNow` (a quick fix's handover), and that day is its due date.
+ * A credit that answers something on its invoice (`answers`) is made, issued, and answered in one write, from the copy
+ * of the invoice the answer was given on: all of it is saved or none is, so trying again can't credit twice.
+ * When another invoice of the project took the same number first, it is worked out again (`again` counts the tries)
+ */
+export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: string, today: string, opts: { chargeNow?: boolean; answers?: { version: number; with: (invoice: Item, credit: Item, left: number) => { invoice: Item; audit: WriteOp } }; again?: number } = {}): Promise<Item> {
+  const { repo, cfg } = k;
+  const f = InvoiceFields.parse(it.fields);
+  // The invoice a credit is on, read before the items its balance comes from (see writePayment)
+  const on = f.type === "credit" && f.appliesTo ? await repo.getItem(p.tenantId, p.id, f.appliesTo) : undefined;
+  const items = await repo.listItems(p.tenantId, p.id);
+  // A draft from before discounts stopped naming other credits
+  if (f.type === "credit" && !f.refund) f.lines = asDiscount(f.lines, items);
+  // The phase it bills: the project's one decision, or with a further phase added, the one this invoice is for
+  const forPhase = phaseFor(it, items);
+  refuseToIssue(t, it, f, { on, items, forPhase, answering: Boolean(opts.answers) });
   // Numbered under the project's proposal number, or its key when it has no proposal yet
   const first = revisions(items)[0];
   const base = first ? proposalNumber(first.p.number) : p.key;
@@ -739,7 +755,7 @@ export async function holdQuickFix(k: K, t: Tenant, p: Project, draft: Item, tod
 
 /** A draft deleted while it holds money on a card: free the hold */
 export async function releaseHold(k: K, draft: Item) {
-  const hold = heldOn(draft);
+  const hold = cardHold(draft);
   if (!hold || !k.d.payments) return false;
   try { await k.d.payments.release(hold.intent); return true; } catch (e) {
     console.error(JSON.stringify({ level: "error", message: "hold release failed", invoice: draft.id, error: String(e).slice(0, 200) }));
@@ -749,14 +765,14 @@ export async function releaseHold(k: K, draft: Item) {
 
 /** Refuse while an invoice holds money on a card. Past its last day the hold has lapsed, whatever the invoice still says */
 export function refuseHeld(invoice: Item, today: string) {
-  const hold = heldOn(invoice);
+  const hold = cardHold(invoice);
   if (!hold || hold.until < today) return;
   const number = String(invoice.fields.number ?? "A draft invoice");
   fail(409, "money_moving", `${number} holds money on the client's card. ${invoice.status === "draft" ? "Issue it, or delete the draft, first." : `Wait until it's charged or let go, by ${longDay(hold.until)}.`}`);
 }
 
 /** What an invoice still holds on a card, if anything */
-export const heldOn = (invoice: Item) => {
+export const cardHold = (invoice: Item) => {
   const hold = invoice.kind === "invoice" ? InvoiceFields.safeParse(invoice.fields).data?.hold : undefined;
   return hold?.status === "held" ? hold : undefined;
 };
@@ -766,11 +782,11 @@ export const heldOn = (invoice: Item) => {
  * invoice. A release that fails is logged and the invoice keeps saying "held"; the hold then lapses by itself
  */
 export async function freeHold(k: K, invoice: Item): Promise<Item> {
-  const { repo } = k, hold = heldOn(invoice);
+  const { repo } = k, hold = cardHold(invoice);
   if (!hold || !(await releaseHold(k, invoice))) return invoice;
   return settling(async () => {
     const on = await repo.getItem(invoice.tenantId, invoice.projectId, invoice.id);
-    if (!on || heldOn(on)?.intent !== hold.intent) return on ?? invoice;
+    if (!on || cardHold(on)?.intent !== hold.intent) return on ?? invoice;
     const next: Item = { ...on, fields: { ...on.fields, hold: { ...hold, status: "released" } }, version: on.version + 1, updatedAt: now(), updatedBy: "system" };
     await repo.table.write([repo.itemOp(next, { version: on.version })]);
     return next;

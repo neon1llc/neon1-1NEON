@@ -12,7 +12,7 @@ import * as Y from "yjs";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { signed } from "../lib/signed.ts";
+import { withAuthors } from "../lib/author-names.ts";
 import { ConflictError, StoreBusyError, type WriteOp } from "../store/types.ts";
 
 
@@ -167,7 +167,7 @@ export function pageRoutes(app: App, k: Kit) {
     if (x.state) Y.applyUpdate(doc, b64(x.state));
     const now = blocksOf(doc);
     // Words are quoted here only, as the page reads today: what was taken off it, or a deleted page, shows none
-    return c.json(await signed(repo, x.tenantId, events.map(({ lines, details, ...e }) => ({ ...e, details: lines ? pageQuotes(lines, now) : details }))));
+    return c.json(await withAuthors(repo, x.tenantId, events.map(({ lines, details, ...e }) => ({ ...e, details: lines ? pageQuotes(lines, now) : details }))));
   });
 
   // Merge this browser's changes and return what it hasn't seen. Readers sync too (to see changes and

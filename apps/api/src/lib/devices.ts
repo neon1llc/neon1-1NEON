@@ -3,8 +3,8 @@
 // security record: it is separate from website monitoring and never names visits.
 
 
-import { keepsSessions } from "./keep.ts";
-import { newId } from "@1neon/domain";
+import { keepsSessions } from "./session-choice.ts";
+import { newId, sha256Hex } from "@1neon/domain";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { COOKIE } from "../auth.ts";
@@ -14,8 +14,6 @@ import { ConflictError, type Row } from "../store/types.ts";
 
 
 export const DEVICE_COOKIE = "__Secure-1neon_dv";
-/** The human check's pass cookie (neon1-verify). Path "/" so neon1.tech's forms send it too */
-export const PASS_COOKIE = "__Host-neon1_pass";
 // A device unused this long is forgotten, so its next sign-in alerts again
 export const DEVICE_KEEP_S = 180 * 24 * 3600;
 const COOKIE_S = DEVICE_KEEP_S;
@@ -28,8 +26,6 @@ const SEEN_EVERY_MS = 3600_000;
 export interface Device { id: string; name: string; place: string; firstSeen: string; lastSeen: string }
 
 
-const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
-export const digest = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 // Not Node's Buffer: the walkthroughs run this API inside the browser
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (x) => x.charCodeAt(0));
@@ -62,7 +58,7 @@ const cookieOpts = { httpOnly: true, secure: true, sameSite: "Lax" as const, pat
 /** This browser's device id, or undefined if it has none yet. Local runs have no cookies to keep */
 export async function currentDeviceId(c: Context, cfg: Config): Promise<string | undefined> {
   const raw = getCookie(c, DEVICE_COOKIE);
-  if (raw && /^[A-Za-z0-9_-]{43}$/.test(raw)) return (await digest(raw)).slice(0, 32);
+  if (raw && /^[A-Za-z0-9_-]{43}$/.test(raw)) return (await sha256Hex(raw)).slice(0, 32);
   return cfg.devAuth ? "local" : undefined;
 }
 
@@ -89,7 +85,7 @@ async function ensureDeviceId(c: Context, cfg: Config) {
   if (have) return have;
   const fresh = randomToken();
   setDevice(c, fresh);
-  return (await digest(fresh)).slice(0, 32);
+  return (await sha256Hex(fresh)).slice(0, 32);
 }
 
 
@@ -205,7 +201,7 @@ export async function signOutAll(repo: Repo, uid: string, revoke: Revoke) {
 
 // --- "This wasn't me" ------------------------------------------------------------
 export const NOT_ME_S = 7 * 24 * 3600;
-const notMeKey = async (token: string) => ({ PK: `NOTME#${await digest(token)}`, SK: "META" });
+const notMeKey = async (token: string) => ({ PK: `NOTME#${await sha256Hex(token)}`, SK: "META" });
 
 
 /** The "This wasn't me" page for a token; it rides in the fragment, which no server sees */

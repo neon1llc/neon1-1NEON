@@ -5,7 +5,7 @@ import { factMail, gist, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 
 /** To neon1: someone wrote. The message is in the mail itself, so the inbox link is only needed to answer */
-export function chatAlertMail(o: { name: string; email: string; org?: string; free: boolean; body: string; private?: boolean; replyable?: boolean; unread: number; url: string; at: Date; zone?: string }) {
+export function chatAlertMail(o: { name: string; email: string; org?: string; free: boolean; body: string; private?: boolean; replyable?: boolean; unread: number; url: string }) {
   return {
     subject: subjectOf("Chat", o.org ? `${o.name} (${o.org})` : o.name),
     ...factMail({
@@ -25,7 +25,7 @@ export function chatAlertMail(o: { name: string; email: string; org?: string; fr
 
 
 /** To the person: a reply is waiting. The reply is in the mail so a phone can read it without signing in */
-export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: string; private?: boolean }) {
+export function chatReplyMail(o: { body: string; url: string; private?: boolean }) {
   return {
     subject: "Reply from neon1",
     ...factMail({
@@ -44,7 +44,7 @@ export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: s
 
 
 /** To neon1: a message was flagged, reported, or a person was muted automatically. The cause is the headline */
-export function chatFlagMail(o: { name: string; org: string; free: boolean; reason: string; body?: string; url: string; at: Date; zone?: string }) {
+export function chatFlagMail(o: { name: string; org: string; free: boolean; reason: string; body?: string; url: string }) {
   const [, kind, detail] = /^(Flagged|Reported by|Muted automatically)(?:: | |\b)(.*)$/s.exec(o.reason) ?? [];
   const title = kind === "Flagged" ? `${o.name}'s message was flagged` : kind === "Reported by" ? `${o.name}'s message was reported` : kind === "Muted automatically" ? `${o.name} was muted automatically` : o.reason;
   const fact = kind === "Flagged" ? { k: "Flagged for", v: detail! } : kind === "Reported by" ? { k: "Reported by", v: detail! } : kind ? { k: "Reason", v: detail!.replace(/^for /, "For ") } : undefined;

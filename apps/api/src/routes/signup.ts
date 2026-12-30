@@ -13,7 +13,8 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { APPEAL_NOT_SAVED, MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { isDev, neon1Only } from "../dev-guard.ts";
-import { network, viewerIp } from "../lib/edge.ts";
+import { senderOf, viewerIp } from "../lib/edge.ts";
+import { shortHash } from "../lib/hash.ts";
 import { body, fail } from "../lib/http.ts";
 import { settling } from "../charges.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -113,17 +114,6 @@ export async function checkSignUp(v: Vetting | undefined, b: z.infer<typeof Sign
 /** The caller's address, as CloudFront saw it (lib/edge.ts) */
 export const callerIp = (c: Context) => viewerIp(c);
 
-/** A short one-way hash of a value, so counters and records never hold an address */
-export async function shortHash(s: string) {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-  return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-
-/** Where a sign-up came from: its network, hashed */
-export const senderOf = async (c: Context) => shortHash(network(callerIp(c)));
-
-
 /** Whether sign-up is open right now: on in configuration, and not paused by neon1 */
 export async function signupOpen(k: Pick<Kit, "repo" | "cfg">) {
   if (!k.cfg.signup) return false;
@@ -146,12 +136,12 @@ export function signupRoutes(app: App, k: Kit) {
   app.post("/auth/appeal", async (c) => {
     const b = await body(c, AppealBody);
     if (b.website) return c.json({ ok: true });
-    const ip = callerIp(c);
+    const ip = viewerIp(c);
     if (d.humanCheck) {
       if (!(await d.humanCheck.verify(b.check, ip))) fail(400, "bot_check", "The check that you're a person didn't pass. Reload the page and try again.");
     } else if (cfg.env !== "local") fail(503, "appeal_closed", `Email ${SECURITY_EMAIL} instead.`);
     const day = new Date().toISOString().slice(0, 10);
-    if ((await repo.table.increment("COUNTER", `APPEAL#IP#${await shortHash(network(ip))}#${day}`, 1, Math.floor(Date.now() / 1000) + COUNTER_KEEP_S)) > SIGNUP_LIMITS.perAddressHourly) {
+    if ((await repo.table.increment("COUNTER", `APPEAL#IP#${await senderOf(c)}#${day}`, 1, Math.floor(Date.now() / 1000) + COUNTER_KEEP_S)) > SIGNUP_LIMITS.perAddressHourly) {
       fail(429, "too_many", `That's a lot of requests from one place. Email ${SECURITY_EMAIL} instead.`);
     }
     if (!(await d.guard?.appeal(b, "1NEON"))) fail(409, "appeal_not_saved", APPEAL_NOT_SAVED);
@@ -165,7 +155,7 @@ export function signupRoutes(app: App, k: Kit) {
     if (b.website || b.elapsed < SIGNUP_LIMITS.minFillMs) return c.json({ step: "code" });
 
     // The bot check. Without a configured check only local runs and tests go on; deployed, it's refused
-    const ip = callerIp(c);
+    const ip = viewerIp(c);
     if (d.humanCheck) {
       if (!(await d.humanCheck.verify(b.check, ip))) fail(400, "bot_check", "The check that you're a person didn't pass. Reload the page and try again.");
     } else if (cfg.env !== "local") {

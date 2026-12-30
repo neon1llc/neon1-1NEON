@@ -34,8 +34,8 @@ export async function hold(repo: Repo, uid: string) {
   await repo.table.write([{ put: { ...keys.hold(uid), at: new Date(now).toISOString(), until: new Date(now + HOLD_S * 1000).toISOString(), ttl: Math.floor(now / 1000) + HOLD_S }, guard: { always: true } }]);
 }
 
-// A passkey this much older than the report can't be an intruder's reaction to their own sign-in
-const TRUSTED_S = 7 * 24 * 3600;
+// What was added this long before a "This wasn't me" can't be an intruder's reaction to their own sign-in; anything newer may be
+export const RECENT_MS = 7 * 24 * 3600 * 1000;
 
 /**
  * When the hold ends for this session, or undefined when nothing is held. A session that used a passkey
@@ -46,7 +46,7 @@ export async function heldUntil(repo: Repo, uid: string, jti: string | undefined
   const row = await repo.table.get(key.PK, key.SK);
   if (!row || Date.parse(String(row.until)) <= Date.now()) return undefined;
   const { provedAt, keyAt } = await repo.sessionState(jti, uid);
-  const cleared = provedAt && keyAt && provedAt > String(row.at) && Date.parse(keyAt) <= Date.parse(String(row.at)) - TRUSTED_S * 1000;
+  const cleared = provedAt && keyAt && provedAt > String(row.at) && Date.parse(keyAt) <= Date.parse(String(row.at)) - RECENT_MS;
   return cleared ? undefined : String(row.until);
 }
 

@@ -9,6 +9,7 @@ import type { HTTPException } from "hono/http-exception";
 import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import type { Env } from "./http.ts";
+import { shortHash } from "./hash.ts";
 import type { Kit } from "./kit.ts";
 
 
@@ -134,7 +135,7 @@ async function records({ repo, cfg }: Store, row: Row, end: number): Promise<Wri
   const unnamed = kind === "signin.failed" || (kind === "outside" && exists);
   const action = kind === "outside" ? "request.denied" : kind;
   // One row a day; the name says nothing about whose it is
-  const id = `rf_${await digest([window.slice(0, 10), kind, uid, tid].join("#"))}`;
+  const id = `rf_${await shortHash([window.slice(0, 10), kind, uid, tid].join("#"))}`;
   const day = `${window.slice(0, 10)}#${id}`;
 
   /** Add this window to a day's row. A window already in it is left alone, so a pass that runs twice counts once */
@@ -163,10 +164,4 @@ async function about(repo: Kit["repo"], kind: Kind, user: User | undefined, oper
   if (user && !operator && (kind === "signin.failed" || kind === "code.failed")) return (await repo.membershipsOf(user.id)).filter((m) => m.status === "joined").map((m) => m.tenantId);
   const own = await repo.tenantIdForSlug(NEON1_SLUG);
   return own ? [own] : [];
-}
-
-
-async function digest(s: string) {
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-  return [...hash.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

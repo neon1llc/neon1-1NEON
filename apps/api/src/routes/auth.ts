@@ -11,7 +11,7 @@ import type { Verified } from "../auth.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
 import { deviceEndsWithBrowser, peekNotMe } from "../lib/devices.ts";
-import { keepsSessions, restateKeep } from "../lib/keep.ts";
+import { keepsSessions, restateKeep } from "../lib/session-choice.ts";
 import { forgetChecks } from "../lib/verify.ts";
 import { afterSignIn, noteSignOut, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
@@ -23,7 +23,8 @@ import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
 import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
-import { claimSignup, senderOf } from "./signup.ts";
+import { claimSignup } from "./signup.ts";
+import { senderOf } from "../lib/edge.ts";
 import { machineRoutes } from "../machine.ts";
 
 

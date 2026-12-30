@@ -440,7 +440,7 @@ describe("the mail layout's parts", () => {
 
   it("names the cause of a chat flag in the headline", async () => {
     const { chatFlagMail } = await import("./lib/chatmail.ts");
-    const f = (reason: string) => chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason, body: "hi", url: "https://x", at: new Date() });
+    const f = (reason: string) => chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason, body: "hi", url: "https://x" });
     expect(f("Reported by Tomas Greer").text.split("\n")[0]).toBe("Dana Kim's message was reported");
     expect(f("Flagged: obscenity, link").text.split("\n")[0]).toBe("Dana Kim's message was flagged");
     expect(f("Muted automatically for 24 hours: three refused messages").text.split("\n")[0]).toBe("Dana Kim was muted automatically");

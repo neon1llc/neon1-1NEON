@@ -2,6 +2,7 @@
 // visitor's address CloudFront saw. Both rest on headers a caller can't set once the origin lock is on.
 
 import type { Context } from "hono";
+import { shortHash } from "./hash.ts";
 
 
 /** The visitor's address as CloudFront reports it ("address:port", IPv6 without brackets), port dropped.
@@ -29,6 +30,10 @@ export function network(ip: string): string {
   if (g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff) return [g[6]! >> 8, g[6]! & 255, g[7]! >> 8, g[7]! & 255].join(".");
   return g.slice(0, 4).map((n) => n.toString(16)).join(":");
 }
+
+
+/** Where a request came from, hashed: its network. What every public form and limit counts by */
+export const senderOf = async (c: Context) => shortHash(network(viewerIp(c)));
 
 
 /** Constant-time comparison of the edge secret CloudFront adds with the one this function holds */

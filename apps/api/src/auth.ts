@@ -4,7 +4,7 @@
 
 
 import { fromEdge } from "./lib/edge.ts";
-import { keepsSessions } from "./lib/keep.ts";
+import { keepsSessions } from "./lib/session-choice.ts";
 import { hmac } from "./lib/reply.ts";
 import {
   CognitoIdentityProviderClient,

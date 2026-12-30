@@ -1,10 +1,10 @@
-// apps/api/src/keep.test.ts - neon1.tech's "sessions" switch: with it off, nothing about a sign-in outlasts the browser.
+// apps/api/src/session-choice.test.ts - neon1.tech's "sessions" switch: with it off, nothing about a sign-in outlasts the browser.
 
 import { Hono, type Context } from "hono";
 import { describe, expect, it } from "vitest";
 import { CognitoAuth } from "./auth.ts";
 import { deviceEndsWithBrowser } from "./lib/devices.ts";
-import { keepsSessions, restateKeep } from "./lib/keep.ts";
+import { keepsSessions, restateKeep } from "./lib/session-choice.ts";
 import { forgetChecks, keep } from "./lib/verify.ts";
 
 const auth = () => {

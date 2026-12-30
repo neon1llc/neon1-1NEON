@@ -234,7 +234,13 @@ describe("the sign-up form", () => {
   });
 
   it("answers the same for an email that already has an account, and makes nothing new", async () => {
-    expect((await signup({ ...form, email: OP })).status).toBe(200);
+    const start = async () => ({ next: { step: "code" } });
+    const signedIn = createApp({ cfg, repo, directory, mailer, storage, auth: { start } as never });
+    const answer = async (email: string) => {
+      const r = await signedIn.request("/1NEON/api/auth/signup", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-forwarded-for": "203.0.113.7" }, body: JSON.stringify({ ...form, email }) });
+      return [r.status, await r.text(), Object.fromEntries(r.headers)];
+    };
+    expect(await answer(OP)).toEqual(await answer("nobody-yet@example.com"));
     expect(await repo.table.get(SIGNUP_PK, OP)).toBeUndefined();
     expect(await claimSignup({ repo, cfg }, OP)).toBeUndefined();
   });

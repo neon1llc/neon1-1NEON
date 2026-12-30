@@ -1,6 +1,6 @@
 // apps/api/src/lib/verify.ts - The private human check and email checks (neon1-verify), called as a function by
 // the site's public forms. Without the service (VERIFY_FUNCTION unset) every form works as it did before it.
-import { keepsSessions } from "./keep.ts";
+import { keepsSessions } from "./session-choice.ts";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";

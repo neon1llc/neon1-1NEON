@@ -5,7 +5,7 @@ import { countAbuse } from "../routes/suspensions.ts";
 import { CHAT_AUTO_MUTE_HOURS, CHAT_COOLDOWN_MS, CHAT_DUPLICATE_MS, CHAT_IP_LIMITS, CHAT_LIMITS, CHAT_NEW_ACCOUNT, CHAT_OFFENSIVE_STRIKES, CHAT_STRIKES_TO_MUTE, blockActive, blockMessage, chatJunk, chatProblem, linkCount, offensive, type ChatBlock, type ChatFlag, type Tenant, type User } from "@1neon/domain";
 import type { Context } from "hono";
 import { fail, now, type Env } from "./http.ts";
-import { network, viewerIp } from "./edge.ts";
+import { senderOf } from "./edge.ts";
 import type { Kit } from "./kit.ts";
 import { outboxOp } from "../outbox.ts";
 import { replayExempt } from "../replay.ts";
@@ -16,13 +16,6 @@ const KEEP_S = 2 * 24 * 60 * 60;
 const day = () => new Date().toISOString().slice(0, 10);
 const hour = () => new Date().toISOString().slice(0, 13);
 const until = () => Math.floor(Date.now() / 1000) + KEEP_S;
-
-
-/** The address's hash, so no address is stored (Web Crypto, so the browser demo can run the same API) */
-async function ipKey(c: Context<Env>): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(network(viewerIp(c)))));
-  return [...digest.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 
 /** The person's pause in force now, if any */
@@ -117,7 +110,7 @@ export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Cont
   if (h > limit.hourly || d > limit.daily) await refuse(429, "too_many_messages", "That's a lot of messages for now. neon1 will read what's here and answer.");
 
   // This network address's allowance across every account, so many sign-ups don't multiply a person's allowance
-  const ip = await ipKey(c);
+  const ip = await senderOf(c);
   const ih = await repo.table.increment("COUNTER", `CHATIP#${ip}#${hour()}`, 1, until());
   const id = await repo.table.increment("COUNTER", `CHATIP#${ip}#${day()}`, 1, until());
   if (ih > CHAT_IP_LIMITS.hourly || id > CHAT_IP_LIMITS.daily) await refuse(429, "busy_network", "Chat is busy from your network. Try again in a while, or email hello@neon1.tech.");
