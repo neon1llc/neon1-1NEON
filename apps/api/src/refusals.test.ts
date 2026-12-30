@@ -196,7 +196,7 @@ describe("failed sign-ins", () => {
 
 describe("wrong confirmation codes", () => {
   it("are recorded as the person's own", async () => {
-    await repo.saveTotp(s.raj.id, { secret: "JBSWY3DPEHPK3PXP", confirmed: true, lastCounter: 0, fails: 0, version: 1 }, { create: true });
+    await repo.saveTotp(s.raj.id, { secret: "JBSWY3DPEHPK3PXP", confirmed: true, lastCounter: 0, version: 1 }, { create: true });
     const r = await as(s.raj.email, "POST", "/me/confirm", { code: "000000" });
     expect(r.status).toBe(400);
     expect(counted).toMatchObject([{ metric: "SignInFailed", detail: { refused: "code.failed", userId: s.raj.id } }]);

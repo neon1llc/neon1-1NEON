@@ -122,6 +122,44 @@ describe("new-device alerts", () => {
     expect(alerts()[0]!.text).toContain("Queens, US");
   });
 
+  it("warns once when a sign-in made on one browser is used on another", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await phone.me("s1");
+    expect(alerts()).toHaveLength(0);
+    // The same session, on a browser that never signed in
+    const other = browser(PC);
+    await other.me("s1");
+    await other.me("s1");
+    await phone.me("s1");
+    expect(alerts().map((m) => m.subject)).toEqual([expect.stringContaining("Chrome on Windows")]);
+    const { activity } = await phone.safety("s1");
+    expect(activity.map((a) => a.summary)).toContainEqual(expect.stringMatching(/^A sign-in made on another browser was used on Chrome on Windows/));
+  });
+
+  it("tries that warning again when it couldn't be sent, and records it once", async () => {
+    const phone = browser(PHONE), other = browser(PC);
+    await phone.signIn("s1");
+    const send = mailer.send.bind(mailer);
+    mailer.send = async () => { throw new Error("down"); };
+    await other.me("s1");
+    mailer.send = send;
+    await other.me("s1");
+    expect(alerts()).toHaveLength(0);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 6 * 60_000 });
+    try { await other.me("s1"); await other.me("s1"); } finally { vi.useRealTimers(); }
+    expect(alerts()).toHaveLength(1);
+    expect((await phone.safety("s1")).activity.filter((a) => /made on another browser/.test(a.summary))).toHaveLength(1);
+  });
+
+  it("says nothing for a session from before browsers were kept", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    for (const prefix of ["DEVICE#", "DSESSION#"]) for (const r of await repo.table.query(`USER#${uid}`, prefix)) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
+    await phone.me("s1");
+    expect(alerts()).toHaveLength(0);
+  });
+
   it("keeps the device cookie out of the table and gives the human check its pass", async () => {
     const phone = browser(PHONE);
     await phone.signIn("s1");

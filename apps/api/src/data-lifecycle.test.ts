@@ -2,7 +2,7 @@
 // and a free-account purge must clear tenant-owned file sweep state.
 
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DocumentRecord } from "@1neon/domain";
 import { Credits, MemoryCreditStore } from "@neon1llc/credits";
 import { createApp } from "./app.ts";
@@ -12,7 +12,7 @@ import { PURGE_DRAIN_MS, finishPurge, startPurge } from "./routes/prospects.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { keys, Repo } from "./store/repo.ts";
-import { watchOp } from "./files.ts";
+import { sweepFiles, watchOp } from "./files.ts";
 import { readToken, replyAddress } from "./lib/reply.ts";
 
 
@@ -103,6 +103,9 @@ describe("how long records stay", () => {
     storage.files.set(doc.key, { type: "application/pdf", bytes: new Uint8Array(4) });
     await call("POST", `/t/${seeded.acme.id}/docs/${doc.id}/done`);
     expect((await call("DELETE", `/t/${seeded.acme.id}/docs/${doc.id}`)).status).toBe(200);
+    // The watch on its upload link names it too, and ends once no link works
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 11 * 60_000 });
+    try { await sweepFiles({ repo, storage }); } finally { vi.useRealTimers(); }
 
     const naming = table.snapshot().filter((r) => JSON.stringify(r).includes("zebra-ledger"));
     expect(naming.map((r) => r.action).sort()).toEqual(["doc.deleted", "doc.uploaded"]);

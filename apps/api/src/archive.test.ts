@@ -7,7 +7,7 @@ import { createApp } from "./app.ts";
 import { MemoryPayments } from "./payments.ts";
 import { seed } from "./seed.ts";
 import { PURGE_DRAIN_MS, finishPurge, startPurge } from "./routes/prospects.ts";
-import { archiveOrg, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
+import { archiveOrg, resetOrg, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
@@ -441,5 +441,38 @@ describe("a real organization's numbers after a reset", () => {
     expect(await reset()).toContainEqual(expect.objectContaining({ SK: "COUNTER#INV", n: 41 }));
     await asTest(s.acme.id);
     expect((await reset()).find((r) => r.SK === "COUNTER#INV")).toBeUndefined();
+  });
+});
+
+
+describe("an organization with long pages", () => {
+  it("is reset and restored in writes DynamoDB takes, at most 4 MB each", async () => {
+    await asTest(s.acme.id);
+    const t = (await repo.getTenant(s.acme.id))!, p = (await repo.listProjects(t.id))[0]!, at = new Date().toISOString();
+    const long = (id: string) => ({ tenantId: t.id, projectId: p.id, id, title: "Notes", state: "x".repeat(300_000), text: "y".repeat(40_000), seen: {}, version: 1, createdAt: at, updatedAt: at, updatedBy: s.raj.id });
+    for (let i = 0; i < 20; i++) await repo.table.write([repo.pageOp(long(`pg_${i}`), { create: true })]);
+    const write = table.write.bind(table);
+    table.write = async (ops) => {
+      if (JSON.stringify(ops).length > 4_194_304) throw new Error("Transaction request cannot include more than 4 MB of data");
+      return write(ops);
+    };
+    const made = await resetOrg(kit(), t, s.pradeep.id, { days: 30, keep: { people: true, settings: true, files: true } } as never);
+    expect((await repo.getTenant(t.id))!.resetting).toBeUndefined();
+    const stamp = String((made as { stamp?: string }).stamp ?? (await repo.table.query("ARCHIVE", `${t.id}#`))[0]!.stamp);
+    expect((await call(OP, `/archives/${t.id}/${stamp}/restore`, {})).status).toBe(200);
+    expect((await repo.table.query(`T#${t.id}#P#${p.id}`)).filter((r) => String(r.state ?? "").length === 300_000)).toHaveLength(20);
+  });
+});
+
+
+describe("the day an archive ends", () => {
+  it("is the organization's day in what its people are told, not the UTC day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-02T02:00:00Z") });
+    try {
+      const t = (await repo.getTenant(s.acme.id))!;
+      expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "Priya asked by email", days: 3 })).status).toBe(201);
+      // 9 PM on March 1 in New York, so three days on is March 4 there
+      expect((await repo.listAudit(t.id)).find((e) => e.action === "org.archived")!.summary).toMatch(/March 4, 2027$/);
+    } finally { vi.useRealTimers(); }
   });
 });

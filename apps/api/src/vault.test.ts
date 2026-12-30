@@ -14,7 +14,7 @@ import { Repo } from "./store/repo.ts";
 const SEED = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 const KEY = "k".repeat(48);
 const codeFor = (secret: string, at = Date.now()) => new OTPAuth.TOTP({ algorithm: "SHA1", digits: 6, period: 30, secret: OTPAuth.Secret.fromBase32(secret) }).generate({ timestamp: at });
-const saved = { secret: SEED, confirmed: true, lastCounter: -1, fails: 0, version: 1 };
+const saved = { secret: SEED, confirmed: true, lastCounter: -1, version: 1 };
 
 let table: MemoryTable;
 let key: string | undefined;
@@ -83,7 +83,7 @@ describe("an authenticator secret", () => {
     await repo.saveSession("s1", uid, false);
     const r = await call("POST", "/me/confirm", { code: codeFor(SEED) });
     expect([r.status, r.json.error]).toEqual([503, "authenticator_unavailable"]);
-    expect((await repo.getTotp(uid))!.fails).toBe(0);
+    expect((await repo.getTotp(uid))!.tries).toBeUndefined();
     // Still listed as set up
     expect((await call("GET", "/me")).json.factors.totp).toBe(true);
     key = KEY;

@@ -33,10 +33,10 @@ const MAIL = ["drainOutbox", "sweepFiles", "sweepBugs", "sweepRequests", "sweepS
 const PASSES = ["liftDue", "sweepMissedPayments", "sweepAutopay", "sweepOverdueInvoices", "sweepDecisionReminders", "sweepWorkDue", "sweepQuietProspects", "sweepDormant", "sweepOutlineNudges", "sweepArchives"];
 
 
-/** Send the function one schedule event, with 30 seconds to run */
-async function run(event: { pass?: string } = {}) {
+/** Send the function one schedule event, with 30 seconds to run unless told otherwise */
+async function run(event: { pass?: string } = {}, left = 30_000) {
   const { handler } = await import("./handlers/api.ts");
-  await handler({ source: "aws.events", ...event }, { getRemainingTimeInMillis: () => 30_000 } as never);
+  await handler({ source: "aws.events", ...event }, { getRemainingTimeInMillis: () => left } as never);
   // Its own minute of the hour only
   return ran.filter((n) => n !== "sweepTestOrgs");
 }
@@ -68,4 +68,23 @@ it("charges nothing when payments couldn't be recorded first, and goes on with t
   expect(await run({ pass: "sweeps" })).toEqual(PASSES.filter((n) => n !== "sweepAutopay"));
   // The words production's money alarm looks for (infra/modules/observability)
   expect(log.mock.calls.join()).toContain("payment check");
+});
+
+it("goes on with the rest of the queue's work when the outbox fails", async () => {
+  failing.add("drainOutbox");
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  expect(await run()).toEqual([...MAIL, ...PASSES]);
+  expect(log.mock.calls.join()).toContain('"step":"outbox"');
+});
+
+it("says which steps it left out", async () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  failing.add("sweepMissedPayments");
+  await run({ pass: "sweeps" });
+  expect(log.mock.calls.join()).toContain('"message":"scheduled step left out","step":"autopay"');
+  ran.length = 0;
+  log.mockClear();
+  // Two seconds are kept back, so this run has no time for anything
+  expect(await run({ pass: "sweeps" }, 2_500)).toEqual([]);
+  expect(log.mock.calls.join()).toContain('"step":"payment check"');
 });

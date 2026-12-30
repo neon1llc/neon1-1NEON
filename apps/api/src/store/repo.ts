@@ -166,8 +166,8 @@ export interface TotpRecord {
   secret: string;
   confirmed: boolean;
   lastCounter: number;
-  fails: number;
-  lockedUntil?: string;
+  // Wrong codes lately, by the session they were typed in (lib/assurance.ts)
+  tries?: Record<string, { n: number; at: string }>;
   // When this authenticator was proved; "This wasn't me" removes recent ones
   addedAt?: string;
   version: number;
@@ -452,7 +452,7 @@ export class Repo {
 
   async getTotp(uid: string): Promise<TotpRecord | undefined> {
     const row = await this.table.get(keys.totp(uid).PK, "TOTP");
-    return row ? { secret: String(row.secret), confirmed: row.confirmed === true, lastCounter: Number(row.lastCounter ?? -1), fails: Number(row.fails ?? 0), lockedUntil: row.lockedUntil as string | undefined, addedAt: row.addedAt as string | undefined, version: Number(row.version ?? 0) } : undefined;
+    return row ? { secret: String(row.secret), confirmed: row.confirmed === true, lastCounter: Number(row.lastCounter ?? -1), ...(row.tries ? { tries: row.tries as TotpRecord["tries"] } : {}), addedAt: row.addedAt as string | undefined, version: Number(row.version ?? 0) } : undefined;
   }
 
   // Save it, guarded by version so two code checks can't both count

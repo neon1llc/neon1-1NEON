@@ -251,9 +251,9 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
 };
 
 
-/** Run one scheduled step inside the time left. A step that fails or runs out of it is logged, and never stops the next */
+/** Run one scheduled step inside the time left. One that fails, or is left out for lack of time, is logged and never stops the next */
 async function step<T>(name: string, end: number, run: () => Promise<T>): Promise<T | { error: string } | undefined> {
-  if (Date.now() >= end - 1_000) return undefined;
+  if (Date.now() >= end - 1_000) return leftOut(name, "no time left");
   return beforeDeadline(run(), end).catch((e) => {
     // The name only: a message can carry an address
     const error = (e as Error).name || "Error";
@@ -263,9 +263,16 @@ async function step<T>(name: string, end: number, run: () => Promise<T>): Promis
 }
 
 
+/** Say that a step didn't run this minute, so one that never gets its turn shows in the log */
+function leftOut(name: string, why: string) {
+  console.log(JSON.stringify({ level: "warn", message: "scheduled step left out", step: name, why }));
+  return undefined;
+}
+
+
 /** Each minute: what people are waiting on. The outbox gets up to seven seconds, and the rest share what is left */
 async function queueRun(end: number) {
-  const result = await drainOutbox({ repo, mailer, texter, pusher, notifier, replies, records: deps.records, cfg }, { deadline: Math.min(end - 2_000, Date.now() + 7_000) });
+  const result = await step("outbox", end, () => drainOutbox({ repo, mailer, texter, pusher, notifier, replies, records: deps.records, cfg }, { deadline: Math.min(end - 2_000, Date.now() + 7_000) }));
   // Then files whose scan finished since the last pass become ready (or rejected) without a re-upload
   const files = await step("files", end, () => sweepFiles({ repo, storage }, { deadline: end - 500 }));
   // Bug reports waiting for their screenshots to scan go out, with the clean ones attached
@@ -283,7 +290,7 @@ async function queueRun(end: number) {
   // One line per pass in CloudWatch's embedded metric format: counts and queue age only, never
   // addresses or bodies. Written to stdout directly, because the JSON log wrapper would hide the
   // metric directive inside its message field
-  process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, purges, refusals, passes })}\n`);
+  process.stdout.write(`${JSON.stringify({ ...(result && !("error" in result) ? outboxMetrics(result, cfg.env) : { message: "outbox", Env: cfg.env, outbox: result }), files, bugs, requests, signups, purges, refusals, passes })}\n`);
   return { ...result, files, bugs, requests, signups, purges, refusals, passes };
 }
 
@@ -302,7 +309,7 @@ async function sweepRun(end: number) {
   const topUps = await step("topUps", end, () => sweepTopUps(k));
   // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
   // Not after a pass over missed payments that failed: one of them could be for the same invoice
-  const autopay = missed && !("error" in missed) ? await step("autopay", end, () => sweepAutopay(k, new Date(), opts)) : undefined;
+  const autopay = missed && !("error" in missed) ? await step("autopay", end, () => sweepAutopay(k, new Date(), opts)) : leftOut("autopay", "missed payments weren't read");
   // Overdue invoices get their one reminder, checked once an hour
   const overdue = await step("overdue", end, () => sweepOverdueInvoices({ repo }, new Date(), opts));
   // Decisions waiting on a client get their reminders once an hour

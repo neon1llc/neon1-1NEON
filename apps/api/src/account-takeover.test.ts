@@ -88,7 +88,7 @@ describe("\"This wasn't me\" removes what was just added", () => {
     dir.creds = [{ id: "mine", name: "Passkey", added: "2026-10-01T00:00:00Z" }];
     const owner = br(PHONE);
     await owner.key("s1", "mine");
-    await repo.saveTotp(uid, { secret: "JBSWY3DPEHPK3PXP", confirmed: true, lastCounter: -1, fails: 0, addedAt: new Date().toISOString(), version: 1 }, { create: true });
+    await repo.saveTotp(uid, { secret: "JBSWY3DPEHPK3PXP", confirmed: true, lastCounter: -1, addedAt: new Date().toISOString(), version: 1 }, { create: true });
     const u = (await repo.getUser(uid))!;
     await repo.saveUser({ ...u, smsFactorAt: new Date().toISOString(), version: u.version + 1 }, u.version);
     await plant(owner, "s1", "new-one");

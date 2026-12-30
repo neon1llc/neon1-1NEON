@@ -75,6 +75,18 @@
 - The search icon stays in place when the text size changes on an open page.
 - On a phone, the workflows fold in Settings keeps its arrow beside its name.
 - A tour's words use the portal's own font, and its styles load with the first tour, so every page starts a little lighter.
+- A dispute that reaches 1NEON before the payment it is about is applied once that payment is recorded. One that Stripe shows but never sent word of is told to neon1.
+- When a credit that had settled an invoice is voided, the invoice gets its payment terms again from that day, and a reminder of its own.
+- neon1 alone fills in the actual cost of what it buys, from the receipt.
+- An answer from Neo never costs more than was set aside for it, and a charge that can't be saved the first time is tried once more.
+- An edited chat message is held to what a new one is.
+- Wrong authenticator codes stop only the browser they were typed in, so your other ones carry on.
+- You get the "New sign-in" email when a sign-in made on one browser is used on another.
+- An invitation withdrawn or sent again before its email went out isn't emailed, and a chat reply isn't emailed to someone removed meanwhile.
+- Files wait their turn to be checked however many there are, and a deleted file's late upload is removed too.
+- An organization with many long pages can be reset and restored.
+- The day an archive ends is the organization's own day, on the page and in its emails.
+- A minute's work that fails or runs out of time never holds up the rest, and the log says what was left out.
 
 ### Changed
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.

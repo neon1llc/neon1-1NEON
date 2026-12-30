@@ -630,6 +630,9 @@ const SCORE_CHOICES: Record<string, string[]> = {
 /** The editors for a kind's own fields; kinds without any show nothing */
 function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kind: ItemKind; f: Record<string, string>; onChange: (f: Record<string, string>) => void; approved?: Item; phases?: { id: string; title: string }[] }) {
   const set = (k: string, v: string) => onChange({ ...f, [k]: v });
+  const me = useSession();
+  // neon1 bills what it buys at the actual cost, so only neon1 types it
+  const costByNeon1 = f.buyer === "neon1" && !me.operator;
   // An estimate's numbers as they stand in the form, to preview the line the client will read
   const estimate = f.pricing === "estimate";
   const num = (v?: string) => { const n = optionalNumber(v ?? ""); return n.ok ? n.value : undefined; };
@@ -706,10 +709,10 @@ function KindFields({ kind, f, onChange, approved, phases: inForce = [] }: { kin
     <div className="props">
       <label>Estimate<input value={f.estimate ?? ""} onChange={(e) => set("estimate", e.target.value)} placeholder="e.g. $400-$500" maxLength={80} /></label>
       <label>Estimate in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 450" /></label>
-      <label>Actual cost<input value={f.actual ?? ""} onChange={(e) => set("actual", e.target.value)} placeholder="e.g. $439.99" maxLength={80} /></label>
+      {(!costByNeon1 || f.actual) && <label>Actual cost<input value={f.actual ?? ""} readOnly={costByNeon1} onChange={(e) => set("actual", e.target.value)} placeholder="e.g. $439.99" maxLength={80} /></label>}
       <label>Bought from<input value={f.vendor ?? ""} onChange={(e) => set("vendor", e.target.value)} placeholder="e.g. B&H Photo" maxLength={120} /></label>
       <label>Who buys
-        <select value={f.buyer ?? "client"} onChange={(e) => set("buyer", e.target.value)}>
+        <select value={f.buyer ?? "client"} disabled={costByNeon1 && Boolean(f.actual)} onChange={(e) => set("buyer", e.target.value)}>
           <option value="client">The client</option>
           <option value="neon1">neon1, paid back at cost</option>
         </select>

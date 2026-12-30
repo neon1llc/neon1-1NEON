@@ -12,7 +12,7 @@ import { assurance } from "../lib/assurance.ts";
 import { seenDevice } from "../lib/devices.ts";
 import { body, defined, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { notMeLink } from "../lib/signins.ts";
+import { notMeLink, sessionElsewhere } from "../lib/signins.ts";
 import { outboxOp } from "../outbox.ts";
 import { codeText, e164, hashCode, smsAfterSave, smsDestinationAllowedByConfig, smsFactorOn, smsState, phoneDigest } from "../sms.ts";
 import { ConflictError } from "../store/types.ts";
@@ -27,7 +27,8 @@ export function meRoutes(app: App, k: Kit) {
   app.get("/me", async (c) => {
     const { user, actor, jti, locked } = who(c);
     // Last use of this device, for "Your devices"; never worth failing the page over
-    await seenDevice(repo, c, d.cfg, user.id, jti).catch(() => undefined);
+    const elsewhere = await seenDevice(repo, c, d.cfg, user.id, jti).catch(() => undefined);
+    if (elsewhere) await sessionElsewhere(k, user, elsewhere);
     const memberships = await repo.membershipsOf(user.id);
     // First visit after an invite: mark joined. Every visit: last seen
     const t = now();

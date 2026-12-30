@@ -31,6 +31,7 @@ const terms = (f: NonNullable<Agreement["covers"]>) => [f.time, f.cost || f.esti
 // The same two rules wherever a status is set: neon1 buys only with the client's initials on record (paid back at cost,
 // with the receipt), and a change to the time or cost is done only once the decision maker agreed
 const BUY_FIRST = "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.";
+const COST_BY_NEON1 = "neon1 fills in the actual cost of what it buys, from the receipt.";
 const AGREE_FIRST = "This change affects the agreed time or cost, so it waits for the decision maker's initials.";
 const BASE_GONE = "What this option adds to has changed since it was issued. Ask neon1 to issue the next revision.";
 const BASE_REPLACED = "The approval this option added to was replaced, so it can't be chosen again. Ask neon1 for a new option.";
@@ -137,6 +138,7 @@ export function itemRoutes(app: App, k: Kit) {
     await placed(p, input.kind, fields);
     // Whoever gives a change or purchase its dollar amount is recorded, so it can't rest on their own limit
     if ((input.kind === "change" || input.kind === "purchase") && fields.amount !== undefined) fields.amountBy = actorId(c);
+    if (input.kind === "purchase" && !who(c).actor.operator && fields.buyer === "neon1" && fields.actual) fail(403, "neon1_only", COST_BY_NEON1);
     // Nothing starts out finished that the client has to agree to first
     if (input.kind === "purchase" && bought(input.status ?? "open") && PurchaseFields.parse(fields).buyer === "neon1") fail(409, "needs_agreement", BUY_FIRST);
     if (input.kind === "change" && input.status === "done" && changeNeedsApproval(fields)) fail(409, "needs_agreement", AGREE_FIRST);
@@ -292,10 +294,18 @@ export function itemRoutes(app: App, k: Kit) {
     if (item.kind === "purchase") {
       const was = PurchaseFields.parse(item.fields), will = PurchaseFields.parse(next.fields);
       if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
+      if (!who(c).actor.operator) {
+        // Once neon1 has bought it, or filled in its cost, it is owed that, whoever would have bought it
+        if (was.buyer === "neon1" && will.buyer !== "neon1" && (was.actual || bought(item.status))) fail(403, "neon1_only", "neon1 bought this, so ask neon1 to change who buys it.");
+        if (was.buyer === "neon1" && bought(item.status) && !bought(next.status)) fail(403, "neon1_only", "neon1 bought this, so ask neon1 to set it back.");
+        if (was.buyer === "neon1" && was.actual !== will.actual) fail(403, "neon1_only", COST_BY_NEON1);
+        // What the client paid says nothing about what neon1 pays, so it goes when neon1 takes the purchase over
+        if (was.buyer !== "neon1" && will.buyer === "neon1") delete next.fields.actual;
+      }
       if (will.buyer === "neon1" && !next.fields.agreed && bought(next.status)) {
         if (item.status !== next.status) fail(409, "needs_agreement", BUY_FIRST);
         // Already bought on the client's initials: they stay with the numbers they were given for
-        if (item.fields.agreed) fail(409, "needs_agreement", "The client agreed to this purchase as it is, and it's bought. Set it back to To buy to change who buys it or its price, and they'll agree again.");
+        if (item.fields.agreed) fail(409, "needs_agreement", who(c).actor.operator ? "The client agreed to this purchase as it is, and it's bought. Set it back to To buy to change who buys it or its price, and they'll agree again." : "This purchase was agreed as it is, and it's bought. Ask neon1 to change who buys it or its price.");
       }
     }
     // A change's approval covers the time and cost it was given for; new numbers need a new approval,

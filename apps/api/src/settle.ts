@@ -5,7 +5,7 @@
 
 import { balanceOf, money, todayIn, type Item, type PaymentFields } from "@1neon/domain";
 import { UNREAD, recordCharge, saveMethod, savePayment, settling, stripePaymentId, writePayment } from "./charges.ts";
-import { settleDispute } from "./disputes.ts";
+import { findUnheardDisputes, settleDispute, settleWaiting } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
@@ -209,6 +209,10 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     } catch (x) {
       console.error(JSON.stringify({ level: "error", message: "missed payment check failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
     }
+  }
+  // A payment recorded just now can have a dispute waiting for it
+  for (const look of [() => settleWaiting(k), () => findUnheardDisputes(k, at)]) {
+    await look().catch((x) => console.error(JSON.stringify({ level: "error", message: "payment check failed: disputes", error: String(x).slice(0, 200) })));
   }
   return { recorded, waiting, alerted };
 }

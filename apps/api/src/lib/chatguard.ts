@@ -68,20 +68,17 @@ export async function strike(k: Pick<Kit, "repo" | "d" | "drainNow">, tenant: Pi
  * plain reason and counts a strike (the cooldown doesn't: it only asks for a moment). Returns the flags to put on the
  * message when it passes. neon1's lead isn't held to any of this, so the route doesn't call it for them
  */
-export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Context<Env>, a: { tenant: Tenant; user: User; text: string; free: boolean }): Promise<ChatFlag[]> {
+export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Context<Env>, a: Said): Promise<ChatFlag[]> {
   const { repo } = k;
   const { tenant, user, text, free } = a;
-  const refuse = async (status: 400 | 409 | 429, error: string, message: string, weight = 1): Promise<never> => {
+  const refuse = async (status: 409 | 429, error: string, message: string, weight = 1): Promise<never> => {
     await strike(k, tenant, user, weight, message);
     return fail(status, error, message);
   };
 
   await refuseIfBlocked(k, tenant.id, user.id);
 
-  // What it says
-  if (chatJunk(text)) await refuse(400, "invalid", "Say what you need in a few words.");
-  const problem = chatProblem(text, free);
-  if (problem) await refuse(400, "invalid", problem);
+  await refuseWords(k, a);
 
   // The same thing again
   const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -118,12 +115,28 @@ export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Cont
 
   await repo.table.write([repo.chatLastOp(tenant.id, user.id, Date.now())]);
 
-  // What passes but neon1 should look at
+  return flagsFor(k, a);
+}
+
+
+type Said = { tenant: Tenant; user: User; text: string; free: boolean };
+
+/** What a message may not say, new or edited. A refusal counts a strike */
+export async function refuseWords(k: Pick<Kit, "repo" | "d" | "drainNow">, { tenant, user, text, free }: Said) {
+  const problem = chatJunk(text) ? "Say what you need in a few words." : chatProblem(text, free);
+  if (!problem) return;
+  await strike(k, tenant, user, 1, problem);
+  fail(400, "invalid", problem);
+}
+
+
+/** What passes but neon1 should look at. `had` is what an edited message was flagged for already, which isn't counted again */
+export async function flagsFor(k: Pick<Kit, "repo" | "d" | "drainNow">, { tenant, user, text, free }: Said, had: ChatFlag[] = []): Promise<ChatFlag[]> {
   const flags: ChatFlag[] = [];
-  if (offensive(text)) {
+  if (offensive(text) && !had.includes("offensive")) {
     flags.push("offensive");
     await strike(k, tenant, user, CHAT_OFFENSIVE_STRIKES, "Offensive messages");
   }
-  if (free && linkCount(text) > 0) flags.push("links");
+  if (free && linkCount(text) > 0 && !had.includes("links")) flags.push("links");
   return flags;
 }

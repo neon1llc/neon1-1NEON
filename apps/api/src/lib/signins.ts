@@ -11,7 +11,7 @@ import type { Method } from "../auth.ts";
 import { newDeviceEmail } from "../emails.ts";
 import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
-import { alerted, noteDevice, notMeToken, notMeUrl, signOutAll, unseal, type Revoke } from "./devices.ts";
+import { alerted, noteDevice, notMeToken, notMeUrl, signOutAll, unseal, type Device, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
 import { dropPhone } from "../sms.ts";
 import { owePasses } from "./passforget.ts";
@@ -63,23 +63,39 @@ export async function noteSignOut(k: Kit, uid: string, what = "signout", summary
 }
 
 
+/** Email the person about a browser that is new to their account */
+async function tellNewDevice(k: Kit, user: User, device: Device) {
+  // Three an hour, so a burst can't bury the one that matters; the next says how many were left out
+  const key = keys.alert(user.id);
+  const last = await k.repo.table.get(key.PK, key.SK);
+  const hour = last && Date.now() - Date.parse(String(last.since)) < 3600_000;
+  if (hour && Number(last.sent) >= 3) {
+    await k.repo.table.write([{ put: { ...last, held: Number(last.held ?? 0) + 1 }, guard: { always: true } }]);
+  } else {
+    const mail = newDeviceEmail({ email: user.email, device: device.name, place: device.place, zone: user.timeZone, notMe: await notMeLink(k, user.id), others: Number(last?.held ?? 0) });
+    await bounded((signal) => k.d.mailer.send(user.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as), 8_000);
+    await k.repo.table.write([{ put: { ...key, since: hour ? last.since : new Date().toISOString(), sent: hour ? Number(last.sent) + 1 : 1, held: 0 }, guard: { always: true } }]);
+  }
+}
+
+/** The page was opened with a sign-in made on another browser: say so in the account's activity, and email the person */
+export async function sessionElsewhere(k: Kit, user: User, device: Device) {
+  await quietly("copied sign-in alert", async () => {
+    // Recorded once, however often its email has to be tried
+    if (device.firstSeen === device.lastSeen) await k.repo.securityEvent(user.id, "signin", `A sign-in made on another browser was used on ${device.name}${device.place ? `, near ${device.place}` : ""}`, SIGNIN_KEEP_DAYS);
+    await tellNewDevice(k, user, device);
+    await alerted(k.repo, user.id, device.id);
+  });
+}
+
+
 /** `confirmed`: someone already signed in proved it's them again. That is said on their own account, and an organization isn't told of a sign-in */
 export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | undefined, method: Method, refresh?: string, confirmed = false) {
   await quietly("sign-in record", async () => {
     const { device, unfamiliar } = await noteDevice(k.repo, c, k.cfg, user.id, jti, refresh);
     await k.repo.securityEvent(user.id, confirmed ? "confirmed" : "signin", `${confirmed ? "Confirmed it was you" : "Signed in"} with ${HOW[method]} on ${device.name}${device.place ? `, near ${device.place}` : ""}`, SIGNIN_KEEP_DAYS);
     if (unfamiliar && method !== "machine") {
-      // Three an hour, so a burst can't bury the one that matters; the next says how many were left out
-      const key = keys.alert(user.id);
-      const last = await k.repo.table.get(key.PK, key.SK);
-      const hour = last && Date.now() - Date.parse(String(last.since)) < 3600_000;
-      if (hour && Number(last.sent) >= 3) {
-        await k.repo.table.write([{ put: { ...last, held: Number(last.held ?? 0) + 1 }, guard: { always: true } }]);
-      } else {
-        const mail = newDeviceEmail({ email: user.email, device: device.name, place: device.place, zone: user.timeZone, notMe: await notMeLink(k, user.id), others: Number(last?.held ?? 0) });
-        await bounded((signal) => k.d.mailer.send(user.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as), 8_000);
-        await k.repo.table.write([{ put: { ...key, since: hour ? last.since : new Date().toISOString(), sent: hour ? Number(last.sent) + 1 : 1, held: 0 }, guard: { always: true } }]);
-      }
+      await tellNewDevice(k, user, device);
     }
     if (unfamiliar) await alerted(k.repo, user.id, device.id);
   });

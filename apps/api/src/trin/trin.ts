@@ -183,17 +183,21 @@ export function nudges(projects: Project[], items: Map<string, Item[]>, today: s
   for (const p of projects.filter((x) => !x.archived)) {
     const open = (items.get(p.id) ?? []).filter((i) => !RECORD_KINDS.has(i.kind) && !isFinished(i.status) && !["option", "metric"].includes(i.kind));
     // Each count names up to three of its items, so an answer can say which ones
-    const named = (list: Item[], what: string) => list.length ? `${list.length} ${what} (${list.slice(0, 3).map((i) => `"${i.title.replace(/"/g, "'")}"`).join(", ")}${list.length > 3 ? ", and more" : ""})` : "";
+    const named = (list: Item[], what: string) => list.length ? `${list.length} ${what} (${list.slice(0, 3).map((i) => `"${brief(i.title).replace(/"/g, "'")}"`).join(", ")}${list.length > 3 ? ", and more" : ""})` : "";
     const late = named(lateItems(p, open, today, false, timeZone), "overdue");
     const blocked = named(open.filter((i) => i.status === "blocked"), "blocked");
     const unowned = named(open.filter((i) => !i.assigneeId), "with no owner");
     const days = Math.floor((Date.parse(today) - Date.parse(p.stageEnteredAt)) / 86_400_000);
     const bits = [late, blocked, unowned, days >= 14 && `in its stage ${days} days`].filter(Boolean);
-    if (bits.length) out.push(`${p.key} ${p.name}: ${bits.join(", ")}`);
+    if (bits.length) out.push(`${p.key} ${brief(p.name)}: ${bits.join(", ")}`);
   }
   // Said when some are left off, so the list isn't taken for all of them
   return out.length > 12 ? [...out.slice(0, 12), `and ${out.length - 12} more projects with something stuck, not listed`] : out;
 }
+
+
+/** A title long enough to be told apart. The list is part of every question, and what is held for a question covers it (routes/trin.ts) */
+const brief = (title: string) => (title.length > 80 ? `${title.slice(0, 79)}…` : title);
 
 
 /** Trin's standing instructions */

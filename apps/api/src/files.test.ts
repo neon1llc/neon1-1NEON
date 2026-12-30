@@ -91,6 +91,43 @@ describe("file states", () => {
     expect(await repo.table.query("DOCWATCH")).toHaveLength(0);
   });
 
+  it("removes bytes that land after their file was deleted, while its upload link still worked", async () => {
+    const f = await start();
+    expect((await call("DELETE", `/t/${s.acme.id}/docs/${f.doc.id}?p=${f.doc.projectId}`)).status).toBe(200);
+    f.put();
+    later(5 * 60_000);
+    await sweep();
+    later(11 * 60_000);
+    await sweep();
+    expect([...storage.files.keys()]).not.toContain(f.doc.key);
+    expect(await repo.table.query("DOCWATCH")).toHaveLength(0);
+  });
+
+  it("goes on past a late upload that can't be removed yet", async () => {
+    const f = await start();
+    await call("DELETE", `/t/${s.acme.id}/docs/${f.doc.id}?p=${f.doc.projectId}`);
+    const other = await start();
+    other.put();
+    later(11 * 60_000);
+    const remove = storage.remove.bind(storage);
+    storage.remove = async () => { throw new Error("denied"); };
+    expect((await sweep()).settled).toBe(1);
+    storage.remove = remove;
+    await sweep();
+    expect(await repo.table.query("DOCWATCH")).toHaveLength(0);
+  });
+
+  it("gets to every file when there are more than one pass takes", async () => {
+    // Five files still waiting for their bytes, and one behind them that is ready to settle
+    for (let i = 0; i < 5; i++) await start();
+    const all = (await repo.table.query("DOCWATCH")).map((r) => String(r.id));
+    const last = (await repo.getDoc(s.acme.id, (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!.id, all.at(-1)!))!;
+    storage.files.set(last.key, { type: "application/pdf", bytes: new Uint8Array(4) });
+    let settled = 0;
+    for (let i = 0; i < 3; i++) { later(60_000); settled += (await sweepFiles({ repo, storage }, { max: 2 })).settled; }
+    expect(settled).toBe(1);
+  });
+
   it("leaves the sweep for the next pass when the scheduled deadline has passed", async () => {
     const f = await start();
     f.put();

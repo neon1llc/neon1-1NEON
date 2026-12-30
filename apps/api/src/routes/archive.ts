@@ -67,9 +67,23 @@ interface ArchiveRow {
 }
 
 
-// Write in batches of 25, DynamoDB's limit; quiet writes queue no notices
+// One write holds 4 MB in all, and a long page is up to 0.4 of it
+const BATCH = 25, BATCH_BYTES = 3_000_000;
+
+/** `list` in runs small enough for one write each */
+export function batches<T>(list: T[]): T[][] {
+  const out: T[][] = [];
+  let room = 0;
+  for (const x of list) {
+    const size = new TextEncoder().encode(JSON.stringify(x)).length, last = out.at(-1);
+    if (last && last.length < BATCH && size <= room) { last.push(x); room -= size; } else { out.push([x]); room = BATCH_BYTES - size; }
+  }
+  return out;
+}
+
+// Quiet writes queue no notices
 async function writeAll(k: ArchiveKit, ops: WriteOp[], quiet = false) {
-  for (let i = 0; i < ops.length; i += 25) await (quiet ? writeQuietly(k.repo.table, ops.slice(i, i + 25)) : k.repo.table.write(ops.slice(i, i + 25)));
+  for (const part of batches(ops)) await (quiet ? writeQuietly(k.repo.table, part) : k.repo.table.write(part));
 }
 
 // Take an archive for a restore or a purge: the first keeps it, and can come back to finish what it began
@@ -136,7 +150,7 @@ export async function archiveOrg(k: ArchiveKit, t: Tenant, by: string, input: { 
   await k.repo.table.write([
     k.repo.tenantOp(next, { version: t.version }),
     { put: { ...row }, guard: { create: true } },
-    k.repo.auditOp({ tenantId: t.id, actorId: by, action: "org.archived", target: t.id, summary: `${t.name} was archived, to be deleted ${longDay(purgeOn)}` }, ts),
+    k.repo.auditOp({ tenantId: t.id, actorId: by, action: "org.archived", target: t.id, summary: `${t.name} was archived, to be deleted ${longDay(todayIn(t.timeZone, new Date(purgeOn)))}` }, ts),
   ]);
   return summary(row, false);
 }
@@ -188,21 +202,25 @@ const filesOf = (rows: Row[]) => rows.filter((r) => r.SK.startsWith("DOC#")).fla
  * always holds what was removed. `rows` is updated in place; `places` is where each one's copy sits
  */
 async function clearRows(k: ArchiveKit, t: Tenant, stamp: string, rows: Row[], places: Map<string, number>) {
-  for (let at = 0; at < rows.length; at += 25) await settling(async () => {
-    const part = rows.slice(at, at + 25);
-    try { await k.repo.table.write(part.map(clearOp)); } catch (e) {
-      const again: WriteOp[] = [];
-      for (const [n, r] of part.entries()) {
-        const now = await k.repo.table.get(r.PK, r.SK);
-        if (now?.version === r.version) continue;
-        // One removed meanwhile keeps its last copy, and has nothing left to guard
-        rows[at + n] = now ?? { ...r, version: undefined };
-        if (now) again.push(copyOp(t, stamp, places.get(keyOf(r))!, now));
+  let at = 0;
+  for (const { length } of batches(rows)) {
+    await settling(async () => {
+      const part = rows.slice(at, at + length);
+      try { await k.repo.table.write(part.map(clearOp)); } catch (e) {
+        const again: WriteOp[] = [];
+        for (const [n, r] of part.entries()) {
+          const now = await k.repo.table.get(r.PK, r.SK);
+          if (now?.version === r.version) continue;
+          // One removed meanwhile keeps its last copy, and has nothing left to guard
+          rows[at + n] = now ?? { ...r, version: undefined };
+          if (now) again.push(copyOp(t, stamp, places.get(keyOf(r))!, now));
+        }
+        await writeAll(k, again);
+        throw e;
       }
-      if (again.length) await k.repo.table.write(again);
-      throw e;
-    }
-  });
+    });
+    at += length;
+  }
 }
 
 
@@ -283,7 +301,7 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
       repo.tenantOp(next, { version: fresh.version }),
       { put: { ...done }, guard: { always: true } },
       { put: { PK: `T#${t.id}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
-      repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${longDay(purgeOn)}` }, ts),
+      repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${longDay(todayIn(t.timeZone, new Date(purgeOn)))}` }, ts),
     ]);
   });
   return summary(done, false);

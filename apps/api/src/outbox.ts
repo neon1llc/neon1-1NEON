@@ -315,7 +315,7 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
   const io = <T>(p: Promise<T>) => beforeDeadline(p, clock.deadline);
   const payload = row.payload as OutboxPayload;
   const targets: Target[] = payload.kind === "invite"
-    ? [{ key: payload.email, channel: "email", send: (signal) => sendInvite(d, payload, signal) }]
+    ? (await io(stillInvited(d, payload, String(row.createdAt)))) ? [{ key: payload.email, channel: "email", send: (signal) => sendInvite(d, payload, signal) }] : []
     : payload.kind === "contact" ? [{ key: "neon1", channel: "email", send: (signal) => alertNeon1(d, Number(row.attempts) ? { ...payload.alert, channels: ["email"] } : payload.alert, signal) }]
     : payload.kind === "phone-added" ? [{ key: payload.userId, channel: "email", send: (signal) => sendPhoneAdded(d, payload, signal) }]
     : payload.kind === "record" ? [{ key: payload.key, channel: "copy", send: async () => { if (!d.records) throw new Error("no records bucket"); await d.records.put(payload.key, payload.record); } }]
@@ -584,11 +584,13 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
     const reply = recent.find((m) => m.from === "neon1" && m.at === p.at);
     if (!reply) return [];
     const mail = chatReplyMail({ body: reply.body, url, private: Boolean(reply.privateWith) });
-    const out: Target[] = [];
+    const out: Target[] = [], tenant = await repo.getTenant(p.tenantId);
     for (const uid of p.userIds) {
       // Opened since the reply: the mark was cleared, so nothing is sent
       const seen = (await repo.chatSeen(p.tenantId)).find((s) => s.userId === uid);
-      const u = await repo.getUser(uid);
+      const [u, m] = await Promise.all([repo.getUser(uid), repo.getMember(p.tenantId, uid)]);
+      // Removed or turned off since the reply: it isn't theirs to read any more
+      if (m?.status !== "joined" || offNow(m.off) || offNow(tenant?.off)) continue;
       if (!u || seen?.mailedAt !== p.at) continue;
       out.push({ key: uid, channel: "email", send: (signal) => d.mailer.send(u.email, mail.subject, mail.text, mail.html, undefined, signal, undefined, mail.as) });
     }
@@ -640,6 +642,13 @@ async function smsSetupTarget(d: OutboxDeps, payload: Extract<OutboxPayload, { k
     },
     optedOut: () => markOptedOut(d.repo, user),
   }];
+}
+
+
+/** Withdrawn, or sent again since it was queued: this one isn't sent */
+async function stillInvited(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "invite" }>, queuedAt: string) {
+  const m = await d.repo.getMember(p.tenantId, p.userId);
+  return Boolean(m) && m!.status !== "deactivated" && m!.invite?.queuedAt === queuedAt;
 }
 
 

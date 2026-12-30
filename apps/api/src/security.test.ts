@@ -91,7 +91,7 @@ async function signIn(email: string, jti: string, method: "code" | "passkey" = "
 
 /** Give a seeded person a confirmed app authenticator with the synthetic seed */
 async function enrollTotp(uid: string) {
-  await repo.saveTotp(uid, { secret: SEED, confirmed: true, lastCounter: -1, fails: 0, version: 1 }, { create: true });
+  await repo.saveTotp(uid, { secret: SEED, confirmed: true, lastCounter: -1, version: 1 }, { create: true });
 }
 
 
@@ -106,9 +106,30 @@ describe("conflict responses", () => {
       expect(r.json.current).toBeUndefined();
       expect([400, 429]).toContain(r.status);
     }
-    // Every verdict was counted: six wrong tries lock the authenticator
-    expect((await repo.getTotp(s.raj.id))!.lockedUntil).toBeDefined();
+    // Every verdict was counted: five wrong tries stop the session, even with the right code
+    expect((await repo.getTotp(s.raj.id))!.tries).toMatchObject({ "j-weak": { n: 5 } });
+    expect((await call(raj, "POST", "/me/confirm", { code: codeFor(SEED) })).json.error).toBe("locked");
     expect(await repo.sessionStrong("j-weak", s.raj.id)).toBe(false);
+  });
+
+  it("stops the session the wrong codes came from, not the person's other ones, until there are twenty", async () => {
+    await enrollTotp(s.raj.id);
+    const own = await signIn(s.raj.email, "j-own");
+    const wrong = async (id: string) => { const x = await signIn(s.raj.email, id); for (let i = 0; i < 5; i++) expect((await call(x, "POST", "/me/confirm", { code: wrongFor(SEED) })).json.error).toBe("wrong_code"); return x; };
+    const other = await wrong("j-other");
+    expect((await call(other, "POST", "/me/confirm", { code: codeFor(SEED) })).json.error).toBe("locked");
+    expect((await call(own, "POST", "/me/confirm", { code: codeFor(SEED) })).status).toBe(200);
+    for (const id of ["j-3", "j-4", "j-5"]) await wrong(id);
+    expect((await call(own, "POST", "/me/confirm", { code: codeFor(SEED, 1) })).json.error).toBe("locked");
+  });
+
+  it("keeps a passkey's standing to the passkey: a code confirming the same session later doesn't count as one", async () => {
+    await enrollTotp(s.raj.id);
+    const raj = await signIn(s.raj.email, "j-key", "passkey");
+    expect((await repo.sessionState("j-key", s.raj.id)).keyAt).toBeDefined();
+    expect((await call(raj, "POST", "/me/confirm", { code: codeFor(SEED) })).status).toBe(200);
+    const after = await repo.sessionState("j-key", s.raj.id);
+    expect([after.strong, after.keyAt]).toEqual([true, undefined]);
   });
 
   it("answers concurrent replays and setup confirmations without secrets", async () => {
@@ -311,7 +332,7 @@ describe("text codes to confirm it's you", () => {
     // A first second step may come from an email session, like a new invitee's first passkey
     expect((await call(dana, "POST", "/me/text-factor", {})).status).toBe(200);
     expect((await call(dana, "GET", "/me")).json.factors.sms).toBe(true);
-    expect(mailer.sent.at(-1)!.subject).toMatch(/Text-message confirmation was added/);
+    expect(mailer.sent.map((m) => m.subject).join()).toMatch(/Text-message confirmation was added/);
     // With text codes on, an email session can't change the number or say no to texts
     const me = (await call(dana, "GET", "/me")).json.user;
     expect((await call(dana, "PATCH", "/me", { version: me.version, phone: "(555) 010-9999" })).status).toBe(403);

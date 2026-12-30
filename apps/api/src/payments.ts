@@ -102,7 +102,7 @@ export interface PaymentEvent {
 
 /** The payment provider */
 /** What Stripe says of one payment now, and when its page or charge was made (in Stripe's seconds) */
-export type HeardPayment = PaymentEvent & { created: number; refunded?: boolean };
+export type HeardPayment = PaymentEvent & { created: number; refunded?: boolean; disputed?: boolean };
 /** A payment page opened for an invoice, and when (in Stripe's seconds) */
 export interface PaymentPage { id: string; status: "open" | "complete"; created: number }
 
@@ -391,7 +391,7 @@ export class StripePayments implements Payments {
   }
 
   async recent(since: Date) {
-    type Charge = { created: number; amount?: number; amount_captured?: number; amount_refunded?: number; payment_method_details?: { type?: string } };
+    type Charge = { created: number; disputed?: boolean; amount?: number; amount_captured?: number; amount_refunded?: number; payment_method_details?: { type?: string } };
     type Made = { id: string; object: string; created: number; status: string; metadata?: Record<string, string>; latest_charge?: Charge | null };
     const from = Math.floor(since.getTime() / 1000);
     const every = async (path: string) => {
@@ -411,6 +411,7 @@ export class StripePayments implements Payments {
         ...(used === "card" && !/failed$/.test(type) && o.metadata?.hold !== "1" ? { paidAt: c!.created } : {}),
         // Stripe counts the part of a hold that was never taken as refunded too
         refunded: (c?.amount_refunded ?? 0) > (c?.amount ?? 0) - (c?.amount_captured ?? c?.amount ?? 0),
+        ...(c?.disputed ? { disputed: true } : {}),
       };
     };
     // A key that may not read charges still says what was paid, without how, or whether it was refunded

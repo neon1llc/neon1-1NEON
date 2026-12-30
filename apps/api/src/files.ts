@@ -20,6 +20,8 @@ export const storedKeys = (x: Pick<DocumentRecord, "key" | "replaces" | "dropped
 const WATCH = "DOCWATCH";
 // Bytes not seen this long after the link was issued never arrived (links live five minutes)
 const ARRIVE_MS = 15 * 60_000;
+// No upload link works this long after its file's record was last saved (they live five minutes)
+const LINK_MS = 10 * 60_000;
 // A scan still running after this long is treated as stuck; files are at most 100 MB, which GuardDuty
 // scans in minutes, so half an hour surfaces a real problem without failing a slow but healthy scan
 const SCAN_MS = 30 * 60_000;
@@ -134,14 +136,25 @@ async function commit(d: FileDeps, x: DocumentRecord, next: DocumentRecord, ops:
 
 /** Settle every watched file; called by the scheduled worker. Returns how many changed state */
 export async function sweepFiles(d: FileDeps, opts: { max?: number; deadline?: number } = {}): Promise<{ watched: number; settled: number; deferred?: boolean }> {
-  const rows = (await d.repo.table.query(WATCH)).slice(0, opts.max ?? 50);
+  const all = await d.repo.table.query(WATCH), max = opts.max ?? 50;
+  // More than one pass takes: each minute starts where the last one's share ended, so the first ones never hold up the rest
+  const from = all.length > max ? (Math.floor(Date.now() / 60_000) * max) % all.length : 0;
+  const rows = [...all.slice(from), ...all.slice(0, from)].slice(0, max);
   let settled = 0;
   for (const r of rows) {
     // The scheduled pass shares one deadline with the outbox: stop before it, the next pass carries on
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) return { watched: rows.length, settled, deferred: true };
     const x = await d.repo.getDoc(String(r.tenantId), r.projectId ? String(r.projectId) : undefined, String(r.id));
-    // Removed meanwhile: nothing left to watch
+    // Removed meanwhile: nothing left to watch, once what a late upload may have left is gone too
     if (!x) {
+      if (typeof r.after === "string" && r.after > new Date().toISOString()) continue;
+      try {
+        for (const key of (r.gone as string[] | undefined) ?? []) await d.storage.remove(key);
+      } catch (e) {
+        // Left for the next pass, and never in the way of the files behind it
+        console.error(JSON.stringify({ level: "warn", message: "late upload not removed", error: (e as Error).name }));
+        continue;
+      }
       await d.repo.table.write([{ delete: { PK: WATCH, SK: String(r.SK) } }]);
       continue;
     }
@@ -154,8 +167,13 @@ export async function sweepFiles(d: FileDeps, opts: { max?: number; deadline?: n
 }
 
 
-/** The watch row's key for a file being removed */
+/**
+ * The watch row of a file being removed goes with it, unless an upload link for it may still work: bytes that land after
+ * the file is gone would stay in storage with no record. Then the row keeps its copies' keys until no link does
+ */
 export function unwatchOp(x: DocumentRecord): WriteOp {
-  return { delete: { PK: WATCH, SK: watchKey(x) } };
+  const key = { PK: WATCH, SK: watchKey(x) }, after = Math.max(Date.parse(x.createdAt), Date.parse(x.updatedAt)) + LINK_MS;
+  if (after <= Date.now()) return { delete: key };
+  return { put: { ...key, tenantId: x.tenantId, projectId: x.projectId, id: x.id, gone: storedKeys(x), after: new Date(after).toISOString(), ttl: Math.floor(Date.now() / 1000) + 2 * 86_400 }, guard: { always: true } };
 }
 
