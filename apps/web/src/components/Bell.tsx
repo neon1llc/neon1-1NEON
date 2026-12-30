@@ -154,10 +154,11 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
                   <ul>
                     {notes.map((e) => {
                       const href = hrefOf(slug, e.link);
-                      const who = e.actorId === "stripe" ? "The payment page" : e.actorId === myId ? "You, a copy for your records" : names.get(e.actorId) ?? "Someone";
+                      const name = names.get(e.actorId) ?? "Someone";
+                      const who = e.actorId === "stripe" ? "The payment page" : e.actorId === myId ? "Your copy" : name;
                       const body = (
                         <>
-                          {e.actorId === "stripe" ? <span className="bell-pay" aria-hidden="true"><Receipt size={14} /></span> : <Avatar id={e.actorId} name={names.get(e.actorId) ?? who} size={24} />}
+                          {e.actorId === "stripe" ? <span className="bell-pay" aria-hidden="true"><Receipt size={14} /></span> : <Avatar id={e.actorId} name={name} size={24} />}
                           <span className="what">
                             <span className="sum">{e.unread && <span className="sr-only">Unread: </span>}{e.summary}</span>
                             <span className="muted small">{[!e.summary.includes(who) && who, timed && clock(tz, e.at)].filter(Boolean).join(" · ")}<span className={`tag why${e.level === "critical" ? " imp" : ""}`} title="Why it reached you: you follow this kind of change under Notifications on your profile">{GROUP_LABEL.get(e.group) ?? "Update"}</span></span>
