@@ -11,7 +11,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./se
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import help from "./trin/help.json" with { type: "json" };
-import { accountKind, cite, EMBED_CHARS, gather, helpChunks, search, whole, type TrinModel } from "./trin/trin.ts";
+import { accountKind, cite, EMBED_CHARS, gather, helpChunks, IS_CLOSED, search, whole, type TrinModel } from "./trin/trin.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -155,6 +155,16 @@ describe("trin", () => {
     expect(await stuck()).not.toContain(`${p.key} ${p.name}`);
   });
 
+  it("says work left open in a closed project isn't stuck", async () => {
+    const projects = await repo.listProjects(s.acme.id);
+    const task = (await Promise.all(projects.map((x) => repo.listItems(s.acme.id, x.id)))).flat().find((i) => i.kind === "task")!;
+    const p = projects.find((x) => x.id === task.projectId)!;
+    await repo.saveItem({ ...task, status: "blocked", version: task.version + 1 }, { version: task.version });
+    const piece = async (over: boolean) => (await gather(repo, s.acme.id, s.acme.slug, [], () => over)).chunks.find((c) => c.href.endsWith(`#item-${task.id}`))!.text;
+    expect(await piece(true)).toContain(`${p.key} ${IS_CLOSED}`);
+    expect(await piece(false)).not.toContain(IS_CLOSED);
+  });
+
   it("says a project marked sensitive is left out, rather than that nothing was found", async () => {
     const p = (await repo.listProjects(s.acme.id))[0]!;
     await repo.saveProject({ ...p, flags: ["pii"], version: p.version + 1 }, { version: p.version });
@@ -218,6 +228,16 @@ describe("trin cite", () => {
   it("links a comma list inside one bracket", () => {
     const top = [{ title: "A", href: "/a", text: "", hash: "a" }, { title: "B", href: "/b", text: "", hash: "b" }];
     expect(cite("Both are open [1,2].", top).answer).toBe("Both are open ([1](/a), [2](/b)).");
+  });
+
+  it("drops a number that points at another project than the sentence names", () => {
+    const top = [{ title: "PRJ-2: Export", href: "/o/x/projects/PRJ-2/execute#item-1", text: "", hash: "a" }, { title: "PRJ-10: Login", href: "/o/x/projects/PRJ-10/execute#item-2", text: "", hash: "b" }];
+    const say = (text: string) => cite(text, top, ["PRJ-1", "PRJ-2", "PRJ-10"]).answer;
+    expect(say("- PRJ-1 has a blocked task: \"Login\" [1]\n- PRJ-2 is closed [1].")).toBe("- PRJ-1 has a blocked task: \"Login\"\n- PRJ-2 is closed ([1](/o/x/projects/PRJ-2/execute#item-1)).");
+    expect(say("PRJ-1 waits. [2] The export is late [1].")).toBe("PRJ-1 waits. The export is late ([1](/o/x/projects/PRJ-2/execute#item-1)).");
+    // A code that isn't a project, and a sentence naming both, keep their numbers
+    expect(say("ISO-27001 is the goal [1].")).toContain("[1](");
+    expect(say("PRJ-1 waits on PRJ-2 [1].")).toContain("[1](");
   });
 });
 

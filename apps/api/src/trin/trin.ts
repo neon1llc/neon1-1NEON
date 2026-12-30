@@ -46,6 +46,8 @@ const KEEP_S = 120 * 86_400;
 const HEALTH: Record<string, string> = { not_started: "not assessed yet", on_track: "on track", at_risk: "at risk", off_track: "off track" };
 // Kinds nobody is assigned to, so "no owner" would only mislead
 const UNOWNED = new Set(["option", "metric", "decision", "update"]);
+/** Said on open work left in a closed project, which would otherwise read as stuck */
+export const IS_CLOSED = "is closed, so this is not stuck and needs nothing.";
 const LAYER_SLUG = { needs: "needs", execution: "execute", observation: "observe", next: "normalize" } as const;
 
 // A piece's identity: two FNV-1a passes over its text (not a security hash; it only spots changed text), and
@@ -99,7 +101,7 @@ export function helpChunks(): Chunk[] {
 
 
 /** Every piece of the organization's work: each project's summary, its items and pages, and the organization's own pages */
-export async function gather(repo: Repo, tid: string, slug: string, stages: readonly { id: string; name: string }[] = []): Promise<{ chunks: Chunk[]; projects: Project[]; items: Map<string, Item[]>; all: Project[] }> {
+export async function gather(repo: Repo, tid: string, slug: string, stages: readonly { id: string; name: string }[] = [], over: (p: Project) => boolean = () => false): Promise<{ chunks: Chunk[]; projects: Project[]; items: Map<string, Item[]>; all: Project[] }> {
   // A project flagged for personal, health, or payment data stays out of what Trin reads and sends to the model
   const all = await repo.listProjects(tid);
   const projects = all.filter((p) => !p.deletedAt && !p.flags?.length);
@@ -119,6 +121,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
     const [list, pages] = await Promise.all([repo.listItems(tid, p.id), repo.listPages(tid, p.id)]);
     items.set(p.id, list);
     add({ title: `${p.key} ${p.name}`, href: base, projectId: p.id, lead: true, text: [`Project ${p.key}: ${p.name}`, p.summary, p.outcome && `Done when: ${p.outcome}`, p.targetDate && `Target date: ${p.targetDate}`, stage.get(p.stageId) && `Stage: ${stage.get(p.stageId)}`, `Health: ${HEALTH[p.health] ?? p.health}`, p.archived ? "Archived" : ""].filter(Boolean).join("\n") });
+    const closed = over(p);
     for (const i of list) {
       // Records other than decisions and constraints (invoices, payments, hours, revisions) aren't project knowledge;
       // a constraint is the rule an answer has to respect
@@ -126,7 +129,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
       const risk = i.kind === "risk" ? i.fields : undefined;
       // Keep declined scope and its explanation beside the request when Trin retrieves it
       const decision = i.kind === "request" ? i.triage : undefined;
-      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body, decision && `Request decision: ${decision.state}`, decision && `Decision recorded: ${decision.at}`, decision?.until && `Review on: ${decision.until}`, decision?.note && `Decision note: ${decision.note}`, risk && `Likelihood: ${risk.likelihood}`, risk && `Impact: ${risk.impact}`, risk && `Mitigation: ${risk.mitigation}`, risk?.became && `Became: ${risk.became}`].filter(Boolean).join("\n") });
+      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, closed && !isFinished(i.status) && !UNOWNED.has(i.kind) && `${p.key} ${IS_CLOSED}`, i.title, i.body, decision && `Request decision: ${decision.state}`, decision && `Decision recorded: ${decision.at}`, decision?.until && `Review on: ${decision.until}`, decision?.note && `Decision note: ${decision.note}`, risk && `Likelihood: ${risk.likelihood}`, risk && `Impact: ${risk.impact}`, risk && `Mitigation: ${risk.mitigation}`, risk?.became && `Became: ${risk.became}`].filter(Boolean).join("\n") });
     }
     for (const pg of pages) {
       const href = pg.id === MAIN_PAGE ? `${base}/page` : `${base}/page#page-${pg.id}`;
@@ -214,14 +217,28 @@ export function whole(text: string) {
 }
 
 
-/** The answer with each [n] turned into a link to its piece, and the pieces it cited, once each and in order */
-export function cite(text: string, top: Chunk[]): { answer: string; sources: { title: string; href: string }[] } {
+/** The project a piece belongs to, by the key in its address */
+const keyOf = (c: Chunk) => /\/projects\/([^/#]+)/.exec(c.href)?.[1];
+
+/** The project keys named in the sentence a marker closes */
+function namedBefore(text: string, at: number, keys: readonly string[]) {
+  const sentence = text.slice(0, at).trimEnd().replace(/[.?!]+$/, "").split(/[.?!]\s|\n/).at(-1)!;
+  return (sentence.match(/[A-Z0-9]+-\d+/g) ?? []).filter((k) => keys.includes(k));
+}
+
+
+/** The answer with each [n] turned into a link to its piece, and the pieces it cited, once each and in order.
+ *  A number on a sentence about one project that points at another project's piece is dropped */
+export function cite(text: string, top: Chunk[], keys: readonly string[] = []): { answer: string; sources: { title: string; href: string }[] } {
   const used: Chunk[] = [];
   // A run of markers ("[1][3]", "[1], [3]" or "[1,3]") becomes one group, "(1, 3)", each number linked
-  const answer = text.replace(/\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?:\s*,?\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\])*(?!\()/g, (run) => {
+  const answer = text.replace(/\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?:\s*,?\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\])*(?!\()/g, (run: string, at: number) => {
+    const about = namedBefore(text, at, keys);
     const links = [...run.matchAll(/\d{1,2}/g)].flatMap(([n]) => {
       const c = top[Number(n) - 1];
       if (!c) return [];
+      const key = keyOf(c);
+      if (key && about.length && !about.includes(key)) return [];
       if (!used.includes(c)) used.push(c);
       return [`[${used.indexOf(c) + 1}](${c.href})`];
     });
