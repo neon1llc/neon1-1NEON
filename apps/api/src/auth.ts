@@ -6,6 +6,7 @@
 import { fromEdge } from "./lib/edge.ts";
 import { keepsSessions } from "./lib/session-choice.ts";
 import { madeAt, madeHere } from "./lib/passkeys.ts";
+import { SignInUnavailable } from "./lib/signin-unavailable.ts";
 import { hmac } from "./lib/reply.ts";
 import {
   CognitoIdentityProviderClient,
@@ -16,7 +17,6 @@ import {
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 import { FetchError, JwksNotAvailableInCacheError, WaitPeriodNotYetEndedJwkError } from "aws-jwt-verify/error";
 import type { Context } from "hono";
-import { HTTPException } from "hono/http-exception";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Config } from "./config.ts";
 
@@ -92,14 +92,6 @@ async function sha256(s: string) {
 }
 
 
-/** Cognito couldn't be asked whether a sign-in still stands. Not the same as Cognito saying it has ended: the request is answered
- * 503 (the app answers an HTTPException as it is), and the error line is one the logged-errors alarm counts */
-export class SignInUnavailable extends HTTPException {
-  constructor(readonly reason: string) {
-    super(503, { cause: "signin_unavailable", res: Response.json({ error: "signin_unavailable", message: "Sign-in is having trouble on our side. Nothing was lost. Try again in a minute." }, { status: 503, headers: { "retry-after": "30" } }) });
-    console.error(JSON.stringify({ level: "error", message: "sign-in unavailable", reason }));
-  }
-}
 // How long a token renewal waits for Cognito
 const TOKEN_WAIT_MS = 4000;
 
