@@ -8,7 +8,7 @@ import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
   balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
-  longDay,
+  longDay, plusDays,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
@@ -295,9 +295,13 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       return was === it.id ? { ...h, fields, version: h.version + 1, updatedAt: ts, updatedBy: u.id } : undefined;
     };
     // Voiding a credit moves its invoice on, and one it had settled is open again when it leaves money owing
-    const uncredited: Item | undefined = on && { ...on, ...(on.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0 ? { status: "issued", completedAt: undefined } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    const reopened = on?.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0;
+    // It wasn't late while it was settled, so it gets its terms again from today, and a reminder of its own (as disputes.ts does)
+    const terms = on && InvoiceFields.parse(on.fields), redue = plusDays(todayIn(c.get("tenant").timeZone, nowFor(c)), terms?.termsDays || 15);
+    const dueDate = reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined;
+    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), ...(dueDate ? { fields: { ...on.fields, dueDate } } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
     const save = async () => {
-      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
+      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...(dueDate ? [{ delete: { PK: `T#${p.tenantId}`, SK: `REMIND#inv#${on!.id}` } }] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${dueDate ? `, so ${String(on!.fields.number)} is open again, due ${longDay(dueDate)}` : ""}: ${input.reason}`.slice(0, 300) })]);
       await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
       await markHours(k, hours.slice(89), free);
     };
