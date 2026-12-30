@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### Added
+- Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
+
 ### Fixed
 - On a client's board, the bar keeps Display and "Request something" on one row at every computer width.
 - Neo doesn't call work left open in a closed project stuck, and a source number leads to the project its sentence names.
