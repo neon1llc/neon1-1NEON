@@ -1,6 +1,6 @@
 {
   "allowancePercent": 10,
-  "entryBytes": 161400,
+  "entryBytes": 163000,
   "firstLoadGzipBytes": 261600,
   "firstLoadAllowancePercent": 2,
   "baselineBytes": {
@@ -25,6 +25,7 @@
     "Confirm": 8705,
     "Contact": 4813,
     "contact": 55414,
+    "privacy": 8645,
     "dates": 2642,
     "DocTools": 8982,
     "Documents": 7100,
