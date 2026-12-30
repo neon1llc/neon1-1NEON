@@ -109,7 +109,9 @@ export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | 
 
 /** Revoke a sealed refresh token at Cognito */
 export const revoker = (k: Kit): Revoke => async (sealed) => {
-  const token = k.cfg.originSecret ? await unseal(k.cfg.originSecret, sealed) : undefined;
+  // One saved before the session key existed was sealed with the origin secret. Those rows are gone 31 days after the change
+  let token: string | undefined;
+  for (const key of [k.cfg.sessionKey, k.cfg.originSecret]) token ??= key ? await unseal(key, sealed) : undefined;
   if (token) await k.d.auth?.revoke(token);
 };
 

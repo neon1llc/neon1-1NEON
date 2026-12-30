@@ -80,8 +80,6 @@ resource "aws_lambda_function" "api" {
       PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
       REPLY_DOMAIN                        = var.reply_domain
       REPLY_SECRET_PARAM                  = var.reply_secret_parameter
-      ORIGIN_SECRET                       = random_password.origin_secret.result
-      PHONE_HOLD_KEY                      = random_password.phone_hold.result
       TOTP_KEY_PARAM                      = aws_ssm_parameter.totp_key.name
       TOTP_SEAL                           = var.seal_totp ? "on" : "off"
       ORIGIN_LOCK                         = var.origin_lock ? "on" : "off"
@@ -90,7 +88,17 @@ resource "aws_lambda_function" "api" {
       }, var.texts_live ? {
       SMS_NUMBER          = var.sms_number
       SMS_ALLOWLIST_PARAM = var.sms_allowlist_parameter
-    } : {})
+      } : {}, var.read_secrets ? {
+      ORIGIN_SECRET_PARAM = aws_ssm_parameter.origin_secret.name
+      # Not read by the code: a new version changes the settings, so every running copy restarts and learns the new secret
+      ORIGIN_SECRET_VERSION = tostring(aws_ssm_parameter.origin_secret.version)
+      SESSION_KEY_PARAM     = aws_ssm_parameter.session_key.name
+      SESSION_KEY_VERSION   = tostring(var.session_key_version)
+      PHONE_HOLD_KEY_PARAM  = aws_ssm_parameter.phone_hold.name
+      } : {
+      ORIGIN_SECRET  = random_password.origin_secret.result
+      PHONE_HOLD_KEY = random_password.phone_hold.result
+    })
   }
 
   # JSON logs into the declared group, so retention applies

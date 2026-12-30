@@ -2,7 +2,8 @@
 // visitor's address CloudFront saw. Both rest on headers a caller can't set once the origin lock is on.
 
 import type { Context } from "hono";
-import { shortHash } from "./hash.ts";
+import type { Config } from "../config.ts";
+import { keyedHash } from "./hash.ts";
 
 
 /** The visitor's address as CloudFront reports it ("address:port", IPv6 without brackets), port dropped.
@@ -33,7 +34,7 @@ export function network(ip: string): string {
 
 
 /** Where a request came from, hashed: its network. What every public form and limit counts by */
-export const senderOf = async (c: Context) => shortHash(network(viewerIp(c)));
+export const senderOf = async (c: Context, cfg: Pick<Config, "sessionKey" | "originSecret">) => keyedHash(network(viewerIp(c)), cfg.sessionKey ?? cfg.originSecret);
 
 
 /** Constant-time comparison of the edge secret CloudFront adds with the one this function holds */
@@ -45,4 +46,10 @@ export function fromEdge(got: string | undefined, want: string | undefined): boo
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
   return diff === 0;
+}
+
+
+/** Whether a request came through CloudFront: it carries the origin secret, or the one before it while that still counts */
+export function throughEdge(got: string | undefined, cfg: Pick<Config, "originSecret" | "originBefore">): boolean {
+  return fromEdge(got, cfg.originSecret) || (Boolean(cfg.originBefore) && Date.now() < cfg.originBefore!.until && fromEdge(got, cfg.originBefore!.secret));
 }

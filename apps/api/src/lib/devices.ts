@@ -151,7 +151,8 @@ export async function noteDevice(repo: Repo, c: Context, cfg: Config, uid: strin
   // `unsent` stays until the alert has gone, so a failed send is tried again
   const row = { ...key, type: "device", id, name: deviceName(c.req.header("user-agent")), place, firstSeen: String(prev?.firstSeen ?? at), lastSeen: at, unsent: unfamiliar, ttl: ttlFrom(DEVICE_KEEP_S) };
   const session = jti ? keys.deviceSession(uid, id, jti) : undefined;
-  const rt = refresh && cfg.originSecret ? await seal(cfg.originSecret, refresh) : session ? (await repo.table.get(session.PK, session.SK))?.rt : undefined;
+  const sealing = cfg.sessionKey ?? cfg.originSecret;
+  const rt = refresh && sealing ? await seal(sealing, refresh) : session ? (await repo.table.get(session.PK, session.SK))?.rt : undefined;
   await repo.table.write([
     { put: row, guard: { always: true } },
     { put: { ...keys.signedIn(uid), at }, guard: { always: true } },

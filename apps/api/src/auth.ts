@@ -100,7 +100,7 @@ export class CognitoAuth {
   private idp = new CognitoIdentityProviderClient({});
 
   // Both verifiers are pinned to this pool and app client
-  constructor(private cfg: Required<Pick<Config, "userPoolId" | "clientId" | "authDomain" | "publicUrl">> & Pick<Config, "originSecret">) {
+  constructor(private cfg: Required<Pick<Config, "userPoolId" | "clientId" | "authDomain" | "publicUrl">> & Pick<Config, "originSecret" | "sessionKey">) {
     this.access = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "access", clientId: cfg.clientId });
     this.idt = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "id", clientId: cfg.clientId });
   }
@@ -237,7 +237,8 @@ export class CognitoAuth {
     return { email: decodeURIComponent(email), session, ours };
   }
   private async stepSignature(said: string) {
-    return this.cfg.originSecret ? b64url(await hmac(this.cfg.originSecret, `1neon-step|${said}`)) : undefined;
+    const key = this.cfg.sessionKey ?? this.cfg.originSecret;
+    return key ? b64url(await hmac(key, `1neon-step|${said}`)) : undefined;
   }
 
   // Turns Cognito's answer into the next step for the page, keeping its session for the step after

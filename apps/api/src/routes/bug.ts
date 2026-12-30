@@ -143,7 +143,7 @@ export function bugRoutes(app: App, k: Kit) {
     }
     if (Object.keys(problems).length) failFields(problems);
 
-    const who = await senderOf(c);
+    const who = await senderOf(c, k.d.cfg);
     const hour = new Date().toISOString().slice(0, 13);
     if ((await repo.table.increment("COUNTER", `BUG#${who}#${hour}`, 1, keep())) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of reports in an hour. Email hello@neon1.tech instead.");
     // Before the day's count, so refused spam doesn't use up the form for everyone
@@ -186,7 +186,7 @@ export function bugRoutes(app: App, k: Kit) {
     const kind = imageKind(bytes);
     if (!kind || kind.type !== declared) fail(400, "image_type", "Screenshots must be PNG or JPEG.");
 
-    const who = await senderOf(c);
+    const who = await senderOf(c, k.d.cfg);
     const hour = new Date().toISOString().slice(0, 13);
     if ((await repo.table.increment("COUNTER", `BUGIMG#${who}#${hour}`, 1, keep())) > IMAGES_PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of screenshots in an hour. Email hello@neon1.tech instead.");
     if ((await repo.table.increment("COUNTER", `BUGIMG#${hour.slice(0, 10)}`, 1, keep())) > IMAGES_DAILY) fail(429, "busy", "Screenshots are paused for today. Email hello@neon1.tech instead.");

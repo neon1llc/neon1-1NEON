@@ -27,7 +27,7 @@ import { ConflictError, StoreBusyError, type Row } from "./store/types.ts";
 import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
 import { declared } from "./lib/declared.ts";
-import { fromEdge } from "./lib/edge.ts";
+import { throughEdge } from "./lib/edge.ts";
 import { heldChange, heldUntil, heldWords } from "./lib/hold.ts";
 import { refusals } from "./lib/refusals.ts";
 import { AWAY, idle, lastUsed } from "./lib/idle.ts";
@@ -97,7 +97,7 @@ export function createApp(d: Deps) {
   // nothing. Without it a caller could skip CloudFront and choose the address the rate limits and
   // signature records see. Off until the edge sends the header (ORIGIN_LOCK, infra/modules/api)
   app.use("*", async (c, next) => {
-    if (cfg.originLock && !fromEdge(c.req.header("x-origin-verify"), cfg.originSecret)) fail(403, "edge", "Use 1NEON at neon1.tech/1NEON.");
+    if (cfg.originLock && !throughEdge(c.req.header("x-origin-verify"), cfg)) fail(403, "edge", "Use 1NEON at neon1.tech/1NEON.");
     await next();
   });
 

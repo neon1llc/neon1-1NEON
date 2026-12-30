@@ -87,7 +87,7 @@ export function feedbackRoutes(app: App, k: Kit) {
     if (Object.keys(problems).length) failFields(problems);
 
     // The sender's address, hashed before it's counted, so no address is stored
-    const who = await senderOf(c);
+    const who = await senderOf(c, k.d.cfg);
     const hour = new Date().toISOString().slice(0, 13);
     const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `FDB#${who}#${hour}`, 1, keep)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of feedback in an hour. Email hello@neon1.tech instead.");
