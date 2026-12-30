@@ -1124,6 +1124,9 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 .wake[data-late], .page-in[data-late] { animation: none; }
 /* A page is seen once all of it is here (lib/whole.ts): unseen until then, holding the screen, and it fades in as the hold ends */
 .page-in[data-held] { opacity: 0; pointer-events: none; min-height: 100dvh; animation: none; }
+/* While a page is held and has not named itself, the bar's buttons are unseen too: the name decides whether "?" is one of
+ * them (lib/barfit.ts), and the others would move as it left */
+.main:has(.page-in[data-held]) > .top > .crumb:empty ~ :not(.spacer) { opacity: 0; }
 .wake[data-late] { animation: wake-late .2s ease-out; }
 @keyframes wake-late { from { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .wake[data-late] { animation: none; } }
