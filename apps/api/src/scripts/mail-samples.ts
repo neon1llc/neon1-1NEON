@@ -39,7 +39,7 @@ export function samples(): Sample[] {
   const bug = { ref: "BUG-2KNJ49", where: "Neo chat", what: "The chat box stays open after I press Escape on my phone, and the page behind it scrolls.", email: "tomas@example.com", page: "https://neon1.tech/knowledge/", theme: "Sentinel, light", browser: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1", viewport: "390x844", at: at.toISOString() };
   const shots = [{ name: "screenshot-1.png", type: "image/png", size: PNG.length, cid: "shot1@neon1" }];
   add("neon1-bugs", "bugs", { subject: bugSubject(bug), ...bugMail(bug, shots, []), replyTo: bug.email }, [{ name: "screenshot-1.png", type: "image/png", bytes: PNG, cid: "shot1@neon1" }]);
-  const fb = { ref: "FDB-G8889Y", kind: "Suggestion", where: "1NEON", what: "The Next step card could say how long the assessment takes.", email: "tomas@example.com", page: "https://neon1.tech/1NEON/o/kim-dental/workspace", theme: "Sentinel, dark", browser: bug.browser, viewport: "1440x900", at: at.toISOString() };
+  const fb = { ref: "FDB-G8889Y", kind: "Suggestion", where: "1NEON", what: "The Next step card could say how long the first read takes.", email: "tomas@example.com", page: "https://neon1.tech/1NEON/o/kim-dental/workspace", theme: "Sentinel, dark", browser: bug.browser, viewport: "1440x900", at: at.toISOString() };
   add("neon1-feedback", "feedback", { subject: feedbackSubject(fb), ...feedbackMail(fb), replyTo: fb.email });
 
   // 1NEON Reach: important free-account actions, to neon1 only
@@ -48,10 +48,10 @@ export function samples(): Sample[] {
   const details = prospectFacts({ ...kimDental, prospect: { kind: "other", kindOther: "A dental practice", found: "other", foundOther: "LinkedIn" } });
   add("1neon-reach-signup", "reach", noticeEmail({ ...free, action: "prospect.signedup", summary: "Dana Kim (dana@example.com) signed up as Kim Dental (NP-0002), A dental practice, Troy, NY, https://kimdental.example, found via LinkedIn", important: true, button: "Open the account", details }));
   const ask = { who: "Dana Kim", email: "dana@example.com", org: "Kim Dental", ref: "NP-0002", free: true, place: "Troy, NY", link: "https://kimdental.example", url: free.url, at };
-  add("1neon-reach-assessment", "reach", requestEmail({ ...ask, kind: "assessment", what: "an assessment", note: "The intake form first, then the billing sheet." }));
+  add("1neon-reach-assessment", "reach", requestEmail({ ...ask, kind: "assessment", what: "a first read", note: "The intake form first, then the billing sheet." }));
   add("1neon-reach-call", "reach", requestEmail({ ...ask, kind: "call", what: "a call", note: "" }));
 
-  // 1NEON Trial: other changes in a free account, and its check-ins
+  // 1NEON, from trial@: other changes in a free account, and its check-ins
   add("1neon-trial-signin", "trial", noticeEmail({ ...free, action: "member.signedin", summary: "Dana Kim signed in", important: false, details }));
   add("1neon-trial-project", "trial", noticeEmail({ ...free, action: "project.created", summary: "Created KD-1 Billing sheet to system", projectKey: "KD-1", projectUrl: "https://dev.neon1.tech/1NEON/o/kim-dental/projects/KD-1", important: true, operator: false }));
   add("1neon-trial-kept", "trial", noticeEmail({ ...free, action: "prospect.kept", summary: "Kim Dental was kept 30 more days, until January 18, 2027", until: "January 18, 2027", important: false, operator: false }));

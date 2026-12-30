@@ -94,6 +94,11 @@ function collect([boxes, ignore]) {
   const out = [];
   for (const d of things) {
     const mid = d.mid ?? (d.t + d.b) / 2, tall = d.b - d.t;
+    // A fold's arrow stands on a line of its summary's words. On a row of its own it has no words beside it, so nothing below would report it
+    if (d.what === "::after" && d.own.matches(".n1-fold > summary") && !lines.some((w) => d.own.contains(w.el) && mid > w.t && mid < w.b)) {
+      const said = lines.filter((w) => d.own.contains(w.el));
+      if (said.length && mid > Math.max(...said.map((w) => w.b))) out.push({ words: said[0].text.slice(0, 32), off: Infinity, what: "the fold's arrow, on a row of its own,", path: path(d.el), why: d.el.closest("[data-off-line]")?.dataset.offLine });
+    }
     const near = lines.filter((w) => mid > w.t - 2 && mid < w.b + 2 && tall < w.size * 2.1).map((w) => ({ ...w, gap: w.l >= d.r - 1 ? w.l - d.r : w.r <= d.l + 1 ? d.l - w.r : Infinity })).filter((w) => w.gap <= Math.max(NEAR, w.size * 1.6)).sort((a, b) => a.gap - b.gap);
     const w = near.find((w) => {
       // Inside a button with a visible edge, or a cell or card of its own, a drawing keeps to that box, not to the words outside it
@@ -107,7 +112,7 @@ function collect([boxes, ignore]) {
     if (!w) continue;
     // Words that wrap, or a title with a line under it: the drawing may stand on the middle of all of them, a looser line than a word's
     const column = lines.filter((o) => w.row.contains(o.el) && o.l < w.r && o.r > w.l);
-    const several = [column, column.filter((o) => o.el === w.el)].map((block) => [Math.min(...block.map((o) => o.t)), Math.max(...block.map((o) => o.b))]).filter(([top, foot]) => foot - top > w.size * 2.2).map(([top, foot]) => (mid - (top + foot) / 2) / 3);
+    const several = [column, column.filter((o) => o.el === w.el)].filter((block) => block.some((o) => Math.abs(o.base - w.base) > w.size * 0.8)).map((block) => [Math.min(...block.map((o) => o.t)), Math.max(...block.map((o) => o.b))]).map(([top, foot]) => (mid - (top + foot) / 2) / 3);
     // One capital anywhere in the row's own words lets the drawing stand on the capitals
     const said = w.row.closest("a, button, label, summary, li, p, h1, h2, h3, h4, dt, dd, td, th") ?? w.row;
     const capitals = lines.filter((o) => o.mixed && said.contains(o.el) && Math.abs(o.base - w.base) < 2).map((o) => mid - o.high);
@@ -117,7 +122,7 @@ function collect([boxes, ignore]) {
   // A fold that shows the browser's own triangle: every fold ends in the shared arrow (.n1-fold)
   for (const el of document.querySelectorAll("summary")) {
     const s = getComputedStyle(el);
-    if (shown(el) && s.display.includes("list-item") && s.listStyleType.startsWith("disclosure") && getComputedStyle(el, "::marker").content === "normal") out.push({ words: el.textContent.trim().replace(/\s+/g, " ").slice(0, 32), off: Infinity, what: "the browser's own triangle", path: path(el), why: el.closest("[data-off-line]")?.dataset.offLine });
+    if (shown(el) && s.display.includes("list-item") && s.listStyleType.startsWith("disclosure") && getComputedStyle(el, "::marker").content === "normal") out.push({ words: el.textContent.trim().replace(/\s+/g, " ").slice(0, 32), off: Infinity, what: "the browser's own triangle, not the shared arrow,", path: path(el), why: el.closest("[data-off-line]")?.dataset.offLine });
   }
   return out;
 }
@@ -139,9 +144,20 @@ function mark() {
 }
 
 
+// A page is measured once it is finished: its fonts are in, and nothing more is being added. A stand-in font has another middle, so a font that
+// failed is an error of its own and never a drawing off the line
+async function settled(page) {
+  const lost = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === "error").map((f) => f.family); });
+  if (lost.length) throw new Error(`the font ${[...new Set(lost)].join(", ")} did not load, so nothing here can be measured`);
+  const size = () => page.evaluate(() => `${document.querySelectorAll("body *").length} ${document.body.scrollHeight}`);
+  for (let was = await size(), tries = 0; tries < 20; tries++) { await page.waitForTimeout(150); const now = await size(); if (now === was) return; was = now; }
+}
+
+
 /** Every drawing with words beside it on the page as it stands, with how far its middle is from the words' line. `ignore` names illustrations that
  * only happen to stand near words */
 export async function lineCheck(page, { ignore = "" } = {}) {
+  await settled(page);
   // A pointer left on a link nudges its arrow, so it is taken off the page first
   if (await page.evaluate(() => !!document.querySelector(":is(a, button, summary, label):hover"))) { await page.mouse.move(0, 0); await page.waitForTimeout(250); }
   const boxes = [];
@@ -190,7 +206,7 @@ export async function lineRun(lanes, { least = 1, limit = LIMIT, ignore = "" } =
       } catch (e) { broken.push(`${where}: ${e.message.split("\n")[0]}`); }
     }
   }));
-  for (const m of [...found.values()].sort((a, b) => Math.abs(b.off) - Math.abs(a.off))) console.log(`${m.off === Infinity ? "not the shared arrow" : `${m.off > 0 ? "low " : "high"} ${Math.abs(m.off).toFixed(2)}px`}  ${m.what} beside "${m.words}"\n    ${m.path}\n    ${m.at.slice(0, 3).join(", ")}${m.at.length > 3 ? `, +${m.at.length - 3}` : ""}`);
+  for (const m of [...found.values()].sort((a, b) => Math.abs(b.off) - Math.abs(a.off))) console.log(`${m.off === Infinity ? "wrong" : `${m.off > 0 ? "low " : "high"} ${Math.abs(m.off).toFixed(2)}px`}  ${m.what} beside "${m.words}"\n    ${m.path}\n    ${m.at.slice(0, 3).join(", ")}${m.at.length > 3 ? `, +${m.at.length - 3}` : ""}`);
   for (const b of broken) console.log(`did not open  ${b}`);
   const short = pairs < least;
   if (short) console.log(`only ${pairs} drawings beside words were found; at least ${least} were expected`);

@@ -7,7 +7,6 @@ import type { User } from "@1neon/domain";
 import { nameProblem } from "@1neon/domain/src/forms.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Driver, DriveStep } from "driver.js";
-import "driver.js/dist/driver.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { api, DEMO, LIVE } from "../lib/api.ts";
@@ -118,7 +117,7 @@ export function endTour() {
 }
 
 /** Run a spotlight tour: everything else is shaded, one short popover at a time.
- * driver.js loads with the first tour, so it stays out of the entry */
+ * driver.js and its styles load with the first tour, so they stay out of the entry */
 export function runTour(steps: Step[], onDone?: () => void) {
   const list = visible(steps);
   if (!list.length) {
@@ -126,7 +125,7 @@ export function runTour(steps: Step[], onDone?: () => void) {
     return;
   }
   const mine = ++turn;
-  void import("driver.js").then(({ driver }) => {
+  void import("../lib/tour.ts").then(({ driver }) => {
     if (mine === turn) drive(driver, list, onDone);
   });
 }

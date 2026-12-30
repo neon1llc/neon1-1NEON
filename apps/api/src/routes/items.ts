@@ -45,10 +45,10 @@ const terms = (f: NonNullable<Agreement["covers"]>) => [f.time, f.cost || f.esti
 const BUY_FIRST = "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.";
 const AGREE_FIRST = "This change affects the agreed time or cost, so it waits for the decision maker's initials.";
 // Each phase's deposit, price, and hours are checked on their own, so an invoice bills one of them
-export const ONE_PHASE = "This bills more than one approved phase. Make one invoice for each, so each can be checked against its own price.";
+export const ONE_PHASE = "This bills more than one approved piece of work. Make one invoice for each, so each can be checked against its own price.";
 const BASE_GONE = "What this option adds to has changed since it was issued. Ask neon1 to issue the next revision.";
 const BASE_REPLACED = "The approval this option added to was replaced, so it can't be chosen again. Ask neon1 for a new option.";
-const QUICK_ADDS = "A quick fix is one quote. Turn it into a project first, and then add a phase to it.";
+const QUICK_ADDS = "A quick fix is one quote. Turn it into a project first, and then add to it.";
 const bought = (status: string) => status === "bought" || status === "done";
 
 
@@ -86,7 +86,7 @@ export function itemRoutes(app: App, k: Kit) {
     const live = decisionsInForce(items);
     if (live.length < 2) return;
     const hourly = kind === "time" ? hourlyPhases(items) : [];
-    if (hourly.length > 1) fail(400, "which_phase", "More than one approved phase bills by the hour. Say which one these hours are for.");
+    if (hourly.length > 1) fail(400, "which_phase", "More than one approved piece of work bills by the hour. Say which one these hours are for.");
     fields.phase = hourly[0]?.decision.id ?? live.at(-1)!.id;
   }
 

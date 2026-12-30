@@ -10,12 +10,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 # package : path in the package : repo path
 MAP=(
   "tokens:src/styles/neon1.css:layout/site/shared/neon1.css"
-  "tokens:src/styles/doc.css:layout/site/shared/doc.css"
   "tokens:src/styles/pairs.css:apps/web/src/styles/pairs.css"
   "tokens:src/tools/desktop-scale.mjs:scripts/desktop-scale.mjs"
   "tokens:src/tools/desktop-scale.d.mts:scripts/desktop-scale.d.mts"
   "tokens:src/tools/scale-audit.mjs:scripts/scale-audit.mjs"
   "tokens:src/tools/line-check.mjs:scripts/line-check.mjs"
+  "tokens:src/tools/measure.js:layout/measure.js"
   "tokens:src/tools/pins-check.mjs:scripts/pins-check.mjs"
   "tokens:src/tools/size-check.mjs:scripts/size-check.mjs"
   "ui:src/menufit.ts:apps/web/src/lib/menufit.ts"
