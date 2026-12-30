@@ -26,7 +26,7 @@ export const PAY_NOTICE_BUSINESS_DAYS = 2;
 export const END_NOTICE_DAYS = 14;
 
 
-/** The date `n` business days after `from` (weekdays; holidays count as weekdays) */
+/** The date `n` business days after `from` (weekdays that aren't US federal holidays) */
 export function plusBusinessDays(from: string, n: number): string {
   let d = from;
   while (businessDaysBetween(from, d) < n) d = plusDays(d, 1);
