@@ -1,8 +1,8 @@
 {
- "ref": "b8bd915235c3109c576731463149e28e165cbea3",
- "commit": "b8bd915235c3109c576731463149e28e165cbea3",
- "digest": "sha256:f5e03ddea99cdd68a24bc78754a442aebf5c1040da2c0dc51b2bafee2f94a20a",
- "chars": 97631,
+ "ref": "a86ee13790fe6897f555bc7d2dd22f55cc333243",
+ "commit": "a86ee13790fe6897f555bc7d2dd22f55cc333243",
+ "digest": "sha256:e6f87cf7d4ab0772197e674e41f0687fbeb7e07321e9fb6f5d0345355ccf21db",
+ "chars": 98108,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -205,6 +205,11 @@
    "text": "How do I approve an option?\nOn **Needs**, compare the options and choose **Approve this option**. Add any conditions, type your full name, and tick the box. Your typed name is your signature. The approval records the option's terms as shown (ID, description, price and whether it's fixed or an estimate, hours, rate, timeline, outside costs, and purchases) with your name and the time. To ask for a change, comment on the option or send a marked-up proposal. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
   },
   {
+   "title": "1NEON help: How long does a proposal's price hold?",
+   "href": "/1NEON/faqs#how-long-does-a-proposal-s-price-hold",
+   "text": "How long does a proposal's price hold?\nUntil the day the proposal names: 30 days after it's issued unless neon1 picks another day, up to a year out. Past that day, approval waits until neon1 issues a revision with checked prices. The decision maker can choose **Ask neon1 to refresh**."
+  },
+  {
    "title": "1NEON help: How do I suggest changes to a proposal?",
    "href": "/1NEON/faqs#how-do-i-suggest-changes-to-a-proposal",
    "text": "How do I suggest changes to a proposal?\nComment on an option, or mark up the Word download and upload it to **Files**. When 1NEON asks \"Is this an edited copy of Proposal 0039-r1?\", choose **Yes, compare it**. neon1 answers with the next revision. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
@@ -243,6 +248,11 @@
    "title": "1NEON help: Something went wrong after the project closed. What do I do?",
    "href": "/1NEON/faqs#something-went-wrong-after-the-project-closed-what-do-i-do",
    "text": "Something went wrong after the project closed. What do I do?\nOpen the project and choose **Report a problem**. neon1 is told, and reopens the project if there's work to do."
+  },
+  {
+   "title": "1NEON help: Who can reopen a closed project?",
+   "href": "/1NEON/faqs#who-can-reopen-a-closed-project",
+   "text": "Who can reopen a closed project?\nneon1 reopens a project it worked on: open the project and choose **Report a problem**. On a free account, its editors and admins choose **Reopen** themselves."
   },
   {
    "title": "1NEON help: How do I accept a handover step?",

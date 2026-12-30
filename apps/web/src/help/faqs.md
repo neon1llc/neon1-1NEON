@@ -122,6 +122,9 @@ Options are issued together as a numbered proposal, such as 0039-r1, each option
 ### How do I approve an option?
 On **Needs**, compare the options and choose **Approve this option**. Add any conditions, type your full name, and tick the box. Your typed name is your signature. The approval records the option's terms as shown (ID, description, price and whether it's fixed or an estimate, hours, rate, timeline, outside costs, and purchases) with your name and the time. To ask for a change, comment on the option or send a marked-up proposal. [Watch it](/1NEON/live?play=decide).
 
+### How long does a proposal's price hold?
+Until the day the proposal names: 30 days after it's issued unless neon1 picks another day, up to a year out. Past that day, approval waits until neon1 issues a revision with checked prices. The decision maker can choose **Ask neon1 to refresh**.
+
 ### How do I suggest changes to a proposal?
 Comment on an option, or mark up the Word download and upload it to **Files**. When 1NEON asks "Is this an edited copy of Proposal 0039-r1?", choose **Yes, compare it**. neon1 answers with the next revision. [Watch it](/1NEON/live?play=decide).
 
@@ -150,6 +153,9 @@ That your organization agreed to the option as shown: its scope, cost, timeline,
 
 ### Something went wrong after the project closed. What do I do?
 Open the project and choose **Report a problem**. neon1 is told, and reopens the project if there's work to do.
+
+### Who can reopen a closed project?
+neon1 reopens a project it worked on: open the project and choose **Report a problem**. On a free account, its editors and admins choose **Reopen** themselves.
 
 ### How do I accept a handover step?
 - On **Normalize**, steps are ticked as they're done.
