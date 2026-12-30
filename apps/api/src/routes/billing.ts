@@ -300,11 +300,22 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Voiding a credit moves its invoice on, and one it had settled is open again when it leaves money owing
     const reopened = on?.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0;
     // It wasn't late while it was settled, so it gets its terms again from today, and a reminder of its own (as disputes.ts does)
-    const terms = on && InvoiceFields.parse(on.fields), redue = plusDays(todayIn(c.get("tenant").timeZone, nowFor(c)), terms?.termsDays || 15);
-    const dueDate = reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined;
-    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), ...(dueDate ? { fields: { ...on.fields, dueDate } } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    const t = c.get("tenant"), today = todayIn(t.timeZone, nowFor(c));
+    const terms = on && InvoiceFields.parse(on.fields), redue = plusDays(today, terms?.termsDays || 15);
+    // Its automatic charge gets a new day too, with the usual notice, and is off when the card or bank account is gone.
+    // One held by a pause keeps its day, so it still waits for neon1. A pause held it only if the invoice was still
+    // open on its charge day: one settled before then had nothing to hold
+    const ap = reopened && terms?.autopay?.status === "scheduled" && !terms.autopay.off && !(terms.autopay.held || (todayIn(t.timeZone, new Date(on?.completedAt ?? ts)) >= terms.autopay.on && heldByPause(terms.autopay, terms.issuedAt, resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to), t.timeZone))) ? terms.autopay : undefined;
+    const m = t.payMethod && !cardExpired(t.payMethod, today) ? t.payMethod : undefined;
+    const chargeOn = ap && m ? plusBusinessDays(today, AUTOPAY_NOTICE_DAYS) : undefined;
+    const autopay: Autopay | undefined = ap && (m && chargeOn ? { ...ap, on: chargeOn, method: methodLabel(m), pm: m.id } : { ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } });
+    const dueDate = chargeOn ?? (reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined);
+    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(dueDate ? { dueDate } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    // What is in dispute, or waits for the work to be accepted, isn't said to be charged that day
+    const after = [...items.filter((i) => i.id !== it.id), next];
+    const charge = on && m && chargeOn && undisputedOn(on, after) > 0 && !awaitsAcceptance(p, after, on.fields.type, on) ? ` and charged to ${methodLabel(m)} that day unless you choose to pay another way` : "";
     const save = async () => {
-      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && dueDate ? [{ delete: { PK: `T#${p.tenantId}`, SK: `REMIND#inv#${on.id}` } }] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && dueDate ? `, so ${String(on.fields.number)} is open again, due ${longDay(dueDate)}` : ""}: ${input.reason}`.slice(0, 300) })]);
+      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && dueDate ? [{ delete: { PK: `T#${p.tenantId}`, SK: `REMIND#inv#${on.id}` } }] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && dueDate ? `, so ${String(on.fields.number)} is open again, due ${longDay(dueDate)}${charge}` : ""}: ${input.reason}`.slice(0, 300) })]);
       await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
       await markHours(k, hours.slice(89), free);
     };
