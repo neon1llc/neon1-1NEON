@@ -5,7 +5,7 @@ export function warm() {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
   const fetchAll = () => void Promise.all([
     import("../pages/workspace.tsx"), import("../pages/projects.tsx"), import("../pages/project.tsx"), import("../pages/documents.tsx"),
-    import("../pages/people.tsx"), import("../pages/settings.tsx"), import("../pages/me.tsx"),
+    import("../pages/people.tsx"), import("../pages/settings.tsx"), import("../pages/me.tsx"), import("../components/ai-credit.tsx"),
   ]).catch(() => undefined); // asked for again when the section opens
   if ("requestIdleCallback" in window) requestIdleCallback(fetchAll, { timeout: 8000 }); else setTimeout(fetchAll, 4000);
 }
