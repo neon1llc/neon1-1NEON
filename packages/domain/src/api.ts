@@ -422,7 +422,7 @@ export const MAX_FILE_BYTES = 100 * 1024 * 1024;
 export const CreateDocInput = z.object({
   name: z.string().trim().min(1).max(200),
   contentType: z.string().max(120).default("application/octet-stream"),
-  size: z.number().int().positive().max(MAX_FILE_BYTES, "One file can be up to 100 MB."),
+  size: z.number().int().positive("That file is empty. Add something to it, then upload it again.").max(MAX_FILE_BYTES, "One file can be up to 100 MB."),
   // Left out: organization level (no project) or project level (a project, no layer)
   layer: Layer.optional(),
   projectId: id.optional(),
