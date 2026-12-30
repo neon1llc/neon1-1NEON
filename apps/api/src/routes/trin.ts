@@ -30,8 +30,10 @@ const NEW_EMBED_CHARS = 120 * 1_600 + 110_000;
 const ANSWER_TOKENS = 700;
 // Prices round up in parts, by up to a millionth of a dollar each
 const ROUNDING_TOKENS = 20;
+/** What an embedding token costs, in the answering model's input tokens */
+const embedShare = (modelId: string) => EMBED_PER_MTOK / priceFor(modelId).inputPerMTok;
 /** Embedding tokens as the same money in the answering model's input tokens */
-const asInput = (modelId: string, tokens: number) => Math.ceil(tokens * (EMBED_PER_MTOK / MODELS[modelId]!.inputPerMTok));
+const asInput = (modelId: string, tokens: number) => Math.ceil(tokens * embedShare(modelId));
 
 
 // An answer lost on the way back is worked out again rather than kept, so its text is never stored. The question that was
@@ -142,7 +144,7 @@ export function trinRoutes(app: App, k: Kit) {
       if (ai && held) {
         const hold = held;
         // Never more than was held. Text that takes more tokens than the hold allows for (not in Latin letters) can use more
-        const embedTokens = Math.min(Math.ceil(embedChars / 4), Math.floor(heldTokens * (MODELS[d.trin.modelId]!.inputPerMTok / EMBED_PER_MTOK)));
+        const embedTokens = Math.min(Math.ceil(embedChars / 4), Math.floor(heldTokens / embedShare(d.trin.modelId)));
         const usage = { inputTokens: Math.min(r.inputTokens, Math.max(0, heldTokens - asInput(d.trin.modelId, embedTokens) - ROUNDING_TOKENS)), outputTokens: Math.min(r.outputTokens, ANSWER_TOKENS), embedTokens };
         if (usage.inputTokens < r.inputTokens || usage.outputTokens < r.outputTokens) console.log(JSON.stringify({ level: "warn", message: "trin used more than was held", input: r.inputTokens, output: r.outputTokens, held: heldTokens }));
         try {

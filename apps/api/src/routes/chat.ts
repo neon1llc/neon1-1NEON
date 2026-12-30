@@ -266,7 +266,7 @@ export function chatRoutes(app: App, k: Kit) {
     // The summary's preview follows when this is the latest message
     await saveChat(k, tid, (t) => t && {
       thread: { ...t, preview: t.lastId === m.id ? gist(text) : t.preview, ...(flags.length ? { ownerFlagged: (t.ownerFlagged ?? 0) + 1 } : {}) },
-      extra: [repo.chatEditOp(tid, edited, m.version ?? 1), ...(flags.length ? [outboxOp(`C#${tid}#F#${m.id}#E${edited.version}`, { kind: "chat-flag", tenantId: tid, at: edited.editedAt!, name: m.authorName, messageId: m.id, reason: `Flagged after an edit: ${flags.join(", ")}` })] : [])],
+      extra: [repo.chatEditOp(tid, edited, m.version ?? 1), ...(flags.length ? [outboxOp(`C#${tid}#F#${m.id}#E${edited.version}`, { kind: "chat-flag", tenantId: tid, at: edited.editedAt ?? now(), name: m.authorName, messageId: m.id, reason: `Flagged after an edit: ${flags.join(", ")}` })] : [])],
     });
     return c.json(chatShown(edited, actor.operator));
   });

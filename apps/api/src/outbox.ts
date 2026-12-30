@@ -648,7 +648,7 @@ async function smsSetupTarget(d: OutboxDeps, payload: Extract<OutboxPayload, { k
 /** Withdrawn, or sent again since it was queued: this one isn't sent */
 async function stillInvited(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "invite" }>, queuedAt: string) {
   const m = await d.repo.getMember(p.tenantId, p.userId);
-  return Boolean(m) && m!.status !== "deactivated" && m!.invite?.queuedAt === queuedAt;
+  return m !== undefined && m.status !== "deactivated" && m.invite?.queuedAt === queuedAt;
 }
 
 

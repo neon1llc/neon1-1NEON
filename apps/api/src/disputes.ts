@@ -35,8 +35,8 @@ const stateOf = (status: string): PaymentReversal["state"] | "inquiry" | "closed
 
 
 /** The payment on an invoice that Stripe made under this number */
-const paymentOf = (items: Item[], invoiceId: string, intent: string) =>
-  items.find((i) => i.kind === "payment" && i.fields.invoiceId === invoiceId && ((i.fields.stripe as { intent?: string } | undefined)?.intent === intent || String(i.fields.ref ?? "").includes(intent)));
+const paymentOf = (items: Item[], invoiceId: string, intent: string | undefined) =>
+  intent === undefined ? undefined : items.find((i) => i.kind === "payment" && i.fields.invoiceId === invoiceId && ((i.fields.stripe as { intent?: string } | undefined)?.intent === intent || String(i.fields.ref ?? "").includes(intent)));
 
 /** Record one notice about a disputed payment. Told twice, or out of order, it changes nothing more */
 export async function settleDispute(k: K, e: PaymentEvent) {
@@ -55,7 +55,7 @@ export async function settleDispute(k: K, e: PaymentEvent) {
     // Another environment's payment on the same Stripe account, or records since deleted or reset
     if (!t || !p || !invoice) return undefined;
     const items = await k.repo.listItems(tenantId, projectId);
-    const payment = paymentOf(items, invoiceId, d.intent!);
+    const payment = paymentOf(items, invoiceId, d.intent);
     if (!payment) {
       if (state !== "inquiry") await wait(k, d, state);
       return { t, p, invoice, matched: false };
@@ -135,7 +135,7 @@ export async function findUnheardDisputes(k: K, at = new Date()) {
       const known = payment && PaymentFields.parse(payment.fields).reversals?.length;
       if (!known) {
         await alertNeon1(k.d, { ...await paymentAlert(k, {
-          t, p, invoice, id: intent, amountCents: e.session?.amountTotal ?? e.intent!.amount, state: "disputed",
+          t, p, invoice, id: intent, amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, state: "disputed",
           title: "Payment disputed", said: (amount, number) => `The payment of ${amount} on ${number} is disputed at Stripe, and 1NEON has nothing on it.`,
           why: "The invoice is unchanged. Open the payment in Stripe. If the dispute is still open, answer it before its deadline, then send its notice again from Stripe's webhook page.",
         }), source: "payment-disputed" }, AbortSignal.timeout(SEND_MS));
