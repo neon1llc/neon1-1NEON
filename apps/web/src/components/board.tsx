@@ -308,6 +308,8 @@ export function Board({
                 style={dragging === p.id ? { translate: `${shift.x / projectZoom.get()}px ${shift.y / projectZoom.get()}px` } : undefined}
                 onPointerDown={(e) => press(e, p.id)}
                 onContextMenu={(e) => { if (onMove) e.preventDefault(); }}
+                // Or Firefox drags the card's link as its own, which cancels the held card
+                onDragStart={(e) => { if (onMove) e.preventDefault(); }}
                 onKeyDown={(e) => nudge(e, p, s)}
                 onClickCapture={(e) => { if (Date.now() - justDropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
               >
