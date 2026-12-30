@@ -137,6 +137,9 @@ export function Root() {
 }
 
 
+// Who this page was last drawn for, kept while the public pages are open
+let lastPerson: string | undefined;
+
 /** The app under Root: the session check, then sign-in or the signed-in pages */
 function App() {
   const me = useMe();
@@ -180,18 +183,31 @@ function App() {
   }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
-    const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
+    // An answer already here outlives the sign-in it came with, so the refusal is asked first
+    const state = me.error instanceof HttpError && me.error.status === 401 ? "out" : me.data ? "in" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
     if (state === "out") showPasskeyNote();
     // However the sign-in ended (Sign out everywhere, another tab, or time), the next person here gets none of its places
-    if (state === "out") forgetScroll();
-  }, [me.data, me.error]);
+    if (state === "out") {
+      forgetScroll();
+      qc.removeQueries({ type: "inactive" });
+    }
+  }, [me.data, me.error, qc]);
+  // Someone else signed in, here or from another tab: the page starts over as theirs, with nothing the last person left in it
+  const now = me.data?.user.id, ended = me.error instanceof HttpError && me.error.status === 401;
+  const changed = !pickPerson && !IN_LIVE && !ended && now !== undefined && lastPerson !== undefined && lastPerson !== now;
+  // After paint, so a page with unsent edits has let go of its "Leave?" question
+  useEffect(() => {
+    if (changed) location.reload();
+    else if (now && !ended) lastPerson = now;
+  }, [changed, now, ended]);
   // Signed out on this visit: a later check (the tab regaining focus, a refresh of the session) keeps the
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over
   if (me.error instanceof HttpError && me.error.status === 401) shownSignIn.current = true;
   else if (me.data) shownSignIn.current = false;
   // Said once, where the person would otherwise wonder why
   const unused = me.error instanceof HttpError && me.error.body.error === "signed_out_idle";
+  if (changed) return <div className="content" aria-busy="true" />;
   if (me.isPending && shownSignIn.current) return <SignIn />;
   if (me.isPending) {
     // Mid sign-in (iOS often reloads the tab after a trip to the mail app): go straight back to the
@@ -443,7 +459,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
   // Dev sign-in: remember the demo email and refetch everything as that person
   const pick = (e: string) => {
     devUser.set(e);
-    qc.invalidateQueries();
+    void qc.resetQueries();
   };
   // One round trip to the API; a passkey step prompts the browser and answers right away
   const send = async (body: object, codeNext = false) => {
@@ -469,7 +485,8 @@ function SignIn({ unused = false }: { unused?: boolean }) {
       // Keep a step that waits on the person; finishing or failing forgets it
       if (r.step === "choose" || r.step === "code" || r.step === "totp") saveStep(session(), { email: ((body as { email?: string }).email ?? email).trim(), step: r.step, methods: r.methods });
       else clearStep(session());
-      if (r.step === "done") await qc.invalidateQueries();
+      // Reset, not refreshed: the last person's answers must not draw while the new ones load
+      if (r.step === "done") await qc.resetQueries();
       // Each step cross-fades into the next (lib/motion.ts), or switches at once with less motion
       else fade(() => setAt(r));
     } catch (e) {
@@ -477,7 +494,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
       // (a safe read), which hands over to the app if the sign-in did finish. Nothing is resent
       if (e instanceof Unconfirmed) {
         setUnsure(true);
-        void api("/me").then(() => qc.invalidateQueries(), () => undefined);
+        void api("/me").then(() => qc.resetQueries(), () => undefined);
       } else if (e instanceof HttpError && e.status === 429) {
         // The step stays: a code already in hand still works once the wait is over
         setTooMany(e.body.message);
