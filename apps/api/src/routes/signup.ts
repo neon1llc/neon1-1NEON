@@ -111,9 +111,6 @@ export async function checkSignUp(v: Vetting | undefined, b: z.infer<typeof Sign
 }
 
 
-/** The caller's address, as CloudFront saw it (lib/edge.ts) */
-export const callerIp = (c: Context) => viewerIp(c);
-
 /** Whether sign-up is open right now: on in configuration, and not paused by neon1 */
 export async function signupOpen(k: Pick<Kit, "repo" | "cfg">) {
   if (!k.cfg.signup) return false;

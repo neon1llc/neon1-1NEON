@@ -8,11 +8,11 @@ import { isFinished } from "@1neon/domain";
 import { openDone, openTab } from "./tabs.ts";
 import { demoPaymentEvent } from "../components/Billing.tsx";
 import { liveEngine } from "../lib/api.ts";
-import { CARE, fileText, sum } from "../lib/scenarios.ts";
+import { CARE, fileText } from "../lib/scenarios.ts";
 import type { Section, Show, Stage } from "@neon1llc/portal/walkthrough";
 import { signInWithCode, walkTo } from "./opening.ts";
 import { PRADEEP } from "./seed.ts";
-import { CHOSEN, COLLEAGUE, MONEY, OWNER, S, SUMMARY } from "./scenario.ts";
+import { CHOSEN, COLLEAGUE, MONEY, OWNER, S } from "./scenario.ts";
 import { FULL_LENGTH } from "./where.ts";
 import "../styles/split/public-work.css";
 import "../styles/split/public.css";
@@ -26,7 +26,6 @@ export const base = `/o/${SLUG}`;
 /** The chosen option's ID in the first proposal, and the letter after a scope change */
 export const LETTER = "ABC"[S.chosen]!;
 export const CODE = `0039-r1-${LETTER}`;
-export const CODE_R2 = `0039-r2-${LETTER}`;
 /** The owner's first name for captions, and the first name of the teammate */
 const owner = S.owner.first;
 const mate = S.colleague.first;
@@ -876,7 +875,3 @@ export const FULL: Show = {
   recap: S.voice.recap,
   sections: STORY,
 };
-
-// The hours behind the chosen option, summed, for the check that the story's figures agree
-export const EXPECTED_HOURS = sum(CHOSEN.fields.basis ?? []);
-export const SUMMARY_LINES = SUMMARY;
