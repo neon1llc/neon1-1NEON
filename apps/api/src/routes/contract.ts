@@ -189,6 +189,10 @@ export function contractRoutes(app: App, k: Kit) {
     const input = await body(c, DisputeInput);
     notWhileCharging(it);
     if (disputeOpen(it)) fail(409, "already_disputed", "This invoice already has an open dispute. neon1 will answer it here.");
+    // An answered dispute is a record, and its answer stays with it. Raised again, it would be replaced, and the invoice
+    // held from its due date as often as it was raised
+    const before = InvoiceFields.parse(it.fields).dispute?.resolved;
+    if (before) fail(409, "answered", `neon1 answered a dispute on this invoice on ${dateLabelOf(todayIn(c.get("tenant").timeZone, new Date(before.at)))}. If you don't agree with the answer, write to neon1 in the project's chat or by email, and neon1 can credit the invoice.`);
     const items = await repo.listItems(p.tenantId, p.id);
     const owed = payableOn(it, items);
     if (input.cents > owed) fail(400, "too_much", `That's more than the ${money(owed)} still owed on it.`);

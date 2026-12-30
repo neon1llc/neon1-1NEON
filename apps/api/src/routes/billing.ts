@@ -140,6 +140,11 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (!who(c).actor.operator) fail(403, "neon1_only", "Invoices are made by neon1.");
   };
 
+  /** Refuse a day that hasn't come. neon1's own clock can be a day ahead of the organization's, so tomorrow there passes */
+  const notAhead = (c: Context<Env>, day: string) => {
+    if (day > plusDays(todayIn(c.get("tenant").timeZone, nowFor(c)), 1)) fail(400, "invalid", `${longDay(day)} hasn't come yet. Enter the day the money moved.`);
+  };
+
   /** One invoice in this project */
   async function invoiceOf(c: Context<Env>, p: Project) {
     const it = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
@@ -318,6 +323,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const it = await invoiceOf(c, p);
     const input = await body(c, z.object({ version: z.number().int().positive(), method: z.enum(["card", "ach", "check", "zelle", "wire", "other"]), ref: z.string().trim().max(120).default(""), sentOn: z.string().date() }));
     if (input.version !== it.version) fail(409, "conflict", "This credit changed since you opened it.", it);
+    notAhead(c, input.sentOn);
     const f = InvoiceFields.parse(it.fields);
     if (it.status !== "issued" || f.type !== "credit" || f.sent) fail(409, "not_owed", "Money is recorded as sent once, on an issued credit.");
     const items = await repo.listItems(p.tenantId, p.id);
@@ -342,6 +348,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (it.status !== "issued" || it.fields.type === "credit") fail(409, "not_open", "Payments go on an open invoice.");
     const asked = await nothingLost(k, it, todayIn(c.get("tenant").timeZone, nowFor(c)));
     const input = await body(c, RecordPaymentInput);
+    notAhead(c, input.receivedAt);
     // The charge whose answer is still out is recorded once Stripe gives it, so by hand it would count twice
     if (!asked && /\b(pi|ch|py)_\w/.test(input.ref ?? "")) fail(503, "stripe_unreachable", "Stripe can't be reached to check this charge. 1NEON records it once Stripe answers, so don't record it by hand.");
     // What a bank transfer on its way already covers isn't taken twice

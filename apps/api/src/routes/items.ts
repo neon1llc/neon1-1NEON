@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, isProspect, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
+import { billedOnInvoice, receiptCents, plusDays, PRICE_HOLD_MAX_DAYS, longDay, type Agreement, type PastAgreement, coveredNow, endsApproval, dayWords, dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, decisionsInForce, lineCents, addsTo, samePhase, hourlyPhases, phases, replacedBy, canonical, finalLines, lineage, refundCredit, priceOf, priceTextProblem, type PriceTerms, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, isProspect, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, isFinished, unshared, withholding, keepApprovers } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -32,6 +32,7 @@ const terms = (f: NonNullable<Agreement["covers"]>) => [f.time, f.cost || f.esti
 // with the receipt), and a change to the time or cost is done only once the decision maker agreed
 const BUY_FIRST = "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.";
 const COST_BY_NEON1 = "neon1 fills in the actual cost of what it buys, from the receipt.";
+const COST_AS_AMOUNT = "Write the actual cost as the receipt's amount, like $439.99, so it can be billed.";
 const AGREE_FIRST = "This change affects the agreed time or cost, so it waits for the decision maker's initials.";
 const BASE_GONE = "What this option adds to has changed since it was issued. Ask neon1 to issue the next revision.";
 const BASE_REPLACED = "The approval this option added to was replaced, so it can't be chosen again. Ask neon1 for a new option.";
@@ -139,6 +140,7 @@ export function itemRoutes(app: App, k: Kit) {
     // Whoever gives a change or purchase its dollar amount is recorded, so it can't rest on their own limit
     if ((input.kind === "change" || input.kind === "purchase") && fields.amount !== undefined) fields.amountBy = actorId(c);
     if (input.kind === "purchase" && !who(c).actor.operator && fields.buyer === "neon1" && fields.actual) fail(403, "neon1_only", COST_BY_NEON1);
+    if (input.kind === "purchase" && fields.buyer === "neon1" && fields.actual && receiptCents(String(fields.actual)) === undefined) fail(400, "invalid", COST_AS_AMOUNT);
     // Nothing starts out finished that the client has to agree to first
     if (input.kind === "purchase" && bought(input.status ?? "open") && PurchaseFields.parse(fields).buyer === "neon1") fail(409, "needs_agreement", BUY_FIRST);
     if (input.kind === "change" && input.status === "done" && changeNeedsApproval(fields)) fail(409, "needs_agreement", AGREE_FIRST);
@@ -302,6 +304,12 @@ export function itemRoutes(app: App, k: Kit) {
         // What the client paid says nothing about what neon1 pays, so it goes when neon1 takes the purchase over
         if (was.buyer !== "neon1" && will.buyer === "neon1") delete next.fields.actual;
       }
+      // What neon1 paid is what gets billed, so it is an amount, and it stays once an issued invoice bills it
+      if (will.buyer === "neon1" && will.actual && was.actual !== will.actual && receiptCents(will.actual) === undefined) fail(400, "invalid", COST_AS_AMOUNT);
+      if (was.buyer === "neon1" && was.actual !== will.actual) {
+        const on = billedOnInvoice(item.id, await repo.listItems(p.tenantId, p.id));
+        if (on) fail(409, "billed", `${String(on.fields.number ?? "An invoice")} bills this purchase, so its cost stays as billed. To correct it, credit that invoice.`);
+      }
       if (will.buyer === "neon1" && !next.fields.agreed && bought(next.status)) {
         if (item.status !== next.status) fail(409, "needs_agreement", BUY_FIRST);
         // Already bought on the client's initials: they stay with the numbers they were given for
@@ -423,6 +431,8 @@ export function itemRoutes(app: App, k: Kit) {
     // The revision it's approved from: the latest issued one, which must hold this exact version
     const rev = revisions(items).at(-1);
     if (!rev) fail(409, "not_issued", "neon1 hasn't issued this proposal yet. Options can be approved once it is.");
+    // What was read is what is signed: the scope, requirements, and dates of a revision issued since haven't been seen
+    if (input.proposal && input.proposal !== rev.id) fail(409, "proposal_changed", `neon1 issued Proposal ${proposalRef(rev.p.number, rev.p.rev)} since you opened this one. Read it, then approve.`);
     const snap = rev.p.snapshot.options.find((o) => o.id === option.id);
     if (!snap) fail(409, "not_in_revision", `This option isn't part of Proposal ${proposalRef(rev.p.number, rev.p.rev)}. Ask neon1 to issue the next revision.`);
     if (snap.version !== option.version) fail(409, "changed_since_issue", `This option changed after Proposal ${proposalRef(rev.p.number, rev.p.rev)} was issued. neon1 issues the next revision before it can be approved.`);
@@ -502,6 +512,8 @@ export function itemRoutes(app: App, k: Kit) {
     const build = followWork(repo, tenant, p, "build", isQuickFix(p) ? "quote approved" : "option approved", ts, by);
     await writeApproval([
       ...approvalChecks(c, p, Boolean(build) || phased),
+      // Still the revision in force as this is saved: issuing the next one moves it on
+      { check: keys.item(p.tenantId, p.id, rev.id), version: rev.version },
       ...(phased && !build ? [repo.projectOp({ ...p, version: p.version + 1, updatedAt: ts, updatedBy: by }, { version: p.version })] : []),
       repo.itemOp(approved, { version: option.version }),
       repo.itemOp(decision, { create: true }),

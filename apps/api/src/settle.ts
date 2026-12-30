@@ -183,6 +183,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     try {
       const before = await settled();
       // A saved card or bank account's refused try, or a hold let go, took nothing (charges.ts tries again by itself)
+      if (before === "yes" && e.refunded) await tellRefunded(k, e, at);
       if (before === "yes" || (e.intent && before === "no" && state === "refused")) continue;
       const [t, p, invoice] = await Promise.all([repo.getTenant(tenantId), repo.getProject(tenantId, projectId), repo.getItem(tenantId, projectId, invoiceId)]);
       // Another environment's payment on the same Stripe account, or records since deleted or reset
@@ -215,6 +216,25 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     await look().catch((x) => console.error(JSON.stringify({ level: "error", message: "payment check failed: disputes", error: String(x).slice(0, 200) })));
   }
   return { recorded, waiting, alerted };
+}
+
+/**
+ * A recorded payment that Stripe has since refunded, in part or in full, while the invoice shows no money sent back: the
+ * invoice would go on saying it is paid. 1NEON moves no money and can't tell how much went back, so neon1 hears once, after
+ * the usual hour to record it. A void invoice's money is meant to go back, and a credit marked as sent is the record
+ */
+async function tellRefunded(k: K, e: HeardPayment, at: Date) {
+  const from = e.session ?? e.intent;
+  const { tenantId, projectId, invoiceId } = from?.metadata ?? {};
+  if (!from || !tenantId || !projectId) return;
+  const id = from.id;
+  const [t, p, items] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.listItems(tenantId, projectId)]);
+  const invoice = items.find((i) => i.id === invoiceId);
+  if (!t || !p || !invoice || invoice.status === "void") return;
+  if (items.some((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id && i.fields.sent)) return;
+  await alertOnce(k, `${id}#refunded`, at, () => paymentAlert(k, { t, p, invoice, id, state: "refunded at Stripe", amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, title: "Refund at Stripe isn't on the invoice",
+    said: (amount, number) => `Stripe has refunded some or all of the ${amount} paid on ${number}, and the invoice shows no money sent back.`,
+    why: "Issue a credit on the invoice for what went back and record it as sent, so the invoice shows what was kept." }));
 }
 
 /** How a payment stands at Stripe */

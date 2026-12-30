@@ -18,7 +18,7 @@ import { Repo } from "./store/repo.ts";
 const operator = "billing@example.invalid";
 const SIGN = { typedName: "Priya Raman", consent: true };
 // Refusals the rules call for. Anything else, a server error above all, fails the history
-const REFUSED = new Set(["no_lines", "invalid", "over_credit", "already_given", "already_billed", "credited", "under_billed", "duplicate", "stale_estimate", "not_open", "not_issued", "has_payments", "carried", "too_much", "already_recorded", "clearing", "disputed", "already_disputed", "not_disputable", "no_dispute", "payment_found", "immutable", "money_moving"]);
+const REFUSED = new Set(["no_lines", "invalid", "over_credit", "already_given", "already_billed", "credited", "under_billed", "duplicate", "stale_estimate", "not_open", "not_issued", "has_payments", "carried", "too_much", "already_recorded", "clearing", "disputed", "already_disputed", "answered", "nothing_due", "not_disputable", "no_dispute", "payment_found", "immutable", "money_moving"]);
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-01T15:00:00Z") }); });
 afterEach(() => { vi.useRealTimers(); });

@@ -1688,7 +1688,9 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // Which option the typed conditions belong to: reopening the same one keeps them (after a lost
   // reply, say), and another option starts blank
   const [draftFor, setDraftFor] = useState<string>();
-  const startApprove = (o: Item) => { if (draftFor !== o.id) { setConditions(""); setReason(""); setSign({ typedName: "", consent: false }); setDraftFor(o.id); } setAgreeRead(false); setAgreeError(undefined); setApproving(o); };
+  // The revision on screen when the approver began, sent with the approval: one issued since is read first
+  const [readRev, setReadRev] = useState<string>();
+  const startApprove = (o: Item) => { if (draftFor !== o.id) { setConditions(""); setReason(""); setSign({ typedName: "", consent: false }); setDraftFor(o.id); } setAgreeRead(false); setAgreeError(undefined); setReadRev(revisions(all).at(-1)?.id); setApproving(o); };
   // The option open in its panel (details, comments, and for neon1 the edit fields)
   const [openId, setOpenId] = useState<string>();
   const opened = items.find((o) => o.id === openId);
@@ -1773,7 +1775,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     setApproving(undefined);
     try {
       // A lost reply is never sent again: it says so and the page re-reads. Only "Confirm it's you" sends this once more (lib/api.ts)
-      await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, proposal: readRev, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(`${inForce ? "Changed to" : "Approved"}: ${inRev(o)?.code ?? ""} ${o.title}`);
       setDraftFor(undefined);
     } catch (e) {

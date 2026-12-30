@@ -265,7 +265,8 @@ export const UpdateViewInput = z.object({
 // option lists for neon1 to buy, paid back at cost; they're required only when it lists any
 // The decision maker signs the approval: typed name and consent. Initials are kept for older callers;
 // when neon1 buys items, initials come from the signed name. Changing an earlier decision needs a reason
-export const ApproveInput = z.object({ version: z.number().int(), conditions: z.string().max(2000).default(""), reason: z.string().trim().max(1000).default(""), initials: z.string().trim().max(8).optional(), signature: SignInput });
+// `proposal`: the revision the approver read, so a signature never lands on one issued since
+export const ApproveInput = z.object({ version: z.number().int(), proposal: z.string().max(64).optional(), conditions: z.string().max(2000).default(""), reason: z.string().trim().max(1000).default(""), initials: z.string().trim().max(8).optional(), signature: SignInput });
 
 // neon1 issues the next revision of a project's proposal, saying what changed
 // `goodUntil`: the last day its prices can be approved; left out, PRICE_CHECK_DAYS from today

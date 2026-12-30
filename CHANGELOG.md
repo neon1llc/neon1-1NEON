@@ -14,6 +14,11 @@
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
 - A project card dragged a long way stays under the pointer.
+- An approval sent while neon1 was issuing the next revision of the proposal asks you to read that revision first.
+- A purchase neon1 buys is billed at its receipt, never above it, also when the cost was typed without a dollar sign, and its cost stays once an invoice bills it.
+- An invoice that would come to nothing, or less, isn't issued. A payment by hand, or money sent back, can't be dated ahead.
+- A fixed price needs its dollar sign, so its deposit and invoices can be worked out from it.
+- An answered dispute stays on its invoice. neon1 hears when a payment was refunded at Stripe and the invoice doesn't show it.
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 - Going back to a section you already opened shows it at once, without waiting for its refresh.
 - A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.

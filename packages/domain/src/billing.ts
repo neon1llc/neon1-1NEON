@@ -68,6 +68,12 @@ export function parseMoney(text: string): number | undefined {
   return Number(m[1]!.replace(/,/g, "")) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
 }
 
+/** A receipt's amount in cents, typed with or without its dollar sign: "$439.99", "439.99", "1,234.5". Undefined for anything else */
+export function receiptCents(text: string): number | undefined {
+  const bare = /^\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\s*$/.test(text);
+  return parseMoney(bare ? `$${text.trim()}` : text);
+}
+
 /** 650000 → "$6,500.00"; negative amounts read "-$12.00" */
 export function money(cents: number): string {
   const abs = Math.abs(Math.round(cents));
@@ -359,6 +365,8 @@ export function priceTextProblem(f: PriceTerms): string | undefined {
   const cost = f.cost ?? "";
   const fixed = f.pricing === "fixed" || (f.pricing !== "estimate" && /fixed/i.test(cost));
   const amounts = (text: string) => text.match(/\$\s?\d/g)?.length ?? 0;
+  // A number with no dollar sign isn't read as a price: no deposit would be drafted, and no invoice checked against it
+  if (f.pricing === "fixed" && amounts(cost) === 0 && /\d/.test(cost)) return "Write the fixed price with a dollar sign, like $4,800 fixed.";
   if (!fixed || amounts(cost) <= 1) return undefined;
   const [total = "", ...rest] = cost.split("+");
   if (amounts(total) === 1 && !REPEATS.test(total) && rest.every((part) => amounts(part) === 1 && REPEATS.test(part))) return undefined;
@@ -986,6 +994,31 @@ export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents
   return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);
 }
 
+/**
+ * The first purchase neon1 bought that this draft would bill past its receipt, once the invoices already issued for it are
+ * counted, less their credits that name it. The agreement has the client pay back exactly what neon1 paid
+ */
+export function overReceipt(f: Pick<InvoiceFields, "type" | "lines">, items: (Rec & { title?: string })[]): { purchase: Rec & { title?: string }; costCents: number; billsCents: number } | undefined {
+  if (f.type === "credit") return undefined;
+  const cents = (lines: InvoiceLine[], id: string) => lines.filter((l) => l.ref === id).reduce((n, l) => n + lineCents(l), 0);
+  for (const purchase of items.filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1")) {
+    const asks = cents(f.lines, purchase.id);
+    if (asks <= 0) continue;
+    const costCents = receiptCents(String(purchase.fields.actual ?? "")) ?? 0;
+    const before = items.filter((i) => i.kind === "invoice" && isIssued(i)).reduce((n, i) => {
+      const billed = cents(InvoiceFields.parse(i.fields).lines, purchase.id);
+      return i.fields.type !== "credit" ? n + billed : onVoid(i, items) ? n : n - Math.abs(billed);
+    }, 0);
+    const billsCents = asks + Math.max(0, before);
+    if (billsCents > costCents) return { purchase, costCents, billsCents };
+  }
+  return undefined;
+}
+
+/** The issued invoice that bills this purchase, if one does: from then its cost is part of a record */
+export const billedOnInvoice = (purchaseId: string, items: Rec[]) =>
+  items.find((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit" && InvoiceFields.parse(i.fields).lines.some((l) => l.ref === purchaseId && lineCents(l) > 0));
+
 /** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */
 export function reimbursementLines(items: (Rec & { title: string })[], docs: Pick<DocumentRecord, "itemId" | "state" | "uploaded">[] = []): InvoiceLine[] {
   const receipted = new Set(docs.filter((d) => fileState(d) === "ready").map((d) => d.itemId));
@@ -993,7 +1026,7 @@ export function reimbursementLines(items: (Rec & { title: string })[], docs: Pic
   const lines = items
     .filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && (i.status === "bought" || i.status === "done") && !billed.has(i.id))
     .flatMap((i) => {
-      const cents = parseMoney(String(i.fields.actual ?? ""));
+      const cents = receiptCents(String(i.fields.actual ?? ""));
       return cents ? [{ text: `${i.title} (at cost${receipted.has(i.id) ? ", receipt in Files" : ""})`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
     });
   return less(lines, items);
