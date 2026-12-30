@@ -27,6 +27,7 @@
 - A page keeps saving to Files after its file is moved to another project, and a free account can save a page to Files, also at its file limit.
 - With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.
 - On a small phone, Neo's tabs no longer reach over each other when they wrap, and a project's name on the timeline keeps clear of its menu button.
+- In Home's View menu, a row keeps its square corners when the keyboard is on it.
 - Scrolling a project's page on a phone keeps the writing tools under the top bar, not behind it. The settings list and the example's index do the same at every Controls size.
 - The layout menu's word stands in the middle of its box on a phone.
 - In an item's panel, a value a person can only read has its name above it, like the fields around it. A card with nothing under its title no longer ends in an empty strip.

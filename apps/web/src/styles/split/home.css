@@ -128,6 +128,8 @@
 .vm-row:is(:hover, :focus-visible) :is(.vm-t, .vm-tick) { opacity: 1; }
 .vm-row:hover { background: var(--accent-soft); }
 /* The panel scrolls and its rows reach its edges: the focus ring is drawn inside the row */
+/* Square like its edge bars, and still square when the keyboard is on it */
+.vm-row { border-radius: 0; }
 .vm-row:focus-visible { outline-offset: -2px; }
 .vm-row + .vm-row { margin-top: var(--sp-0); }
 .vm-tick { display: grid; place-items: center; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); color: var(--accent); }
