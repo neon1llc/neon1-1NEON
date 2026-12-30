@@ -27,6 +27,8 @@ interface Line {
   sources?: TrinReply["sources"];
   // Where to add AI credit, when the line is the refusal that says to
   topUp?: string;
+  // Not an answer: the question failed, and this line says why
+  failed?: true;
 }
 
 
@@ -34,6 +36,12 @@ interface Line {
 // or whether the window was closed meanwhile. Held by the page alone: nothing is saved, and a reload forgets it
 const unanswered = new Map<string, string>();
 const UNANSWERED_MAX = 50;
+
+/** The last answered questions, sent with the next one so follow-ups make sense. A question that failed goes with the notice
+ * that said so: Neo would read the notice as its own answer */
+export const history = (lines: Pick<Line, "who" | "text" | "failed">[]) =>
+  lines.filter((l, n) => !l.failed && !lines[n + (l.who === "you" ? 1 : 0)]?.failed).slice(-6)
+    .map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), text: l.text.slice(0, 4000) }));
 
 /** The conversation for one organization; `close` shuts the window when a link leaves for another page */
 export function TrinChat({ org, close }: { org: { id: string; slug: string; name: string }; close?: () => void }) {
@@ -63,12 +71,10 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
     setBusy(true);
     const key = `${org.id} ${q}`;
     try {
-      // The last few turns go with it, so follow-ups make sense
-      const history = before.slice(-6).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), text: l.text.slice(0, 4000) }));
       const requestId = unanswered.get(key) ?? crypto.randomUUID();
       unanswered.set(key, requestId);
       if (unanswered.size > UNANSWERED_MAX) unanswered.delete(unanswered.keys().next().value!);
-      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history, requestId } });
+      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history: history(before), requestId } });
       // Shown, so it's answered. A panel that closed meanwhile showed nothing: asking again gets the answer, free
       if (shown.current) unanswered.delete(key);
       noteCost(r.cost);
@@ -77,7 +83,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
       // Already answered and charged, too long ago or too often to be sent again: the next try is a new question
       if (e instanceof HttpError && e.body.error === "trin_spent") unanswered.delete(key);
       setText((t) => t || q);
-      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: e instanceof Unconfirmed ? LOST : problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
+      setLines((all) => [...all, { id: ++ids.current, who: "bot", failed: true, text: e instanceof Unconfirmed ? LOST : problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
     } finally {
       asking.current = false;
       setBusy(false);

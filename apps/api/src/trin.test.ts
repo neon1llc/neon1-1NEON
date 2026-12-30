@@ -3,6 +3,7 @@
 // hold. A fake model stands in for Bedrock.
 
 
+import { stagesFor } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -10,7 +11,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./se
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import help from "./trin/help.json" with { type: "json" };
-import { accountKind, cite, EMBED_CHARS, gather, helpChunks, search, type TrinModel } from "./trin/trin.ts";
+import { accountKind, cite, EMBED_CHARS, gather, helpChunks, search, whole, type TrinModel } from "./trin/trin.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -138,6 +139,41 @@ describe("trin", () => {
     const first = /<piece n="1" title="([^"]+)"[^>]*>\n([^]*?)<\/piece>/.exec(seen[0]!.text)!;
     expect(first[1]).toBe(`${p.key} ${p.name}`);
     expect(first[2]).toMatch(/^Stage: \S/m);
+  });
+
+  it("doesn't call a finished project stuck", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    const p = (await repo.listProjects(s.acme.id)).find((x) => !x.archived)!;
+    const old = { ...p, stageEnteredAt: "2026-01-01T00:00:00.000Z", version: p.version + 1 };
+    await repo.saveProject(old, { version: p.version });
+    const stuck = async () => {
+      expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "What's stuck right now?" })).status).toBe(200);
+      return /<needs-attention>([^]*?)<\/needs-attention>/.exec(seen.at(-1)!.text)![1]!;
+    };
+    expect(await stuck()).toContain(`${p.key} ${p.name}`);
+    await repo.saveProject({ ...old, stageId: stagesFor(t, p).at(-1)!.id, version: old.version + 1 }, { version: old.version });
+    expect(await stuck()).not.toContain(`${p.key} ${p.name}`);
+  });
+
+  it("says a project marked sensitive is left out, rather than that nothing was found", async () => {
+    const p = (await repo.listProjects(s.acme.id))[0]!;
+    await repo.saveProject({ ...p, flags: ["pii"], version: p.version + 1 }, { version: p.version });
+    await call("POST", `/t/${s.acme.id}/trin`, { question: "Summarize this project", projectId: p.id });
+    expect(seen.at(-1)!.text).toContain(`The project in view, ${p.key}, is marked as holding sensitive data`);
+    expect(seen.at(-1)!.text).not.toContain(p.name);
+  });
+
+  it("answers, and keeps the pieces it embedded, when there was no time for the rest", async () => {
+    const some: TrinModel = { ...fake, embed: async (texts) => (await fake.embed(texts)).slice(0, 5) };
+    const { chunks } = await gather(repo, s.acme.id, s.acme.slug);
+    const { top } = await search(repo, some, s.acme.id, chunks, { question: "What did we decide?" });
+    expect(top.length).toBeGreaterThan(0);
+    expect((await repo.table.query(`T#${s.acme.id}#TRIN`, "V#")).length).toBe(4);
+  });
+
+  it("ends an answer stopped at its limit at a whole sentence or line, and says so", () => {
+    expect(whole("It is due Friday. [2] The next st")).toBe("It is due Friday. [2]\n\nThat's as much as fits in one answer. Ask for the rest.");
+    expect(whole("Open:\n- Pay the invoice\n- Send the lo")).toMatch(/^Open:\n- Pay the invoice\n\nThat's/);
   });
 
   it("stops at the month's limit", async () => {

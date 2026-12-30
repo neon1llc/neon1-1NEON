@@ -38,6 +38,7 @@
 - Confirming it's you with a passkey while signed in shows as a confirmation in the account's activity, not a new sign-in, and sends no notice of one.
 - Search offers Billing details only to those who can open them.
 - Neo reads the whole of 1NEON's help, not only the start of its longer sections, and knows whether a client or a free account is asking. It had said a client's editor can reopen a closed project, and missed how long a price holds.
+- Neo inside 1NEON no longer lists a finished project as stuck, says when a project marked for sensitive data is left out, and ends a long answer at a whole sentence. A follow-up no longer carries an earlier failure as if it were an answer, and a first question in a large organization is answered with what there was time to read.
 - An older refund is called a refund on the invoice and in the list. "More" dates on a project's Overview fold with the same arrow as every other list.
 - A page keeps saving to Files after its file is moved to another project, and a free account can save a page to Files, also at its file limit.
 - With Controls or Content at 150%, the project board's tools take a second row instead of standing on each other, the bottom bar and the work tools fit a 320px phone, and a long "back" button ends in dots.

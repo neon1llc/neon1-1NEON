@@ -22,9 +22,14 @@ export function bedrockTrin(modelId: string, embedId: string, region = process.e
   };
   return {
     async embed(texts) {
-      const out: number[][] = [];
+      const out: (number[] | undefined)[] = [];
       const until = AbortSignal.timeout(EMBED_MS);
-      for (let i = 0; i < texts.length; i += 8) out.push(...(await Promise.all(texts.slice(i, i + 8).map((t) => one(t, until)))));
+      // Out of time, the pieces done so far are kept: thrown away, a long first question failed the same way every time
+      for (let i = 0; i < texts.length && !until.aborted; i += 8) {
+        const got = await Promise.allSettled(texts.slice(i, i + 8).map((t) => one(t, until)));
+        if (i === 0 && got[0]?.status === "rejected") throw got[0].reason;
+        out.push(...got.map((g) => (g.status === "fulfilled" ? g.value : undefined)));
+      }
       return out;
     },
     async answer(system, messages) {
@@ -35,7 +40,7 @@ export function bedrockTrin(modelId: string, embedId: string, region = process.e
         inferenceConfig: { maxTokens: 700, temperature: 0.3 },
       }), { abortSignal: AbortSignal.timeout(ANSWER_MS) });
       const text = r.output?.message?.content?.map((c) => c.text ?? "").join("") ?? "";
-      return { text, inputTokens: r.usage?.inputTokens ?? 0, outputTokens: r.usage?.outputTokens ?? 0 };
+      return { text, inputTokens: r.usage?.inputTokens ?? 0, outputTokens: r.usage?.outputTokens ?? 0, cut: r.stopReason === "max_tokens" };
     },
   };
 }

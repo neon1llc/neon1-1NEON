@@ -5,11 +5,11 @@
 // free pool, then its paid credit. Logs carry counts and cost only, never what was asked or answered.
 
 
-import { isProspect, TrinAsk, type TrinReply, workflowsOf } from "@1neon/domain";
+import { isClosed, isProspect, stagesFor, TrinAsk, type TrinReply, workflowsOf } from "@1neon/domain";
 import { HTTPException } from "hono/http-exception";
 import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { accountKind, cite, gather, material, nudges, RULES, search, sha } from "../trin/trin.ts";
+import { accountKind, cite, gather, leftOut, material, nudges, RULES, search, sha, whole } from "../trin/trin.ts";
 import { EMBED_PER_MTOK, MODELS, typicalCost } from "@neon1llc/credits";
 import { accountOf, creditOf, priced, refuse, tokensIn } from "../lib/credits.ts";
 import { nowFor } from "../lib/http.ts";
@@ -24,7 +24,7 @@ const FREE_ALL = 1_000_000;
 // What a question is held for on the ledger: the most that is sent to the model (ten pieces, the history, the rules) and the
 // most that is embedded (120 new pieces, and the how-to pieces the first time anyone asks), at the model's own prices
 const PIECES_CHARS = 10 * 1_800;
-const NEW_EMBED_CHARS = 120 * 1_200 + 100_000;
+const NEW_EMBED_CHARS = 120 * 1_600 + 110_000;
 const ANSWER_TOKENS = 700;
 
 
@@ -110,11 +110,11 @@ export function trinRoutes(app: App, k: Kit) {
     }
     const started = Date.now();
     try {
-      const { chunks, projects, items } = await gather(repo, t.id, t.slug, [...workflowsOf(t).flatMap((w) => w.stages), ...t.stages]);
+      const { chunks, projects, items, all } = await gather(repo, t.id, t.slug, [...workflowsOf(t).flatMap((w) => w.stages), ...t.stages]);
       const { top, embedChars } = await search(repo, d.trin.model, t.id, chunks, ask);
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
-      const question = `${material(top, nudges(projects, items, today, t.timeZone), today)}\n\n${accountKind(t)}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
+      const question = `${material(top, nudges(projects.filter((p) => !isClosed(stagesFor(t, p), p.stageId)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
       const r = await d.trin.model.answer(RULES, [...ask.history.map((h) => ({ role: h.role, text: h.text })), { role: "user" as const, text: question }]);
       // Millionths of a dollar. An embedding token is about four characters
       const price = priceFor(d.trin.modelId);
@@ -124,7 +124,7 @@ export function trinRoutes(app: App, k: Kit) {
         await repo.table.increment("COUNTER", key, micros).catch((e: Error) => { console.error(JSON.stringify({ level: "error", message: "trin month count failed", error: e.name })); });
       }
       // Each [n] becomes a link to its piece; the cited pieces come back as the sources
-      const { answer, sources } = cite(r.text.trim(), top);
+      const { answer, sources } = cite(r.cut ? whole(r.text.trim()) : r.text.trim(), top);
       console.log(JSON.stringify({ message: "trin", pieces: chunks.length, top: top.length, ms: Date.now() - started, micros }));
       // What it really used is charged, free credit first; a ledger that can't record it is logged, never shown as a failed answer
       let cost: TrinReply["cost"];
