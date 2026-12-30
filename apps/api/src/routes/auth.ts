@@ -23,7 +23,7 @@ import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
 import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
-import { claimSignup } from "./signup.ts";
+import { claimSignup, senderOf } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
 
 
@@ -59,7 +59,7 @@ export function authRoutes(app: App, k: Kit) {
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
     // A verified email must already belong to an invited person, or have a sign-up waiting, which the
     // code just proved: then the prospect is made now (signup.ts)
-    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email));
+    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email, await senderOf(c)));
     if (!uid) return "not_invited";
     // Remember which Cognito identity (email code, passkey, or Google) maps to this person
     await repo.linkSubject(r.sub, uid);

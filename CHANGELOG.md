@@ -5,6 +5,10 @@
 ## Unreleased
 
 ### Fixed
+- Paid AI credit is added even when Stripe's notice never arrives. A refund or a dispute takes the credit back, and a refund that fails or a dispute that is won returns it. The history shows each.
+- A free account sends up to 10 invitations a day and 30 a month.
+- Pressing "This wasn't me" ends the links in earlier security emails too. A number confirmed for texts is announced by email, as other sign-in changes are. A sign-up is completed with the answers sent from the network that confirms it.
+- Anyone who edits can mark a project as holding sensitive data. Only an admin or neon1 can clear a mark.
 - In a chat with neon1, the "who?" list keeps its arrow beside the word instead of over it, and pressing send before choosing opens the list.
 - Home's "Needs you" leads with what is late. An overdue invoice had stood under work due next week, off a phone's screen.
 - Choosing a day in Home's calendar brings what's on it into view. It had opened past the card's end, so the press seemed to do nothing.

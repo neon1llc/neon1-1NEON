@@ -806,6 +806,8 @@ describe("texts", () => {
     expect(texter.sent[0]!.to).toBe("+15550102030");
     expect((await call(dana, "POST", "/me/phone/confirm", { code: lastCode(texter) === "000000" ? "111111" : "000000" })).status).toBe(400);
     expect((await call(dana, "POST", "/me/phone/confirm", { code: lastCode(texter) })).status).toBe(200);
+    // Their mailbox hears of it, in case the number isn't theirs
+    expect(mailer.sent.at(-1)).toMatchObject({ to: dana, subject: expect.stringContaining("ending in 2030 was added"), text: expect.stringContaining("/1NEON/not-me#") });
     expect((await call(dana, "GET", "/me")).json.sms.state).toBe("ready");
     await move("build");
     expect(texter.sent).toHaveLength(2);

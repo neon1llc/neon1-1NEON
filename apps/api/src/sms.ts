@@ -4,7 +4,8 @@
 
 
 import type { User } from "@1neon/domain";
-import type { Repo } from "./store/repo.ts";
+import { keys, type Repo } from "./store/repo.ts";
+import type { WriteOp } from "./store/types.ts";
 
 
 // The consent wording version shown on the profile; recorded with each yes
@@ -206,6 +207,17 @@ export async function smsDestinationAllowed(repo: Repo, to: string, allowed?: st
 /** Count one text against the account's daily budget */
 export async function accountAllows(repo: Repo, day = new Date().toISOString().slice(0, 10), expiresAt = Math.floor(Date.now() / 1000) + 8 * 86400) {
   return (await repo.table.increment("COUNTER", `SMS#${day}`, 1, expiresAt)) <= ACCOUNT_DAILY;
+}
+
+
+/** Ends an account's texts and releases its number, confirmed or still waiting, as if it had never been added */
+export async function dropPhone(repo: Repo, user: User) {
+  const ops: WriteOp[] = [repo.userOp({ ...user, smsConsentAt: undefined, smsPolicy: undefined, smsPendingPhone: undefined, smsPhone: undefined, smsVerifiedAt: undefined, smsFactorAt: undefined, version: user.version + 1, updatedAt: new Date().toISOString(), updatedBy: user.id }, user.version)];
+  for (const phone of new Set([user.smsPhone, user.smsPendingPhone].filter(Boolean) as string[])) {
+    const key = keys.smsOwner(phone), owner = await repo.table.get(key.PK, key.SK);
+    if (owner?.userId === user.id) ops.push({ delete: key, guard: { version: Number(owner.version) } });
+  }
+  await repo.table.write(ops);
 }
 
 

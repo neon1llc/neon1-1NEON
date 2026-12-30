@@ -110,6 +110,12 @@ export function passkeyEmail(opts: { url: string; what?: string; email?: string;
 }
 
 
+/** Notice that a number was confirmed for texts, in case someone else put theirs in */
+export function phoneEmail(opts: { url: string; last4: string; email?: string; at?: Date; zone?: string; notMe?: string }) {
+  return securityEmail({ ...opts, what: `A phone number ending in ${opts.last4}`, how: "added", effect: "Your 1NEON texts now go to it. It can't confirm admin actions unless you turn that on." });
+}
+
+
 /** A passkey signed in that 1NEON never saw being added */
 export function unknownPasskeyEmail(opts: { url: string; email?: string; at?: Date; zone?: string; notMe?: string }) {
   return securityEmail({ ...opts, what: "A passkey 1NEON didn't add", how: "used", effect: "It can't confirm admin actions." });
@@ -169,7 +175,7 @@ export function heldEmail(opts: { name: string; email: string; url: string }) {
     sub: "on a 1NEON account",
     preheader: `${opts.name} reported a sign-in as not theirs.`,
     facts: [{ k: "Account", v: opts.email }],
-    ask: { lead: "Every device was signed out.", text: "Passkeys and other sign-in methods added in the last 7 days were removed. Their agreement, payment, and people changes are held for 24 hours, or until they use their passkey." },
+    ask: { lead: "Every device was signed out.", text: "Passkeys, other sign-in methods, and phone numbers for texts added in the last 7 days were removed. Their agreement, payment, and people changes are held for 24 hours, or until they use their passkey." },
     action: { label: "Open 1NEON", url: opts.url },
     why: "Sent to admins and neon1 when someone reports a sign-in.",
   });

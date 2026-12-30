@@ -26,6 +26,7 @@ import { StripePayments } from "../payments.ts";
 import { StripeCheckout } from "../credits-checkout.ts";
 import { sweepAutopay } from "../charges.ts";
 import { sweepMissedPayments } from "../settle.ts";
+import { sweepTopUps } from "../topups.ts";
 import { beforeDeadline, drainOutbox } from "../outbox.ts";
 import { sweepFiles } from "../files.ts";
 import { sweepBugs } from "../routes/bug.ts";
@@ -297,6 +298,8 @@ async function sweepRun(end: number) {
   const lifts = await step("lifts", end, () => liftDue({ repo }, new Date(), opts));
   // Payments whose notice from Stripe never came are recorded, before anything is called overdue or charged
   const missed = await step("payment check", end, () => sweepMissedPayments(k));
+  // AI credit paid for or refunded at Stripe and not yet in the ledger (topups.ts)
+  const topUps = await step("topUps", end, () => sweepTopUps(k));
   // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
   // Not after a pass over missed payments that failed: one of them could be for the same invoice
   const autopay = missed && !("error" in missed) ? await step("autopay", end, () => sweepAutopay(k, new Date(), opts)) : undefined;
@@ -318,7 +321,7 @@ async function sweepRun(end: number) {
   const testOrgs = new Date().getUTCMinutes() === 7 ? await step("testOrgs", end, () => sweepTestOrgs(k, { deadline: end - 600 })) : undefined;
   // AI credit entries past seven years are ended, once an hour (lib/credits.ts)
   const creditRecords = new Date().getUTCMinutes() === 23 ? await step("creditRecords", end, () => sweepCreditRecords(deps.credits, { deadline: end - 600 })) : undefined;
-  const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs, creditRecords };
+  const result = { lifts, missed, topUps, autopay, overdue, reminders, workdue, quiet, dormant, nudges, archives, testOrgs, creditRecords };
   console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
   return result;
 }

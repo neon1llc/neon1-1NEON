@@ -104,3 +104,21 @@ describe("a file in an archived project", () => {
     expect(await repo.getDoc(s.acme.id, p.id, r.json.doc.id)).toBeTruthy();
   });
 });
+
+
+describe("a project's sensitive data mark", () => {
+  it("is set by anyone who edits, and cleared only by an admin or neon1, on the record", async () => {
+    const p = (await repo.listProjects(s.acme.id))[0]!;
+    const patch = async (as: string, flags: string[]) => call(as, "PATCH", `${T()}/projects/${p.id}`, { version: (await repo.getProject(s.acme.id, p.id))!.version, flags });
+    expect((await member(s.dana.id)).access).toBe("editor");
+    expect((await patch(TOMAS, ["pii"])).status).toBe(200);
+    expect((await patch(TOMAS, ["pii", "phi"])).status).toBe(200);
+    // Swapping one for another clears the first
+    expect((await patch(TOMAS, ["phi", "payment"])).json.error).toBe("flags_admin");
+    expect((await patch(TOMAS, [])).status).toBe(403);
+    expect((await patch(PRIYA, ["pii"])).status).toBe(200);
+    expect((await patch(OP, [])).status).toBe(200);
+    const said = (await repo.listAudit(s.acme.id)).filter((e) => e.target === p.id).map((e) => JSON.stringify(e)).join("\n");
+    expect(said).toMatch(/sensitive data .+ → /);
+  });
+});

@@ -1,18 +1,35 @@
-// apps/api/src/credits-checkout.ts - The two Stripe calls an AI credit top-up needs: open a Checkout page for one payment, and read
-// back what was paid and the fee Stripe kept. The same calls Bright makes (its stripe.ts), so one session means the same thing in both
-// and either can book it; the shared ledger records each session once. Web fetch only, so tests and local runs never load Stripe.
+// apps/api/src/credits-checkout.ts - The Stripe calls an AI credit top-up needs: open a Checkout page for one payment, read back
+// what was paid and the fee Stripe kept, and list what was paid or refunded lately. Bright opens and reads its pages the same way (its
+// stripe.ts), so one session means the same thing in both and either can book it; the shared ledger records each session once. Web fetch only, so tests and local runs never load Stripe.
 
 import { STRIPE_VERSION } from "./payments.ts";
 
+
+/** One top-up's payment as Stripe has it */
+export interface TopUp { id: string; accountId: string; status: "open" | "processing" | "paid" | "failed" | "expired"; chargeMicro: number; feeMicro?: number; method: string }
+
+/** One refund of a top-up. `failed` when the money came back to neon1 after all */
+export interface TopUpRefund { id: string; intent: string; accountId: string; amountMicro: number; failed: boolean }
 
 export interface Checkout {
   // Opens a one-time payment for a charge in micro-dollars, limited to one payment method type
   create(input: { chargeMicro: number; method: "card" | "bank"; accountId: string; creditMicro: number; successUrl: string; cancelUrl: string; email?: string }): Promise<{ id: string; url: string }>;
   // Null when the session is unknown; fee is Stripe's actual fee in micro-dollars once the money has moved
-  read(id: string): Promise<{ id: string; accountId: string; status: "open" | "processing" | "paid" | "failed" | "expired"; chargeMicro: number; feeMicro?: number; method: string } | null>;
+  read(id: string): Promise<TopUp | null>;
+  // The top-up a payment was for, or null
+  ofIntent(intent: string): Promise<TopUp | null>;
+  // Every top-up paid on a page opened since then, 1NEON's and Bright's
+  paid(since: Date): Promise<{ id: string; accountId: string }[]>;
+  // Every refund of a top-up made since then, however old the top-up is
+  refunds(since: Date): Promise<TopUpRefund[]>;
 }
 
 const form = (fields: Record<string, string>) => new URLSearchParams(fields).toString();
+
+// What this reads of the rows Stripe lists
+type Listed = { id: string };
+type ListedSession = Listed & { payment_status: string; metadata: Record<string, string> | null };
+type ListedRefund = Listed & { amount: number; status: string; payment_intent: Listed & { metadata: Record<string, string> } | null };
 
 // Stripe over its REST API (Web fetch only); test mode or live depends on the key
 export class StripeCheckout implements Checkout {
@@ -23,6 +40,17 @@ export class StripeCheckout implements Checkout {
     const body = await res.json() as any;
     if (!res.ok) throw new Error(`stripe ${res.status}: ${body?.error?.message ?? ""}`);
     return body;
+  }
+
+  // Every row of a list, newest first
+  private async all<Row extends Listed>(path: string, since: Date) {
+    const rows: Row[] = [];
+    for (let after = ""; ;) {
+      const page = await this.call(`${path}&limit=100&created[gte]=${Math.floor(since.getTime() / 1000)}${after && `&starting_after=${after}`}`);
+      rows.push(...page.data);
+      if (!page.has_more || !page.data.length) return rows;
+      after = page.data.at(-1).id;
+    }
   }
 
   async create(input: Parameters<Checkout["create"]>[0]) {
@@ -66,6 +94,23 @@ export class StripeCheckout implements Checkout {
       method: charge?.payment_method_details?.type === "us_bank_account" ? "bank" : "card",
     } as const;
   }
+
+  async ofIntent(intent: string) {
+    const page = await this.call(`/checkout/sessions?payment_intent=${encodeURIComponent(intent)}`);
+    return page.data[0] ? this.read(page.data[0].id) : null;
+  }
+
+  async paid(since: Date) {
+    const rows = await this.all<ListedSession>("/checkout/sessions?status=complete", since);
+    return rows.flatMap(({ id, metadata, payment_status }) => (metadata?.kind === "ai_credits" && metadata.accountId && payment_status === "paid" ? [{ id, accountId: metadata.accountId }] : []));
+  }
+
+  async refunds(since: Date) {
+    const rows = await this.all<ListedRefund>("/refunds?expand[]=data.payment_intent", since);
+    return rows.flatMap(({ id, amount, status, payment_intent: paid }) => (paid?.metadata.kind === "ai_credits" && paid.metadata.accountId
+      ? [{ id, intent: paid.id, accountId: paid.metadata.accountId, amountMicro: amount * 10_000, failed: status === "failed" || status === "canceled" }]
+      : []));
+  }
 }
 
 // Tests and local runs: a session that pays when told to, with the same fee Stripe would keep
@@ -80,4 +125,9 @@ export class FakeCheckout implements Checkout {
     const s = this.sessions.get(id);
     return s ? { id, ...s } : null;
   }
+  // A session's payment is named after it, and refunds are listed as a test sets them up
+  made: TopUpRefund[] = [];
+  async ofIntent(intent: string) { return this.read(intent.replace(/^pi_/, "")); }
+  async paid() { return [...this.sessions].filter(([, s]) => s.status === "paid").map(([id, s]) => ({ id, accountId: s.accountId })); }
+  async refunds() { return this.made; }
 }
