@@ -5,6 +5,7 @@
 
 import { dollars, type Entry } from "@neon1llc/credits";
 import { bookSession } from "./lib/credits.ts";
+import { isDev } from "./dev-guard.ts";
 import type { Kit } from "./lib/kit.ts";
 
 
@@ -48,6 +49,14 @@ export async function disputedTopUp(k: K, intent: string, disputeId: string, amo
 }
 
 
+/** Say, once a day, that dev's Stripe key may not read refunds */
+async function warnOnce(k: K, at: Date) {
+  const mark = { PK: "CONFIG", SK: `REMIND#topups#refunds#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 };
+  const first = await k.repo.table.write([{ put: mark, guard: { create: true } }]).then(() => true, () => false);
+  if (first) console.warn(JSON.stringify({ level: "warn", message: "refunds of AI credit can't be read: the Stripe key needs Charges and Refunds: Read" }));
+}
+
+
 /** Books the paid top-ups Stripe lists that the ledger lacks, and moves credit for refunds made or failed since the last look */
 export async function sweepTopUps(k: K, at = new Date()) {
   const credits = k.d.credits, checkout = credits?.checkout;
@@ -83,7 +92,13 @@ export async function sweepTopUps(k: K, at = new Date()) {
     });
   }
   // Read only now, so refunds that can't be listed never keep a paid top-up from being booked
-  const refunds = await checkout.refunds(new Date(at.getTime() - REFUND_DAYS * DAY));
+  const refunds = await checkout.refunds(new Date(at.getTime() - REFUND_DAYS * DAY)).catch(async (x) => {
+    // In production a key that may not read refunds means credit is kept that shouldn't be, so it fails and alarms
+    if (!isDev(k.d.cfg) || !/^stripe 403:/.test((x as Error).message)) throw x;
+    await warnOnce(k, at);
+    return undefined;
+  });
+  if (!refunds) return { booked, moved, failed, refunds: "unreadable" };
   for (const r of refunds) {
     await attempt("AI credit refund", r.id, async () => {
       const entries = await recorded(r.accountId), out = entries.get(`back:${r.id}:out`);
