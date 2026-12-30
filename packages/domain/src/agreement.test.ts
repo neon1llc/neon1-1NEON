@@ -9,7 +9,7 @@ const sha256 = async (text: string) => [...new Uint8Array(await crypto.subtle.di
 
 
 describe("service agreement editions", () => {
-  it.each([AGREEMENT_EDITION, "2.6", "2.5"])("an edition %s signature covers new approvals", (ref) => {
+  it.each([AGREEMENT_EDITION, "2.7", "2.6", "2.5"])("an edition %s signature covers new approvals", (ref) => {
     expect(agreementCovers([{ ref }])).toBe(true);
   });
 
@@ -18,9 +18,9 @@ describe("service agreement editions", () => {
     expect(agreementCovers(undefined)).toBe(false);
   });
 
-  it("keeps 2.6 as it was signed", async () => {
-    const old = EARLIER_AGREEMENTS.find((a) => a.edition === "2.6")!;
-    expect(old.text).toContain("Edition 2.6");
+  it.each(["2.7", "2.6"])("keeps %s as it was signed", async (edition) => {
+    const old = EARLIER_AGREEMENTS.find((a) => a.edition === edition)!;
+    expect(old.text).toContain(`Edition ${edition}`);
     expect(await sha256(old.text)).toBe(old.hash);
   });
 
