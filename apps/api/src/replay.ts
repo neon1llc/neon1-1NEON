@@ -19,7 +19,7 @@ export async function markMachineSession(k: Pick<Kit, "repo">, jti: string) {
 
 /** Whether this request may skip pacing limits: a machine session, in a test organization. Without a tenant (the
  * account-wide counter), a request under /t/:tid is judged by that organization, and any other by every organization
- * the person is active in */
+ * the person has joined */
 export async function replayExempt(k: Pick<Kit, "repo">, c: Context, tenant?: Pick<Tenant, "test">): Promise<boolean> {
   const jti = (c.get("who") as { jti?: string } | undefined)?.jti;
   if (!jti || !(await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK))) return false;
@@ -31,7 +31,7 @@ export async function replayExempt(k: Pick<Kit, "repo">, c: Context, tenant?: Pi
   // Making an organization: judged by the one it makes, which must be a test one (the route reads the same body)
   if (c.req.method === "POST" && /\/orgs$/.test(c.req.path)) return ((await c.req.json().catch(() => ({}))) as { test?: unknown }).test === true;
   const uid = (c.get("who") as { user: { id: string } }).user.id;
-  const active = (await k.repo.membershipsOf(uid)).filter((m) => m.status !== "deactivated");
+  const active = (await k.repo.membershipsOf(uid)).filter((m) => m.status === "joined");
   if (!active.length) return false;
   const tenants = await Promise.all(active.map((m) => k.repo.getTenant(m.tenantId)));
   return tenants.every((t) => t?.test === true);

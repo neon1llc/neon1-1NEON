@@ -29,10 +29,12 @@ import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
-import type { Me, OrgSummary } from "../lib/types.ts";
+import { invitedHere } from "../lib/invitations.ts";
+import type { Invitation, Me, OrgSummary } from "../lib/types.ts";
 import { limitedProspect } from "../lib/prospect.ts";
 import { Bell } from "./bell.tsx";
 import { Offline } from "./glitch.tsx";
+import { InvitationRows, InvitedStep, NoOrganization } from "./invitations.tsx";
 import { PublicLinks, SiteFrame } from "./site-frame.tsx";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
@@ -227,6 +229,9 @@ function App() {
   const data = me.data!;
   // The operator before their passkey: only their own profile, where one is used or added
   if (data.locked && !/^\/me(\/|$)/.test(loc.pathname)) return <PasskeyFirst me={data} />;
+  // An invitation never takes over an organization they're already in, only a page that isn't open to them yet
+  const invited = invitedHere(data, loc.pathname);
+  if (invited) return <Invited me={data} invitations={invited} />;
   // Landing on /1NEON/: the operator starts at All clients, everyone else in their first client organization
   if (loc.pathname === "/" || loc.pathname === "") {
     const first = data.orgs.find((o) => o.slug !== "neon1") ?? data.orgs[0];
@@ -236,7 +241,7 @@ function App() {
     if (short) return <Navigate to={short} replace />;
     if (data.operator) return <Navigate to="/all/workflow" replace />;
     if (first) return <Navigate to={`/o/${first.slug}/workspace`} replace />;
-    return <div className="content"><PasskeyNote unknown={data.unknownPasskey} /><h1 className="page-title">1NEON</h1><p className="lead">You're signed in but not in any organization yet. Ask neon1 or your admin for an invite.</p></div>;
+    return <NoOrganization me={data} />;
   }
   return (
     <MeCtx.Provider value={data}>
@@ -656,6 +661,24 @@ function SignIn({ unused = false }: { unused?: boolean }) {
           ))}
         </div>
       )}
+      <PublicLinks />
+    </main>
+    </SiteFrame>
+  );
+}
+
+
+/** Signed in, with an invitation to answer first: the sign-in's own frame and box */
+function Invited({ me, invitations }: { me: Me; invitations: Invitation[] }) {
+  const [look] = useSiteTheme();
+  return (
+    <SiteFrame landing>
+    <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>
+      <PasskeyNote unknown={me.unknownPasskey} />
+      <section className="n1-login" aria-labelledby="login-name" data-landing-center="">
+        <Wordmark />
+        <InvitedStep me={me} invitations={invitations} />
+      </section>
       <PublicLinks />
     </main>
     </SiteFrame>
@@ -1392,7 +1415,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
       if (here && scroller) scroller.scrollTop += here.getBoundingClientRect().top - scroller.getBoundingClientRect().top - (scroller.clientHeight - here.offsetHeight) / 2;
       return;
     }
-    (list?.querySelector<HTMLElement>("input") ?? here ?? list?.querySelector<HTMLElement>("a"))?.focus();
+    (list?.querySelector<HTMLElement>("input") ?? here ?? list?.querySelector<HTMLElement>("a, button"))?.focus();
   }, [open]);
   // Arrow keys step through the entries; Escape closes without leaving the frame's menu
   const keys = (e: ReactKeyboardEvent) => {
@@ -1406,17 +1429,18 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const items = [...(ref.current?.querySelectorAll<HTMLElement>(".menu a") ?? [])];
+    const items = [...(ref.current?.querySelectorAll<HTMLElement>(".menu a, .menu button:not(:disabled)") ?? [])];
     if (!items.length) return;
     e.preventDefault();
     const at = items.indexOf(document.activeElement as HTMLElement);
     items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
   };
-  // People in one organization see its name, which goes to its Home, not a chooser
-  const many = me.operator || me.orgs.length > 1;
+  // People in one organization see its name, which goes to its Home, not a chooser, unless an invitation waits
+  const invitations = me.invitations ?? [];
+  const many = me.operator || me.orgs.length > 1 || invitations.length > 0;
   // Outside an organization (profile, FAQs): one organization reads as a way back to it; several, as a choice
   const only = !many ? me.orgs[0] : undefined;
-  const label = all ? "All clients" : current?.name ?? only?.name ?? "Choose an organization";
+  const label = all ? "All clients" : current?.name ?? (me.orgs.length === 1 ? me.orgs[0]?.name : undefined) ?? "Choose an organization";
   const sub = all ? "" : current?.clientId ?? (only ? "back to Home" : "");
   // Test organizations (the replayed cases) stay out of the list until searched for
   const list = me.orgs.filter((o) => (q ? (o.name + o.clientId).toLowerCase().includes(q.toLowerCase()) : !o.test || o.id === current?.id));
@@ -1449,6 +1473,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
               {o.name} <small>{o.clientId}</small>{o.showcase && <> <span className="tag client">Showcase</span></>}
             </Link>
           ))}
+          {invitations.length > 0 && <>{list.length > 0 && <hr />}<InvitationRows invitations={invitations} /></>}
           </div>
         </div>
       )}

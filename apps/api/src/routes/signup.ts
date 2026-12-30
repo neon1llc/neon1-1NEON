@@ -2,11 +2,12 @@
 // and a limited prospect organization (packages/domain/src/prospect.ts). Distrust before trust: the
 // form passes a bot check, a hidden field, a minimum fill time, and counters per address, per email,
 // and per day before anything happens. Then only a pending row and a sign-in account exist; the
-// organization is made when the emailed code proves the address (claimSignup, called from sign-in).
+// organization is made when the emailed code proves the address (claimSignup, called from sign-in), or, for
+// someone already invited somewhere, when they ask for it once signed in (claimOwnSignup).
 // The answer never says whether an email already has an account.
 
 
-import { cleanName, orgNameProblem, DEFAULT_STAGES, DESCRIBES, DESCRIBES_KEYS, FOUND_KEYS, FOUND_VIA, PORTAL_TERMS_EDITION, PublicFace, describesLabel, foundLabel, formatProspectId, MIN_TEXT, newId, slugify, type Member, type Tenant, type User, afterPauses } from "@1neon/domain";
+import { cleanName, orgNameProblem, DESCRIBES_KEYS, FOUND_KEYS, PORTAL_TERMS_EDITION, PublicFace, MIN_TEXT, afterPauses } from "@1neon/domain";
 import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textProblem, type FieldProblems } from "../lib/vet.ts";
 import type { Vetting } from "../vetting/types.ts";
 import { z } from "zod";
@@ -17,7 +18,8 @@ import { shortHash } from "../lib/hash.ts";
 import { body, fail } from "../lib/http.ts";
 import { settling } from "../charges.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { ConflictError, type Row } from "../store/types.ts";
+import { hasJoined, PENDING_MS, SIGNUP_PK, waiting } from "../lib/claim-signup.ts";
+import type { Row } from "../store/types.ts";
 
 
 // --- Limits ----------------------------------------------------------------
@@ -33,20 +35,12 @@ export const SIGNUP_LIMITS = {
   // A person takes longer than this to fill in the form; a script usually doesn't
   minFillMs: 3000,
 } as const;
-// How long a sign-up waits for its code: the sweep removes the sign-in account after a day, and a
-// confirmation later than this is treated as a fresh visitor
-const PENDING_MS = 24 * 60 * 60 * 1000;
 // Counters only need to outlive the day they count
 const COUNTER_KEEP_S = 2 * 24 * 60 * 60;
 
-// The pending sign-ups, one small partition the sweep reads whole, keyed by email
-export const SIGNUP_PK = "SIGNUP";
 // neon1's switch for sign-up, kept in the table so Pradeep can pause it from the portal
 import { activePause, pauseSpans } from "../lib/pause.ts";
-import { testUntilFrom } from "../lib/time.ts";
 export const SIGNUP_SWITCH = { PK: "CONFIG", SK: "SIGNUP" } as const;
-// Prospect numbers (NP-0001) have their own counter, so client numbers stay for clients
-const PROSPECT_COUNTER = { PK: "COUNTER", SK: "PROSPECTID" } as const;
 
 
 // What the form sends. Who they are ("Which describes you best?") is required, and every answer but an
@@ -186,7 +180,7 @@ export function signupRoutes(app: App, k: Kit) {
     // Dev is a private test site: only neon1's own addresses may sign up there
     if (isDev(cfg) && !neon1Only(cfg, b.email)) fail(403, "dev_only", "Dev takes neon1.tech addresses only.");
 
-    // Someone who already has an account just signs in; nothing new is made for them
+    // Someone who already joined an organization just signs in; nothing new is made for them
     await pend(k, b, org, place, who);
 
     // The same email-code sign-in everyone uses; the code proves the address
@@ -198,12 +192,13 @@ export function signupRoutes(app: App, k: Kit) {
 
 
 /** The pending sign-up: what they typed, which terms they accepted, and whether this sign-up made the sign-in
- * account (only then may the sweep remove it). Nothing for someone who already has an account. It expires on
+ * account (only then may the sweep remove it). Nothing for someone who already joined an organization. It expires on
  * its own after three days; the code, or dev's machine sign-in (machine.ts), turns it into the prospect */
 // `test` (dev machine sign-ups only) makes the organization a test one when it is claimed
 export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpBody>, org: string, place: string, who: string, opts: { test?: boolean } = {}) {
   const { repo, d } = k;
-  if (await repo.userIdForEmail(b.email)) return;
+  const uid = await repo.userIdForEmail(b.email);
+  if (uid && hasJoined(await repo.membershipsOf(uid))) return;
   const made = (await d.directory.ensureUser(b.email)) === true;
   // Two sent at once: the second reads the first's row again and keeps its answers too
   await settling(async () => {
@@ -222,93 +217,6 @@ export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpB
       guard: !before ? { create: true } : before.version === undefined ? { always: true } : { version: Number(before.version) },
     }]);
   });
-}
-
-
-/** Whether a pending sign-up can still be confirmed */
-const waiting = (r: Row) => Date.now() - Date.parse(String(r.at)) <= PENDING_MS;
-
-
-/** What the pending row says about who they are and how they found neon1, kept only when it's one of
- * the known answers */
-function prospectAnswers(pending: Record<string, unknown>) {
-  const kind = typeof pending.kind === "string" && pending.kind in DESCRIBES ? pending.kind : undefined;
-  const found = typeof pending.found === "string" && pending.found in FOUND_VIA ? pending.found : undefined;
-  return {
-    ...(kind ? { kind } : {}),
-    ...(kind === "other" && pending.kindOther ? { kindOther: String(pending.kindOther).slice(0, 80) } : {}),
-    ...(found ? { found } : {}),
-    ...(found === "other" && pending.foundOther ? { foundOther: String(pending.foundOther).slice(0, 80) } : {}),
-  };
-}
-
-
-/**
- * After a verified sign-in for an email with no account: make the prospect, if a sign-up for that email
- * is waiting and fresh. Returns the new user's ID, or undefined (no sign-up, so the person isn't invited).
- * The user, the organization, both memberships (theirs and neon1's, so Pradeep hears about it), and
- * the audit event that emails Pradeep land here; the pending row goes once they have.
- * Of several sign-ups for one address, the one sent from the network confirming it counts, or else the newest
- */
-export async function claimSignup(k: Pick<Kit, "repo" | "cfg"> & Partial<Pick<Kit, "d">>, email: string, from?: string): Promise<string | undefined> {
-  const { repo, cfg } = k;
-  const row = await repo.table.get(SIGNUP_PK, email);
-  const tries = row ? [row, ...((row.others as Row[] | undefined) ?? [])].filter(waiting) : [];
-  const pending = tries.find((r) => r.from === from) ?? tries[0];
-  if (!pending) return undefined;
-  // Blocked between the form and the code
-  if ((await k.d?.guard?.check(email)) === "blocked") return undefined;
-  if (isDev(cfg) && !neon1Only(cfg, email)) return undefined;
-
-  const ts = new Date().toISOString();
-  const uid = newId("u");
-  const name = String(pending.name ?? "").slice(0, 80);
-  const orgName = String(pending.org ?? "").slice(0, 80) || name || "My organization";
-  // The address gets a random ending, so a prospect can't take a name a client might need
-  const suffix = [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const tenant: Tenant = {
-    id: newId("t"),
-    slug: `${slugify(orgName).slice(0, 32).replace(/-+$/, "")}-${suffix}`,
-    clientId: formatProspectId(await repo.table.increment(PROSPECT_COUNTER.PK, PROSPECT_COUNTER.SK)),
-    name: orgName,
-    // Where the business is based and its link, as given at sign-up (the form checked them)
-    ...(pending.place ? { place: String(pending.place).slice(0, 80) } : {}),
-    ...(pending.link ? { link: String(pending.link).slice(0, 200) } : {}),
-    status: "active",
-    ...(pending.test === true ? { test: true, testUntil: testUntilFrom(ts) } : {}),
-    stages: DEFAULT_STAGES,
-    prospect: { since: ts, terms: String(pending.terms ?? PORTAL_TERMS_EDITION).slice(0, 20), from: pending.from ? String(pending.from).slice(0, 64) : undefined, ...prospectAnswers(pending) },
-    version: 1,
-    createdAt: ts,
-    updatedAt: ts,
-    updatedBy: uid,
-  };
-  const user: User = { id: uid, email, name, title: "", phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", tour: "new", version: 1, createdAt: ts, updatedAt: ts, updatedBy: uid };
-
-  const member = (userId: string, mail: string, memberName: string): Member => ({
-    tenantId: tenant.id, userId, email: mail, name: memberName, title: "", access: "admin", status: "joined",
-    invitedBy: uid, invitedAt: ts, joinedAt: ts, version: 1, createdAt: ts, updatedAt: ts, updatedBy: uid,
-  });
-  // One write for all of it: an account without its organization couldn't be put right by signing in again
-  const ops = [...repo.newUserOps(user), ...repo.newTenantOps(tenant), repo.memberOp(member(uid, email, name), { create: true })];
-  // neon1's operator joins, so the new prospect, their projects, and their files reach Pradeep's inbox
-  const opEmail = cfg.operatorEmails[0];
-  const opId = opEmail ? await repo.userIdForEmail(opEmail) : undefined;
-  if (opId && opEmail) ops.push(repo.memberOp(member(opId, opEmail, (await repo.getUser(opId))?.name ?? "neon1"), { create: true }));
-  ops.push(
-    repo.membershipRevOp(tenant.id, 0),
-    repo.auditOp({ tenantId: tenant.id, actorId: uid, action: "prospect.signedup", target: tenant.id, summary: `${name || email} (${email}) signed up as ${orgName} (${tenant.clientId})${[tenant.prospect?.kind && describesLabel(tenant.prospect), tenant.place, tenant.link, tenant.prospect?.found && `found via ${foundLabel(tenant.prospect)}`].filter(Boolean).map((x) => `, ${x}`).join("")}` }),
-    { delete: { PK: SIGNUP_PK, SK: email } },
-  );
-  // The email claim decides a race between two confirmations: the loser reads the winner's user
-  try {
-    await repo.table.write(ops);
-  } catch (e) {
-    const won = e instanceof ConflictError ? await repo.userIdForEmail(email) : undefined;
-    if (won) return won;
-    throw e;
-  }
-  return uid;
 }
 
 

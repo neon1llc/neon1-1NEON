@@ -114,6 +114,8 @@
 - A minute's work that fails or runs out of time never holds up the rest, and the log says what was left out.
 
 ### Changed
+- An invitation waits for your yes: after signing in you see who invited you and where, and choose **Accept**. Until then the organization stays closed to you. Already in another one, you find the invitation in the organization list.
+- Someone invited who also filled in the sign-up form can set up their own organization instead, or as well.
 - A push to `main` no longer deploys. Production takes two runs started by hand: one passes every check, plans, and prints an approval, and one ships exactly that plan and those files. A deploy never deletes what holds people's data or sign-ins.
 - Sign-in checks passkeys more closely.
 - Each sign-in starts from a clean page.

@@ -85,7 +85,7 @@ export function samples(): Sample[] {
   add("neon1-alerts-client", "alerts", noticeEmail({ ...client, operator: true, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false, itemTitle: "Stock export format", quote: "Can the sample file carry the SKU in its first column?" }));
 
   // 1NEON: invitations
-  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "neon1", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com" }));
+  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "neon1", url: "https://dev.neon1.tech/1NEON/o/harborline-outfitters/workspace?email=dana%40example.com" }));
 
   // neon1 Security: codes and sign-in method changes
   add("1neon-security-signin-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/1NEON/", at }));

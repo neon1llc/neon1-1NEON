@@ -80,10 +80,71 @@ describe("identity", () => {
     expect(op.json.orgs).toHaveLength(4);
   });
 
-  it("marks an invited member joined on first visit", async () => {
-    await call("lee@ridgeviewauto.example", "GET", "/me");
-    const members = await call(OP, "GET", `/t/${s.harbor.id}/members`);
-    expect(members.json.find((m: { email: string }) => m.email === "lee@ridgeviewauto.example").status).toBe("joined");
+  it("joins nobody on a first visit, and lists the invitation", async () => {
+    const lee = "lee@ridgeviewauto.example";
+    const me = await call(lee, "GET", "/me");
+    expect(me.json.orgs).toEqual([]);
+    expect(me.json.invitations).toEqual([{ tenantId: s.harbor.id, slug: s.harbor.slug, name: s.harbor.name, inviter: "neon1", invitedAt: expect.any(String) }]);
+    expect((await repo.getMember(s.harbor.id, s.lee.id))!).toMatchObject({ status: "invited", version: 1 });
+    // An inviter nobody knows any more is neon1
+    const m = (await repo.getMember(s.harbor.id, s.lee.id))!;
+    await repo.saveMember({ ...m, invitedBy: "u_gone", version: m.version + 1 }, { version: m.version });
+    expect((await call(lee, "GET", "/me")).json.invitations[0].inviter).toBe("neon1");
+    // Only an active organization's invitation is shown
+    const t = (await repo.getTenant(s.harbor.id))!;
+    await repo.saveTenant({ ...t, status: "archived", version: t.version + 1 }, t.version);
+    expect((await call(lee, "GET", "/me")).json).not.toHaveProperty("invitations");
+    expect((await call(lee, "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(404);
+  });
+
+  it("opens an organization only once its invitation is accepted", async () => {
+    const lee = "lee@ridgeviewauto.example", at = `/t/${s.harbor.id}`;
+    for (const [method, path] of [["GET", at], ["GET", `${at}/projects`], ["GET", `${at}/members`], ["POST", `${at}/projects`]] as const) {
+      const r = await call(lee, method, path, method === "POST" ? { name: "Too soon" } : undefined);
+      expect([r.status, r.json.error], `${method} ${path}`).toEqual([403, "invitation_waiting"]);
+    }
+    expect((await call(lee, "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
+    expect((await call(lee, "GET", at)).status).toBe(200);
+    expect((await call(lee, "POST", `${at}/projects`, { name: "In now" })).status).toBe(201);
+    const me = await call(lee, "GET", "/me");
+    expect(me.json.orgs.map((o: { id: string }) => o.id)).toEqual([s.harbor.id]);
+    expect(me.json).not.toHaveProperty("invitations");
+  });
+
+  it("lets only the person invited accept, and answers everyone else as an outsider", async () => {
+    const tomas = "tomas@harborlineoutfitters.example", accept = (as: string, tid: string) => call(as, "POST", `/me/invitations/${tid}/accept`);
+    const outsider = await call(tomas, "GET", `/t/${s.harbor.id}`);
+    expect(await accept(tomas, s.harbor.id)).toEqual(outsider);
+    expect(await accept(tomas, "t_nowhere")).toEqual(outsider);
+    expect((await repo.getMember(s.harbor.id, s.lee.id))!.status).toBe("invited");
+    const m = (await repo.getMember(s.harbor.id, s.lee.id))!;
+    await repo.saveMember({ ...m, status: "deactivated", version: m.version + 1 }, { version: m.version });
+    expect(await accept("lee@ridgeviewauto.example", s.harbor.id)).toEqual(outsider);
+    expect((await repo.getMember(s.harbor.id, s.lee.id))!.status).toBe("deactivated");
+  });
+
+  it("keeps a suspension and an off mark through accepting", async () => {
+    const m = (await repo.getMember(s.harbor.id, s.lee.id))!, at = new Date().toISOString();
+    await repo.saveMember({ ...m, suspended: { at, why: "super" }, off: { at, by: s.pradeep.id }, version: m.version + 1 } as typeof m, { version: m.version });
+    expect((await call("lee@ridgeviewauto.example", "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
+    expect(await repo.getMember(s.harbor.id, s.lee.id)).toMatchObject({ status: "joined", suspended: { at }, off: { at } });
+    expect((await call("lee@ridgeviewauto.example", "GET", `/t/${s.harbor.id}`)).json.error).toBe("off");
+  });
+
+  it("still joins neon1's own operator by itself, and asks someone an admin once marked as joined", async () => {
+    const op = (await repo.getMember(s.harbor.id, s.pradeep.id))!;
+    await repo.saveMember({ ...op, status: "invited", joinedAt: undefined, version: op.version + 1 }, { version: op.version });
+    const me = await call(OP, "GET", "/me");
+    expect(me.json).not.toHaveProperty("invitations");
+    expect(await repo.getMember(s.harbor.id, s.pradeep.id)).toMatchObject({ status: "joined", joinedAt: expect.any(String) });
+    expect((await repo.listAudit(s.harbor.id, 50)).filter((e) => e.action === "member.joined" && e.actorId === s.pradeep.id)).toHaveLength(1);
+    const lee = (await repo.getMember(s.harbor.id, s.lee.id))!;
+    await repo.saveMember({ ...lee, status: "joined", version: lee.version + 1 }, { version: lee.version });
+    expect((await call("lee@ridgeviewauto.example", "GET", "/me")).json).toMatchObject({ orgs: [], invitations: [{ tenantId: s.harbor.id }] });
+    expect((await call("lee@ridgeviewauto.example", "GET", `/t/${s.harbor.id}`)).json.error).toBe("invitation_waiting");
+    expect((await call("lee@ridgeviewauto.example", "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
+    expect(await repo.getMember(s.harbor.id, s.lee.id)).toMatchObject({ joinedAt: expect.any(String), lastSeenAt: expect.any(String) });
+    expect((await repo.listAudit(s.harbor.id, 50)).filter((e) => e.action === "member.joined" && e.actorId === s.lee.id)).toHaveLength(1);
   });
 });
 
@@ -230,6 +291,7 @@ describe("All clients view", () => {
 describe("access levels", () => {
   it("lets viewers read and submit requests but not edit", async () => {
     await call(OP, "POST", `/t/${s.acme.id}/members/invite`, { people: [{ email: "viewer@harborlineoutfitters.example", access: "viewer" }] });
+    expect((await call("viewer@harborlineoutfitters.example", "POST", `/me/invitations/${s.acme.id}/accept`)).status).toBe(200);
     const projects = await call("viewer@harborlineoutfitters.example", "GET", `/t/${s.acme.id}/projects`);
     const pid = projects.json[0].id;
     expect((await call("viewer@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/projects/${pid}/items`, { kind: "request", title: "Can we add text reminders?" })).status).toBe(201);
@@ -998,7 +1060,7 @@ describe("whose profile an organization sees", () => {
   /** Ridgeview, whose admin is Lee, invites Tomas under a name it typed */
   const invite = async () => {
     await profile({ name: "Tomas Greer", title: "Inventory lead", ...LINKS });
-    await call(LEE, "GET", "/me");
+    expect((await call(LEE, "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
     expect((await call(OP, "POST", `/t/${s.harbor.id}/members/invite`, { people: [{ email: TOMAS, name: "Tom G", title: "Guest", access: "viewer" }] })).status).toBe(201);
   };
   const expectOwnCopy = (m: object, copy: { name: string; title: string }) => {
@@ -1012,14 +1074,31 @@ describe("whose profile an organization sees", () => {
     // The organization he's in still sees his profile
     expect(await row(PRIYA, s.acme.id)).toMatchObject({ name: "Tomas Greer", title: "Inventory lead", ...LINKS });
     await call(TOMAS, "GET", "/me");
+    expectOwnCopy(await row(LEE, s.harbor.id), { name: "Tom G", title: "Guest" });
+    expect((await call(TOMAS, "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
     expect(await row(LEE, s.harbor.id)).toMatchObject({ status: "joined", name: "Tomas Greer", title: "Inventory lead", ...LINKS });
   });
 
-  it("doesn't count an invitation an admin marks as joined", async () => {
+  it("keeps someone invited until they accept, whatever an admin saves", async () => {
     await invite();
     const m = await row(OP, s.harbor.id);
     expect((await call(OP, "PATCH", `/t/${s.harbor.id}/members/${s.dana.id}`, { version: m.version, status: "joined" })).status).toBe(200);
+    expect(await row(LEE, s.harbor.id)).toMatchObject({ status: "invited" });
     expectOwnCopy(await row(LEE, s.harbor.id), { name: "Tom G", title: "Guest" });
+    // Taken off and brought back before ever accepting, the choice is still theirs
+    for (const status of ["deactivated", "joined"]) {
+      const { version } = await row(OP, s.harbor.id);
+      expect((await call(OP, "PATCH", `/t/${s.harbor.id}/members/${s.dana.id}`, { version, status })).status).toBe(200);
+    }
+    expect(await row(OP, s.harbor.id)).toMatchObject({ status: "invited" });
+    expect((await call(TOMAS, "GET", `/t/${s.harbor.id}`)).status).toBe(403);
+    expect((await call(TOMAS, "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
+    // Someone who had joined comes straight back
+    for (const status of ["deactivated", "joined"]) {
+      const { version } = await row(OP, s.harbor.id);
+      expect((await call(OP, "PATCH", `/t/${s.harbor.id}/members/${s.dana.id}`, { version, status })).status).toBe(200);
+    }
+    expect(await row(OP, s.harbor.id)).toMatchObject({ status: "joined" });
   });
 
   it("shows someone removed as the organization had them, not what they changed since", async () => {

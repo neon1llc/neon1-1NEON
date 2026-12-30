@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { PROSPECT_LIMITS, type User } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { signupGuard } from "./lib/guard.ts";
-import { claimSignup, SIGNUP_LIMITS, SIGNUP_PK, sweepSignups } from "./routes/signup.ts";
+import { claimSignup, SIGNUP_PK } from "./lib/claim-signup.ts";
+import { SIGNUP_LIMITS, sweepSignups } from "./routes/signup.ts";
 import { WRITE_LIMITS } from "./lib/guards.ts";
 import { sweepRequests } from "./routes/requests.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
@@ -44,8 +45,8 @@ beforeEach(async () => {
 const form = { email: "dana@example.com", name: "Dana Kim", kind: "small", org: "Kim Dental", link: "kimdental.com", terms: true, elapsed: 8000 };
 const signup = (b: unknown, ip = "203.0.113.7") =>
   app.request("/1NEON/api/auth/signup", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-forwarded-for": ip }, body: JSON.stringify(b) });
-const as = (email: string, path: string, method = "GET", b?: unknown) =>
-  app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email }, body: b === undefined ? undefined : JSON.stringify(b) });
+const as = (email: string, path: string, method = "GET", b?: unknown, ip?: string) =>
+  app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email, ...(ip ? { "x-forwarded-for": ip } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
 
 /** Sign up and prove the code: the prospect's user ID and organization */
 async function prospect(email = form.email) {
@@ -234,7 +235,9 @@ describe("the sign-up form", () => {
     expect((await post(checked, { ...form, check: "good" })).status).toBe(200);
   });
 
-  it("answers the same for an email that already has an account, and makes nothing new", async () => {
+  it("answers the same for an email that already joined an organization, and makes nothing new", async () => {
+    // neon1's operator joins the first free account
+    await prospect("first@example.com");
     const start = async () => ({ next: { step: "code" } });
     const signedIn = createApp({ cfg, repo, directory, mailer, storage, auth: { start } as never });
     const answer = async (email: string) => {
@@ -1100,5 +1103,150 @@ describe("a free account's invitations", () => {
     expect(await repo.table.get(SIGNUP_PK, guest)).toBeTruthy();
     // Invited again, it goes through
     expect((await invite(tid, guest)).status).toBe(201);
+  });
+});
+
+
+describe("someone invited who also signs up", () => {
+  const HERE = "203.0.113.7", ELSEWHERE = "198.51.100.9";
+  /** neon1 makes a client organization and invites Dana to it; her user ID and the organization's */
+  async function invited(email = form.email, slug = "harbor-dental") {
+    const org = await (await as(OP, "/orgs", "POST", { name: "Harbor Dental", slug })).json() as { id: string };
+    expect((await as(OP, `/t/${org.id}/members/invite`, "POST", { people: [{ email, name: "D. Kim", access: "editor" }] })).status).toBe(201);
+    return { tid: org.id, uid: (await repo.userIdForEmail(email))! };
+  }
+  const me = async (ip = HERE, email = form.email) => (await as(email, "/me", "GET", undefined, ip)).json() as Promise<{ user: User; orgs: { id: string; name: string }[]; invitations?: { tenantId: string }[]; signup?: unknown }>;
+  const setUp = (ip = HERE, email = form.email) => as(email, "/me/signup", "POST", {}, ip);
+  const accept = (tid: string, email = form.email) => as(email, `/me/invitations/${tid}/accept`, "POST", {});
+
+  it("makes nothing at sign-in, then their own organization when they press the button, and the invitation stands", async () => {
+    const { tid, uid } = await invited();
+    expect((await signup(form)).status).toBe(200);
+    // Signing in is an existing person's: the waiting sign-up isn't carried out by it
+    const tokens = { sub: "sub-dana", email: form.email, emailVerified: true, method: "code", jti: "j-dana" };
+    const signedIn = createApp({ cfg, repo, directory, mailer, storage, auth: { answer: async () => ({ next: { step: "done" }, verified: tokens }), stepEmail: async () => form.email, identify: async () => undefined, logout: async () => "/" } as never });
+    const done = await signedIn.request("/1NEON/api/auth/step", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-forwarded-for": HERE }, body: JSON.stringify({ op: "answer", kind: "code", value: "12345678" }) });
+    expect(await done.json()).toEqual({ step: "done" });
+    expect(await repo.membershipsOf(uid)).toHaveLength(1);
+    const before = await me();
+    expect(before.orgs).toEqual([]);
+    expect(before.signup).toEqual({ name: "Kim Dental" });
+    expect(before.invitations!.map((i) => i.tenantId)).toEqual([tid]);
+
+    const r = await setUp();
+    expect(r.status).toBe(201);
+    const { slug } = await r.json() as { slug: string };
+    const after = await me();
+    expect(after.user).toMatchObject({ id: uid, name: "Dana Kim" });
+    expect(after.orgs).toMatchObject([{ name: "Kim Dental", slug, access: "admin" }]);
+    expect(after.signup).toBeUndefined();
+    expect(after.invitations!.map((i) => i.tenantId)).toEqual([tid]);
+    const own = after.orgs[0]!.id;
+    expect((await repo.listMembers(own)).map((m) => m.email).sort()).toEqual([form.email, OP].sort());
+    expect((await repo.listAudit(own, 20)).filter((e) => e.action === "prospect.signedup" && e.actorId === uid)).toHaveLength(1);
+    expect((await repo.getTenant(own))!.prospect).toMatchObject({ terms: expect.any(String), kind: "small" });
+    expect(await repo.table.get(SIGNUP_PK, form.email)).toBeUndefined();
+    // Both can be theirs
+    expect((await accept(tid)).status).toBe(200);
+    expect((await me()).orgs).toHaveLength(2);
+  });
+
+  it("offers and makes nothing from answers sent on another network", async () => {
+    const { uid } = await invited();
+    await signup(form, ELSEWHERE);
+    expect(await me()).not.toHaveProperty("signup");
+    expect((await setUp()).status).toBe(404);
+    expect(await repo.membershipsOf(uid)).toHaveLength(1);
+    // Their own answers count even when someone else's came later
+    await signup({ ...form, org: "Dana's Own" });
+    await signup({ ...form, org: "Not Kim Dental" }, ELSEWHERE);
+    expect((await me()).signup).toEqual({ name: "Dana's Own" });
+    expect((await setUp()).status).toBe(201);
+    expect((await me()).orgs.map((o) => o.name)).toEqual(["Dana's Own"]);
+  });
+
+  it("offers nothing from an answer older than a day, or for an address blocked since", async () => {
+    await invited();
+    await signup(form);
+    const row = (await repo.table.get(SIGNUP_PK, form.email))!;
+    await repo.table.write([{ put: { ...row, at: new Date(Date.now() - 25 * 3600_000).toISOString() }, guard: { always: true } }]);
+    expect(await me()).not.toHaveProperty("signup");
+    expect((await setUp()).status).toBe(404);
+    await repo.table.write([{ put: row, guard: { always: true } }]);
+    app = createApp({ cfg, repo, directory, mailer, storage, guard: { check: async () => "blocked" } as never });
+    expect(await me()).not.toHaveProperty("signup");
+    expect((await setUp()).status).toBe(404);
+  });
+
+  it("makes one organization when pressed twice at once", async () => {
+    const { uid } = await invited();
+    await signup(form);
+    const both = await Promise.all([setUp(), setUp()]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 404]);
+    expect(await repo.membershipsOf(uid)).toHaveLength(2);
+  });
+
+  it("makes nothing once they have joined, also when they accept as it's made", async () => {
+    const { tid, uid } = await invited();
+    await signup(form);
+    const write = repo.table.write.bind(repo.table);
+    let raced = false;
+    repo.table.write = async (ops) => {
+      if (!raced && ops.some((o) => "put" in o && o.put.type === "tenant")) { raced = true; expect((await accept(tid)).status).toBe(200); }
+      return write(ops);
+    };
+    expect((await setUp()).status).toBe(404);
+    expect(raced).toBe(true);
+    expect(await repo.membershipsOf(uid)).toHaveLength(1);
+    expect(await me()).not.toHaveProperty("signup");
+  });
+
+  it("keeps the name of someone who had joined before, and lets them start again once they've left", async () => {
+    const { tid, uid } = await invited();
+    expect((await accept(tid)).status).toBe(200);
+    const m = (await repo.getMember(tid, uid))!;
+    await repo.saveMember({ ...m, status: "deactivated", version: m.version + 1 }, { version: m.version });
+    await signup(form);
+    expect((await setUp()).status).toBe(201);
+    expect((await repo.getUser(uid))!.name).toBe("D. Kim");
+  });
+
+  it("answers the form the same for a new, an invited, and a joined address, and keeps nothing for one who joined", async () => {
+    const { tid } = await invited();
+    await invited("joined@example.com", "harbor-two");
+    const joined = (await repo.membershipsOf((await repo.userIdForEmail("joined@example.com"))!))[0]!;
+    expect((await accept(joined.tenantId, "joined@example.com")).status).toBe(200);
+    expect(tid).not.toBe(joined.tenantId);
+    const start = async () => ({ next: { step: "code" } });
+    const signedOut = createApp({ cfg, repo, directory, mailer, storage, auth: { start } as never });
+    const answer = async (email: string) => {
+      const r = await signedOut.request("/1NEON/api/auth/signup", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-forwarded-for": HERE }, body: JSON.stringify({ ...form, email }) });
+      return [r.status, await r.text(), Object.fromEntries(r.headers)];
+    };
+    const first = await answer("new@example.com");
+    expect(await answer(form.email)).toEqual(first);
+    expect(await answer("joined@example.com")).toEqual(first);
+    expect(await repo.table.get(SIGNUP_PK, form.email)).toBeDefined();
+    expect(await repo.table.get(SIGNUP_PK, "joined@example.com")).toBeUndefined();
+  });
+
+  it("keeps their sign-in account when the sign-up runs out", async () => {
+    // Their sign-in account was missing, so the sign-up is what made it
+    await invited();
+    directory.users.delete(form.email);
+    await signup(form);
+    const row = (await repo.table.get(SIGNUP_PK, form.email))!;
+    expect(row.made).toBe(true);
+    await repo.table.write([{ put: { ...row, at: new Date(Date.now() - 25 * 3600_000).toISOString() }, guard: { always: true } }]);
+    expect(await sweepSignups({ repo, d: { directory } as never })).toEqual({ removed: 0 });
+    expect(directory.users.has(form.email)).toBe(true);
+    expect(await repo.table.get(SIGNUP_PK, form.email)).toBeUndefined();
+  });
+
+  it("still can't have texts sent while a client's invitation waits", async () => {
+    const { tid } = await invited();
+    expect((await (await as(form.email, "/me/phone/verify", "POST", {})).json() as { error: string }).error).toBe("prospect_limit");
+    expect((await accept(tid)).status).toBe(200);
+    expect((await (await as(form.email, "/me/phone/verify", "POST", {})).json() as { error: string }).error).not.toBe("prospect_limit");
   });
 });

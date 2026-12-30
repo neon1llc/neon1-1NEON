@@ -4,18 +4,21 @@
 
 import { hasPasskey } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
-import { cleanName, nameProblem, offText, UpdateMeInput, type Member, type Tenant, type User } from "@1neon/domain";
+import { awaitsYes, cleanName, nameProblem, offText, UpdateMeInput, type Member, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { failFields } from "../lib/vet.ts";
 import { phoneEmail } from "../emails.ts";
 import { assurance } from "../lib/assurance.ts";
 import { seenDevice } from "../lib/devices.ts";
-import { body, defined, fail, now, who } from "../lib/http.ts";
+import { senderOf } from "../lib/edge.ts";
+import { body, defined, fail, now, REASONS, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { notMeLink, sessionElsewhere } from "../lib/signins.ts";
 import { outboxOp } from "../outbox.ts";
 import { codeText, e164, hashCode, smsAfterSave, smsDestinationAllowedByConfig, smsFactorOn, smsState, phoneDigest } from "../sms.ts";
-import { ConflictError } from "../store/types.ts";
+import { settling } from "../charges.ts";
+import { ConflictError, type WriteOp } from "../store/types.ts";
+import { claimOwnSignup, ownSignup } from "../lib/claim-signup.ts";
 
 
 // The caller's own account: who they are, their organizations, and phone confirmation
@@ -30,25 +33,32 @@ export function meRoutes(app: App, k: Kit) {
     const elsewhere = await seenDevice(repo, c, d.cfg, user.id, jti).catch(() => undefined);
     if (elsewhere) await sessionElsewhere(k, user, elsewhere);
     const memberships = await repo.membershipsOf(user.id);
-    // First visit after an invite: mark joined. Every visit: last seen
+    // An invitation waits for its own yes (accept, below). neon1's operator is the exception: the setup script invites
+    // them, and their first visit joins
+    const invited = actor.operator ? [] : memberships.filter(awaitsYes);
+    const active = memberships.filter((m) => m.status !== "deactivated" && !invited.includes(m));
+    // Every visit: last seen
     const t = now();
-    for (const m of memberships) {
-      if (m.status === "deactivated") continue;
-      const joined = m.status === "invited";
+    for (const m of active) {
+      const joined = awaitsYes(m);
       const stale = !m.lastSeenAt || Date.parse(t) - Date.parse(m.lastSeenAt) > 5 * 60 * 1000;
       if (joined || stale) {
-        const next: Member = { ...m, status: "joined", joinedAt: m.joinedAt ?? t, lastSeenAt: t, version: m.version + 1, updatedAt: t, updatedBy: user.id };
         // Two requests at once: the one that saved records it, so nobody is told twice
-        if (!(await repo.saveMember(next, { version: m.version }).then(() => true, () => false))) continue;
-        if (joined) await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.joined", target: user.id, summary: `${user.name || user.email} joined` })]);
+        await repo.table.write(joined ? joinOps(m, user, t) : [seenOp(m, t)]).catch(() => undefined);
       }
     }
-    const active = memberships.filter((m) => m.status !== "deactivated");
     const accessByEarly = new Set(active.map((m) => m.tenantId));
     // The operator sees every active organization; everyone else sees their own
     // A locked operator sees their own profile and nothing about anyone else
     const tenants = locked ? [] : actor.operator ? (await repo.listTenants()).filter((t) => !t.neon1Out || accessByEarly.has(t.id)) : (await Promise.all(active.map((m) => repo.getTenant(m.tenantId)))).filter(Boolean) as Tenant[];
     const accessBy = new Map(active.map((m) => [m.tenantId, m.access] as const));
+    const invitations = (await Promise.all(invited.map(async (m) => {
+      const [org, by] = await Promise.all([repo.getTenant(m.tenantId), repo.getUser(m.invitedBy)]);
+      return org && takesPeople(org) ? [{ tenantId: org.id, slug: org.slug, name: org.name, inviter: by?.name || "neon1", invitedAt: m.invitedAt }] : [];
+    }))).flat();
+    // Their own sign-up, sent from this network, while they have joined nothing
+    // Never worth failing the page over
+    const signup = await ownSignup(k, user, memberships, await senderOf(c)).catch(() => undefined);
     const app = await repo.getTotp(user.id);
     const totp = Boolean(app?.confirmed);
     // Opening 1NEON seals an authenticator saved before secrets were
@@ -78,7 +88,49 @@ export function meRoutes(app: App, k: Kit) {
           return { id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, access: actor.operator ? "admin" : accessBy.get(t.id), ...(off ? { off } : {}), ...(actor.operator && t.test ? { test: true } : {}), ...(actor.operator && t.standing ? { showcase: true } : {}) };
         })
         .sort((a, b) => a.clientId.localeCompare(b.clientId)),
+      ...(invitations.length ? { invitations } : {}),
+      ...(signup ? { signup } : {}),
     });
+  });
+
+  /** Whether an organization still takes people in: open, and not on its way out */
+  const takesPeople = (t: Tenant) => t.status === "active" && !t.deletingAt && !t.prospect?.deletingAt;
+
+  // Every visit: last seen. Someone an admin marked as joined gets their date here too
+  function seenOp(m: Member, t: string): WriteOp {
+    return repo.memberOp({ ...m, status: "joined", joinedAt: m.joinedAt ?? t, lastSeenAt: t, version: m.version + 1, updatedAt: t, updatedBy: m.userId }, { version: m.version });
+  }
+
+  // Say yes to one invitation, for the caller alone. Asking again is still yes
+  app.post("/me/invitations/:tid/accept", async (c) => {
+    const { user, locked } = who(c);
+    if (locked) fail(403, "passkey_required", "Confirm it's you with your passkey to go on.");
+    const tid = c.req.param("tid");
+    // The invitation's own row can change at the same moment (its email was sent), so it's read again
+    await settling(async () => {
+      const [tenant, m] = await Promise.all([repo.getTenant(tid), repo.getMember(tid, user.id)]);
+      if (tenant && m?.status === "joined" && !awaitsYes(m)) return;
+      if (!m) c.set("outside", { tenantId: tenant?.id });
+      if (!tenant || !m || !awaitsYes(m) || !takesPeople(tenant)) fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
+      // As in app.ts: a write between a reset's copy and its clearing would be lost
+      if (tenant.resetting) fail(409, "resetting", "This organization is being reset. Try again in a few minutes.");
+      await repo.table.write(joinOps(m, user, now()));
+    });
+    return c.json({ ok: true });
+  });
+
+  /** Joining, with its audit event in the same write */
+  function joinOps(m: Member, user: User, t: string): WriteOp[] {
+    return [seenOp(m, t), repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.joined", target: user.id, summary: `${user.name || user.email} joined` })];
+  }
+
+  // Make the organization they signed up for, once they ask. Signing in never does, since anyone can fill in the form
+  app.post("/me/signup", async (c) => {
+    const { user, locked } = who(c);
+    if (locked) fail(403, "passkey_required", "Confirm it's you with your passkey to go on.");
+    const made = await claimOwnSignup(k, user.id, await senderOf(c));
+    if (!made) fail(404, "no_signup", "There's no sign-up waiting for you here. Reload the page to see where you belong.");
+    return c.json({ slug: made.slug }, 201);
   });
 
   // People edit only their own profile; operator and strong sign-in can't be set here

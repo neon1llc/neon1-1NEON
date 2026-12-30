@@ -26,7 +26,7 @@ import { signupRoutes } from "./routes/signup.ts";
 import { keepRoutes, prospectRoutes } from "./routes/prospects.ts";
 import { suspensionRoutes } from "./routes/suspensions.ts";
 import { archiveRoutes } from "./routes/archive.ts";
-import { QUOTA_SK, accountGuard, prospectGuard, suspensionGuard } from "./lib/guards.ts";
+import { QUOTA_SK, accountGuard, prospectGuard, suspensionGuard, stillInvited } from "./lib/guards.ts";
 import { commentRoutes } from "./routes/comments.ts";
 import { streamRoutes } from "./routes/stream.ts";
 import { contactRoutes } from "./routes/contact.ts";
@@ -292,6 +292,7 @@ export function createApp(d: Deps) {
     if (!actor.operator) {
       // Archived ahead of its purge: shut to everyone but super, who can restore it (routes/archive.ts)
       if (tenant.status === "archived") fail(403, "archived", "This organization is archived.");
+      stillInvited(member);
       if (offNow(tenant.off)) fail(403, "off", offText(tenant.off!, "org"));
       if (offNow(member?.off)) fail(403, "off", offText(member!.off!, "account"));
     }

@@ -186,9 +186,10 @@ export function memberRoutes(app: App, k: Kit) {
     return c.json(out, 201);
   });
 
-  /** An invitation email's outbox row; its createdAt doubles as the membership's invite.queuedAt */
+  /** An invitation email's outbox row; its createdAt doubles as the membership's invite.queuedAt. Its link opens the
+   * organization itself, so someone already in another one is still asked (web lib/invitations.ts) */
   function inviteOutbox(t: Tenant, m: Member, inviter: User) {
-    const op = outboxOp(`I#${newId()}`, { kind: "invite", tenantId: t.id, userId: m.userId, email: m.email, orgName: t.name, inviter: inviter.name || "neon1", url: `${cfg.publicUrl}/1NEON/?email=${encodeURIComponent(m.email)}` });
+    const op = outboxOp(`I#${newId()}`, { kind: "invite", tenantId: t.id, userId: m.userId, email: m.email, orgName: t.name, inviter: inviter.name || "neon1", url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace?email=${encodeURIComponent(m.email)}` });
     return { op, at: String(("put" in op && op.put.createdAt) || now()) };
   }
 
@@ -223,6 +224,8 @@ export function memberRoutes(app: App, k: Kit) {
     const input = await body(c, UpdateMemberInput);
     if (isProspect(t) && input.access === "admin" && m.access !== "admin") fail(403, "free_access", "A free account has one admin; others are editors or viewers.");
     const next: Member = { ...m, ...defined({ access: input.access, title: input.title, status: input.status }), version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    // Only the person can join: someone who never did stays invited, or is invited again, until they accept (routes/me.ts)
+    if (next.status === "joined" && m.status !== "joined" && !m.joinedAt && !cfg.operatorEmails.includes(m.email.toLowerCase())) next.status = "invited";
     // A viewer made an editor, or someone brought back, takes a free seat that has to be there
     if (isProspect(t) && !cfg.operatorEmails.includes(m.email.toLowerCase())) {
       const before = await activePeople(t.id);

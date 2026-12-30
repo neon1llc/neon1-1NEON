@@ -20,8 +20,8 @@ export function inviteEmail(opts: { orgName: string; inviter: string; url: strin
     preheader: `${opts.inviter} invited you to ${atEnd(opts.orgName)}`,
     intro: [`${opts.inviter} invited you. Your projects, decisions, files, and invoices with neon1 are all there.`],
     facts: [{ k: "Sign in", v: "With a code sent to this address" }],
-    action: { label: "Accept the invitation", url: opts.url },
-    why: "Not expecting this? Ignore it. Nothing happens until you sign in.",
+    action: { label: "Open the invitation", url: opts.url },
+    why: "Not expecting this? Ignore it. You join only if you accept.",
     more: ["Reply to this email to ask a question."],
   });
   return { subject: subjectOf("Invitation", `${opts.orgName}, from ${opts.inviter}`, 90), ...mail, as: "portal" as SenderKind, replyTo: HELLO };

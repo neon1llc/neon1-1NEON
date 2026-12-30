@@ -417,6 +417,8 @@ describe("the operator needs a passkey", () => {
     expect(me.locked).toBe(true);
     expect(me.orgs).toEqual([]);
     expect((await pc.send("GET", "/me/security", "o1")).status).toBe(200);
+    const tid = (await repo.listTenants())[0]!.id;
+    for (const path of [`/me/invitations/${tid}/accept`, "/me/signup"]) expect(await errorOf(await pc.send("POST", path, "o1", {}))).toBe("passkey_required");
     expect(await errorOf(await pc.send("POST", "/me/passkey/start", "o1", {}))).not.toBe("passkey_required");
     // Proved once is enough to read, even after the step-up time has passed
     await repo.saveSession("o1", uid, true, { strongAt: new Date().toISOString(), strongUntil: new Date(Date.now() - 1000).toISOString() });
@@ -455,6 +457,24 @@ describe("after a reported sign-in", () => {
     await browser(PC).signIn("s7");
     expect(alerts()).toHaveLength(4);
     expect(alerts()[3]!.text).toContain("2 other new sign-ins");
+  });
+
+  it("tells the admins of organizations the person joined, not of one that only invited them", async () => {
+    const told = async (status: "joined" | "invited", session: string) => {
+      const m = (await repo.membershipsOf(uid))[0]!;
+      await repo.saveMember({ ...m, access: "editor", status, version: m.version + 1 }, { version: m.version });
+      const u = (await repo.membershipsOf((await repo.userIdForEmail("tomas@harborlineoutfitters.example"))!))[0]!;
+      await repo.saveMember({ ...u, access: "admin", version: u.version + 1 }, { version: u.version });
+      const n = alerts().length;
+      await browser(PHONE).signIn(session);
+      await browser(PC).signIn(`${session}-pc`);
+      expect(alerts().length).toBeGreaterThan(n);
+      mailer.sent.splice(0, mailer.sent.length, ...alerts());
+      await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts().at(-1)!.text) });
+      return mailer.sent.filter((x) => x.subject.startsWith("Reported sign-in")).map((x) => x.to);
+    };
+    expect(await told("joined", "t1")).toContain("tomas@harborlineoutfitters.example");
+    expect(await told("invited", "t2")).toEqual([OP]);
   });
 
   it("holds agreement, payment, and people changes until a passkey is used, and says who was told", async () => {

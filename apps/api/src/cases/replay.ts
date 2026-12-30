@@ -9,7 +9,8 @@ import { createApp } from "../app.ts";
 import type { Config } from "../config.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "../services.ts";
 import { noteSignIn } from "../lib/signins.ts";
-import { claimSignup, sweepSignups } from "../routes/signup.ts";
+import { claimSignup } from "../lib/claim-signup.ts";
+import { sweepSignups } from "../routes/signup.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
 import { sweepWorkDue } from "../routes/workdue.ts";
@@ -135,6 +136,9 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
         status = r.status;
         const text = await r.text();
         try { reply = text ? JSON.parse(text) : undefined; } catch { reply = text; }
+        // Someone's first visit in a case is them joining: they press Accept, as the page asks them to
+        const waiting = status < 300 && path === "/me" ? (reply as { invitations?: { tenantId: string }[] }).invitations ?? [] : [];
+        for (const i of waiting) await app.request(`/1NEON/api/me/invitations/${i.tenantId}/accept`, { method: "POST", headers });
         // Opening 1NEON where the case has a sign-in: the replay carries no code or passkey, so it's noted here as one is
         if (email && status < 300 && path === "/me" && e.expect?.events?.some((x) => x.action === "member.signedin")) {
           const uid = await repo.userIdForEmail(email);
