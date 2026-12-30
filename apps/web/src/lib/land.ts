@@ -7,12 +7,18 @@ import { useLocation, useNavigationType } from "react-router";
 import { decodeHash } from "./hash.ts";
 import { lessMotion } from "./motion.ts";
 import { hasSpot, landed } from "./scrollmemory.ts";
+import { pageScroller } from "@neon1llc/ui/scroll";
 
 
 // Pages that place themselves (the board layers' stages, the profile, the public FAQs) are left alone
 const OWN = /^stage-/;
 // How long to wait for the page's data to draw the spot
 const WAIT_MS = 8_000;
+// Frames without a move before the spot counts as at rest, and how long the page then stays quiet before the landing is over
+const STILL_FRAMES = 8;
+const QUIET_MS = 2_000;
+// Anything the reader does ends the landing
+const TAKEN = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 
 /** Used once by the frame: the location's key changes on every click, so a link to where the page
@@ -26,25 +32,57 @@ export function useLandOnHash() {
     if (!id || OWN.test(id) || pathname === "/me" || (how === "POP" && hasSpot(key))) return;
     let done: Element | undefined;
     let off: number | undefined;
-    const land = () => {
+    let quiet: number | undefined;
+    let frame = 0;
+    let stood = "";
+    let still = 0;
+    // The first move glides; after it the spot still shifts as the rest of the data arrives, and the browser may move the
+    // scroll to keep its own place. Each time it comes to rest it is put back, which moves nothing if it is already there,
+    // until the reader takes over or the whole page has stood still for a while
+    const settle = () => {
       const el = document.getElementById(id);
-      if (!el || done) return;
-      done = el;
-      landed();
-      watch.disconnect();
-      // A folded section opens so the spot can be seen
-      for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
-      el.scrollIntoView({ behavior: lessMotion() ? "auto" : "smooth", block: (el as HTMLElement).offsetHeight > innerHeight * 0.6 ? "start" : "center" });
-      el.classList.add("flash");
-      off = window.setTimeout(() => el.classList.remove("flash"), 2200);
+      if (el) {
+        const block = (el as HTMLElement).offsetHeight > innerHeight * 0.6 ? "start" : "center";
+        if (el !== done) {
+          done?.classList.remove("flash");
+          done = el;
+          landed();
+          // The rest of the page gets the same wait again, from when the spot appeared
+          window.clearTimeout(stop);
+          stop = window.setTimeout(leave, WAIT_MS);
+          // A folded section opens so the spot can be seen
+          for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+          el.scrollIntoView({ behavior: lessMotion() ? "auto" : "smooth", block });
+          el.classList.add("flash");
+          window.clearTimeout(off);
+          off = window.setTimeout(() => el.classList.remove("flash"), 2200);
+        }
+        const box = el.getBoundingClientRect();
+        const now = `${Math.round(box.top)} ${Math.round(box.height)} ${pageScroller.height()} ${innerHeight}`;
+        const moved = now !== stood;
+        stood = now;
+        still = moved ? 0 : still + 1;
+        if (still === STILL_FRAMES) el.scrollIntoView({ behavior: "instant", block });
+        // The quiet wait starts only once nothing on the page is held back or still loading
+        const loading = document.querySelector("[data-held], [aria-busy=true]");
+        if (moved || loading) { window.clearTimeout(quiet); quiet = undefined; }
+        else quiet ??= window.setTimeout(leave, QUIET_MS);
+        // Watch for the next shift
+        if (still > STILL_FRAMES) still = 0;
+      }
+      frame = window.requestAnimationFrame(settle);
     };
-    const watch = new MutationObserver(land);
-    watch.observe(document.body, { childList: true, subtree: true });
-    const stop = window.setTimeout(() => watch.disconnect(), WAIT_MS);
-    land();
-    return () => {
-      watch.disconnect();
+    const leave = () => {
+      window.cancelAnimationFrame(frame);
       window.clearTimeout(stop);
+      window.clearTimeout(quiet);
+      for (const by of TAKEN) window.removeEventListener(by, leave, true);
+    };
+    let stop = window.setTimeout(leave, WAIT_MS);
+    for (const by of TAKEN) window.addEventListener(by, leave, { capture: true, passive: true });
+    settle();
+    return () => {
+      leave();
       window.clearTimeout(off);
       done?.classList.remove("flash");
     };
