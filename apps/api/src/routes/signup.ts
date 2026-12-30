@@ -13,7 +13,7 @@ import type { Vetting } from "../vetting/types.ts";
 import { z } from "zod";
 import { APPEAL_NOT_SAVED, MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { isDev, neon1Only } from "../dev-guard.ts";
-import { senderOf, viewerIp } from "../lib/edge.ts";
+import { senderOf, viewerIp, viewerSeen } from "../lib/edge.ts";
 import { shortHash } from "../lib/hash.ts";
 import { body, fail } from "../lib/http.ts";
 import { settling } from "../charges.ts";
@@ -181,7 +181,7 @@ export function signupRoutes(app: App, k: Kit) {
     if (isDev(cfg) && !neon1Only(cfg, b.email)) fail(403, "dev_only", "Dev takes neon1.tech addresses only.");
 
     // Someone who already joined an organization just signs in; nothing new is made for them
-    await pend(k, b, org, place, who);
+    await pend(k, b, org, place, who, { seen: viewerSeen(c) });
 
     // The same email-code sign-in everyone uses; the code proves the address
     if (!d.auth) return c.json({ step: "code" });
@@ -195,7 +195,7 @@ export function signupRoutes(app: App, k: Kit) {
  * account (only then may the sweep remove it). Nothing for someone who already joined an organization. It expires on
  * its own after three days; the code, or dev's machine sign-in (machine.ts), turns it into the prospect */
 // `test` (dev machine sign-ups only) makes the organization a test one when it is claimed
-export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpBody>, org: string, place: string, who: string, opts: { test?: boolean } = {}) {
+export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpBody>, org: string, place: string, who: string, opts: { test?: boolean; seen?: boolean } = {}) {
   const { repo, d } = k;
   const uid = await repo.userIdForEmail(b.email);
   if (uid && hasJoined(await repo.membershipsOf(uid))) return;
@@ -209,7 +209,7 @@ export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpB
     const kept = [...(before ? [first as Row] : []), ...(others ?? [])].filter((r) => r.from !== who && waiting(r));
     await repo.table.write([{
       put: {
-        PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who, ...(opts.test ? { test: true } : {}),
+        PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who, ...(opts.seen ? { seen: true } : {}), ...(opts.test ? { test: true } : {}),
         ...(kept.length ? { others: kept } : {}),
         version: Number(before?.version ?? 0) + 1, made: made || Boolean(before?.made), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + 3 * 24 * 3600,
       },

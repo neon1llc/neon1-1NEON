@@ -44,9 +44,9 @@ beforeEach(async () => {
 
 const form = { email: "dana@example.com", name: "Dana Kim", kind: "small", org: "Kim Dental", link: "kimdental.com", terms: true, elapsed: 8000 };
 const signup = (b: unknown, ip = "203.0.113.7") =>
-  app.request("/1NEON/api/auth/signup", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-forwarded-for": ip }, body: JSON.stringify(b) });
+  app.request("/1NEON/api/auth/signup", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-forwarded-for": ip, "cloudfront-viewer-address": `${ip}:443` }, body: JSON.stringify(b) });
 const as = (email: string, path: string, method = "GET", b?: unknown, ip?: string) =>
-  app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email, ...(ip ? { "x-forwarded-for": ip } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+  app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email, ...(ip ? { "x-forwarded-for": ip, "cloudfront-viewer-address": `${ip}:443` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
 
 /** Sign up and prove the code: the prospect's user ID and organization */
 async function prospect(email = form.email) {

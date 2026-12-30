@@ -9,6 +9,7 @@ import { isDev, neon1Only } from "../dev-guard.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import type { Kit } from "./kit.ts";
+import { offNow } from "./off.ts";
 import { testUntilFrom } from "./time.ts";
 
 
@@ -93,15 +94,18 @@ export async function claimSignup(k: Store, email: string, from?: string): Promi
 
 /** The sign-up a signed-in person may carry out themselves: they have joined nothing, and it was sent from the network
  * they are on now. Anyone can fill in the form for an address, so another network's answers are never offered */
-async function ownAnswers(k: Store, user: User, memberships: Member[], from: string) {
-  if (k.cfg.operatorEmails.includes(user.email) || hasJoined(memberships)) return undefined;
+async function ownAnswers(k: Store, user: User, memberships: Member[], from: string | undefined) {
+  if (!from || k.cfg.operatorEmails.includes(user.email) || hasJoined(memberships)) return undefined;
+  // An account turned off or suspended where it's invited makes nothing new
+  if (memberships.some((m) => offNow(m.off) || m.suspended)) return undefined;
   const found = await answersFor(k, user.email, from, false);
   // A row from before versions were kept couldn't stop two presses at once, and lasts three days at most
-  return found && typeof found.row.version === "number" ? { ...found, version: found.row.version } : undefined;
+  // Answers whose network the sender could have written themselves are never offered either
+  return found && found.pending.seen === true && typeof found.row.version === "number" ? { ...found, version: found.row.version } : undefined;
 }
 
 /** The organization name in that sign-up, for the button that carries it out */
-export async function ownSignup(k: Store, user: User, memberships: Member[], from: string): Promise<{ name: string } | undefined> {
+export async function ownSignup(k: Store, user: User, memberships: Member[], from: string | undefined): Promise<{ name: string } | undefined> {
   const found = await ownAnswers(k, user, memberships, from);
   return found && { name: namesIn(found.pending).org };
 }
@@ -111,7 +115,7 @@ export async function ownSignup(k: Store, user: User, memberships: Member[], fro
  * Someone who has an account but has joined nothing asked for the organization they signed up for: it's made for the
  * user they already are, and any invitation stands. Undefined when there is nothing to make
  */
-export async function claimOwnSignup(k: Store, uid: string, from: string): Promise<Tenant | undefined> {
+export async function claimOwnSignup(k: Store, uid: string, from: string | undefined): Promise<Tenant | undefined> {
   const { repo } = k;
   return settling(async () => {
     const [user, memberships] = await Promise.all([repo.getUser(uid), repo.membershipsOf(uid)]);
@@ -125,9 +129,10 @@ export async function claimOwnSignup(k: Store, uid: string, from: string): Promi
     await repo.table.write([
       ...(next === user ? [] : [repo.userOp(next, user.version)]),
       ...ops,
-      // The row goes once, so two presses make one organization, and an invitation accepted meanwhile makes none
+      // The row goes once, so two presses make one organization, and a membership that changes meanwhile (an invitation
+      // accepted, someone brought back) makes none
       { delete: { PK: SIGNUP_PK, SK: user.email }, guard: { version: found.version } },
-      ...memberships.filter(awaitsYes).map((m): WriteOp => ({ check: keys.member(m.tenantId, m.userId), version: m.version })),
+      ...memberships.map((m): WriteOp => ({ check: keys.member(m.tenantId, m.userId), version: m.version })),
     ]);
     return tenant;
   });

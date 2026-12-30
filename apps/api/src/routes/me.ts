@@ -10,7 +10,9 @@ import { failFields } from "../lib/vet.ts";
 import { phoneEmail } from "../emails.ts";
 import { assurance } from "../lib/assurance.ts";
 import { seenDevice } from "../lib/devices.ts";
-import { senderOf } from "../lib/edge.ts";
+import type { Context } from "hono";
+import { senderOf, viewerSeen } from "../lib/edge.ts";
+import { offNow } from "../lib/off.ts";
 import { body, defined, fail, now, REASONS, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { notMeLink, sessionElsewhere } from "../lib/signins.ts";
@@ -19,6 +21,7 @@ import { codeText, e164, hashCode, smsAfterSave, smsDestinationAllowedByConfig, 
 import { settling } from "../charges.ts";
 import { ConflictError, type WriteOp } from "../store/types.ts";
 import { claimOwnSignup, ownSignup } from "../lib/claim-signup.ts";
+import { signupOpen } from "./signup.ts";
 
 
 // The caller's own account: who they are, their organizations, and phone confirmation
@@ -58,7 +61,7 @@ export function meRoutes(app: App, k: Kit) {
     }))).flat();
     // Their own sign-up, sent from this network, while they have joined nothing
     // Never worth failing the page over
-    const signup = await ownSignup(k, user, memberships, await senderOf(c)).catch(() => undefined);
+    const signup = await ownSignup(k, user, memberships, await networkOf(c)).catch(() => undefined);
     const app = await repo.getTotp(user.id);
     const totp = Boolean(app?.confirmed);
     // Opening 1NEON seals an authenticator saved before secrets were
@@ -93,8 +96,11 @@ export function meRoutes(app: App, k: Kit) {
     });
   });
 
-  /** Whether an organization still takes people in: open, and not on its way out */
-  const takesPeople = (t: Tenant) => t.status === "active" && !t.deletingAt && !t.prospect?.deletingAt;
+  /** Whether an organization still takes people in: open, not turned off, and not on its way out */
+  const takesPeople = (t: Tenant) => t.status === "active" && !offNow(t.off) && !t.deletingAt && !t.prospect?.deletingAt;
+
+  // The network a sign-up is matched by, only as CloudFront itself reports it. None while sign-up is closed
+  const networkOf = async (c: Context) => (viewerSeen(c) && (await signupOpen(k)) ? senderOf(c) : undefined);
 
   // Every visit: last seen. Someone an admin marked as joined gets their date here too
   function seenOp(m: Member, t: string): WriteOp {
@@ -128,7 +134,7 @@ export function meRoutes(app: App, k: Kit) {
   app.post("/me/signup", async (c) => {
     const { user, locked } = who(c);
     if (locked) fail(403, "passkey_required", "Confirm it's you with your passkey to go on.");
-    const made = await claimOwnSignup(k, user.id, await senderOf(c));
+    const made = await claimOwnSignup(k, user.id, await networkOf(c));
     if (!made) fail(404, "no_signup", "There's no sign-up waiting for you here. Reload the page to see where you belong.");
     return c.json({ slug: made.slug }, 201);
   });
