@@ -49,7 +49,7 @@
 .purchase-meta { display: flex; gap: var(--sp-1) var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); font-size: var(--t-label); }
 .purchase-meta .tag { white-space: normal; }
 .purchase-meta + .to-approve { margin-top: var(--sp-2); }
-/* What approving does to the price, between the facts and the initials */
+/* What the initials agree to, between the facts and the box */
 .approve-effect { margin: var(--sp-1) 0 0; }
 .approve-effect + .to-approve { margin-top: var(--sp-2); }
 /* The signature box: a typed name set apart like a signature line, and the consent beneath it */
