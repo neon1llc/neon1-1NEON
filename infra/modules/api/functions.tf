@@ -109,6 +109,9 @@ resource "aws_lambda_function" "api" {
 
   # Code ships through the deploy workflow, not Terraform
   lifecycle { ignore_changes = [filename, source_code_hash] }
+
+  # It may read its secrets before it is told to
+  depends_on = [aws_iam_role_policy.api]
 }
 
 # Inbound SMS replies invoke the API through a private SNS subscription

@@ -8,7 +8,7 @@
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Changed
-- The API reads its own secrets when it starts instead of holding them in its settings, and stored sessions, sign-in steps, and the forms' counters have a key of their own. Terraform's `read_secrets` turns it on: dev first.
+- The API reads its own secrets when it starts instead of holding them in its settings, and stored sessions, sign-in steps, and the forms' counters have a key of their own. Terraform's `read_secrets` turns it on, once this code is live.
 
 ### Fixed
 - Opening a page from the Pages sheet with the keyboard keeps your place.
