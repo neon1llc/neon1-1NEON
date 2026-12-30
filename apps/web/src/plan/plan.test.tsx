@@ -11,11 +11,11 @@ import type { DeliverableRow, PartRow } from "../lib/work.ts";
 
 // The prefs module, reached through the shared components, reads the page address when it loads
 vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/plan" });
-let D: typeof import("./Deliverables.tsx");
-let P: typeof import("./Parts.tsx");
+let D: typeof import("./deliverables.tsx");
+let P: typeof import("./parts.tsx");
 beforeAll(async () => {
-  D = await import("./Deliverables.tsx");
-  P = await import("./Parts.tsx");
+  D = await import("./deliverables.tsx");
+  P = await import("./parts.tsx");
 });
 
 

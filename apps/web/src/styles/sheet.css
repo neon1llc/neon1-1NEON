@@ -1,4 +1,4 @@
-/* apps/web/src/styles/sheet.css - The sheet neon1's documents are drawn on (components/Sheet.tsx): the proposal, quote, invoice, status
+/* apps/web/src/styles/sheet.css - The sheet neon1's documents are drawn on (components/sheet.tsx): the proposal, quote, invoice, status
    report, and closeout record. It follows the Field Guide in neon1-site docs/design/documents.md, and knowledge/print.css for paper:
    a white page in ink, one green (#246F38) for labels, figures, bullets, and table heads, heavy ink heads with no rule, a pale mist
    behind what a reader acts on, open tables, and the mark's own curves as the only pictures. Screen and paper are one sheet: on paper

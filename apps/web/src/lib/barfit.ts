@@ -1,5 +1,5 @@
 // apps/web/src/lib/barfit.ts - The top bar's room for the page's name. Where "?" would leave the name too little,
-// it moves into the menu (components/Shell.tsx). Room is always measured, never guessed from a window or Controls size.
+// it moves into the menu (components/shell.tsx). Room is always measured, never guessed from a window or Controls size.
 
 
 import { useLayoutEffect, useState, type RefObject } from "react";

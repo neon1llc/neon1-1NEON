@@ -30,7 +30,7 @@ body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold
 
 :root[data-effects="matrix"] .n1chat:not(.n1chat-light) { --fg: light-dark(#d8f5e1, var(--m-ink, #EDF1ED)); --muted: light-dark(color-mix(in srgb, #d8f5e1 65%, transparent), var(--m-muted, #CBD1CC)); }
 
-/* Chat with Pradeep, inside Neo's panel (components/Talk.tsx): Neo's own log, bubbles and composer, plus the tab switch,
+/* Chat with Pradeep, inside Neo's panel (components/talk.tsx): Neo's own log, bubbles and composer, plus the tab switch,
    author and edit marks, the unread badge, and neon1's inbox rows */
 .talk-badge { min-width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); padding: 0 var(--sp-1); border-radius: var(--r-md); background: var(--accent); color: var(--accent-ink, #0d0208); font: 700 var(--t-label) var(--mono); display: inline-grid; place-items: center; }
 .talk-hint { margin: 0; padding: var(--sp-1) var(--sp-3); color: var(--muted); font-size: var(--t-label); border-bottom: 1px solid var(--soft); }
@@ -87,7 +87,7 @@ body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold
 :root body:has(.shell) .n1chat-launch:not(.n1chat-light) { background: var(--neo-fill); }
 :root body:has(.shell) .n1chat-launch:not(.n1chat-light):hover { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--neo-fill); }
 
-/* New project (pages/NewProject.tsx): the kinds of project are cards up front; More folds the rest */
+/* New project (pages/new-project.tsx): the kinds of project are cards up front; More folds the rest */
 /* The shortest tab name still gives a 24px target */
 .n1chat-tab { min-width: var(--tap); }
 

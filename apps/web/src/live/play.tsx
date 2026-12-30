@@ -5,7 +5,7 @@
 import { LiveBar, Player, type Host, type Show, type Words } from "@neon1llc/portal/walkthrough";
 import { createRoot } from "react-dom/client";
 import { OutLink } from "@neon1llc/portal/out-link";
-import { endTour } from "../components/Help.tsx";
+import { endTour } from "../components/help.tsx";
 import { devUser, liveEngine } from "../lib/api.ts";
 import { pageScroller } from "@neon1llc/portal/edge";
 import { tab } from "@neon1llc/ui/browser-store";

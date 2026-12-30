@@ -7,12 +7,12 @@ import { DateInput } from "../components/ui.tsx";
 import { CalendarDays, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { isOverdue, priorityOf, type Item } from "@1neon/domain";
-import { waitsOn } from "../components/ItemPanel.tsx";
+import { waitsOn } from "../components/item-panel.tsx";
 import { Avatar, daysLate, Due } from "../components/ui.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
-import { LABEL_COLOR } from "./Labels.tsx";
-import { setDue, setStart, shapeOf } from "./layoutMath.ts";
-import { triageLine } from "./Triage.tsx";
+import { LABEL_COLOR } from "./labels.tsx";
+import { setDue, setStart, shapeOf } from "./layout-math.ts";
+import { triageLine } from "./triage.tsx";
 import type { Prop, WorkLayoutProps } from "./types.ts";
 
 

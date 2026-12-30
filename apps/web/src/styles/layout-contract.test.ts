@@ -75,7 +75,7 @@ describe("Home's calendar card", () => {
     expect(css).toMatch(/\.ag-group li :is\(a, \.linkish\)::after \{ content: ""; position: absolute; inset: [^;]* 0; \}/);
   });
   it("names the month once, in the picker; the heading is for screen readers", () => {
-    const src = readFileSync(join(__dirname, "../components/ComingUp.tsx"), "utf8");
+    const src = readFileSync(join(__dirname, "../components/coming-up.tsx"), "utf8");
     expect(src).toContain('<h2 className="sr-only" aria-live="polite">{monthName(shown)}</h2>');
     expect(src).toContain('<div className="cal-title" data-count-host>');
     expect(src).not.toMatch(/<option[^>]*>\{monthName\([^)]*"short"/);
@@ -84,14 +84,14 @@ describe("Home's calendar card", () => {
     expect(css).not.toContain(".tile-counts");
     expect(css).toMatch(/\.head-counts \{ cursor: default;/);
     expect(css).toContain(":is(h1, h2, h3, [data-count-host]):has(> .head-counts-at > .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }");
-    const grid = readFileSync(join(__dirname, "../components/HomeGrid.tsx"), "utf8");
+    const grid = readFileSync(join(__dirname, "../components/home-grid.tsx"), "utf8");
     expect(grid).toContain("head-counts");
     expect(grid).not.toContain("tile-counts");
   });
 });
 
 describe("New project", () => {
-  const page = readFileSync(join(__dirname, "../pages/NewProject.tsx"), "utf8");
+  const page = readFileSync(join(__dirname, "../pages/new-project.tsx"), "utf8");
   it("asks for a name first, then the type, workflow, and date as property menus, with no view to choose", () => {
     expect(page.indexOf('className="cp-name"')).toBeGreaterThan(-1);
     expect(page.indexOf('className="cp-name"')).toBeLessThan(page.indexOf('label="Type"'));
@@ -173,7 +173,7 @@ describe("the mini rail", () => {
 
 describe("the menu's site link", () => {
   it("is the wordmark alone, trimmed to cap height so the 1 sits on the row's center with the mark and the switch", () => {
-    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/<Wm \/>\.tech/);
+    expect(readFileSync(join(__dirname, "../components/shell.tsx"), "utf8")).not.toMatch(/<Wm \/>\.tech/);
     expect(css).toMatch(/\.side :is\(\.brand, \.site-end\) \.lbl \{ text-box: trim-both cap alphabetic; \}/);
   });
 });
@@ -189,13 +189,13 @@ describe("the menu's mark rows", () => {
     expect(css).toContain(".side :where(.org-mini, .nav a, .nav button, .site-end) > :first-child { margin-inline-start: var(--rail-in); }");
     expect(css).toMatch(/\.side \.org \{[^}]*padding: 0 calc\(var\(--rail-in\) - 1px\);/);
     expect(css).toMatch(/\.side :is\(\.head-acts, \.foot-acts\) \{[^}]*margin-inline-end: var\(--mark-in\); \}/);
-    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).not.toMatch(/setProperty\("--(?!row-cut")/);
+    expect(readFileSync(join(__dirname, "../components/shell.tsx"), "utf8")).not.toMatch(/setProperty\("--(?!row-cut")/);
   });
 });
 
 describe("tapping a row on the collapsed rail", () => {
   it("does not start the open menu's close, which left the rail's rows at the open menu's width and flush against its edge", () => {
-    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).toMatch(/if \(!side\.current\?\.classList\.contains\("open"\)\) return;/);
+    expect(readFileSync(join(__dirname, "../components/shell.tsx"), "utf8")).toMatch(/if \(!side\.current\?\.classList\.contains\("open"\)\) return;/);
   });
 });
 
@@ -228,12 +228,12 @@ describe("the menu's Sign out and Preferences", () => {
     expect(button).toContain("if (armedAt === null) { e.currentTarget.focus({ preventScroll: true }); setArmedAt(e.timeStamp); ready?.(); return; }");
     expect(button).toContain("onMouseDown={(e) => e.preventDefault()}");
     expect(button).toMatch(/e\.timeStamp - armedAt >= SETTLE_MS/);
-    for (const file of ["SignOutButton", "PreferencesButton"]) expect(readFileSync(join(__dirname, `../components/${file}.tsx`), "utf8")).toContain("<RollButton ");
+    for (const file of ["sign-out-button", "preferences-button"]) expect(readFileSync(join(__dirname, `../components/${file}.tsx`), "utf8")).toContain("<RollButton ");
     // A long name truncates; without these the menu's grid grows the row and pushes the button out of sight
     expect(css).toMatch(/\.who-row \{[^}]*min-width: 0;/);
     expect(css).toContain(".side.open .who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }");
     // The row shows the first name only
-    expect(readFileSync(join(__dirname, "../components/Shell.tsx"), "utf8")).toContain('<span className="lbl">{me.user.name.trim().split(/\\s+/)[0] || me.user.email}</span>');
+    expect(readFileSync(join(__dirname, "../components/shell.tsx"), "utf8")).toContain('<span className="lbl">{me.user.name.trim().split(/\\s+/)[0] || me.user.email}</span>');
     expect(readFileSync(fileURLToPath(import.meta.resolve("@neon1llc/portal/menu.css")), "utf8")).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.roll-btn, \.roll-name \{ transition: none; \} \}/);
   });
 });
@@ -260,11 +260,11 @@ describe("the one row pattern", () => {
     expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) 0;/);
     expect(css).toContain(".rp > .rp-body { display: contents; }");
     expect(css).toContain(".rp > .rp-acts:not(:has(.act)) { display: none; }");
-    expect(readFileSync(join(__dirname, "../components/Files.tsx"), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
+    expect(readFileSync(join(__dirname, "../components/files.tsx"), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
   });
   it("sets People as the Projects table, with its own columns and one line a person on a phone", () => {
     expect(css).toContain(".ptable.people { grid-template-columns:");
-    expect(readFileSync(join(__dirname, "../pages/People.tsx"), "utf8")).toContain('className="ptable people"');
+    expect(readFileSync(join(__dirname, "../pages/people.tsx"), "utf8")).toContain('className="ptable people"');
   });
   it("keeps a round action's footprint fixed and grows its name leftward over its neighbors", () => {
     expect(css).toMatch(/\.act-slot \{[^}]*width: var\(--act-h\); height: var\(--act-h\);/);
@@ -275,7 +275,7 @@ describe("the one row pattern", () => {
   });
   it("scrolls a wide table sideways with the shared edge shadow", () => {
     expect(css).toContain(".scroll-x-block { white-space: normal; max-width: 100%; }");
-    expect(readFileSync(join(__dirname, "../components/ScrollX.tsx"), "utf8")).toContain('role="region"');
+    expect(readFileSync(join(__dirname, "../components/scroll-x.tsx"), "utf8")).toContain('role="region"');
   });
 });
 
@@ -304,7 +304,7 @@ describe("Home's calendar days on touch", () => {
 
 describe("small print joins", () => {
   it("starts a proposal revision's line in Files with its key, not a dot, since the gap already separates it from the title", () => {
-    const src = readFileSync(join(__dirname, "../pages/Documents.tsx"), "utf8");
+    const src = readFileSync(join(__dirname, "../pages/documents.tsx"), "utf8");
     expect(src).not.toMatch(/>· \{r\.key\}/);
     expect(src).toContain("{dots(r.key, `issued ");
   });
@@ -325,7 +325,7 @@ describe("Home's wait", () => {
   it("draws the wait as the grid itself, with no height of its own and nothing animated", () => {
     expect(css).not.toMatch(/\.hg-wait\s*\{[^}]*min-height/);
     expect(css).toContain(".hg-wait .tile-body > .card { animation: none; }");
-    const wait = readFileSync(join(__dirname, "../components/HomeWait.tsx"), "utf8");
+    const wait = readFileSync(join(__dirname, "../components/home-wait.tsx"), "utf8");
     expect(wait).toContain('className="hg hg-wait"');
     expect(wait).toContain('className="tile"');
     expect(wait).toContain('className="tile-body"');
@@ -345,7 +345,7 @@ describe("the sign-in page", () => {
     expect(readFileSync(join(import.meta.dirname, "../../index.html"), "utf8")).toContain('<meta name="darkreader-lock" />');
   });
   it("pulses the rings for exactly as long as Shell waits for them", () => {
-    const shell = readFileSync(join(import.meta.dirname, "../components/Shell.tsx"), "utf8");
+    const shell = readFileSync(join(import.meta.dirname, "../components/shell.tsx"), "utf8");
     const pulse = Number(/PULSE = (\d+)/.exec(shell)?.[1]);
     const run = Number(/ring-play ([\d.]+)s/.exec(css)?.[1]), last = Number(/word\.pulse \.rings circle:nth-child\(4\) \{ animation-delay: ([\d.]+)s/.exec(css)?.[1]);
     expect(pulse).toBe(Math.round((run + last) * 1000));

@@ -20,7 +20,7 @@ export const qk = {
 };
 
 
-// The two reads the frame and most pages share, also started ahead of them (lib/homeReads.ts)
+// The two reads the frame and most pages share, also started ahead of them (lib/home-reads.ts)
 export const projectsRead = (tid: string) => ({ queryKey: qk.projects(tid), queryFn: () => read<Project[]>(`/t/${tid}/projects`, "array") });
 export const membersRead = (tid: string) => ({ queryKey: qk.members(tid), queryFn: () => read<MemberRow[]>(`/t/${tid}/members`, "array") });
 

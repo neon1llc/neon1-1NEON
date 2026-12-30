@@ -25,7 +25,7 @@
 .crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); color: var(--muted); text-decoration: none; }
 .crumb a:hover { color: var(--accent); }
 
-/* The trail (Shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
+/* The trail (shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
 .crumb .trail-up, .crumb .trail-short { display: none; }
 @media (width <= 640px) {
   .trail-full { display: none; }
@@ -213,7 +213,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* Notifications: the bell breathes softly when something new arrives; its list drops below it */
 .bell { position: relative; }
 
-/* The tint is a layer of its own that only fades. It breathes for about 7 seconds when something new arrives (Bell.tsx redraws it then), and rests as a
+/* The tint is a layer of its own that only fades. It breathes for about 7 seconds when something new arrives (bell.tsx redraws it then), and rests as a
    steady tint, its ring gone: an endless fade keeps the whole page drawing 60 frames a second for as long as it stays open */
 .bell-btn { position: relative; isolation: isolate; }
 .bell-glow { position: absolute; z-index: -1; inset: -1px; border: 1px solid transparent; border-radius: inherit; background: var(--accent-soft); animation: breathe 2.8s ease-in-out 2.5, bell-ring .7s ease 7s backwards; }

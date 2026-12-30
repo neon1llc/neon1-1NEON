@@ -10,8 +10,8 @@ One shared chat per organization. Every member and neon1's lead write in the sam
 | Routes | `apps/api/src/routes/chat.ts` |
 | Storage | `apps/api/src/store/repo.ts` (`getChat`, `chatMessages`, `chatOps`, `chatSeen`, `chatInbox`) |
 | Delivery | `apps/api/src/outbox.ts` (`chat-owner`, `chat-members`), `apps/api/src/lib/chatmail.ts` |
-| Conversation view | `apps/web/src/components/Talk.tsx`, drawn into the public Neo window below |
-| In the public Neo window | `apps/web/src/components/PublicTalk.tsx` and `apps/web/src/lib/publicNeo.ts`, using the tab hook in neon1-site's `shared/chat.js` |
+| Conversation view | `apps/web/src/components/talk.tsx`, drawn into the public Neo window below |
+| In the public Neo window | `apps/web/src/components/public-talk.tsx` and `apps/web/src/lib/public-neo.ts`, using the tab hook in neon1-site's `shared/chat.js` |
 
 ## Routes
 

@@ -6,7 +6,7 @@
 
 import { isFinished } from "@1neon/domain";
 import { openDone, openTab } from "./tabs.ts";
-import { demoPaymentEvent } from "../components/Billing.tsx";
+import { demoPaymentEvent } from "../components/billing.tsx";
 import { liveEngine } from "../lib/api.ts";
 import { CARE, fileText } from "../lib/scenarios.ts";
 import type { Section, Show, Stage } from "@neon1llc/portal/walkthrough";

@@ -32,7 +32,7 @@
 .signin .lost .word { --big: calc(3.25 * var(--site-rem)); font-size: var(--big); line-height: 1.2; color: var(--neon); }
 :root:not([data-effects="matrix"]) .signin .lost .word { color: var(--accent); }
 
-/* Folded back to 1NEON, the rings pulse once, core to outer ring, as bright's letters do. Shell.tsx's PULSE is this length */
+/* Folded back to 1NEON, the rings pulse once, core to outer ring, as bright's letters do. shell.tsx's PULSE is this length */
 .signin :not(.signing) > .word.pulse .rings circle { animation: ring-play 1.6s ease-out both; }
 .signin :not(.signing) > .word.pulse .rings circle:nth-child(2) { animation-delay: .15s; }
 .signin :not(.signing) > .word.pulse .rings circle:nth-child(3) { animation-delay: .3s; }
@@ -73,7 +73,7 @@ details.faq p { margin: 0 0 var(--sp-3); }
 /* A search's words, marked as the Knowledge Center marks its hits */
 .faqs mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: var(--r-xs); }
 
-/* The first screen of a slow visit (components/Arrive.tsx): one short fade that starts where the page can already be read */
+/* The first screen of a slow visit (components/arrive.tsx): one short fade that starts where the page can already be read */
 .wake[data-late], .page-in[data-late] { animation: none; }
 .wake[data-late] { animation: wake-late .2s ease-out; }
 @keyframes wake-late { from { opacity: .4; } }

@@ -6,7 +6,7 @@ import JSZip from "jszip";
 import { describe, expect, it, vi } from "vitest";
 import type { Closeout } from "./closeout.ts";
 import { budgetLine, docxParagraphs, downloadCloseoutDocx, downloadStatusReportDocx, proposalRefOf } from "./docx.ts";
-import type { StatusReport } from "./statusReport.ts";
+import type { StatusReport } from "./status-report.ts";
 
 
 /** A minimal .docx-shaped zip with an optional custom property and header */

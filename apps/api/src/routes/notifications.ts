@@ -71,7 +71,7 @@ export function notificationRoutes(app: App, k: Kit) {
       return { ...e, summary: noticeSummary(op || c.get("access") === "admin" ? e.summary : hideMethod(e.summary), quickKeys.has(key)), group: g.id, level: g.level, unread: e.actorId !== me && e.at > state.since && !opened.has(e.id) && g.level !== "info", link: links[i] };
     });
     // The newest change to any project, the caller's own from another window included: when it differs from the last
-    // answer, an open board reads its projects again (web, components/Bell.tsx)
+    // answer, an open board reads its projects again (web, components/bell.tsx)
     const board = events.find((e) => e.action.startsWith("project.") && sees(e))?.id;
     return c.json({ unread: list.filter((e) => e.unread).length, events: list, board });
   });

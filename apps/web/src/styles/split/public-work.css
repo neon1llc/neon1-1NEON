@@ -5,7 +5,7 @@
 .pcard .k > span:first-child { white-space: nowrap; }
 .lane ~ .lane .ptr.head + .ptr { border-top: 0; border-radius: var(--r) var(--r) 0 0; }
 .meter span.bar i.on { background: var(--accent); }
-/* A table in text (components/Markdown.tsx): cells wrap at a readable width, and a table wider than the page scrolls sideways in its box */
+/* A table in text (components/markdown.tsx): cells wrap at a readable width, and a table wider than the page scrolls sideways in its box */
 .md-table { width: 100%; border-collapse: collapse; font-size: var(--t-note); }
 /* Actions: a fixed column for three closed buttons; one opening to its name grows leftward over the row
    (a solid fill, so it reads over the text) instead of narrowing the name, so nothing moves */
@@ -196,7 +196,7 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 .cp-prop > svg { color: var(--muted); flex: none; }
 .cp-menu button { position: relative; display: grid; gap: var(--sp-0); width: 100%; text-align: start; padding: var(--sp-2) var(--sp-6) var(--sp-2) var(--sp-2); }
 .cp-date { display: flex; gap: var(--sp-2); align-items: center; }
-/* Project lenses (pages/Lenses.tsx): a segmented switch like Notion's and Asana's view tabs, icons with
+/* Project lenses (pages/lenses.tsx): a segmented switch like Notion's and Asana's view tabs, icons with
    short names */
 .lens-bar { flex: none; overflow-x: auto; }
 @media (width <= 520px) {

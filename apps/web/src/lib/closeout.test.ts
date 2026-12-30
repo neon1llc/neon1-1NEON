@@ -3,7 +3,7 @@
 import { DEFAULT_STAGES, Item, Project } from "@1neon/domain";
 import { describe, expect, it } from "vitest";
 import { closeout } from "./closeout.ts";
-import { closeoutClosing, readerDate } from "./reportText.ts";
+import { closeoutClosing, readerDate } from "./report-text.ts";
 
 
 const at = "2026-12-01T15:00:00.000Z";
