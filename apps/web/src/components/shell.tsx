@@ -35,7 +35,6 @@ import type { Invitation, Me, OrgSummary } from "../lib/types.ts";
 import { limitedProspect } from "../lib/prospect.ts";
 import { Bell } from "./bell.tsx";
 import { Offline } from "./glitch.tsx";
-import { InvitationRows, InvitedStep, NoOrganization } from "./invitations.tsx";
 import { PublicLinks, SiteFrame } from "./site-frame.tsx";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
@@ -71,6 +70,10 @@ const Palette = lazyChunk(() => import("./palette.tsx").then((m) => ({ default: 
 // account has loaded, and "Confirm it's you" waits for the first time the API asks (ConfirmWhenAsked)
 const SignUp = lazyChunk(() => import("./sign-up.tsx").then((m) => ({ default: m.SignUp })));
 const PublicTalk = lazyChunk(() => import("./public-talk.tsx").then((m) => ({ default: m.PublicTalk })));
+// Few people are invited at any moment, so the invitation's parts load when one is
+const InvitedStep = lazyChunk(() => import("./invitations.tsx").then((m) => ({ default: m.InvitedStep })));
+const InvitationRows = lazyChunk(() => import("./invitations.tsx").then((m) => ({ default: m.InvitationRows })));
+const NoOrganization = lazyChunk(() => import("./invitations.tsx").then((m) => ({ default: m.NoOrganization })));
 const ConfirmDialog = lazyChunk(() => import("./confirm.tsx").then((m) => ({ default: m.ConfirmDialog })));
 
 /** Mounts the confirm dialog on the first "1neon:confirm" ask and hands it that first ask, which fired before it was listening */
@@ -242,7 +245,7 @@ function App() {
     if (short) return <Navigate to={short} replace />;
     if (data.operator) return <Navigate to="/all/workflow" replace />;
     if (first) return <Navigate to={`/o/${first.slug}/workspace`} replace />;
-    return <NoOrganization me={data} />;
+    return <Suspense fallback={null}><NoOrganization me={data} /></Suspense>;
   }
   return (
     <MeCtx.Provider value={data}>
@@ -683,7 +686,7 @@ function Invited({ me, invitations }: { me: Me; invitations: Invitation[] }) {
       <PasskeyNote unknown={me.unknownPasskey} />
       <section className="n1-login" aria-labelledby="login-name" data-landing-center="">
         <Wordmark />
-        <InvitedStep me={me} invitations={invitations} />
+        <Suspense fallback={<h2 id="login-name" className="n1-name">You're invited</h2>}><InvitedStep me={me} invitations={invitations} /></Suspense>
       </section>
       <PublicLinks />
     </main>
@@ -1479,7 +1482,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
               {o.name} <small>{o.clientId}</small>{o.showcase && <> <span className="tag client">Showcase</span></>}
             </Link>
           ))}
-          {invitations.length > 0 && <>{list.length > 0 && <hr />}<InvitationRows invitations={invitations} /></>}
+          {invitations.length > 0 && <>{list.length > 0 && <hr />}<Suspense fallback={null}><InvitationRows invitations={invitations} /></Suspense></>}
           </div>
         </div>
       )}
