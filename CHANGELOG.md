@@ -3,6 +3,7 @@
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
 ## v0.33.0 - 2026-12-30
+## Unreleased
 
 ### Added
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
@@ -109,6 +110,12 @@
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
 - Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
 - The menu, sign-in, preferences, colors, email layout, and design checks come straight from neon1's shared packages; the copies kept here are gone. The spacing around paragraphs in emails follows the shared layout.
+
+## v0.32.2 - Unreleased
+
+### Fixed
+- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
+- Going back to a section you already opened shows it at once, without waiting for its refresh.
 
 ## v0.32.1 - 2026-12-30
 
