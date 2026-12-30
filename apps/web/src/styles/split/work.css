@@ -104,7 +104,7 @@
 .panel-facts .pfact-v { position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
 .panel-facts .pfact-mark { flex: none; color: var(--muted); }
 .panel-facts .pfact-t { min-width: 0; font: var(--t-ctl) var(--sans); padding-block: var(--sp-1); overflow-wrap: anywhere; }
-.panel-facts .pfact-t:first-child { padding-inline: calc(var(--sp-2) + 1px); } /* starts where a field's words do */
+.panel-facts .pfact-t:first-child { border-inline: 1px solid transparent; padding-inline: var(--sp-2); } /* starts where a field's words do */
 .panel-facts .pfact-date.is-empty input::-webkit-datetime-edit, .panel-facts .pfact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .panel-facts .pfact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
 .panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--t-ctl) var(--sans); pointer-events: none; }
