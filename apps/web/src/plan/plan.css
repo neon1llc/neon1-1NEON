@@ -83,6 +83,6 @@
 /* --- Touch: a link in an items list takes a 44px row --- */
 @media (pointer: coarse) {
   .plan-items li { min-height: var(--hit); align-items: center; }
-  .plan-items li a { display: inline-flex; align-items: center; min-height: var(--hit); }
+  .plan-items li a { min-height: var(--hit); }
   .plan-fold > summary { min-height: var(--hit); }
 }

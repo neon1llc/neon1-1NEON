@@ -771,7 +771,7 @@ td > .act-slot { vertical-align: middle; }
   .item:has(.item-facts:not(:empty)) > .item-meta > :not(.item-facts) { grid-column: 3; grid-row: 1 / span 2; }
 }
 dialog.item-panel { max-width: 520px; width: 100%; }
-dialog.item-panel .dlg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+dialog.item-panel .dlg { gap: var(--sp-3); }
 .title-input { font: 600 var(--t-item) var(--mono); border: 1px solid transparent; padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); background: transparent; }
 .props { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .props label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
