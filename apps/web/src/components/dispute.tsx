@@ -61,7 +61,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
     return (
       <section className="dispute" aria-label="Dispute">
         <div className="pp-state dispute-notice">
-          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at)}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at)}: {sentence(d.resolved.note)}{d.resolved.creditCents ? voided ? <> {money(d.resolved.creditCents)} was credited ({d.resolved.credit}), and that credit was later voided.</> : <> {money(d.resolved.creditCents)} is credited{d.resolved.credit ? ` (${d.resolved.credit})` : ""} and already off the balance.</> : credited ? null : <> No credit was given.</>}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
+          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at)}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at)}: {sentence(d.resolved.note)}{d.resolved.creditCents ? voided ? <> {money(d.resolved.creditCents)} was credited ({d.resolved.credit}), and that credit was later voided.</> : <> {money(d.resolved.creditCents)} is credited{d.resolved.credit ? ` (${d.resolved.credit})` : ""} and already off the balance.</> : credited ? null : <> No credit was given.</>}{!me.operator && <> If you don't agree with the answer, write to neon1 in the project's chat or by email.</>}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
           {me.operator && !d.resolved && !open && <div className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Answer the dispute</button></div>}
         </div>
         {me.operator && !d.resolved && open && (
@@ -83,6 +83,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
           <label>Amount you dispute (up to {money(owed)})<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={money(owed)} required autoFocus aria-invalid={Boolean(wrong(owed)) || undefined} aria-describedby="dispute-amount-error" /></label>
           <AmountError text={wrong(owed)} />
           <label>Which part, and why<textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} required /></label>
+          <p className="small muted">The rest stays due{f.dueDate ? ` on ${dateLabel(f.dueDate)}` : " on its date"}. neon1 answers on this invoice, and you're told by email.</p>
           <div className="line"><button className="btn btn-primary btn-sm" disabled={busy || !cents || cents > owed || text.trim().length < 3}>Send the dispute</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>
       ) : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Dispute part of this invoice</button>}

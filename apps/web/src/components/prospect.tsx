@@ -8,6 +8,7 @@ import { Fragment, useRef, useState } from "react";
 import { Link } from "react-router";
 import { OutLink } from "@neon1llc/portal/out-link";
 import { api, BASE_PATH, HttpError } from "../lib/api.ts";
+import { useSession } from "../lib/context.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { dateLabel, Dialog, useToast } from "./ui.tsx";
@@ -75,7 +76,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const saved = asked.data?.assessment;
   const [editing, setEditing] = useState(false);
   // The unsent note outlives leaving Home (the review dialog links to projects to add more)
-  const draftKey = `1neon.assessment.${orgId}`;
+  const draftKey = `1neon.assessment.${orgId}.${useSession().user.id}`;
   const [note, keep] = useState(() => tab.text(draftKey) ?? "");
   const setNote = (text: string) => { keep(text); if (text) tab.setText(draftKey, text); else tab.drop(draftKey); };
   // A project's "Review first read request" link arrives with that project chosen

@@ -5,6 +5,8 @@
 ## v0.33.0 - 2026-12-30
 
 ### Added
+- Bringing back someone who never accepted their invitation says they are invited again and that no email goes out, where it said they were back. An invitation's "email sent" says when. The invitation screen names itself in the browser tab.
+- When neon1 resets a lost sign-in, the date goes in your security history and you get an email saying it was done.
 - neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
 - Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
@@ -15,6 +17,16 @@
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
 - A project card dragged a long way stays under the pointer.
+- Accepting the whole handover signs only for the steps you were shown. If one was added or changed since, it asks you to review them again first.
+- An approval sent while neon1 was issuing the next revision of the proposal asks you to read that revision first.
+- A purchase neon1 buys is billed at its receipt, never above it, also when the cost was typed without a dollar sign, and its cost stays once an invoice bills it.
+- An invoice that would come to nothing, or less, isn't issued. A payment by hand, or money sent back, can't be dated ahead.
+- A fixed price needs its dollar sign, so its deposit and invoices can be worked out from it.
+- An answered dispute stays on its invoice. neon1 hears when a payment was refunded at Stripe and the invoice doesn't show it.
+- A card or bank account is kept only when whoever saved it is still an admin of the organization when Stripe confirms it.
+- The answer to an invoice dispute, on the invoice and in its email, says what to do if you don't agree with it.
+- A final invoice names the deposit it takes off and the day it was paid. A change's cost in hours also says its dollars, and Billing tells a change approved with an amount from one still waiting for a revised option. The dispute form says the rest stays due and where the answer comes. A change waiting for initials has no tick box.
+- Before you initial a change, its row says what your initials do to the price: add its amount, work its hours inside the estimate, or wait for a revised option.
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 - Going back to a section you already opened shows it at once, without waiting for its refresh.
 - When sign-in can't be reached, 1NEON says so and keeps you signed in, where it used to show the sign-in page.
@@ -104,8 +116,12 @@
 - A minute's work that fails or runs out of time never holds up the rest, and the log says what was left out.
 
 ### Changed
+- An invitation waits for your yes: after signing in you see who invited you and where, and choose **Accept**. Until then the organization stays closed to you. Already in another one, you find the invitation in the organization list.
+- Someone invited who also filled in the sign-up form can set up their own organization instead, or as well.
 - A push to `main` no longer deploys. Production takes two runs started by hand: one passes every check, plans, and prints an approval, and one ships exactly that plan and those files. A deploy never deletes what holds people's data or sign-ins.
 - The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
+- Sign-in checks passkeys more closely.
+- Each sign-in starts from a clean page.
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
 - A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.

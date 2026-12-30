@@ -4,13 +4,13 @@
 
 import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { emailProblem } from "../lib/vet.ts";
-import { clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
+import { awaitsYes, clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, sharesProfile, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
 import type { Env } from "../lib/http.ts";
 import { outboxOp } from "../outbox.ts";
-import { ConflictError } from "../store/types.ts";
+import { ConflictError, type WriteOp } from "../store/types.ts";
 import { settling } from "../charges.ts";
 
 
@@ -35,17 +35,20 @@ const FREE_INVITES = { daily: 10, monthly: 30 } as const;
 export function memberRoutes(app: App, k: Kit) {
   const { d, repo, cfg, drainNow, approving } = k;
 
-  // Members with their current profile details
+  // Members, with their current profile details once they've joined; anyone else shows as this organization has them
   app.get("/t/:tid/members", async (c) => {
     need(c, "read");
     const members = await repo.listMembers(c.get("tenant").id);
-    const users = await Promise.all(members.map((m) => repo.getUser(m.userId)));
+    const users = await Promise.all(members.map((m) => (sharesProfile(m) ? repo.getUser(m.userId) : undefined)));
     const { user, actor } = who(c);
     const viewer = { operator: actor.operator, admin: c.get("access") === "admin", userId: user.id };
     // Phone numbers stay on the person's own profile; organizations they share don't see them
     // neon1's own people are marked, so the page can show their access as neon1's to change
-    return c.json(members.map((m, i) => withOwnName({ ...memberView(m, viewer), name: users[i]?.name || m.name, title: users[i]?.title || m.title, neon1: cfg.operatorEmails.includes(m.email.toLowerCase()), linkedin: users[i]?.linkedin, businessLinkedin: users[i]?.businessLinkedin, website: users[i]?.website })));
+    return c.json(members.map((m, i) => withOwnName({ ...memberView(waits(m) ? { ...m, status: "invited" as const } : m, viewer), name: users[i]?.name || m.name, title: users[i]?.title || m.title, neon1: cfg.operatorEmails.includes(m.email.toLowerCase()), linkedin: users[i]?.linkedin, businessLinkedin: users[i]?.businessLinkedin, website: users[i]?.website })));
   });
+
+  /** Whether this person still has to accept (routes/me.ts). neon1's own people never do */
+  const waits = (m: Member) => awaitsYes(m) && !cfg.operatorEmails.includes(m.email.toLowerCase());
 
   /**
    * Managing people: a confirmed admin, as admin actions are. A free account's admin, who often has no passkey
@@ -132,9 +135,11 @@ export function memberRoutes(app: App, k: Kit) {
       for (const p of people.map((x) => ({ ...x, name: cleanName(x.name) }))) {
         let uid = await repo.userIdForEmail(p.email);
         const ts = now();
+        // Someone new is saved with their membership below, so an invitation that fails leaves nobody behind
+        let person: WriteOp[] = [];
         if (!uid) {
           uid = newId("u");
-          await repo.createUser({ id: uid, email: p.email, name: p.name, title: p.title, phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", version: 1, createdAt: ts, updatedAt: ts, updatedBy: inviter.id });
+          person = repo.newUserOps({ id: uid, email: p.email, name: p.name, title: p.title, phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", version: 1, createdAt: ts, updatedAt: ts, updatedBy: inviter.id });
         }
         const existing = await repo.getMember(t.id, uid);
         // Already a member: invited again with more access, they get it (as Google Drive does when you share again
@@ -171,8 +176,8 @@ export function memberRoutes(app: App, k: Kit) {
         // The membership and its invitation email are queued together; the email's state shows on People
         const invite = inviteOutbox(t, m, inviter);
         m.invite = { state: "queued", queuedAt: invite.at };
-        // One transaction: membership, membership revision, invitation outbox row, and audit event
-        await repo.table.write([repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
+        // One transaction: the person if new, membership, membership revision, invitation outbox row, and audit event
+        await repo.table.write([...person, repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
         queued++;
         if (seats !== undefined) seats++;
         if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
@@ -184,9 +189,10 @@ export function memberRoutes(app: App, k: Kit) {
     return c.json(out, 201);
   });
 
-  /** An invitation email's outbox row; its createdAt doubles as the membership's invite.queuedAt */
+  /** An invitation email's outbox row; its createdAt doubles as the membership's invite.queuedAt. Its link opens the
+   * organization itself, so someone already in another one is still asked (web lib/invitations.ts) */
   function inviteOutbox(t: Tenant, m: Member, inviter: User) {
-    const op = outboxOp(`I#${newId()}`, { kind: "invite", tenantId: t.id, userId: m.userId, email: m.email, orgName: t.name, inviter: inviter.name || "neon1", url: `${cfg.publicUrl}/1NEON/?email=${encodeURIComponent(m.email)}` });
+    const op = outboxOp(`I#${newId()}`, { kind: "invite", tenantId: t.id, userId: m.userId, email: m.email, orgName: t.name, inviter: inviter.name || "neon1", url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace?email=${encodeURIComponent(m.email)}` });
     return { op, at: String(("put" in op && op.put.createdAt) || now()) };
   }
 
@@ -196,11 +202,11 @@ export function memberRoutes(app: App, k: Kit) {
     await mayManage(c);
     const t = c.get("tenant");
     const m = await repo.getMember(t.id, c.req.param("uid"));
-    if (!m || m.status !== "invited") fail(400, "not_invited", "Only someone who hasn't joined yet can get the invitation again.");
+    if (!m || !waits(m)) fail(400, "not_invited", "Only someone who hasn't joined yet can get the invitation again.");
     if (m.invite && m.invite.state !== "failed" && Date.now() - Date.parse(m.invite.queuedAt) < 10 * 60 * 1000) fail(429, "resend_soon", "The invitation was sent in the last ten minutes. Give it a little longer.");
     const counted = await countInvites(c, 1);
     const invite = inviteOutbox(t, m, who(c).user);
-    const next: Member = { ...m, invite: { state: "queued", queuedAt: invite.at }, version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    const next: Member = { ...m, status: "invited", invite: { state: "queued", queuedAt: invite.at }, version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // One transaction: the membership's invite state and the new outbox row
     await repo.table.write([repo.memberOp(next, { version: m.version }), invite.op]).catch(async (e) => { await counted(0); throw e; });
     if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
@@ -221,6 +227,8 @@ export function memberRoutes(app: App, k: Kit) {
     const input = await body(c, UpdateMemberInput);
     if (isProspect(t) && input.access === "admin" && m.access !== "admin") fail(403, "free_access", "A free account has one admin; others are editors or viewers.");
     const next: Member = { ...m, ...defined({ access: input.access, title: input.title, status: input.status }), version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    // Only the person can join: someone who never did stays invited, or is invited again, until they accept (routes/me.ts)
+    if (next.status === "joined" && m.status !== "joined" && !m.joinedAt && !cfg.operatorEmails.includes(m.email.toLowerCase())) next.status = "invited";
     // A viewer made an editor, or someone brought back, takes a free seat that has to be there
     if (isProspect(t) && !cfg.operatorEmails.includes(m.email.toLowerCase())) {
       const before = await activePeople(t.id);
@@ -229,7 +237,7 @@ export function memberRoutes(app: App, k: Kit) {
       if (full) fail(403, "free_people", full);
     }
     // The admin an organization must keep is one who can act: an invitation nobody took up yet isn't one
-    const isAdmin = (x: Member) => x.access === "admin" && x.status === "joined";
+    const isAdmin = (x: Member) => x.access === "admin" && x.status === "joined" && !waits(x);
     if (isAdmin(m) && !isAdmin(next)) {
       const admins = (await repo.listMembers(t.id)).filter(isAdmin);
       if (admins.length <= 1) fail(400, "last_admin", "An organization needs at least one admin.");

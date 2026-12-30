@@ -9,7 +9,8 @@ import { activePause, forgetPause, PAUSE_ROW, pauseSpans } from "./lib/pause.ts"
 import { sweepArchives } from "./routes/archive.ts";
 import { liftDue } from "./routes/clients.ts";
 import { finishPurges, PURGE_PK, sweepQuietProspects } from "./routes/prospects.ts";
-import { SIGNUP_PK, sweepSignups } from "./routes/signup.ts";
+import { SIGNUP_PK } from "./lib/claim-signup.ts";
+import { sweepSignups } from "./routes/signup.ts";
 import { sweepDormant } from "./routes/suspensions.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";

@@ -50,3 +50,16 @@ describe("private chat", () => {
     expect(aimFor([], false, true)).toEqual({ choose: true });
   });
 });
+
+
+it("an unsent message is offered only to the person who typed it", async () => {
+  const store: Record<string, string> = {};
+  vi.stubGlobal("localStorage", { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } });
+  const { keepDraft, savedDraft } = await import("./talk.tsx");
+  keepDraft("t1", "priya", "about our budget");
+  expect(savedDraft("t1", "tomas")).toBe("");
+  keepDraft("t1", "tomas", "hello");
+  keepDraft("t1", "tomas", "");
+  expect(savedDraft("t1", "priya")).toBe("about our budget");
+  vi.unstubAllGlobals();
+});

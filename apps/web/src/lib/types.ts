@@ -19,6 +19,10 @@ export interface OrgSummary {
 }
 
 
+/** An organization waiting for this person's yes */
+export interface Invitation { tenantId: string; slug: string; name: string; inviter: string; invitedAt: string }
+
+
 /** GET /me */
 export interface Me {
   // An operator who hasn't used their passkey this session: nothing of anyone else's loads
@@ -38,6 +42,10 @@ export interface Me {
   // Trin, the project assistant, is wired here
   trin?: boolean;
   orgs: OrgSummary[];
+  // Invitations not accepted yet, left out when there are none (older APIs sent none)
+  invitations?: Invitation[];
+  // The organization they signed up for from this network and haven't set up yet
+  signup?: { name: string };
 }
 
 

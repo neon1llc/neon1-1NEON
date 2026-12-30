@@ -4,7 +4,7 @@
 // organization, and its own change counter is the same as everyone's.
 
 
-import { FILE_KIND_REFUSED, PROSPECT_LIMITS, clientFileAllowed, isFinished, isProspect, prospectFileAllowed, prospectMay, suspendedMay, suspendText, suspensionOf } from "@1neon/domain";
+import { awaitsYes, FILE_KIND_REFUSED, PROSPECT_LIMITS, clientFileAllowed, isFinished, isProspect, prospectFileAllowed, prospectMay, suspendedMay, suspendText, suspensionOf, type Member } from "@1neon/domain";
 import type { Context } from "hono";
 import { fail, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
@@ -44,14 +44,20 @@ async function countChange(k: Pick<Kit, "repo">, scope: string, uid: string, lim
 
 
 /**
- * Is this person limited to prospect rules everywhere? True when they aren't neon1 and every active
- * membership they hold is in a prospect organization (or they hold none)
+ * Is this person limited to prospect rules everywhere? True when they aren't neon1 and every organization
+ * they have joined is a prospect one (or they have joined none). An invitation still waiting lifts nothing
  */
 async function prospectOnly(k: Pick<Kit, "repo">, uid: string, operator: boolean) {
   if (operator) return false;
-  const active = (await k.repo.membershipsOf(uid)).filter((m) => m.status !== "deactivated");
+  const active = (await k.repo.membershipsOf(uid)).filter((m) => m.status === "joined" && !awaitsYes(m));
   const tenants = await Promise.all(active.map((m) => k.repo.getTenant(m.tenantId)));
   return tenants.every((t) => !t || isProspect(t));
+}
+
+
+/** Invited isn't in: nothing in an organization opens until they accept (routes/me.ts) */
+export function stillInvited(member: Pick<Member, "status" | "joinedAt" | "lastSeenAt"> | undefined) {
+  if (member && awaitsYes(member)) fail(403, "invitation_waiting", "Accept the invitation to open this organization.");
 }
 
 

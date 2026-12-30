@@ -2,9 +2,10 @@
 // payment after part of it was already sent back, and the day a payment is dated. Memory store, synthetic data.
 
 
-import { AUTOPAY_TEXT, InvoiceFields, balanceOf, plusDays, sha256Hex, todayIn, type Item } from "@1neon/domain";
+import { AUTOPAY_NOTICE_DAYS, AUTOPAY_TEXT, InvoiceFields, balanceOf, plusBusinessDays, plusDays, sha256Hex, todayIn, type Item } from "@1neon/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sweepAutopay } from "./charges.ts";
+import { forgetPause } from "./lib/pause.ts";
 import { readEvent } from "./payments.ts";
 import { sweepMissedPayments } from "./settle.ts";
 import { OP, call, cfg, inv, issueDeposit, items, mailer, notice, path, payments, pays, repo, s } from "./test/card-invoice.ts";
@@ -70,6 +71,101 @@ describe("voiding a credit that had settled an invoice", () => {
     expect(open.status).toBe("issued");
     expect(open.fields.dueDate).toBe(plusDays(todayIn(s.acme.timeZone), Number(open.fields.termsDays) || 15));
     expect(await repo.table.get(reminded.PK, reminded.SK)).toBeUndefined();
+  });
+});
+
+
+describe("voiding a credit on an invoice with an automatic charge", () => {
+  const find = async (id: string) => (await items()).find((i) => i.id === id)!;
+  const autopayOf = async (id: string) => InvoiceFields.parse((await find(id)).fields).autopay;
+  const day = () => todayIn(s.acme.timeZone);
+
+  /** A saved card, and a final invoice settled by a credit, before its charge day or on it. The clock then moves past that day */
+  async function settledByCredit(when: "before" | "on the day" = "before") {
+    await call(s.raj.email, "POST", `/t/${s.acme.id}/billing/method/setup`, { hash: await sha256Hex(AUTOPAY_TEXT), consent: true });
+    const setup = payments.setups.at(-1)!.id;
+    payments.complete(setup);
+    expect((await call(s.raj.email, "POST", `/t/${s.acme.id}/billing/method/confirm`, { saved: setup })).status).toBe(200);
+    const issue = async (fields: object) => {
+      const draft = (await call(OP, "POST", `${path}/invoices`, fields)).json as Item;
+      expect((await call(OP, "POST", `${path}/invoices/${draft.id}/issue`, { version: draft.version })).status).toBe(200);
+      return find(draft.id);
+    };
+    const final = await issue({ type: "final", lines: [{ text: "Migration", unitCents: 120_000 }] });
+    if (when === "on the day") vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${(await autopayOf(final.id))!.on}T15:00:00Z`) });
+    const credit = await issue({ type: "credit", appliesTo: final.id, lines: [{ text: "Goodwill", unitCents: -120_000 }] });
+    expect((await find(final.id)).status).toBe("paid");
+    const was = (await autopayOf(final.id))!;
+    expect(was.status).toBe("scheduled");
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${plusBusinessDays(was.on, 2)}T15:00:00Z`) });
+    return { id: final.id, credit, was };
+  }
+  const voidIt = async (credit: Item) => expect((await call(OP, "POST", `${path}/invoices/${credit.id}/void`, { version: credit.version, reason: "Given by mistake" })).status).toBe(200);
+  const sweep = async (on = day()) => sweepAutopay({ repo, cfg, d: { repo, cfg, payments, mailer } } as unknown as Parameters<typeof sweepAutopay>[0], new Date(`${on}T15:00:00Z`), { only: (await repo.getTenant(s.acme.id))! });
+
+  it("gives the charge a new day with the usual notice, and the invoice is due that day", async () => {
+    const { id, credit } = await settledByCredit();
+    await voidIt(credit);
+    await sweep();
+    expect(payments.charges).toHaveLength(0);
+    const on = plusBusinessDays(day(), 3);
+    expect(await find(id)).toMatchObject({ status: "issued", fields: { dueDate: on, autopay: { status: "scheduled", on } } });
+    expect((await repo.listAudit(s.acme.id)).find((a) => a.action === "invoice.voided")!.summary).toMatch(/is open again, due .* and charged to Visa •••• 4242 that day unless you choose to pay another way: Given by mistake$/);
+    // On its new day it is charged as any other
+    await sweep(on);
+    expect(payments.charges).toHaveLength(1);
+  });
+
+  it("leaves a charge that is off, done, failed, or held as it was", async () => {
+    const { id, credit, was } = await settledByCredit();
+    const at = new Date().toISOString();
+    const before = await find(id), creditBefore = await find(credit.id);
+    for (const to of [{ status: "off", off: { by: s.raj.id, name: "Priya Raman", at, why: "another_way" } }, { status: "done" }, { status: "failed" }, { held: at }]) {
+      const autopay = { ...was, ...to };
+      const [i, cr] = [await find(id), await find(credit.id)];
+      await repo.table.write([repo.itemOp({ ...before, fields: { ...before.fields, autopay }, version: i.version + 1 }, { version: i.version }), repo.itemOp({ ...creditBefore, version: cr.version + 1 }, { version: cr.version })]);
+      await voidIt(await find(credit.id));
+      expect(await find(id)).toMatchObject({ status: "issued", fields: { dueDate: plusDays(day(), 15) } });
+      expect(await autopayOf(id)).toEqual(autopay);
+    }
+    await sweep();
+    expect(payments.charges).toHaveLength(0);
+  });
+
+  /** A pause over the charge day that has since ended */
+  const pausedOver = async (on: string) => {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: "PAUSE", spans: [{ from: `${on}T00:00:00.000Z`, to: `${plusDays(on, 1)}T12:00:00.000Z` }] }, guard: { always: true } }]);
+    forgetPause();
+  };
+
+  it("gives a new day when a pause passed over the charge day of an invoice already settled", async () => {
+    const { id, credit, was } = await settledByCredit();
+    await pausedOver(was.on);
+    await voidIt(credit);
+    const on = plusBusinessDays(day(), AUTOPAY_NOTICE_DAYS);
+    expect(await find(id)).toMatchObject({ status: "issued", fields: { dueDate: on, autopay: { status: "scheduled", on } } });
+    await sweep();
+    expect(payments.charges).toHaveLength(0);
+    forgetPause();
+  });
+
+  it("keeps the hold of a charge whose day passed during a pause, before the hourly pass marks it", async () => {
+    const { id, credit, was } = await settledByCredit("on the day");
+    await pausedOver(was.on);
+    await voidIt(credit);
+    expect(await autopayOf(id)).toEqual(was);
+    await sweep();
+    expect(await autopayOf(id)).toMatchObject({ status: "scheduled", held: expect.any(String) });
+    expect(payments.charges).toHaveLength(0);
+    forgetPause();
+  });
+
+  it("turns the charge off when the card was removed while the invoice was settled", async () => {
+    const { id, credit } = await settledByCredit();
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, payMethod: undefined, version: t.version + 1 } as typeof t, t.version);
+    await voidIt(credit);
+    expect(await find(id)).toMatchObject({ status: "issued", fields: { dueDate: plusDays(day(), 15), autopay: { status: "off", off: { why: "removed" } } } });
   });
 });
 

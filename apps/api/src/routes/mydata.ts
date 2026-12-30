@@ -70,7 +70,7 @@ export function mydataRoutes(app: App, k: Kit) {
     if (!t) return undefined;
     const org = { id: t.id, name: t.name, access: m.access, status: m.status, ...(m.joinedAt ? { joinedAt: m.joinedAt } : {}), ...(m.lastSeenAt ? { lastSeenAt: m.lastSeenAt } : {}) };
     // An organization that no longer opens for them is named and nothing more, as everywhere else
-    if (m.status === "deactivated" || (!operator && (t.deletingAt || t.prospect?.deletingAt || t.status === "archived" || offNow(t.off) || offNow(m.off)))) return { ...org, closed: true };
+    if (m.status === "deactivated" || (!operator && m.status === "invited") || (!operator && (t.deletingAt || t.prospect?.deletingAt || t.status === "archived" || offNow(t.off) || offNow(m.off)))) return { ...org, closed: true };
     const projects = await repo.listProjects(t.id);
     const mine = (events: AuditEvent[]) => events.filter((e) => e.actorId === m.userId)
       .sort((a, b) => a.at.localeCompare(b.at))
@@ -126,12 +126,12 @@ export function mydataRoutes(app: App, k: Kit) {
       sub: user.email,
       preheader: `${user.name || user.email} asked neon1 to delete their account.`,
       ...(note ? { blocks: [["", note]] as [string, string][] } : {}),
-      facts: [{ k: "Account", v: `${user.name ? `${user.name}, ` : ""}${user.email}` }, { k: "Organizations", v: orgs.map(({ m, t }) => `${t!.name} (${m.access})`).join(", ") || "None" }, { k: "Answer by", v: new Date(Date.now() + ASKED_DAYS * DAY_MS).toISOString().slice(0, 10) }],
+      facts: [{ k: "Account", v: `${user.name ? `${user.name}, ` : ""}${user.email}` }, { k: "Organizations", v: orgs.map(({ m, t }) => `${t!.name} (${m.status === "invited" ? "invited" : m.access})`).join(", ") || "None" }, { k: "Answer by", v: new Date(Date.now() + ASKED_DAYS * DAY_MS).toISOString().slice(0, 10) }],
       action: { label: "Open Clients", url: `${cfg.publicUrl}/1NEON/all/clients` },
       why: "Someone asked from their 1NEON profile. Nothing is deleted until neon1 does it.",
     });
     // Saved before it's sent, so a request is never lost to a failed email
-    await keepUntilSent({ ...d, repo }, { testRun: testRun(cfg, orgs[0]?.t, user.email), severity: "important", title: "Account deletion request", text: "Someone asked neon1 to delete their 1NEON account. The details come by email.", url: `${cfg.publicUrl}/1NEON/all/clients`, source: "deletion", to: [CONTACT_TO], mail: { subject: subjectOf("Account deletion request", user.email, 90), text: mail.text, html: mail.html, replyTo: user.email, as: "requests" } });
+    await keepUntilSent({ ...d, repo }, { testRun: testRun(cfg, orgs.find(({ m }) => m.status === "joined")?.t, user.email), severity: "important", title: "Account deletion request", text: "Someone asked neon1 to delete their 1NEON account. The details come by email.", url: `${cfg.publicUrl}/1NEON/all/clients`, source: "deletion", to: [CONTACT_TO], mail: { subject: subjectOf("Account deletion request", user.email, 90), text: mail.text, html: mail.html, replyTo: user.email, as: "requests" } });
     await repo.securityEvent(user.id, ASKED, "You asked neon1 to delete your account");
     // What the daily pass reads, to remind neon1 before the answer is due (sweepDeletionAnswers)
     await repo.table.write([{ put: { PK: WAITING, SK: user.id, at: now(), reminded: 0, ttl: Math.floor(Date.now() / 1000) + (ASKED_DAYS + 30) * 24 * 3600 }, guard: { always: true } }])

@@ -6,7 +6,7 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
@@ -135,6 +135,9 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
     if (on && onWay > 0 && Math.abs(invoiceTotal(f)) > payableOn(on, items)) fail(409, "money_moving", `A bank payment of ${money(onWay)} is on its way for ${String(on.fields.number)}, so ${payableOn(on, items) > 0 ? `only ${money(payableOn(on, items))} can be credited now` : "it can't be credited now"}. Once it clears, issue this credit and send the money back.`);
     if (on && Math.abs(invoiceTotal(f)) > creditRoomOn(on, items, true)) fail(409, "over_credit", `${String(on.fields.number)} has ${money(creditRoomOn(on, items, true))} left to credit. This credit is more than that.`);
   }
+  // An invoice asks for money. One that comes to nothing would sit open with nothing to pay, and one below nothing would
+  // read as money given back while the next invoice for the work bills it again: that is a credit's job
+  if (f.type !== "credit" && invoiceTotal(f) <= 0) fail(409, "nothing_due", `This comes to ${money(invoiceTotal(f))}, so there is nothing to pay on it. To take money off an issued invoice, make a credit.`);
   // A free account can't pay online or save a card, so an invoice there couldn't be settled from it
   if (f.type !== "credit" && isProspect(t)) fail(409, "promote_first", `${t.name} is a free account, which can't pay an invoice. Make it a client in Clients, then issue this.`);
   if (mixesPhases(f, items)) fail(409, "one_phase", ONE_PHASE);
@@ -149,6 +152,8 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   // made, can leave less to bill than it asks for
   const over = overBilled(f, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString());
   if (over) fail(409, "already_billed", `${over.by ? `${String(over.by.fields.number)} was issued for this work too, and this` : "This"} draft asks for more than is left to bill. Delete it and make a new one, with anything extra on its own line.`);
+  const receipt = overReceipt(f, items.filter((i) => i.id !== it.id));
+  if (receipt) fail(409, "over_receipt", `"${String(receipt.purchase.title ?? "")}" cost ${money(receipt.costCents)} by its receipt, and with this draft ${money(receipt.billsCents)} is billed for it. A purchase is billed at what neon1 paid. Delete this draft and make a new one.`.slice(0, 400));
   const twice = changeBilledTwice(f, items.filter((i) => i.id !== it.id));
   if (twice) fail(409, "already_billed", `${String(twice.by.fields.number)} already bills "${String((twice.change as Item).title)}". Take that line off this draft, then issue it.`);
   // A credit on a voided invoice comes off the invoice that bills that work again

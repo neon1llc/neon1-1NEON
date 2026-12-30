@@ -112,8 +112,8 @@ const invite: Show = {
         try {
           await read(s, mail, /invitation/i);
           await s.think(`neon1 invited me to ${S.org.name}. No password to make. Good.`);
-          await s.hover(() => mail.link("Accept the invitation"), 900);
-          await s.click(() => mail.link("Accept the invitation"), 600);
+          await s.hover(() => mail.link("Open the invitation"), 900);
+          await s.click(() => mail.link("Open the invitation"), 600);
         } finally {
           await mail.close();
         }
@@ -141,6 +141,8 @@ const invite: Show = {
         await s.say("She types the code. No password, ever");
         await s.type("#code", code, 400);
         await s.click({ sel: "form button", text: "Sign in" }, 1600);
+        await s.say(`1NEON shows who invited her. She accepts, and ${S.org.name} opens`);
+        await s.click({ sel: "form button", text: "Accept" }, 1600);
       },
     },
     {

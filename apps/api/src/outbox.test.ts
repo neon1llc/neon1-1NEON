@@ -107,6 +107,13 @@ const invited = async (r: Repo, op: WriteOp) => {
 
 
 describe("invitation delivery", () => {
+  it("links to the organization that invited them, so someone already in another is asked too", async () => {
+    const app = appWith("inline");
+    await invite(app);
+    const { slug } = (await repo.getTenant(s.acme.id))!;
+    expect(toNew()[0]!.text).toContain(`/1NEON/o/${slug}/workspace?email=${encodeURIComponent(NEW)}`);
+  });
+
   it("keeps a failed email as a retryable record, then sends it on the next pass", async () => {
     mailer.failing = 1;
     const r = await invite(appWith("inline"));

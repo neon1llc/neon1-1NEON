@@ -19,3 +19,9 @@ export async function payers(repo: Repo, cfg: Pick<Config, "operatorEmails">, t:
   const here = members.filter((m) => !offNow(m.off));
   return (p) => askedToPay(here, p.people, bill);
 }
+
+
+/** Is this person an admin of the client right now: joined, and not turned off? Who may save its card or bank account */
+export async function adminNow(repo: Repo, cfg: Pick<Config, "operatorEmails">, t: Pick<Tenant, "id" | "slug">, userId: string): Promise<boolean> {
+  return (await clientMembers(repo, cfg, t)).some((m) => m.userId === userId && m.access === "admin" && !offNow(m.off));
+}
