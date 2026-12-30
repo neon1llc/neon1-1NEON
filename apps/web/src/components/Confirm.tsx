@@ -19,8 +19,8 @@ import { Dialog, useToast } from "./ui.tsx";
 export const askToConfirm = () => dispatchEvent(new CustomEvent("1neon:confirm"));
 
 
-/** The dialog itself; the frame mounts it on the first ask and passes that ask in as `first` */
-export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
+/** The dialog itself; the frame mounts it on the first ask and passes that ask in as `first`, with the page it came from */
+export function ConfirmDialog({ me, first, from }: { me: Me; first?: ConfirmAsk; from: string }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(Boolean(first));
@@ -54,16 +54,18 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     return () => { removeEventListener("1neon:confirm", show); here.current = false; setTimeout(() => { if (!here.current) answer(false); }); };
   }, []);
   const close = () => { setOpen(false); answer(false); };
-  // Leaving the page (Back, say) gives up what was asked for on it
+  // Leaving the page (Back, say) gives up what was asked for on it, also while this dialog was still loading
   const { pathname } = useLocation();
-  const asked = useRef(pathname);
+  const asked = useRef(from);
   useEffect(() => {
-    if (asked.current !== pathname) close();
-    asked.current = pathname;
+    if (asked.current !== location.pathname) close();
+    asked.current = location.pathname;
   }, [pathname]);
   const f = me.factors;
   // Either way, the session is confirmed and what the person asked for goes on by itself
-  const finish = () => {
+  const finish = async () => {
+    // Another tab may have signed in someone else since: what this person asked for is never sent as them
+    const same = await api<Me>("/me").then((now) => now.user.id === me.user.id, () => false);
     setOpen(false);
     setCode("");
     setTexted(undefined);
@@ -71,8 +73,8 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setError("");
     setNoPasskey(false);
     qc.invalidateQueries({ queryKey: ["me"] });
-    if (!waiting.current) toast("Confirmed. Try that again.");
-    answer(true);
+    if (!same || !waiting.current) toast(same ? "Confirmed. Try that again." : "Nothing was sent, because we couldn't tell it's still you. Try that again.");
+    answer(same);
   };
   // A later failure is shown in its own words, not as the earlier missing passkey
   const failed = (e: unknown) => {
@@ -85,7 +87,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setNoPasskey(false);
     try {
       await confirmWithPasskey(me.user.email);
-      finish();
+      await finish();
     } catch (e) {
       setNoPasskey(e instanceof StepUpError && e.kind === "no_passkey");
       setError(stepUpMessage(e));
@@ -96,7 +98,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setBusy(true);
     try {
       await api("/me/confirm", { method: "POST", body: { code } });
-      finish();
+      await finish();
     } catch (e) {
       failed(e);
     }
@@ -118,7 +120,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setBusy(true);
     try {
       await api("/me/confirm", { method: "POST", body: { code: texted, via: "text" } });
-      finish();
+      await finish();
     } catch (e) {
       failed(e);
     }
@@ -140,7 +142,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: ConfirmAsk }) {
     setBusy(true);
     try {
       await api("/me/confirm", { method: "POST", body: { code: emailed, via: "email" } });
-      finish();
+      await finish();
     } catch (e) {
       failed(e);
     }

@@ -72,19 +72,21 @@ function ConfirmWhenAsked({ me }: { me: Me }) {
   const [first, setFirst] = useState<ConfirmAsk | undefined>(undefined);
   // One ask only: another made while the dialog loads isn't taken, so its request fails at once rather than waiting unheard
   const held = useRef<ConfirmAsk | undefined>(undefined);
+  const from = useRef("");
   useEffect(() => {
     const ask = (e: Event) => {
       if (held.current) return;
       const detail = (e as CustomEvent<ConfirmAsk | null>).detail ?? { approve: false };
       detail.taken = true;
       held.current = detail;
+      from.current = location.pathname;
       setFirst(detail);
     };
     addEventListener("1neon:confirm", ask);
     // Gone, or the dialog never loaded: the request is given up. Once the dialog has settled it, this does nothing
     return () => { removeEventListener("1neon:confirm", ask); held.current?.settle?.(false); };
   }, []);
-  return first ? <Suspense fallback={null}><ConfirmDialog me={me} first={first} /></Suspense> : null;
+  return first ? <Suspense fallback={null}><ConfirmDialog me={me} first={first} from={from.current} /></Suspense> : null;
 }
 
 
