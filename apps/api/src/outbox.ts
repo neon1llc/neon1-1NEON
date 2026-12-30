@@ -258,8 +258,9 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
         return;
       }
       const attempts = Number(row.attempts ?? 0) + 1;
-      // A visitor's message is tried for as long as it takes, at the longest interval
-      const give = attempts > BACKOFF_MS.length && (row.payload as OutboxPayload).kind !== "contact";
+      // A visitor's message is tried for as long as it takes, at the longest interval. So is a record's locked copy: the
+      // row is the only other place the copy exists, and a failed row is deleted after a month
+      const give = attempts > BACKOFF_MS.length && !["contact", "record"].includes((row.payload as OutboxPayload).kind);
       if (give) out.failed++;
       else out.retrying++;
       const next: Row = give

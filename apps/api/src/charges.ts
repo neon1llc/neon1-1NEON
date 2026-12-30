@@ -33,7 +33,7 @@ type K = Pick<Kit, "repo" | "d" | "cfg">;
 
 
 /** Keep a locked copy. The table is the source, so a copy that fails never undoes the change: it waits in the outbox, which
- * tries again for hours and raises an alarm if it gives up. Every key starts `t/<organization>/`, so an organization's
+ * keeps trying and never gives up on a record (an alarm says so while one waits). Every key starts `t/<organization>/`, so an organization's
  * deletion finds the copies still waiting */
 export async function keep(k: Pick<Kit, "d" | "repo">, key: string, record: unknown) {
   try {

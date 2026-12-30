@@ -27,6 +27,10 @@
 - Before you initial a change, its row says what your initials do to the price: add its amount, work its hours inside the estimate, or wait for a revised option.
 - The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
 - Going back to a section you already opened shows it at once, without waiting for its refresh.
+- When sign-in can't be reached, 1NEON says so and keeps you signed in, where it used to show the sign-in page.
+- Stripe's keys are read again after a read that failed when the API started. One failed read used to leave online payment off until the API restarted.
+- A record's locked copy that can't be saved is tried until it is. It used to be dropped after about four hours of failures.
+- neon1 is alerted when the timed passes (automatic charges, overdue marks, reminders) stop or keep skipping steps.
 - A link to a card lands on it in the same place every time, where a card or list that arrived a moment later could leave it lower or off the screen.
 - On opening 1NEON, the bars are drawn once, and their names, buttons, and counts arrive with the page.
 - Opening a page from the Pages sheet with the keyboard keeps your place.

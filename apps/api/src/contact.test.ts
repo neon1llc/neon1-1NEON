@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Guard, memoryStore } from "@neon1llc/signup-guard";
 import { createApp } from "./app.ts";
-import { drainOutbox, keepUntilSent } from "./outbox.ts";
+import { drainOutbox, keepUntilSent, outboxOp } from "./outbox.ts";
 import { CONTACT_TO, COUNTER_KEEP_S, PER_SENDER_HOURLY } from "./routes/contact.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -160,6 +160,26 @@ describe("contact form", () => {
     const [row] = await queued();
     expect(row).toMatchObject({ state: "pending", attempts: 10 });
     expect(row!.ttl).toBeUndefined();
+  });
+  it("never gives up on a record's locked copy or lets it expire, and copies it once the store is back", async () => {
+    const key = "t/t_made_up/p/p1/payments/pay1.json", kept: Record<string, unknown> = {};
+    let down = true;
+    const records = { put: async (k: string, record: unknown) => { if (down) throw new Error("store down"); kept[k] = record; } };
+    await table.write([outboxOp(`R#${key}`, { kind: "record", tenantId: "t_made_up", key, record: { amount: 100 } })]);
+    const pass = async (ms: number) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + ms });
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try { return await drainOutbox({ repo: new Repo(table), mailer, records: records as never, cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true } }); }
+      finally { log.mockRestore(); vi.useRealTimers(); }
+    };
+    // Well past the five tries that end an ordinary row
+    for (let day = 1; day <= 10; day++) expect((await pass(day * 24 * 60 * 60_000)).failed).toBe(0);
+    const [row] = await table.query("OUTBOX", "R#");
+    expect(row).toMatchObject({ state: "pending", attempts: 10 });
+    expect(row!.ttl).toBeUndefined();
+    down = false;
+    await pass(11 * 24 * 60 * 60_000);
+    expect(kept[key]).toEqual({ amount: 100 });
   });
   it("still sends when the message can't be saved, and errors only when neither works", async () => {
     const write = table.write.bind(table);

@@ -14,7 +14,9 @@ import {
   type AuthenticationResultType,
 } from "@aws-sdk/client-cognito-identity-provider";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
+import { FetchError, JwksNotAvailableInCacheError, WaitPeriodNotYetEndedJwkError } from "aws-jwt-verify/error";
 import type { Context } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Config } from "./config.ts";
 
@@ -90,6 +92,17 @@ async function sha256(s: string) {
 }
 
 
+/** Cognito couldn't be asked whether a sign-in still stands. Not the same as Cognito saying it has ended: the request is answered
+ * 503 (the app answers an HTTPException as it is), and the error line is one the logged-errors alarm counts */
+export class SignInUnavailable extends HTTPException {
+  constructor(readonly reason: string) {
+    super(503, { cause: "signin_unavailable", res: Response.json({ error: "signin_unavailable", message: "Sign-in is having trouble on our side. Nothing was lost. Try again in a minute." }, { status: 503, headers: { "retry-after": "30" } }) });
+    console.error(JSON.stringify({ level: "error", message: "sign-in unavailable", reason }));
+  }
+}
+// How long a token renewal waits for Cognito
+const TOKEN_WAIT_MS = 4000;
+
 // Managed Login flow and cookie handling for one user pool and app client
 export class CognitoAuth {
   // An access token renewed during this request: the request still carries the expired one
@@ -138,8 +151,12 @@ export class CognitoAuth {
     if (!refresh) return undefined;
     const tokens = await this.token({ grant_type: "refresh_token", refresh_token: refresh });
     if (!tokens?.access_token) return undefined;
-    // A token that fails verification reads as signed out, not as a server error
-    const p = await this.access.verify(tokens.access_token).catch(() => undefined);
+    // A token that fails verification reads as signed out, not as a server error. Not being able to fetch the signing keys is
+    // no verdict on the token: the library names none of its errors, so that case is told apart by class
+    const p = await this.access.verify(tokens.access_token).catch((e: unknown) => {
+      if (e instanceof FetchError || e instanceof JwksNotAvailableInCacheError || e instanceof WaitPeriodNotYetEndedJwkError) throw new SignInUnavailable("signing keys unread");
+      return undefined;
+    });
     if (!p) return undefined;
     // The renewed access cookie is session-only, like the first; Remember me rides on the refresh cookie alone
     setCookie(c, COOKIE.access, tokens.access_token, this.sessionOnly());
@@ -198,7 +215,8 @@ export class CognitoAuth {
     // The state must match the cookie, which blocks forged callbacks
     const code = c.req.query("code");
     if (!code || !state || !verifier || c.req.query("state") !== state) return undefined;
-    const tokens = await this.token({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.redirectUri });
+    // The page this returns to already says the sign-in didn't finish, whatever the cause
+    const tokens = await this.token({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.redirectUri }).catch(() => undefined);
     return this.finish(c, "hosted", tokens?.access_token, tokens?.id_token, tokens?.refresh_token);
   }
 
@@ -369,14 +387,18 @@ export class CognitoAuth {
     return `https://${this.cfg.authDomain}/logout?${q}`;
   }
 
-  // Token endpoint call; any failure reads as signed out
+  // Token endpoint call. Cognito refusing the token (a 4xx) reads as signed out. Cognito not answering, limiting, or failing
+  // does not: the person is still signed in, so the request fails as a server fault and the page keeps what it holds
   private async token(params: Record<string, string>) {
     const r = await fetch(`https://${this.cfg.authDomain}/oauth2/token`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: this.cfg.clientId, ...params }),
-    });
+      signal: AbortSignal.timeout(TOKEN_WAIT_MS),
+    }).catch((e: unknown) => { throw new SignInUnavailable((e as Error)?.name || "Error"); });
+    if (r.status === 429 || r.status >= 500) throw new SignInUnavailable(`HTTP ${r.status}`);
     if (!r.ok) return undefined;
-    return (await r.json()) as { access_token?: string; id_token?: string; refresh_token?: string };
+    // The same time limit covers reading the answer, which can also stall or break off
+    return (await r.json().catch((e: unknown) => { throw new SignInUnavailable((e as Error)?.name || "Error"); })) as { access_token?: string; id_token?: string; refresh_token?: string };
   }
 }
