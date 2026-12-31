@@ -76,6 +76,11 @@ export class TwinTable extends OfflineTable {
   }
 
   override get(pk: string, sk: string) { return this.both(`get ${pk} ${sk}`, () => super.get(pk, sk), () => this.dynamo.get(pk, sk)); }
+  override batchGet(keys: { PK: string; SK: string }[]) {
+    // Neither promises an order
+    const tidy = (rows: Row[]) => [...rows].sort((a, b) => (`${a.PK} ${a.SK}` < `${b.PK} ${b.SK}` ? -1 : 1));
+    return this.both(`batchGet ${keys.length}`, () => super.batchGet(keys), () => this.dynamo.batchGet(keys), (a, b) => isDeepStrictEqual(tidy(a), tidy(b)));
+  }
   override query(pk: string, prefix = "", opts: { limit?: number; reverse?: boolean; eventual?: boolean } = {}) {
     return this.both(`query ${pk} ${prefix} ${JSON.stringify(opts)}`, () => super.query(pk, prefix, opts), () => this.dynamo.query(pk, prefix, opts));
   }

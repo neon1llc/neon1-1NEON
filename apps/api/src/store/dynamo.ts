@@ -4,6 +4,7 @@
 
 import { ConditionalCheckFailedException, DynamoDBClient, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import {
+  BatchGetCommand,
   DeleteCommand,
   DynamoDBDocumentClient,
   GetCommand,
@@ -11,6 +12,7 @@ import {
   QueryCommand,
   TransactWriteCommand,
   UpdateCommand,
+  type BatchGetCommandOutput,
   type QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import { withLimits } from "../lib/limits.ts";
@@ -75,6 +77,23 @@ export class DynamoTable implements TableStore {
   async get(pk: string, sk: string) {
     const r = await this.doc.send(new GetCommand({ TableName: this.table, Key: { PK: pk, SK: sk }, ConsistentRead: true }));
     return this.live(r.Item as Row | undefined);
+  }
+
+  // A request takes 100 keys, none twice; what DynamoDB leaves unread is asked again, more slowly each time
+  async batchGet(keys: { PK: string; SK: string }[]) {
+    const each = [...new Map(keys.map(({ PK, SK }) => [`${PK}\u0000${SK}`, { PK, SK }])).values()];
+    const out: Row[] = [];
+    for (let i = 0; i < each.length; i += 100) {
+      let left: Record<string, unknown>[] | undefined = each.slice(i, i + 100);
+      for (let attempt = 0; left?.length; attempt++) {
+        if (attempt >= 8) throw new StoreBusyError("UnprocessedKeys");
+        if (attempt) await new Promise((done) => setTimeout(done, 25 * 2 ** attempt));
+        const r: BatchGetCommandOutput = await this.doc.send(new BatchGetCommand({ RequestItems: { [this.table]: { Keys: left, ConsistentRead: true } } }));
+        for (const item of (r.Responses?.[this.table] ?? []) as Row[]) if (this.live(item)) out.push(item);
+        left = r.UnprocessedKeys?.[this.table]?.Keys;
+      }
+    }
+    return out;
   }
 
   // Partition reads in sort-key order, optionally reversed and limited

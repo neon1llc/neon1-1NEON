@@ -264,6 +264,43 @@ describe("Reset", () => {
     expect((await call(ADMIN, `/t/${tid}`)).status).toBe(200);
   });
 
+  it("finishes an undo that was cut short, counting what it had already put back as restored", async () => {
+    const tid = s.acme.id;
+    // Set before the first request, so writes that queue no notices come this way too
+    const write = table.write.bind(table);
+    let cut: ((ops: Parameters<typeof write>[0]) => boolean) | undefined;
+    table.write = async (ops) => {
+      if (cut?.(ops)) throw new Error("cut short");
+      return write(ops);
+    };
+    await asTest(tid);
+    const t = (await repo.getTenant(tid))!;
+    const projects = (await repo.listProjectsWithTrash(tid)).length;
+    for (let i = 0; i < 60; i++) await table.write([repo.auditOp({ tenantId: tid, actorId: "u", action: "test.event", target: `x${i}`, summary: `Event ${i}` })]);
+    const stamp = String((await call(OP, `/orgs/${tid}/reset`, { confirm: t.name, days: 7 })).json.stamp);
+    const rows = (await table.query(`ARCHIVE#${tid}#${stamp}`)).length;
+    expect(rows).toBeGreaterThan(100);
+    const undo = async () => (await call(OP, `/archives/${tid}/${stamp}/restore`, {})).json;
+    // Cut short while the rows go back, then again while the copies are removed
+    let left = 3;
+    cut = (ops) => ops.some((o) => "put" in o && o.put.PK.startsWith(`T#${tid}#P#`)) && !left--;
+    expect(await undo()).not.toHaveProperty("restored");
+    let gone = 0;
+    cut = (ops) => ops.some((o) => "delete" in o && o.delete.PK.startsWith(`ARCHIVE#${tid}#`)) && ++gone > 1;
+    expect(await undo()).not.toHaveProperty("restored");
+    expect((await table.query(`ARCHIVE#${tid}#${stamp}`)).length).toBeLessThan(rows);
+    // A purge can't take it in between, however late
+    expect((await sweepArchives(kit(), { at: new Date(Date.now() + 8 * DAY) })).purged).toBe(0);
+    cut = undefined;
+    const done = await undo();
+    expect(done).toMatchObject({ skipped: 0 });
+    expect(Number(done.restored)).toBeGreaterThan(100);
+    expect((await repo.listProjectsWithTrash(tid)).length).toBe(projects);
+    expect(await table.query("ARCHIVE")).toEqual([]);
+    expect(await table.query(`ARCHIVE#${tid}#${stamp}`)).toEqual([]);
+    expect(await table.query("ARCHIVE#CLAIM")).toEqual([]);
+  });
+
   it("keeps people when asked, needs a real client's written request, and purges the copy when due", async () => {
     const t = (await repo.getTenant(s.acme.id))!;
     expect((await call(OP, `/orgs/${t.id}/reset`, { confirm: t.name, days: 7, keep: { people: true } })).status).toBe(400);

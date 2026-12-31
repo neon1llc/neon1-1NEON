@@ -7,7 +7,7 @@ import { neon1Only, testActor } from "../dev-guard.ts";
 import type { QueryPage, Row, TableStore, WriteOp } from "./types.ts";
 
 
-type Reads = Pick<TableStore, "get" | "query" | "queryPage" | "queryIndex">;
+type Reads = Pick<TableStore, "get" | "batchGet" | "query" | "queryPage" | "queryIndex">;
 
 // Rows about an organization kept outside its own partitions; each names it in tenantId, or by its sort key
 const NAMED = /^(SLUG#.+|RECOMMISSION|ARCHIVE|REQUEST#PENDING)$/;
@@ -74,6 +74,10 @@ export class InspectTable implements TableStore {
   async get(pk: string, sk: string) {
     const row = await this.real.get(pk, sk);
     return row && (await this.may(row)) ? row : undefined;
+  }
+
+  async batchGet(keys: { PK: string; SK: string }[]) {
+    return this.only(await this.real.batchGet(keys));
   }
 
   async query(pk: string, prefix?: string, opts?: { limit?: number; reverse?: boolean; eventual?: boolean }) {

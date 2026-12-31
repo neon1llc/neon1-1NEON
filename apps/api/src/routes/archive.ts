@@ -64,6 +64,9 @@ interface ArchiveRow {
   clearedAt?: string;
   // The organization's own record as it was, for putting its settings back
   meta?: Row;
+  // A restore has begun, and once every row is back, what it counted: a restore cut short goes on from here
+  restoring?: boolean;
+  tally?: { restored: number; skipped: number };
 }
 
 
@@ -192,6 +195,8 @@ async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep, projectIds: 
 const keyOf = (r: Row) => `${r.PK}\u0000${r.SK}`;
 // The copy of one cleared row, by its place in the archive
 const copyOp = (t: Tenant, stamp: string, i: number, row: Row): WriteOp => ({ put: { PK: rowsPk(t.id, stamp), SK: String(i).padStart(6, "0"), row }, guard: { always: true } });
+// The same row, whatever order its fields come back in
+const written = (v: unknown): string => JSON.stringify(v, (_, x: unknown) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
 // Remove a row only as it was copied; a row that keeps no version is never edited
 const clearOp = (r: Row): WriteOp => ({ delete: { PK: r.PK, SK: r.SK }, ...(typeof r.version === "number" ? { guard: { version: r.version } } : {}) });
 const isMoney = (r: Row) => r.SK.startsWith("ITEM#") && (r.kind === "invoice" || r.kind === "payment");
@@ -344,23 +349,37 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     }
     // A reset still running, or cut short, needs its copies: they are all that's left of what it clears
     if (a.state !== "cleared") fail(409, "unfinished", "That reset hasn't finished. Wait for it to finish, or choose Resume if it has stopped, then restore.");
-    let restored = 0, skipped = 0;
     const copies = await repo.table.query(rowsPk(tid, stamp));
-    const ops: WriteOp[] = [];
-    for (const c of copies) {
-      const r = c.row as Row;
-      const now = await repo.table.get(r.PK, r.SK);
-      if (now && r.SK.startsWith("COUNTER#")) {
-        if (Number(r.n ?? 0) > Number(now.n ?? 0)) ops.push({ put: { ...now, n: r.n }, guard: { always: true } });
-        continue;
+    let tally = a.tally;
+    // A tally means every row is back already, and some copies may be gone
+    if (!tally) {
+      let restored = 0, skipped = 0;
+      const ops: WriteOp[] = [];
+      const rows = copies.map((c) => c.row as Row);
+      for (let i = 0; i < rows.length; i += 100) {
+        const part = rows.slice(i, i + 100);
+        const found = new Map((await repo.table.batchGet(part.map(({ PK, SK }) => ({ PK, SK })))).map((r) => [keyOf(r), r]));
+        for (const r of part) {
+          const now = found.get(keyOf(r));
+          // Put back by a try that was cut short
+          if (now && a.restoring && written(now) === written(r)) { restored++; continue; }
+          if (now && r.SK.startsWith("COUNTER#")) {
+            if (Number(r.n ?? 0) > Number(now.n ?? 0)) ops.push({ put: { ...now, n: r.n }, guard: { always: true } });
+            continue;
+          }
+          if (now) { skipped++; continue; }
+          ops.push({ put: r, guard: { create: true } });
+          restored++;
+        }
       }
-      if (now) { skipped++; continue; }
-      ops.push({ put: r, guard: { create: true } });
-      restored++;
+      await repo.table.write([{ put: { ...a, restoring: true }, guard: { always: true } }]);
+      // Restored activity records already sent their notices, so none are queued again
+      began = true;
+      await writeAll(k, ops, true);
+      tally = { restored, skipped };
+      await repo.table.write([{ put: { ...a, restoring: true, tally }, guard: { always: true } }]);
     }
-    // Restored activity records already sent their notices, so none are queued again
-    began = true;
-    await writeAll(k, ops, true);
+    const { restored, skipped } = tally;
     const fresh = (await repo.getTenant(tid))!;
     const old = a.meta as Partial<Tenant> | undefined;
     const settings = !a.keep?.settings && old ? Object.fromEntries(SETTINGS.map((f) => [f, old[f]])) : {};

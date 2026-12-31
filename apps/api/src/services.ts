@@ -17,7 +17,7 @@ import {
   CompleteWebAuthnRegistrationCommand,
   UsernameExistsException,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { DeleteObjectCommand, GetObjectCommand, GetObjectTaggingCommand, GetObjectAttributesCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, GetObjectTaggingCommand, GetObjectAttributesCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { SendTextMessageCommand, PinpointSMSVoiceV2Client } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
@@ -161,6 +161,8 @@ export interface Storage {
   scan(key: string): Promise<ScanVerdict>;
   // Remove the file
   remove(key: string): Promise<void>;
+  // Remove many files at once, the same way; answers with the keys that weren't removed
+  removeMany(keys: string[]): Promise<string[]>;
   // Store bytes the server itself received (a bug report's screenshot); the scan treats them like any upload
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   // The stored bytes, for a file the server itself will pass on (a scanned screenshot going into an email)
@@ -303,6 +305,16 @@ export class S3Storage implements Storage {
 
   async remove(key: string) {
     await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  // Up to 1,000 keys a request. No version is named, as in remove, so a versioned bucket keeps each one behind a marker
+  async removeMany(keys: string[]) {
+    const failed: string[] = [];
+    for (let i = 0; i < keys.length; i += 1000) {
+      const r = await this.s3.send(new DeleteObjectsCommand({ Bucket: this.bucket, Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }));
+      failed.push(...(r.Errors ?? []).map((e) => e.Key!));
+    }
+    return failed;
   }
 
   // Bytes that came through the API, not a presigned link; the bucket encrypts them and GuardDuty tags them like any other object

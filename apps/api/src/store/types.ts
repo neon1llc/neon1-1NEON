@@ -37,6 +37,8 @@ export interface QueryPage {
 export interface TableStore {
   // One row by its full key, or undefined if missing or expired
   get(pk: string, sk: string): Promise<Row | undefined>;
+  /** The rows at these keys that are there, in no promised order. Read consistently, as `get` is */
+  batchGet(keys: { PK: string; SK: string }[]): Promise<Row[]>;
   /** Rows in one partition whose SK starts with `prefix`, ascending */
   query(pk: string, prefix?: string, opts?: { limit?: number; reverse?: boolean; eventual?: boolean }): Promise<Row[]>;
   /** Continue after an exclusive sort key. The limit counts rows before TTL filtering. */

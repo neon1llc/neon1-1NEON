@@ -31,6 +31,11 @@ export class MemoryStorage implements Storage {
   async remove(key: string) {
     this.files.delete(key);
   }
+  async removeMany(keys: string[]) {
+    const failed: string[] = [];
+    for (const key of keys) await this.remove(key).catch(() => failed.push(key));
+    return failed;
+  }
   async put(key: string, bytes: Uint8Array, type: string) {
     this.files.set(key, { type, bytes });
   }

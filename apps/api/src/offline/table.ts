@@ -77,6 +77,15 @@ export class OfflineTable extends MemoryTable {
     return super.get(pk, sk);
   }
 
+  // Each row is read, and counted, as its own consistent read
+  override async batchGet(keys: { PK: string; SK: string }[]) {
+    for (const { PK, SK } of keys) {
+      keyed(PK, SK);
+      this.readUnits(this.bytesOf(this.stored(PK, SK)));
+    }
+    return super.batchGet(keys);
+  }
+
   override async query(pk: string, prefix = "", opts: { limit?: number; reverse?: boolean; eventual?: boolean } = {}) {
     if (!pk) throw new ValidationException("a key can't be empty");
     const rows = (await super.query(pk, prefix, { reverse: opts.reverse })).sort((a, b) => order(a.SK, b.SK) * (opts.reverse ? -1 : 1));

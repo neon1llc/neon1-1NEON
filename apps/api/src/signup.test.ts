@@ -483,6 +483,39 @@ describe("deleting a free account", () => {
     expect(await repo.table.get(PURGE_PK, tid)).toBeUndefined();
   });
 
+  it("removes files in batches, saving each, and looks for a legal hold before the next", async () => {
+    const { tid } = await withTrashedFile();
+    const ts = new Date().toISOString();
+    const holding = async (hold: unknown) => {
+      const t = (await repo.getTenant(tid))!;
+      await repo.saveTenant({ ...t, hold: hold as never, version: t.version + 1 }, t.version);
+    };
+    const [doc] = await repo.listDocs(tid, undefined);
+    for (let i = 0; i < 248; i++) {
+      const key = doc!.key.replace(doc!.id, `d_${i}`);
+      await repo.table.write([repo.docOp({ ...doc!, id: `d_${i}`, key, createdAt: ts }, { create: true })]);
+      storage.files.set(key, { type: "application/pdf", bytes: new Uint8Array(1) });
+    }
+    await startPurge(kit(), tid);
+    const many = storage.removeMany.bind(storage);
+    const sizes: number[] = [];
+    storage.removeMany = async (keys) => {
+      sizes.push(keys.length);
+      const failed = await many(keys);
+      // A hold placed while the second batch goes
+      if (sizes.length === 2) await holding({ at: ts, by: "u", note: "Dispute" });
+      return failed;
+    };
+    expect(await finishPurge(kit(), tid, afterDrain())).toMatchObject({ deleted: false, pending: "held" });
+    expect(sizes).toEqual([100, 100]);
+    expect(((await repo.table.get(PURGE_PK, tid))!.filesDone as string[])).toHaveLength(200);
+    await holding(undefined);
+    storage.removeMany = async (keys) => { sizes.push(keys.length); return many(keys); };
+    expect(await finishPurge(kit(), tid, afterDrain())).toEqual({ deleted: true });
+    expect(sizes.slice(2)).toEqual([50]);
+    expect(storage.files.size).toBe(0);
+  });
+
   it("doesn't write the receipt while anything is left, and tries again", async () => {
     const { tid, keys } = await withTrashedFile();
     await startPurge(kit(), tid);

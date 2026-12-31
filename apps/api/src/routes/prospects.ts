@@ -74,6 +74,10 @@ export class PurgeIncomplete extends Error {
 }
 
 
+// Stored files removed between two looks at the legal hold, and between two saves of the job
+const FILE_BATCH = 100;
+
+
 // --- Deleting a free account -------------------------------------------------
 //
 // Deletion runs in two steps so nothing can slip past it:
@@ -364,13 +368,20 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
 
   // Files first, so no stored bytes outlive their records
   const filesDone = new Set(job.filesDone ?? []);
-  for (const key of files) {
-    if (filesDone.has(key)) continue;
-    if (await held()) {
-      await saveJob(k, job, { filesDone: [...filesDone] });
-      return waits;
-    }
-    await retried(() => d.storage.remove(key)).then(() => filesDone.add(key), () => failed.push(`file ${key.split("/").at(-1)}`));
+  const todo = files.filter((key) => !filesDone.has(key));
+  for (let i = 0; i < todo.length; i += FILE_BATCH) {
+    if (await held()) return waits;
+    const batch = todo.slice(i, i + FILE_BATCH);
+    // Only what failed is asked again
+    let left = batch;
+    await retried(async () => {
+      left = await d.storage.removeMany(left);
+      if (left.length) throw new Error("files not removed");
+    }).catch(() => undefined);
+    for (const key of batch) if (!left.includes(key)) filesDone.add(key);
+    failed.push(...left.map((key) => `file ${key.split("/").at(-1)}`));
+    // Saved as it goes, so a pass cut short starts from here
+    job = await saveJob(k, job, { filesDone: [...filesDone] });
   }
   // Sign-in accounts of people who belong nowhere else; someone who has since joined another
   // organization keeps theirs, and only this organization's membership goes

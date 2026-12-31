@@ -51,6 +51,16 @@ export class MemoryTable implements TableStore {
     return r && !this.expired(r) ? clone(r) : undefined;
   }
 
+  // Several rows by key, as BatchGetItem gives them
+  async batchGet(keys: { PK: string; SK: string }[]) {
+    const out: Row[] = [];
+    for (const id of new Set(keys.map((x) => k(x.PK, x.SK)))) {
+      const r = this.rows.get(id);
+      if (r && !this.expired(r)) out.push(clone(r));
+    }
+    return out;
+  }
+
   // Partition reads in sort-key order, optionally reversed and limited
   async query(pk: string, prefix = "", opts: { limit?: number; reverse?: boolean; eventual?: boolean } = {}) {
     let out = [...this.rows.values()]

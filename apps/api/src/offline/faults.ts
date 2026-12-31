@@ -14,7 +14,7 @@ export type Kind = (typeof KINDS)[number];
 /** The outside services, and the calls of each that change something: only those can be refused or lost */
 const CHANGES = {
   table: ["write", "increment"],
-  files: ["put", "remove", "upload"],
+  files: ["put", "remove", "removeMany", "upload"],
   mail: ["send"],
   texts: ["send"],
   payments: ["checkout", "closePage", "setup", "charge", "capture", "release", "detach"],
@@ -23,7 +23,7 @@ const CHANGES = {
   records: ["put"],
 } as const;
 const READS = {
-  table: ["get", "query", "queryPage", "queryIndex", "rev"],
+  table: ["get", "batchGet", "query", "queryPage", "queryIndex", "rev"],
   files: ["putUrl", "getUrl", "inspect", "scan", "get", "download"],
   payments: ["pages", "metadataOf", "recent", "saved", "lookup"],
   credit: ["read", "ofIntent", "paid", "refunds"],
