@@ -1,8 +1,8 @@
 {
  "ref": "next/2027-01-01-shorter",
- "commit": "7599f79b4d27c90d389110040df16a0057934868",
- "digest": "sha256:881af75114f9704d463c2689dcf659b61814199730d3c36f21f1c9f64ecf59fd",
- "chars": 104381,
+ "commit": "2a4d40a3f898ce2cb3b0014fd6a8a478f19690eb",
+ "digest": "sha256:0a904f54a443954da92a581851f1a9ddcbd0125bb846fcf6168547f3d2e44ffa",
+ "chars": 104389,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -322,7 +322,7 @@
   {
    "title": "1NEON help: Why does it ask me to confirm it's me?",
    "href": "/1NEON/faqs#why-does-it-ask-me-to-confirm-it-s-me",
-   "text": "Why does it ask me to confirm it's me?\nSome actions need more than being signed in:\n- Admin actions (inviting people, changing access or most settings, and deleting someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. You won't be asked again for 12 hours in that sign-in.\n- Approvals, signatures, payment changes, and a free account's invites need one from the last 10 minutes: your passkey, or a code if you have none.\n\nAdd a method under Two-step verification, plus a backup. [Watch it](https://neon1.tech/1NEON/live?play=passkey). If you lose a passkey, use your authenticator app to remove it, or a text code if you set one up. Or email [security@neon1.tech](mailto:security@neon1.tech)."
+   "text": "Why does it ask me to confirm it's me?\nSome actions need more than being signed in:\n- Admin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. You won't be asked again for 12 hours in that sign-in.\n- Approvals, signatures, payment changes, and a free account's invites need one from the last 10 minutes: your passkey, or a code if you have none.\n\nAdd a method under Two-step verification, plus a backup. [Watch it](https://neon1.tech/1NEON/live?play=passkey). If you lose a passkey, use your authenticator app to remove it, or a text code if you set one up. Or email [security@neon1.tech](mailto:security@neon1.tech)."
   },
   {
    "title": "1NEON help: Can I use an authenticator app?",
