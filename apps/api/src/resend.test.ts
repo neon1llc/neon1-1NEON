@@ -17,7 +17,7 @@ interface Write { Item?: Item; Key?: Item; ConditionExpression?: string; Express
 const rows = new Map<string, Item>();
 const tokens = new Map<string, string>();
 // Each request's action and token, which of the next writes lose their answer, and how many transactions to turn away first
-let sent: { op: string; token?: string }[] = [], drop: boolean[] = [], collide = 0;
+let sent: { op: string; token?: string }[] = [], drop: boolean[] = [], collide = 0, reason = "";
 let server: Server, client: DynamoDBClient, table: DynamoTable;
 
 const keyOf = (i: Item) => `${(i.PK ?? i.pk)!.S} ${(i.SK ?? i.sk)!.S}`;
@@ -51,7 +51,7 @@ function answer(op: string, input: Write & { TransactItems?: { Put?: Write; Dele
     const token = input.ClientRequestToken!, body = JSON.stringify(input.TransactItems);
     if (tokens.has(token)) return tokens.get(token) === body ? [200, {}] : refused("IdempotentParameterMismatchException", {});
     const all = input.TransactItems!.map((x) => (x.Put ?? x.Delete)!);
-    if (collide-- > 0) return refused("TransactionCanceledException", { CancellationReasons: all.map(() => ({ Code: "TransactionConflict" })) });
+    if (collide-- > 0) return refused("TransactionCanceledException", { CancellationReasons: all.map(() => ({ Code: reason })) });
     if (!all.every(holds)) return refused("TransactionCanceledException", { CancellationReasons: all.map((w) => ({ Code: holds(w) ? "None" : "ConditionalCheckFailed" })) });
     all.forEach(save);
     tokens.set(token, body);
@@ -66,7 +66,7 @@ function answer(op: string, input: Write & { TransactItems?: { Put?: Write; Dele
 }
 
 beforeEach(async () => {
-  rows.clear(); tokens.clear(); sent = []; drop = []; collide = 0;
+  rows.clear(); tokens.clear(); sent = []; drop = []; collide = 0; reason = "TransactionConflict";
   server = createServer((req, res) => {
     let body = "";
     req.on("data", (part) => { body += part; }).on("end", () => {
@@ -123,6 +123,18 @@ describe("a write sent again after its answer was lost", () => {
     expect(new Set(sent.map((s) => s.token)).size).toBe(3);
     collide = 100;
     await expect(table.write([{ put: row(2), guard: { version: 1 } }])).rejects.toBeInstanceOf(StoreBusyError);
+  });
+
+  it("asks again with several rows too, and a request it can't take is not busy", async () => {
+    const two = [{ put: row(1), guard: { create: true as const } }, { put: { PK: "B", SK: "b" }, guard: { create: true as const } }];
+    collide = 2;
+    await table.write(two);
+    expect(new Set(sent.map((s) => s.token)).size).toBe(3);
+    expect(rows.size).toBe(2);
+    collide = 1;
+    reason = "ValidationError";
+    const e = await table.write(two).then(() => null, (x: Error) => x);
+    expect(e?.name).toBe("TransactionCanceledException");
   });
 
   it("counts once", async () => {

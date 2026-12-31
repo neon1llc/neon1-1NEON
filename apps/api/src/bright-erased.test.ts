@@ -6,7 +6,7 @@ import type { Member, User } from "@1neon/domain";
 import { SIGNUP_PK } from "./lib/claim-signup.ts";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
-import { brightErased } from "./lib/bright-erased.ts";
+import { brightErased, OWED_PK } from "./lib/bright-erased.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./local.ts";
 import { PURGE_PK } from "./routes/prospects.ts";
 import { CognitoDirectory } from "./services.ts";
@@ -164,6 +164,46 @@ describe("an invitation or a sign-up while the account is being ended", () => {
     before("removeUser", async () => { vi.spyOn(repo, "userIdForSubject").mockRejectedValueOnce(new Error("busy")); });
     expect(await ask()).toEqual({ done: "kept", why: "unsure" });
     expect(left()).toEqual({ there: true, bright: false });
+  });
+});
+
+describe("a removed sign-in that can't be put back at once", () => {
+  /** 1NEON comes to know them just as the account goes */
+  const invited = () => {
+    const real = directory.removeUser.bind(directory);
+    directory.removeUser = async (name) => { directory.removeUser = real; await person("u1", EMAIL); return real(name); };
+  };
+  const fail = (times: number) => {
+    const spy = vi.spyOn(directory, "ensureUser");
+    for (let i = 0; i < times; i++) spy.mockRejectedValueOnce(new Error("busy"));
+    return spy;
+  };
+
+  it("is tried up to three times", async () => {
+    invited();
+    const spy = fail(2);
+    expect(await ask()).toEqual({ done: "kept", why: "account" });
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(left().there).toBe(true);
+    expect(await repo.table.get(OWED_PK, SUB)).toBeUndefined();
+  });
+
+  it("is noted by member, logged with no address, and put back when bright asks again", async () => {
+    invited();
+    fail(3);
+    expect(await ask()).toEqual({ done: "kept", why: "error" });
+    expect(left().there).toBe(false);
+    expect(await repo.table.get(OWED_PK, SUB)).toMatchObject({ userId: "u1" });
+    expect(JSON.stringify(await repo.table.get(OWED_PK, SUB))).not.toContain("@");
+    const logged = vi.mocked(console.error).mock.calls.join();
+    expect(logged).toContain("sign-in not put back");
+    expect(logged).not.toContain("@");
+    // The account is gone from the directory, and so is its subject
+    directory.subjects.delete(SUB);
+    expect(await ask()).toEqual({ done: "kept", why: "account" });
+    expect(left().there).toBe(true);
+    expect(await repo.table.get(OWED_PK, SUB)).toBeUndefined();
+    expect(await ask()).toEqual({ done: "missing" });
   });
 });
 

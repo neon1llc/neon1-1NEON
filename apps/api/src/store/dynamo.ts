@@ -200,13 +200,16 @@ export class DynamoTable implements TableStore {
           : { Delete: { TableName: this.table, Key: op.delete, ...condition(op.guard) } };
       });
       if (single) await guardedWrite(this.doc, items[0]!);
-      else await this.doc.send(new TransactWriteCommand({ TransactItems: items }));
+      // One that met another write wrote nothing, and is sent again as new, with a token of its own
+      else await insist(() => this.doc.send(new TransactWriteCommand({ TransactItems: items })));
     } catch (e) {
       if (e instanceof TransactionCanceledException) {
         // Only a failed guard is a conflict; a collision or throttle cancels the whole transaction
         // without any guard failing, and that is "try again", not "someone else saved first"
         const i = e.CancellationReasons?.findIndex((r) => r.Code === "ConditionalCheckFailed") ?? -1;
         const op = ops[i];
+        // A request DynamoDB can't take is not a busy table: trying again would not help
+        if (!op && e.CancellationReasons?.some((r) => r.Code === "ValidationError")) throw e;
         if (!op) throw new StoreBusyError((e.CancellationReasons ?? []).map((r) => r.Code ?? "None").join(","));
         // A changed permission can also mean the caller must no longer see that record
         if ("check" in op) throw new ConflictError(undefined);

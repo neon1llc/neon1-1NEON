@@ -23,6 +23,11 @@ variable "worker_function" {
   type        = string
 }
 
+variable "erased_function" {
+  description = "Name of the function bright's erasure calls, watched with the API"
+  type        = string
+}
+
 variable "trigger_function" {
   description = "Name of the sign-up trigger's function to watch"
   type        = string
@@ -72,8 +77,8 @@ locals {
     api-errors = {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 3
       dims      = {}
-      functions = [var.api_function, var.worker_function]
-      what      = "The 1NEON API or its worker threw errors."
+      functions = [var.api_function, var.worker_function, var.erased_function]
+      what      = "The 1NEON API, its worker, or its erasure function threw errors."
     }
     trigger-errors = {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 10

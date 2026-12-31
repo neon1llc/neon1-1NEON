@@ -7,6 +7,9 @@ import type { SignInAccount } from "../services.ts";
 import type { Kit } from "./kit.ts";
 
 const GROUP = "bright";
+// A sign-in that was removed and couldn't be put back, by its old subject, until bright's next ask puts it back
+export const OWED_PK = "SIGNIN-OWED";
+const OWED_S = 30 * 24 * 3600, PAUSE_MS = 200;
 
 export interface Ended {
   done: "deleted" | "kept" | "missing";
@@ -27,13 +30,39 @@ async function known({ repo, cfg }: Ctx, sub: string, email: string): Promise<En
   return undefined;
 }
 
+/** Puts back a removed sign-in, in up to three tries. One that still fails is noted (by member where there is one, so no
+ * address is kept twice) and answered "error", so bright asks again */
+async function putBack({ repo, d }: Ctx, sub: string, email: string, why: Ended["why"]): Promise<Ended> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await d.directory.ensureUser(email);
+      return { done: "kept", why };
+    } catch { if (attempt < 3) await new Promise((done) => setTimeout(done, PAUSE_MS * attempt)); }
+  }
+  console.error(JSON.stringify({ level: "error", message: "bright erasure: sign-in not put back" }));
+  const userId = await repo.userIdForEmail(email).catch(() => undefined);
+  await repo.table.write([{ put: { PK: OWED_PK, SK: sub, ...(userId ? { userId } : { email }), ttl: Math.floor(Date.now() / 1000) + OWED_S }, guard: { always: true } }]);
+  return { done: "kept", why: "error" };
+}
+
+/** No account under this subject: one still owed to someone 1NEON knows is put back now */
+async function owed(k: Ctx, sub: string): Promise<Ended> {
+  const row = await k.repo.table.get(OWED_PK, sub);
+  if (!row) return { done: "missing" };
+  const email = (row.userId ? (await k.repo.getUser(String(row.userId)))?.email : row.email as string)?.toLowerCase();
+  const why = email ? await known(k, sub, email) : undefined;
+  const ended: Ended = why ? await putBack(k, sub, email!, why) : { done: "missing" };
+  if (ended.why !== "error") await k.repo.table.write([{ delete: { PK: OWED_PK, SK: sub } }]);
+  return ended;
+}
+
 async function end(k: Ctx, sub: unknown): Promise<Ended> {
   // Cognito's subjects are UUIDs; nothing else goes into its search
   if (typeof sub !== "string" || !/^[\w-]{1,64}$/.test(sub)) return { done: "kept", why: "invalid" };
   const { directory, credits } = k.d;
   if (!directory.bySubject || !directory.leaveGroup || !directory.removeUser) return { done: "kept", why: "unsure" };
   const user: SignInAccount | undefined = await directory.bySubject(sub);
-  if (!user) return { done: "missing" };
+  if (!user) return owed(k, sub);
   const email = user.email.toLowerCase();
   if (!email) return { done: "kept", why: "unsure" };
   const why = await known(k, sub, email);
@@ -54,8 +83,7 @@ async function end(k: Ctx, sub: unknown): Promise<Ended> {
   if (await directory.removeUser(user.username) !== "deleted") return { done: "kept", why: "rejoined" };
   const late = await known(k, sub, email).catch(() => "unsure" as const);
   if (!late) return { done: "deleted" };
-  await directory.ensureUser(email);
-  return { done: "kept", why: late };
+  return putBack(k, sub, email, late);
 }
 
 /** Safe to repeat. Only the outcome is logged */

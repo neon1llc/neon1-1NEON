@@ -186,6 +186,7 @@ module "observability" {
   alert_email      = var.alert_email
   api_function     = module.api.api_function
   worker_function  = module.api.worker_function
+  erased_function  = module.api.erased_function
   trigger_function = module.api.trigger_function
   api_id           = split(".", module.api.api_domain)[0]
   table_name       = module.data.name
