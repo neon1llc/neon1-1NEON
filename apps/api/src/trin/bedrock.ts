@@ -15,7 +15,7 @@ const ANSWER_MS = 17_000;
 
 /** Bedrock calls bounded in time, a few embeddings at a time */
 export function bedrockTrin(modelId: string, embedId: string, region = process.env.AWS_REGION ?? "us-east-1"): TrinModel {
-  const client = new BedrockRuntimeClient({ region, maxAttempts: 2, requestHandler: { requestTimeout: 15_000 } as never });
+  const client = new BedrockRuntimeClient({ region, maxAttempts: 2, requestHandler: { requestTimeout: 15_000, throwOnRequestTimeout: true } as never });
   const one = async (text: string, abortSignal: AbortSignal) => {
     const r = await client.send(new InvokeModelCommand({ modelId: embedId, contentType: "application/json", accept: "application/json", body: JSON.stringify({ inputText: text.slice(0, EMBED_CHARS), dimensions: 256, normalize: true }) }), { abortSignal });
     return (JSON.parse(new TextDecoder().decode(r.body)) as { embedding: number[] }).embedding;

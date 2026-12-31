@@ -6,6 +6,7 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { KvTable } from "@neon1llc/credits";
+import { withLimits } from "../lib/limits.ts";
 
 
 type Item = Record<string, unknown>;
@@ -13,7 +14,7 @@ type Item = Record<string, unknown>;
 
 /** The ledger's table: reads are consistent, a put can be guarded to "absent" or a version, and queries follow every page */
 export class CreditsTable implements KvTable {
-  private db = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } });
+  private db = DynamoDBDocumentClient.from(new DynamoDBClient(withLimits()), { marshallOptions: { removeUndefinedValues: true } });
   constructor(private name: string) {}
 
   async get(pk: string, sk: string) {

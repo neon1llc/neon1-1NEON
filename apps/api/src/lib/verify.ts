@@ -1,5 +1,6 @@
 // apps/api/src/lib/verify.ts - The private human check and email checks (neon1-verify), called as a function by
 // the site's public forms. Without the service (VERIFY_FUNCTION unset) every form works as it did before it.
+import { withLimits } from "./limits.ts";
 import { keepsSessions } from "./session-choice.ts";
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import type { Context } from "hono";
@@ -43,7 +44,8 @@ function busy(e: unknown): undefined {
 
 /** Calls the neon1-verify function directly; IAM allows this role to invoke that one function only */
 export class LambdaVerifier implements Verifier {
-  private client = new LambdaClient({});
+  // Longer than the signal below, so that decides
+  private client = new LambdaClient(withLimits({}, 9000));
   constructor(private fn: string) {}
   async run(op: string, input: Record<string, unknown>) {
     // `op` goes last, so nothing from a page can name the operation

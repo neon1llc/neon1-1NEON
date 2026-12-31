@@ -3,6 +3,7 @@
 // stripe.ts), so one session means the same thing in both and either can book it; the shared ledger records each session once. Web fetch only, so tests and local runs never load Stripe.
 
 import { STRIPE_VERSION } from "./payments.ts";
+import { within } from "./lib/limits.ts";
 
 
 /** One top-up's payment as Stripe has it */
@@ -24,6 +25,9 @@ export interface Checkout {
   refunds(since: Date): Promise<TopUpRefund[]>;
 }
 
+// How long one call to Stripe waits. A page it made without answering is one nobody was shown
+const WAIT_MS = 15_000;
+
 const form = (fields: Record<string, string>) => new URLSearchParams(fields).toString();
 
 // What this reads of the rows Stripe lists
@@ -36,7 +40,7 @@ export class StripeCheckout implements Checkout {
   constructor(private key: () => Promise<string>) {}
 
   private async call(path: string, init?: RequestInit) {
-    const res = await fetch(`https://api.stripe.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${await this.key()}`, "Stripe-Version": STRIPE_VERSION, ...(init?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) } });
+    const res = await fetch(`https://api.stripe.com/v1${path}`, { ...init, signal: within(WAIT_MS), headers: { Authorization: `Bearer ${await this.key()}`, "Stripe-Version": STRIPE_VERSION, ...(init?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) } });
     const body = await res.json() as any;
     if (!res.ok) throw new Error(`stripe ${res.status}: ${body?.error?.message ?? ""}`);
     return body;

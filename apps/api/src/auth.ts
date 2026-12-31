@@ -19,6 +19,7 @@ import { FetchError, JwksNotAvailableInCacheError, WaitPeriodNotYetEndedJwkError
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Config } from "./config.ts";
+import { within, withLimits } from "./lib/limits.ts";
 
 
 // Cookie names; the __Secure- prefix makes browsers refuse them over plain HTTP
@@ -103,7 +104,8 @@ export class CognitoAuth {
   private access;
   private idt;
   // Choice-based sign-in calls; the public client needs no AWS credentials for them
-  private idp = new CognitoIdentityProviderClient({});
+  // One try: these steps can mail a code
+  private idp = new CognitoIdentityProviderClient(withLimits({ maxAttempts: 1 }, 8000));
 
   // Both verifiers are pinned to this pool and app client
   constructor(private cfg: Required<Pick<Config, "userPoolId" | "clientId" | "authDomain" | "publicUrl">> & Pick<Config, "originSecret">) {
@@ -360,6 +362,7 @@ export class CognitoAuth {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token, client_id: this.cfg.clientId }),
+      signal: within(8000),
     });
     if (!r.ok) throw new Error(`revoke answered ${r.status}`);
   }

@@ -49,6 +49,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { closeInspection, openInspection, withInspector } from "../inspect.ts";
 import { Vault } from "../lib/vault.ts";
 import { useClockStore } from "../lib/time.ts";
+import { withLimits } from "../lib/limits.ts";
 
 
 // Built once per cold start and reused across invocations
@@ -61,7 +62,7 @@ if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.ma
 
 // Production wiring: DynamoDB, Cognito, SES, and S3 behind the same interfaces tests use
 // The authenticator key is read when first needed, and again after a failure
-const vault = cfg.totpKeyParam ? new Vault(async () => (await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.totpKeyParam!], WithDecryption: true }))).Parameters?.[0]?.Value, cfg.totpSeal === true) : undefined;
+const vault = cfg.totpKeyParam ? new Vault(async () => (await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: [cfg.totpKeyParam!], WithDecryption: true }))).Parameters?.[0]?.Value, cfg.totpSeal === true) : undefined;
 const repo = new Repo(new DynamoTable(cfg.table), vault);
 // In dev (made-up sample data) mail reaches neon1 only; see dev-guard.ts. Dev builds also keep mail to test
 // aliases in the table for automation instead of sending it (devmail.ts); MACHINE_SIGNIN is a build literal
@@ -78,7 +79,7 @@ const storage = new S3Storage(cfg.docsBucket, cfg.malwareScan !== false);
 async function loadSmsAllowlist(base: Config): Promise<Config> {
   if (!base.smsAllowlistParameter) return base;
   try {
-    const result = await new SSMClient({}).send(new GetParametersCommand({ Names: [base.smsAllowlistParameter], WithDecryption: true }));
+    const result = await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: [base.smsAllowlistParameter], WithDecryption: true }));
     const value = result.Parameters?.find((parameter) => parameter.Name === base.smsAllowlistParameter)?.Value;
     const entries = value?.split(",").map((entry) => e164(entry.trim()));
     if (!entries?.length || entries.some((entry) => !entry) || result.InvalidParameters?.length) throw new Error("InvalidAllowlist");
@@ -96,7 +97,7 @@ async function stripe(again = false) {
   // A later try stands in front of a request, so it gets one short attempt and never holds that request up for long
   const brief = { maxAttempts: 1, requestHandler: { connectionTimeout: 1000, requestTimeout: 1500, throwOnRequestTimeout: true } };
   // A read that fails (say, access not granted yet) leaves online payment off rather than the whole API down
-  const r = await new SSMClient(again ? brief : {}).send(new GetParametersCommand({ Names: [cfg.stripeKeyParam, cfg.stripeWebhookParam], WithDecryption: true })).catch((e: unknown) => {
+  const r = await new SSMClient(again ? brief : withLimits()).send(new GetParametersCommand({ Names: [cfg.stripeKeyParam, cfg.stripeWebhookParam], WithDecryption: true })).catch((e: unknown) => {
     // Only the start's own failure is logged here; a fault that lasts says so every ten minutes (stripeAgain)
     if (!again) console.error(JSON.stringify({ level: "error", message: "stripe keys unreadable; online payment off", error: (e as Error).name || "Error" }));
     return undefined;
@@ -121,7 +122,7 @@ const payments = stripes?.payments;
 // shut (signup.ts refuses deployed sign-ups with no bot check), and the rest of the API runs as usual
 async function turnstile() {
   if (!cfg.signup || !cfg.turnstileSecretParam) return undefined;
-  const r = await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.turnstileSecretParam], WithDecryption: true })).catch((e: unknown) => {
+  const r = await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: [cfg.turnstileSecretParam], WithDecryption: true })).catch((e: unknown) => {
     console.error(JSON.stringify({ level: "error", message: "turnstile secret unreadable; sign-up shut", error: (e as Error).name || "Error" }));
     return undefined;
   });
@@ -137,7 +138,7 @@ const guard = signupGuard(cfg.guardTable);
 // (or when unreadable) chat alerts go by email only, and nothing else changes
 async function pushover() {
   if (!cfg.pushoverTokenParam || !cfg.pushoverUserParam) return undefined;
-  const r = await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.pushoverTokenParam, cfg.pushoverUserParam], WithDecryption: true })).catch((e: unknown) => {
+  const r = await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: [cfg.pushoverTokenParam, cfg.pushoverUserParam], WithDecryption: true })).catch((e: unknown) => {
     console.error(JSON.stringify({ level: "error", message: "pushover keys unreadable; chat alerts by email only", error: (e as Error).name || "Error" }));
     return undefined;
   });
@@ -150,7 +151,7 @@ const pusher = await pushover();
 // it (or when unreadable) project message emails go out without a Reply-To
 async function replySetup() {
   if (!cfg.replyDomain || !cfg.replySecretParam) return undefined;
-  const r = await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.replySecretParam], WithDecryption: true })).catch((e: unknown) => {
+  const r = await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: [cfg.replySecretParam], WithDecryption: true })).catch((e: unknown) => {
     console.error(JSON.stringify({ level: "error", message: "reply secret unreadable; project emails without Reply-To", error: (e as Error).name || "Error" }));
     return undefined;
   });

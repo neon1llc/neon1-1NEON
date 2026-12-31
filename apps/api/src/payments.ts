@@ -3,6 +3,8 @@
 // browser demo (which has its own stand-in, DemoPayments) work without Stripe or AWS. Only Web APIs (fetch, crypto.subtle) are used here; the S3
 // copy (S3Records) lives in services.ts with the other AWS clients.
 
+import { within } from "./lib/limits.ts";
+
 
 
 
@@ -205,6 +207,8 @@ export function readEvent(body: string): PaymentEvent {
 
 // How long a read of Stripe's records, or closing a payment page, may take
 const READ_MS = 4_000;
+// A write that gives up is one with no answer: Stripe may have done it, so a charge keeps its key and is looked up later
+const WRITE_MS = 15_000;
 
 /** Stripe, through its REST API. Bank (ACH) is offered first: it costs 0.8%, capped at $5 */
 export class StripePayments implements Payments {
@@ -277,6 +281,7 @@ export class StripePayments implements Payments {
       method: "POST",
       headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.version ?? 0}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}${closed && `-${closed}`}` },
       body: f,
+      signal: within(WRITE_MS),
     });
     const j = (await res.json()) as { id?: string; url?: string; error?: { message?: string } };
     if (!res.ok || !j.id || !j.url) throw new Error(`stripe checkout failed: ${res.status} ${j.error?.message ?? ""}`);
@@ -288,12 +293,12 @@ export class StripePayments implements Payments {
 
   /** One call to Stripe's API; throws with Stripe's code and message when it refuses */
   // Reads give up after a few seconds: someone can be waiting on the answer
-  private async api<T>(method: "GET" | "POST", path: string, form?: URLSearchParams, key?: string): Promise<T> {
+  private async api<T>(method: "GET" | "POST", path: string, form?: URLSearchParams, key?: string, wait = method === "GET" || path.endsWith("/expire") ? READ_MS : WRITE_MS): Promise<T> {
     const res = await fetch(`https://api.stripe.com/v1/${path}`, {
       method,
       headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(key ? { "idempotency-key": key } : {}) },
       body: form,
-      signal: method === "GET" || path.endsWith("/expire") ? AbortSignal.timeout(READ_MS) : undefined,
+      signal: wait ? within(wait) : undefined,
     });
     const j = (await res.json()) as T & { error?: { code?: string; decline_code?: string; message?: string; payment_intent?: { id?: string } } };
     if (!res.ok) throw Object.assign(new Error(`stripe ${path.split("?")[0]} failed: ${res.status} ${j.error?.message ?? ""}`), { status: res.status, code: j.error?.decline_code ?? j.error?.code, intent: j.error?.payment_intent?.id });
@@ -361,8 +366,9 @@ export class StripePayments implements Payments {
     // Found again by its key when the answer is lost (lookup)
     f.set("metadata[charge]", r.key);
     if (r.hold) { f.set("capture_method", "manual"); f.set("metadata[hold]", "1"); }
+    // A hold is waited for: one with no answer isn't looked up later, so giving up early could leave money held unrecorded
     try {
-      const pi = await this.api<{ id: string; status: string; last_payment_error?: { code?: string; decline_code?: string } }>("POST", "payment_intents", f, r.key);
+      const pi = await this.api<{ id: string; status: string; last_payment_error?: { code?: string; decline_code?: string } }>("POST", "payment_intents", f, r.key, r.hold ? 0 : WRITE_MS);
       if (pi.status === "succeeded") return { intent: pi.id, status: "succeeded" };
       if (pi.status === "requires_capture") return { intent: pi.id, status: "held" };
       if (pi.status === "processing") return { intent: pi.id, status: "processing" };

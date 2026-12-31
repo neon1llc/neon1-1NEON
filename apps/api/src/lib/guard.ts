@@ -5,6 +5,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamoStore, Guard, memoryStore } from "@neon1llc/signup-guard";
 import { gunzipSync } from "node:zlib";
+import { withLimits } from "./limits.ts";
 
 // The list shipped with the build, used until the table holds a refreshed one or when it can't be read
 async function bundled(kind: "temporary" | "malicious") {
@@ -14,6 +15,6 @@ async function bundled(kind: "temporary" | "malicious") {
 }
 
 export function signupGuard(table?: string) {
-  const store = table ? dynamoStore(DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } }), table, { GetCommand, PutCommand, DeleteCommand, QueryCommand }) : memoryStore();
+  const store = table ? dynamoStore(DynamoDBDocumentClient.from(new DynamoDBClient(withLimits()), { marshallOptions: { removeUndefinedValues: true } }), table, { GetCommand, PutCommand, DeleteCommand, QueryCommand }) : memoryStore();
   return new Guard(store, { fallback: bundled });
 }

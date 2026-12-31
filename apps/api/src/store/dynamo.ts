@@ -13,6 +13,7 @@ import {
   UpdateCommand,
   type QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb";
+import { withLimits } from "../lib/limits.ts";
 import { REV_KEEP_S, revKey, touched } from "./rev.ts";
 import { ConflictError, StoreBusyError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 
@@ -65,7 +66,7 @@ export class DynamoTable implements TableStore {
 
   constructor(
     private table: string,
-    client = new DynamoDBClient({}),
+    client = new DynamoDBClient(withLimits()),
   ) {
     this.doc = DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
   }

@@ -25,6 +25,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Records } from "./payments.ts";
 import { rawMessage, type Attachment } from "./lib/mime.ts";
 import type { AlertSender } from "./lib/alert.ts";
+import { withLimits } from "./lib/limits.ts";
 import { fromHeader, type SenderKind } from "./mail.ts";
 
 
@@ -72,7 +73,8 @@ export interface PassService {
 
 /** neon1-verify, invoked directly with IAM; nothing from a page reaches `op` */
 export class LambdaPass implements PassService {
-  private client = new LambdaClient({});
+  // Longer than the longest signal below, so those decide
+  private client = new LambdaClient(withLimits({}, 7000));
   constructor(private fn: string) {}
   async warm() {
     // Queued, not run here: AWS answers at once, and the function is up by the time the code is typed
@@ -212,7 +214,8 @@ export interface Notifier {
 
 /** Calls the neon1-notify function directly; IAM allows this role to invoke that one function only */
 export class LambdaNotifier implements Notifier {
-  private client = new LambdaClient({});
+  // One try, so one alert. Longer than any caller's signal, so that decides
+  private client = new LambdaClient(withLimits({ maxAttempts: 1 }, 10_000));
   constructor(private fn: string) {}
   async notify(n: NotifyRequest, signal?: AbortSignal) {
     const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(n)) }), { abortSignal: signal });
@@ -254,7 +257,7 @@ const LINK_SECONDS = 300;
 /** S3, scanned by GuardDuty, which tags each object with its result */
 export class S3Storage implements Storage {
   // Region and credentials come from the Lambda environment
-  private s3 = new S3Client({});
+  private s3 = new S3Client(withLimits({}, 10_000));
   // `scanning` is false only where the bucket has no GuardDuty plan (dev); it defaults to waiting
   constructor(private bucket: string, private scanning = true) {}
 
@@ -328,7 +331,8 @@ function s3Failure(e: unknown): Inspection {
 /** Cognito user pool as the directory */
 export class CognitoDirectory implements Directory {
   // Region and credentials come from the Lambda environment
-  private idp = new CognitoIdentityProviderClient({});
+  // Long enough for a call that runs the message trigger, which may take five seconds
+  private idp = new CognitoIdentityProviderClient(withLimits({}, 8000));
   constructor(private userPoolId: string) {}
 
   // Create the Cognito user for an invitee if missing; an existing user is fine
@@ -422,7 +426,8 @@ export class CognitoDirectory implements Directory {
 /** SES v2 sender for invites and notices */
 export class SesMailer implements Mailer {
   // Region and credentials come from the Lambda environment
-  private ses = new SESv2Client({});
+  // One try: a second could mail twice
+  private ses = new SESv2Client(withLimits({ maxAttempts: 1 }, 8000));
   // `configSet` names the SES configuration set; without it SES uses the identity's default
   // `from` is the portal's From (its address gives the sending domain); `dev` marks every sender name "[DEV]" (the subject stays as written)
   constructor(private from: string, private configSet?: string, private dev = false) {}
@@ -455,7 +460,8 @@ export class SesMailer implements Mailer {
 
 /** Texts through AWS End User Messaging, from 1NEON's toll-free number; replies of STOP opt out on AWS's side */
 export class AwsTexter implements Texter {
-  private client = new PinpointSMSVoiceV2Client({});
+  // One try: a second could text twice
+  private client = new PinpointSMSVoiceV2Client(withLimits({ maxAttempts: 1 }, 8000));
   constructor(private from: string) {}
   // Cancelled through the abort signal when the caller's time limit passes
   async send(to: string, body: string, signal?: AbortSignal) {
@@ -475,7 +481,7 @@ const KEEP_YEARS = 7;
 
 /** S3 with Object Lock: each copy is locked in governance mode, so only break-glass access can remove it */
 export class S3Records implements Records {
-  private s3 = new S3Client({});
+  private s3 = new S3Client(withLimits({}, 10_000));
   constructor(private bucket: string) {}
 
   async put(key: string, record: unknown) {
