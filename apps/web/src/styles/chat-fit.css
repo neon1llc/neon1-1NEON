@@ -32,6 +32,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
     --at: max(var(--vvt, 0px), min(var(--chat-top), calc(var(--chat-end) - 260px)));
     top: var(--at); bottom: auto; height: calc(var(--chat-end) - var(--at));
   }
+  body:has(.shell) .n1chat :is(.n1chat-human, .n1chat-bug) { transition: var(--state), opacity var(--t-base) var(--ease); @starting-style { opacity: 0; } }
   html.kb-open body:has(.shell) .n1chat :is(.n1chat-human, .n1chat-bug) { display: none; }
   /* The conversation gives up a line first, so the window doesn't scroll its own buttons against its top edge */
   html.kb-open body:has(.shell) .n1chat-log { min-height: 4rem; }

@@ -191,12 +191,12 @@ export function ago(iso?: string) {
 
 
 /** A calendar date for people: "Dec 9", with the year when it isn't this year ("Jan 4, 2027").
- * Date-only strings are read as UTC, so they never shift a day by time zone */
+ * Date-only strings are read as UTC, so they never shift a day by time zone. A time's year is the reader's own, like its day */
 export function dateLabel(iso?: string) {
   if (!iso) return "";
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  const sameYear = d.getUTCFullYear() === new Date().getUTCFullYear();
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: iso.length === 10 ? "UTC" : undefined });
+  const day = iso.length === 10, d = new Date(day ? `${iso}T00:00:00Z` : iso);
+  const sameYear = (day ? d.getUTCFullYear() : d.getFullYear()) === new Date().getFullYear();
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: day ? "UTC" : undefined });
 }
 
 
@@ -337,6 +337,9 @@ const ToastCtx = createContext<(msg: string) => void>(() => undefined);
 export const useToast = () => useContext(ToastCtx);
 
 
+// Lift the toast above any open dialog; a browser without popovers keeps it in the page as before
+const raise = (el: HTMLElement | null) => { try { el?.showPopover?.(); } catch { /* already shown */ } };
+
 /** Provides `useToast()`; a toast clears itself after about three seconds */
 export function ToastProvider({ children }: { children: ReactNode }) {
   // A new toast replaces the current one and restarts its timer
@@ -356,7 +359,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {/* One announcement source: the live region speaks, and the visible toast is the same words for the
           eye, hidden from assistive technology so nothing is read twice (AP-09) */}
       <div aria-live="polite" className="sr">{msg}</div>
-      {msg && <div className="toast" aria-hidden="true">{msg}</div>}
+      {/* Shown in the top layer, so words said from inside an open panel or dialog are not drawn behind it */}
+      {msg && <div className="toast" aria-hidden="true" popover="manual" ref={raise}>{msg}</div>}
     </ToastCtx.Provider>
   );
 }

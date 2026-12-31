@@ -15,7 +15,7 @@ const NOTE_EVERY_MS = 5 * 60_000;
 const KEEP_S = 31 * 24 * 3600;
 
 export const AWAY = "away";
-const away = (c: Context) => c.req.header("x-1neon") === AWAY;
+const away = (c: Context) => c.req.header("x-1neon")?.split(";")[0] === AWAY;
 
 type Seen = { at: number; remembered: boolean };
 

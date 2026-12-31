@@ -49,3 +49,12 @@ describe("tabDay", () => {
     expect(tabDay("2026-12", days.map((d) => d.replace("-11-", "-12-")), "2026-11-12", "2026-11-05", "2026-11-20")).toBe("2026-12-01");
   });
 });
+
+
+// The calendar feed's links are built by the API from the domain's phase words; they must be the app's own
+import { LAYER_WORD } from "@1neon/domain/src/ics.ts";
+import { layerSlug } from "../components/ui.tsx";
+import { it as same, expect as sure } from "vitest";
+same("a calendar file's link names each phase as the app's addresses do", () => {
+  for (const [layer, word] of Object.entries(LAYER_WORD)) sure(layerSlug(layer as keyof typeof LAYER_WORD)).toBe(word);
+});

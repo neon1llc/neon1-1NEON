@@ -3,8 +3,11 @@
 // out. A service that is down, slow, or can't send its email is passed over the same way, so a person's message is never lost to it. The service adds a phone push by severity; its title and text say who,
 // which organization, and what, with a link, and never carry anyone's message.
 import type { Deps } from "./kit.ts";
-import type { SenderKind } from "../mail.ts";
 import type { Attachment } from "./mime.ts";
+
+
+/** The sender names neon1-notify takes. It refuses any other, and the alert would then come as plain mail with no push */
+export type AlertSender = "alerts" | "reach" | "requests" | "bugs" | "feedback";
 
 
 /** One alert to neon1: what its email says, who gets it, and how loud it is */
@@ -22,7 +25,7 @@ export interface Alert {
   url?: string;
   quiet?: boolean;
   to: string[];
-  mail: { subject: string; text: string; html: string; replyTo?: string; as: SenderKind; attachments?: Attachment[]; replyThread?: { kind: "chat"; ref: string } };
+  mail: { subject: string; text: string; html: string; replyTo?: string; as: AlertSender; attachments?: Attachment[]; replyThread?: { kind: "chat"; ref: string } };
   // Narrows what the service sends; later retries of a kept message are email only, so the phone isn't pushed each time
   channels?: ("email" | "push")[];
   // Without the service, send a push too (chat alerts always did; the others did not)

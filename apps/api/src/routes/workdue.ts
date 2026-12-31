@@ -7,6 +7,7 @@ import { KIND_LAYER, assignedForEmail, dateIn, daysToNextBusinessDay, isClosed, 
 import type { Kit } from "../lib/kit.ts";
 import { factMail, subjectOf, type ListRow } from "@neon1llc/tokens/email/fact-mail";
 import { linkUrl } from "../lib/links.ts";
+import { orgWork } from "../lib/orgwork.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
 import { activePause } from "../lib/pause.ts";
@@ -68,11 +69,17 @@ export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
     if (!inSendingHours(at, t.timeZone)) return;
     const today = todayIn(t.timeZone, at);
     // Open work only: a paused, ended, or closed project asks nothing of anyone
-    const items: Due[] = [];
-    for (const p of await repo.listProjects(t.id)) {
-      if (p.archived || p.deletedAt || p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId)) continue;
-      for (const i of await repo.listItems(t.id, p.id)) if (i.assigneeId && !unshared(i) && i.dueDate && i.dueDate <= plusDays(today, daysToNextBusinessDay(today))) items.push({ p, i });
-    }
+    const dueIn = async (fresh: boolean) => {
+      const work = await orgWork(repo, t.id, { fresh }), found: Due[] = [];
+      for (const p of work.projects) {
+        if (p.archived || p.deletedAt || p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId)) continue;
+        for (const i of await work.items(p.id)) if (i.assigneeId && !unshared(i) && i.dueDate && i.dueDate <= plusDays(today, daysToNextBusinessDay(today))) found.push({ p, i });
+      }
+      return found;
+    };
+    // A kept copy can say that nothing is due. The email goes on what stands now
+    if (!(await dueIn(false)).length) return;
+    const items = await dueIn(true);
     if (!items.length) return;
     for (const m of await repo.listMembers(t.id)) {
       if (m.status !== "joined" || m.suspended || offNow(m.off) || cfg.operatorEmails.includes(m.email.toLowerCase())) continue;

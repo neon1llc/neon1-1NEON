@@ -23,10 +23,12 @@ const HELD = [
 ];
 // Moving a project to Trash is held; editing one isn't
 const HELD_DELETE = /^\/t\/[^/]+\/projects\/[^/]+$/;
+// Making a private calendar address is held: it would outlive the session that made it. Turning one off never is
+const HELD_POST = /^\/t\/[^/]+\/calendar\/feed$/;
 export const heldChange = (method: string, path: string) => {
   if (["GET", "HEAD", "OPTIONS"].includes(method)) return false;
   const at = path.replace(/^\/1NEON\/api/, "");
-  return HELD.some((p) => p.test(at)) || (method === "DELETE" && HELD_DELETE.test(at));
+  return HELD.some((p) => p.test(at)) || (method === "DELETE" && HELD_DELETE.test(at)) || (method === "POST" && HELD_POST.test(at));
 };
 
 export async function hold(repo: Repo, uid: string) {

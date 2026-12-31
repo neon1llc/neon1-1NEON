@@ -3,6 +3,7 @@
 
 import type { Action } from "@1neon/domain";
 import { createContext, useContext } from "react";
+import { DEMO, PREVIEW } from "./api.ts";
 import type { Me, OrgResponse, OrgSummary } from "./types.ts";
 
 
@@ -32,3 +33,9 @@ export const OrgCtx = createContext<OrgCtxValue | null>(null);
 export const useOrg = () => useContext(OrgCtx)!;
 /** The organization context where there is one (search also opens on pages outside any organization) */
 export const useMaybeOrg = () => useContext(OrgCtx);
+
+/** May this person have a private calendar address here: a client's own people, not neon1's account, a free account, or a sample portal */
+export function useMaySubscribe(): boolean {
+  const { prospect } = useOrg();
+  return !useSession().operator && !prospect && (!DEMO || PREVIEW === "layout");
+}

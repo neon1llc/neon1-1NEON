@@ -48,6 +48,8 @@ export interface TableStore {
   /** Atomically add `by` (default 1) to a counter row and return the new value. With `expiresAt` (epoch
    *  seconds), a new row gets that ttl, and later increments keep it, so the row expires from its first count */
   increment(pk: string, sk: string, by?: number, expiresAt?: number): Promise<number>;
+  /** A mark that differs after every save in the organization (rev.ts). Read it before the data it stands for */
+  rev(tid: string): Promise<string>;
 }
 
 

@@ -3,7 +3,7 @@
 
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { archiveProblem, STATUSES, WORK_STATUSES, type ItemKind, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { type Playback, archiveProblem, STATUSES, WORK_STATUSES, type ItemKind, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
 import { api, apiOnce } from "./api.ts";
 import { read } from "./reads.ts";
 
@@ -32,6 +32,7 @@ export const wk = {
   parts: (tid: string, pid: string) => ["project", tid, pid, "parts"] as const,
   views: (tid: string) => ["views", tid] as const,
   relations: (tid: string, pid: string, iid: string) => ["project", tid, pid, "relations", iid] as const,
+  playback: (tid: string, pid: string) => ["project", tid, pid, "playback"] as const,
 };
 
 
@@ -75,6 +76,11 @@ async function fetchRelations(tid: string, pid: string, iid: string): Promise<Re
 /** A project's labels */
 export function useLabels(tid: string, pid: string | undefined) {
   return useQuery({ queryKey: wk.labels(tid, pid ?? ""), queryFn: () => fetchLabels(tid, pid!), enabled: Boolean(pid) });
+}
+
+/** A project's past, read only while it is being played back */
+export function usePlayback(tid: string, pid: string, on: boolean) {
+  return useQuery({ queryKey: wk.playback(tid, pid), queryFn: () => read<Playback>(`${base(tid, pid)}/playback`, { cards: "array", steps: "array", moments: "array", lanes: "array" }), enabled: on });
 }
 
 /** A project's deliverables with progress */

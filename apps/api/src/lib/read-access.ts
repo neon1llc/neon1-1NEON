@@ -34,6 +34,13 @@ export async function recordView(c: Context<Env>, repo: Repo, action: "project.v
 }
 
 
+/** A project shown again from the copy the page holds is still a view, recorded once in five minutes like any other.
+ * Super's is recorded with each full answer, which comes at least that often (lib/unchanged.ts) */
+export async function recordSameView(c: Context<Env>, repo: Repo, pid: string) {
+  if (!operatorInClient(c)) await recordView(c, repo, "project.viewed", pid);
+}
+
+
 /** Record that someone was given a file, in the words for how: shown in the browser, or as a download. Either way they have it.
  * One in Trash is an admin's alone to take, so its record is a
  * download of the organization's own data, which only admins see and nobody is notified of. An older version hides it too */

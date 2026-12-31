@@ -3,6 +3,7 @@
 
 
 import { build } from "esbuild";
+import { handlerBuild } from "./bundle.ts";
 
 
 // One bundle per Lambda function; names match dist/ folders the deploy workflow zips
@@ -13,25 +14,6 @@ const version = (process.env.GITHUB_SHA ?? "dev").slice(0, 7);
 const machine = process.env.MACHINE_SIGNIN === "1" ? "1" : "";
 
 
-// Node 24 ESM for arm64, minified, with linked source maps the deploy leaves out of the zip
-await Promise.all(
-  handlers.map((name) =>
-    build({
-      entryPoints: [`src/handlers/${name}.ts`],
-      outfile: `dist/${name}/index.mjs`,
-      bundle: true,
-      platform: "node",
-      target: "node24",
-      format: "esm",
-      minify: true,
-      sourcemap: "linked",
-      legalComments: "none",
-      define: { "process.env.APP_VERSION": JSON.stringify(version), "process.env.MACHINE_SIGNIN": JSON.stringify(machine) },
-      // Bundle the AWS SDK too: the runtime's copy lags and lacks the presign helpers.
-      // ESM bundles still meet CommonJS `require` inside some dependencies; give them one
-      banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-    }),
-  ),
-);
+await Promise.all(handlers.map((name) => build(handlerBuild(name, { version, machine }))));
 // One line for the CI log
 console.log(`built ${handlers.join(", ")}${machine ? " (with dev machine sign-in)" : ""}`);

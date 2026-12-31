@@ -3,6 +3,7 @@
 // then two-step verification, the tutorial, and signing out (each takes effect right away).
 
 
+import { moving } from "@neon1llc/ui/changes";
 import { ScrollX } from "../components/scroll-x.tsx";
 import type { User } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
@@ -59,7 +60,7 @@ export function MePage() {
   // A link to a part of the profile (#security, #notifications) lands on it
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: hash === "#linkedin" ? "center" : "start", behavior: "smooth" });
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: hash === "#linkedin" ? "center" : "start", behavior: moving() ? "smooth" : "auto" });
   }, [hash]);
   const toast = useToast();
   const ask = useAsk();

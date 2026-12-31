@@ -63,6 +63,8 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
+// How folds, dropdowns, and what a press changes move. Nothing of it shows before the first press, so it loads after the page
+void import("./lib/press-motion.ts");
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
 

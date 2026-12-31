@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/check-prod-build.mjs - Fails when a production build or the production stack carries dev machine sign-in.
+// scripts/check-prod-build.mjs - Fails when a production build or the production stack carries dev machine sign-in or the offline mode.
 // Usage: node scripts/check-prod-build.mjs
 
 
@@ -7,8 +7,10 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 
-// Strings only machine sign-in code contains (the AWS SDK itself names CUSTOM_AUTH, so that can't be one)
-const MARKERS = ["/auth/machine", "machine_refused", "machine-signin", "/dev/mail", "DEVMAIL#", "MACHINE#", "/dev/clock", "CLOCK#", "/dev/pay-method", "lab/workflows"];
+// Strings only machine sign-in and offline code contain (the AWS SDK itself names CUSTOM_AUTH, so that can't be one)
+const MARKERS = ["/auth/machine", "machine_refused", "machine-signin", "/dev/mail", "DEVMAIL#", "MACHINE#", "/dev/clock", "CLOCK#", "/dev/pay-method", "lab/workflows",
+  // The offline mode (docs/offline.md)
+  "/__offline", "offline.invalid", "offline: refused"];
 // What ships to production, and the production stack with every module it can reach
 const BUILDS = ["apps/api/dist", "apps/web/dist"];
 const PROD_STACK = ["infra/envs/prod"];
@@ -41,7 +43,7 @@ for (const dir of PROD_STACK) {
 }
 
 if (hits.length) {
-  console.error("dev machine sign-in found in what production would ship:\n  " + hits.join("\n  "));
+  console.error("dev machine sign-in or the offline mode found in what production would ship:\n  " + hits.join("\n  "));
   process.exit(1);
 }
-console.log("production build and stack carry no machine sign-in");
+console.log("production build and stack carry no machine sign-in and no offline mode");

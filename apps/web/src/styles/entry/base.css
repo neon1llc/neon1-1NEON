@@ -48,10 +48,6 @@
    at the same spot in the top bar (Default), on the Mini rail, and in the open menu: opening the menu
    lays its mark exactly over the top bar's. Both lead to Home */
   --top-h: max(round(calc(60px * var(--ctl-k)), 2px), calc(var(--ctl-floor, 0px) + 2 * var(--sp-2)));
-  /* A highlight eases in and out (Smooth motion): whatever a pointer rests on or a finger presses shifts its background,
-   text, and border over --t-hover, quick but seen. Low weight (:where), so a control with its own transition keeps it;
-   Reduced motion turns it off with everything else */
-  --t-hover: .2s;
   /* Above the keyboard.
    On a phone, a dialog stays inside the part of the screen that's showing: between the browser's
    bars, and above the keyboard when it's up (--vvt and --vvh are that area's top and height). A tall
@@ -86,6 +82,7 @@
 /* Base elements and utilities */
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
+.boot { padding: var(--sp-4); }
 
 /* iPhone browsers enlarge text when the phone turns to landscape and keep it enlarged on the way back; text stays the size the page sets (neon1.tech does the same) */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -159,8 +156,8 @@ small { font-size: var(--t-label); }
    reduced motion, from the device or the profile's "Reduced" (html[data-motion="off"]) */
 /* Dark to awake: eyes coming up into the light (Pradeep, 2026-11-17; same as neon1.tech's css/frame.css).
    Going dark stays quick. Going light is slow: the dark screen stays and the light one comes up over it in a long ease-out, a little too
-   bright at first and settling, so glow, text and lines ease together. lib/dawn.ts sets html.dawn-vt around a view transition (html.theme-dawn
-   on a slow color transition where there are none). Reduced motion never sets either */
+   bright at first and settling, so glow, text and lines ease together. easeTheme (@neon1llc/ui/prefs) sets html.dawn-vt around a view
+   transition. Reduced motion never sets it */
 :where(:root) { --ease: cubic-bezier(.28, .11, .32, 1); --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --ease-open: cubic-bezier(.25, .8, .25, 1); --dawn: 2.2s; --dawn-ease: cubic-bezier(.3, .05, .2, 1); }
 
 /* Dialogs rise in, sheets slide in from their edge, the backdrop fades */
@@ -169,7 +166,6 @@ small { font-size: var(--t-label); }
 
 /* The profile's "Reduced" motion turns everything off, the same as the device setting */
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-:root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { animation: none !important; }
 :root ::selection { background: rgb(var(--accent-rgb, 108 255 168) / .3); color: var(--text); }
 :root :is(input, textarea, select):-webkit-autofill, :root :is(input, textarea, select):-webkit-autofill:is(:hover, :focus) { -webkit-text-fill-color: var(--text); caret-color: var(--n1-caret, var(--text)); box-shadow: 0 0 0 100px var(--panel) inset; transition: background-color 9999s; }
 #session { align-self: start; }

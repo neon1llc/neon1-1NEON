@@ -91,6 +91,14 @@ export function writeView(v: WorkViewState, savedId?: string): URLSearchParams {
 }
 
 
+/** A view's address while a past day plays back: the date line stays open through a new layout, filter, or search */
+export function keepPast(next: URLSearchParams, now: URLSearchParams): URLSearchParams {
+  const past = now.get("past");
+  if (past !== null) next.set("past", past);
+  return next;
+}
+
+
 // --- Saved views ----------------------------------------------------------------
 
 /** A view's filter, group, and order in one comparable form: empty lists and defaults dropped, lists sorted */
