@@ -272,7 +272,8 @@ a.ext:hover { color: var(--accent); }
 /* One arrow, one size (the landing's code and resources folds): every disclosure, pager, and card open or close
    arrow is this shape at --arr-fs. components/ui.tsx Arr turns it with the rotate property, leaving transform free
    for an opening turn. The outbound link's northeast arrow (a.ext) is its own mark and size */
-.arr-right { rotate: 180deg; }
+:where(button, a, summary) > :where(.arr) { transition: var(--state), rotate var(--t-base) var(--ease); }
+.arr-right { rotate: -180deg; } /* a quarter turn from down */
 .arr-down { rotate: -90deg; }
 .arr-up { rotate: 90deg; }
 .arr-ne { rotate: 135deg; }

@@ -65,11 +65,21 @@
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
 .cal-head .section-h { margin: 0; }
 .cal-nav { display: flex; align-items: center; gap: var(--sp-1); }
+/* Today, once another month is shown: it opens out beside the arrows, or under them on a phone */
+.cal-today { display: grid; grid-template-columns: 0fr; min-width: 0; margin-inline: auto calc(-1 * var(--sp-2)); opacity: 0; visibility: hidden;
+  transition: grid-template-columns var(--t-base) var(--ease), grid-template-rows var(--t-base) var(--ease), margin var(--t-base) var(--ease), opacity var(--t-base) var(--ease), visibility var(--t-base); }
+.cal-today > .btn { min-width: 0; padding-inline: 0; overflow: clip; justify-self: end; transition: var(--state), min-height var(--t-base) var(--ease), padding var(--t-base) var(--ease), border-width var(--t-base) var(--ease); }
+.cal-today.on { grid-template-columns: 1fr; margin-inline-end: 0; opacity: 1; visibility: visible; }
+.cal-today.on > .btn { padding-inline: var(--ctl-px-sm); }
 .cal-nav .icon-btn { width: var(--ctl-h-sm); height: var(--ctl-h-sm); }
 
 /* On a phone the counts take the line under the month and its arrows */
 @media (width <= 520px) {
-  .cal-title > .head-counts-at > .head-counts { order: 1; flex: 1 0 100%; margin: 0; }
+  .cal-title > .head-counts-at > .head-counts { order: 1; flex: 1 0 60%; margin: 0; }
+  .cal-today { order: 2; grid-template: 0fr / 1fr; margin: calc(-1 * var(--sp-2)) 0 0 auto; }
+  .cal-today.on { grid-template: 1fr / 1fr; margin-top: 0; }
+  .cal-head .cal-today > .btn { padding-inline: var(--ctl-px-sm); }
+  .cal-head .cal-today:not(.on) > .btn { min-height: 0; padding-block: 0; border-block-width: 0; }
 }
 .strip.month .day { font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
 .strip.month .day.past { color: var(--muted); }

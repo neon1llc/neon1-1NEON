@@ -215,6 +215,9 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
       const now = performance.now();
       if (step > 12 && now - steppedAt.current > 100 && now - pressedAt.current < 5000) { setGlide(true); window.clearTimeout(glideEnd.current); glideEnd.current = window.setTimeout(() => setGlide(false), 500); }
       steppedAt.current = now;
+    } else if (Object.keys(rows).length && performance.now() - pressedAt.current < 5000) {
+      // Rows held back above land by themselves, in one step
+      setGlide(true); window.clearTimeout(glideEnd.current); glideEnd.current = window.setTimeout(() => setGlide(false), 500);
     }
     if (Object.keys(rows).length || pxChanged) setNatural({ ...naturalPx_.current });
     // What scrolls is only known once the heights have settled, and asking sooner costs a layout of the whole page

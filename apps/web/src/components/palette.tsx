@@ -103,7 +103,8 @@ type PaletteProps = { me: Me; org?: OrgSummary; open: boolean; setOpen: (v: bool
 
 // The command palette: go anywhere, run a command, or open help
 function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
-  const nav = useNavigate();
+  // The page chosen can have another frame around it (one organization's, or all clients'), so the two fade as whole pictures
+  const navigate = useNavigate(), nav = (to: string) => navigate(to, { viewTransition: true });
   // Operator commands stay in the All clients frame when it owns the current page
   const loc = useLocation();
   const all = loc.pathname.startsWith("/all/");

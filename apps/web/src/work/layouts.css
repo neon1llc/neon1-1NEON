@@ -141,7 +141,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-cal-row.is-done .item-open { color: var(--muted); text-decoration: line-through; }
 /* Open dates take the row's next line, so the name keeps its width and the button stays put */
 .wk-cal-row:has(.wk-dm-form) { flex-wrap: wrap; }
-.wk-cal-row:has(.wk-dm-form) .wk-dm { display: contents; }
+.wk-cal-row .wk-dm { display: contents; }
 .wk-cal-row .wk-dm-form { grid-template-columns: repeat(auto-fit, minmax(calc(var(--sp-7) * 2.5), 1fr)); }
 .wk-cal-tray { display: grid; gap: var(--sp-2); padding: var(--sp-3); border: 1px dashed var(--line-strong); border-radius: var(--r); }
 .wk-cal-tray .section-h { margin: 0; }

@@ -15,7 +15,7 @@
 .notify-texts-title { padding: 0; margin: 0; font-weight: normal; font: var(--t-label) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 /* Contact: one row per way to reach neon1 */
 .way .way-ico { color: var(--accent); }
-.way .way-n { font-weight: 600; }
+.way .way-n { font-weight: 600; transition: var(--state); }
 /* A way that opens here has no arrow (a.ext), but keeps its room, so every value ends on one line */
 .way .way-room { width: round(.7em, 1px); margin-left: .18em; }
 .way .way-d { min-width: 0; justify-self: end; color: var(--muted); font-size: var(--t-label); overflow-wrap: anywhere; text-align: right; }

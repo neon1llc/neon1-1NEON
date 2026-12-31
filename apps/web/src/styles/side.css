@@ -73,7 +73,7 @@
 :root[data-effects="matrix"] :is(.nav a.active, .who-row:has(> .who-link.active)) { background: light-dark(var(--accent-soft), color-mix(in srgb, var(--neon) 16%, transparent)); }
 .side a.ext { font-weight: inherit; }
 /* Names fade as the menu opens and closes */
-.side :is(.lbl, .head-acts, .foot-acts, .org-full, .org-mini) { transition: var(--state), opacity var(--t-ring) var(--ease); @starting-style { opacity: 0; } }
+.side :is(.lbl, .head-acts, .foot-acts, .org-full, .org-mini) { transition: var(--state), opacity var(--t-ring) var(--ease), display var(--t-ring) allow-discrete; @starting-style { opacity: 0; } }
 /* Collapsed, a name stays readable to screen readers only */
 .side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 /* The menu leaves with its rows laid out as they were, and its names fade: collapsing them in the frame it starts to move blinked, and made
@@ -81,7 +81,7 @@
 .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 .side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; }
 /* Rows are measured at their own height at once (shell.tsx), so none of them moves there */
-.side.measuring :is(.nav a, .nav button, .org-full, .org-mini) { transition: none !important; }
+.side.measuring :is(.nav a, .nav button) { transition: none !important; }
 
 /* The icon's box: rounded, with a line around it; layer letters keep their fills at the same size. It shrinks with short rows */
 .side :is(.ico, .badge) { flex: none; display: inline-grid; place-items: center; width: var(--box); height: var(--box); border-radius: var(--r-md); }
@@ -140,7 +140,9 @@
 /* --- The organization picker: in full where names show, its initials' box on the rail. One icon box tall, centered in a row, so the
    space above and below it is the space between one row's box and the next --- */
 .side :is(.org-mini, .org-full) { flex: none; margin: var(--edge) 0 0; }
-.side:not(.open, .leaving) .org-full, .side:is(.open, .leaving) .org-mini { display: none; }
+.side:not(.open, .leaving) .org-full { display: none; opacity: 0; }
+/* Gives way to the chooser that opens in its place, lying over it while it fades */
+.side:is(.open, .leaving) .org-mini { display: none; position: absolute; opacity: 0; }
 .side .org-full { display: flex; align-items: center; height: var(--row); }
 .side .org-full > div { flex: 1; min-width: 0; }
 /* Its line is the icon boxes' (gold in All clients, as the banner), drawn over the menu behind it so it reads the same in both themes */
