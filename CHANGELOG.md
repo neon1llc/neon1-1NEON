@@ -2,17 +2,28 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## v0.34.0 - 2027-01-01
+
+### Added
+- Home's calendar has **Subscribe**: a private address a calendar app reads your dates from and keeps current. It holds what you may see, decided at each read, as titles and dates with a link back, and no amounts. Making one takes a second step. The address is shown once, listed in Account safety beside your devices, and stops at once when you turn it off, replace it, sign out everywhere, or leave the organization. For a client's own people.
+- A day on Home's calendar has **Add to calendar** on each dated thing. It makes a calendar file with that one date: a title, the day or the time in the organization's time zone, and the link back to 1NEON. An invoice is named by its number, never its amount. The file is a copy and doesn't follow later changes.
+- **Play it back**, in a project's Work: a date line under the board shows it as it stood on any past day, and Play runs the project from its first day to today. Marks are decisions, approvals, deliveries, and dates that moved. It reads the activity already recorded, shows only work you can open today, and no amounts. The closeout record links to it.
+- A short walkthrough shows a project's page being written: a heading, a line, and a checklist, and where Overview shows how it starts.
+- Every request to the API is counted by how automated it looks, in hourly totals that name no one. Nothing is refused, and an answer waits a tenth of a second at most for its count.
+
+### Fixed
+- After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
+- On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
+- Sign-up has a line again between what's needed and what's optional.
+- **Send a message** opens neon1.tech's message form, where it landed beside it folded.
+- With less motion on, a card's bottom fade shows, and a page printed right after a press has no pale text.
+- The alert that Stripe's payments can't be read says automatic charges are paused meanwhile. Four production alarms reach neon1's phone with the email: server errors, a stuck outbox, timed passes that aren't running, and a failed charge or payment check. The others stay email only.
+
 ## v0.33.0 - 2026-12-31
 
 ### Added
 - Bringing back someone who never accepted their invitation says they are invited again and that no email goes out, where it said they were back. An invitation's "email sent" says when. The invitation screen names itself in the browser tab.
 - When neon1 resets a lost sign-in, the date goes in your security history and you get an email saying it was done.
-- Home's calendar has **Subscribe**: a private address a calendar app reads your dates from and keeps current. It holds what you may see, decided at each read, as titles and dates with a link back, and no amounts. Making one takes a second step. The address is shown once, listed in Account safety beside your devices, and stops at once when you turn it off, replace it, sign out everywhere, or leave the organization. For a client's own people.
-- A day on Home's calendar has **Add to calendar** on each dated thing. It makes a calendar file with that one date: a title, the day or the time in the organization's time zone, and the link back to 1NEON. An invoice is named by its number, never its amount. The file is a copy and doesn't follow later changes.
-- **Play it back**, in a project's Work: a date line under the board shows it as it stood on any past day, and Play runs the project from its first day to today. Marks are decisions, approvals, deliveries, and dates that moved. It reads the activity already recorded, shows only work you can open today, and no amounts. The closeout record links to it.
-- A short walkthrough shows a project's page being written: a heading, a line, and a checklist, and where Overview shows how it starts.
-- Every request to the API is counted by how automated it looks, in hourly totals that name no one. Nothing is refused or slowed.
-- Every request to the API is counted by how automated it looks, in hourly totals that name no one. Nothing is refused, and an answer waits a tenth of a second at most for its count.
 - neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
 - Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
@@ -21,12 +32,6 @@
 ### Fixed
 - One sender can send ten messages a day through each form, so nobody can use up a form's day alone.
 - A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
-- After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
-- On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
-- Sign-up has a line again between what's needed and what's optional.
-- **Send a message** opens neon1.tech's message form, where it landed beside it folded.
-- With less motion on, a card's bottom fade shows, and a page printed right after a press has no pale text.
-- The alert that Stripe's payments can't be read says automatic charges are paused meanwhile. Four production alarms reach neon1's phone with the email: server errors, a stuck outbox, timed passes that aren't running, and a failed charge or payment check. The others stay email only.
 - When the connection drops before any of 1NEON's files arrive, the page says it didn't finish loading and offers to try again, where it used to stay blank. Trying again keeps your place.
 - A long reply by email to a chat posts in the chat, where one over 2,000 characters was refused.
 - In January, a time from the evening of December 31 shows the year it happened in.
