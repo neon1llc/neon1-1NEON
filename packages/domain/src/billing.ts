@@ -112,6 +112,8 @@ export const InvoiceFields = z.object({
   // Generated estimate invoices remember which time entries and amount they were drafted from
   sourceHours: z.array(z.object({ id, version: z.number().int().nonnegative() })).max(10_000).optional(),
   sourceCents: z.number().int().nonnegative().max(1_000_000_000).optional(),
+  // On a draft only: the invoices that stood issued in the records its lines were worked out from (voidedSince)
+  sawIssued: z.array(id).max(10_000).optional(),
   // On credits made before every credit not marked a refund became a discount: having it says the credit was no refund (isRefund)
   goodwill: z.boolean().optional(),
   // A credit 1NEON suggested to give back money (refundCredit), not a discount: its amount is no longer invoiced
@@ -720,16 +722,23 @@ export function overBilled(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[
   return { by: at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1) };
 }
 
+/** The invoices standing issued, for a new draft to record: its lines are worked out with these already billed */
+export const issuedNow = (items: Rec[]): string[] => items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").map((i) => i.id);
+
 /**
- * The invoice for the same work that was voided after a draft made at `drafted` took it off, when that leaves the draft
- * asking for less than is left to bill. A new invoice in its place that asks for as much is no reason
+ * The invoice for the same work that was voided after a draft took it off, when that leaves the draft asking for less
+ * than is left to bill. A new invoice in its place that asks for as much is no reason.
+ * The draft took off what it read as issued (`sawIssued`), whatever the clocks say: it is stamped after it reads, on a
+ * server whose clock can differ from the one that voids. A draft from before that was recorded goes by its time, `drafted`
  */
-export function voidedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[], drafted: string): Rec | undefined {
+export function voidedSince(f: Pick<InvoiceFields, "type" | "lines" | "sawIssued">, items: Rec[], drafted: string): Rec | undefined {
   const at = asksFor(f, items);
   if (!at || f.type === "deposit" || at.asks >= at.left) return undefined;
   const asked = (l: Rec[]) => l.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => at.ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
-  const gone = items.filter((i) => i.kind === "invoice" && i.status === "void" && i.fields.type !== "credit" && String(i.fields.issuedAt ?? "~") <= drafted && String((i.fields.voided as { at?: string } | undefined)?.at ?? "") > drafted && asked([i]) > 0);
-  const since = at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted);
+  const saw = f.sawIssued && new Set(f.sawIssued);
+  const tookOff = (i: Rec) => (saw ? saw.has(i.id) : String(i.fields.issuedAt ?? "~") <= drafted && String((i.fields.voided as { at?: string } | undefined)?.at ?? "") > drafted);
+  const gone = items.filter((i) => i.kind === "invoice" && i.status === "void" && i.fields.type !== "credit" && tookOff(i) && asked([i]) > 0);
+  const since = at.on.filter((i) => (saw ? !saw.has(i.id) : String(i.fields.issuedAt ?? "") > drafted));
   return asked(gone) > asked(since) ? gone.at(-1) : undefined;
 }
 

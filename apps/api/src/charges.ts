@@ -195,7 +195,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
   const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
   const issued = InvoiceFields.parse({
-    ...f, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
+    ...f, sawIssued: undefined, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
     billTo: { org: party?.legalName || t.name, address: party?.address || undefined, name: to?.name || undefined, email: bill.payablesEmail || to?.email, po: bill.poNumber || undefined }, autopay,
   });
   issued.hash = await sha256Hex(canonical({ ...issued, hash: undefined, total: invoiceTotal(issued) }));
