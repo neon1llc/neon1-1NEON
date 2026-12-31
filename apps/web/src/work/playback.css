@@ -41,8 +41,9 @@
 /* Too tall for the window (playback.tsx): it stands at the board's end and scrolls with it */
 .pb[data-tall] { position: static; }
 
-/* What the keyboard reaches scrolls clear of the line */
-:root:has(.pb), :root:has(.pb) body { scroll-padding-bottom: calc(var(--pb-h, 0px) + var(--sp-3)); }
+/* What the keyboard reaches in the board scrolls clear of the line. A margin there, not padding on the page, which would also move the page
+   for the line's own buttons */
+.wk:has(> .pb) > :not(.pb) :is(a, button, input, select, [tabindex]) { scroll-margin-bottom: calc(var(--pb-h, 0px) + var(--sp-3)); }
 
 /* A phone's one line of the day (below); a computer shows the whole list */
 .pb-one { display: none; }
@@ -68,6 +69,6 @@
   .pb-one[aria-expanded="true"] .pb-one-t { visibility: hidden; }
   .pb-day { height: auto; max-height: 40vh; margin-top: 0; padding: var(--sp-1) 0 var(--sp-2); border-top: 0; }
   .pb-day:not(:has(.pb-card, .tag)) { min-height: var(--tap); align-content: center; border-top: 1px solid var(--line); padding-block: 0; }
-  :root:has(.pb), :root:has(.pb) body { scroll-padding-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--sp-3)); }
+  .wk:has(> .pb) > :not(.pb) :is(a, button, input, select, [tabindex]) { scroll-margin-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--sp-3)); }
   :root:has(.tabbar):has(.pb) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--neo-gap)); }
 }
