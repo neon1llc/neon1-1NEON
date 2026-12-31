@@ -15,7 +15,7 @@ import { drainOutbox } from "./outbox.ts";
 import { handleInboundSms } from "./sms-inbound.ts";
 import { made } from "./testing/passkey.ts";
 import { keys, Repo } from "./store/repo.ts";
-import { FORGET_PK, sweepPassForgets } from "./lib/passforget.ts";
+import { FORGET_PK, owePasses, sweepPassForgets } from "./lib/passforget.ts";
 import { heldChange } from "./lib/hold.ts";
 
 
@@ -525,6 +525,16 @@ describe("forgetting browser passes while the human check is down", () => {
     expect(await sweep()).toEqual({ forgotten: 1 });
     expect(forgot).toEqual([email]);
     expect(await owed()).toEqual([]);
+  });
+
+  it("keeps the ask while the check is switched off, and forgets the passes once it's on again", async () => {
+    const user = { id: "u-off", email };
+    await (await owePasses({ repo, d: {} }, user))();
+    later(61_000);
+    expect(await sweepPassForgets({ repo, d: {} })).toEqual({ forgotten: 0 });
+    expect(await owed()).toHaveLength(1);
+    expect(await sweep()).toEqual({ forgotten: 1 });
+    expect(forgot).toEqual([email]);
   });
 
   it("does the same for one device and for This wasn't me, and owes nothing when it works", async () => {

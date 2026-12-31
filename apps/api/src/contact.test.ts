@@ -5,6 +5,7 @@ import { Guard, memoryStore } from "@neon1llc/signup-guard";
 import { createApp } from "./app.ts";
 import { drainOutbox, keepUntilSent, outboxOp } from "./outbox.ts";
 import { CONTACT_TO, COUNTER_KEEP_S, PER_SENDER_HOURLY } from "./routes/contact.ts";
+import { PER_SENDER_DAILY } from "./lib/verify.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
@@ -98,11 +99,26 @@ describe("contact form", () => {
     expect((await send(good)).status).toBe(429);
     expect((await send(good, "198.51.100.9")).status).toBe(200);
   });
+  it("caps messages per sender each day, and a refused one leaves the form's day alone", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    // The sender's day so far, from earlier hours: one left
+    await send(good);
+    const mine = (await table.query("COUNTER", "CONTACT#")).map((c) => String(c.SK)).find((sk) => sk.endsWith(`#${day}`) && sk !== `CONTACT#${day}`)!;
+    await table.increment("COUNTER", mine, PER_SENDER_DAILY - 2);
+    expect((await send(good)).status).toBe(200);
+    const shared = async () => (await table.query("COUNTER", `CONTACT#${day}`))[0]!.n;
+    const before = await shared();
+    const refused = await send(good);
+    expect(refused.status).toBe(429);
+    expect(await refused.text()).toContain("hello@neon1.tech");
+    expect(await shared()).toBe(before);
+    expect((await send(good, "198.51.100.9")).status).toBe(200);
+  });
   it("keeps its counters for a day after their first count, then lets them expire", async () => {
     const before = Math.floor(Date.now() / 1000);
     expect((await send(good)).status).toBe(200);
     const counters = await table.query("COUNTER", "CONTACT#");
-    expect(counters).toHaveLength(2);
+    expect(counters).toHaveLength(3);
     for (const c of counters) {
       expect(c.ttl).toBeGreaterThanOrEqual(before + COUNTER_KEEP_S);
       expect(c.ttl).toBeLessThanOrEqual(before + COUNTER_KEEP_S + 5);

@@ -78,13 +78,14 @@ export class LambdaPass implements PassService {
     // Queued, not run here: AWS answers at once, and the function is up by the time the code is typed
     await this.client.send(new InvokeCommand({ FunctionName: this.fn, InvocationType: "Event", Payload: new TextEncoder().encode('{"op":"warm"}') }), { abortSignal: AbortSignal.timeout(500) });
   }
-  private async run(input: Record<string, unknown>) {
-    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(input)) }), { abortSignal: AbortSignal.timeout(6000) });
+  private async run(input: Record<string, unknown>, ms = 6000) {
+    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(input)) }), { abortSignal: AbortSignal.timeout(ms) });
     if (r.FunctionError) throw Object.assign(new Error("verify failed"), { name: "VerifyError" });
     return JSON.parse(new TextDecoder().decode(r.Payload)) as { ok?: boolean; reason?: string; device?: string };
   }
   async remember(email: string, proof: string, device?: string) {
-    const r = await this.run({ op: "device.remember", email, proof, device });
+    // A sign-in waits for this, so never long: without it the browser only meets the check once more
+    const r = await this.run({ op: "device.remember", email, proof, device }, 1200);
     return r.ok ? r.device : undefined;
   }
   async forget(email: string, device?: string) {
