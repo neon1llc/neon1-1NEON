@@ -13,8 +13,8 @@ import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, Pencil, Trash2, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { Link, useHref, useSearchParams } from "react-router";
-import { api, apiOnce, DEMO, PREVIEW } from "../lib/api.ts";
+import { Link, useSearchParams } from "react-router";
+import { api, apiOnce } from "../lib/api.ts";
 import { lessMotion } from "../lib/motion.ts";
 import { problem, useMembers, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { moveDay, tabDay } from "../lib/calendar-keys.ts";
@@ -23,7 +23,8 @@ import type { CalEntry, CalendarMonth } from "../lib/types.ts";
 import { gate } from "./reads.tsx";
 import { Arr, layerSlug, useAsk, useToast } from "./ui.tsx";
 import { Act, Acts } from "./act.tsx";
-import { useOrg, useSession } from "../lib/context.ts";
+import { useOrg } from "../lib/context.ts";
+import { useMaySubscribe, useToCalendar } from "./to-calendar.tsx";
 
 
 // Short names for the kinds that show up here: work, targets, and the organization's own events
@@ -74,10 +75,9 @@ function useAt() {
 
 // The month calendar card on Home
 export function ComingUp({ tid, base }: { tid: string; base: string }) {
-  const { canWrite, org, prospect } = useOrg();
-  // A private calendar address is for a client's own people: not neon1's account, and not a free account
-  // The sample portals run in the browser, where an address would lead nowhere
-  const maySubscribe = !useSession().operator && !prospect && (!DEMO || PREVIEW === "layout");
+  const { canWrite, org } = useOrg();
+  // A private calendar address is for a client's own people; the sample portals run in the browser, where one would lead nowhere
+  const maySubscribe = useMaySubscribe();
   const [subscribing, setSubscribing] = useState(false);
   const at = useAt();
   // The month in view; the first answer tells us today's month in the organization's time zone
@@ -269,10 +269,6 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
 /** One day: its dated things, and (for editors) adding, changing, or removing the organization's own */
 function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: string; base: string; day: string; entries: CalEntry[]; events: CalEvent[]; canWrite: boolean; close: () => void }) {
   const at = useAt();
-  const { org, prospect } = useOrg();
-  const maySubscribe = !useSession().operator && !prospect && (!DEMO || PREVIEW === "layout");
-  // The address of the app itself, so a calendar file's link opens 1NEON at the right place
-  const root = useHref("/").replace(/\/$/, "");
   const [editing, setEditing] = useState<CalEvent | "new" | undefined>(entries.length ? undefined : canWrite ? "new" : undefined);
   const ask = useAsk();
   const toast = useToast();
@@ -292,14 +288,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
       refresh();
     } catch (e) { toast(problem(e)); }
   };
-  // One dated thing as a file for the person's own calendar; the file is a copy and says so, briefly enough for a phone
-  const toCalendar = async (e: CalEntry, to?: string) => {
-    try {
-      const { addToCalendar } = await import("../lib/add-to-calendar.ts");
-      addToCalendar(e, org, new URL(`${root}${to ?? `${base}?day=${e.date}`}`, location.href).href);
-      toast(`Calendar file made. It's a copy, so later changes here won't reach it.${maySubscribe ? " Subscribe keeps dates current." : ""}`);
-    } catch (err) { toast(problem(err)); }
-  };
+  const toCalendar = useToCalendar();
   return (
     <div ref={box} className="cal-day" role="region" aria-label={dayName(day)}>
       <div className="cal-day-head">
@@ -318,7 +307,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
                 <i className={`mark k-${e.kind}`} aria-hidden="true" />
                 <span className="t">{to ? <Link to={to}>{e.title}</Link> : e.title}<small>{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${at(e.time)}` : " · all day"}{e.endDate ? ` · until ${short(e.endDate)}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}</small></span>
                 <Acts>
-                  <Act icon={CalendarPlus} label="Add to calendar" title={`Add "${e.title}" to your calendar`} run={() => void toCalendar(e, to)} />
+                  <Act icon={CalendarPlus} label="Add to calendar" title={`Add "${e.title}" to your calendar`} run={() => void toCalendar(e, to ?? `${base}?day=${e.date}`)} />
                   {ev && canWrite && <>
                     <Act icon={Pencil} label="Change" title={`Change "${ev.title}"`} run={() => setEditing(ev)} />
                     <Act icon={Trash2} label="Delete" tone="danger" title={`Delete "${ev.title}"`} run={() => void remove(ev)} />

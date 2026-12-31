@@ -31,6 +31,8 @@ export function CalendarSubscribe({ tid, zone, close }: { tid: string; zone?: st
   const ask = useAsk();
   const [pending, run] = useSubmit();
   // The address, only while this panel that made it is open; the help link beside it opens in a new tab so the address isn't lost
+  // The FAQ it opens gives each app's steps as its maker words them (checked 12-30-2026): support.google.com/calendar/answer/37100,
+  // support.microsoft.com/en-US/Outlook/import-or-subscribe-to-a-calendar-in-outlook-com-or-outlook-on-the-web, support.apple.com/102301
   const [url, setUrl] = useState<string>();
   const state = useQuery({ queryKey: ["calendar-feed", tid], queryFn: () => api<FeedState>(`/t/${tid}/calendar/feed`) });
   const feed = state.data?.feed;
@@ -83,7 +85,7 @@ export function CalendarSubscribe({ tid, zone, close }: { tid: string; zone?: st
             <input readOnly value={url} aria-label="Your private calendar address" onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void copy()}><Copy size={16} aria-hidden="true" /> Copy</button>
           </div>
-          <p className="helper">Paste it where your calendar app adds a calendar by address. <Link to="/faqs#can-my-own-calendar-keep-1neon-s-dates-current" target="_blank" rel="noopener">Where that is</Link>. It's shown this once. Anyone holding it can read these dates, so don't forward it. Calendar apps look for changes on their own schedule, from minutes to a day.</p>
+          <p className="helper">Paste it where your calendar app adds a calendar by address. <Link to="/faqs#can-my-own-calendar-keep-1neon-s-dates-current" target="_blank" rel="noopener">Where that is</Link>. It's shown this once. Anyone holding it can read these dates, so don't forward it. Calendar apps look for changes on their own schedule, from minutes to more than a day.</p>
         </>
       )}
       {state.data?.available && !url && !feed && (
