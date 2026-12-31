@@ -1,8 +1,7 @@
 // apps/api/src/lib/credits.ts - Neo and Trin on the shared AI credit ledger (@neon1llc/credits). One balance per neon1
-// account, the Cognito subject, so what a person spends here and in Bright comes from the same free allowance and the
-// same paid credit. A call sets its worst case aside first, is charged what it really used, and gives the hold back
-// when it fails, so a failed answer costs nothing. Without a ledger (local runs, tests, production until it ships)
-// the callers keep their older caps and none of this runs.
+// account, the Cognito subject, so both draw on the same free allowance and the same paid credit. A call sets its worst
+// case aside first, is charged what it really used, and gives the hold back when it fails, so a failed answer costs
+// nothing. Without a ledger (local runs, tests, production until it ships) the callers keep their older caps and none of this runs.
 
 
 import { feeFor, MODELS, type Credits, type Method, type Reserved } from "@neon1llc/credits";

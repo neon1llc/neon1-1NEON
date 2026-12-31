@@ -1,4 +1,4 @@
-// apps/api/src/credit-top-up.test.ts - Adding AI credit in 1NEON: the same prices as Bright's quote, a Checkout session that books once
+// apps/api/src/credit-top-up.test.ts - Adding AI credit in 1NEON: what each amount costs, a Checkout session that books once
 // (when the person returns, and again if Stripe says so), the right fee for card and bank, and nothing for a session that isn't theirs.
 
 
@@ -51,7 +51,7 @@ const accountOf = async (email: string) => (await repo.getUser((await repo.userI
 
 
 describe("Prices", () => {
-  it("quotes what Bright quotes, card and bank", async () => {
+  it("quotes the exact price, card and bank", async () => {
     const r = await call("GET", "/me/credits");
     expect(r.status).toBe(200);
     for (const m of ["card", "bank"] as const) {

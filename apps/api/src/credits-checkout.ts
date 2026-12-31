@@ -1,6 +1,6 @@
 // apps/api/src/credits-checkout.ts - The Stripe calls an AI credit top-up needs: open a Checkout page for one payment, read back
-// what was paid and the fee Stripe kept, and list what was paid or refunded lately. Bright opens and reads its pages the same way (its
-// stripe.ts), so one session means the same thing in both and either can book it; the shared ledger records each session once. Web fetch only, so tests and local runs never load Stripe.
+// what was paid and the fee Stripe kept, and list what was paid or refunded lately.
+// The shared ledger records each session once. Web fetch only, so tests and local runs never load Stripe.
 
 import { STRIPE_VERSION } from "./payments.ts";
 
@@ -18,7 +18,7 @@ export interface Checkout {
   read(id: string): Promise<TopUp | null>;
   // The top-up a payment was for, or null
   ofIntent(intent: string): Promise<TopUp | null>;
-  // Every top-up paid on a page opened since then, 1NEON's and Bright's
+  // Every top-up paid on a page opened since then, bright's old ones included
   paid(since: Date): Promise<{ id: string; accountId: string }[]>;
   // Every refund of a top-up made since then, however old the top-up is
   refunds(since: Date): Promise<TopUpRefund[]>;

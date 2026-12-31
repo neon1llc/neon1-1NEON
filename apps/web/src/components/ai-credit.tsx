@@ -1,6 +1,5 @@
 // apps/web/src/components/ai-credit.tsx - AI credit on the profile: what is left, and adding more at cost with the exact breakdown.
-// The flow and prices of bright's Account page (one balance, the same quote), in 1NEON's own parts: Stripe Checkout takes the
-// payment and brings the person back here, where the credit is booked. Where credit is off the API answers 404 and nothing shows.
+// Stripe Checkout takes the payment and brings the person back here, where the credit is booked. Where credit is off the API answers 404 and nothing shows.
 
 
 import { CloseAll } from "@neon1llc/portal/close-all";
@@ -18,6 +17,7 @@ interface State {
   topUp?: { card: Quote[]; bank: Quote[] }; topUpLimits: { minDollars: number; maxDollars: number }; history: Entry[]; total?: number;
 }
 
+// bright no longer uses AI credit; its names stay for lines already in someone's history
 const WHAT: Record<string, string> = { "trin": "Neo in a project", "neo": "Neo", "bright.draft": "bright draft", "bright.assistant": "bright assistant", "bright.interactive": "bright tool" };
 const METHODS = [["bank", "Bank"], ["card", "Card"]] as const;
 const OTHER = "other";
@@ -103,7 +103,7 @@ export function AiCredit() {
 
   return (
     <section className="card small ai-credit" id="credits" aria-labelledby="ai-credit-h">
-      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Neo and bright's AI tools draw on one balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
+      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Neo in a project draws on this balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
       <p className="ai-credit-left"><b>{money(state.availableMicro)}</b> available{state.paidMicro > 0 && <span className="muted"> · {money(state.paidMicro)} added</span>}</p>
       {state.availableMicro < LOW_MICRO && <p role="status">Low AI credit.{state.topUp ? " Add some below to keep using it." : ""}</p>}
       {credit?.typicalMicro !== undefined && <p className="muted">A Neo question costs about {money(credit.typicalMicro)}.</p>}
