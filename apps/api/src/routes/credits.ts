@@ -1,5 +1,5 @@
 // apps/api/src/routes/credits.ts - Adding AI credit in 1NEON: the balance with its history, the exact price of an amount, and
-// Stripe Checkout, the same flow and prices as Bright's Account page (the same @neon1llc/credits quote, one balance per account).
+// Stripe Checkout, at the price @neon1llc/credits quotes (one balance per account).
 // A paid session is booked when the person comes back and when Stripe says so (billing.ts); either way once, by its session id.
 
 

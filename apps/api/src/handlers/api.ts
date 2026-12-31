@@ -188,7 +188,7 @@ const deps: Deps = {
   vetting: new RealVetting(guard),
   // Blocked addresses and flagged domains, shared with Bright and admin
   guard,
-  // The shared AI credit ledger, the same table Bright and admin use, so one account has one balance
+  // The shared AI credit ledger, the same table admin uses, so one account has one balance
   credits: cfg.creditsTable ? { ledger: new Credits(new KvCreditStore(new CreditsTable(cfg.creditsTable)), { freeMonthly: cfg.aiFreeMonthlyMicro!, freePool: cfg.aiFreePoolMicro!, enabled: cfg.aiEnabled, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: stripes?.credits } : undefined,
   trin: cfg.trinModel ? { model: bedrockTrin(cfg.trinModel, cfg.trinEmbed ?? "amazon.titan-embed-text-v2:0"), modelId: cfg.trinModel, monthlyUsd: cfg.trinMonthlyUsd ?? 5 } : undefined,
 };

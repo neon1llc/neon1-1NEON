@@ -21,6 +21,10 @@
 - With less motion on, a card's bottom fade shows, and a page printed right after a press has no pale text.
 - The alert that Stripe's payments can't be read says automatic charges are paused meanwhile. Four production alarms reach neon1's phone with the email: server errors, a stuck outbox, timed passes that aren't running, and a failed charge or payment check. The others stay email only.
 
+### Changed
+- AI credit says Neo in a project draws on it. bright no longer uses AI credit, so its name is gone from that line. A line in your history from when it did stays.
+- The privacy policy, terms, and help follow bright's change, and the help is shorter to read. AI credit and its refunds are now in the terms' 1NEON section.
+
 ## v0.33.0 - 2026-12-31
 
 ### Added
