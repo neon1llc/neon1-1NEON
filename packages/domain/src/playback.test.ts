@@ -25,6 +25,9 @@ describe("a past day's board", () => {
     expect(still(read([born], []))).toBe(true);
     // A card that began a day later is something to watch
     expect(still(read([card("b")], []))).toBe(false);
+    // A change on the first day itself leaves nothing after it to watch
+    const early = { ...born, status: "doing" } as Item;
+    expect(still(read([early], [edit("2026-10-01T16:00:00Z", born, early)]))).toBe(true);
     const done = { ...born, status: "done", completedAt: "2026-10-05T15:00:00Z" } as Item;
     expect(still(read([done], [edit("2026-10-05T15:00:00Z", born, done)]))).toBe(false);
   });

@@ -62,7 +62,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
   const none = all.filter((i) => barKind(i) === "none" && !isFinished(i.status));
   const grouped = p.view.group !== "none";
   const marks = [
-    { label: "Today", date: p.today, at: daysBetween(range.start, p.today), kind: "today" },
+    { label: p.past ? "Day shown" : "Today", date: p.today, at: daysBetween(range.start, p.today), kind: "today" },
     ...(p.project.targetDate ? [{ label: "Target date", date: p.project.targetDate, at: daysBetween(range.start, p.project.targetDate), kind: "target" }] : []),
   ].filter((m) => m.at >= 0 && m.at < range.days);
 

@@ -167,7 +167,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     labelsById: maps.labels, membersById: maps.members, deliverablesById: maps.deliverables, partsById: maps.parts,
     // A past card has no panel of its own: the panel is the card as it is now
     onOpen: (i) => { if (!past) open(i.id); },
-    view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),
+    view: v.state, rollups: roll, today, ...(past ? { past: true as const } : {}), kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),
   };
   // The view as it is when a save lands, not as it was when Save was pressed
   const latest = useRef(v);
@@ -186,7 +186,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
         onManageLabels={editable ? () => setManaging(true) : undefined}
         display={<>{v.state.layout === "board" && <BoardZoom zoom={workZoom} />}<button type="button" className="wk-add" aria-label="Play it back" title="Play it back" aria-pressed={replaying} onClick={replay}><History size={16} aria-hidden="true" /><span>Play it back</span></button><Display view={v.state} onChange={v.set} /></>}
-        request={!operator && request}
+        request={!operator && !past && request}
         layouts={<>
           <select className="wk-layout" aria-label="Layout" value={v.state.layout} onChange={(e) => v.set({ layout: e.target.value as typeof v.state.layout })}>
             {LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
@@ -203,7 +203,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       {loading ? wait : <Suspense fallback={wait}><Layout {...props} /><WarmLayouts /></Suspense>}
       {replaying && pb && shown && <Suspense fallback={null}><DateLine pb={pb} day={shown} go={setPastDay} close={replay} lanes={stagesFor(org, p)} names={titles} /></Suspense>}
       </>}
-      {openItem && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}
+      {openItem && (!past || inbox) && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}
       {editable && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={p.id} labels={labels ?? []} items={items} />}
     </section>
   );

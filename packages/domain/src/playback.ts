@@ -242,4 +242,4 @@ export function boardOn(p: Playback, day: string): { day: string; cards: PastCar
 export const onDay = (p: Playback, day: string) => ({ steps: p.steps.filter((s) => s.day === day), moments: p.moments.filter((m) => m.day === day) });
 
 /** Nothing to play: no card began, moved, or changed after the line's first day, and the project stayed in one lane */
-export const nothingToPlay = (p: Playback) => !p.steps.length && !p.lanes.length && !p.moments.length && Object.values(p.born).every((day) => day <= p.from);
+export const nothingToPlay = (p: Playback) => ![...p.steps, ...p.lanes, ...p.moments].some((x) => x.day > p.from) && Object.values(p.born).every((day) => day <= p.from);

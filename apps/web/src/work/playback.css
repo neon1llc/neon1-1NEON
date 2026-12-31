@@ -38,8 +38,8 @@
 .pb-day li { min-width: 0; overflow-wrap: anywhere; }
 .pb-card { font-weight: 600; }
 
-/* The board is read while a past day shows: nothing on it is pressed or dragged */
-.wk[data-past] .wk-bd .item-open { cursor: default; text-decoration: none; }
+/* The work is read while a past day shows, in every layout: nothing in it is pressed or dragged */
+.wk[data-past] .item-open { cursor: default; text-decoration: none; }
 
 /* A phone: the line stands on the bottom bar, in three short rows, and Neo's button waits above it */
 @media (width <= 640px) {
