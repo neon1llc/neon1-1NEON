@@ -4,9 +4,9 @@
   "firstLoadGzipBytes": 261600,
   "firstLoadAllowancePercent": 2,
   "baselineBytes": {
-    "add-to-calendar": 505,
+    "add-to-calendar": 615,
     "calendar-addresses": 1155,
-    "calendar-subscribe": 4484,
+    "calendar-subscribe": 4961,
     "ics": 3049,
     "agreement": 6026,
     "ai-credit": 6074,

@@ -7,8 +7,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Power, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useSubmit } from "../lib/hooks.ts";
+import { lastRead } from "../lib/calendar-read.ts";
 import { lessMotion } from "../lib/motion.ts";
 import { Act, Acts } from "./act.tsx";
 import { useAsk, useToast } from "./ui.tsx";
@@ -19,6 +21,8 @@ interface FeedState { available: boolean; feed?: { createdAt: string; lastReadAt
 
 const when = (at: string, zone?: string) => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: zone });
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 
 /** The Subscribe panel for one organization */
 export function CalendarSubscribe({ tid, zone, close }: { tid: string; zone?: string; close: () => void }) {
@@ -26,7 +30,7 @@ export function CalendarSubscribe({ tid, zone, close }: { tid: string; zone?: st
   const toast = useToast();
   const ask = useAsk();
   const [pending, run] = useSubmit();
-  // The address, only while this panel that made it is open
+  // The address, only while this panel that made it is open; the help link beside it opens in a new tab so the address isn't lost
   const [url, setUrl] = useState<string>();
   const state = useQuery({ queryKey: ["calendar-feed", tid], queryFn: () => api<FeedState>(`/t/${tid}/calendar/feed`) });
   const feed = state.data?.feed;
@@ -79,19 +83,19 @@ export function CalendarSubscribe({ tid, zone, close }: { tid: string; zone?: st
             <input readOnly value={url} aria-label="Your private calendar address" onFocus={(e) => e.currentTarget.select()} />
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void copy()}><Copy size={16} aria-hidden="true" /> Copy</button>
           </div>
-          <p className="helper">Paste it where your calendar app adds a calendar by address. It's shown this once. Anyone holding it can read these dates, so don't forward it. Calendar apps look for changes on their own schedule, from minutes to a day.</p>
+          <p className="helper">Paste it where your calendar app adds a calendar by address. <Link to="/faqs#can-my-own-calendar-keep-1neon-s-dates-current" target="_blank" rel="noopener">Where that is</Link>. It's shown this once. Anyone holding it can read these dates, so don't forward it. Calendar apps look for changes on their own schedule, from minutes to a day.</p>
         </>
       )}
       {state.data?.available && !url && !feed && (
         <>
           <p className="small">Your calendar app shows every date you can see here, and keeps them current.</p>
-          <p className="helper">You get a private address. Anyone holding it can read these dates, so don't forward it. It shows titles, as written, and dates.</p>
+          <p className="helper">You get a private address. Anyone holding it can read these dates, so don't forward it. It shows titles, as written, and dates. Making one takes a second step, such as a passkey.</p>
           <div className="form-acts"><button type="button" className="btn btn-primary btn-sm" disabled={pending} onClick={() => make(false)}>{pending ? "Making…" : "Get the address"}</button></div>
         </>
       )}
       {state.data?.available && !url && feed && (
         <div className="cal-sub-on">
-          <span className="t">On since {when(feed.createdAt, zone)}<small>{feed.lastReadAt ? `Last read ${when(feed.lastReadAt, zone)}` : "Not read by a calendar yet"}</small></span>
+          <span className="t">On since {when(feed.createdAt, zone)}<small>{feed.lastReadAt ? cap(lastRead(feed.lastReadAt, feed.createdAt, zone)) : "Not read by a calendar yet"}</small></span>
           <Acts>
             <Act icon={RefreshCw} label="Replace" title="Replace the address with a new one" disabled={pending} run={() => make(true)} />
             <Act icon={Power} label="Turn off" tone="danger" title="Turn off the address" disabled={pending} run={off} />

@@ -292,12 +292,12 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
       refresh();
     } catch (e) { toast(problem(e)); }
   };
-  // One dated thing as a file for the person's own calendar; the file is a copy and says so
+  // One dated thing as a file for the person's own calendar; the file is a copy and says so, briefly enough for a phone
   const toCalendar = async (e: CalEntry, to?: string) => {
     try {
       const { addToCalendar } = await import("../lib/add-to-calendar.ts");
-      const title = addToCalendar(e, org, new URL(`${root}${to ?? `${base}?day=${e.date}`}`, location.href).href);
-      toast(`Made a calendar file for "${title}". It won't follow later changes here${maySubscribe ? "; Subscribe does" : ""}.`);
+      addToCalendar(e, org, new URL(`${root}${to ?? `${base}?day=${e.date}`}`, location.href).href);
+      toast(`Calendar file made. It's a copy, so later changes here won't reach it.${maySubscribe ? " Subscribe keeps dates current." : ""}`);
     } catch (err) { toast(problem(err)); }
   };
   return (

@@ -44,7 +44,7 @@ for (const [name, engine, width, look, who] of [["wide", chromium, 1440, "sentin
       if (!url?.includes("/o/matris")) fail(name, title, "link", url);
       if (files === 1) console.log(`${name}: "${title}" on ${day} reads "${get("SUMMARY:")}", ${allDay ? `all day ${allDay}` : at}, ${url}`);
       // The toast says the file is a copy
-      const said = await page.getByText("It won't follow later changes here").first().isVisible().catch(() => false);
+      const said = await page.getByText("It's a copy, so later changes here won't reach it").first().isVisible().catch(() => false);
       if (!said) fail(name, title, "nothing said about staying current");
       if (out && files === 1) await page.screenshot({ path: `${out}/${name}-made.png` });
     }

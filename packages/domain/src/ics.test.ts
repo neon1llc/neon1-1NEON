@@ -70,8 +70,10 @@ describe("the calendar file", () => {
 
 describe("what a calendar outside 1NEON reads", () => {
   it("says an open piece of work is due, and leaves a finished one as it is", () => {
-    expect(calendarWords(entry({}))).toBe("Approve option B is due");
+    expect(calendarWords(entry({}))).toBe("Approve option B (due)");
     expect(calendarWords(entry({ done: true }))).toBe("Approve option B");
+    // A title that is a sentence of its own still reads as written
+    expect(calendarWords(entry({ title: "The vendor may not issue the login this week" }))).toBe("The vendor may not issue the login this week (due)");
   });
 
   it("names an invoice by its number and never its amount", () => {
@@ -86,7 +88,7 @@ describe("what a calendar outside 1NEON reads", () => {
   });
 
   it("leaves a dollar amount out of a title someone typed", () => {
-    expect(calendarWords(entry({ title: "Pay the $4,500.00 deposit" }))).toBe("Pay the deposit is due");
+    expect(calendarWords(entry({ title: "Pay the $4,500.00 deposit" }))).toBe("Pay the deposit (due)");
     expect(calendarWords(entry({ kind: "target", source: "target", title: "Budget review ($12k)" }))).toBe("Budget review");
     expect(calendarWords(entry({ kind: "care", source: "event", title: "$900" }))).toBe("A date in 1NEON");
     expect(calendarWords(entry({ kind: "care", source: "event", title: "Room 4500, 3 pm" }))).toBe("Room 4500, 3 pm");

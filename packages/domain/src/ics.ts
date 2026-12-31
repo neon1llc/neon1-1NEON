@@ -112,8 +112,9 @@ export function icsFile(events: readonly IcsEvent[], when: { now: Date; timeZone
 
 
 /**
- * What a calendar outside 1NEON reads for one dated thing: "Approve option B is due", "Invoice 0041 is due"
- * (never its amount), a project's target, or an event's own title
+ * What a calendar outside 1NEON reads for one dated thing: "Approve option B (due)", "Invoice 0041 is due"
+ * (never its amount), a project's target, or an event's own title. Open work is marked after its title, in brackets,
+ * because a title can be a sentence of its own ("The vendor may not issue the login this week")
  */
 // A money amount as people type it: "$4,500", "$4,500-5,000", "$10k–15k", "$1.5 million", "4,500 USD", "€900", in brackets or not
 const NUM = String.raw`\d[\d,]*(?:\.\d+)?|\.\d+`;
@@ -128,7 +129,7 @@ export function calendarWords(e: Pick<CalEntry, "title" | "kind" | "source" | "d
     return `${!number || number === "Invoice" ? "Invoice" : `Invoice ${number}`} is due`;
   }
   if (e.source !== "work") return title;
-  return e.done ? title : `${title} is due`;
+  return e.done ? title : `${title} (due)`;
 }
 
 

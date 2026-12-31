@@ -10,7 +10,8 @@ import { problem } from "../lib/hooks.ts";
 import { useAsk, useToast } from "./ui.tsx";
 
 
-const when = (at: string, zone?: string) => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: zone });
+// A read is kept to the hour, so it is said without minutes (lib/calendar-read.ts says the same in the Subscribe panel)
+const when = (at: string, zone?: string, minute = true) => new Date(at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", ...(minute ? { minute: "2-digit" } : {}), timeZone: zone });
 
 
 /** One row per address, inside the devices list */
@@ -36,7 +37,7 @@ export function CalendarAddresses() {
     <>
       {list.map((f) => (
         <li key={f.tenantId} data-calendar="">
-          <span><b>Calendar address</b><br /><span className="muted">{f.org} · {f.lastReadAt ? `last read ${when(f.lastReadAt, zone)}` : `made ${when(f.createdAt, zone)}, not read yet`}</span></span>
+          <span><b>Calendar address</b><br /><span className="muted">{f.org} · {f.lastReadAt ? `last read ${when(f.lastReadAt, zone, false)}` : `made ${when(f.createdAt, zone)}, not read yet`}</span></span>
           <button className="btn btn-ghost btn-sm" type="button" onClick={() => void off(f.tenantId, f.org)}>Turn off</button>
         </li>
       ))}

@@ -66,6 +66,8 @@
 .cal-sub-on { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; font-size: var(--t-note); }
 .cal-sub-on small { display: block; color: var(--muted); }
 .cal-sub p { margin: 0; }
+/* On a phone a panel that opens under the month stops clear of the top bar and the tab bar, not behind them */
+@media (width <= 640px) { .cal-day { scroll-margin-block: calc(var(--top-h) + var(--sp-3)) calc(var(--top-h) + env(safe-area-inset-bottom) + var(--sp-3)); } }
 .cal-day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-0); }
 .cal-form .row2, .cal-form .row3 { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cal-form .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
