@@ -7,3 +7,8 @@
 data "aws_region" "current" {}
 # The account ID, for ARNs built from names
 data "aws_caller_identity" "current" {}
+
+# Where the private rules for counting requests are kept
+locals {
+  request_signs_param = "/1neon/${var.env}/request_signs"
+}

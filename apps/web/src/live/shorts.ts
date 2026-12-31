@@ -6,6 +6,7 @@
 import { liveEngine } from "../lib/api.ts";
 import type { Show, Stage, Target } from "@neon1llc/portal/walkthrough";
 import { tab } from "@neon1llc/ui/browser-store";
+import type { Editor } from "@tiptap/core";
 import { opening } from "./opening.ts";
 import { fakePasskeys, MailWindow, Phone } from "./props.ts";
 import { PREVIEW } from "./preview.ts";
@@ -586,4 +587,62 @@ const playback: Show = {
 };
 
 
-export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, playback, trin];
+/** Write on the project's page a word at a time, where the cursor is; `line` starts a new line first. The portal takes no
+ * focus during a walkthrough, so the words go in through the editor itself, which it keeps on its own box */
+async function write(s: Stage, text: string, line = true) {
+  const editor = document.querySelector<HTMLElement & { editor?: Editor }>(".page-text")?.editor;
+  if (!editor) throw new Error("walkthrough: no page to write on");
+  if (line) editor.commands.first(({ commands }) => [() => commands.splitListItem("taskItem"), () => commands.splitBlock()]);
+  for (const word of text.split(/(?<= )/)) {
+    editor.commands.command(({ tr }) => Boolean(tr.insertText(word)));
+    await s.wait(90);
+  }
+  await s.wait(500);
+}
+
+
+const page: Show = {
+  id: "page",
+  title: "Write on a project's page",
+  blurb: "Notes, lists, and decisions, kept with the project",
+  intro: { text: [`Every project has a page of its own, for what doesn't fit on a card: how things work today, who to call, what was agreed on the phone. Watch ${owner}, ${S.owner.role} (a made-up company), write down the plan for the switch.`] },
+  length: "about two minutes",
+  end: "Written once, where everyone on the project can find it.",
+  sections: [
+    opening("page-in", `${owner} opens the project to write down what was agreed`, "We settled how the switch will go. I want it somewhere we'll both find it.", `${base}/projects/${S.template.key}/overview`),
+    {
+      id: "page-write",
+      title: "Write it down",
+      run: async (s) => {
+        await s.say("Page is one of the project's tabs. The project's people and neon1 read and write the same one");
+        await s.click('.lens-bar a[href$="/page"]', 900);
+        await s.waitFor(".page-text", 8000);
+        await s.click(".page-text", 400);
+        await s.say("The bar holds what a page needs: headings, lists, a checklist, and a quote");
+        await s.click('.page-bar button[aria-label="Heading"]', 400);
+        await write(s, "Switching over", false);
+        await write(s, "We switch on a Tuesday, after the weekly count.");
+        await write(s, "");
+        await s.click('.page-bar button[aria-label="Checklist"]', 400);
+        await write(s, "Print the old list as a backup", false);
+        await write(s, "Tell both locations the day before");
+        await s.think("That's everything we said on the call.");
+        await s.say("There's no save button: it's kept as it's typed, and two people can write at once");
+        await s.hover(".page-text", 1300);
+      },
+    },
+    {
+      id: "page-found",
+      title: "Find it again",
+      run: async (s) => {
+        await s.say("The project's Overview shows how the page starts, with a link into it");
+        await s.click('.lens-bar a[href$="/overview"]', 900);
+        await s.hover(".page-brief", 1600);
+        await s.think("neon1 sees it there too.");
+      },
+    },
+  ],
+};
+
+
+export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, page, playback, trin];

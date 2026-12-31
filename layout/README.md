@@ -17,6 +17,7 @@ Six checks open the portal on the MATRIS fixture, in a real browser, with a fixe
 | `npm run layout:no-scripts` | Drops the connection after the page itself arrives, four ways, then brings it back; also a slow load | No message, no way to try again, a retry that doesn't open the portal, the message showing while a slow page is still loading |
 | `npm run layout:calendar` | Presses Add to calendar on every dated thing in Home's month, in Chrome and Safari, desktop and phone, and reads each file | No file, a broken file, a wrong day or time, a missing link back, an amount in the file, or nothing said about the file being a copy |
 | `npm run layout:calendar-feed` | Walks Subscribe on Home's calendar in Chrome and Safari, desktop and phone: the ask for a second step, the address shown once, Account safety, Replace, Turn off | An address made without a second step, shown twice, or shown in Account safety; a step that does nothing; a part past the panel's edge |
+| `npm run layout:playback` | Walks Play it back in Chrome, Safari's engine, and Firefox, wide and on a phone: a past day, the keyboard, Play and Escape, Back, a reload, a second tab | The board not following the day, a play that can't be stopped, a date line lost on Back or a reload, one tab moving the other |
 | `npm run layout:pictures` | Compares the main screens with the pictures in `baselines/` | Any visible change: color, weight, a part that moved or went missing |
 
 Run `npm run layout:build` first. Narrow a run with `--only <regex>`, `--screens iphone`, and `--looks matrix-dark`.

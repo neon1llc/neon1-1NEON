@@ -321,6 +321,8 @@ describe("a payment whose notice never came", () => {
     payments.recent = lost;
     for (const m of [0, 30, 70, 80, 200]) await sweep(m);
     expect(told()).toBe(1);
+    // It says what else stops meanwhile, which the reader would otherwise find out from an unpaid invoice
+    expect(mailer.sent.find((m) => /can't be read/.test(m.subject))!.text).toMatch(/Automatic charges are paused/);
     payments.recent = real;
     await sweep(210);
     payments.recent = lost;

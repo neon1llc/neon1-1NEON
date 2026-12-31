@@ -4,6 +4,7 @@
 // nothing typed is lost to a dropped connection. The server merges (routes/pages.ts).
 
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
 import { api, HttpError } from "./api.ts";
@@ -57,6 +58,7 @@ export function usePageSync(path: string, text: () => string | undefined) {
   const [here, setHere] = useState<Here[]>([]);
   const [trouble, setTrouble] = useState<string>();
   const [meta, setMeta] = useState<PageMeta>();
+  const qc = useQueryClient();
   const textRef = useRef(text);
   textRef.current = text;
 
@@ -86,6 +88,8 @@ export function usePageSync(path: string, text: () => string | undefined) {
         });
         Y.applyUpdate(doc, dec(r.update), REMOTE);
         if (alive) { setHere(r.here); setTrouble(undefined); }
+        // The project's Overview shows how the page starts, so its copy is out of date: read again now if it's open, or when it next opens
+        if (out.length) void qc.invalidateQueries({ queryKey: ["pages"], refetchType: alive ? "none" : "active" });
       } catch (e) {
         // Keep the unsent changes in front of anything typed meanwhile
         pending = [...out, ...pending];
@@ -149,7 +153,7 @@ export function usePageSync(path: string, text: () => string | undefined) {
       window.removeEventListener("beforeunload", hold);
       doc.off("update", onUpdate);
     };
-  }, [doc, path]);
+  }, [doc, path, qc]);
 
   return { doc, ready, here, trouble, meta };
 }

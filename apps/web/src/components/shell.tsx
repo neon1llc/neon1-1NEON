@@ -242,9 +242,9 @@ function App() {
     // A short link keeps its destination through sign-in, which happens at this same address. neon1's own
     // organization is the operator's "own"
     const short = shortLink(loc.hash, (data.operator ? data.orgs.find((o) => o.slug === "neon1") ?? first : first)?.slug);
-    if (short) return <Navigate to={short} replace />;
-    if (data.operator) return <Navigate to="/all/workflow" replace />;
-    if (first) return <Navigate to={`/o/${first.slug}/workspace`} replace />;
+    // The app's ground stands in on the way there: over nothing at all, the sign-in would keep its room as it fades, and push the first screen below it
+    const to = short ?? (data.operator ? "/all/workflow" : first && `/o/${first.slug}/workspace`);
+    if (to) return <><div className="content" aria-busy="true" /><Navigate to={to} replace /></>;
     return <Suspense fallback={null}><NoOrganization me={data} /></Suspense>;
   }
   return (
