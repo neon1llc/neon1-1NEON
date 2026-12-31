@@ -5,6 +5,7 @@
 
 import { atEnd, describesLabel, foundLabel } from "@1neon/domain";
 import { factMail, gist, subjectOf, type Block, type ChangeRow, type Fact, type Figure } from "@neon1llc/tokens/email/fact-mail";
+import type { AlertSender } from "./lib/alert.ts";
 import { sentAt, type SenderKind } from "./mail.ts";
 
 // Replies to mail sent from a no-reply address go to neon1's inbox
@@ -506,5 +507,5 @@ export function requestEmail(o: { kind: "assessment" | "call"; what: string; upd
     why: `You're super in 1NEON, and someone in ${o.free ? "a free account" : "a client organization"} asked for the next step.`,
     more: ["Reply to this email to answer them."],
   });
-  return { subject: subjectOf(o.kind === "assessment" ? (o.updated ? "First read request updated" : "First read requested") : "Call requested", `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
+  return { subject: subjectOf(o.kind === "assessment" ? (o.updated ? "First read request updated" : "First read requested") : "Call requested", `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as AlertSender, replyTo: o.email };
 }
