@@ -128,11 +128,21 @@ const smallArrive = (): Plugin => ({
 });
 
 
+// The offline mode (docs/offline.md) serves this build and is never part of it. The API's own build has the same rule
+// (apps/api/bundle.ts)
+const neverOffline = (): Plugin => ({
+  name: "never-offline",
+  load(id) {
+    if (id.includes("/apps/api/src/offline/")) throw new Error(`The offline mode can't be built into anything deployed: ${id}`);
+  },
+});
+
+
 // Served from neon1.tech/1NEON/; locally the API runs on :8787 and is proxied
 export default defineConfig({
   // Asset URLs and the router both live under /1NEON/ on neon1.tech
   base: "/1NEON/",
-  plugins: [react(), homeChunks(), vendorFirst(), compileEarly(), smallArrive(), desktopScale()],
+  plugins: [neverOffline(), react(), homeChunks(), vendorFirst(), compileEarly(), smallArrive(), desktopScale()],
   // The demo engine bundles the API's routes; dev machine sign-in (apps/api/src/machine.ts) never belongs in a browser
   define: { "process.env.MACHINE_SIGNIN": JSON.stringify("") },
   // Same-origin in dev too: the API proxy keeps cookies and paths identical to production
