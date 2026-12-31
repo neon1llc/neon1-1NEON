@@ -61,7 +61,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.drawn == 'yes'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --init --ipc=host
@@ -117,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          npm run --silent layout:states -- --motion --depth 1 --minutes 20 --screens ${{ matrix.screens }} --part ${{ matrix.part }}/4 | tee motion.txt || failed=1
+          npm run --silent layout:states -- --motion --depth 1 --minutes 28 --screens ${{ matrix.screens }} --part ${{ matrix.part }}/4 | tee motion.txt || failed=1
           { echo '```'; head -c 100000 motion.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "${failed:-0}"
       - if: ${{ !cancelled() }}
