@@ -90,6 +90,8 @@ describe("what the address holds", () => {
     const editor = await onHome(s.dana.email, s.acme.id);
     expect([uids(theirs), summaries(theirs)]).toEqual([editor.uids, editor.words]);
     // Ridgeview's dates are Lee's, and none of them are here
+    const lee = (await repo.getMember(s.harbor.id, s.lee.id))!;
+    await repo.saveMember({ ...lee, status: "joined", joinedAt: new Date().toISOString(), version: lee.version + 1 }, { version: lee.version });
     const other = await onHome(s.lee.email, s.harbor.id);
     expect(other.uids.length).toBeGreaterThan(0);
     for (const id of other.uids) expect(file).not.toContain(id);
