@@ -12,7 +12,8 @@
 .file-ask { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-top: var(--sp-2); }
 /* --- Board: a whole card opens the project; the move control is a small pill --- */
 .pcard .move select { max-width: 120px; }
-.comment-box:focus-within { outline: 2px solid var(--focus); border-color: transparent; }
+.comment-box:focus-within { outline-color: var(--focus); border-color: transparent; }
+@media (forced-colors: active) { .comment-box:focus-within { outline: 2px solid; } }
 .ptr:first-child { border-radius: var(--r) var(--r) 0 0; border-top: 0; }
 .ptr:last-child { border-radius: 0 0 var(--r) var(--r); }
 .ptr:has(.ptr-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -229,7 +230,7 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 .neon-path li:last-child a { border-radius: 0 var(--r) var(--r) 0; }
 .neon-path li:only-child a { border-radius: var(--r); }
 /* The point between two phases: a turned square on the earlier phase's edge, in its own fill */
-.neon-path li:not(:last-child) a::before { content: ""; position: absolute; z-index: 1; top: 50%; right: calc(-1 * var(--sp-2)); width: var(--sp-3); height: var(--sp-3); translate: 0 -50%; rotate: 45deg; background: var(--np-bg); border: solid var(--line-strong); border-width: 1px 1px 0 0; }
+.neon-path li:not(:last-child) a::before { content: ""; position: absolute; z-index: 1; top: 50%; right: calc(-1 * var(--sp-2)); width: var(--sp-3); height: var(--sp-3); translate: 0 -50%; rotate: 45deg; background: var(--np-bg); border: solid var(--line-strong); border-width: 1px 1px 0 0; transition: var(--state); }
 .neon-path a:focus-visible { z-index: 3; outline: 2px solid var(--focus); outline-offset: -2px; border-radius: inherit; }
 @media (width <= 760px) {
   .neon-path li:first-child a { padding-left: var(--sp-2); }

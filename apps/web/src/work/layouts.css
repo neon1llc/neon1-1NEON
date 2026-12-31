@@ -63,9 +63,11 @@
 .wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-5); }
 /* The kind chip is a block in its cell, so the cell centers it like the text beside it */
 .wk .wk-sh-table td[data-prop="kind"] > .tag { display: block; width: fit-content; }
+.wk-sh-row > * { transition: var(--state); }
 .wk-sh-row:hover > * { background: var(--accent-soft); }
-.wk-sh-sort { all: unset; min-width: var(--tap); display: inline-flex; align-items: center; gap: var(--sp-1); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); color: inherit; }
+.wk-sh-sort { all: unset; transition: var(--state); min-width: var(--tap); display: inline-flex; align-items: center; gap: var(--sp-1); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); color: inherit; }
 .wk-sh-sort:hover, th[aria-sort="ascending"] .wk-sh-sort, th[aria-sort="descending"] .wk-sh-sort { color: var(--accent); }
+@media (forced-colors: none) { .wk-sh-sort { outline: 2px solid transparent; } }
 .wk-sh-sort:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-sh-group > th { position: sticky; inset-inline-start: 0; z-index: 1; padding-block: var(--sp-2); border-bottom-color: var(--line-strong); font: var(--t-body) var(--sans); font-weight: 600; color: var(--text); }
 .wk-sh-group > th > span { position: sticky; inset-inline-start: var(--sp-3); }
@@ -112,7 +114,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-cal-items { display: contents; list-style: none; }
 .wk-cal-tray ul, .wk-cal-ag ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); min-width: 0; }
 /* A chip is one line: a dot for its state, then its title. A bar is a chip across the days an item runs; it squares off where it carries on into the week before or after */
-.wk-cal-chip { grid-column: var(--c) / var(--e); grid-row: var(--l); position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; margin: var(--sp-0) var(--sp-1); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); font-size: var(--t-label); color: var(--text); }
+.wk-cal-chip { transition: var(--state); grid-column: var(--c) / var(--e); grid-row: var(--l); position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; margin: var(--sp-0) var(--sp-1); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); font-size: var(--t-label); color: var(--text); }
 .wk-cal-chip.is-bar { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
 .wk-cal-chip.is-before { margin-inline-start: 0; border-inline-start-width: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
 .wk-cal-chip.is-after { margin-inline-end: 0; border-inline-end-width: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
@@ -128,8 +130,9 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-cal-chip.is-done .item-open { color: var(--muted); text-decoration: line-through; }
 /* Only open work that did not fit gets a count */
 .wk-cal-more-wrap { grid-column: var(--c); grid-row: -2; position: relative; min-width: 0; padding-inline: var(--sp-1); }
-.wk-cal-more { all: unset; min-width: var(--tap); box-sizing: border-box; display: flex; align-items: center; height: max(var(--tap), var(--sp-5)); max-width: 100%; padding: 0 var(--sp-1); font: var(--t-label) var(--mono); color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: var(--r-xs); }
+.wk-cal-more { all: unset; transition: var(--state); min-width: var(--tap); box-sizing: border-box; display: flex; align-items: center; height: max(var(--tap), var(--sp-5)); max-width: 100%; padding: 0 var(--sp-1); font: var(--t-label) var(--mono); color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: var(--r-xs); }
 .wk-cal-more:hover { background: var(--accent-soft); }
+@media (forced-colors: none) { .wk-cal-more { outline: 2px solid transparent; } }
 .wk-cal-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-cal-pop .card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .wk-cal-pop .section-h { margin: 0; }
@@ -199,7 +202,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl-track { position: relative; }
 /* A bar or milestone reached by keyboard clears the sticky names and dates */
 .wk-tl-track > button:focus-visible { scroll-margin-inline-start: calc(var(--tl-title) + var(--sp-3)); scroll-margin-block-start: calc(var(--sp-5) * 4); }
-.wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; top: calc((var(--tl-row) - var(--sp-4)) / 2); cursor: pointer; }
+.wk-tl-bar, .wk-tl-ms { all: unset; transition: var(--state); box-sizing: border-box; position: absolute; top: calc((var(--tl-row) - var(--sp-4)) / 2); cursor: pointer; }
 .wk-tl-bar { inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); min-width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-sm); }
 .wk-tl-bar::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: max(var(--tap), var(--sp-5)); translate: 0 -50%; } /* a 24px target on any pointer; the thin bar is what's drawn */
 /* A milestone turns its outline only. The check and blocked mark stay upright */
@@ -212,6 +215,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl :is(.wk-tl-bar, .wk-tl-sample, .wk-tl-ms).is-done { color: var(--muted); }
 .wk-tl-bar.is-done, .wk-tl-sample.is-done, .wk-tl-ms.is-done::before { border-color: var(--line-strong); background: var(--accent-soft); }
 .wk-tl :is(.wk-tl-bar, .wk-tl-sample, .wk-tl-ms) svg { position: relative; width: var(--sp-3); height: var(--sp-3); stroke-width: 3; pointer-events: none; }
+@media (forced-colors: none) { .wk-tl-bar, .wk-tl-ms { outline: 2px solid transparent; } }
 .wk-tl-bar:focus-visible, .wk-tl-ms:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-tl-bar.can-drag, .wk-tl-ms.can-drag { cursor: grab; touch-action: pan-x pan-y; }
 .wk-tl-bar.is-held { box-shadow: var(--lift-2); }

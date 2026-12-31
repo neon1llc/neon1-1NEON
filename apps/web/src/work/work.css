@@ -11,7 +11,7 @@
 /* --- Saved view tabs (neon1 only) --- */
 .wk-strip { position: relative; margin-bottom: var(--sp-2); }
 .wk-tabs { display: flex; gap: var(--sp-1); align-items: center; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-6); }
-.wk-tab { flex: none; white-space: nowrap; display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
+.wk-tab { transition: var(--state); flex: none; white-space: nowrap; display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
 .wk-tabs button:focus-visible { outline-offset: calc(-1 * var(--sp-1)); }
 /* Fade only the ends with more views. Keep the menu outside the strip's clip */
 .wk-strip:has(.before)::before, .wk-strip:has(.after)::after { content: ""; position: absolute; inset-block: 0; width: var(--sp-6); z-index: 1; pointer-events: none; background: linear-gradient(to var(--to), var(--bg) 2px, transparent); }
@@ -148,10 +148,11 @@
 .wk-list { display: grid; gap: var(--sp-3); }
 .wk-group { min-width: 0; }
 .wk-group-h { margin: 0 0 var(--sp-1); }
-.wk-group-h button { all: unset; display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
+.wk-group-h button { all: unset; transition: var(--state); display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
 .wk-group-h .wk-finished { min-height: var(--ctl-h-sm); }
 .wk-finished .arr { top: 0; color: var(--accent); }
 .wk-finished small { font: var(--t-label) var(--mono); color: var(--muted); }
+@media (forced-colors: none) { .wk-group-h button { outline: 2px solid transparent; } }
 .wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Each property is a column of one width for every row, so the same property sits at the same x down the list; the title takes the rest. Dates end at the column's right edge, the rest start at its left */
 .wk-rows { list-style: none; margin: 0; padding: 0; --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: max(var(--tap), var(--sp-5)); }

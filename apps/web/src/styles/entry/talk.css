@@ -84,8 +84,11 @@ body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold
 /* The launcher's label is wider here (it names both Neo and Pradeep), and opens on its own once a session */
 /* Neo's dark launcher is opaque over the portal in both families, as on neon1.tech (--neo-fill, shared/chat.css), so a
    board's text never shows through it. Hover tints that ground instead of replacing it */
-:root body:has(.shell) .n1chat-launch:not(.n1chat-light) { background: var(--neo-fill); }
-:root body:has(.shell) .n1chat-launch:not(.n1chat-light):hover { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--neo-fill); }
+/* The wash is a registered color, so it eases in over the fill; a gradient that comes and goes can't */
+@property --neo-wash { syntax: "<color>"; inherits: false; initial-value: transparent; }
+:root body:has(.shell) .n1chat-launch:not(.n1chat-light) { background: linear-gradient(var(--neo-wash), var(--neo-wash)), var(--neo-fill);
+  transition: var(--state), --neo-wash var(--t-fast) var(--ease), translate var(--t-base) var(--ease), opacity var(--t-base) var(--ease); }
+:root body:has(.shell) .n1chat-launch:not(.n1chat-light):hover { --neo-wash: var(--accent-soft); }
 
 /* New project (pages/new-project.tsx): the kinds of project are cards up front; More folds the rest */
 /* The shortest tab name still gives a 24px target */
