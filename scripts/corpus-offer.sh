@@ -21,6 +21,8 @@ git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git switch -c "$branch"
 git commit -am "chore: refresh the copies from neon1-corpus"
+# The checkout keeps no token: git asks gh for it, for this push
+gh auth setup-git
 git push origin "$branch"
 gh workflow run ci.yml --ref "$branch"
 gh issue create --title "$title" --body "neon1-corpus released $tag, and these copies were behind.
