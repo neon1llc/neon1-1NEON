@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adapter, findPool, linkBright, plan, rebuild, recordReset } from "./lib.mjs";
+import { adapter, findPool, forgetProofs, linkBright, plan, rebuild, recordReset } from "./lib.mjs";
 
 /** A store in memory. `failAt` names a call that throws the first time, as a dropped connection would */
 function memory({ people = {}, learners = [], accounts = [], failAt } = {}) {
@@ -194,4 +194,17 @@ test("a write that fails is thrown to the script, which says the reset itself is
   const tail = script.slice(script.indexOf("await store.deleteAccount(email)"));
   assert.match(tail, /try \{\s+await recordReset\(store, uid\);/);
   assert.match(tail, /catch \(e\) \{\s+console\.error\(`The sign-in WAS reset[^\n]*Don't run this again[^\n]*\n\s+process\.exit\(1\);/);
+});
+
+test("ending someone's sessions ends their calendar addresses, and keeping the sessions keeps them", async () => {
+  const m = memory({ people: { "a@x.test": "ua", "b@x.test": "ub" } });
+  for (const uid of ["ua", "ub"]) {
+    m.rows.set(`USER#${uid}|CALFEED#t1`, { PK: `USER#${uid}`, SK: "CALFEED#t1", hash: `h-${uid}` });
+    m.rows.set(`CALFEED#h-${uid}|CALFEED`, { PK: `CALFEED#h-${uid}`, SK: "CALFEED", userId: uid });
+  }
+  const feeds = () => [...m.rows.keys()].filter((k) => k.includes("CALFEED#")).length;
+  await forgetProofs(m.store, "ua", { keepSessions: true });
+  assert.equal(feeds(), 4);
+  await forgetProofs(m.store, "ua");
+  assert.deepEqual([feeds(), m.rows.has("CALFEED#h-ub|CALFEED")], [2, true]);
 });

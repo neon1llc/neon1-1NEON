@@ -8,11 +8,17 @@
 
 // --- One person -------------------------------------------------------------
 
-/** Forget the passkeys 1NEON knew for someone and end their sessions, unless told to keep those. Safe to repeat */
+/** Forget the passkeys 1NEON knew for someone and end their sessions, unless told to keep those. Ending the sessions ends
+ * their calendar addresses too, which open with no sign-in (apps/api/src/lib/calfeed.ts). Safe to repeat */
 export async function forgetProofs(store, uid, { keepSessions = false, now = new Date() } = {}) {
   const { passkeys, sessions } = await proofs(store, uid);
   const ttl = Math.floor(now.getTime() / 1000) + 31 * 24 * 3600;
   if (!keepSessions) for (const r of sessions) await store.put({ PK: `SESSION#${r.SK.slice("SESSIONREF#".length)}`, SK: "META", ended: true, strong: false, ttl });
+  // The address first, then the person's note of it, so a run that stops between them can still find it
+  if (!keepSessions) for (const r of await store.list(`USER#${uid}`, "CALFEED#")) {
+    await store.remove(`CALFEED#${r.hash}`, "CALFEED");
+    await store.remove(r.PK, r.SK);
+  }
   for (const r of passkeys) await store.remove(r.PK, r.SK);
   const profile = await store.get(`USER#${uid}`, "PROFILE");
   if (profile) await store.put({ ...profile, passkey: false, strongAuth: false, version: profile.version + 1, updatedAt: now.toISOString() });
