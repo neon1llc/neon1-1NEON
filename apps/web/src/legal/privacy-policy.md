@@ -83,7 +83,7 @@ The portal and standard services aren't designed for health records, payment car
 
 ## Monitoring inside 1NEON
 
-neon1's website monitoring also runs in 1NEON, its sign-in screen included, to find what's confusing or broken and to protect it. It keeps only the shape of a screen: what kind of screen it is, pointer, presses, scrolling, timing, errors, that something was filled in, pasted, copied, or sent, and a recording with every word, name, image, and record ID left out. It isn't linked to your 1NEON account, but if you connected this browser to your email, its visits here are known as yours too.
+neon1's website monitoring also runs in 1NEON, its sign-in screen included, to find what's confusing or broken and to protect it. It keeps only the shape of a screen: what kind of screen it is, pointer, presses, scrolling, timing, errors, that something was filled in, pasted, copied, or sent, that Neo was opened, asked, or answered, and a recording with every word, name, image, and record ID left out. It isn't linked to your 1NEON account, but if you connected this browser to your email, its visits here are known as yours too.
 
 Your [privacy choices](https://neon1.tech/#privacy-settings) turn it off. It never runs here in the EU, EEA, UK, Switzerland, California, or where the country or region can't be told. [The Privacy Policy](https://neon1.tech/knowledge/policies/privacy/#visiting-neon1-tech) says what else goes with a visit and how long it's kept.
 
