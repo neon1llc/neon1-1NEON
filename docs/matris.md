@@ -101,6 +101,7 @@ In neon1llc.test@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filt
 | Suspension | Account suspended for abuse (third pause in 30 days) | People, Sirus's banner |
 | | Recommission request open, an earlier one dismissed | super: Clients, Requests and Access |
 | Home | Custom layout: hidden cards, moved and resized, wide and phone | Jorgeus |
+| Home | Subscribe: a private calendar address that is on (no key opens it), and one just made by Neil in the layout cases | Jorgeus, Neil |
 | | Trimmed layout | Felicity |
 | | Default | Neil, Lennon |
 | Profiles | Every theme, slim menu, tour new/later/done, links, notification choices, two time zones | each person |

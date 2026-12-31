@@ -21,7 +21,7 @@ const when = (at: string, zone?: string) => new Date(at).toLocaleString("en-US",
 
 
 /** The Subscribe panel for one organization */
-export default function CalendarSubscribe({ tid, zone, close }: { tid: string; zone?: string; close: () => void }) {
+export function CalendarSubscribe({ tid, zone, close }: { tid: string; zone?: string; close: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const ask = useAsk();
@@ -85,7 +85,7 @@ export default function CalendarSubscribe({ tid, zone, close }: { tid: string; z
       {state.data?.available && !url && !feed && (
         <>
           <p className="small">Your calendar app shows every date you can see here, and keeps them current.</p>
-          <p className="helper">You get a private address. Anyone holding it can read these dates, so don't forward it. It shows titles and dates only.</p>
+          <p className="helper">You get a private address. Anyone holding it can read these dates, so don't forward it. It shows titles, as written, and dates.</p>
           <div className="form-acts"><button type="button" className="btn btn-primary btn-sm" disabled={pending} onClick={() => make(false)}>{pending ? "Making…" : "Get the address"}</button></div>
         </>
       )}

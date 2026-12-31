@@ -19,14 +19,14 @@ import { byHash, byPerson, endFeed, feedOf } from "../lib/calfeed.ts";
 import { offNow } from "../lib/off.ts";
 import { asClient } from "../lib/viewer.ts";
 import type { Repo } from "../store/repo.ts";
-import { datedThings } from "./calendar.ts";
+import { datedThings } from "../lib/dated.ts";
 
 
 // How far the feed reaches: a month back, so what just passed stays put, and a year ahead
 const DAYS_BACK = 31;
 const DAYS_AHEAD = 366;
-// Reads allowed in each ten minutes: from one network (a calendar service reads for many people from few
-// addresses), and of one address (apps ask every 15 minutes at most)
+// Allowed in each ten minutes: misses from one network (keys that don't exist), and reads of one address
+// (apps ask every 15 minutes at most)
 export const FEED_LIMITS = { network: 300, feed: 30 } as const;
 const WINDOW_S = 600;
 // The last read is kept to the hour: a date beside the address, not a record of every fetch
@@ -72,11 +72,14 @@ export function calendarFeedRoutes(app: App, k: Kit) {
     const hash = await sha256Hex(key);
     const at = now();
     const before = await repo.table.get(byPerson(user.id, t.id).PK, byPerson(user.id, t.id).SK);
+    // The person's row carries a version: two makes at once can't both land, and a read that finishes late can't put an old address back
+    const version = Number(before?.version ?? 0) + 1;
     await repo.table.write([
       ...(before ? [{ delete: byHash(String(before.hash)) }] : []),
       { put: { ...byHash(hash), type: "calfeed", tenantId: t.id, userId: user.id, createdAt: at }, guard: { create: true as const } },
-      { put: { ...byPerson(user.id, t.id), type: "calfeed", tenantId: t.id, hash, createdAt: at }, guard: { always: true as const } },
-      repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: before ? "calendar.feed.replaced" : "calendar.feed.made", target: user.id, summary: before ? "Replaced their private calendar address" : "Made a private calendar address" }),
+      { put: { ...byPerson(user.id, t.id), type: "calfeed", tenantId: t.id, hash, id: hash, createdAt: at, version }, guard: before ? { version: Number(before.version ?? 0), id: String(before.hash) } : { create: true as const } },
+      // On the organization's record, for its admins; it is nobody else's news, so it is kept off the bell and out of update emails
+      repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: before ? "calfeed.replaced" : "calfeed.made", target: user.id, summary: before ? "Replaced their private calendar address" : "Made a private calendar address" }),
     ]);
     await repo.securityEvent(user.id, before ? "calfeed.replaced" : "calfeed.made", `${before ? "Replaced the" : "Made a"} private calendar address for ${t.name}`);
     return c.json({ url: `${cfg.publicUrl}/1NEON/api/calendar.ics?key=${key}`, feed: { createdAt: at } }, 201);
@@ -87,7 +90,7 @@ export function calendarFeedRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const { user } = who(c);
     if (await endFeed(repo, user.id, t.id)) {
-      await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "calendar.feed.off", target: user.id, summary: "Turned off their private calendar address" })]);
+      await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "calfeed.off", target: user.id, summary: "Turned off their private calendar address" })]);
       await repo.securityEvent(user.id, "calfeed.off", `Turned off the private calendar address for ${t.name}`);
     }
     return c.body(null, 204);
@@ -96,8 +99,11 @@ export function calendarFeedRoutes(app: App, k: Kit) {
   // From Account safety, where every address is listed beside the devices: turn one off without opening its organization
   app.delete("/me/security/calendar/:tid", async (c) => {
     const { user } = who(c);
-    const tid = c.req.param("tid")!;
-    if (await endFeed(repo, user.id, tid)) await repo.securityEvent(user.id, "calfeed.off", "Turned off a private calendar address");
+    const tid = c.req.param("tid") ?? "";
+    if (await endFeed(repo, user.id, tid)) {
+      await repo.table.write([repo.auditOp({ tenantId: tid, actorId: user.id, action: "calfeed.off", target: user.id, summary: "Turned off their private calendar address" })]);
+      await repo.securityEvent(user.id, "calfeed.off", "Turned off a private calendar address");
+    }
     return c.body(null, 204);
   });
 }
@@ -120,12 +126,14 @@ export function calendarFeedRead(app: App, k: Kit) {
     const nothing = () => answer(icsFile([], { now: at, name: "1NEON" }));
     try {
       const key = c.req.query("key") ?? "";
-      if (await over(repo, `net|${network(viewerIp(c))}`, FEED_LIMITS.network)) return slow(c, answer);
-      if (!KEY.test(key)) return nothing();
+      // Only misses count against a network: a calendar service reads for many people from few addresses, and
+      // its real reads must not be slowed by someone else's guesses from the same place
+      const miss = async () => ((await over(repo, `net|${network(viewerIp(c))}`, FEED_LIMITS.network)) ? slow(c, answer) : nothing());
+      if (!KEY.test(key)) return miss();
       const hash = await sha256Hex(key);
-      if (await over(repo, `feed|${hash}`, FEED_LIMITS.feed)) return slow(c, answer);
       const row = await repo.table.get(byHash(hash).PK, byHash(hash).SK);
-      if (!row) return nothing();
+      if (!row) return miss();
+      if (await over(repo, `feed|${hash}`, FEED_LIMITS.feed)) return slow(c, answer);
       const uid = String(row.userId), tid = String(row.tenantId);
       const [own, tenant, member, user] = await Promise.all([repo.table.get(byPerson(uid, tid).PK, byPerson(uid, tid).SK), repo.getTenant(tid), repo.getMember(tid, uid), repo.getUser(uid)]);
       // Gone for good: the person, the organization, their place in it, or the address itself. It ends here, so
@@ -145,7 +153,8 @@ export function calendarFeedRead(app: App, k: Kit) {
       const events = [...overdue, ...entries].map((e) => calendarEvent(e, tenant.id, `${base}${calendarPath(e)}`)).filter((e) => !seen.has(e.uid) && seen.add(e.uid));
       // When it was last read, to the hour, beside the address in 1NEON
       if (!own.lastReadAt || at.getTime() - Date.parse(String(own.lastReadAt)) >= READ_STEP_MS) {
-        await repo.table.write([{ put: { ...own, lastReadAt: at.toISOString() }, guard: { always: true } }]).catch(() => undefined);
+        // Kept to the hour, as Privacy in 1NEON says. Only onto the very row this read began with (same address, same version): one replaced or turned off meanwhile is left as it is now
+        await repo.table.write([{ put: { ...own, lastReadAt: new Date(Math.floor(at.getTime() / 3_600_000) * 3_600_000).toISOString(), version: Number(own.version) + 1 }, guard: { version: Number(own.version), id: String(own.hash) } }]).catch(() => undefined);
       }
       return answer(icsFile(events, { now: at, timeZone: tenant.timeZone, name: `1NEON: ${tenant.name}` }));
     } catch (e) {

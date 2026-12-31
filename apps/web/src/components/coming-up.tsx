@@ -56,9 +56,8 @@ const monthName = (m: string, style: "long" | "short" = "long") => said(m + "-15
 const dayName = (d: string) => said(d + "T12:00:00Z", { weekday: "long", month: "short", day: "numeric" });
 const short = (d: string) => said(d + "T12:00:00Z", { month: "short", day: "numeric" });
 
-
 // Subscribe's panel waits for its first press (components/calendar-subscribe.tsx)
-const Subscribe = lazy(() => import("./calendar-subscribe.tsx"));
+const Subscribe = lazy(() => import("./calendar-subscribe.tsx").then((m) => ({ default: m.CalendarSubscribe })));
 
 
 /** Does an entry fall on day d (a span covers each of its days)? */
@@ -176,9 +175,8 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
           {[...new Set(data.entries.map((e) => (OWN_MARK.has(e.kind) ? e.kind : "work")))].map((k) => <span key={k}><i className={`mark k-${k}`} />{KIND_WORD[k] ?? "Work"}</span>)}
         </p>
       )}
-
       {/* Subscribe: the private address a calendar app reads these dates from */}
-      {subscribing && <Suspense fallback={null}><Subscribe tid={tid} zone={org.timeZone} close={() => setSubscribing(false)} /></Suspense>}
+      {subscribing && <Suspense fallback={null}><Subscribe key={tid} tid={tid} zone={org.timeZone} close={() => setSubscribing(false)} /></Suspense>}
 
       {/* The picked day: what's on it, and the form to add to it */}
       {picked && <DayPanel tid={tid} base={base} day={picked} entries={on(picked)} events={data.events} canWrite={canWrite} close={() => setPicked(undefined)} />}

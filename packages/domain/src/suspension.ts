@@ -38,6 +38,8 @@ const ALWAYS: [method: string, path: RegExp][] = [
   ["POST", /^\/recommission$/],
   ["POST", /^\/projects\/[^/]+\/invoices\/[^/]+\/(pay|dispute|autopay\/off)$/],
   ["DELETE", /^\/billing\/method$/],
+  // Turning off their own private calendar address
+  ["DELETE", /^\/calendar\/feed$/],
   ["POST", /^\/notifications\/(read-all|[^/]+\/read)$/],
 ];
 const CHAT: [method: string, path: RegExp][] = [

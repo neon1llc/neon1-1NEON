@@ -20,10 +20,14 @@ export async function feedOf(repo: Repo, uid: string, tid: string) {
 /** Every address a person has, with the organization each is for */
 export async function feedsOf(repo: Repo, uid: string) {
   const rows = await repo.table.query(`USER#${uid}`, "CALFEED#");
-  return Promise.all(rows.map(async (r) => {
+  const out: { tenantId: string; org: string; createdAt: string; lastReadAt?: string }[] = [];
+  for (const r of rows) {
     const t = await repo.getTenant(String(r.tenantId));
-    return { tenantId: String(r.tenantId), org: t?.name ?? "An organization", createdAt: String(r.createdAt), ...(r.lastReadAt ? { lastReadAt: String(r.lastReadAt) } : {}) };
-  }));
+    // An organization since purged: its address goes with it
+    if (!t) { await repo.table.write([{ delete: byHash(String(r.hash)) }, { delete: { PK: String(r.PK), SK: String(r.SK) } }]); continue; }
+    out.push({ tenantId: t.id, org: t.name, createdAt: String(r.createdAt), ...(r.lastReadAt ? { lastReadAt: String(r.lastReadAt) } : {}) });
+  }
+  return out;
 }
 
 

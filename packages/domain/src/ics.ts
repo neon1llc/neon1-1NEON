@@ -92,9 +92,10 @@ export function icsFile(events: readonly IcsEvent[], when: { now: Date; timeZone
   if (when.name) lines.push(`X-WR-CALNAME:${escape(when.name)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H");
   for (const e of events) {
     lines.push("BEGIN:VEVENT", `UID:${escape(e.uid)}`, `DTSTAMP:${stamp(when.now)}`);
-    if (e.time) {
+    // A time on a span of days is when it starts each day, not one stretch from first to last: the span shows as whole days
+    if (e.time && !(e.endDate && e.endDate > e.date)) {
       const start = zoned(e.date, e.time, when.timeZone);
-      const end = new Date(zoned(e.endDate ?? e.date, e.time, when.timeZone).getTime() + MINUTES * 60000);
+      const end = new Date(start.getTime() + MINUTES * 60000);
       lines.push(`DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`);
     } else {
       // A whole day ends on the next one, which is not part of it; a date on a calendar doesn't mark the person busy
@@ -114,14 +115,20 @@ export function icsFile(events: readonly IcsEvent[], when: { now: Date; timeZone
  * What a calendar outside 1NEON reads for one dated thing: "Approve option B is due", "Invoice 0041 is due"
  * (never its amount), a project's target, or an event's own title
  */
+// A money amount as people type it: "$4,500", "$4,500-5,000", "$10k–15k", "$1.5 million", "4,500 USD", "€900", in brackets or not
+const NUM = String.raw`\d[\d,]*(?:\.\d+)?|\.\d+`;
+const UNIT = String.raw`(?:\s?(?:k|m|bn|thousand|million|billion)\b)?`;
+const AMOUNT = new RegExp(String.raw`\s*\(?(?:(?:US)?[$€£]\s?(?:${NUM})${UNIT}(?:\s?(?:-|–|—|to)\s?(?:US)?[$€£]?\s?(?:${NUM})${UNIT})?|(?:${NUM})${UNIT}\s?(?:USD|dollars)\b)\)?`, "gi");
 export function calendarWords(e: Pick<CalEntry, "title" | "kind" | "source" | "done">): string {
+  // A title is sent as it was written, less any dollar amount in it ("Pay the $4,500 deposit" reads "Pay the deposit")
+  const title = e.title.replace(AMOUNT, "").replace(/\s{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim() || "A date in 1NEON";
   if (e.kind === "invoice") {
     // The page's title carries what is still owed ("0041 due: $1,200.00"); only the number leaves 1NEON
     const number = /^(.*?) due: /.exec(e.title)?.[1];
     return `${!number || number === "Invoice" ? "Invoice" : `Invoice ${number}`} is due`;
   }
-  if (e.source !== "work") return e.title;
-  return e.done ? e.title : `${e.title} is due`;
+  if (e.source !== "work") return title;
+  return e.done ? title : `${title} is due`;
 }
 
 

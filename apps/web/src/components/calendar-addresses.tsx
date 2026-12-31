@@ -5,6 +5,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.ts";
+import { useSession } from "../lib/context.ts";
 import { problem } from "../lib/hooks.ts";
 import { useAsk, useToast } from "./ui.tsx";
 
@@ -13,8 +14,11 @@ const when = (at: string, zone?: string) => new Date(at).toLocaleString("en-US",
 
 
 /** One row per address, inside the devices list */
-export default function CalendarAddresses({ list, zone }: { list: { tenantId: string; org: string; createdAt: string; lastReadAt?: string }[]; zone?: string }) {
+export function CalendarAddresses() {
+  const zone = useSession().user.timeZone;
   const qc = useQueryClient();
+  // What Account safety already loaded (its "safety" read); it draws these rows again whenever that changes
+  const list = qc.getQueryData<{ feeds?: { tenantId: string; org: string; createdAt: string; lastReadAt?: string }[] }>(["safety"])?.feeds ?? [];
   const toast = useToast();
   const ask = useAsk();
   const off = async (tid: string, org: string) => {

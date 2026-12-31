@@ -12,13 +12,13 @@ import { useAsk, useToast } from "./ui.tsx";
 
 
 // The calendar rows load only for someone who has an address (components/calendar-addresses.tsx)
-const CalendarAddresses = lazy(() => import("./calendar-addresses.tsx"));
+const CalendarAddresses = lazy(() => import("./calendar-addresses.tsx").then((m) => ({ default: m.CalendarAddresses })));
 
 
 interface Safety {
   devices: { id: string; name: string; place: string; lastSeen: string; current: boolean }[];
   // Private calendar addresses, which read without a sign-in: one per organization, never the address itself
-  calendars?: { tenantId: string; org: string; createdAt: string; lastReadAt?: string }[];
+  feeds?: { tenantId: string; org: string; createdAt: string; lastReadAt?: string }[];
   activity: { action: string; summary: string; at: string }[];
   passkeys: { id: string; name: string; added?: string }[] | null;
   held: string | null;
@@ -112,7 +112,7 @@ export function AccountSafety({ zone }: { zone?: string }) {
             </li>
           ))}
           {/* A calendar app holding a private address reads without signing in, so it is listed with the devices */}
-          {data.calendars?.[0] && <Suspense><CalendarAddresses list={data.calendars} zone={zone} /></Suspense>}
+          {data.feeds && <Suspense><CalendarAddresses /></Suspense>}
         </ul>
         <div className="actions"><button className="btn btn-ghost btn-sm" type="button" onClick={() => void everywhere()}>Sign out everywhere</button></div>
       </div>

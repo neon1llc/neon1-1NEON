@@ -175,6 +175,22 @@ export const still = (page) => page.evaluate(async () => {
 });
 
 /** Open one case */
+/** Mark the preview's saved person (by email) as having proved a second step. Answers "ok", or what was missing */
+export const secondStep = (page, email) => page.evaluate(([db, who]) => new Promise((done) => {
+  const r = indexedDB.open(db, 1);
+  r.onerror = () => done("no database");
+  r.onsuccess = () => {
+    const store = r.result.transaction("state", "readwrite").objectStore("state"), got = store.get("v1");
+    got.onsuccess = () => {
+      const saved = got.result, row = saved?.rows?.find((x) => x.email === who && "strongAuth" in x);
+      if (!row) return done("no person");
+      row.strongAuth = true;
+      store.put(saved, "v1").onsuccess = () => done("ok");
+    };
+  };
+}), ["1neon-preview-layout", email]);
+
+
 export async function open(page, base, c) {
   page.problems.length = 0;
   // A fresh document each time: the preview keeps its address in the fragment
@@ -191,6 +207,12 @@ export async function open(page, base, c) {
   await settle(page);
   // An address the fixture doesn't know opens the demo's own door instead, and every check would then pass on that one page
   if (c.as && c.as !== "nobody" && await page.locator(".demo-pick").count()) throw new Error(`${c.name}: ${c.as} is not signed in; PEOPLE in layout/cases.mjs no longer matches the fixture`);
+  // A person who has proved a second step: nobody in the sample has, so the preview's saved person is marked and loaded again
+  if (c.strong) {
+    const marked = await secondStep(page, c.strong);
+    if (marked !== "ok") throw new Error(`${c.name}: could not stand in a second step: ${marked}`);
+    await page.reload(); await settle(page);
+  }
   if (c.welcome) {
     await page.locator("dialog[open]").waitFor();
     await page.evaluate(() => localStorage.removeItem("layout.welcome"));
@@ -219,6 +241,8 @@ export async function open(page, base, c) {
     });
     await page.waitForTimeout(500);
   }
+  // A second press, on what the first one opened
+  if (c.then) { await settle(page); await page.locator(c.then).first().click({ timeout: 8000 }); }
   if (c.type) {
     await page.keyboard.type(c.type);
     await page.waitForTimeout(400);

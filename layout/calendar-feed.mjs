@@ -4,7 +4,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium, webkit } from "playwright";
 import { PEOPLE } from "./cases.mjs";
-import { open, person, serve } from "./harness.mjs";
+import { open, person, secondStep, serve } from "./harness.mjs";
 const out = process.argv[2]; if (out) mkdirSync(out, { recursive: true });
 const site = await serve();
 let bad = 0;
@@ -29,19 +29,7 @@ for (const [name, engine, width, look, who] of [["wide", chromium, 1440, "sentin
   if (out && name === "wide") { await page.waitForTimeout(350); await page.screenshot({ path: `${out}/${name}-0-second-step.png` }); }
   await confirm.getByRole("button", { name: "Close" }).click();
   // Stand in a proved second step: mark the sample's person in the preview's saved data, and load again
-  const marked = await page.evaluate(([db, email]) => new Promise((done) => {
-    const r = indexedDB.open(db, 1);
-    r.onerror = () => done("no database");
-    r.onsuccess = () => {
-      const store = r.result.transaction("state", "readwrite").objectStore("state"), got = store.get("v1");
-      got.onsuccess = () => {
-        const saved = got.result, row = saved?.rows?.find((x) => x.email === email && "strongAuth" in x);
-        if (!row) return done("no person");
-        row.strongAuth = true;
-        store.put(saved, "v1").onsuccess = () => done("ok");
-      };
-    };
-  }), ["1neon-preview-layout", PEOPLE[who]]);
+  const marked = await secondStep(page, PEOPLE[who]);
   if (marked !== "ok") fail(name, "could not stand in a second step:", marked);
   await page.reload();
   await sub.waitFor({ timeout: 15000 });

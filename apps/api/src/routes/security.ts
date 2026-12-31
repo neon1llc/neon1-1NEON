@@ -41,7 +41,8 @@ export function securityRoutes(app: App, k: Kit) {
     return c.json({
       devices: devices.map((x) => ({ ...x, current: x.id === here })),
       activity,
-      calendars,
+      // Only for someone who has one, so the page loads its rows only then
+      ...(calendars[0] ? { feeds: calendars } : {}),
       passkeys: passkeys ?? null,
       deletionAsked: deletionAsked(events) ?? null,
       held: (await heldUntil(repo, user.id, jti)) ?? null,

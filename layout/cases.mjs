@@ -128,6 +128,9 @@ export const CASES = [
     ["passkey-note-me", "/me", { passkey: true }],
   ]),
   ...each(["arranged"], [["home", `${O}/workspace`]]),
+  // Subscribe: an address that is on (Jorgeus has one), and one just made, shown this once
+  ...each(["arranged"], [["home-subscribed", `${O}/workspace`, { click: '#coming-up .cal-nav button:text-is("Subscribe")' }]]),
+  ...each(["admin"], [["home-address", `${O}/workspace`, { strong: PEOPLE.admin, click: '#coming-up .cal-nav button:text-is("Subscribe")', then: '#coming-up .cal-sub button:text-is("Get the address")' }]]),
   ...each(["suspended"], [["home", `${O}/workspace`]]),
   ...each(["prospect"], [
     ["home", "/o/calder-building-supply-3f9a1c/workspace"],

@@ -85,6 +85,23 @@ describe("what a calendar outside 1NEON reads", () => {
     expect(calendarWords(entry({ kind: "care", source: "event", title: "Monthly check-in call" }))).toBe("Monthly check-in call");
   });
 
+  it("leaves a dollar amount out of a title someone typed", () => {
+    expect(calendarWords(entry({ title: "Pay the $4,500.00 deposit" }))).toBe("Pay the deposit is due");
+    expect(calendarWords(entry({ kind: "target", source: "target", title: "Budget review ($12k)" }))).toBe("Budget review");
+    expect(calendarWords(entry({ kind: "care", source: "event", title: "$900" }))).toBe("A date in 1NEON");
+    expect(calendarWords(entry({ kind: "care", source: "event", title: "Room 4500, 3 pm" }))).toBe("Room 4500, 3 pm");
+    const bare = (title: string) => calendarWords(entry({ kind: "care", source: "event", title }));
+    expect(["Quote $4,500-5,000 review", "Quote $10k–15k review", "Quote $1.5 million review", "Quote 4,500 USD review", "Quote €900 review", "Quote $.50 review", "Quote $4,000 to $5,000 review"].map(bare))
+      .toEqual(Array(7).fill("Quote review"));
+    expect(bare("Call at 3 to 5, floor 2")).toBe("Call at 3 to 5, floor 2");
+  });
+
+  it("shows a span of days as whole days even when it has a time", () => {
+    const file = icsFile([calendarEvent(entry({ date: "2027-01-12", endDate: "2027-01-14", time: "09:00", kind: "leave", source: "event" }), "t_1")], { now: NOW, timeZone: "America/New_York" });
+    expect([field(file, "DTSTART;VALUE=DATE:"), field(file, "DTEND;VALUE=DATE:")]).toEqual(["20270112", "20270115"]);
+    expect(file).not.toMatch(/DTSTART:\d/);
+  });
+
   it("carries a title, a date, and the link, and nothing else from the entry", () => {
     const e = calendarEvent(entry({ personId: "u_9", requestedTiming: "soon", mine: true }), "t_1", "https://neon1.tech/1NEON/o/t_1/projects/0039/needs#item-i_1");
     expect(Object.keys(e).sort()).toEqual(["date", "title", "uid", "url"]);

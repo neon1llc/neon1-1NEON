@@ -155,7 +155,8 @@ describe("authorization coverage from the registered router", () => {
     expect(allowed.filter((x) => x.role === "deactivated")).toEqual([]);
     const writes = (roles: string[]) => [...new Set(allowed.filter((x) => roles.includes(x.role) && !x.route.startsWith("GET ")).map((x) => x.route))].sort();
     const READ_MARKS = ["POST /t/:tid/notifications/:id/read", "POST /t/:tid/notifications/read-all"];
-    expect(writes(["suspended"])).toEqual(READ_MARKS);
+    // and turn off a private calendar address they made before
+    expect(writes(["suspended"])).toEqual(["DELETE /t/:tid/calendar/feed", ...READ_MARKS]);
     // Clearing an "editing now" mark succeeds for anyone who can read the project
     // and turning off their own private calendar address, which anyone who can read may have
     expect(writes(["viewer"]).filter((r) => r !== "POST /t/:tid/calendar/feed")).toEqual(["DELETE /t/:tid/calendar/feed", "DELETE /t/:tid/projects/:pid/edits/:recordId", ...READ_MARKS]);
