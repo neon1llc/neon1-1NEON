@@ -56,7 +56,6 @@
 - Sending a request says it was sent and returns to the button. On a phone it had left you partway down the list with no word.
 - A quote waiting on a card or bank account tells an editor that an admin saves it, where it had told them to save one they can't.
 - Someone who can only view sees "Nothing written here yet." on an empty page, values in line with their names in an item's panel, and no note about saving a card.
-- Paid AI credit is added even when Stripe's notice never arrives. A refund or a dispute takes the credit back, and a refund that fails or a dispute that is won returns it. The history shows each.
 - A free account sends up to 10 invitations a day and 30 a month.
 - Pressing "This wasn't me" ends the links in earlier security emails too. A number confirmed for texts is announced by email, as other sign-in changes are. A sign-up is completed with the answers sent from the network that confirms it.
 - Anyone who edits can mark a project as holding sensitive data. Only an admin or neon1 can clear a mark.
@@ -118,7 +117,7 @@
 - A minute's work that fails or runs out of time never holds up the rest, and the log says what was left out.
 
 ### Changed
-- AI credit says Neo in a project draws on it. bright no longer uses AI credit, so its name is gone from that line. A line in your history from when it did stays.
+- Neo's Project tab, which is still not turned on, is free to use: 40 questions a day for each person, and one monthly limit for everyone that starts again on the 1st. Free accounts share a smaller part of it.
 - The privacy policy, terms, and help follow bright's change.
 - The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
@@ -127,7 +126,6 @@
 - The portal's one 2,500-line stylesheet is now 12, one for each area, with 70 repeated rules merged. On Home, the words in a Numbers cell line up with the cells beside it when one holds a second line.
 - An open board or list of projects shows a project's change within about 20 seconds, without a reload.
 - A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
-- Shared credits package 0.7.1.
 - With motion turned off, the loading line stays still too.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.
@@ -136,6 +134,9 @@
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
 - Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
 - The menu, sign-in, preferences, colors, email layout, and design checks come straight from neon1's shared packages; the copies kept here are gone. The spacing around paragraphs in emails follows the shared layout.
+
+### Removed
+- AI credit: the balance, the free allowance, and adding more. Nobody could buy any in 1NEON, so nobody loses anything.
 
 ## v0.32.2 - Unreleased
 

@@ -113,7 +113,7 @@ describe("an answer that is lost", () => {
     expect(await table.increment("COUNTER", "x")).toBe(2);
   });
 
-  it("covers every service", () => { expect(SERVICES).toEqual(["table", "files", "mail", "texts", "payments", "credit", "signin", "records"]); });
+  it("covers every service", () => { expect(SERVICES).toEqual(["table", "files", "mail", "texts", "payments", "signin", "records"]); });
 });
 
 

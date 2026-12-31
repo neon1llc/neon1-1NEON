@@ -38,13 +38,9 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/health` | Anyone | - | none detected |
 | GET | `/me` | Anyone signed in, for their own account | - | member.joined |
 | PATCH | `/me` | Anyone signed in, for their own account | none detected | none detected |
-| GET | `/me/ai-credit` | Anyone signed in, for their own account | - | none detected |
 | POST | `/me/confirm` | Anyone signed in, for their own account | code, via, "text", "email"]).default("app") | none detected |
 | POST | `/me/confirm/email` | Anyone signed in, for their own account | none detected | none detected |
 | POST | `/me/confirm/text` | Anyone signed in, for their own account | none detected | none detected |
-| GET | `/me/credits` | Anyone signed in, for their own account | - | none detected |
-| POST | `/me/credits/checkout` | Anyone signed in, for their own account | none detected | none detected |
-| GET | `/me/credits/quote` | Anyone signed in, for their own account | - | none detected |
 | POST | `/me/deletion-request` | Anyone signed in, for their own account | note | none detected |
 | GET | `/me/export` | Anyone signed in, for their own account | - | none detected |
 | POST | `/me/passkey/finish` | Anyone signed in, for their own account | credential, z.unknown()) | none detected |

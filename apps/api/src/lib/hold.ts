@@ -19,7 +19,6 @@ const HELD = [
   /^\/archives\/[^/]+\/[^/]+\/restore$/,
   /^\/clients\/bulk$/,
   /^\/prospects\/[^/]+\/(promote|delete|suspend)$/,
-  /^\/me\/credits\/checkout$/,
 ];
 // Moving a project to Trash is held; editing one isn't
 const HELD_DELETE = /^\/t\/[^/]+\/projects\/[^/]+$/;

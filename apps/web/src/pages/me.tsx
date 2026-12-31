@@ -9,8 +9,7 @@ import type { User } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
 import type { SmsState } from "../lib/types.ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Suspense, useEffect, useRef, useState } from "react";
-import { lazyChunk } from "../lib/lazychunk.ts";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useTopBar } from "../components/shell.tsx";
 import { Avatar, useAsk, useToast } from "../components/ui.tsx";
@@ -31,8 +30,6 @@ import { Act } from "../components/act.tsx";
 import { useSession } from "../lib/context.ts";
 import "../styles/split/settings.css";
 
-// The AI credit card loads on its own, so the profile's code stays small for everyone who never adds credit
-const AiCredit = lazyChunk(() => import("../components/ai-credit.tsx").then((m) => ({ default: m.AiCredit })));
 
 
 // What the profile says under the text consent for each state
@@ -404,7 +401,6 @@ export function MePage() {
         </div>
       </div>
         <div className="cols2" style={{ alignItems: "start" }}><AccountSafety zone={draft.timeZone} /></div>
-        <Suspense fallback={null}><AiCredit /></Suspense>
         {/* Each notification kind keeps its email and text choices together */}
         <div className="card small notify" id="notifications">
           <header className="card-top"><h2 className="card-h">Notifications</h2><p>Everything shows under the bell. Choose what also reaches you by email or text. Important ones email you by default.</p></header>

@@ -4,12 +4,10 @@
 
 
 import { chatShown, chatVisibleTo, noticeSummary, type AuditEvent, type Member } from "@1neon/domain";
-import { statement } from "@neon1llc/credits";
 import { z } from "zod";
 import { testRun } from "../dev-guard.ts";
 import { deletionAskedEmail } from "../emails.ts";
 import { CONTACT_TO } from "../lib/contact.ts";
-import { accountOf } from "../lib/credits.ts";
 import { listDevices } from "../lib/devices.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { body, fail, now, who } from "../lib/http.ts";
@@ -40,7 +38,7 @@ export const deletionAsked = (events: { action: string; at: string }[]): string 
 
 
 // The other lists run oldest first
-const NEWEST_FIRST = ["aiCredit", "devices", "refused"];
+const NEWEST_FIRST = ["devices", "refused"];
 
 /** The copy within `most` bytes: the longest list loses its older half until it fits */
 export function fitted<T extends { organizations: object[] }>(copy: T, most = COPY_BYTES): T & { shortened?: string } {
@@ -100,17 +98,16 @@ export function mydataRoutes(app: App, k: Kit) {
     if ((await repo.table.increment("COUNTER", `COPY#${user.id}#${day}`, 1, Math.floor(Date.now() / 1000) + 2 * 24 * 3600)) > COPIES_A_DAY) fail(429, "too_many", "That's a lot of copies in a day. Try again tomorrow.");
     // An unconfirmed operator reaches their own account and nothing about any organization
     const memberships = locked ? [] : await repo.membershipsOf(user.id);
-    const [devices, security, refused, credit, ...organizations] = await Promise.all([
+    const [devices, security, refused, ...organizations] = await Promise.all([
       listDevices(repo, user.id),
       repo.listSecurityEvents(user.id),
       repo.listOwnRefusals(user.id, 90),
-      d.credits ? d.credits.ledger.history(accountOf(c)).then(statement) : [],
       ...memberships.map((m) => inOrganization(m, actor.operator)),
     ]);
     await repo.securityEvent(user.id, COPIED, "A copy of your data was downloaded", 90);
     c.header("cache-control", "no-store");
     const { version: _, ...profile } = user;
-    return c.json(fitted({ madeAt: now(), profile, devices, security, refused, aiCredit: credit, organizations: organizations.filter((o) => o !== undefined) }));
+    return c.json(fitted({ madeAt: now(), profile, devices, security, refused, organizations: organizations.filter((o) => o !== undefined) }));
   });
 
   app.post("/me/deletion-request", async (c) => {

@@ -53,8 +53,6 @@
     {"PK":"CONFIG","SK":"REMIND#inv#2027-06-15T15","state":"done","leaseUntil":1813071660147,"after":"t01mdvhkwdg4wzcb1b2cgnx","version":2,"ttl":1813244400},
     {"PK":"CONFIG","SK":"REMIND#payments#6043560","ttl":1813154400},
     {"PK":"CONFIG","SK":"REMIND#payments#6043572","ttl":1813158000},
-    {"PK":"CONFIG","SK":"REMIND#topups#6043560","ttl":1813154400},
-    {"PK":"CONFIG","SK":"REMIND#topups#6043572","ttl":1813158000},
     {"PK":"CONFIG","SK":"WORKDUE#2027-06-15T14","state":"done","leaseUntil":1813068060126,"after":"t01mdvhkwdg4wzcb1b2cgnx","version":2,"ttl":1813240800},
     {"PK":"CONFIG","SK":"WORKDUE#2027-06-15T15","state":"done","leaseUntil":1813071660159,"after":"t01mdvhkwdg4wzcb1b2cgnx","version":2,"ttl":1813244400},
     {"PK":"COUNTER","SK":"CLIENTID","n":3},
@@ -1651,7 +1649,6 @@
     {"PK":"USER#u01mfer3xkry570vgjr7xbn","SK":"PROFILE","type":"user","id":"u01mfer3xkry570vgjr7xbn","email":"neon1llc.test+penwick.jrankin@gmail.com","name":"Josie Rankin","title":"Field operations lead, Lantern Field Staffing","phone":"","operator":false,"strongAuth":false,"theme":"providence","menu":"default","version":1,"createdAt":"2027-02-22T14:46:19.000Z","updatedAt":"2027-02-22T14:46:19.000Z","updatedBy":"u_operator"},
     {"PK":"USER#u_operator","SK":"PROFILE","id":"u_operator","email":"pradeep@neon1.tech","name":"Pradeep Tathineni","title":"Engineer","phone":"","operator":false,"strongAuth":false,"theme":"providence","menu":"default","version":1,"createdAt":"2027-01-01T12:00:00Z","updatedAt":"2027-01-01T12:00:00Z","updatedBy":"u_operator","type":"user"}
   ],
-  "credits": [],
   "accounts": {"$map": [
     ["pradeep@neon1.tech",{"sub":"df1f5396-4fdc-49da-9060-bd35725cf3f8","passkeys":[]}],
     ["neon1llc.test+marrowcreek.hvoss@gmail.com",{"sub":"5ab645e6-b1d3-41ee-ac9a-e6d982b72f8d","passkeys":[]}],
@@ -1729,6 +1726,5 @@
   ],
   "texts": [],
   "payments": {"sessions":[],"setups":[],"charges":[],"detached":[],"next":[],"methods":{"$map":[]},"testCards":[],"holds":{"$map":[]},"captured":[],"released":[],"used":{"$set":[]},"closed":{"$set":[]},"heard":[],"intents":{"$map":[]}},
-  "checkout": {"sessions":{"$map":[]},"made":[],"pages":{"$map":[]}},
   "records": {"$map": []}
 }

@@ -1,4 +1,4 @@
-// apps/web/src/components/small-fixes.test.tsx - Dead ends in confirm, sign-up, and AI credit stay fixed. The web tests
+// apps/web/src/components/small-fixes.test.tsx - Dead ends in confirm and sign-up stay fixed. The web tests
 // have no DOM, so state handling is checked in the source, and what can render is rendered.
 
 
@@ -9,7 +9,6 @@ import { describe, expect, it, vi } from "vitest";
 
 // The component's module reads the address bar as it loads, which this run doesn't have
 vi.hoisted(() => vi.stubGlobal("location", new URL("https://example.invalid/1NEON/me")));
-const { AiCreditFailed } = await import("./ai-credit.tsx");
 
 const source = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
@@ -31,15 +30,6 @@ describe("confirm it's you", () => {
 describe("sign-up", () => {
   it("stops waiting when the person check's script fails to load", () => {
     expect(source("./sign-up.tsx")).toContain("() => { setNoCheck(true); setWaiting(false); setError(NO_CHECK); }");
-  });
-});
-
-describe("AI credit", () => {
-  it("says a failed read and offers another try", () => {
-    const html = renderToStaticMarkup(<AiCreditFailed error="Couldn't reach 1NEON." retry={() => {}} />);
-    expect(html).toContain('role="alert"');
-    expect(html).toContain("Try again");
-    expect(source("./ai-credit.tsx")).toContain("return error ? <AiCreditFailed");
   });
 });
 

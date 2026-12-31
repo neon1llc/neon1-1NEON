@@ -64,9 +64,6 @@ resource "aws_lambda_function" "api" {
       TRIN_EMBED                          = var.trin_embed
       TRIN_MONTHLY_USD                    = tostring(var.trin_monthly_usd)
       SIGNUP_GUARD_TABLE                  = var.guard_table_name
-      CREDITS_TABLE                       = var.credits_table_name
-      AI_FREE_MONTHLY_MICRO               = tostring(var.ai_free_monthly_micro)
-      AI_FREE_POOL_MICRO                  = tostring(var.ai_free_pool_micro)
       RECORDS_BUCKET                      = var.records_bucket
       STRIPE_KEY_PARAM                    = aws_ssm_parameter.stripe_key.name
       STRIPE_WEBHOOK_PARAM                = aws_ssm_parameter.stripe_webhook.name

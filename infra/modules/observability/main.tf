@@ -120,7 +120,7 @@ locals {
     money-errors = {
       namespace = "1NEON", metric = "MoneyErrors-${var.env}", stat = "Sum", threshold = 1
       dims      = {}
-      what      = "An automatic charge, a payment check, a record copy, or an AI credit top-up or refund failed. Search the API's log group for autopay, payment check, record copy, topUps, or AI credit."
+      what      = "An automatic charge, a payment check, or a record copy failed. Search the API's log group for autopay, payment check, or record copy."
     }
     # One crash can be one odd browser; three in five minutes is a broken page. Anyone can send a report, so it has its own count
     pages-crashed = {
@@ -157,7 +157,7 @@ locals {
 locals {
   log_metrics = {
     LoggedErrors = "{ $.level = \"ERROR\" }"
-    MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check*\" || $.message = \"*record copy*\" || $.message = \"*topUps*\" || $.message = \"*AI credit*\") }"
+    MoneyErrors  = "{ $.level = \"ERROR\" && ($.message = \"*autopay*\" || $.message = \"*payment check*\" || $.message = \"*record copy*\") }"
     PagesCrashed = "{ $.level = \"WARN\" && $.message = \"*page crashed*\" }"
   }
 }

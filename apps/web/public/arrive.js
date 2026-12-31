@@ -145,7 +145,7 @@ if (/^\/1NEON(\/|$)/.test(at) && !/^\/1NEON\/(demo|live)(\/|$)/.test(at) && !/\.
       const org = slug && me.orgs.find((o) => o.slug === slug);
       if (!org) {
         const [, across] = /^\/1NEON\/all\/([a-z]+)\/?$/.exec(at) || [];
-        const paths = me.operator && Object.hasOwn(all, across || "") ? all[across] : /^\/1NEON(\/all)?\/me\/?$/.test(at) ? ["/me/security", "/me/credits"] : [];
+        const paths = me.operator && Object.hasOwn(all, across || "") ? all[across] : /^\/1NEON(\/all)?\/me\/?$/.test(at) ? ["/me/security"] : [];
         if (paths.length) for (const p of ["/status", ...paths]) read(p);
         if (paths.length) code(across === "settings" ? "all-settings" : across || "me");
         return;

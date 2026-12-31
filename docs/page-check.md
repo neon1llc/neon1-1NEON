@@ -9,7 +9,7 @@ A read-only visitor that opens 1NEON's signed-in pages, so a release can be chec
 - **May see:** a client's name where neon1 typed it into its own organization's work. Those are neon1's records. Client IDs run in one sequence, so a gap in them hints that there are others, without a name.
 - **Not do:** anything else. Every request but a read is refused. The one read sent as a POST, a written page asking for what changed, is let through only when it carries no change. What a page saves by being opened (last seen, opened, read) is dropped, and no email, text, payment, or Neo question goes out. Files are listed but can't be downloaded, because a link would outlive the check.
 
-Some pages look emptier than super's: AI credit is off, Your devices and pending sign-ups are empty, and Suspensions and Prospects leave out test organizations as they always do. Check those on dev with machine sign-in.
+Some pages look emptier than super's: Your devices and pending sign-ups are empty, and Suspensions and Prospects leave out test organizations as they always do. Check those on dev with machine sign-in.
 
 ## How it works
 

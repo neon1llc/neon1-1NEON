@@ -16,7 +16,7 @@ export interface Who { locked?: boolean;
   actor: Actor;
   // The sign-in session, for marking it strong after a passkey or authenticator check
   jti?: string;
-  // The Cognito subject, the account id every neon1 product shares (AI credit is kept under it); absent in local dev
+  // The Cognito subject, the account id every neon1 product shares; absent in local dev
   sub?: string;
 }
 

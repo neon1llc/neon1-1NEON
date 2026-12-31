@@ -6,18 +6,16 @@
 import type { TrinReply } from "@1neon/domain";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
-import { api, HttpError, Unconfirmed } from "../lib/api.ts";
+import { api, Unconfirmed } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import { Reply } from "./reply.tsx";
-import { AiNote } from "./ai-note.tsx";
-import { creditRefusal, noteCost } from "../lib/aicredit.ts";
 
 
 // Questions that show what Trin is for; the summary is offered only with a project in view
 const STARTERS = ["What's stuck right now?", "What should we do next?", "What did we decide?"];
 const IN_VIEW = "Summarize this project";
 // Asking is safe to repeat, unlike other writes whose response is lost
-const LOST = "The answer didn't arrive. Ask again; you won't be charged twice.";
+const LOST = "The answer didn't arrive. Ask again.";
 
 // One line in the Trin conversation
 interface Line {
@@ -25,17 +23,10 @@ interface Line {
   who: "you" | "bot";
   text: string;
   sources?: TrinReply["sources"];
-  // Where to add AI credit, when the line is the refusal that says to
-  topUp?: string;
   // Not an answer: the question failed, and this line says why
   failed?: true;
 }
 
-
-// Each question still without an answer keeps its id, so asking it again can't be charged twice, whatever was asked in between
-// or whether the window was closed meanwhile. Held by the page alone: nothing is saved, and a reload forgets it
-const unanswered = new Map<string, string>();
-const UNANSWERED_MAX = 50;
 
 /** The last answered questions, sent with the next one so follow-ups make sense. A question that failed goes with the notice
  * that said so: Neo would read the notice as its own answer */
@@ -57,8 +48,6 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
   const ids = useRef(0);
   // One question at a time, even when Enter and the form's submit land in the same moment
   const asking = useRef(false);
-  const shown = useRef(true);
-  useEffect(() => { shown.current = true; return () => { shown.current = false; }; }, []);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, busy]);
 
   async function ask(q: string) {
@@ -69,21 +58,12 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
     const before = lines;
     setLines([...before, { id: ++ids.current, who: "you", text: q }]);
     setBusy(true);
-    const key = `${org.id} ${q}`;
     try {
-      const requestId = unanswered.get(key) ?? crypto.randomUUID();
-      unanswered.set(key, requestId);
-      if (unanswered.size > UNANSWERED_MAX) unanswered.delete(unanswered.keys().next().value!);
-      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history: history(before), requestId } });
-      // Shown, so it's answered. A panel that closed meanwhile showed nothing: asking again gets the answer, free
-      if (shown.current) unanswered.delete(key);
-      noteCost(r.cost);
+      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history: history(before) } });
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
     } catch (e) {
-      // Already answered and charged, too long ago or too often to be sent again: the next try is a new question
-      if (e instanceof HttpError && e.body.error === "trin_spent") unanswered.delete(key);
       setText((t) => t || q);
-      setLines((all) => [...all, { id: ++ids.current, who: "bot", failed: true, text: e instanceof Unconfirmed ? LOST : problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
+      setLines((all) => [...all, { id: ++ids.current, who: "bot", failed: true, text: e instanceof Unconfirmed ? LOST : problem(e) }]);
     } finally {
       asking.current = false;
       setBusy(false);
@@ -105,7 +85,6 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
         {lines.map((l) => (
           <div key={l.id} className={`n1chat-msg n1chat-${l.who} n1chat-in`}>
             {l.who === "you" ? l.text : <Reply text={l.text} />}
-            {l.topUp && <p className="neo-note"><Link to="/me#credits">Add credit</Link></p>}
             {/* Where it came from, numbered as the answer cites them */}
             {l.sources && l.sources.length > 0 && <div className="trin-sources"><Reply text={l.sources.map((x, n) => `${n + 1}. [${x.title.replace(/[[\]]/g, "")}](${x.href})`).join("\n")} /></div>}
           </div>
@@ -125,7 +104,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
         />
         <button type="submit" className="n1chat-send" disabled={busy}>send</button>
       </form>
-      <AiNote>Neo reads only {org.name}'s work, and changes nothing. <Link to="/faqs#how-does-neo-help-inside-1neon" className="trin-about" onClick={close}>About this</Link></AiNote>
+      <p className="n1chat-note">Neo reads only {org.name}'s work, and changes nothing. <Link to="/faqs#how-does-neo-help-inside-1neon" className="trin-about" onClick={close}>About this</Link></p>
     </>
   );
 }

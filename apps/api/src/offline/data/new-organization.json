@@ -20,8 +20,6 @@
     {"PK":"CONFIG","SK":"REMIND#inv#2027-03-02T15","state":"done","leaseUntil":1803999660488,"after":"t01mg3c2qtc1vy0e24twn1q","version":2,"ttl":1804172400},
     {"PK":"CONFIG","SK":"REMIND#payments#6013332","ttl":1804086000},
     {"PK":"CONFIG","SK":"REMIND#payments#6013333","ttl":1804086300},
-    {"PK":"CONFIG","SK":"REMIND#topups#6013332","ttl":1804086000},
-    {"PK":"CONFIG","SK":"REMIND#topups#6013333","ttl":1804086300},
     {"PK":"CONFIG","SK":"WORKDUE#2027-03-02T15","state":"done","leaseUntil":1803999660489,"after":"t01mg3c2qtc1vy0e24twn1q","version":2,"ttl":1804172400},
     {"PK":"COUNTER","SK":"PROSPECTID","n":1},
     {"PK":"COUNTER","SK":"SIGNIN#3b9f811a1fe44b30128b825a39f5985e#2004444","n":1,"ttl":1804001400},
@@ -56,7 +54,6 @@
     {"PK":"USER#u01mg3c2qtcjqq175x4t7hc","SK":"SUBJECTREF#d441ebf2-fd16-4e57-b632-abcc9f85597b"},
     {"PK":"USER#u_operator","SK":"PROFILE","type":"user","id":"u_operator","email":"pradeep@neon1.tech","name":"Pradeep Tathineni","title":"Engineer","phone":"","operator":false,"strongAuth":false,"theme":"providence","menu":"default","version":1,"createdAt":"2027-03-02T15:00:00Z","updatedAt":"2027-03-02T15:00:00Z","updatedBy":"u_operator"}
   ],
-  "credits": [],
   "accounts": {"$map": [
     ["pradeep@neon1.tech",{"sub":"9bcaffbc-fdf7-4c25-8e20-2bf292430e01","passkeys":[]}],
     ["mina.okafor@fernhollow.example",{"sub":"d441ebf2-fd16-4e57-b632-abcc9f85597b","passkeys":[]}]
@@ -69,6 +66,5 @@
   ],
   "texts": [],
   "payments": {"sessions":[],"setups":[],"charges":[],"detached":[],"next":[],"methods":{"$map":[]},"testCards":[],"holds":{"$map":[]},"captured":[],"released":[],"used":{"$set":[]},"closed":{"$set":[]},"heard":[],"intents":{"$map":[]}},
-  "checkout": {"sessions":{"$map":[]},"made":[],"pages":{"$map":[]}},
   "records": {"$map": []}
 }

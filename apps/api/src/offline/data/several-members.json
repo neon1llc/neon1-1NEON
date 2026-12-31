@@ -35,9 +35,6 @@
     {"PK":"CONFIG","SK":"REMIND#payments#6023112","ttl":1807020000},
     {"PK":"CONFIG","SK":"REMIND#payments#6023124","ttl":1807023600},
     {"PK":"CONFIG","SK":"REMIND#payments#6023136","ttl":1807027200},
-    {"PK":"CONFIG","SK":"REMIND#topups#6023112","ttl":1807020000},
-    {"PK":"CONFIG","SK":"REMIND#topups#6023124","ttl":1807023600},
-    {"PK":"CONFIG","SK":"REMIND#topups#6023136","ttl":1807027200},
     {"PK":"CONFIG","SK":"WORKDUE#2027-04-05T14","state":"done","leaseUntil":1806933660084,"after":"t01mjtt59sfzd877n5hea6v","version":2,"ttl":1807106400},
     {"PK":"CONFIG","SK":"WORKDUE#2027-04-05T15","state":"done","leaseUntil":1806937260087,"after":"t01mjtt59sfzd877n5hea6v","version":2,"ttl":1807110000},
     {"PK":"CONFIG","SK":"WORKDUE#2027-04-05T16","state":"done","leaseUntil":1806940860147,"after":"t01mjtt59sfzd877n5hea6v","version":2,"ttl":1807113600},
@@ -224,7 +221,6 @@
     {"PK":"USER#u_operator","SK":"SIGNEDIN","at":"2027-04-05T14:00:00.046Z"},
     {"PK":"USER#u_operator","SK":"SUBJECTREF#c667b8ae-fc86-4f7e-ae74-c336e3600b75"}
   ],
-  "credits": [],
   "accounts": {"$map": [
     ["pradeep@neon1.tech",{"sub":"c667b8ae-fc86-4f7e-ae74-c336e3600b75","passkeys":[]}],
     ["nora.whitlock@copperkettle.example",{"sub":"c75e56e0-2a96-4950-b876-98215f51f3b3","passkeys":[]}],
@@ -292,6 +288,5 @@
   ],
   "texts": [],
   "payments": {"sessions":[],"setups":[],"charges":[],"detached":[],"next":[],"methods":{"$map":[]},"testCards":[],"holds":{"$map":[]},"captured":[],"released":[],"used":{"$set":[]},"closed":{"$set":[]},"heard":[],"intents":{"$map":[]}},
-  "checkout": {"sessions":{"$map":[]},"made":[],"pages":{"$map":[]}},
   "records": {"$map": []}
 }

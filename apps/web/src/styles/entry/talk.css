@@ -10,9 +10,6 @@ body:has(.content.muted[aria-busy="true"], .wake):not(:has(.shell:not(.example))
 /* The shared widget keeps its right-corner motion class for portal use; on public screens, grow and fold from the left launcher */
 body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold) { animation-name: n1chat-grow; }
 
-/* A note under a Trin reply (Add credit) */
-.neo-note { margin: 0; font-size: var(--t-label); color: var(--muted); }
-
 /* On the public screens, which stand in neon1.tech's own frame, Neo's launcher glows as it does there over Matrix; the portal itself is untouched */
 :root[data-effects="matrix"]:not([data-rain-screen="light"]) body:has(n1-frame) .n1chat-launch:not(.n1chat-light) { border-color: light-dark(var(--accent), #6CFFA8); color: light-dark(var(--accent), #6CFFA8); background: var(--neo-fill);
   box-shadow: 0 0 3px light-dark(transparent, rgba(140, 255, 190, .9)), 0 0 11px light-dark(transparent, rgba(108, 255, 168, .85)), 0 0 26px light-dark(transparent, rgba(108, 255, 168, .55)), inset 0 0 9px light-dark(transparent, rgba(108, 255, 168, .4)); }

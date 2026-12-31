@@ -5,7 +5,6 @@
 import { sweepAutopay } from "../charges.ts";
 import type { Config } from "../config.ts";
 import { sweepFiles } from "../files.ts";
-import { sweepCreditRecords } from "../lib/credits.ts";
 import type { Deps } from "../lib/kit.ts";
 import { sweepPassForgets } from "../lib/passforget.ts";
 import { recordRefusals } from "../lib/refusals.ts";
@@ -22,7 +21,6 @@ import { sweepSignups } from "../routes/signup.ts";
 import { sweepDormant } from "../routes/suspensions.ts";
 import { sweepWorkDue } from "../routes/workdue.ts";
 import { sweepMissedPayments } from "../settle.ts";
-import { sweepTopUps } from "../topups.ts";
 
 
 type K = { repo: Deps["repo"]; d: Deps; cfg: Config };
@@ -43,7 +41,6 @@ export const QUEUE: [string, (k: K) => Promise<unknown>][] = [
 export const SWEEPS: [string, (k: K) => Promise<unknown>][] = [
   ["liftDue", (k) => liftDue(k, new Date())],
   ["sweepMissedPayments", (k) => sweepMissedPayments(k)],
-  ["sweepTopUps", (k) => sweepTopUps(k)],
   ["sweepAutopay", (k) => sweepAutopay(k, new Date())],
   ["sweepOverdueInvoices", (k) => sweepOverdueInvoices(k, new Date())],
   ["sweepDecisionReminders", (k) => sweepDecisionReminders(k, new Date())],
@@ -54,7 +51,6 @@ export const SWEEPS: [string, (k: K) => Promise<unknown>][] = [
   ["sweepOutlineNudges", (k) => sweepOutlineNudges(k, new Date())],
   ["sweepArchives", (k) => sweepArchives(k, {})],
   ["sweepTestOrgs", (k) => sweepTestOrgs(k, {})],
-  ["sweepCreditRecords", (k) => sweepCreditRecords(k.d.credits, {})],
 ];
 
 

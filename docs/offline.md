@@ -63,7 +63,7 @@ The stand-ins can be told to go wrong:
 | `lost` | the change is made and the answer never arrives. For one table write, AWS's client sends it again |
 | `hang` | nothing comes back until the client gives up, after `hangMs` (28,000) |
 
-Each number is how often, from 0 to 1. `only=table+mail` keeps it to those services: `table`, `files`, `mail`, `texts`, `payments`, `credit`, `signin`, `records`. The seed picks the calls by what they ask for, not by time, so the same steps meet the same faults. `GET /__offline/faults` lists what has gone wrong so far. `/__offline/as` always works.
+Each number is how often, from 0 to 1. `only=table+mail` keeps it to those services: `table`, `files`, `mail`, `texts`, `payments`, `signin`, `records`. The seed picks the calls by what they ask for, not by time, so the same steps meet the same faults. `GET /__offline/faults` lists what has gone wrong so far. `/__offline/as` always works.
 
 ## Monkey testing and concurrency
 

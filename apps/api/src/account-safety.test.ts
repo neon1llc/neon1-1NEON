@@ -478,7 +478,6 @@ describe("after a reported sign-in", () => {
     // Lifted for that session only
     await phone.signIn("s4");
     expect(await errorOf(await phone.send("POST", `/t/${tid}/members/invite`, "s4", {}))).toBe("held");
-    expect(await errorOf(await phone.send("POST", "/me/credits/checkout", "s4", {}))).toBe("held");
   });
 });
 

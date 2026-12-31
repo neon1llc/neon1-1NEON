@@ -14,7 +14,6 @@ import type { Kit } from "./lib/kit.ts";
 import { isSettled, settledUntil } from "./lib/orgwork.ts";
 import type { HeardPayment, PaymentEvent } from "./payments.ts";
 import { paymentAlert, type About } from "./lib/paymentalert.ts";
-import { bookTopUp } from "./topups.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -55,11 +54,6 @@ export async function settle(k: K, e: PaymentEvent) {
   }
   const s = e.session;
   if (!s || s.mode === "setup") return;
-  // Added AI credit (routes/credits.ts)
-  if (s.metadata.kind === "ai_credits") {
-    if (/^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type)) await bookTopUp(k, s.id);
-    return;
-  }
   const { tenantId, projectId, invoiceId } = s.metadata;
   if (!tenantId || !projectId || !invoiceId) return;
   let gone = false, landed = false;

@@ -13,7 +13,6 @@ import { LambdaVerifier } from "../lib/verify.ts";
 import { counted } from "../lib/signs.ts";
 import { recordRefusals, type RefusalMetric } from "../lib/refusals.ts";
 import { sweepPassForgets } from "../lib/passforget.ts";
-import { sweepCreditRecords } from "../lib/credits.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
 import { sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
@@ -26,18 +25,14 @@ import { sweepDeletionAnswers } from "../routes/mydata.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { UNREAD, untilRead } from "../lib/reread.ts";
 import { StripePayments } from "../payments.ts";
-import { StripeCheckout } from "../credits-checkout.ts";
 import { sweepAutopay } from "../charges.ts";
 import { sweepMissedPayments } from "../settle.ts";
-import { sweepTopUps } from "../topups.ts";
 import { beforeDeadline, drainOutbox } from "../outbox.ts";
 import { sweepFiles } from "../files.ts";
 import { sweepBugs } from "../routes/bug.ts";
 import { mailReply, type MailReply } from "../mail-reply.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
-import { Credits, KvCreditStore } from "@neon1llc/credits";
-import { CreditsTable } from "./credits-table.ts";
 import { bedrockTrin } from "../trin/bedrock.ts";
 import { RealVetting } from "../vetting/real.ts";
 import { signupGuard } from "../lib/guard.ts";
@@ -110,8 +105,8 @@ async function stripe(again = false) {
     console.error(JSON.stringify({ level: "error", message: "dev has a live Stripe key; online payment off. Use test-mode keys on dev" }));
     return undefined;
   }
-  // A placeholder value (set by Terraform before the real key is put in) leaves online payment off. A restricted key (rk_) needs write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods, and read on Charges and Balance (the fee on AI credit)
-  return key && /^(sk|rk)_/.test(key) && hook?.startsWith("whsec_") ? { payments: new StripePayments(key, hook), credits: new StripeCheckout(async () => key) } : undefined;
+  // A placeholder value (set by Terraform before the real key is put in) leaves online payment off. A restricted key (rk_) needs write on Checkout Sessions, PaymentIntents, SetupIntents, Customers, and PaymentMethods, and read on Charges
+  return key && /^(sk|rk)_/.test(key) && hook?.startsWith("whsec_") ? { payments: new StripePayments(key, hook) } : undefined;
 }
 const firstStripes = await stripe();
 const stripes = firstStripes === UNREAD ? undefined : firstStripes;
@@ -188,8 +183,6 @@ const deps: Deps = {
   vetting: new RealVetting(guard),
   // Blocked addresses and flagged domains, shared with Bright and admin
   guard,
-  // The shared AI credit ledger, the same table admin uses, so one account has one balance
-  credits: cfg.creditsTable ? { ledger: new Credits(new KvCreditStore(new CreditsTable(cfg.creditsTable)), { freeMonthly: cfg.aiFreeMonthlyMicro!, freePool: cfg.aiFreePoolMicro!, enabled: cfg.aiEnabled, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: stripes?.credits } : undefined,
   trin: cfg.trinModel ? { model: bedrockTrin(cfg.trinModel, cfg.trinEmbed ?? "amazon.titan-embed-text-v2:0"), modelId: cfg.trinModel, monthlyUsd: cfg.trinMonthlyUsd ?? 5 } : undefined,
 };
 const app = createApp(deps);
@@ -203,7 +196,6 @@ const http = handle(withInspector(app, deps) as unknown as typeof app);
 // Every use reads deps.payments at the time, so a later read turns online payment on without a restart
 const stripeAgain = untilRead(firstStripes, () => stripe(true), (found) => {
   deps.payments = found?.payments;
-  if (deps.credits) deps.credits.checkout = found?.credits;
   console.log(JSON.stringify({ level: "info", message: "stripe keys read; online payment on", on: Boolean(found) }));
 }, { still: (failures) => console.error(JSON.stringify({ level: "error", message: "stripe keys still unreadable; online payment off", minutes: failures - 1 })) });
 
@@ -311,8 +303,6 @@ async function sweepRun(end: number) {
   const lifts = await step("lifts", end, () => liftDue({ repo }, new Date(), opts));
   // Payments whose notice from Stripe never came are recorded, before anything is called overdue or charged
   const missed = await step("payment check", end, () => sweepMissedPayments(k));
-  // AI credit paid for or refunded at Stripe and not yet in the ledger (topups.ts)
-  const topUps = await step("topUps", end, () => sweepTopUps(k));
   // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
   // Not after a pass over missed payments that failed: one of them could be for the same invoice
   const autopay = missed && !("error" in missed) ? await step("autopay", end, () => sweepAutopay(k, new Date(), opts)) : leftOut("autopay", "missed payments weren't read");
@@ -334,9 +324,7 @@ async function sweepRun(end: number) {
   const archives = await step("archives", end, () => sweepArchives(k, { deadline: end - 600 }));
   // Machine-made test organizations past their time are archived, once an hour
   const testOrgs = new Date().getUTCMinutes() === 7 ? await step("testOrgs", end, () => sweepTestOrgs(k, { deadline: end - 600 })) : undefined;
-  // AI credit entries past seven years are ended, once an hour (lib/credits.ts)
-  const creditRecords = new Date().getUTCMinutes() === 23 ? await step("creditRecords", end, () => sweepCreditRecords(deps.credits, { deadline: end - 600 })) : undefined;
-  const result = { lifts, missed, topUps, autopay, overdue, reminders, workdue, quiet, deletionAnswers, dormant, nudges, archives, testOrgs, creditRecords };
+  const result = { lifts, missed, autopay, overdue, reminders, workdue, quiet, deletionAnswers, dormant, nudges, archives, testOrgs };
   console.log(JSON.stringify({ level: "info", message: "timed passes", ...result }));
   // The run's own sign of life, as an embedded metric: how many of its steps didn't run. An alarm on it treats silence as a
   // fault, so charges, overdue marks, and reminders that stop are noticed even when nothing fails loudly

@@ -4,7 +4,7 @@
 
 
 import { stagesFor, type Item } from "@1neon/domain";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -222,6 +222,83 @@ describe("trin", () => {
     expect((await call("POST", `/t/${s.harbor.id}/trin`, { question: "anything" }, "tomas@harborlineoutfitters.example")).status).toBeGreaterThanOrEqual(403);
   });
 });
+
+describe("the month's limit", () => {
+  const month = new Date().toISOString().slice(0, 7);
+  const LIMIT = 5_000_000;
+  const spent = async (key = "") => Number((await repo.table.get("COUNTER", `TRIN#${month}${key}`))?.n ?? 0);
+  const ask = (tid = s.acme.id) => call("POST", `/t/${tid}/trin`, { question: "What's stuck?" });
+
+  it("counts what an answer really cost, in the month's total alone for a client", async () => {
+    expect((await ask()).status).toBe(200);
+    // 2,000 tokens in at $0.14 a million and 100 out at $1.20, plus what was embedded, which the first question has most of
+    const first = await spent();
+    expect(first).toBeGreaterThan(400);
+    expect(first).toBeLessThan(2_500);
+    // Nothing new to embed but the question
+    await ask();
+    expect(await spent() - first).toBe(401);
+    expect(await spent("#free")).toBe(0);
+    expect((await repo.table.get("COUNTER", `TRIN#${month}`))!.ttl).toBeGreaterThan(Date.now() / 1000 + 60 * 86_400);
+  });
+
+  it("holds when questions are asked at once", async () => {
+    await ask();
+    // Room for one question at the most it could cost, not two
+    await repo.table.increment("COUNTER", `TRIN#${month}`, LIMIT - 6_000 - await spent());
+    const answer = fake.answer, finish: (() => void)[] = [];
+    fake.answer = async (...x) => { await new Promise<void>((done) => { finish.push(done); }); return answer(...x); };
+    try {
+      const asked = [ask(), ask(), ask()];
+      await vi.waitFor(() => expect(finish.length).toBeGreaterThan(0));
+      expect(await spent()).toBeLessThanOrEqual(LIMIT);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(finish.length).toBe(1);
+      finish[0]!();
+      expect((await Promise.all(asked)).map((r) => r.status).sort()).toEqual([200, 429, 429]);
+    } finally { fake.answer = answer; }
+    expect(await spent()).toBe(LIMIT - 6_000 + 401);
+  });
+
+  it("gives back what a failed or refused question had counted", async () => {
+    const answer = fake.answer;
+    fake.answer = async () => { throw new Error("down"); };
+    try { expect((await ask()).status).toBe(503); } finally { fake.answer = answer; }
+    expect(await spent()).toBe(0);
+    await repo.table.increment("COUNTER", `TRIN#${(await repo.userIdForEmail(OP))!}#${new Date().toISOString().slice(0, 10)}`, 40);
+    expect(await ask()).toMatchObject({ status: 429, json: { error: "trin_daily" } });
+    expect(await spent()).toBe(0);
+  });
+
+  it("asks nothing when a question can't be counted", async () => {
+    const { table } = repo, increment = table.increment.bind(table);
+    table.increment = async (pk, sk, by, at) => { if (sk.startsWith("TRIN#u")) throw new Error("throttled"); return increment(pk, sk, by, at); };
+    expect((await ask()).status).toBe(503);
+    expect(seen).toEqual([]);
+    expect(await spent()).toBe(0);
+  });
+
+  it("stops one free organization at its own share", async () => {
+    const free = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...free, prospect: { since: new Date().toISOString() } as never, version: free.version + 1 }, free.version);
+    expect((await ask()).status).toBe(200);
+    expect([await spent("#free"), await spent(`#${free.id}`)]).toEqual([await spent(), await spent()]);
+    await repo.table.increment("COUNTER", `TRIN#${month}#${free.id}`, 100_000);
+    const before = [await spent(), await spent("#free")];
+    expect((await ask()).status).toBe(429);
+    expect([await spent(), await spent("#free")]).toEqual(before);
+    expect((await ask(s.harbor.id)).status).toBe(200);
+  });
+
+  it("answers a page opened before AI credit went, with no price", async () => {
+    const r = await call("POST", `/t/${s.acme.id}/trin`, { question: "What's stuck?", requestId: "7b0f6c3e-2a57-4a7e-9d0a-1f6f2c9d8e11" });
+    expect(r.status).toBe(200);
+    expect(r.json).not.toHaveProperty("cost");
+    // Its credit card and balance line hide on a 404
+    for (const path of ["/me/credits", "/me/ai-credit"]) expect((await app.request(`/1NEON/api${path}`, { headers: { "x-dev-user": OP } })).status).toBe(404);
+  });
+});
+
 
 describe("trin cite", () => {
   it("links numbers and drops made-up word markers", () => {

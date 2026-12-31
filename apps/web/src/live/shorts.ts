@@ -509,7 +509,7 @@ const trin: Show = {
         await s.type(".n1chat-input", "What should we do next?", 300);
         await s.key("Enter", 1800);
         await s.hover({ sel: ".n1chat-msg.n1chat-in", text: "Start with" }, 2200);
-        await s.say("Neo suggests and can't change anything. Each answer comes from her AI credit, up to 40 questions a day");
+        await s.say("Neo suggests and can't change anything. She can ask up to 40 questions a day");
         await s.hover({ sel: ".n1chat-note", text: "About this" }, 1400);
       },
     },
