@@ -14,6 +14,8 @@ export const OFF_TOKEN = [
   { selector: ".pi-name", props: ["border-radius"] },
   // The page starts beside the mini rail, at the rail's own width
   { selector: ".shell.mini > .main", props: ["padding-left"] },
+  // Play it back's first and last days stand under the ends of its slider, past the buttons on each side
+  { selector: ".pb-ends", props: ["padding-left", "padding-right"] },
   // An event starts where the words of the updates around it start: their avatar, then a gap
   { selector: ".stream .s-event", props: ["padding-left"] },
   // Tucks the last row's hairline under the card's clipped edge, whichever column the row lands in
@@ -25,6 +27,8 @@ export const OFF_TOKEN = [
   // Brings a one-line title to the height of a fingertip
   { selector: ".wk-title", props: ["padding-top", "padding-bottom"] },
   // A date that wraps adds no height to its row: one line, taken back
+  // A shut fold's line under its heading has no ink and takes no room, so it eases in (styles/entry/public.css)
+  { selector: ".ag-group.fold > summary", props: ["margin-bottom"] },
   { selector: ".ag-group time", props: ["margin-bottom"] },
   // Half of what its first line leaves around it, so a tick or a face sits on that line's middle
   { selector: ".ready-steps .tick, .ready-path .tick, .stream .av, .bell-list .dot, .item-check > input", props: ["margin-top"] },
