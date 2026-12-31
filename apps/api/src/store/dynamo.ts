@@ -17,6 +17,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import { withLimits } from "../lib/limits.ts";
 import { REV_KEEP_S, revKey, touched } from "./rev.ts";
+import { guardedWrite, insist } from "./single.ts";
 import { ConflictError, StoreBusyError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 
 
@@ -167,49 +168,39 @@ export class DynamoTable implements TableStore {
     if (row) return String(row.rev);
     const made = this.newRev(tid);
     try {
-      await this.save([{ put: made, guard: { create: true } }]);
+      // On its own rather than a transaction, which could turn away the mark of a save made at the same moment
+      await this.doc.send(new PutCommand({ TableName: this.table, Item: made, ...condition({ create: true }) }));
       return made.rev;
     } catch (e) {
-      // Somebody saved, or read, at the same moment
-      if (e instanceof ConflictError && e.current) return String(e.current.rev);
+      // Somebody saved, or read, at the same moment, or this one was saved and its answer lost
+      const now = e instanceof ConditionalCheckFailedException ? await this.get(PK, SK) : undefined;
+      if (now) return String(now.rev);
       throw e;
     }
   }
 
   // Guarded writes; a failed guard surfaces as ConflictError with the current row (for server use only)
   private async save(ops: WriteOp[]) {
-    // One write: a plain conditional put or delete, cheaper than a transaction
     const single = ops.length === 1 ? ops[0] : undefined;
-    if (single && !("check" in single)) {
+    // One write with no guard: a plain put or delete, cheaper than a transaction, and the same however often it is sent
+    if (single && !("check" in single) && (!single.guard || "always" in single.guard)) {
       const op = single;
-      try {
-        if ("put" in op) await this.doc.send(new PutCommand({ TableName: this.table, Item: op.put, ...condition(op.guard) }));
-        else await this.doc.send(new DeleteCommand({ TableName: this.table, Key: op.delete, ...condition(op.guard) }));
-      } catch (e) {
-        // Hand back the current row so the caller can show "theirs" next to "yours"
-        if (e instanceof ConditionalCheckFailedException) {
-          const key = "put" in op ? op.put : op.delete;
-          throw new ConflictError(await this.get(key.PK, key.SK));
-        }
-        throw e;
-      }
+      await insist(() => "put" in op ? this.doc.send(new PutCommand({ TableName: this.table, Item: op.put })) : this.doc.send(new DeleteCommand({ TableName: this.table, Key: op.delete })));
       return;
     }
-    // Several writes: one transaction (up to 100 items), all or nothing
+    // Several writes, or one with a guard: one transaction (up to 100 items), all or nothing
     try {
-      await this.doc.send(
-        new TransactWriteCommand({
-          TransactItems: ops.map((op) => {
-            if ("check" in op) return { ConditionCheck: {
-              TableName: this.table, Key: op.check, ConditionExpression: "#v = :v",
-              ExpressionAttributeNames: { "#v": "version" }, ExpressionAttributeValues: { ":v": op.version },
-            } };
-            return "put" in op
-              ? { Put: { TableName: this.table, Item: op.put, ...condition(op.guard) } }
-              : { Delete: { TableName: this.table, Key: op.delete, ...condition(op.guard) } };
-          }),
-        }),
-      );
+      const items = ops.map((op) => {
+        if ("check" in op) return { ConditionCheck: {
+          TableName: this.table, Key: op.check, ConditionExpression: "#v = :v",
+          ExpressionAttributeNames: { "#v": "version" }, ExpressionAttributeValues: { ":v": op.version },
+        } };
+        return "put" in op
+          ? { Put: { TableName: this.table, Item: op.put, ...condition(op.guard) } }
+          : { Delete: { TableName: this.table, Key: op.delete, ...condition(op.guard) } };
+      });
+      if (single) await guardedWrite(this.doc, items[0]!);
+      else await this.doc.send(new TransactWriteCommand({ TransactItems: items }));
     } catch (e) {
       if (e instanceof TransactionCanceledException) {
         // Only a failed guard is a conflict; a collision or throttle cancels the whole transaction
@@ -229,7 +220,9 @@ export class DynamoTable implements TableStore {
   /** Counters for client IDs and project keys; ADD is atomic, so two creates never share a number */
   // An expiring counter sets ttl only when it's new (if_not_exists), so it expires from its first count
   // One that expired but isn't deleted yet (TTL can lag by days) starts again from zero, as if it were gone
+  // `lastAdd` names the count's last change, so one the SDK sends again after its answer was lost isn't counted twice
   async increment(pk: string, sk: string, by = 1, expiresAt?: number) {
+    const mine = crypto.randomUUID();
     for (let attempt = 0; ; attempt++) {
       const now = Math.floor(Date.now() / 1000);
       try {
@@ -237,21 +230,24 @@ export class DynamoTable implements TableStore {
           new UpdateCommand({
             TableName: this.table,
             Key: { PK: pk, SK: sk },
-            UpdateExpression: expiresAt === undefined ? "ADD n :one" : "ADD n :one SET #ttl = if_not_exists(#ttl, :ttl)",
-            ConditionExpression: "attribute_not_exists(#ttl) OR #ttl >= :now",
+            UpdateExpression: expiresAt === undefined ? "ADD n :one SET lastAdd = :mine" : "ADD n :one SET lastAdd = :mine, #ttl = if_not_exists(#ttl, :ttl)",
+            ConditionExpression: "(attribute_not_exists(#ttl) OR #ttl >= :now) AND (attribute_not_exists(lastAdd) OR lastAdd <> :mine)",
             ExpressionAttributeNames: { "#ttl": "ttl" },
-            ExpressionAttributeValues: { ":one": by, ":now": now, ...(expiresAt === undefined ? {} : { ":ttl": expiresAt }) },
+            ExpressionAttributeValues: { ":one": by, ":now": now, ":mine": mine, ...(expiresAt === undefined ? {} : { ":ttl": expiresAt }) },
             ReturnValues: "UPDATED_NEW",
+            ReturnValuesOnConditionCheckFailure: "ALL_OLD",
           }),
         );
         return Number(r.Attributes?.n);
       } catch (e) {
-        if (!(e instanceof ConditionalCheckFailedException) || attempt >= 5) throw e;
+        if (!(e instanceof ConditionalCheckFailedException)) throw e;
+        if (e.Item?.lastAdd?.S === mine) return Number(e.Item.n?.N);
+        if (attempt >= 5) throw e;
       }
       try {
         await this.doc.send(new PutCommand({
           TableName: this.table,
-          Item: { PK: pk, SK: sk, n: by, ...(expiresAt === undefined ? {} : { ttl: expiresAt }) },
+          Item: { PK: pk, SK: sk, n: by, lastAdd: mine, ...(expiresAt === undefined ? {} : { ttl: expiresAt }) },
           ConditionExpression: "#ttl < :now",
           ExpressionAttributeNames: { "#ttl": "ttl" },
           ExpressionAttributeValues: { ":now": now },

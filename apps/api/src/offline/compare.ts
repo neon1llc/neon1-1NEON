@@ -56,6 +56,7 @@ export class TwinTable extends OfflineTable {
     const run = async () => {
       this.steps += 1;
       const [a, b] = [await settled(here), await settled(there)];
+      uncounted(b);
       const agree = "error" in a || "error" in b ? "error" in a && "error" in b && errorName(a.error) === errorName(b.error) && isDeepStrictEqual(currentOf(a.error), currentOf(b.error)) : same(a.value, b.value);
       if (!agree) this.differences.push({ op, offline: show(a), dynamo: show(b) });
       if ("error" in a) throw a.error;
@@ -110,6 +111,12 @@ type Settled<T> = { value: T } | { error: Error };
 const settled = <T>(f: () => Promise<T>): Promise<Settled<T>> => f().then((value) => ({ value }), (error: Error) => ({ error }));
 const errorName = (e: Error) => (e instanceof StoreBusyError && /ValidationError/.test(e.reason) ? "ValidationException" : e.constructor.name === "ConflictError" ? "ConflictError" : e.name);
 const currentOf = (e: Error) => (e as { current?: Row }).current;
+/** DynamoDB's counters name their last change (dynamo.ts, increment), which the offline ones have no need to */
+function uncounted(v: unknown) {
+  if (typeof v !== "object" || v === null) return;
+  if ("lastAdd" in v) delete v.lastAdd;
+  for (const x of Object.values(v)) uncounted(x);
+}
 const show = (s: Settled<unknown>) => ("error" in s ? `${errorName(s.error)}: ${s.error.message}` : JSON.stringify(s.value) ?? "nothing").slice(0, 300);
 
 

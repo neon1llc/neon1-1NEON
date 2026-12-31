@@ -443,7 +443,7 @@ describe("text codes to confirm it's you", () => {
       const client = new DynamoDBClient({ region: "us-east-1", credentials: { accessKeyId: "x", secretAccessKey: "x" } });
       let seen: { ConditionExpression?: string; ExpressionAttributeValues?: Record<string, unknown> } | undefined;
       client.middlewareStack.add(() => async (args) => {
-        seen = (args as { input: typeof seen }).input;
+        seen = (args as unknown as { input: { TransactItems: { Delete: typeof seen }[] } }).input.TransactItems[0]!.Delete;
         return { output: { $metadata: {} } } as never;
       }, { step: "initialize" });
       await new DynamoTable("synthetic", client).write([{ delete: { PK: "USER#u", SK: "SMSCONFIRM" }, guard: { version: 4, id: "sms_1" } }]);

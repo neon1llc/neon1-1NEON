@@ -141,9 +141,10 @@ export class OfflineTable extends MemoryTable {
       indexUnits += this.indexUnits(was, put);
       return { ...op, put };
     });
-    // Counted before the guards, as DynamoDB charges for a write it refuses; a transaction costs double
+    // Counted before the guards, as DynamoDB charges for a write it refuses; a transaction, as any guarded write is, costs double
     this.counts.writes += 1;
-    this.counts.writeUnits += units * (ops.length > 1 || "check" in must(ops[0]) ? 2 : 1) + indexUnits;
+    const first = must(ops[0]), plain = ops.length === 1 && !("check" in first) && (!first.guard || "always" in first.guard);
+    this.counts.writeUnits += units * (plain ? 1 : 2) + indexUnits;
     await super.write(real);
     for (const tid of touched(ops)) this.countMark(tid);
     this.wrote(real.flatMap((op) => ("check" in op ? [] : ["put" in op ? `${op.put.PK} ${op.put.SK}` : `${op.delete.PK} ${op.delete.SK}`])));

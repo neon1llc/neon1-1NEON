@@ -7,6 +7,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import type { KvTable } from "@neon1llc/credits";
 import { withLimits } from "../lib/limits.ts";
+import { guardedWrite, guardFailed, insist } from "../store/single.ts";
 
 
 type Item = Record<string, unknown>;
@@ -23,14 +24,17 @@ export class CreditsTable implements KvTable {
   }
 
   async put(item: Item, guard?: { absent: true } | { version: number }) {
-    const condition = !guard ? {}
-      : "absent" in guard ? { ConditionExpression: "attribute_not_exists(pk)" }
+    if (!guard) {
+      await insist(() => this.db.send(new PutCommand({ TableName: this.name, Item: item })));
+      return true;
+    }
+    const condition = "absent" in guard ? { ConditionExpression: "attribute_not_exists(pk)" }
       : { ConditionExpression: "#v = :v", ExpressionAttributeNames: { "#v": "version" }, ExpressionAttributeValues: { ":v": guard.version } };
     try {
-      await this.db.send(new PutCommand({ TableName: this.name, Item: item, ...condition }));
+      await guardedWrite(this.db, { Put: { TableName: this.name, Item: item, ...condition } });
       return true;
     } catch (e) {
-      if ((e as { name?: string }).name === "ConditionalCheckFailedException") return false;
+      if (guardFailed(e)) return false;
       throw e;
     }
   }
