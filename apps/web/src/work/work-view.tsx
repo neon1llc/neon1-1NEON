@@ -5,9 +5,9 @@
 // what it draws (types.ts has the contract). A client sees the same list, read-mostly.
 
 
-import { RECORD_KINDS, clockDay, rollups, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
+import { RECORD_KINDS, boardOn, clockDay, rollups, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
 import { History } from "lucide-react";
-import { lazy, Suspense, useMemo, useState, type ReactNode, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { ItemPanel } from "../components/item-panel.tsx";
 import { BoardZoom } from "../components/board-zoom.tsx";
@@ -18,6 +18,7 @@ import { useItemRoute, useOpenItem } from "../lib/item-route.ts";
 import { workZoom } from "../lib/zoom.ts";
 import { triageCount, useDeliverables, useLabels, useParts, usePlayback, useViews } from "../lib/work.ts";
 import { pastItems } from "./past-items.ts";
+import { setPastLane } from "../lib/past.ts";
 import { useDoneFold } from "./done-fold.tsx";
 import { Display } from "./display.tsx";
 import { Filters, type FilterOptions } from "./filters.tsx";
@@ -93,6 +94,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const past = pb && shown !== undefined && shown < pb.to ? shown : undefined;
   const work = useMemo(() => (pb && past ? pastItems(pb, past, maps.items, maps.members) : items).filter(WORK), [items, pb, past, maps]);
   const titles = useMemo(() => new Map(items.map((i) => [i.id, i.title])), [items]);
+  const pastStage = pb && past ? boardOn(pb, past).stageId : undefined;
+  useEffect(() => { setPastLane(p.id, pastStage); return () => setPastLane(p.id, undefined); }, [p.id, pastStage]);
   const names: Names = useMemo(() => ({
     status: (s) => statusWord("task", s),
     kind: kindLabel,

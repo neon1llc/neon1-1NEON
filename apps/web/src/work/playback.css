@@ -30,16 +30,20 @@
 .pb-range:active::-webkit-slider-thumb { transform: scale(1.1); }
 .pb-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
 .pb-ends { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0; padding-inline: calc(2 * var(--tap) + 2 * var(--sp-1)) calc(var(--tap) + var(--sp-1)); }
-.pb-day { list-style: none; margin: var(--sp-2) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--sp-1); max-height: calc(var(--sp-7) * 2); overflow-y: auto; font-size: var(--t-note); }
+.pb-day { list-style: none; margin: var(--sp-2) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--sp-1); max-height: calc(var(--sp-6) * 2); overflow-y: auto; font-size: var(--t-note); }
 .pb-day li { min-width: 0; overflow-wrap: anywhere; }
 .pb-card { font-weight: 600; }
 
 /* The board is read while a past day shows: nothing on it is pressed or dragged */
 .wk[data-past] .wk-bd .item-open { cursor: default; text-decoration: none; }
 
+/* A phone: the line stands on the bottom bar, in three short rows, and Neo's button waits above it */
 @media (width <= 640px) {
-  .pb { padding: var(--sp-2) var(--sp-3); margin-inline: calc(-1 * var(--sp-1)); }
-  .pb-length { display: none; }
-  .pb-ends { padding-inline: 0; }
-  .pb-day { max-height: calc(var(--sp-7) * 1.5); }
+  .pb { bottom: calc(var(--top-h) + env(safe-area-inset-bottom)); padding: var(--sp-2) var(--sp-3); margin-inline: calc(-1 * var(--sp-1)); border-end-start-radius: 0; border-end-end-radius: 0; }
+  .pb-bar { flex-wrap: nowrap; align-items: flex-start; }
+  .pb-bar .btn { flex: none; white-space: nowrap; }
+  .pb-count, .pb-ends { display: none; }
+  .pb-line { margin-top: var(--sp-1); }
+  .pb-day { max-height: calc(var(--sp-6) * 1.5); margin-top: var(--sp-1); padding-top: var(--sp-1); }
+  :root:has(.tabbar):has(.pb) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--neo-gap)); }
 }

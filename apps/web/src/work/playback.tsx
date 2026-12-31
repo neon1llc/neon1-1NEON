@@ -94,6 +94,16 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
     return () => { window.clearInterval(tick); document.removeEventListener("pointerdown", stop, true); document.removeEventListener("keydown", key, true); };
   }, [playing, pb, show, calm]);
 
+  // Its height, for whatever floats at the window's bottom to stand clear of it
+  const dock = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = dock.current, root = document.documentElement;
+    if (!el) return;
+    const seen = new ResizeObserver(() => root.style.setProperty("--pb-h", `${el.offsetHeight}px`));
+    seen.observe(el);
+    return () => { seen.disconnect(); root.style.removeProperty("--pb-h"); };
+  }, []);
+
   const play = () => {
     if (playing) return setPlaying(false);
     // From the end, it starts over
@@ -106,14 +116,16 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
     : pb.why === "cut" ? `The line starts ${longDay(pb.from)}. The record before then is too long to replay.`
     : `The line starts ${longDay(pb.from)}. Edits before then didn't record what they changed.`;
   const past = day < pb.to;
+  // An edit already named as a moment isn't said twice
+  const steps = today.steps.filter((s) => !s.inferred && !today.moments.some((m) => m.at === s.at && m.target === s.id && s.lines.length === 1));
 
   return (
-    <section className="pb" aria-label="Play it back" data-playing={playing || undefined}>
+    <section ref={dock} className="pb" aria-label="Play it back" data-playing={playing || undefined}>
       <div className="pb-bar">
         <p className="pb-now" role="status">
           <strong>{past ? `Showing ${longDay(day)}.` : "Showing today."}</strong>{" "}
           {lane && <span className={`pb-lane lb-${lane.layer}`}>{layerName(lane.layer)} · {lane.name}</span>}{" "}
-          <span className="small muted">Day {at + 1} of {total + 1}</span>
+          <span className="small muted pb-count">Day {at + 1} of {total + 1}</span>
         </p>
         {past ? <button type="button" className="btn small" onClick={() => { setPlaying(false); go(pb.to); }}>Back to today</button>
           : <button type="button" className="btn small quiet" onClick={close}>Close</button>}
@@ -145,8 +157,8 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
       {/* What changed that day and who did it, in the record's own words; read aloud as it passes while playing */}
       <ul className="pb-day" aria-live={playing ? "polite" : "off"} aria-label={`Changes on ${longDay(day)}`}>
         {today.moments.map((m) => <li key={`${m.at}${m.target}${m.kind}`}><span className="tag">{KIND[m.kind]}</span> {m.line}{m.by && <span className="muted"> · {m.by}</span>}</li>)}
-        {today.steps.filter((s) => !s.inferred).map((s) => <li key={`${s.at}${s.id}`}><span className="pb-card">{s.set.title ?? names.get(s.id) ?? "A card"}</span>: {s.lines.join("; ")}{s.by && <span className="muted"> · {s.by}</span>}</li>)}
-        {!today.moments.length && !today.steps.some((s) => !s.inferred) && <li className="muted">{day === pb.from ? start : "Nothing was recorded on this day."}</li>}
+        {steps.map((s) => <li key={`${s.at}${s.id}`}><span className="pb-card">{s.set.title ?? names.get(s.id) ?? "A card"}</span>: {s.lines.join("; ")}{s.by && <span className="muted"> · {s.by}</span>}</li>)}
+        {!today.moments.length && !steps.length && <li className="muted">{day === pb.from ? start : "Nothing was recorded on this day."}</li>}
       </ul>
     </section>
   );

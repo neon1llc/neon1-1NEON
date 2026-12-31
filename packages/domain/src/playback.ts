@@ -176,7 +176,10 @@ export function playback(
     const milestone = e.details?.some((l) => /^status .+ → Done$/.test(l)) && items.find((i) => i.id === e.target)?.kind === "milestone";
     const kind: MomentKind | undefined = MOMENTS[e.action] ?? (milestone ? "delivery" : dateChange(e) ? "date" : undefined);
     if (!kind) continue;
-    const line = noAmounts(e.summary.startsWith(key) ? e.summary.slice(key.length) : e.summary);
+    // A date that moved or a milestone reached: the card's name and the one line that says it, not the whole edit
+    const about = e.target === project.id ? "Finish" : items.find((i) => i.id === e.target)?.title;
+    const said = kind === "date" ? e.details?.find((l) => dateChange({ details: [l] })) : milestone && !MOMENTS[e.action] ? e.details?.find((l) => /^status .+ → Done$/.test(l)) : undefined;
+    const line = noAmounts(about && said ? `${about}: ${said}` : e.summary.startsWith(key) ? e.summary.slice(key.length) : e.summary);
     if (line) moments.push({ at: e.at, day: dayOf(e.at), kind, line: line.charAt(0).toUpperCase() + line.slice(1), target: e.target, ...(e.by ? { by: e.by } : {}) });
   }
 
