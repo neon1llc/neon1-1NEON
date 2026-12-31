@@ -149,7 +149,7 @@ data "aws_iam_policy_document" "api" {
       resources = [statement.value]
     }
   }
-  # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with Bright and admin
+  # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with admin
   dynamic "statement" {
     for_each = var.credits_table_arn == "" ? [] : [var.credits_table_arn]
     content {

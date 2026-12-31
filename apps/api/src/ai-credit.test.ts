@@ -17,7 +17,7 @@ import { caller } from "./test/api.ts";
 const OP = "pradeep@neon1.tech";
 const TOMAS = "tomas@harborlineoutfitters.example";
 const TRIN_MODEL = "qwen.qwen3-next-80b-a3b";
-const TOP_UP = "/bright/account/#credits";
+const TOP_UP = "/1NEON/me#credits";
 
 let repo: Repo;
 let s: Awaited<ReturnType<typeof seed>>;

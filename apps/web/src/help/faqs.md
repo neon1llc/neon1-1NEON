@@ -347,7 +347,7 @@ Neo answers about neon1 from its published pages, and where the **Project** tab 
 No. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Neo keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](/1NEON/privacy) has the details.
 
 ### How does AI credit work?
-Every adult account gets $0.75 of free credit each month, which Neo and bright's AI tools share, while neon1's monthly free total lasts.
+Every account gets $0.75 of free credit each month for Neo's Project tab, while neon1's monthly free total lasts.
 - When it's gone, add credit on your profile, under **AI credit**, by bank or card.
 - You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable.
 - You see the usual cost before you ask, **AI credit** lists what you've used, and a notice shows under $0.10. [How neon1 uses AI](/knowledge/policies/ai-use/) has the details.

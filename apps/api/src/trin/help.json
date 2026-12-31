@@ -1,8 +1,8 @@
 {
- "ref": "next/2027-01-01",
- "commit": "2253938531037ec6777920db41dd21dc6079b78a",
- "digest": "sha256:dcae9f21813f7e516217f35f2d01e5f393383e0877799d373c4844e0e0dcb823",
- "chars": 104194,
+ "ref": "a6b0bfe50469cb5ff4b95732b7d38501a0216dbf",
+ "commit": "a6b0bfe50469cb5ff4b95732b7d38501a0216dbf",
+ "digest": "sha256:8e36774db7a0a5c0090edb9a0aa324cb694e7a28ae27c1cb03c7c46799f9e2d7",
+ "chars": 104171,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -452,7 +452,7 @@
   {
    "title": "1NEON help: How does AI credit work?",
    "href": "/1NEON/faqs#how-does-ai-credit-work",
-   "text": "How does AI credit work?\nEvery adult account gets $0.75 of free credit each month, which Neo and bright's AI tools share, while neon1's monthly free total lasts.\n- When it's gone, add credit on your profile, under **AI credit**, by bank or card.\n- You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable.\n- You see the usual cost before you ask, **AI credit** lists what you've used, and a notice shows under $0.10. [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/) has the details."
+   "text": "How does AI credit work?\nEvery account gets $0.75 of free credit each month for Neo's Project tab, while neon1's monthly free total lasts.\n- When it's gone, add credit on your profile, under **AI credit**, by bank or card.\n- You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable.\n- You see the usual cost before you ask, **AI credit** lists what you've used, and a notice shows under $0.10. [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/) has the details."
   },
   {
    "title": "1NEON help: Can I message you directly?",

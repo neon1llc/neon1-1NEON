@@ -135,7 +135,7 @@ variable "texts_live" {
   default     = false
 }
 
-# The shared AI credit ledger (neon1-credits-<stage>, one table across Bright, 1NEON and admin). Empty keeps Trin on its
+# The shared AI credit ledger (neon1-credits-<stage>, one table across 1NEON and admin). Empty keeps Trin on its
 # own monthly ceilings above; set, they draw on each account's free allowance and paid credit instead
 variable "guard_table_name" {
   description = "The shared table of who may not sign up; empty leaves the bundled list only"
