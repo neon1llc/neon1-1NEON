@@ -153,7 +153,6 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | PATCH | `/t/:tid/projects/:pid` | Editors and admins | none detected | project.updated, project.limit_changed, project.decider_changed |
 | GET | `/t/:tid/projects/:pid/contract` | Members | - | none detected |
 | GET | `/t/:tid/projects/:pid/dates` | Members | - | none detected |
-| GET | `/t/:tid/projects/:pid/playback` | Members | - | none detected |
 | GET | `/t/:tid/projects/:pid/deliverables` | Members | - | none detected |
 | POST | `/t/:tid/projects/:pid/deliverables` | neon1 | none detected | deliverable.created |
 | DELETE | `/t/:tid/projects/:pid/deliverables/:did` | neon1 | none detected | deliverable.deleted |
@@ -210,6 +209,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | PATCH | `/t/:tid/projects/:pid/parts/:sid` | neon1 | none detected | part.updated |
 | POST | `/t/:tid/projects/:pid/pause` | neon1 | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/pay-notice` | neon1 | none detected | none detected |
+| GET | `/t/:tid/projects/:pid/playback` | Members | - | project.opened_sensitive |
 | GET | `/t/:tid/projects/:pid/progress` | Members | - | none detected |
 | POST | `/t/:tid/projects/:pid/proposals` | neon1 | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/proposals/:iid/refresh` | Members named to approve | none detected | proposal.refresh_asked |

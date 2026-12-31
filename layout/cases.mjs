@@ -103,6 +103,8 @@ export const CASES = [
   ]),
   // The shell's overlays, opened by pressing what opens them
   ...each(["operator", "admin"], [
+    // Play it back, open on today
+    ["playback", P("TANK-1", "/work?layout=board"), { click: ".wk-add[aria-pressed]" }],
     ["item-panel", P("TANK-1", "/work?layout=list"), { click: ".wk-title >> nth=2" }],
     ["bell", `${O}/workspace`, { click: ".bell-btn" }],
     ["palette", `${O}/workspace`, { click: ".search-btn", type: "lock" }],
