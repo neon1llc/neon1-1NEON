@@ -7,10 +7,14 @@
 import { boardOn, longDay, onDay, plusDays, type Layer, type MomentKind, type Playback, type Stage } from "@1neon/domain";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { flushSync } from "react-dom";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { layerName } from "../components/ui.tsx";
 import { canSlide, lessMotion } from "../lib/motion.ts";
 import "./playback.css";
+
+
+// CSS variables as a style, as the timeline sets its places
+const vars = (v: Record<string, number | string>) => v as unknown as CSSProperties;
 
 
 // A week in three seconds, as the brief asks: "a few seconds a week"
@@ -36,7 +40,7 @@ function stretches(pb: Playback, lanes: readonly Stage[]) {
   const marks = [{ day: pb.from, stageId: boardOn(pb, pb.from).stageId }, ...pb.lanes.filter((l) => l.day > pb.from && l.day <= pb.to)];
   const out: { layer: Layer; from: number; to: number }[] = [];
   marks.forEach((m, n) => {
-    const from = daysBetween(pb.from, m.day) / total, to = n + 1 < marks.length ? daysBetween(pb.from, marks[n + 1]!.day) / total : 1, layer = layerOf(m.stageId);
+    const from = daysBetween(pb.from, m.day) / total, to = daysBetween(pb.from, marks[n + 1]?.day ?? pb.to) / total, layer = layerOf(m.stageId);
     const last = out.at(-1);
     if (last?.layer === layer) last.to = to;
     else if (to > from) out.push({ layer, from, to });
@@ -48,7 +52,7 @@ function stretches(pb: Playback, lanes: readonly Stage[]) {
  * The date line. `day` is the day shown (the last day is today), `go` shows another, `close` returns to today's board.
  * `names` gives each card's title today, for the day's list
  */
-export default function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; day: string; go: (day: string) => void; close: () => void; lanes: readonly Stage[]; names: ReadonlyMap<string, string> }) {
+export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; day: string; go: (day: string) => void; close: () => void; lanes: readonly Stage[]; names: ReadonlyMap<string, string> }) {
   const total = daysBetween(pb.from, pb.to), at = daysBetween(pb.from, day);
   const [playing, setPlaying] = useState(false);
   const slider = useRef<HTMLInputElement>(null);
@@ -68,7 +72,7 @@ export default function DateLine({ pb, day, go, close, lanes, names }: { pb: Pla
     if (to === here.current) return;
     const moved = slide && canSlide() ? new Set(onDay(pb, to).steps.map((s) => s.id)) : undefined;
     if (!moved?.size) return go(to);
-    const name = () => document.querySelectorAll<HTMLElement>(".wk-bd [data-card]").forEach((el) => { el.style.viewTransitionName = moved.has(el.dataset.card!) ? `pb-${el.dataset.card}` : ""; });
+    const name = () => document.querySelectorAll<HTMLElement>(".wk-bd [data-card]").forEach((el) => { el.style.viewTransitionName = moved.has(el.dataset.card ?? "") ? `pb-${el.dataset.card}` : ""; });
     name();
     document.documentElement.dataset.fade = "";
     const t = document.startViewTransition(() => { flushSync(() => go(to)); name(); });
@@ -121,10 +125,10 @@ export default function DateLine({ pb, day, go, close, lanes, names }: { pb: Pla
         <button type="button" className="icon-act" aria-label="Earlier moment" title="Earlier moment" disabled={!earlier} onClick={() => earlier && show(earlier, false)}><SkipBack size={18} aria-hidden="true" /></button>
         <div className="pb-track">
           <div className="pb-bands" aria-hidden="true">
-            {bands.map((b) => <span key={b.from} className={`lb-${b.layer}`} style={{ left: `${b.from * 100}%`, width: `${(b.to - b.from) * 100}%` }} />)}
+            {bands.map((b) => <span key={b.from} className={`lb-${b.layer}`} style={vars({ "--at": `${b.from * 100}%`, "--n": `${(b.to - b.from) * 100}%` })} />)}
           </div>
           <div className="pb-marks" aria-hidden="true">
-            {momentDays.map((d) => <span key={d} style={{ left: `${(daysBetween(pb.from, d) / Math.max(1, total)) * 100}%` }} />)}
+            {momentDays.map((d) => <span key={d} style={vars({ "--at": `${(daysBetween(pb.from, d) / Math.max(1, total)) * 100}%` })} />)}
           </div>
           <input ref={slider} type="range" className="pb-range" aria-label="Day shown" min={0} max={total} step={1} value={at} aria-valuetext={said}
             onChange={(e) => show(plusDays(pb.from, Number(e.target.value)), false)}

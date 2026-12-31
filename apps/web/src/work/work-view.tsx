@@ -44,7 +44,7 @@ import "../styles/split/home-public-work.css";
 const WORK = (i: Item) => !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind);
 const LAYOUT_IDS = LAYOUTS.map((l) => l.id);
 // The date line loads when someone opens it
-const DateLine = lazy(() => import("./playback.tsx"));
+const DateLine = lazy(() => import("./playback.tsx").then((m) => ({ default: m.DateLine })));
 // The states a status filter offers, in the order work moves through them
 const STATES = ["backlog", "open", "doing", "blocked", "done", "cancelled"];
 

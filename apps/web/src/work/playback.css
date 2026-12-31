@@ -1,7 +1,7 @@
 /* apps/web/src/work/playback.css - Play it back: the bar that says which day shows, and the date line under the board.
    Tokens only, so every look and mode follows. The line stays at the bottom of the window while the board scrolls. */
 
-.pb { position: sticky; bottom: 0; z-index: 2; margin-top: var(--sp-3); padding: var(--sp-3) var(--pad-card); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow-float, 0 calc(-1 * var(--sp-1)) var(--sp-4) rgb(0 0 0 / 0.08)); min-width: 0; }
+.pb { position: sticky; bottom: 0; z-index: 2; margin-top: var(--sp-3); padding: var(--sp-3) var(--pad-card); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); min-width: 0; }
 .pb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .pb-now { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .pb-lane { font: var(--t-note) var(--mono); padding: 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: none; }
@@ -15,13 +15,13 @@
 .pb-track { position: relative; flex: 1; min-width: 0; height: var(--tap); display: flex; align-items: center; }
 /* The phases the project stood in, as the line's own colors */
 .pb-bands { position: absolute; inset-inline: 0; height: var(--sp-2); border-radius: var(--r-pill); overflow: hidden; background: var(--line); }
-.pb-bands span { position: absolute; inset-block: 0; background: var(--l1); }
+.pb-bands span { position: absolute; inset-block: 0; left: var(--at); width: var(--n); background: var(--l1); }
 .pb-bands .lb-execution { background: var(--l2); }
 .pb-bands .lb-observation { background: var(--l3); }
 .pb-bands .lb-next { background: var(--l4); }
 /* A mark where a decision, an approval, a delivery, or a moved date is on record */
 .pb-marks { position: absolute; inset-inline: 0; top: calc(50% - var(--sp-3)); height: var(--sp-1); pointer-events: none; }
-.pb-marks span { position: absolute; width: 2px; height: 100%; margin-inline-start: -1px; background: var(--ink); border-radius: 1px; }
+.pb-marks span { position: absolute; left: var(--at); width: 2px; height: 100%; margin-inline-start: -1px; background: var(--ink); border-radius: 1px; }
 .pb-range { position: relative; width: 100%; height: var(--tap); margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
 .pb-range::-webkit-slider-runnable-track { height: var(--sp-2); background: none; }
 .pb-range::-moz-range-track { height: var(--sp-2); background: none; }
@@ -37,7 +37,7 @@
 /* The board is read while a past day shows: nothing on it is pressed or dragged */
 .wk[data-past] .wk-bd .item-open { cursor: default; text-decoration: none; }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .pb { padding: var(--sp-2) var(--sp-3); margin-inline: calc(-1 * var(--sp-1)); }
   .pb-length { display: none; }
   .pb-ends { padding-inline: 0; }

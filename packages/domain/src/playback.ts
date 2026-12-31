@@ -60,7 +60,8 @@ const unquote = (q: string) => (q === "blank" ? "" : q.replace(/^"|"$/g, ""));
 // What one recorded line says a card was before it, given the card as it stood after
 function undo(line: string, after: PastCard): { was: Patch; set: Patch } | undefined {
   let m: RegExpExecArray | null;
-  if ((m = /^status (.+) → (.+)$/.exec(line))) return { was: { status: STATUS_OF.get(m[1]!) ?? m[1]! }, set: { status: STATUS_OF.get(m[2]!) ?? m[2]! } };
+  const [, a = "", b = ""] = /^status (.+) → (.+)$/.exec(line) ?? [];
+  if (a) return { was: { status: STATUS_OF.get(a) ?? a }, set: { status: STATUS_OF.get(b) ?? b } };
   if (line.startsWith("renamed ")) {
     const now = recordQuote(after.title), tail = ` → ${now}`;
     // The title after is known, so a title that holds an arrow of its own still reads back right
@@ -68,15 +69,15 @@ function undo(line: string, after: PastCard): { was: Patch; set: Patch } | undef
     return before === undefined ? undefined : { was: { title: unquote(before) }, set: { title: after.title } };
   }
   if ((m = new RegExp(`^due (${DAY}|none) → (${DAY})$`).exec(line)) || (m = new RegExp(`^due date (${DAY}) cleared$`).exec(line))) {
-    const change = dateChange({ details: [line] })!;
-    return { was: { dueDate: change.from }, set: { dueDate: change.to } } as { was: Patch; set: Patch };
+    const change = dateChange({ details: [line] });
+    return { was: { dueDate: change?.from }, set: { dueDate: change?.to } } as { was: Patch; set: Patch };
   }
-  if ((m = /^assigned to (.+?)(?: \(was (.+)\))?$/.exec(line))) return { was: { assignee: m[2] }, set: { assignee: m[1]! } } as { was: Patch; set: Patch };
-  if ((m = /^unassigned from (.+)$/.exec(line))) return { was: { assignee: m[1]! }, set: { assignee: undefined } } as { was: Patch; set: Patch };
+  if ((m = /^assigned to (.+?)(?: \(was (.+)\))?$/.exec(line))) return { was: { assignee: m[2] }, set: { assignee: m[1] } } as { was: Patch; set: Patch };
+  if ((m = /^unassigned from (.+)$/.exec(line))) return { was: { assignee: m[1] }, set: { assignee: undefined } } as { was: Patch; set: Patch };
   // What blocked work waits on, as the record quotes it
   if ((m = /^waiting on (none|".*") → (none|".*")$/.exec(line))) {
     const said = (q: string) => (q === "none" ? undefined : unquote(q));
-    return { was: { waitingOn: said(m[1]!) }, set: { waitingOn: said(m[2]!) } } as { was: Patch; set: Patch };
+    return { was: { waitingOn: said(m[1] ?? "none") }, set: { waitingOn: said(m[2] ?? "none") } } as { was: Patch; set: Patch };
   }
   return undefined;
 }
@@ -146,7 +147,7 @@ export function playback(
         const change = undo(line, state);
         if (!change) continue;
         lines.push(line);
-        if ("status" in change.set) bridge(e.at, change.set.status!);
+        if (change.set.status !== undefined) bridge(e.at, change.set.status);
         Object.assign(set, change.set);
         Object.assign(was, change.was);
       }
@@ -176,13 +177,13 @@ export function playback(
     const kind: MomentKind | undefined = MOMENTS[e.action] ?? (milestone ? "delivery" : dateChange(e) ? "date" : undefined);
     if (!kind) continue;
     const line = noAmounts(e.summary.startsWith(key) ? e.summary.slice(key.length) : e.summary);
-    if (line) moments.push({ at: e.at, day: dayOf(e.at), kind, line: line[0]!.toUpperCase() + line.slice(1), target: e.target, ...(e.by ? { by: e.by } : {}) });
+    if (line) moments.push({ at: e.at, day: dayOf(e.at), kind, line: line.charAt(0).toUpperCase() + line.slice(1), target: e.target, ...(e.by ? { by: e.by } : {}) });
   }
 
   const began = dayOf(project.createdAt);
   // The day after an edit that didn't say what it changed is the first the record can vouch for
   const starts: [string, Playback["why"]][] = [[began, "began"], ...(readFrom ? [[dayOf(readFrom), "cut"] as [string, Playback["why"]]] : []), ...(detail ? [[plusDays(dayOf(detail), 1), "detail"] as [string, Playback["why"]]] : [])];
-  const [from, why] = starts.sort((a, b) => b[0].localeCompare(a[0]))[0]!;
+  const [from, why] = starts.reduce((late, s) => (s[0] > late[0] ? s : late));
   const first = from > today ? today : from;
   return { from: first, to: today, why, cards, born, steps, lanes, firstLane, lane: project.stageId, moments: moments.filter((m) => m.day >= first && m.day <= today), inferred };
 }
@@ -192,10 +193,12 @@ export function playback(
 export function boardOn(p: Playback, day: string): { day: string; cards: PastCard[]; stageId: string } {
   const at = day < p.from ? p.from : day > p.to ? p.to : day;
   if (at >= p.to) return { day: at, cards: p.cards.filter((c) => !c.archived), stageId: p.lane };
-  const state = new Map(p.cards.filter((c) => p.born[c.id]! <= at).map((c) => [c.id, { ...c }]));
+  const state = new Map(p.cards.filter((c) => (p.born[c.id] ?? p.to) <= at).map((c) => [c.id, { ...c }]));
   // Newest first, back to the day asked for
-  for (let i = p.steps.length - 1; i >= 0 && p.steps[i]!.day > at; i--) {
-    const s = p.steps[i]!, card = state.get(s.id);
+  for (let i = p.steps.length - 1; i >= 0; i--) {
+    const s = p.steps[i];
+    if (!s || s.day <= at) break;
+    const card = state.get(s.id);
     if (card) Object.assign(card, s.was);
   }
   const stageId = p.lanes.filter((l) => l.day <= at).at(-1)?.stageId ?? p.firstLane;
