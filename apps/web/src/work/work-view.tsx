@@ -5,8 +5,9 @@
 // what it draws (types.ts has the contract). A client sees the same list, read-mostly.
 
 
-import { RECORD_KINDS, clockDay, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
-import { Suspense, useMemo, useState, type ReactNode, useRef } from "react";
+import { RECORD_KINDS, clockDay, rollups, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
+import { History } from "lucide-react";
+import { lazy, Suspense, useMemo, useState, type ReactNode, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { ItemPanel } from "../components/item-panel.tsx";
 import { BoardZoom } from "../components/board-zoom.tsx";
@@ -15,7 +16,8 @@ import { api, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { useItemRoute, useOpenItem } from "../lib/item-route.ts";
 import { workZoom } from "../lib/zoom.ts";
-import { triageCount, useDeliverables, useLabels, useParts, useViews } from "../lib/work.ts";
+import { triageCount, useDeliverables, useLabels, useParts, usePlayback, useViews } from "../lib/work.ts";
+import { pastItems } from "./past-items.ts";
 import { useDoneFold } from "./done-fold.tsx";
 import { Display } from "./display.tsx";
 import { Filters, type FilterOptions } from "./filters.tsx";
@@ -41,6 +43,8 @@ import "../styles/split/home-public-work.css";
 // Work a person moves or dates: not records (decisions, invoices, hours) and not options, measures, or purchases
 const WORK = (i: Item) => !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind);
 const LAYOUT_IDS = LAYOUTS.map((l) => l.id);
+// The date line loads when someone opens it
+const DateLine = lazy(() => import("./playback.tsx"));
 // The states a status filter offers, in the order work moves through them
 const STATES = ["backlog", "open", "doing", "blocked", "done", "cancelled"];
 
@@ -64,8 +68,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const open = useOpenItem();
   const operator = me.operator;
   const mayTriage = useMayTriage(p);
-  const editable = canWrite && !p.archived;
-  const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
+  const mayEdit = canWrite && !p.archived;
+  const realToday = clockDay(p, todayIn(org.timeZone), org.timeZone);
   const path = `/t/${org.id}/projects/${p.id}`;
 
   // What the view's keys stand for
@@ -74,7 +78,6 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const { data: deliverables, isLoading: deliverablesLoading } = useDeliverables(org.id, p.id);
   const { data: parts, isLoading: partsLoading } = useParts(org.id, p.id);
   const { data: views, isLoading: viewsLoading } = useViews(org.id, true);
-  const work = useMemo(() => items.filter(WORK), [items]);
   const maps = useMemo(() => ({
     members: new Map((members ?? []).map((m) => [m.userId, m])),
     labels: new Map((labels ?? []).map((l) => [l.id, l])),
@@ -82,6 +85,14 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     parts: new Map((parts ?? []).map((s) => [s.id, s])),
     items: new Map(items.map((i) => [i.id, i])),
   }), [members, labels, deliverables, parts, items]);
+  // Play it back (?past=1): the date line is open, and while it shows a past day the work is that day's and nothing is changed
+  const replaying = sp.has("past");
+  const { data: pb } = usePlayback(org.id, p.id, replaying);
+  const [pastDay, setPastDay] = useState<string>();
+  const shown = replaying && pb ? pastDay ?? pb.to : undefined;
+  const past = pb && shown !== undefined && shown < pb.to ? shown : undefined;
+  const work = useMemo(() => (pb && past ? pastItems(pb, past, maps.items, maps.members) : items).filter(WORK), [items, pb, past, maps]);
+  const titles = useMemo(() => new Map(items.map((i) => [i.id, i.title])), [items]);
   const names: Names = useMemo(() => ({
     status: (s) => statusWord("task", s),
     kind: kindLabel,
@@ -95,6 +106,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   // This project's views: neon1's own and the ones shared with it; a client sees the shared ones, read-only
   const mine = useMemo(() => (views ?? []).filter((v) => v.projectId === p.id && (v.visibility === "shared" || (operator && v.userId === me.user.id))), [views, p.id, operator, me.user.id]);
 
+  const editable = mayEdit && !past, today = past ?? realToday;
   const fold = useDoneFold(work);
   const v = useWorkView({ settling: fold.settling, pid: p.id, items: work, today, names, layouts: LAYOUT_IDS, implied, saved: mine, lanes: editable && operator, calm: !operator });
   const roll = useMemo(() => rollups(items), [items]);
@@ -135,6 +147,12 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     kinds: [...new Set(work.map((i) => i.kind))].sort().map((k) => [k, kindLabel(k)]),
   };
 
+  // Open the date line on the board, or put it away and return to today
+  const replay = () => {
+    setPastDay(undefined);
+    if (!replaying) v.set({ layout: "board" });
+    setSp((now) => { const next = new URLSearchParams(now); if (replaying) next.delete("past"); else next.set("past", "1"); return next; }, { replace: true, preventScrollReset: true });
+  };
   const layout = LAYOUTS.find((l) => l.id === v.state.layout) ?? LAYOUTS[0]!;
   const Layout = layout.component;
   const strip = useStrip<HTMLDivElement>(sp.get("inbox") ?? layout.id);
@@ -143,7 +161,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const props: WorkLayoutProps = {
     project: p, items: v.items, groups: v.groups, fold,
     labelsById: maps.labels, membersById: maps.members, deliverablesById: maps.deliverables, partsById: maps.parts,
-    onOpen: (i) => open(i.id),
+    // A past card has no panel of its own: the panel is the card as it is now
+    onOpen: (i) => { if (!past) open(i.id); },
     view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),
   };
   // The view as it is when a save lands, not as it was when Save was pressed
@@ -157,12 +176,12 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const unsaved = operator && (v.dirty || (!v.loaded && differs(v.state, blankView(v.state.layout))));
 
   return (
-    <section className="wk" aria-label="Work">
+    <section className="wk" aria-label="Work" data-past={past}>
       <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={mayTriage && (operator || waiting > 0 || inbox) ? { count: waiting, on: inbox, open: () => setSp((now) => { const next = new URLSearchParams(now); next.set("inbox", "1"); return next; }, { replace: true, preventScrollReset: true }) } : undefined} />
       {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
         onManageLabels={editable ? () => setManaging(true) : undefined}
-        display={<>{v.state.layout === "board" && <BoardZoom zoom={workZoom} />}<Display view={v.state} onChange={v.set} /></>}
+        display={<>{v.state.layout === "board" && <BoardZoom zoom={workZoom} />}<button type="button" className="wk-add" aria-pressed={replaying} onClick={replay}><History size={16} aria-hidden="true" /><span>Play it back</span></button><Display view={v.state} onChange={v.set} /></>}
         request={!operator && request}
         layouts={<>
           <select className="wk-layout" aria-label="Layout" value={v.state.layout} onChange={(e) => v.set({ layout: e.target.value as typeof v.state.layout })}>
@@ -178,6 +197,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       />
       {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => latest.current.attach(s.id)} onDiscard={() => void v.discard()} />}
       {loading ? wait : <Suspense fallback={wait}><Layout {...props} /><WarmLayouts /></Suspense>}
+      {replaying && pb && shown && <Suspense fallback={null}><DateLine pb={pb} day={shown} go={setPastDay} close={replay} lanes={stagesFor(org, p)} names={titles} /></Suspense>}
       </>}
       {openItem && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}
       {editable && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={p.id} labels={labels ?? []} items={items} />}

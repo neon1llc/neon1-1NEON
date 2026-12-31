@@ -8,7 +8,7 @@
 import {
   ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
   DuplicateItemInput, MoveItemInput, TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  MOVE_WRITES, canTriage, clockDay, changeRecord, dateChange, datesHeld, deliverableChanges, isClosed, unrecorded, stagesFor, duplicateLines, duplicateProblem, duplicatedItems, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project, unshared } from "@1neon/domain";
+  MOVE_WRITES, canTriage, clockDay, playback, workflowsOf, changeRecord, dateChange, datesHeld, deliverableChanges, isClosed, unrecorded, stagesFor, duplicateLines, duplicateProblem, duplicatedItems, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project, unshared } from "@1neon/domain";
 import type { Context } from "hono";
 import { actorId, body, byRank, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -25,6 +25,8 @@ const MAX_LABELS = 100;
 const MAX_RELATIONS = 1000;
 const MAX_DELIVERABLES = 100;
 const MAX_PARTS = 100;
+// How much of an organization's record one playback reads; a longer one starts its date line where the reading stopped
+const PLAYBACK_READ = 10_000;
 // Items a transaction may hold beside the part and its audit event (the table allows 100 writes)
 const CLEAR_BATCH = 90;
 
@@ -301,6 +303,26 @@ export function workRoutes(app: App, k: Kit) {
     let cut: string | undefined;
     const edits = await repo.listAuditMatching(p.tenantId, 2000, (e) => Boolean(dateChange(e)) || unrecorded(e), { changes: true, targets: dated, onCut: (at) => { cut = at; } });
     return c.json(datesHeld(p, outcomes, items, await withAuthors(repo, p.tenantId, edits), { today: clockDay(p, todayIn(tz), tz), closed: Boolean(p.ended) || isClosed(stagesFor(org, p), p.stageId), timeZone: tz, readFrom: cut }));
+  });
+
+  // --- Play it back ---------------------------------------------------------------
+
+  // The project's board on any past day, from the edits already on record. Items and entries are read as this person
+  // reads them anywhere else, so a card they can't open today is in no past day either, and no entry about it is read
+  app.get("/t/:tid/projects/:pid/playback", async (c) => {
+    need(c, "read");
+    const p = await project(c);
+    const org = c.get("tenant"), tz = org.timeZone;
+    const [items, outcomes, members] = await Promise.all([repo.listItems(p.tenantId, p.id), repo.listDeliverables(p.tenantId, p.id), repo.listMembers(p.tenantId)]);
+    const names = new Map(members.map((m) => [m.userId, m.name || m.email]));
+    const about = new Set([p.id, ...items.map((i) => i.id), ...outcomes.map((d) => d.id)]);
+    let cut: string | undefined;
+    // A notice to one person ("assigned you...") is theirs alone, and no part of the board's story
+    const edits = await repo.listAuditMatching(p.tenantId, PLAYBACK_READ, (e) => !e.to, { changes: true, targets: about, onCut: (at) => { cut = at; } });
+    return c.json(playback(p, items, await withAuthors(repo, p.tenantId, edits), {
+      today: todayIn(tz), timeZone: tz, stages: stagesFor(org, p), otherStages: workflowsOf(org).flatMap((w) => w.stages), readFrom: cut,
+      nameOf: (id) => names.get(id) ?? "someone", also: outcomes.map((d) => d.id),
+    }));
   });
 
   // --- Request triage -------------------------------------------------------------
