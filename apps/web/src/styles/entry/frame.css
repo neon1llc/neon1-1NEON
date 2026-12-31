@@ -378,5 +378,5 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .load-skel i:nth-child(3) { width: 55%; animation-delay: .3s; }
 @keyframes load-breathe { 50% { opacity: .45; } }
 
-/* The loading line sets its progress on itself (@neon1llc/portal); defined here for served-tokens.mjs */
+/* The loading line sets its progress on itself (@neon1llc/ui/load-line); defined here for served-tokens.mjs */
 .load-line { --load: 0; }
