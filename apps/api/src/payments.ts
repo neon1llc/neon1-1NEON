@@ -207,6 +207,8 @@ export function readEvent(body: string): PaymentEvent {
 
 // How long a read of Stripe's records, or closing a payment page, may take
 const READ_MS = 4_000;
+// The scheduled look at recent payments: long pages of them, and nobody waiting
+const LOOK_MS = 10_000;
 // A write that gives up is one with no answer: Stripe may have done it, so a charge keeps its key and is looked up later
 const WRITE_MS = 15_000;
 
@@ -403,7 +405,7 @@ export class StripePayments implements Payments {
     const every = async (path: string) => {
       const all: Made[] = [];
       for (let after = ""; ;) {
-        const r = await this.api<{ data: Made[]; has_more?: boolean }>("GET", `${path}&limit=100&created[gte]=${from}${after && `&starting_after=${after}`}`);
+        const r = await this.api<{ data: Made[]; has_more?: boolean }>("GET", `${path}&limit=100&created[gte]=${from}${after && `&starting_after=${after}`}`, undefined, undefined, LOOK_MS);
         all.push(...r.data);
         if (!r.has_more || !r.data.length) return all;
         after = r.data.at(-1)!.id;
