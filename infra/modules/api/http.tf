@@ -48,6 +48,13 @@ resource "aws_apigatewayv2_route" "public_form" {
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
+# Stripe's payment notices have their own route, so the rest of the traffic never uses up their share
+resource "aws_apigatewayv2_route" "stripe" {
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = "POST /1NEON/api/billing/stripe"
+  target    = "integrations/${aws_apigatewayv2_integration.api.id}"
+}
+
 # One JSON line per request, for incident review
 resource "aws_cloudwatch_log_group" "access" {
   name              = "/aws/apigateway/${var.name}"
@@ -73,6 +80,13 @@ resource "aws_apigatewayv2_stage" "default" {
     route_key              = aws_apigatewayv2_route.signup.route_key
     throttling_rate_limit  = 1
     throttling_burst_limit = 5
+  }
+
+  # Payment notices, apart from the default's share
+  route_settings {
+    route_key              = aws_apigatewayv2_route.stripe.route_key
+    throttling_rate_limit  = 50
+    throttling_burst_limit = 100
   }
 
   # Each form and check route across everyone: five requests a second, ten at once

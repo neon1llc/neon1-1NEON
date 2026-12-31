@@ -99,6 +99,8 @@ resource "aws_lambda_function" "api" {
   # Room for a Neo question (24 seconds at most) inside the HTTP API's 30-second ceiling
   timeout  = 28
   filename = data.archive_file.api_placeholder.output_path
+  # -1 reserves nothing
+  reserved_concurrent_executions = coalesce(var.reserved_concurrency.api, -1)
 
   environment {
     variables = local.api_environment
@@ -124,6 +126,8 @@ resource "aws_lambda_function" "worker" {
   memory_size   = aws_lambda_function.api.memory_size
   timeout       = 900
   filename      = data.archive_file.api_placeholder.output_path
+
+  reserved_concurrent_executions = coalesce(var.reserved_concurrency.worker, -1)
 
   environment {
     variables = local.api_environment
@@ -173,6 +177,8 @@ resource "aws_lambda_function" "trigger" {
   memory_size   = 512
   timeout       = 5
   filename      = data.archive_file.trigger_placeholder.output_path
+
+  reserved_concurrent_executions = coalesce(var.reserved_concurrency.trigger, -1)
 
   environment {
     variables = { TABLE_NAME = var.table_name, PUBLIC_URL = var.public_url, GATE_CLIENT_ID = var.gate_client_id, BRIGHT_CLIENT_ID = var.bright_client_id }

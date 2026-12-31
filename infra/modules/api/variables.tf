@@ -301,3 +301,15 @@ variable "seal_totp" {
   type        = bool
   default     = false
 }
+
+# A function's reservation is both its guaranteed share of the account's concurrent runs and its ceiling
+variable "reserved_concurrency" {
+  description = "Concurrent runs reserved for the sign-in trigger, the API, and the worker; unset reserves none. Read the account's limit first (aws lambda get-account-settings): AWS keeps 100 unreserved, and every reservation in the account counts, so nothing can be reserved at a limit of 100 or less. At a limit of 1000, try trigger 20 (its guaranteed share), api 200 (a ceiling), and worker 5 (a small ceiling)."
+  type = object({
+    trigger = optional(number)
+    api     = optional(number)
+    worker  = optional(number)
+  })
+  default  = {}
+  nullable = false
+}
