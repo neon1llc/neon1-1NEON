@@ -62,6 +62,7 @@ Make one from neon1.tech to describe your projects' needs before we work togethe
 | **Checks** | Your email domain is looked up in public DNS and, with the address, checked against neon1's blocked list and public lists of temporary and malicious domains; your mailbox is never contacted. Links are checked for form only, never visited; a US city is matched against GeoNames. Results aren't stored |
 | **Refused addresses** | Kept with when, why, and who. Review requests keep your name, email, and additions a year. bright and invitations are checked the same way |
 | **Bot check** | Cloudflare Turnstile, on the sign-up form only, gets your IP address and browser details to tell people from scripts ([Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/)) |
+| **Signs of a program** | Each request is checked as it arrives, using its browser and network details and how often the same sender asked, repeated a request, or was refused in the last minute. This check refuses nothing, and keeps only hourly totals that name no one, for about 13 months |
 | **IP fingerprint** | A one-way code, kept with your sign-up, limits sign-ups; the address isn't stored |
 | **What you add** | Projects, needs, comments, files, and first read or call requests, which reach neon1 by email |
 

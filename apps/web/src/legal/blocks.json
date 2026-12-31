@@ -66,6 +66,8 @@
    "Kept with when, why, and who. Review requests keep your name, email, and additions a year. bright and invitations are checked the same way",
    "Bot check",
    "Cloudflare Turnstile, on the sign-up form only, gets your IP address and browser details to tell people from scripts (Privacy Addendum)",
+   "Signs of a program",
+   "Each request is checked as it arrives, using its browser and network details and how often the same sender asked, repeated a request, or was refused in the last minute. This check refuses nothing, and keeps only hourly totals that name no one, for about 13 months",
    "IP fingerprint",
    "A one-way code, kept with your sign-up, limits sign-ups; the address isn't stored",
    "What you add",

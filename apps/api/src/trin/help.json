@@ -1,8 +1,8 @@
 {
  "ref": "next/2027-01-01",
- "commit": "2253938531037ec6777920db41dd21dc6079b78a",
- "digest": "sha256:dcae9f21813f7e516217f35f2d01e5f393383e0877799d373c4844e0e0dcb823",
- "chars": 104194,
+ "commit": "a67394009c930b8b4289a550e682022a03bf068d",
+ "digest": "sha256:2ce454b79c40acd9440f9903eee4695e3ba72822d6c2224c70d74abb28b010e8",
+ "chars": 104255,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -42,7 +42,7 @@
   {
    "title": "1NEON help: Can I try it first?",
    "href": "/1NEON/faqs#can-i-try-it-first",
-   "text": "Can I try it first?\nYes, without signing in: the [guided walkthrough](https://neon1.tech/1NEON/live) (about four minutes; the full story takes 20), the [sample project](https://neon1.tech/1NEON/example), and the [interactive demo](https://neon1.tech/1NEON/demo/), where changes stay in your browser.\n\nShort walkthroughs cover [sign-up to client](https://neon1.tech/1NEON/live?play=free), [invitations](https://neon1.tech/1NEON/live?play=invite), [passkeys](https://neon1.tech/1NEON/live?play=passkey), [authenticator apps](https://neon1.tech/1NEON/live?play=authenticator), [texts](https://neon1.tech/1NEON/live?play=texts), the [calendar](https://neon1.tech/1NEON/live?play=calendar), [playing a project back](https://neon1.tech/1NEON/live?play=playback), and [Neo's Project tab](https://neon1.tech/1NEON/live?play=trin)."
+   "text": "Can I try it first?\nYes, without signing in: the [guided walkthrough](https://neon1.tech/1NEON/live) (about four minutes; the full story takes 20), the [sample project](https://neon1.tech/1NEON/example), and the [interactive demo](https://neon1.tech/1NEON/demo/), where changes stay in your browser.\n\nShort walkthroughs cover [sign-up to client](https://neon1.tech/1NEON/live?play=free), [invitations](https://neon1.tech/1NEON/live?play=invite), [passkeys](https://neon1.tech/1NEON/live?play=passkey), [authenticator apps](https://neon1.tech/1NEON/live?play=authenticator), [texts](https://neon1.tech/1NEON/live?play=texts), the [calendar](https://neon1.tech/1NEON/live?play=calendar), [playing a project back](https://neon1.tech/1NEON/live?play=playback), [a project's page](https://neon1.tech/1NEON/live?play=page), and [Neo's Project tab](https://neon1.tech/1NEON/live?play=trin)."
   },
   {
    "title": "1NEON help: How do I get in?",
