@@ -806,6 +806,12 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     setSaw(issuedNow(items));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, type, type === "credit" ? "" : d?.id]);
+  // One issued while the form is open may be taken off by hand, so it joins the list; the lines stay as typed
+  const standing = issuedNow(items).join();
+  useEffect(() => {
+    if (open) setSaw((was) => issuedNow(items, was));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [standing]);
   // Money 1NEON finds owed back, and on which invoice
   const back = type === "credit" && d ? refundCredit(d, items) : undefined;
   const owed = back?.lines.reduce((n, l) => n + lineCents(l), 0) ?? 0;

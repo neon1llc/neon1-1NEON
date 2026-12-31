@@ -76,9 +76,10 @@ describe("billing forms", () => {
     expect(billing).toContain("(Boolean(appliesTo) && refund !== undefined)");
   });
 
-  it("sends the invoices the New invoice form read as issued with the lines it filled in, so one voided before Save is caught", () => {
+  it("sends the invoices the New invoice form read as issued, when it filled the lines in and since, with the draft", () => {
     const form = billing.slice(billing.indexOf("function NewInvoice"));
     expect(form).toMatch(/setLines\(s\.length \? s : \[\{ text: "", amount: "" \}\]\);\s*setSaw\(issuedNow\(items\)\);/);
+    expect(form).toContain("if (open) setSaw((was) => issuedNow(items, was));");
     expect(form).toContain('sawIssued: typed.length && (type === "final" || type === "progress") ? saw : undefined');
   });
 

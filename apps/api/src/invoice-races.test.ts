@@ -258,6 +258,21 @@ describe("two invoices issued in one project at the same moment", () => {
     expect(await issue(edited.json)).toMatchObject({ status: 409, json: { error: "under_billed" } });
   });
 
+  it.each([["saved from a form opened before the void", false], ["whose lines were changed afterwards", true]])("issue a draft for part of the work %s, once the voided invoice was replaced by one for as much", async (_which, edit) => {
+    const whole = inv.fields.lines as { text: string; unitCents: number; ref: string }[];
+    const part = [{ ...whole[0]!, qty: 1, unitCents: 10_000 }];
+    const early = edit ? (await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: part })).json as Item : undefined;
+    expect((await voids(await now())).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 5));
+    const instead = await issue((await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: whole })).json);
+    expect(instead.status).toBe(200);
+    const draft = early
+      ? await call(OP, "PATCH", `${path}/invoices/${early.id}`, { version: early.version, lines: [{ ...part[0]!, unitCents: 20_000 }] })
+      : await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: part, sawIssued: [inv.id] });
+    expect(draft.json.fields.sawIssued).toEqual([inv.id, instead.json.id]);
+    expect((await issue(draft.json)).status).toBe(200);
+  });
+
   it("never bill too little on the final drafted at handover when the void lands as it is drafted", async () => {
     const p = await project();
     const list = repo.listItems.bind(repo);

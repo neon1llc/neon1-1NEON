@@ -745,7 +745,9 @@ export function voidedSince(f: Pick<InvoiceFields, "type" | "lines" | "sawIssued
   const saw = f.sawIssued && new Set(f.sawIssued);
   const tookOff = (i: Rec) => (saw ? saw.has(i.id) : String(i.fields.issuedAt ?? "~") <= drafted && String((i.fields.voided as { at?: string } | undefined)?.at ?? "") > drafted);
   const gone = items.filter((i) => i.kind === "invoice" && i.status === "void" && i.fields.type !== "credit" && tookOff(i) && asked([i]) > 0);
-  const since = at.on.filter((i) => (saw ? !saw.has(i.id) : String(i.fields.issuedAt ?? "") > drafted));
+  // One issued after a void replaces what was voided, whether or not the draft's list was added to after it
+  const voidedAt = gone.map((i) => String((i.fields.voided as { at?: string } | undefined)?.at ?? "~")).sort()[0] ?? "~";
+  const since = at.on.filter((i) => (saw ? !saw.has(i.id) || String(i.fields.issuedAt ?? "") > voidedAt : String(i.fields.issuedAt ?? "") > drafted));
   return asked(gone) > asked(since) ? gone.at(-1) : undefined;
 }
 
