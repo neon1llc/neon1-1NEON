@@ -238,7 +238,7 @@ Once texts are on. Add your mobile number on your profile, agree to texts, save,
 
 ### Why does it ask me to confirm it's me?
 Some actions need more than being signed in:
-- Admin actions (inviting people, changing access or most settings, and deleting someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. You won't be asked again for 12 hours in that sign-in.
+- Admin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. You won't be asked again for 12 hours in that sign-in.
 - Approvals, signatures, payment changes, and a free account's invites need one from the last 10 minutes: your passkey, or a code if you have none.
 
 Add a method under Two-step verification, plus a backup. [Watch it](/1NEON/live?play=passkey). If you lose a passkey, use your authenticator app to remove it, or a text code if you set one up. Or email [security@neon1.tech](mailto:security@neon1.tech).
