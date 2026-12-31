@@ -239,7 +239,9 @@ export async function open(page, base, c) {
     }
     // A press that never lands says what it found: the target's classes and what held focus (Neo's launcher tucks away while a field has it)
     await page.locator(c.click).first().click({ timeout: 8000 }).catch(async (e) => {
-      const seen = await page.evaluate((sel) => { const t = document.querySelector(sel.replace(/:visible/g, "")), a = document.activeElement; return `target "${t ? t.className : "absent"}", focus on ${a ? `${a.tagName.toLowerCase()}.${String(a.className).split(" ")[0]}` : "nothing"}`; }, c.click).catch(() => "page gone");
+      // Found the way the press looks for it: a selector like :text-is() means nothing to the page itself
+      const target = await page.locator(c.click).first().evaluate((t) => { const b = t.getBoundingClientRect(), over = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return `target "${t.className}" at ${Math.round(b.x)},${Math.round(b.y)}, under ${over ? `${over.tagName.toLowerCase()}.${String(over.className.baseVal ?? over.className).split(" ")[0]}` : "nothing"}`; }, null, { timeout: 1000 }).catch(() => "no target");
+      const seen = `${target}, focus on ${await page.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName.toLowerCase()}.${String(a.className).split(" ")[0]}` : "nothing"; }).catch(() => "page gone")}`;
       throw new Error(`${e.message.split("\n")[0]} ${seen}`);
     });
     await page.waitForTimeout(500);
