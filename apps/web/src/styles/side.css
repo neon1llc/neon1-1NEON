@@ -28,7 +28,7 @@
   --menu-w: max(216px, round(calc(232px * var(--ctl-k)), 2px)); /* words stop shrinking at 12px, so the menu stops where they still fit */
   --edge-shade: light-dark(rgba(0, 0, 0, .2), color-mix(in srgb, var(--accent) 45%, transparent));
   position: fixed; inset: var(--demo-h, 0px) auto 0 0; z-index: 40; display: flex; flex-direction: column; width: calc(var(--rail) + env(safe-area-inset-left)); padding: 0 var(--padr) 0 var(--padl); overflow: hidden;
-  background: var(--frame); border-right: 1px solid var(--frame-line); transition: width .2s, box-shadow .2s;
+  background: var(--frame); border-right: 1px solid var(--frame-line); transition: var(--state), width var(--t-fast) var(--ease);
 }
 .side.open { width: calc(var(--menu-w) + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
 .shell:not(.mini) .side:not(.open) { transform: translateX(-100%); }
@@ -38,7 +38,7 @@
 @media (pointer: coarse) { .side { --row: var(--row-cut, max(var(--hit), calc(37px * var(--ctl-k)))); } }
 /* A phone's drawer keeps its width and slides: animating the width would lay out every row again */
 @media (width <= 640px) {
-  .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); width: calc(var(--menu-w) + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
+  .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); width: calc(var(--menu-w) + env(safe-area-inset-left)); transition: var(--state), transform var(--t-fast) var(--ease); }
 }
 /* Some phone browsers (DuckDuckGo on iPhone) pin a fixed element's bottom above their floating toolbar yet draw the page below it,
    so what should reach the screen's edge runs --under past it. The extra is padding, so nothing inside moves */
@@ -57,7 +57,7 @@
    is pinned, and ends the picker's list above it */
 .side .edge-top { position: relative; }
 .side .menu-footer { position: sticky; bottom: 0; }
-.side :is(.edge-top, .menu-footer) { z-index: 2; transition: box-shadow .15s; }
+.side :is(.edge-top, .menu-footer) { z-index: 2; transition: var(--state); }
 .side.can-up .edge-top { box-shadow: 0 var(--sp-1) var(--sp-3) var(--sp-0) var(--edge-shade); }
 .side.can-down .menu-footer { box-shadow: 0 calc(-1 * var(--sp-1)) var(--sp-3) calc(-1 * var(--sp-0)) var(--edge-shade); }
 
@@ -96,7 +96,7 @@
    rule when the menu opens, and the rule closes over it when the rail returns */
 .side .nav .sep > .gl, .side .gline { position: static; display: flex; align-items: center; width: auto; height: var(--sep); overflow: visible; clip: auto; }
 .side .gl::before, .side .gl::after, .side .gline::before { content: ""; flex: 1 1 0; height: 1px; background: var(--frame-line); }
-.side .gl .gt { max-width: 0; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: max-width .2s, padding .2s, opacity .2s; }
+.side .gl .gt { max-width: 0; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: max-width var(--t-fast) var(--ease), padding var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .side.open .gl .gt { max-width: 14em; padding: 0 var(--sp-2); opacity: 1; }
 
 /* --- The rows with something of their own --- */
@@ -158,7 +158,6 @@
 .side .org-full .menu a { align-items: baseline; padding-inline: calc(var(--rail-in) - 1px - 3px * var(--ctl-k)); }
 .side .org-full .menu hr { margin-inline: calc(var(--rail-in) - 1px - 3px * var(--ctl-k)); }
 .side .org-full .menu small { flex: none; }
-@media (prefers-reduced-motion: reduce) { .side .org .arr { transition: none; } .side .org-full .menu { animation: none; } }
 /* On touch the rest of its row is its tap area */
 @media (pointer: coarse) { .side .org::after { content: ""; position: absolute; inset: calc((var(--box) - var(--row)) / 2 - 1px) 0; } }
 

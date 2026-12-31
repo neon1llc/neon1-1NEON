@@ -27,14 +27,6 @@
 .ag-group.fold[open] > summary .arr { transform: rotate(-90deg); }
 .ag-group li :is(a, .t, .s, .linkish) { max-width: 100%; }
 /* The arrow turns in exactly the time the group takes to open */
-.ag-group.fold::details-content { height: 0; overflow: clip; transition: height var(--t-open) var(--ease-open), content-visibility var(--t-open) allow-discrete; }
-.ag-group.fold[open]::details-content { height: auto; }
-@media (prefers-reduced-motion: reduce) {
-  .ag-group.fold::details-content { transition: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ag-group.fold .arr { transition: none; }
-}
 .cal .ag-group ul { --ag-cols: 64px minmax(0, 1fr) fit-content(40%); }
 .cal .ag-group li > time { position: static; }
 @media (width <= 520px) {

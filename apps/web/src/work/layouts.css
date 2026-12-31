@@ -23,7 +23,7 @@
 .wk-bd-col.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .wk-bd-col .section-h { margin: 0; overflow-wrap: anywhere; }
 .wk-bd-col .section-h .icon-act { flex: none; border-radius: 50%; margin-inline-start: auto; background: var(--panel); color: var(--accent); }
-.wk-card { min-width: 0; transition: border-color var(--t-hover) var(--ease); }
+.wk-card { min-width: 0; transition: var(--state); }
 .wk-card:hover { border-color: var(--line-strong); }
 .wk-card-head { display: flex; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
 .wk-card .item-open { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; line-height: max(var(--tap), var(--sp-5)); }
@@ -105,7 +105,7 @@
 .wk-cal-day.is-out { background: var(--bg); color: var(--muted); }
 .wk-cal-day.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .wk-cal-n { border: 0; background: none; min-width: max(var(--tap), var(--sp-5)); height: max(var(--tap), var(--sp-5)); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: var(--t-label) var(--mono); line-height: var(--sp-5); color: var(--muted); text-align: center; }
-button.wk-cal-n { cursor: pointer; color: var(--text); }
+button.wk-cal-n { text-decoration: underline transparent; cursor: pointer; color: var(--text); }
 button.wk-cal-n:hover { text-decoration: underline; }
 .wk-cal-day.is-out .wk-cal-n { color: var(--muted); }
 .wk-cal-day.is-today .wk-cal-n { background: var(--accent); color: var(--accent-ink); font-weight: 600; }

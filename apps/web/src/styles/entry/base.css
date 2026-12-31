@@ -48,10 +48,6 @@
    at the same spot in the top bar (Default), on the Mini rail, and in the open menu: opening the menu
    lays its mark exactly over the top bar's. Both lead to Home */
   --top-h: max(round(calc(60px * var(--ctl-k)), 2px), calc(var(--ctl-floor, 0px) + 2 * var(--sp-2)));
-  /* A highlight eases in and out (Smooth motion): whatever a pointer rests on or a finger presses shifts its background,
-   text, and border over --t-hover, quick but seen. Low weight (:where), so a control with its own transition keeps it;
-   Reduced motion turns it off with everything else */
-  --t-hover: .2s;
   /* Above the keyboard.
    On a phone, a dialog stays inside the part of the screen that's showing: between the browser's
    bars, and above the keyboard when it's up (--vvt and --vvh are that area's top and height). A tall
@@ -169,7 +165,6 @@ small { font-size: var(--t-label); }
 
 /* The profile's "Reduced" motion turns everything off, the same as the device setting */
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-:root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { animation: none !important; }
 :root ::selection { background: rgb(var(--accent-rgb, 108 255 168) / .3); color: var(--text); }
 :root :is(input, textarea, select):-webkit-autofill, :root :is(input, textarea, select):-webkit-autofill:is(:hover, :focus) { -webkit-text-fill-color: var(--text); caret-color: var(--n1-caret, var(--text)); box-shadow: 0 0 0 100px var(--panel) inset; transition: background-color 9999s; }
 #session { align-self: start; }

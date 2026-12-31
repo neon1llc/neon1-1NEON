@@ -194,7 +194,7 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 }
 .cp-name { font: 600 var(--t-item) var(--sans); }
 .cp-sum { resize: none; field-sizing: content; min-height: var(--hit); }
-.cp-prop { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: var(--t-label) var(--sans); cursor: pointer; transition: border-color var(--t-hover) var(--ease); }
+.cp-prop { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: var(--t-label) var(--sans); cursor: pointer; transition: var(--state); }
 .cp-prop:hover, .cp-prop[aria-expanded="true"] { border-color: var(--accent); }
 .cp-prop > svg { color: var(--muted); flex: none; }
 .cp-menu button { position: relative; display: grid; gap: var(--sp-0); width: 100%; text-align: start; padding: var(--sp-2) var(--sp-6) var(--sp-2) var(--sp-2); }

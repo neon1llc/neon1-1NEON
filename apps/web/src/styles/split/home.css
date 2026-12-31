@@ -30,7 +30,7 @@
 /* Late work elsewhere has only its title to press, so the press covers the row, as Act rows do */
 .todo-t > a::after { content: ""; position: absolute; inset: 0; }
 .todo-t > a:focus-visible { outline: none; }
-.todo-arr { color: var(--muted); transition: color var(--t-hover); }
+.todo-arr { color: var(--muted); transition: var(--state); }
 .todo-go:hover .todo-verb { background: var(--accent-soft); }
 .todo-verb + .todo-arr { display: none; }
 @container tile (width <= 30rem) {
@@ -98,7 +98,7 @@
 @media (pointer: coarse) {
   .glance .g-name { display: block; line-height: var(--hit); }
 }
-.guide-links .guide-chat { justify-self: start; text-align: left; font-weight: 600; text-decoration: none; color: var(--accent); }
+.guide-links .guide-chat { justify-self: start; text-align: left; font-weight: 600; text-decoration: underline transparent; color: var(--accent); }
 .guide-links .guide-chat:hover { text-decoration: underline; }
 .home-head .page-title { margin: 0; overflow-wrap: anywhere; }
 .home-sub { margin: var(--sp-0) 0 0; font-size: var(--t-label); color: var(--muted); }
@@ -267,7 +267,6 @@
 @media (prefers-reduced-motion: reduce) {
   .vm-btn:hover .arr { translate: none; }
 }
-:root[data-motion="off"] .vm-panel { animation: none; }
 :root[data-motion="off"] .vm-btn:hover .arr { translate: none; }
 .needs .late-elsewhere { margin-top: var(--sp-4); }
 

@@ -49,6 +49,7 @@ import "@neon1llc/portal/menu.css";
 import { NewDay } from "./lib/newday.tsx";
 import { keyboardSemantics } from "./lib/keys.ts";
 import { startInkCenter } from "@neon1llc/portal/ink-center";
+import { easeChanges } from "@neon1llc/ui/changes";
 import { tab } from "@neon1llc/ui/browser-store";
 
 
@@ -63,6 +64,8 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
+// Folds, and what a press adds, takes away, or rewords, ease; at once with motion reduced
+easeChanges();
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
 

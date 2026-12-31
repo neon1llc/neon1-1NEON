@@ -94,7 +94,6 @@
 @media (prefers-reduced-motion: reduce) {
   .bp-head .arr { transition: none; }
 }
-:root[data-motion="off"] .bp-head .arr { transition: none; }
 /* Save and Undo hold to the window's foot while changes wait. On a phone they sit above the tab bar, on Neo's
    launcher's line, and the words give way to it: the two buttons are the cue */
 .flow-save { margin-top: var(--sp-3); align-items: center; }

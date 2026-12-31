@@ -108,7 +108,7 @@
 .glance .g-name .s { font: var(--t-label) var(--mono); color: var(--muted); font-weight: 400; }
 .glance .g-stage { grid-area: stage; display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
 .glance li > .health, .glance li > [class*="health"] { grid-area: health; }
-.glance .g-bar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); transition: width .4s ease; }
+.glance .g-bar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); transition: width var(--t-slow) var(--ease); }
 .glance .g-meta a { color: var(--text); }
 .glance .section-h small a { font: var(--t-label) var(--sans); color: var(--accent); }
 @media (width <= 520px) { .glance li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name health" "stage stage" "bar bar" "meta meta"; } }
@@ -177,7 +177,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .vm-row[aria-pressed="false"] .vm-t { color: var(--muted); }
 .vm-row[aria-pressed="true"] .vm-tick { border-color: var(--accent); }
 .vm-key span { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.hg.arranging .tile { transition: transform .32s cubic-bezier(.2, .8, .2, 1), width .32s cubic-bezier(.2, .8, .2, 1), height .32s cubic-bezier(.2, .8, .2, 1); }
+.hg.arranging .tile { transition: transform var(--t-base) cubic-bezier(.2, .8, .2, 1), width var(--t-base) cubic-bezier(.2, .8, .2, 1), height var(--t-base) cubic-bezier(.2, .8, .2, 1); }
 .hg .tile.held { z-index: 10; transition: none; }
 .tile-body > :is(section, nav, .card) { margin: 0; flex: 0 0 auto; overflow: hidden; }
 .tile-body > .card > :last-child { margin-bottom: 0; }
@@ -188,12 +188,12 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 /* whole pixels, so the pill centres on the title's line to the pixel in every engine */
 :is(h1, h2, h3, [data-count-host]):has(> .head-counts-at > .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }
 .hg.arranging .tile-body > * { border-style: dashed; border-color: var(--line-strong); }
-.tile.pressing .tile-body > * { border-color: var(--accent); transition: border-color var(--t-base); }
+.tile.pressing .tile-body > * { border-color: var(--accent); transition: var(--state), border-color var(--t-base) var(--ease); }
 .tile.held .tile-body > * { box-shadow: var(--shadow-float); border-color: var(--accent); border-style: solid; }
 .tile.held { scale: 1.015; }
 
 /* The cells the held card will take: solid on a preset, dashed in between */
-.tile-ghost { position: absolute; top: 0; left: 0; border: 2px dashed var(--accent); border-radius: var(--r); background: var(--accent-soft); pointer-events: none; transition: transform .18s ease, width .18s ease, height .18s ease; }
+.tile-ghost { position: absolute; top: 0; left: 0; border: 2px dashed var(--accent); border-radius: var(--r); background: var(--accent-soft); pointer-events: none; transition: transform var(--t-fast) var(--ease), width var(--t-fast) var(--ease), height var(--t-fast) var(--ease); }
 .tile-cfg-items { display: flex; align-items: center; width: 0; overflow: hidden; transition: width var(--cfg-t) var(--cfg-ease); }
 .tile-cfg button { display: grid; place-items: center; min-width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer; }
 .tile-gear svg { transition: rotate var(--cfg-t) var(--cfg-ease); }

@@ -25,7 +25,7 @@
 .file-target select { min-height: var(--ctl-h); padding-top: var(--sp-1); padding-bottom: var(--sp-1); font-size: var(--t-ctl); }
 
 /* One strip to drop on or choose from, with where the files go at its right. On a touch screen it is an Upload button beside the select */
-.drop-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) var(--sp-4); border: 1.5px dashed var(--line-strong); border-radius: var(--r); margin-bottom: var(--sp-3); transition: border-color var(--t-base), background var(--t-base); }
+.drop-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) var(--sp-4); border: 1.5px dashed var(--line-strong); border-radius: var(--r); margin-bottom: var(--sp-3); transition: var(--state), border-color var(--t-base) var(--ease), background var(--t-base) var(--ease); }
 .drop-pick { flex: 1 1 auto; min-height: var(--ctl-h); padding: 0; border: 0; background: none; text-align: left; font: 600 var(--t-note) var(--mono); color: var(--accent); cursor: pointer; }
 .drop-into select { width: auto; max-width: 100%; min-height: var(--ctl-h); padding-top: var(--sp-1); padding-bottom: var(--sp-1); font-size: var(--t-ctl); }
 .drop-note { margin: 0 0 var(--sp-3); }

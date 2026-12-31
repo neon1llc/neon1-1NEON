@@ -28,7 +28,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pcard-slot { animation: none; }
 }
-:root[data-motion="off"] .pcard-slot { animation: none; }
 /* The actions sit along the bottom of every card, level across the row whatever each card says */
 .option-acts { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; padding-top: var(--sp-3); }
 .options > article.option > .option-terms { grid-row: 2; }
@@ -122,7 +121,6 @@
 @media (prefers-reduced-motion: reduce) {
   .filter-field { animation: none; }
 }
-:root[data-motion="off"] .filter-field { animation: none; }
 /* The project's link stretches over its whole row, so the row opens it anywhere; the menu sits above it */
 .ptr-link { color: inherit; text-decoration: none; }
 .ptr-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
@@ -528,7 +526,6 @@
 @media (prefers-reduced-motion: reduce) {
   .item.settling { transition: none; }
 }
-:root[data-motion="off"] .item.settling { transition: none; }
 /* Boards by workflow: each workflow in use is its own board under its name; the Phases / Lanes switch sits
    with the page's other switch */
 .flow-board + .flow-board { margin-top: var(--sp-5); }
