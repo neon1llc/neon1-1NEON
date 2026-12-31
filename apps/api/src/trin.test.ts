@@ -262,12 +262,22 @@ describe("the month's limit", () => {
 
   it("gives back what a failed or refused question had counted", async () => {
     const answer = fake.answer;
-    fake.answer = async () => { throw new Error("down"); };
-    try { expect((await ask()).status).toBe(503); } finally { fake.answer = answer; }
-    expect(await spent()).toBe(0);
+    fake.answer = async () => { throw Object.assign(new Error("busy"), { name: "ThrottlingException" }); };
+    // The first question embeds the work; the second finds it embedded and costs next to nothing
+    try { for (const _ of [1, 2]) expect((await ask()).status).toBe(503); } finally { fake.answer = answer; }
+    const kept = await spent();
+    expect(kept).toBeLessThan(1_000);
     await repo.table.increment("COUNTER", `TRIN#${(await repo.userIdForEmail(OP))!}#${new Date().toISOString().slice(0, 10)}`, 40);
     expect(await ask()).toMatchObject({ status: 429, json: { error: "trin_daily" } });
-    expect(await spent()).toBe(0);
+    expect(await spent()).toBe(kept);
+  });
+
+  it("counts a question that failed after a model may have run, and leaves the person's day alone", async () => {
+    const answer = fake.answer, day = `TRIN#${(await repo.userIdForEmail(OP))!}#${new Date().toISOString().slice(0, 10)}`;
+    fake.answer = async () => { throw Object.assign(new Error("late"), { name: "TimeoutError" }); };
+    try { expect((await ask()).status).toBe(503); } finally { fake.answer = answer; }
+    expect(await spent()).toBeGreaterThan(3_000);
+    expect(await repo.table.increment("COUNTER", day, 0)).toBe(0);
   });
 
   it("asks nothing when a question can't be counted", async () => {

@@ -30,6 +30,8 @@ const PIECES_CHARS = 10 * 1_800;
 const ALONG_CHARS = 14_000;
 const NEW_EMBED_CHARS = 120 * 1_600 + 110_000;
 const ANSWER_TOKENS = 700;
+// Bedrock's refusals from before a model runs, which cost nothing. Anything else, a timeout included, may be billed
+const UNBILLED = new Set(["ThrottlingException", "ServiceQuotaExceededException", "ServiceUnavailableException", "ModelNotReadyException", "AccessDeniedException", "ResourceNotFoundException", "ValidationException"]);
 
 /** What a question costs, in millionths of a dollar. An embedding token is about four characters */
 function costOf(modelId: string, inputTokens: number, outputTokens: number, embedChars: number) {
@@ -88,11 +90,16 @@ export function trinRoutes(app: App, k: Kit) {
       fail(429, "trin_daily", "That's a lot of questions for one day. Neo is back tomorrow.");
     }
     const started = Date.now();
+    // What a question that fails has cost: nothing before a model is called, then what was embedded or, unless Bedrock turned
+    // it away, all it could have been
+    let calling = false, embedded = 0;
     try {
       // Work left open in a closed or ended project isn't stuck, in the list or in the pieces
       const over = (p: Project) => isOver(p, stagesFor(t, p));
       const { chunks, projects, items, all } = await gather(repo, t.id, t.slug, [...workflowsOf(t).flatMap((w) => w.stages), ...t.stages], over);
+      calling = true;
       const { top, embedChars } = await search(repo, d.trin.model, t.id, chunks, ask);
+      embedded = embedChars;
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
       const question = `${material(top, nudges(projects.filter((p) => !over(p)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
@@ -108,8 +115,8 @@ export function trinRoutes(app: App, k: Kit) {
     } catch (e) {
       if (e instanceof HTTPException) throw e;
       console.error(JSON.stringify({ level: "error", message: "trin failed", error: (e as Error).name }));
-      // A question that got no answer doesn't count
-      await add(held, -most);
+      // A question that got no answer doesn't count against the person. What it may have cost counts toward the month
+      await add(held, (calling && !UNBILLED.has((e as Error).name) ? most : costOf(d.trin.modelId, 0, 0, embedded)) - most);
       await add([mine], -1);
       fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
     }
