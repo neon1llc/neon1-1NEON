@@ -2,7 +2,7 @@
 
 What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
 
-*Last updated December 31, 2026.*
+*Last updated January 1, 2027.*
 
 > [!summary] Summary
 > - Clients' work is kept until they ask for deletion.
@@ -21,6 +21,7 @@ For people neon1 or an organization's admin invite, and [free accounts](https://
 | **Organization** | Name; optionally location, website or public page (Google, Yelp), and LinkedIn page, so neon1 knows who it is working with |
 | **Sign-in** | Emailed code or passkey (Amazon Cognito), optional authenticator app, no password, and security events: times, failed tries, rough location, browser, method changes. The authenticator secret is encrypted, shown once, and deleted with the app |
 | **Your browsers** | Name, rough location, first and last use, random ID: to warn of a new one and sign it out, never linked to website monitoring |
+| **Calendar address** | Only if you choose **Subscribe**: a fingerprint of your private address, when it was made, and when a calendar last read it, to the hour. The address shows the dates you can see, as titles and days, to anyone who holds it, and the calendar service you give it to reads them under its own privacy policy. Turn it off or replace it at any time |
 | **Project content** | Requirements, decisions, tasks, metrics, comments, files. Uploads are malware-scanned (Amazon GuardDuty) before download, and a failed file is blocked |
 | **Signatures** | Agreement (with case-study and naming choices and later changes), option approvals, handovers (with your words and whether neon1 may quote them): name, email, time, IP address, browser, fingerprint of what you signed |
 | **Activity** | Who changed what, who opened a project, item, file, invoice, or agreement, who downloaded everything (noted once an hour for each sign-in), who signed in or out, what was refused, and when, including handovers, reviews, disputes, reminders, pauses, and endings. Admins get it in **Download everything** |

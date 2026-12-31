@@ -1,5 +1,6 @@
 // apps/api/src/store/rev.ts - Each organization has one mark that changes whenever something in it is saved. Whoever kept
 // a copy of what they read compares one small row instead of reading everything again.
+// A version from before the marks changes none: after going back to one and forward again, run scripts/clear-marks.mjs
 
 
 import { inChangesFeed } from "@1neon/domain";

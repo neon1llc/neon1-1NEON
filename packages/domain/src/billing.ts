@@ -756,9 +756,7 @@ export function voidedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec
   const at = asksFor(f, items);
   if (!at || f.type === "deposit" || at.asks >= at.left) return undefined;
   const asked = (l: Rec[]) => l.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => at.ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
-  // A draft is stamped after it reads the records, so a void in the same moment, or just before, can be one it never saw
-  const raced = new Date(Date.parse(drafted) - 5_000).toISOString();
-  const gone = items.filter((i) => i.kind === "invoice" && i.status === "void" && i.fields.type !== "credit" && String(i.fields.issuedAt ?? "~") <= drafted && String((i.fields.voided as { at?: string } | undefined)?.at ?? "") > raced && asked([i]) > 0);
+  const gone = items.filter((i) => i.kind === "invoice" && i.status === "void" && i.fields.type !== "credit" && String(i.fields.issuedAt ?? "~") <= drafted && String((i.fields.voided as { at?: string } | undefined)?.at ?? "") > drafted && asked([i]) > 0);
   const since = at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted);
   return asked(gone) > asked(since) ? gone.at(-1) : undefined;
 }
