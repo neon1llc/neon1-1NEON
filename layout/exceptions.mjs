@@ -57,6 +57,7 @@ export const EXCEPTIONS = [
   { rule: "center-vertical", at: "button.day", why: "A calendar day keeps its number at the top, with marks under it" },
   { rule: "center-horizontal", at: "button.cp-prop", why: "The icon's drawing starts 2px inside its box; a value ending in a wide letter like w reaches its own edge" },
   { rule: "center-horizontal", at: "button.day", why: "The number is centered; a lone 1 or 4 has more room on one side of its own drawing" },
+  { rule: "center-horizontal", at: "span.tag.pl-decision", why: "A decision's words start at the padding and wrap on a phone, so the right margin is where the longest line happens to end" },
   { rule: "center-horizontal", at: "li.wk-cal-chip", why: "A chip is its dot and a title that is cut with an ellipsis at the chip edge, so the two margins differ by where the last letter ends; the dot and title both start at the padding" },
   { rule: "button-on-words", at: "button.act", detail: /covers "MATRIS tower inspection/, why: "The long file name is cut off with an ellipsis before the buttons; the check measures the hidden letters" },
   { rule: "stack-gap", at: "div.col.empty > header > h3 > span.nm", detail: /^12\.\d+px/, why: "Safari rounds a name turned on its side by a quarter pixel" },
