@@ -82,6 +82,7 @@
 /* Base elements and utilities */
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
+.boot { padding: var(--sp-4); }
 
 /* iPhone browsers enlarge text when the phone turns to landscape and keep it enlarged on the way back; text stays the size the page sets (neon1.tech does the same) */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

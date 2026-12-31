@@ -14,6 +14,7 @@ Six checks open the portal on the MATRIS fixture, in a real browser, with a fixe
 | `npm run layout:menu` | Opens the menu in eleven windows, steps Controls from 50 to 150, and measures its shared lines, at rest and with Sign out or Preferences opened | An edge, icon, name, or inset off its line, a part that is cut off or touches another, or a press that lands on something else |
 | `npm run layout:size` | Opens the main screens at Controls/Content 50/150, 150/50, 50/50, 150/150 on a phone and two desktops, Sentinel and Matrix | Sideways scrolling or a box past the right edge that 100/100 does not have, a script error, a bar that moves between content 50 and 150 |
 | `npm run layout:first-load` | Films the first 3.5 seconds of two screens from nothing saved and from a saved Controls/Content 150/50 and 50/150 | Neo, the bars or the rail blinking in, moving after they show, a theme flash, a layout shift, a spinner under 150ms |
+| `npm run layout:no-scripts` | Drops the connection after the page itself arrives, four ways, then brings it back; also a slow load | No message, no way to try again, a retry that doesn't open the portal, the message showing while a slow page is still loading |
 | `npm run layout:pictures` | Compares the main screens with the pictures in `baselines/` | Any visible change: color, weight, a part that moved or went missing |
 
 Run `npm run layout:build` first. Narrow a run with `--only <regex>`, `--screens iphone`, and `--looks matrix-dark`.

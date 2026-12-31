@@ -33,6 +33,7 @@
     "layout:states": "node layout/states.mjs",
     "layout:first-load": "node layout/first-load.mjs",
     "layout:whole-load": "node layout/whole-load.mjs",
+    "layout:no-scripts": "node layout/no-scripts.mjs",
     "layout:siblings": "node layout/siblings.mjs --strict",
     "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
     "layout": "node layout/check.mjs",
