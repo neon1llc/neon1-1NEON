@@ -33,7 +33,7 @@ data "aws_iam_policy_document" "api" {
   statement {
     sid       = "Logs"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-    resources = ["${aws_cloudwatch_log_group.api.arn}:*", "${aws_cloudwatch_log_group.worker.arn}:*"]
+    resources = ["${aws_cloudwatch_log_group.api.arn}:*", "${aws_cloudwatch_log_group.worker.arn}:*", "${aws_cloudwatch_log_group.erased.arn}:*"]
   }
   statement {
     sid       = "Table"

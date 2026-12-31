@@ -29,13 +29,19 @@ resource "aws_cloudwatch_log_group" "worker" {
   retention_in_days = var.log_retention_days
 }
 
+# The one bright asks, kept as long as the API's
+resource "aws_cloudwatch_log_group" "erased" {
+  name              = "/aws/lambda/${var.name}-erased"
+  retention_in_days = var.log_retention_days
+}
+
 # The trigger's logs, kept as long as the API's
 resource "aws_cloudwatch_log_group" "trigger" {
   name              = "/aws/lambda/${var.name}-auth-trigger"
   retention_in_days = var.log_retention_days
 }
 
-# Everything config.ts reads, the same for the API and its worker; connection reuse keeps SDK calls fast between invocations
+# Everything config.ts reads, the same for each function that runs the API's code; connection reuse keeps SDK calls fast between invocations
 locals {
   api_environment = merge({
     APP_ENV             = var.env
@@ -147,6 +153,36 @@ resource "aws_lambda_function_event_invoke_config" "worker" {
   function_name                = aws_lambda_function.worker.function_name
   maximum_retry_attempts       = 0
   maximum_event_age_in_seconds = 60
+}
+
+# The API's code once more, behind a handler of its own that takes one event: bright has erased a person's data
+# (apps/api/src/lib/bright-erased.ts). bright's role may invoke this function and not the API
+resource "aws_lambda_function" "erased" {
+  function_name = "${var.name}-erased"
+  role          = aws_iam_role.api.arn
+  runtime       = aws_lambda_function.api.runtime
+  architectures = aws_lambda_function.api.architectures
+  handler       = "index.erased"
+  memory_size   = aws_lambda_function.api.memory_size
+  timeout       = 60
+  filename      = data.archive_file.api_placeholder.output_path
+
+  environment {
+    variables = local.api_environment
+  }
+
+  logging_config {
+    log_format = "JSON"
+    log_group  = aws_cloudwatch_log_group.erased.name
+  }
+
+  lifecycle { ignore_changes = [filename, source_code_hash] }
+}
+
+# bright waits for the answer and asks again the next night itself
+resource "aws_lambda_function_event_invoke_config" "erased" {
+  function_name          = aws_lambda_function.erased.function_name
+  maximum_retry_attempts = 0
 }
 
 # Inbound SMS replies invoke the API through a private SNS subscription

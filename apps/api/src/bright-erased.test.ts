@@ -124,11 +124,15 @@ it("asks Cognito by subject, and takes a missing account as out of the group", a
   await expect(d.leaveGroup("name-1", "bright")).resolves.toBeUndefined();
 });
 
-it("is what the function does for bright's direct call", async () => {
+it("is all that its own function does, and the API's takes no such event", async () => {
   vi.spyOn(process.stdout, "write").mockReturnValue(true);
   for (const [k, v] of Object.entries({ APP_ENV: "dev", TABLE_NAME: "t", USER_POOL_ID: "us-east-1_test", USER_POOL_CLIENT_ID: "c", AUTH_DOMAIN: "a.example", MAIL_FROM: "a@neon1.tech", DOCS_BUCKET: "d", AWS_REGION: "us-east-1" })) vi.stubEnv(k, v);
   const asked = vi.spyOn(CognitoDirectory.prototype, "bySubject").mockResolvedValue(undefined);
-  const { handler } = await import("./handlers/api.ts");
-  expect(await handler({ source: "bright-erased", sub: SUB } as never, {} as never)).toEqual({ done: "missing" });
-  expect(asked).toHaveBeenCalledWith(SUB);
+  const { erased, handler } = await import("./handlers/api.ts");
+  expect(await erased({ source: "bright-erased", sub: SUB })).toEqual({ done: "missing" });
+  expect(asked).toHaveBeenCalledExactlyOnceWith(SUB);
+  const others = [null, {}, { source: "bright-erased" }, { source: "bright-erased", sub: 7 }, { source: "bright-erased", sub: SUB, op: "open" }, { source: "neon1-inspect", op: "open" }, { source: "1neon-job", id: "j" }, { source: "aws.events" }, { version: "2.0", rawPath: "/1NEON/api/health" }];
+  for (const event of others) await expect(erased(event as never)).rejects.toThrow("bad bright-erased event");
+  await Promise.resolve(handler({ source: "bright-erased", sub: SUB } as never, {} as never)).catch(() => undefined);
+  expect(asked).toHaveBeenCalledTimes(1);
 });

@@ -3,7 +3,7 @@
 The neon1 client portal at [neon1.tech/1NEON](https://neon1.tech/1NEON/). Each project runs through Needs, Execute, Observe, and Normalize, with proposals, decisions, files, and results in one place.
 
 - `apps/web`: the React app
-- `apps/api`: the API, one Lambda behind API Gateway, and the same code again as a worker for long jobs
+- `apps/api`: the API, one Lambda behind API Gateway, and the same code again as a worker for long jobs and as the one function bright may call
 - `packages/domain`: the model and permission rules both share
 - `infra`: Terraform for everything behind the edge (see [infra/README.md](infra/README.md))
 

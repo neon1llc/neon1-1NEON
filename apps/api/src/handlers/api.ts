@@ -241,8 +241,6 @@ export const handler = counted(cfg, async (event: Parameters<typeof http>[0] | {
     if (e.op === "close") return closeInspection(repo.table);
     throw new Error("bad neon1-inspect event");
   }
-  // bright erased a person's data (lib/bright-erased.ts). A direct invoke like those above
-  if ((event as { source?: string }).source === "bright-erased") return brightErased({ repo, d: deps, cfg }, (event as { sub?: unknown }).sub);
   // A long job the API handed to this same code in the worker function (lib/jobs.ts). A direct invoke like those above
   if ((event as { source?: string }).source === "1neon-job") return runArchiveJob({ repo, d: deps, cfg }, String((event as { id?: unknown }).id));
   if ((event as { source?: string }).source === "aws.events") {
@@ -256,6 +254,14 @@ export const handler = counted(cfg, async (event: Parameters<typeof http>[0] | {
   }
   return http(event as Parameters<typeof http>[0], context);
 });
+
+
+/** The 1neon-<env>-erased function's own way in: bright erased a person's data (lib/bright-erased.ts). bright's role may invoke
+ * that function alone, and it takes this one event */
+export const erased = async (event: { source?: unknown; sub?: unknown } | null) => {
+  if (event?.source !== "bright-erased" || typeof event.sub !== "string" || Object.keys(event).length !== 2) throw new Error("bad bright-erased event");
+  return brightErased({ repo, d: deps, cfg }, event.sub);
+};
 
 
 /** Run one scheduled step inside the time left. One that fails, or is left out for lack of time, is logged and never stops the next */

@@ -17,6 +17,11 @@ output "worker_function" {
   value       = aws_lambda_function.worker.function_name
 }
 
+output "erased_function" {
+  description = "Name of the function bright asks to end a sign-in"
+  value       = aws_lambda_function.erased.function_name
+}
+
 output "trigger_function" {
   description = "Name of the sign-up trigger's function"
   value       = aws_lambda_function.trigger.function_name

@@ -158,11 +158,12 @@ jobs:
         working-directory: staged/api
         run: |
           # The worker is the API's build under its own name, shipped first so a new API never hands a job to older code.
-          # A stack not applied since it was added has none yet, and the API does that work itself
-          for fn in worker api auth-triggers; do
+          # So is the one bright calls. A stack not applied since either was added has none yet, and nothing asks for it
+          for fn in worker erased api auth-triggers; do
             name="$FUNCTION_PREFIX-${fn/auth-triggers/auth-trigger}"
-            code="${fn/worker/api}"
-            if [ "$fn" = worker ] && ! found=$(aws lambda get-function-configuration --function-name "$name" 2>&1); then
+            code="$fn"
+            case "$fn" in worker | erased) code=api ;; esac
+            if [ "$code" != "$fn" ] && ! found=$(aws lambda get-function-configuration --function-name "$name" 2>&1); then
               grep -q ResourceNotFoundException <<<"$found" || { echo "::error::can't read $name"; exit 1; }
               echo "::notice::$name isn't there yet; apply the stack, then deploy again"
               continue
