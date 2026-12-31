@@ -2,6 +2,7 @@
 // a copy of what they read compares one small row instead of reading everything again.
 
 
+import { inChangesFeed } from "@1neon/domain";
 import type { WriteOp } from "./types.ts";
 
 
@@ -20,9 +21,12 @@ export function touched(ops: WriteOp[]): string[] {
   const tids = new Set<string>();
   for (const op of ops) {
     if ("check" in op) continue;
-    const { PK, SK } = "put" in op ? op.put : op.delete;
+    const row = "put" in op ? op.put : op.delete, { PK, SK } = row;
     const tid = /^T#([^#]+)/.exec(PK)?.[1];
-    if (tid && !APART.test(PK) && !QUIET.test(SK)) tids.add(tid);
+    if (!tid || APART.test(PK) || QUIET.test(SK)) continue;
+    // That somebody looked, or took a copy, is on the record and changes nothing
+    if (PK.endsWith("#AUDIT") && "action" in row && !inChangesFeed(String(row.action))) continue;
+    tids.add(tid);
   }
   return [...tids];
 }

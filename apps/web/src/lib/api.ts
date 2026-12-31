@@ -27,6 +27,7 @@ export const clashed = (e: unknown): e is HttpError => e instanceof HttpError &&
 export { devUser } from "./devuser.ts";
 import { devUser } from "./devuser.ts";
 import { takeEarly } from "./early.ts";
+import { asking, keep, standing, unchanged } from "./kept.ts";
 import { hold } from "./whole.ts";
 
 
@@ -158,11 +159,12 @@ export function api<T>(path: string, init: Init = {}): Promise<T> {
 }
 
 async function ask<T>(path: string, init: Init, again = false): Promise<T> {
-  const headers: Record<string, string> = { "x-1neon": nobodyHere() ? "away" : "1" };
+  const headers: Record<string, string> = {};
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (pickPerson && devUser.get()) headers["x-dev-user"] = devUser.get();
   const method = init.method ?? "GET";
   const write = method !== "GET";
+  headers["x-1neon"] = write ? (nobodyHere() ? "away" : "1") : asking(nobodyHere() ? "away" : "1", path);
   // Every request ends: a read that never answers becomes a failure the page can offer to retry; a
   // write that never answers becomes Unconfirmed (giving up locally can't undo what the server did)
   let r: Response;
@@ -191,6 +193,14 @@ async function ask<T>(path: string, init: Init, again = false): Promise<T> {
     data = text ? JSON.parse(text) : undefined;
   } catch {
     data = r.ok ? undefined : { error: "http", message: "The server's answer was invalid. Try again." };
+  }
+  if (!write) {
+    if (unchanged(r)) {
+      const had = standing(path, r);
+      // With nothing held any more, the same read goes without a mark and gets the whole answer
+      return had ? (had.data as T) : ask<T>(path, init);
+    }
+    keep(path, r, data);
   }
   // A 401 anywhere but the session check itself means the sign-in ended: Root checks again and shows sign-in
   if (r.status === 401 && path !== "/me" && !path.startsWith("/auth/")) dispatchEvent(new CustomEvent("1neon:signed-out"));

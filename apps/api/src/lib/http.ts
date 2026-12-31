@@ -25,6 +25,8 @@ export interface Who { locked?: boolean;
 export type Env = { Variables: { who: Who; tenant: Tenant; access: AccessLevel | undefined; member: Member | undefined;
   // Set when someone is turned away from an organization they don't belong to; no ID when it doesn't exist
   outside?: { tenantId?: string };
+  // Set by a read that is recorded each time, so it's never answered with "unchanged" (lib/unchanged.ts)
+  everyTime?: true;
   // Set when a page only neon1 has answers as if it didn't exist
   hidden?: true } };
 
