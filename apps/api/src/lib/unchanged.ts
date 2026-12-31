@@ -6,6 +6,7 @@
 import type { Context } from "hono";
 import { who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
+import { recordSameView } from "./read-access.ts";
 import { timeNow } from "./time.ts";
 
 
@@ -30,13 +31,15 @@ const held = (c: Context) => c.req.header("x-1neon")?.split(";")[1];
  */
 async function markOf(c: Context<Env>, k: Pick<Kit, "repo">, pid: string | undefined) {
   const { user, actor } = who(c), tid = c.get("tenant").id;
+  // Both were read before the mark, so a save between the two must not pass an answer made from them as the newest
+  const read = [c.get("tenant").version, c.get("member")?.version];
   const [rev, edits] = await Promise.all([
     k.repo.table.rev(tid),
     // Who is editing what isn't saved work, so it doesn't change the organization's mark (store/rev.ts)
     pid ? k.repo.raw.listEdits(tid, pid).then((all) => all.map((e) => [e.recordId, e.userId, e.name])) : undefined,
   ]);
   const url = new URL(c.req.url);
-  const made = JSON.stringify([url.pathname, url.search, user, actor, c.get("access"), process.env.APP_VERSION, Math.floor(timeNow().getTime() / BUCKET_MS), rev, edits]);
+  const made = JSON.stringify([url.pathname, url.search, user, actor, c.get("access"), read, process.env.APP_VERSION, Math.floor(timeNow().getTime() / BUCKET_MS), rev, edits]);
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(made)));
   return Array.from(hash.subarray(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -53,7 +56,10 @@ export function unchangedGuard(k: Pick<Kit, "repo">) {
       console.error(JSON.stringify({ level: "error", message: "change mark not read", error: (e as Error).name || "Error" }));
       return undefined;
     });
-    if (mark && held(c) === mark) return c.body(null, 204, { [MARK]: mark });
+    if (mark && held(c) === mark) {
+      if (path[2] && !path[3]) await recordSameView(c, k.repo, path[2]);
+      return c.body(null, 204, { [MARK]: mark });
+    }
     await next();
     if (mark && c.res.status === 200 && !c.get("everyTime")) c.header(MARK, mark);
   };

@@ -28,8 +28,9 @@ it("answers unchanged, with a handful of reads, until something is saved", async
     expect(first, path).toMatchObject({ status: 200, mark: expect.any(String) });
     for (const spy of spies) spy.mockClear();
     expect(await get(ADMIN, path, first.mark), path).toEqual({ status: 204, mark: first.mark, text: "", cache: "no-store" });
-    // Who is asking (2), the organization and their place in it (2), its mark, and who is editing the project
-    expect(spies.reduce((n, spy) => n + spy.mock.calls.length, 0), path).toBeLessThanOrEqual(6);
+    // Who is asking (2), the organization and their place in it (2), its mark, and for a project who is editing it and
+    // whether this view is on record (2)
+    expect(spies.reduce((n, spy) => n + spy.mock.calls.length, 0), path).toBeLessThanOrEqual(path === `/projects/${from}` ? 7 : 6);
   }
   const marks = await Promise.all(PATHS().map(async (path) => (await get(ADMIN, path)).mark));
   expect((await call(EDITOR, "POST", `/t/${tid}/projects/${to}/items`, { kind: "task", title: "New work" })).status).toBe(201);
@@ -98,4 +99,31 @@ it("records each opening of a sensitive project, and isn't started over by neon1
   await repo.saveProject({ ...p, flags: ["pii"], version: p.version + 1 }, { version: p.version });
   for (let i = 0; i < 2; i++) expect(await get(ADMIN, path)).toMatchObject({ status: 200, mark: undefined });
   expect((await repo.listAllAudit(tid)).filter((e) => e.action === "project.opened_sensitive")).toHaveLength(2);
+});
+
+
+it("doesn't pass off an answer made from an organization read before the last save", async () => {
+  const rev = repo.table.rev.bind(repo.table);
+  const spy = vi.spyOn(repo.table, "rev").mockImplementationOnce(async (id) => {
+    const t = (await repo.getTenant(tid))!;
+    await repo.saveTenant({ ...t, name: "Renamed", version: t.version + 1 }, t.version);
+    return rev(id);
+  });
+  const old = await get(ADMIN, "/workspace");
+  expect(old).toMatchObject({ status: 200, mark: expect.any(String) });
+  spy.mockRestore();
+  expect((await get(ADMIN, "/workspace", old.mark)).status).toBe(200);
+});
+
+
+it("records a client's view of a project it shows again, once in five minutes", async () => {
+  const path = `/projects/${from}`, views = async () => (await repo.listAccess(tid)).filter((e) => e.action === "project.viewed").length;
+  await get(ADMIN, path);
+  vi.setSystemTime(new Date("2027-01-12T16:05:00Z"));
+  const { mark } = await get(ADMIN, path);
+  expect((await get(ADMIN, path, mark)).status).toBe(204);
+  expect(await views()).toBe(1);
+  vi.setSystemTime(new Date("2027-01-12T16:09:00Z"));
+  for (let i = 0; i < 2; i++) expect((await get(ADMIN, path, mark)).status).toBe(204);
+  expect(await views()).toBe(2);
 });
