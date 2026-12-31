@@ -119,7 +119,7 @@
 
 ### Changed
 - AI credit says Neo in a project draws on it. bright no longer uses AI credit, so its name is gone from that line. A line in your history from when it did stays.
-- The privacy policy, terms, and help follow bright's change.
+- The privacy policy, terms, and help follow bright's change, and the help is shorter to read. AI credit and its refunds are now in the terms' 1NEON section.
 - The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
