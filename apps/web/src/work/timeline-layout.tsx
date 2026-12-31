@@ -62,7 +62,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
   const none = all.filter((i) => barKind(i) === "none" && !isFinished(i.status));
   const grouped = p.view.group !== "none";
   const marks = [
-    { label: "Today", date: p.today, at: daysBetween(range.start, p.today), kind: "today" },
+    { label: p.past ? "Day shown" : "Today", date: p.today, at: daysBetween(range.start, p.today), kind: "today" },
     ...(p.project.targetDate ? [{ label: "Target date", date: p.project.targetDate, at: daysBetween(range.start, p.project.targetDate), kind: "target" }] : []),
   ].filter((m) => m.at >= 0 && m.at < range.days);
 
@@ -200,7 +200,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
             <div className="wk-tl-chart" data-zoom={zoom} style={vars({ "--days": range.days })}>
               <div className="wk-tl-head">
                 <span className="wk-tl-title wk-tl-corner">Item</span>
-                <div className="wk-tl-ticks" aria-hidden="true">
+                <div key={zoom} className="wk-tl-ticks" aria-hidden="true">
                   {ticks(range, zoom).map((t) => <span key={t.at} className="wk-tl-tick" style={vars({ "--at": t.at, "--n": t.days })}><span>{t.label}</span></span>)}
                   {marks.map((m) => <span key={m.kind} className={`wk-tl-mark-l is-${m.kind}`} style={vars({ "--at": m.at })}>{m.label}</span>)}
                 </div>

@@ -10,10 +10,8 @@
 :root:not([data-effects="matrix"]) ::selection { background: rgb(var(--accent-rgb, 121 207 145) / .28); color: var(--text); }
 :root:not([data-effects="matrix"]) :is(.n1chat-launch svg, .n1chat-mark) { filter: none !important; }
 
-/* ---- No rain, glass, or page transitions ---- */
-:root:not([data-effects="matrix"])::view-transition-group(*), :root:not([data-effects="matrix"])::view-transition-old(*), :root:not([data-effects="matrix"])::view-transition-new(*) { animation-duration: 0s !important; }
-/* The sample project's picker is the one place Sentinel fades between states: choosing another example cross-fades like a switch of looks should */
-:root:not([data-effects="matrix"])[data-fade]:has(.shell.example)::view-transition-old(root), :root:not([data-effects="matrix"])[data-fade]:has(.shell.example)::view-transition-new(root) { animation-duration: var(--t-base) !important; }
+/* ---- No rain or glass, and no slides: a page or view changes with one short cross-fade ---- */
+:root:not([data-effects="matrix"])::view-transition-group(*), :root:not([data-effects="matrix"])::view-transition-old(*), :root:not([data-effects="matrix"])::view-transition-new(*) { animation-duration: var(--t-base) !important; }
 
 /* ---- Public screens: sign-in, FAQs, legal pages ---- */
 /* The sign-in: a plain panel on the page color, in both themes (the matrix awake one has green washes and rings, the dark one glass) */

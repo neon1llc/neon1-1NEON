@@ -28,7 +28,7 @@
   --menu-w: max(216px, round(calc(232px * var(--ctl-k)), 2px)); /* words stop shrinking at 12px, so the menu stops where they still fit */
   --edge-shade: light-dark(rgba(0, 0, 0, .2), color-mix(in srgb, var(--accent) 45%, transparent));
   position: fixed; inset: var(--demo-h, 0px) auto 0 0; z-index: 40; display: flex; flex-direction: column; width: calc(var(--rail) + env(safe-area-inset-left)); padding: 0 var(--padr) 0 var(--padl); overflow: hidden;
-  background: var(--frame); border-right: 1px solid var(--frame-line); transition: width .2s, box-shadow .2s;
+  background: var(--frame); border-right: 1px solid var(--frame-line); transition: var(--state), width var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 .side.open { width: calc(var(--menu-w) + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
 .shell:not(.mini) .side:not(.open) { transform: translateX(-100%); }
@@ -38,7 +38,7 @@
 @media (pointer: coarse) { .side { --row: var(--row-cut, max(var(--hit), calc(37px * var(--ctl-k)))); } }
 /* A phone's drawer keeps its width and slides: animating the width would lay out every row again */
 @media (width <= 640px) {
-  .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); width: calc(var(--menu-w) + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
+  .side { --menu-w: max(232px, min(round(calc(232px * var(--ctl-k)), 2px), calc(100vw - 36px - env(safe-area-inset-left)))); width: calc(var(--menu-w) + env(safe-area-inset-left)); transition: var(--state), transform var(--t-fast) var(--ease); }
 }
 /* Some phone browsers (DuckDuckGo on iPhone) pin a fixed element's bottom above their floating toolbar yet draw the page below it,
    so what should reach the screen's edge runs --under past it. The extra is padding, so nothing inside moves */
@@ -57,7 +57,7 @@
    is pinned, and ends the picker's list above it */
 .side .edge-top { position: relative; }
 .side .menu-footer { position: sticky; bottom: 0; }
-.side :is(.edge-top, .menu-footer) { z-index: 2; transition: box-shadow .15s; }
+.side :is(.edge-top, .menu-footer) { z-index: 2; transition: var(--state); }
 .side.can-up .edge-top { box-shadow: 0 var(--sp-1) var(--sp-3) var(--sp-0) var(--edge-shade); }
 .side.can-down .menu-footer { box-shadow: 0 calc(-1 * var(--sp-1)) var(--sp-3) calc(-1 * var(--sp-0)) var(--edge-shade); }
 
@@ -72,14 +72,14 @@
 /* In matrix the chosen row's halo needs more than awake's tint to show on the dark ground, so the layer letters N E O N read apart */
 :root[data-effects="matrix"] :is(.nav a.active, .who-row:has(> .who-link.active)) { background: light-dark(var(--accent-soft), color-mix(in srgb, var(--neon) 16%, transparent)); }
 .side a.ext { font-weight: inherit; }
+/* Names fade as the menu opens and closes */
+.side :is(.lbl, .head-acts, .foot-acts, .org-full, .org-mini) { transition: var(--state), opacity var(--t-fast) var(--ease), display var(--t-fast) allow-discrete; @starting-style { opacity: 0; } }
 /* Collapsed, a name stays readable to screen readers only */
 .side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-/* A phone's drawer leaves with its rows laid out as they were: collapsing the names in the frame it starts to move made the close
-   stutter. No letters show past the rail while it slides */
-@media (width <= 640px) { .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; } }
+/* The menu leaves with its rows laid out as they were, and its names fade: collapsing them in the frame it starts to move blinked, and made
+   a phone's close stutter. No letters show past the rail while it slides */
+.side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 .side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; }
-/* Rows are measured at their own height at once (shell.tsx), so none of them moves there */
-.side.measuring :is(.nav a, .nav button, .org-full, .org-mini) { transition: none !important; }
 
 /* The icon's box: rounded, with a line around it; layer letters keep their fills at the same size. It shrinks with short rows */
 .side :is(.ico, .badge) { flex: none; display: inline-grid; place-items: center; width: var(--box); height: var(--box); border-radius: var(--r-md); }
@@ -96,19 +96,19 @@
    rule when the menu opens, and the rule closes over it when the rail returns */
 .side .nav .sep > .gl, .side .gline { position: static; display: flex; align-items: center; width: auto; height: var(--sep); overflow: visible; clip: auto; }
 .side .gl::before, .side .gl::after, .side .gline::before { content: ""; flex: 1 1 0; height: 1px; background: var(--frame-line); }
-.side .gl .gt { max-width: 0; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: max-width .2s, padding .2s, opacity .2s; }
+.side .gl .gt { max-width: 0; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: var(--t-label) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: max-width var(--t-fast) var(--ease), padding var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
 .side.open .gl .gt { max-width: 14em; padding: 0 var(--sp-2); opacity: 1; }
 
 /* --- The rows with something of their own --- */
 /* 1NEON at the head and neon1 at the foot light as the other rows do: a pill as tall as a row, centered in their taller one. Open,
    each hugs its content, so the pill runs as far past the name as it starts before the mark */
 .side :is(.brand, .site-end) { position: relative; isolation: isolate; height: calc(var(--top-h) - 1px); min-height: 0; color: var(--accent); font-weight: 700; }
-.side.open :is(.brand, .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }
-.side:not(.open) :is(.brand, .site-end) { flex: 1; min-width: var(--hit); }
-.side :is(.brand, .site-end)::before { content: ""; position: absolute; inset: calc((100% - var(--row)) / 2) 0; z-index: -1; border-radius: var(--r-sm); pointer-events: none; }
+.side:is(.open, .leaving) :is(.brand, .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }
+.side:not(.open, .leaving) :is(.brand, .site-end) { flex: 1; min-width: var(--hit); }
+.side :is(.brand, .site-end)::before { content: ""; position: absolute; inset: calc((100% - var(--row)) / 2) 0; z-index: -1; border-radius: var(--r-sm); outline: 2px solid transparent; outline-offset: -2px; transition: var(--state); pointer-events: none; }
 .side :is(.brand, .site-end):hover::before { background: var(--accent-soft); }
 .side :is(.brand, .site-end):focus-visible { outline: none; }
-.side :is(.brand, .site-end):focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
+.side :is(.brand, .site-end):focus-visible::before { outline-color: var(--focus); }
 /* Their names' ink is centered by trimming the line box to the capitals. Browsers without text-box keep the line box */
 @supports (text-box: trim-both cap alphabetic) { .side :is(.brand, .site-end) .lbl { text-box: trim-both cap alphabetic; } }
 .side .brand { font-family: var(--mono); letter-spacing: .08em; }
@@ -122,7 +122,7 @@
 
 /* The signed-in person, then under a rule the ways to say something: the foot of the rows that scroll */
 .side .out-group { margin-top: auto; }
-.who-row { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; border-radius: var(--r-sm); }
+.who-row { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; border-radius: var(--r-sm); transition: var(--state); }
 .who-row:hover, .who-row:has(> .who-link.active) { background: var(--accent-soft); }
 .side .nav .who-row > a.who-link, .side .nav .who-row > a.who-link:is(:hover, .active) { flex: 1; min-width: 0; background: none; }
 /* A long name gives up the room, cut with an ellipsis */
@@ -138,7 +138,9 @@
 /* --- The organization picker: in full where names show, its initials' box on the rail. One icon box tall, centered in a row, so the
    space above and below it is the space between one row's box and the next --- */
 .side :is(.org-mini, .org-full) { flex: none; margin: var(--edge) 0 0; }
-.side:not(.open) .org-full, .side.open .org-mini { display: none; }
+.side:not(.open, .leaving) .org-full { display: none; opacity: 0; }
+/* Gives way to the chooser that opens in its place, lying over it while it fades */
+.side:is(.open, .leaving) .org-mini { display: none; position: absolute; opacity: 0; }
 .side .org-full { display: flex; align-items: center; height: var(--row); }
 .side .org-full > div { flex: 1; min-width: 0; }
 /* Its line is the icon boxes' (gold in All clients, as the banner), drawn over the menu behind it so it reads the same in both themes */
@@ -150,7 +152,7 @@
 .side .org .nm { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
 .side .org small { display: none; } /* the list says it */
 .side .org .arr { flex: none; top: 0; color: var(--accent); font-size: 1.25em; transition: rotate var(--t-base) var(--ease); }
-.side .org[aria-expanded="true"] .arr { rotate: -90deg; }
+.side .org:is([aria-expanded="true"], [data-arm]) .arr { rotate: -90deg; }
 :root.flick-on .side .org .arr { animation: soft-on 2.23s linear both; --lo-soft: .5; }
 :root.flick-off .side .org .arr { animation: soft-off .5s ease-out both; --lo-soft: .5; }
 /* Its list: names start under the picker's name, and an id is never broken */
@@ -159,7 +161,6 @@
 .side .org-full .menu button { align-items: center; min-height: var(--hit); }
 .side .org-full .menu hr { margin-inline: calc(var(--rail-in) - 1px - 3px * var(--ctl-k)); }
 .side .org-full .menu small { flex: none; }
-@media (prefers-reduced-motion: reduce) { .side .org .arr { transition: none; } .side .org-full .menu { animation: none; } }
 /* On touch the rest of its row is its tap area */
 @media (pointer: coarse) { .side .org::after { content: ""; position: absolute; inset: calc((var(--box) - var(--row)) / 2 - 1px) 0; } }
 

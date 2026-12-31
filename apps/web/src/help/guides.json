@@ -6,7 +6,7 @@
    "howto": [
     "Needs you lists what's waiting on you, most pressing first. A waiting decision is also emailed after 3 and 7 business days.",
     "With projects waiting for a first read, ask for one under Next step.",
-    "On the calendar, choose a day to see it. Editors add leave, closures, meetings, and care plan dates.",
+    "On the calendar, choose a day to see it. Add to calendar puts one date in your own calendar, and Subscribe keeps them all current there. Editors add leave, closures, meetings, and care plan dates.",
     "View holds the other cards: To do, Movement, Visuals, and Shortcuts. A count on View means a hidden card holds something.",
     "Badges count what a card holds: red is urgent, amber suggested, green to know.",
     "The bell in the top bar lists what others did lately, newest first, each tagged with its kind. Opening one marks it read, and Mark all read clears the rest.",
@@ -26,7 +26,7 @@
     {
      "at": "coming-up",
      "title": "Calendar",
-     "text": "Work due, targets, and your events. Choose a day to see or add. Past, Overdue, Upcoming, and Repeated open below."
+     "text": "Work due, targets, and your events. Choose a day to see or add, or to put a date in your own calendar. Subscribe gives your calendar app a private address. Past, Overdue, Upcoming, and Repeated open below."
     },
     {
      "at": "glance",
@@ -96,6 +96,7 @@
     "Switch views along the top: Overview, Page, Updates, Work, Plan, or NEON. Everyone sees the same work.",
     "Updates is the conversation. Each person gets a post by email and can reply to it. Editors and admins post a status update there, with the project's health.",
     "Work lists items as a List, Board, Spreadsheet, Calendar, or Timeline. Filter with Add filter, group under Display, and ask for something with Request something. Open an item for its status, owner, due date, and comments.",
+    "Play it back, in Work, shows the board as it stood on any past day. Drag the date line or press Play. The marks are decisions, approvals, deliveries, and dates that moved. Nothing can be changed while a past day shows; Back to today returns.",
     "Search (Ctrl K or ⌘K) also acts on the open item or project: assign it to you, set its status, due date, or priority, or add work.",
     "Plan shows deliverables and parts with due dates and progress. Status report, on Overview, puts where the project stands on one page to print or pass on.",
     "A client admin names the decision maker under People, and can tick Approver for others. The decision maker can let someone on the project approve changes and purchases up to a dollar amount."
@@ -408,7 +409,8 @@
     "It opens from Closeout record once the project is handed over or ended.",
     "The figures on top give the handover date, the handover steps accepted, and the final price.",
     "Below are what was agreed, approved changes, what was accepted, results, what's still open, care from here, and the files.",
-    "Word downloads it. Print or PDF prints it or saves a PDF."
+    "Word downloads it. Print or PDF prints it or saves a PDF.",
+    "Play it back opens the project's board on its first day, to watch the work as it went."
    ],
    "tour": []
   },

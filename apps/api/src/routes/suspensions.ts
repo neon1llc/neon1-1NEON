@@ -8,6 +8,7 @@ import { testRun } from "../dev-guard.ts";
 import { NEVER_QUIET, balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant, afterPauses, todayIn } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
+import { orgWork } from "../lib/orgwork.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -43,9 +44,11 @@ export async function lastActive(k: Pick<Kit, "repo" | "cfg">, t: Tenant): Promi
 
 /** Work under way holds the inactivity clock: a paused project, a live care plan, or an invoice still owing (a credit never holds it) */
 async function engaged(k: Pick<Kit, "repo">, t: Tenant): Promise<boolean> {
-  for (const p of (await k.repo.listProjects(t.id)).filter((x) => !x.deletedAt && !x.ended)) {
+  // An organization can be suspended on this, so it's read again even if a copy is kept
+  const work = await orgWork(k.repo, t.id, { fresh: true });
+  for (const p of work.projects.filter((x) => !x.deletedAt && !x.ended)) {
     if (p.paused) return true;
-    const items = await k.repo.listItems(t.id, p.id);
+    const items = [...await work.items(p.id)];
     if (items.some((i) => (i.kind === "care" && !["done", "cancelled"].includes(i.status)) || (i.kind === "invoice" && i.status === "issued" && i.fields.type !== "credit" && balanceOf(i, items) > 0))) return true;
   }
   return false;

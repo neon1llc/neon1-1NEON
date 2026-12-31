@@ -11,7 +11,7 @@
 /* --- Saved view tabs (neon1 only) --- */
 .wk-strip { position: relative; margin-bottom: var(--sp-2); }
 .wk-tabs { display: flex; gap: var(--sp-1); align-items: center; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--sp-6); }
-.wk-tab { flex: none; white-space: nowrap; display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
+.wk-tab { transition: var(--state); flex: none; white-space: nowrap; display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--t-ctl) var(--mono); }
 .wk-tabs button:focus-visible { outline-offset: calc(-1 * var(--sp-1)); }
 /* Fade only the ends with more views. Keep the menu outside the strip's clip */
 .wk-strip:has(.before)::before, .wk-strip:has(.after)::after { content: ""; position: absolute; inset-block: 0; width: var(--sp-6); z-index: 1; pointer-events: none; background: linear-gradient(to var(--to), var(--bg) 2px, transparent); }
@@ -81,8 +81,11 @@
   .wk-line .wk-pop-wrap { position: static; }
   .wk-line .wk-pop { inset-inline: 0; min-width: 0; max-width: none; }
   .wk-line .wk-add { position: relative; }
-  .wk-line .wk-query, .searching .wk-line > :not(.wk-query) { display: none; }
-  .searching .wk-query { display: flex; flex: 1; max-width: none; }
+  /* The search field lies over the tools and the two cross, each keeping its place. What comes is there at once, so the tap that
+     opens the field can put the cursor in it and a phone offers its keyboard */
+  .wk-line > * { transition: var(--state), opacity var(--t-fast) var(--ease); }
+  .wk-line .wk-query { position: absolute; inset: 0 0 auto; max-width: none; }
+  .wk-bar:not(.searching) .wk-query, .searching .wk-line > :not(.wk-query) { visibility: hidden; opacity: 0; transition: opacity var(--t-fast) var(--ease), visibility 0s var(--t-fast); }
   .wk-q::-webkit-search-cancel-button { display: none; }
   @container wk-bar (width <= 29rem) {
     .wk-layouts button span { display: none; }
@@ -101,7 +104,7 @@
 .wk-display .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-values { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-0); min-width: 0; }
 .wk-values legend { font: var(--t-label) var(--mono); color: var(--muted); padding: 0 var(--sp-2); margin-bottom: var(--sp-1); }
-.wk-opt { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); cursor: pointer; font: var(--t-note) var(--sans); color: var(--text); margin: 0; transition: background var(--t-hover) var(--ease); }
+.wk-opt { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); cursor: pointer; font: var(--t-note) var(--sans); color: var(--text); margin: 0; transition: var(--state); }
 .wk-opt:hover { background: var(--accent-soft); }
 .wk-opt span { min-width: 0; overflow-wrap: anywhere; }
 .wk-menu { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -148,15 +151,16 @@
 .wk-list { display: grid; gap: var(--sp-3); }
 .wk-group { min-width: 0; }
 .wk-group-h { margin: 0 0 var(--sp-1); }
-.wk-group-h button { all: unset; display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
+.wk-group-h button { all: unset; transition: var(--state); display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
 .wk-group-h .wk-finished { min-height: var(--ctl-h-sm); }
-.wk-finished .arr { top: 0; color: var(--accent); }
+.wk-finished .arr { transition: var(--state), transform var(--t-base) var(--ease), rotate var(--t-base) var(--ease); top: 0; color: var(--accent); }
 .wk-finished small { font: var(--t-label) var(--mono); color: var(--muted); }
+@media (forced-colors: none) { .wk-group-h button { outline: 2px solid transparent; } }
 .wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Each property is a column of one width for every row, so the same property sits at the same x down the list; the title takes the rest. Dates end at the column's right edge, the rest start at its left */
 .wk-rows { list-style: none; margin: 0; padding: 0; --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: max(var(--tap), var(--sp-5)); }
 /* A whole-step line height, and padding that brings the title to the row's hit height, so the first line's center is the state icon's center and every row's height is whole pixels, however many lines a title takes */
-.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-note); --wk-hit: max(var(--tap), var(--sp-5)); }
+.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); transition: var(--state); font-size: var(--t-note); --wk-hit: max(var(--tap), var(--sp-5)); }
 .wk-rows > .wk-row:first-child { border-top-color: var(--line-strong); }
 .wk-state { display: grid; place-items: center; width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); }
 button.wk-state { cursor: pointer; }

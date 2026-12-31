@@ -10,6 +10,7 @@ import {
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
+import { orgWork } from "./lib/orgwork.ts";
 import { takePass, type PassOpts } from "./lib/pass.ts";
 import { outboxOp } from "./outbox.ts";
 import { alertNeon1 } from "./lib/alert.ts";
@@ -660,9 +661,11 @@ export async function sweepAutopay(k: K, at = new Date(), opts: PassOpts = {}) {
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || (!opts.only && !inSendingHours(at, t.timeZone))) continue;
     const today = todayIn(t.timeZone, at);
     try {
-      for (const p of await repo.listProjects(t.id)) {
+      // A kept copy says which invoices to look at. chargeInvoice reads the invoice again before anything is taken
+      const work = await orgWork(repo, t.id);
+      for (const p of work.projects) {
         if (p.deletedAt) continue;
-        for (const i of await repo.listItems(t.id, p.id)) {
+        for (const i of await work.items(p.id)) {
           const ap = i.kind === "invoice" && i.status === "issued" ? (i.fields as InvoiceFields).autopay : undefined;
           if (!ap || ap.on > today || (ap.status !== "scheduled" && ap.status !== "charging")) continue;
           const r = await chargeInvoice(k, t, p, i.id, today, { stale });

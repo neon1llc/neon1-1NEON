@@ -23,8 +23,8 @@
     "@aws-sdk/s3-request-presigner": "^3.1187.0",
     "@neon1llc/credits": "0.7.1",
     "@neon1llc/signup-guard": "0.1.5",
-    "@neon1llc/tokens": "0.1.70",
-    "@neon1llc/ui": "0.3.63",
+    "@neon1llc/tokens": "0.1.87",
+    "@neon1llc/ui": "0.3.72",
     "aws-jwt-verify": "^5.1.0",
     "hono": "^4.13.26",
     "otpauth": "^9.6.0",
@@ -33,6 +33,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@aws-sdk/util-dynamodb": "^3.996.10",
     "@hono/node-server": "^2.1.11",
     "@tiptap/core": "3.35.0",
     "@tiptap/extension-list": "3.35.0",

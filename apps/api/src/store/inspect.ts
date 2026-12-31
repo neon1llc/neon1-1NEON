@@ -96,6 +96,11 @@ export class InspectTable implements TableStore {
     this.dropped++;
   }
 
+  // Never the same twice: an inspection keeps nothing between pages
+  async rev() {
+    return crypto.randomUUID();
+  }
+
   async increment(_pk: string, _sk: string, by = 1) {
     this.dropped++;
     return by;

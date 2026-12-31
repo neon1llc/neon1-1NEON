@@ -21,6 +21,8 @@ npm run check   # types, tests, and build
 
 Locally there's no sign-in. Pick a demo account instead.
 
+To run all of 1NEON, sign-in and payments included, on data kept in one file and with nothing outside the machine: `npm run offline -- busy` ([docs/offline.md](docs/offline.md)).
+
 ## Design
 
 1NEON inherits its type and spacing scales from neon1.tech and adds only portal-level steps. See [docs/DESIGN.md](docs/DESIGN.md).

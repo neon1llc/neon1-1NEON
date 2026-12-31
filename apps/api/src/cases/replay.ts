@@ -76,8 +76,9 @@ function setClock(iso: string) {
 function resetClock() { globalThis.Date = RealDate; }
 
 
-/** Replay a case; the result says, for every event, whether 1NEON did what the case expected */
-export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string } = {}): Promise<Report> {
+/** Replay a case; the result says, for every event, whether 1NEON did what the case expected. `each` runs after every
+ * call, with the clock still at that moment, so a test can look at what the call left */
+export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string; each?: (at: string, tid: string | undefined) => Promise<void> } = {}): Promise<Report> {
   const { header, events } = c;
   const { repo } = deps;
   const mailer = deps.mailer ?? new MemoryMailer();
@@ -196,6 +197,7 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
         res.reason = e.fit === "gap" ? "authored as a gap, but 1NEON did it" : e.gap;
       }
       results.push(res);
+      await opts.each?.(e.at, tidAfter);
     }
   } finally {
     resetClock();

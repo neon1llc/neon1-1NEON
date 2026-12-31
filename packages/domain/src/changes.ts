@@ -15,7 +15,8 @@ export type NameOf = (userId: string) => string;
 
 // Words people read, for the stored values
 const HEALTH: Record<string, string> = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not assessed" };
-const STATUS: Record<string, string> = { backlog: "Backlog", cancelled: "Cancelled", open: "To do", doing: "Doing", blocked: "Blocked", done: "Done", draft: "Draft", proposed: "Proposed", declined: "Declined", approved: "Approved" };
+/** A status as the record writes it; playback.ts reads these back */
+export const STATUS_WORDS: Record<string, string> = { backlog: "Backlog", cancelled: "Cancelled", open: "To do", doing: "Doing", blocked: "Blocked", done: "Done", draft: "Draft", proposed: "Proposed", declined: "Declined", approved: "Approved" };
 
 
 // A short quote of free text: whole when short, cut at a word when long
@@ -30,6 +31,10 @@ function quote(s: string, n = 48): string {
 function words(key: string): string {
   return key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 }
+
+
+/** A title as the record quotes it, for reading a line back (playback.ts) */
+export const recordQuote = (s: string) => quote(s);
 
 
 // One value of a kind-specific field, in words
@@ -77,7 +82,7 @@ export function projectChanges(before: Project, after: Project, nameOf: NameOf):
 export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[] {
   const out: string[] = [];
   if (before.title !== after.title) out.push(`renamed ${quote(before.title)} → ${quote(after.title)}`);
-  if (before.status !== after.status) out.push(`status ${STATUS[before.status] ?? before.status} → ${STATUS[after.status] ?? after.status}`);
+  if (before.status !== after.status) out.push(`status ${STATUS_WORDS[before.status] ?? before.status} → ${STATUS_WORDS[after.status] ?? after.status}`);
   if ((before.assigneeId ?? "") !== (after.assigneeId ?? "")) out.push(after.assigneeId ? `assigned to ${nameOf(after.assigneeId)}${before.assigneeId ? ` (was ${nameOf(before.assigneeId)})` : ""}` : `unassigned from ${nameOf(before.assigneeId!)}`);
   if ((before.requestedBy ?? "") !== (after.requestedBy ?? "")) out.push(after.requestedBy ? `asked by ${nameOf(after.requestedBy)}` : "who asked cleared");
   if ((before.dueDate ?? "") !== (after.dueDate ?? "")) out.push(after.dueDate ? `due ${dayWords(before.dueDate)} → ${dayWords(after.dueDate)}` : `due date ${dayWords(before.dueDate)} cleared`);

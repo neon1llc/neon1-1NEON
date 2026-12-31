@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { prefs } from "../lib/prefs.ts";
 import type { LayoutId, WorkViewState } from "./types.ts";
-import { blankView, differs, fromSaved, hasViewParams, parseView, runWork, writeView, type Names } from "./view-state.ts";
+import { blankView, differs, fromSaved, hasViewParams, keepPast, parseView, runWork, writeView, type Names } from "./view-state.ts";
 
 
 // A person's own layout for a project, remembered in this browser
@@ -53,7 +53,7 @@ export function useWorkView({ pid, items, today, names, layouts, implied, saved,
   const put = (next: WorkViewState, to: string | null = savedId ?? null) => {
     const id = to ?? undefined;
     if (next.layout !== state.layout) prefs.set(mine(pid), next.layout);
-    setSp(writeView(next, id), { replace: next.layout === state.layout && id === savedId, preventScrollReset: true });
+    setSp(keepPast(writeView(next, id), sp), { replace: next.layout === state.layout && id === savedId, preventScrollReset: true });
   };
   const ran = useMemo(() => runWork(state, items, today, names, lanes, settling), [settling, JSON.stringify([...sp]), loaded?.id, items, today, names, lanes]); // eslint-disable-line react-hooks/exhaustive-deps
 

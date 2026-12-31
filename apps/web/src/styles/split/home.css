@@ -30,7 +30,7 @@
 /* Late work elsewhere has only its title to press, so the press covers the row, as Act rows do */
 .todo-t > a::after { content: ""; position: absolute; inset: 0; }
 .todo-t > a:focus-visible { outline: none; }
-.todo-arr { color: var(--muted); transition: color var(--t-hover); }
+.todo-arr { color: var(--muted); transition: var(--state); }
 .todo-go:hover .todo-verb { background: var(--accent-soft); }
 .todo-verb + .todo-arr { display: none; }
 @container tile (width <= 30rem) {
@@ -60,6 +60,14 @@
 .mark.k-other { background: var(--muted); }
 .cal-day-head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .cal-day-head .spacer { flex: 1; }
+/* Subscribe: the address fills the row beside Copy; on a phone Copy takes the next line */
+.cal-sub-url { display: flex; gap: var(--sp-2); align-items: stretch; flex-wrap: wrap; }
+.cal-sub-url input { flex: 1 1 16rem; min-width: 0; font-family: var(--mono); font-size: var(--t-note); }
+.cal-sub-on { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; font-size: var(--t-note); }
+.cal-sub-on small { display: block; color: var(--muted); }
+.cal-sub p { margin: 0; }
+/* On a phone a panel that opens under the month stops clear of the top bar and the tab bar, not behind them */
+@media (width <= 640px) { .cal-day { scroll-margin-block: calc(var(--top-h) + var(--sp-3)) calc(var(--top-h) + env(safe-area-inset-bottom) + var(--sp-3)); } }
 .cal-day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-0); }
 .cal-form .row2, .cal-form .row3 { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cal-form .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -98,7 +106,7 @@
 @media (pointer: coarse) {
   .glance .g-name { display: block; line-height: var(--hit); }
 }
-.guide-links .guide-chat { justify-self: start; text-align: left; font-weight: 600; text-decoration: none; color: var(--accent); }
+.guide-links .guide-chat { justify-self: start; text-align: left; font-weight: 600; text-decoration: underline transparent; color: var(--accent); }
 .guide-links .guide-chat:hover { text-decoration: underline; }
 .home-head .page-title { margin: 0; overflow-wrap: anywhere; }
 .home-sub { margin: var(--sp-0) 0 0; font-size: var(--t-label); color: var(--muted); }
@@ -109,7 +117,7 @@
 /* The arrow leans left on hover, as an outbound arrow leans out, and turns down while the menu is open */
 .vm-btn:hover .arr { translate: -2px 0; }
 /* Turned down, the arrow is narrower than its box (.8em in .95em): move it half the difference so both ends of the button match */
-.vm[data-open] .vm-btn .arr { transform: rotate(-90deg); translate: .075em 0; }
+:is(.vm[data-open] .vm-btn, .vm-btn[data-arm]) .arr { transform: rotate(-90deg); translate: .075em 0; }
 .vm-panel { position: absolute; right: 0; top: calc(100% + var(--sp-1)); z-index: 30; width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: min(var(--fit, 70dvh), 560px); overflow: auto; overscroll-behavior: contain; padding: var(--sp-2) 0; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow-pop); animation: pop var(--t-base) var(--ease) backwards; transform-origin: top right; }
 @media (width <= 640px) {
   .vm-panel { width: min(288px, calc(100vw - 6 * var(--sp-4))); }
@@ -129,6 +137,7 @@
 /* The panel scrolls and its rows reach its edges: the focus ring is drawn inside the row */
 .vm-row:focus-visible { outline-offset: -2px; }
 .vm-row + .vm-row { margin-top: var(--sp-0); }
+.vm-tick, .vm-t { transition: var(--state), opacity var(--t-fast) var(--ease); }
 .vm-tick { display: grid; place-items: center; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); color: var(--accent); }
 .vm-t { min-width: 0; overflow-wrap: anywhere; }
 .vm-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); border-top: 1px solid var(--line); }
@@ -145,8 +154,9 @@
 .hg[data-bp="narrow"] { column-gap: var(--sp-3); }
 /* While Home's reads answer, each card waits in its box as a still card with its title (components/home-wait.tsx) */
 .hg-wait .tile-body > .card { animation: none; }
-/* Cards glide only while arranging: on load and on return to Home, a saved layout is simply there */
+/* Cards glide while arranging, and when a press changes how tall one is: on load and on return to Home, a saved layout is simply there */
 .tile { position: absolute; top: 0; left: 0; display: flex; }
+.hg.gliding { transition: height var(--t-base) var(--ease); }
 .hg.arranging { transition: height var(--t-base) var(--ease); background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc((100% + var(--sp-4)) / 12) 100%; background-position: calc(-1 * var(--sp-4) / 2) 0; }
 /* No inner scroll: a card is always as tall as its content, so the page scrolls, never the card */
 /* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a
@@ -267,7 +277,6 @@
 @media (prefers-reduced-motion: reduce) {
   .vm-btn:hover .arr { translate: none; }
 }
-:root[data-motion="off"] .vm-panel { animation: none; }
 :root[data-motion="off"] .vm-btn:hover .arr { translate: none; }
 .needs .late-elsewhere { margin-top: var(--sp-4); }
 

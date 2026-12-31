@@ -17,6 +17,7 @@ import { PageBrief, usePageBrief } from "../components/page-brief.tsx";
 import { ProjectWait } from "../components/project-wait.tsx";
 import { useItemRoute } from "../lib/item-route.ts";
 import { NeonPath, phaseAt } from "../components/neon-path.tsx";
+import { usePastLane } from "../lib/past.ts";
 import { ItemPanel, useDeleteItem, useMayDelete, waitsOn } from "../components/item-panel.tsx";
 import { downloadDocx, FICTIONAL } from "../lib/docx.ts";
 import { MarkupList } from "../components/markup.tsx";
@@ -137,6 +138,8 @@ export function ProjectPage() {
   // The list first (it turns the key into an ID), then the project; a failure says so with Try again
   const out = { to: `/o/${summary.slug}/projects`, label: "All projects" };
   const waitList = gate([projects], { out });
+  // While the Work view plays a past day back, the path stands where the project stood then
+  const pastLane = usePastLane(pid ?? "");
   if (waitList) return waitList;
   // An unknown key gets a clear empty state, not a spinner
   if (!pid) return (
@@ -197,14 +200,15 @@ export function ProjectPage() {
       <div className="proj-meta mono small muted">{p.key}{bench && <> · Workbench</>}</div>
       <div className="proj-head">
         <h1 className="page-title">
-          {p.name} <Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} />
+          {/* A past day on the board has its own day and lane on the date line, so today's standing steps aside */}
+          {p.name} {!pastLane && <Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} />}
           {p.archived && <span className="tag warn">archived</span>}
         </h1>
         {/* How to look at it: the overview, the shared page, updates, a board, or a timeline */}
         <LensBar base={base} current={lens} pid={p.id} />
       </div>
       {/* The NEON path: where the project stands, and the way into each phase's work */}
-      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === here?.id)} stageId={bench ? "open" : here?.id ?? p.stageId} since={stageSince(p.stageEnteredAt)} closed={closed} ended={!!p.ended} progress={prog}
+      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === here?.id)} stageId={bench ? "open" : pastLane ?? here?.id ?? p.stageId} since={pastLane ? "" : stageSince(p.stageEnteredAt)} closed={pastLane ? isClosed(lanes, pastLane) : closed} ended={!!p.ended} progress={prog}
         slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
       {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
       {(lens === "overview" || lens === "steps") && (!p.archived || closed) && (!p.ended || closed) && <NextStep project={p} items={items} payer={detail.data?.payer} stage={lanes[stageAt]} base={base} />}

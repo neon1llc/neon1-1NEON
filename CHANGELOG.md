@@ -7,6 +7,9 @@
 ### Added
 - Bringing back someone who never accepted their invitation says they are invited again and that no email goes out, where it said they were back. An invitation's "email sent" says when. The invitation screen names itself in the browser tab.
 - When neon1 resets a lost sign-in, the date goes in your security history and you get an email saying it was done.
+- Home's calendar has **Subscribe**: a private address a calendar app reads your dates from and keeps current. It holds what you may see, decided at each read, as titles and dates with a link back, and no amounts. Making one takes a second step. The address is shown once, listed in Account safety beside your devices, and stops at once when you turn it off, replace it, sign out everywhere, or leave the organization. For a client's own people.
+- A day on Home's calendar has **Add to calendar** on each dated thing. It makes a calendar file with that one date: a title, the day or the time in the organization's time zone, and the link back to 1NEON. An invoice is named by its number, never its amount. The file is a copy and doesn't follow later changes.
+- **Play it back**, in a project's Work: a date line under the board shows it as it stood on any past day, and Play runs the project from its first day to today. Marks are decisions, approvals, deliveries, and dates that moved. It reads the activity already recorded, shows only work you can open today, and no amounts. The closeout record links to it.
 - neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
 - Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
@@ -14,6 +17,9 @@
 
 ### Fixed
 - A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
+- When the connection drops before any of 1NEON's files arrive, the page says it didn't finish loading and offers to try again, where it used to stay blank. Trying again keeps your place.
+- A long reply by email to a chat posts in the chat, where one over 2,000 characters was refused.
+- In January, a time from the evening of December 31 shows the year it happened in.
 - An empty file says it is empty, where the upload said "That must be at least 0." A number that has to be more than a limit says "more than", where it said "at least".
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.

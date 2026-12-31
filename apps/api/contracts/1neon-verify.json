@@ -1,0 +1,270 @@
+{
+  "source": "neon1-1NEON apps/api/contracts/1neon-verify.json",
+  "caller": "1NEON",
+  "service": "neon1-verify",
+  "asks": [
+    {
+      "name": "a challenge for a form",
+      "request": {
+        "action": "contact",
+        "ip": "203.0.113.7",
+        "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "op": "gate.issue"
+      },
+      "response": {
+        "ok": true,
+        "challenge": {
+          "id": "<any>",
+          "bits": "<any>",
+          "minMs": "<any>"
+        }
+      }
+    },
+    {
+      "name": "a solved form goes on",
+      "request": {
+        "action": "contact",
+        "id": "<solved contact id>",
+        "nonce": "<solved contact nonce>",
+        "signals": {
+          "keys": 40,
+          "pointers": 3,
+          "touches": 0
+        },
+        "ip": "203.0.113.7",
+        "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "op": "gate.verify"
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "name": "a form whose hidden field was filled goes on, marked",
+      "request": {
+        "action": "contact",
+        "id": "<solved contact id>",
+        "nonce": "<solved contact nonce>",
+        "signals": {
+          "keys": 40,
+          "pointers": 3,
+          "touches": 0
+        },
+        "ip": "203.0.113.7",
+        "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "hidden": "filled",
+        "op": "gate.verify"
+      },
+      "response": {
+        "ok": true,
+        "suspect": true
+      }
+    },
+    {
+      "name": "a form goes on unchecked when the service has lost its table",
+      "given": "the table is down",
+      "request": {
+        "action": "contact",
+        "id": "<solved contact id>",
+        "nonce": "<solved contact nonce>",
+        "signals": {
+          "keys": 40,
+          "pointers": 3,
+          "touches": 0
+        },
+        "ip": "203.0.113.7",
+        "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "op": "gate.verify"
+      },
+      "response": {
+        "ok": true,
+        "degraded": true
+      }
+    },
+    {
+      "name": "an old challenge gets a new one",
+      "request": {
+        "action": "contact",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "nonce": "1",
+        "signals": {
+          "keys": 40,
+          "pointers": 3,
+          "touches": 0
+        },
+        "ip": "203.0.113.7",
+        "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "op": "gate.verify"
+      },
+      "response": {
+        "ok": false,
+        "challenge": {
+          "id": "<any>"
+        }
+      }
+    },
+    {
+      "name": "a flagged network is asked to verify an email",
+      "given": "the network is flagged",
+      "request": {
+        "action": "contact",
+        "id": "<solved contact id>",
+        "nonce": "<solved contact nonce>",
+        "signals": {
+          "keys": 40,
+          "pointers": 3,
+          "touches": 0
+        },
+        "ip": "203.0.113.7",
+        "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "op": "gate.verify"
+      },
+      "response": {
+        "ok": false,
+        "reason": "email"
+      }
+    },
+    {
+      "name": "an address on a form is looked up",
+      "request": {
+        "email": "tomas@example.com",
+        "op": "email.check"
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "name": "a browser that never proved the address",
+      "request": {
+        "email": "tomas@example.com",
+        "op": "device.check"
+      },
+      "response": {
+        "ok": true,
+        "known": false
+      }
+    },
+    {
+      "name": "an address as it's typed",
+      "request": {
+        "email": "tomas@example.com",
+        "ip": "203.0.113.7",
+        "op": "email.precheck"
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "name": "a mistyped domain gets a suggestion",
+      "request": {
+        "email": "tomas@gmial.com",
+        "ip": "203.0.113.7",
+        "op": "email.precheck"
+      },
+      "response": {
+        "suggest": "<any>"
+      }
+    },
+    {
+      "name": "a solved check before a code",
+      "request": {
+        "action": "code",
+        "id": "<solved code id>",
+        "nonce": "<solved code nonce>",
+        "signals": {
+          "keys": 40,
+          "pointers": 3,
+          "touches": 0
+        },
+        "ip": "203.0.113.7",
+        "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "op": "gate.verify"
+      },
+      "response": {
+        "ok": true,
+        "pass": "<any>"
+      }
+    },
+    {
+      "name": "a code to send",
+      "request": {
+        "pass": "<pass>",
+        "email": "tomas@example.com",
+        "ip": "203.0.113.7",
+        "op": "code.start"
+      },
+      "response": {
+        "ok": true,
+        "send": {
+          "to": "tomas@example.com",
+          "code": "<any>"
+        },
+        "ticket": "<any>"
+      }
+    },
+    {
+      "name": "the right code",
+      "request": {
+        "email": "tomas@example.com",
+        "code": "<code>",
+        "ticket": "<ticket>",
+        "op": "code.confirm"
+      },
+      "response": {
+        "ok": true,
+        "device": "<any>",
+        "clearance": "<any>"
+      }
+    },
+    {
+      "name": "the wrong code",
+      "request": {
+        "email": "tomas@example.com",
+        "code": "nope",
+        "ticket": "<ticket>",
+        "op": "code.confirm"
+      },
+      "response": {
+        "ok": false,
+        "reason": "wrong"
+      }
+    },
+    {
+      "name": "a signed-in browser is remembered",
+      "request": {
+        "op": "device.remember",
+        "email": "tomas@example.com",
+        "proof": "session-0123456789abcdef"
+      },
+      "response": {
+        "ok": true,
+        "device": "<any>"
+      }
+    },
+    {
+      "name": "every browser is forgotten",
+      "request": {
+        "op": "device.forget",
+        "email": "tomas@example.com",
+        "all": true
+      },
+      "response": {
+        "ok": true
+      }
+    },
+    {
+      "name": "an address with no pass to forget",
+      "request": {
+        "op": "device.forget",
+        "email": "not an address",
+        "all": true
+      },
+      "response": {
+        "ok": false,
+        "reason": "input"
+      }
+    }
+  ]
+}

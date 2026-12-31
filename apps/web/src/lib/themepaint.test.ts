@@ -150,18 +150,25 @@ describe("painting from the saved choice", () => {
     expect(m.prefs.get()).toMatchObject({ theme: "sentinel", mode: "light" });
   });
 
-  it("Sentinel never plays the dawn or the flicker, and Matrix going dark flicks without a transition", async () => {
-    const m = await fresh();
+  it("Sentinel fades with no dawn or flicker, Matrix going dark fades with the flick, and a size fades nothing", async () => {
+    let m = await fresh();
     seed("sentinel", true);
     m.paintTheme({ instant: true });
     m.saveLook("providence");
-    expect(pending).toHaveLength(0);
+    expect(pending).toHaveLength(1);
+    expect([...classes].filter((c) => c.endsWith("-ease") || c.endsWith("-vt"))).toEqual(["theme-ease"]);
+    flush();
     expect(painted()).toBe("providence");
     expect([...classes].some((c) => c.startsWith("flick"))).toBe(false);
+    vi.stubGlobal("document", { ...document, documentElement: root() });
+    m = await fresh();
     seed("matrix", false);
     m.paintTheme({ instant: true });
-    m.saveLook("plugged");
+    m.prefs.set({ scale: 120 });
     expect(pending).toHaveLength(0);
+    m.saveLook("plugged");
+    expect(pending).toHaveLength(1);
+    flush();
     expect(classes.has("flick-on")).toBe(true);
     expect(painted()).toBe("plugged");
   });

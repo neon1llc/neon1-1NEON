@@ -32,9 +32,7 @@ import { sweepTopUps } from "../topups.ts";
 import { beforeDeadline, drainOutbox } from "../outbox.ts";
 import { sweepFiles } from "../files.ts";
 import { sweepBugs } from "../routes/bug.ts";
-import { chatReplyByEmail } from "../routes/chat.ts";
-import { oncePerMail } from "../lib/reply.ts";
-import { projectReplyByEmail } from "../routes/stream.ts";
+import { mailReply, type MailReply } from "../mail-reply.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
 import { Credits, KvCreditStore } from "@neon1llc/credits";
@@ -228,24 +226,9 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     }
     return { statusCode: 200, body: "ok" };
   }
-  // neon1-notify posting an emailed reply into a chat. A direct invoke needs IAM permission on this function, and no
-  // browser request has this top-level shape, so it cannot be forged from the internet
-  if ((event as { source?: string }).source === "neon1-notify") {
-    const e = event as unknown as { op?: string; tenantId?: string; ref?: string; text?: string; from?: string; id?: string };
-    // Lambda may run the same mail again, so each message posts once
-    return oncePerMail(repo, e.id, async () => {
-      // A reply to a project message's email posts in that project's Updates, as the person it was sent to
-      if (e.op === "project-reply" && e.ref && e.text && e.from) {
-        const result = await projectReplyByEmail({ repo }, e.ref, e.text, e.from);
-        console.log(JSON.stringify({ level: "info", message: "project reply by email", posted: result.posted, ...(result.posted ? {} : { reason: result.reason }) }));
-        return result;
-      }
-      if (e.op !== "chat-reply" || !e.tenantId || !e.text || !e.from) throw new Error("bad neon1-notify event");
-      const result = await chatReplyByEmail({ repo, d: deps, cfg, drainNow: async () => undefined }, e.tenantId, e.text, e.from);
-      console.log(JSON.stringify({ level: "info", message: "chat reply by email", posted: result.posted, ...(result.posted ? {} : { reason: result.reason }) }));
-      return result;
-    });
-  }
+  // neon1-notify posting an emailed reply. A direct invoke needs IAM permission on this function, and no browser request has this
+  // top-level shape, so it cannot be forged from the internet
+  if ((event as { source?: string }).source === "neon1-notify") return mailReply({ repo, d: deps, cfg }, event as unknown as MailReply);
   // Opening or ending a read-only page check (inspect.ts). A direct invoke like the one above, so AWS decides who may
   if ((event as { source?: string }).source === "neon1-inspect") {
     const e = event as { op?: string; minutes?: number };

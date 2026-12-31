@@ -1,0 +1,64 @@
+# .github/workflows/corpus-sync.yml - Offer dev the words as soon as neon1-corpus releases: every 15 minutes, for a
+# release not yet offered, refresh the copies (legal pages, FAQs, page help, and Neo's project help) from content-clean,
+# the corpus branch dev follows and a release is merged back into. A change is pushed as a branch with an issue that
+# links to it, since the organization keeps Actions from opening pull requests. Watching needs no token that reaches
+# across repositories. Schedules run from main only
+
+name: corpus-sync
+
+on:
+  schedule:
+    - cron: "9,24,39,54 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-sync
+
+jobs:
+  copies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    steps:
+      # The token stays for the branch push below; nothing else in this job runs third-party code
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # The branch is kept until it's merged and the closed issue after, so one release is offered once
+      - name: Offer changed copies for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/neon1llc/neon1-corpus/releases/latest --jq .tag_name)
+          title="Corpus copies ready to review ($tag)"
+          branch="corpus-sync/$tag"
+          seen=$(gh issue list --state all --limit 100 --json title --jq "map(select(.title == \"$title\")) | length")
+          if [ "$seen" -gt 0 ] || [ -n "$(git ls-remote --heads origin "$branch")" ]; then
+            echo "$tag was already offered"
+            exit 0
+          fi
+          node scripts/corpus-copies.mjs sync content-clean
+          if git diff --quiet; then
+            echo "the copies already hold $tag"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "chore: refresh the copies from neon1-corpus"
+          git push origin "$branch"
+          gh workflow run ci.yml --ref "$branch"
+          gh issue create --title "$title" --body "neon1-corpus released $tag, and these copies were behind.
+
+          [Open the pull request](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/dev...${branch}?expand=1)"

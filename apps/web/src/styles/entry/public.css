@@ -11,7 +11,7 @@
 /* Wordmark: 1NEON folds out to "1portal Needs Execute Observe Normalize", in the logo's place and at its height, so nothing below moves.
    Open, the type shrinks until the rings, all 35 mono characters (.62em each with the spacing), and the four .3em word gaps fit on one line */
 .signin .word { container-type: inline-size; font: 600 var(--t-body) var(--mono); white-space: nowrap; cursor: default; border-radius: var(--r-xs); }
-.signin .word .wm { --big: min(calc(3.25 * var(--site-rem)), 15cqi); --fit: min(var(--big), calc((100cqi - 2 * var(--box-in, 1rem)) / 24.6)); display: inline-flex; align-items: flex-start; line-height: 1.2; font-size: var(--big); letter-spacing: .02em; transition: font-size .6s ease; }
+.signin .word .wm { --big: min(calc(3.25 * var(--site-rem)), 15cqi); --fit: min(var(--big), calc((100cqi - 2 * var(--box-in, 1rem)) / 24.6)); display: inline-flex; align-items: flex-start; line-height: 1.2; font-size: var(--big); letter-spacing: .02em; transition: font-size var(--t-open) var(--ease); }
 .signin .word.open .wm { font-size: var(--fit); }
 
 /* The rings sit left of the word at about a letter and a half wide, scaling with it */
@@ -21,11 +21,11 @@
 .signin .word .seg { display: inline-flex; align-items: flex-start; }
 .signin .word .init { color: #8CFFBE; text-shadow: 0 0 8px rgba(108, 255, 168, .55), 0 0 24px rgba(108, 255, 168, .35); }
 .signin .word .rest { display: inline-block; overflow: hidden; max-width: 0; opacity: 0; color: var(--m-muted, #CBD1CC); font-weight: 500;
-  transition: max-width .6s ease, opacity .45s ease; }
+  transition: max-width var(--t-open) var(--ease), opacity var(--t-slow) var(--ease); }
 .signin .word.open .rest { max-width: calc(var(--n) * (1ch + .02em) + 1px); opacity: 1; }
 
 /* Open, a small gap between the words, so it reads as words and not one long run */
-.signin .word .seg + .seg { transition: margin-left .6s ease; }
+.signin .word .seg + .seg { transition: margin-left var(--t-open) var(--ease); }
 .signin .word.open .seg + .seg { margin-left: .3em; }
 
 /* Lost signal, in the sign-in's place: the same word at the same size, glitching */
@@ -129,11 +129,10 @@ details.faq p { margin: 0 0 var(--sp-3); }
    with the palette; amber reads as "needs a look" and measures 10.9:1 on the void */
 .signin .field-error { margin: 0; text-align: left; color: #FFB86B; }
 
-/* Questions and folds open to their height instead of jumping */
-details.faq::details-content { height: 0; overflow: clip; transition: height var(--t-open) var(--ease-open), content-visibility var(--t-open) allow-discrete; }
-details.faq[open]::details-content { height: auto; }
-
 /* An open fold draws a brand rule under its header, like the one under a dropdown's placeholder */
+/* Shut, the line is there with no ink and takes no room, so it eases in */
+.ag-group.fold > summary { border-bottom: 1.5px solid transparent; margin-bottom: -1.5px; }
+.ag-group.fold[open] > summary { margin-bottom: 0; }
 details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5px solid var(--accent); }
 @supports (appearance: base-select) {
   /* The dark sign-in screen: the neon arrow, a dark list */
@@ -144,11 +143,11 @@ details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5
 }
 .theme-sw { position: relative; flex: none; width: calc(52px * var(--k, 1)); height: calc(28px * var(--k, 1)); margin-left: auto; padding: 0; border-radius: var(--r-pill); cursor: pointer;
   background: var(--panel); border: 1px solid var(--line-strong); color: var(--muted); }
-.theme-sw svg { position: absolute; top: 50%; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); translate: 0 -50%; z-index: 1; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: color .25s, opacity .25s; }
+.theme-sw svg { position: absolute; top: 50%; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); translate: 0 -50%; z-index: 1; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: var(--state), opacity var(--t-base) var(--ease); }
 .theme-sun { left: 6px; }
 .theme-moon { right: 6px; }
 .theme-moon path { fill: currentColor; stroke: none; }
-.theme-knob { position: absolute; top: 2px; left: 2px; width: calc(22px * var(--k, 1)); height: calc(22px * var(--k, 1)); border-radius: 50%; background: var(--accent-soft); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.theme-knob { position: absolute; top: 2px; left: 2px; width: calc(22px * var(--k, 1)); height: calc(22px * var(--k, 1)); border-radius: 50%; background: var(--accent-soft); transition: transform var(--t-base) cubic-bezier(.2, .8, .2, 1); }
 .theme-sw[aria-checked="true"] .theme-knob { transform: translateX(calc(24px * var(--k, 1))); }
 .theme-sw[aria-checked="false"] .theme-sun, .theme-sw[aria-checked="true"] .theme-moon { color: var(--accent); }
 .theme-sw[aria-checked="false"] .theme-moon, .theme-sw[aria-checked="true"] .theme-sun { opacity: .6; }
@@ -160,11 +159,6 @@ details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5
 :root.dawn-vt::view-transition-old(*) { animation: none !important; }
 :root.dawn-vt::view-transition-new(*) { animation-name: dawn-in !important; animation-fill-mode: both !important; }
 @keyframes dawn-in { from { opacity: 0; filter: brightness(1.16) saturate(.82); } 45% { opacity: .55; } to { opacity: 1; filter: brightness(1) saturate(1); } }
-:root.theme-dawn, :root.theme-dawn *, :root.theme-dawn *::before, :root.theme-dawn *::after {
-  transition: background-color var(--dawn) var(--dawn-ease), color var(--dawn) var(--dawn-ease), border-color var(--dawn) var(--dawn-ease),
-    fill var(--dawn) var(--dawn-ease), stroke var(--dawn) var(--dawn-ease), box-shadow var(--dawn) var(--dawn-ease), text-shadow var(--dawn) var(--dawn-ease),
-    transform var(--t-base) var(--ease-open), opacity var(--t-base) var(--ease), visibility var(--t-base) !important;
-}
 
 /* The lit fixtures (the logo, wordmark, and sign-in mark) are their own layers in a dawn: the dark green fixture they rest as is already there
    underneath, and the glow of the lit one dims slowly away over it, so they never vanish before the light comes up (Pradeep). Neo's

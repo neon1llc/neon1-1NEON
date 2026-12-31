@@ -7,7 +7,7 @@ a:not(.ext):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pick label.chip { position: relative; display: inline-flex; align-items: center; }
 .btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--t-ctl) var(--mono); letter-spacing: .02em;
-  border-radius: var(--r-sm); padding: var(--sp-1) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); transition: box-shadow .2s, background .2s, color .2s; }
+  border-radius: var(--r-sm); padding: var(--sp-1) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); transition: var(--state); }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
 .btn-primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
 .btn-ghost { background: transparent; color: var(--accent); }
@@ -52,7 +52,7 @@ input:focus, textarea:focus, select:focus, select:open, input[type="date"]:focus
 /* Boxes and dots keep the brand color, and show a ring only for keyboard focus, never a square on click */
 /* Checkboxes and radios keep their own size: the full-width rule above is for text fields */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); min-height: 0; padding: 0; flex: none; border-radius: var(--r-xs); }
-input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; box-shadow: none; }
+input[type="checkbox"]:focus, input[type="radio"]:focus { outline-color: transparent; box-shadow: none; }
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Pop-up menus, such as the chooser's list */
@@ -88,7 +88,7 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .diff b { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 
 /* Toasts and inline notices */
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); animation: toast-in var(--t-base) var(--ease); }
+.toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; max-width: calc(100vw - var(--sp-4)); overflow: visible; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); animation: toast-in var(--t-base) var(--ease); }
 .notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 8%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }
 
 .on-touch { display: none; }
@@ -231,7 +231,7 @@ html.body-scrolls body { position: fixed; inset: 0; box-sizing: border-box; over
 html.body-scrolls .top { background: var(--bg); backdrop-filter: none; }
 html.body-scrolls:has(.signin) { background: var(--void); }
 html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 60%, var(--bg)); }
-.row-menu-btn { display: grid; place-items: center; flex: none; min-width: max(var(--tap), var(--sp-5)); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .8; cursor: pointer; transition: opacity .15s ease; }
+.row-menu-btn { display: grid; place-items: center; flex: none; min-width: max(var(--tap), var(--sp-5)); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .8; cursor: pointer; transition: var(--state), opacity var(--t-fast) var(--ease); }
 .row-menu-btn:hover, .row-menu.open .row-menu-btn { background: var(--accent-soft); color: var(--text); }
 .row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--t-ctl) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
 
@@ -272,7 +272,8 @@ a.ext:hover { color: var(--accent); }
 /* One arrow, one size (the landing's code and resources folds): every disclosure, pager, and card open or close
    arrow is this shape at --arr-fs. components/ui.tsx Arr turns it with the rotate property, leaving transform free
    for an opening turn. The outbound link's northeast arrow (a.ext) is its own mark and size */
-.arr-right { rotate: 180deg; }
+:where(button, a, summary) > :where(.arr) { transition: var(--state), rotate var(--t-base) var(--ease); }
+.arr-right { rotate: -180deg; } /* a quarter turn from down */
 .arr-down { rotate: -90deg; }
 .arr-up { rotate: 90deg; }
 .arr-ne { rotate: 135deg; }
@@ -285,7 +286,7 @@ a.ext:hover { color: var(--accent); }
 @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
 
 /* Fields settle their border and glow instead of snapping */
-input, textarea, select, .chip { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+input, textarea, select, .chip { transition: var(--state); }
 dialog[open] { animation: pop var(--t-base) var(--ease); }
 dialog[open]::backdrop { animation: fade-in var(--t-base) var(--ease); }
 dialog.sheet[open] { animation: sheet-in var(--t-base) var(--ease); }

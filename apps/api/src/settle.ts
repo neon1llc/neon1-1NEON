@@ -5,12 +5,14 @@
 
 import { balanceOf, money, todayIn, type Item, type PaymentFields } from "@1neon/domain";
 import { UNREAD, recordCharge, saveMethod, savePayment, settling, stripePaymentId, writePayment } from "./charges.ts";
+import { ConflictError } from "./store/types.ts";
 import { findUnheardDisputes, settleDispute, settleWaiting } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { adminNow } from "./lib/clients.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
+import { isSettled, settledUntil } from "./lib/orgwork.ts";
 import type { HeardPayment, PaymentEvent } from "./payments.ts";
 import { paymentAlert, type About } from "./lib/paymentalert.ts";
 import { bookTopUp } from "./topups.ts";
@@ -154,6 +156,8 @@ async function keepSaved(k: K, setupId: string) {
 // ALERT_MINUTES is neon1's to look at. An alert that didn't go out is tried again after LEASE_MINUTES, then after twice as long each time, up to
 // a day
 const EVERY_MINUTES = 5, LOOK_BACK_DAYS = 21, ALERT_MINUTES = 60, LEASE_MINUTES = 10, SEND_MS = 8_000;
+// How long a finished payment, or one of another environment's, goes without being looked up again
+const SURE_MS = 60 * 60_000;
 
 /**
  * Record the payments whose notice from Stripe never came. Stripe is asked for every payment made lately, and each one
@@ -163,11 +167,15 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
   const { repo } = k, pay = k.d.payments;
   if (!pay) return { recorded: 0 };
   const slot = Math.floor(at.getTime() / (EVERY_MINUTES * 60_000));
+  // Each minute's run asks; a write that's refused is charged like one that lands
+  if (isSettled(repo, `payments#${slot}`)) return { recorded: 0, skipped: true };
   try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#payments#${slot}`, ttl: Math.floor(at.getTime() / 1000) + 86_400 }, guard: { create: true } }]);
-  } catch {
+  } catch (e) {
+    if (e instanceof ConflictError) settledUntil(repo, `payments#${slot}`, Date.now() + EVERY_MINUTES * 60_000);
     return { recorded: 0, skipped: true };
   }
+  settledUntil(repo, `payments#${slot}`, Date.now() + EVERY_MINUTES * 60_000);
   let recorded = 0, waiting = 0, alerted = 0;
   let heard: HeardPayment[];
   try {
@@ -184,18 +192,22 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     const id = e.session?.id ?? e.intent!.id, state = stateOf(e);
     // Its own notice can still be on the way
     if (!tenantId || !projectId || !invoiceId || at.getTime() - e.created * 1000 < EVERY_MINUTES * 60_000) continue;
+    // Every payment of the last three weeks is heard of each time. One recorded and finished stays so
+    if (isSettled(repo, `payment#${id}#${state}`)) continue;
     const settled = async () => {
       const p = await repo.getItem(tenantId, projectId, stripePaymentId(tenantId, id));
       return p ? (p.status !== "pending" || state === "on its way" ? "yes" : "pending") : "no";
     };
     try {
       const before = await settled();
+      const sure = () => settledUntil(repo, `payment#${id}#${state}`, Date.now() + SURE_MS);
+      if (before === "yes" && state !== "on its way") sure();
       // A saved card or bank account's refused try, or a hold let go, took nothing (charges.ts tries again by itself)
       if (before === "yes" && e.refunded) await tellRefunded(k, e, at);
       if (before === "yes" || (e.intent && before === "no" && state === "refused")) continue;
       const [t, p, invoice] = await Promise.all([repo.getTenant(tenantId), repo.getProject(tenantId, projectId), repo.getItem(tenantId, projectId, invoiceId)]);
       // Another environment's payment on the same Stripe account, or records since deleted or reset
-      if (!t || !p || !invoice) continue;
+      if (!t || !p || !invoice) { sure(); continue; }
       // Nobody waits on a refused transfer once its invoice is paid or void
       if (before === "no" && state === "refused" && invoice.status !== "issued") continue;
       const hand = before === "no" && state !== "refused" ? await matchByHand(k, e, invoice) : undefined;

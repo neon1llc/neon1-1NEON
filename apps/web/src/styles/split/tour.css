@@ -17,4 +17,5 @@
   .driver-popover.n1-tour .driver-popover-close-btn { width: var(--hit); height: var(--hit); }
 }
 /* The tour's library clears every button's ring; the keyboard needs to see where it is */
+.driver-popover.n1-tour button { outline: 2px solid transparent; outline-offset: 2px; transition: var(--state); }
 .driver-popover.n1-tour button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

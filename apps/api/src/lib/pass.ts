@@ -3,6 +3,7 @@
 // goes on from there: a pass counts as done only after its last organization.
 import type { Tenant } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
+import { isSettled, settledUntil } from "./orgwork.ts";
 import { ConflictError, type Row } from "../store/types.ts";
 
 /** How a scheduled pass is run: for one organization alone (dev's test clock), or until a moment */
@@ -25,6 +26,8 @@ export interface Pass {
 
 // Longer than the function may run, so nobody takes over a pass that is still going
 const LEASE_MS = 60_000;
+// A daily pass's id is asked for until midnight
+const DONE_MS = 24 * 60 * 60_000;
 
 /**
  * Take the pass named `id` (its name and its hour or day), or nothing when it's done or another run has it. A run that
@@ -35,9 +38,12 @@ export async function takePass(repo: Repo, id: string, at: Date, opts: PassOpts 
   // One organization on its own clock: no claim, and no read of the others
   if (opts.only) return { each: () => repo.eachTenant(opts.only) };
   const deadline = opts.deadline ?? Infinity;
-  if (Date.now() >= deadline) return undefined;
+  if (Date.now() >= deadline || isSettled(repo, id)) return undefined;
   const key = { PK: "CONFIG", SK: id };
   const was = await repo.table.get(key.PK, key.SK);
+  // Done stays done, so this process needn't ask again each minute until the hour or day is over
+  const finished = () => settledUntil(repo, id, Date.now() + DONE_MS);
+  if (was && was.state !== "running") finished();
   // A row without a state was written before passes kept their place, and means done
   if (was && (was.state !== "running" || Number(was.leaseUntil) > Date.now())) return undefined;
   if (was && !was.released) console.error(JSON.stringify({ level: "error", message: "scheduled pass died and is taken over", pass: id, after: was.after }));
@@ -62,7 +68,7 @@ export async function takePass(repo: Repo, id: string, at: Date, opts: PassOpts 
         }
         done = true;
       } finally {
-        await save(done ? { state: "done", after } : { after, released: true, leaseUntil: 0 });
+        if (await save(done ? { state: "done", after } : { after, released: true, leaseUntil: 0 }) && done) finished();
       }
     },
   };

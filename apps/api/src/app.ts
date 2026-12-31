@@ -53,10 +53,11 @@ import { clientAdminRoutes, clientRoutes } from "./routes/clients.ts";
 import { offNow } from "./lib/off.ts";
 import { hideOrigins, refusalFor } from "./lib/origins.ts";
 import { pauseGuard } from "./lib/pause.ts";
+import { unchangedGuard } from "./lib/unchanged.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
 import { workspaceRoutes } from "./routes/workspace.ts";
-import { calendarRoutes } from "./routes/calendar.ts";
+import { calendarFeedRead, calendarRoutes } from "./routes/calendar.ts";
 import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
 import { contractRoutes } from "./routes/contract.ts";
 import { crashRoutes } from "./routes/crash.ts";
@@ -169,6 +170,7 @@ export function createApp(d: Deps) {
     const row = await repo.table.get(`SHORT#${c.req.param("code")}`, "SHORT");
     return typeof row?.path === "string" ? c.json({ path: row.path }) : c.json({ error: "not_found", message: "This link has expired." }, 404);
   });
+  calendarFeedRead(app, k);
 
   // --- Identity: every route below needs a signed-in, invited person ------
 
@@ -250,7 +252,6 @@ export function createApp(d: Deps) {
   // --- The operator's chat inbox: every organization that wrote ---
   chatInboxRoutes(app, k);
 
-
   // --- Operator: organizations and the All clients view --------------------
   orgRoutes(app, k);
   // --- Operator: Clients and Settings in All clients (docs/clients.md) -------
@@ -275,6 +276,7 @@ export function createApp(d: Deps) {
   // 1NEON paused as a whole: the same reads-only rule for everyone but neon1 (lib/pause.ts)
   app.use("/t/:tid/*", pauseGuard(k));
   app.use("/t/:tid", pauseGuard(k));
+  app.use("/t/:tid/*", unchangedGuard(k)); // A page asking again, when nothing was saved here since
 
   /** Resolve :tid and the caller's access, or answer 404 for non-members (the operator may enter any) */
   async function loadTenant(c: Context<Env>, next: () => Promise<void>) {
