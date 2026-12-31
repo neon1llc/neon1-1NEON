@@ -517,4 +517,71 @@ const trin: Show = {
 
 
 // Every short, in menu order
-export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, trin];
+/** Move the date line by days, one step at a time, the way the arrow and Page keys do (negative goes back) */
+async function days(s: Stage, by: number, times: number, pause = 380) {
+  for (let i = 0; i < times; i++) {
+    const range = document.querySelector<HTMLInputElement>(".pb-range");
+    if (!range) return;
+    await s.choose(".pb-range", String(Math.max(0, Math.min(Number(range.max), Number(range.value) + by))), pause);
+  }
+}
+
+
+const playback: Show = {
+  id: "playback",
+  title: "Play a project back",
+  blurb: "The board on any past day, rebuilt from the activity record",
+  intro: { text: [`Every change to a project is already in its record. Play it back puts that record on the board: pick a day and see the work as it stood. Watch ${owner}, ${S.owner.role} (a made-up company), look back over six weeks.`] },
+  length: "about two and a half minutes",
+  end: "Six weeks of work, as it went, with nothing new collected to show it.",
+  sections: [
+    opening("playback-in", `${owner} opens the project's board to see how it got here`, "We're nearly done. How did the last six weeks actually go?", `${base}/projects/${S.template.key}/work?layout=board`),
+    {
+      id: "playback-line",
+      title: "Pick a day",
+      run: async (s) => {
+        await s.say("Play it back is beside the board's other tools");
+        await s.click(".wk-add[aria-pressed]", 900);
+        await s.say("A line of days opens under the board, with today at its right end");
+        await s.hover(".pb-range", 1100);
+        await s.say("Left and right step a day; Page Up and Page Down step a week");
+        await days(s, -7, 2, 700);
+        await s.think("Two weeks ago. Half of this was still open.");
+        await s.say("The bar names the day shown. The board can't be changed while it shows the past");
+        await s.hover(".pb-now", 1300);
+        await days(s, -1, 3, 450);
+        await s.say("Under the line: what the record says happened that day, in its own words");
+        await s.hover(".pb-day", 1500);
+      },
+    },
+    {
+      id: "playback-moments",
+      title: "Step through the moments",
+      run: async (s) => {
+        await s.say("The marks on the line are moments: a phase reached, a date moved, a milestone done");
+        await s.click(".pb button[aria-label='Earlier moment']", 1100);
+        await s.click(".pb button[aria-label='Earlier moment']", 1100);
+        await s.think("That's when I asked for another week on the exports.");
+        await s.say("The line starts where the record does, and says so");
+        await days(s, -400, 1, 1200);
+        await s.hover(".pb-day", 1400);
+      },
+    },
+    {
+      id: "playback-play",
+      title: "Play it",
+      run: async (s) => {
+        await s.say("Play runs the days forward from here, and says how long it takes before it starts");
+        await s.hover(".pb-play", 900);
+        await s.click(".pb-play", 400);
+        await s.wait(9000);
+        await s.say("Any key or press stops it. Back to today returns the board to now, ready to work on");
+        await s.click({ sel: ".pb-bar .btn", text: "Back to today" }, 1200);
+        await s.think("So that's how it went. Good to have for the closeout.");
+      },
+    },
+  ],
+};
+
+
+export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, playback, trin];

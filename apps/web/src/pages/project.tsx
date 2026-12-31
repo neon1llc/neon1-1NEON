@@ -200,7 +200,8 @@ export function ProjectPage() {
       <div className="proj-meta mono small muted">{p.key}{bench && <> · Workbench</>}</div>
       <div className="proj-head">
         <h1 className="page-title">
-          {p.name} <Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} />
+          {/* A past day on the board has its own day and lane on the date line, so today's standing steps aside */}
+          {p.name} {!pastLane && <Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} />}
           {p.archived && <span className="tag warn">archived</span>}
         </h1>
         {/* How to look at it: the overview, the shared page, updates, a board, or a timeline */}
