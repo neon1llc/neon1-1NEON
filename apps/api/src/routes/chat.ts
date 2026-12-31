@@ -4,7 +4,7 @@
 // earlier text stays on it for the record. neon1 is alerted (email, and a push to its phone when configured) when a
 // member writes, and members are emailed when neon1 replies, unless they are reading. Replies come in the reply
 // hours (packages/domain/src/chat.ts).
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_ASIDE_DAYS, CHAT_PAGE, CHAT_READING_MS, ChatText, asideWaiting, RequestId, blockActive, chatVisibleTo, REPLY_HOURS_TEXT, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_MAIL_MAX, CHAT_ASIDE_DAYS, CHAT_PAGE, CHAT_READING_MS, ChatText, asideWaiting, RequestId, blockActive, chatVisibleTo, REPLY_HOURS_TEXT, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { once } from "../lib/once.ts";
 import { offNow } from "../lib/off.ts";
@@ -137,7 +137,7 @@ export async function chatReplyByEmail(k: Pick<Kit, "repo" | "d" | "cfg" | "drai
   if (tenant.resetting) return { posted: false as const, reason: "resetting" };
   // An organization that removed neon1's access hears nothing from neon1 in its chat either (app.ts)
   if (tenant.neon1Out) return { posted: false as const, reason: "neon1_out" };
-  const body = ChatText.safeParse(text);
+  const body = z.string().trim().min(1).max(CHAT_MAIL_MAX).safeParse(text);
   if (!body.success) return { posted: false as const, reason: "invalid" };
   await writeChat(k, { tenant, user, operator: true, text: body.data });
   return { posted: true as const };

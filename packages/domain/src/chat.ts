@@ -9,6 +9,8 @@ import { DEFAULT_TIME_ZONE } from "./timing.ts";
 
 /** The longest message, in characters */
 export const CHAT_MAX = 2000;
+/** An emailed reply may be longer: neon1-notify cuts it to this, and refusing it would lose the whole message */
+export const CHAT_MAIL_MAX = 4000;
 /** The most links one message from a free account may carry */
 export const CHAT_FREE_LINKS = 1;
 
@@ -81,7 +83,7 @@ export const ChatMessage = z.object({
   authorId: z.string(),
   authorName: z.string(),
   from: z.enum(["member", "neon1"]),
-  body: z.string().max(CHAT_MAX),
+  body: z.string().max(CHAT_MAIL_MAX),
   // Set on a private message: the one member it is between neon1 and. Everyone else in the organization never sees it
   privateWith: z.string().optional(),
   // Why neon1 should look at this one: set when it was sent (links, offensive) or reported by another member
