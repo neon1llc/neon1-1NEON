@@ -236,6 +236,45 @@ describe("two invoices issued in one project at the same moment", () => {
     expect((await issue(fresh)).status).toBe(200);
   });
 
+  // The New invoice form works its lines out in the browser, and sends them when Save is pressed
+  it("never bill too little when the void lands while the New invoice form is open", async () => {
+    const lines = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json.fields.lines as object[];
+    expect((await voids(await now())).status).toBe(200);
+    const made = await call(OP, "POST", `${path}/invoices`, { type: "progress", lines, sawIssued: [inv.id, "i_unknown"] });
+    expect(made.status).toBe(201);
+    expect(made.json.fields.sawIssued).toEqual([inv.id]);
+    expect(await issue(made.json)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+  });
+
+  it("never bill too little when a draft's lines were changed to take off an invoice that was then voided", async () => {
+    const ref = (inv.fields.lines as { ref: string }[])[0]!.ref;
+    const early = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json as Item;
+    const part = (await issue((await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: [{ text: "Part", unitCents: 100_000, ref }] })).json)).json as Item;
+    const less = [{ ...(early.fields.lines as { unitCents: number }[])[0]!, unitCents: (early.fields.lines as { unitCents: number }[])[0]!.unitCents - 100_000 }];
+    const edited = await call(OP, "PATCH", `${path}/invoices/${early.id}`, { version: early.version, lines: less });
+    expect(edited.status).toBe(200);
+    expect(edited.json.fields.sawIssued).toEqual([inv.id, part.id]);
+    expect((await voids(part)).status).toBe(200);
+    expect(await issue(edited.json)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+  });
+
+  it("never bill too little on the final drafted at handover when the void lands as it is drafted", async () => {
+    const p = await project();
+    const list = repo.listItems.bind(repo);
+    let ran = false;
+    repo.listItems = async (...a: Parameters<typeof list>) => {
+      const read = await list(...a);
+      if (!ran) { ran = true; expect((await voids(await now())).status).toBe(200); await new Promise((r) => setTimeout(r, 5)); }
+      return read;
+    };
+    const handed = await call(OP, "POST", `${path}/handover`, { version: p.version, note: "Done, over to you" });
+    repo.listItems = list;
+    expect(handed.status).toBeLessThan(300);
+    const final = (await items()).find((i) => i.kind === "invoice" && i.status === "draft" && i.fields.type === "final")!;
+    expect(final.fields.sawIssued).toEqual([inv.id]);
+    expect(await issue(final)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+  });
+
   it.each([["in the same instant as", 0], ["a second before, by another server's clock,", -1_000], ["four seconds after", 4_000]])("issue a draft for part of the work made after a void, stamped %s the void", async (_when, after) => {
     expect((await voids(await now())).status).toBe(200);
     const at = Date.parse(String(((await now()).fields.voided as { at: string }).at));

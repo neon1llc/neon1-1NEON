@@ -334,6 +334,8 @@ export const CreateInvoiceInput = z.object({
   refund: z.boolean().optional(),
   termsDays: z.number().int().min(0).max(90).optional(),
   note: z.string().trim().max(1000).default(""),
+  // The invoices the screen read as issued when it filled the lines in: one voided before Save was still taken off
+  sawIssued: z.array(z.string().max(64)).max(10_000).optional(),
 });
 
 // A draft's lines, tax, terms, or note

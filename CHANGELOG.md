@@ -17,7 +17,7 @@
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
-- A draft invoice made in the same moment another invoice is voided can no longer be issued for too little. A draft made after a void is never refused because of it, whatever the servers' clocks say.
+- A draft invoice can no longer be issued for too little because an invoice it took off was voided while the draft was being made, while the New invoice form was open, or after the draft's lines were changed. A draft made after a void is never refused because of it, whatever the servers' clocks say.
 - After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
 - On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
 - Sign-up has a line again between what's needed and what's optional.

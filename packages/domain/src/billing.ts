@@ -722,8 +722,15 @@ export function overBilled(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[
   return { by: at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1) };
 }
 
-/** The invoices standing issued, for a new draft to record: its lines are worked out with these already billed */
-export const issuedNow = (items: Rec[]): string[] => items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").map((i) => i.id);
+/**
+ * The invoices standing issued, for a draft to record: its lines are worked out with these already billed. `before` adds
+ * the ones a screen read as issued when it filled the lines in, or the ones the draft recorded before its lines changed
+ */
+export function issuedNow(items: Rec[], before: string[] = []): string[] {
+  const bills = (i: Rec) => i.kind === "invoice" && i.fields.type !== "credit";
+  const known = before.filter((id) => items.some((i) => i.id === id && bills(i) && i.status !== "draft"));
+  return [...new Set([...known, ...items.filter((i) => bills(i) && (i.status === "issued" || i.status === "paid")).map((i) => i.id)])];
+}
 
 /**
  * The invoice for the same work that was voided after a draft took it off, when that leaves the draft asking for less

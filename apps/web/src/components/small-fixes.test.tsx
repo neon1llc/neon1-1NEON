@@ -76,6 +76,12 @@ describe("billing forms", () => {
     expect(billing).toContain("(Boolean(appliesTo) && refund !== undefined)");
   });
 
+  it("sends the invoices the New invoice form read as issued with the lines it filled in, so one voided before Save is caught", () => {
+    const form = billing.slice(billing.indexOf("function NewInvoice"));
+    expect(form).toMatch(/setLines\(s\.length \? s : \[\{ text: "", amount: "" \}\]\);\s*setSaw\(issuedNow\(items\)\);/);
+    expect(form).toContain('sawIssued: typed.length && (type === "final" || type === "progress") ? saw : undefined');
+  });
+
   it("never changes a payment's amount under someone entering it", () => {
     const form = billing.slice(billing.indexOf("function RecordPayment"), billing.indexOf("function NewInvoice"));
     expect(form.match(/setAmount\(/g)).toHaveLength(1);
