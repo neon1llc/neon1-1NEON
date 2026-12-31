@@ -19,6 +19,7 @@
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
+- One sender can send ten messages a day through each form, so nobody can use up a form's day alone.
 - A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
 - After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
 - On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
