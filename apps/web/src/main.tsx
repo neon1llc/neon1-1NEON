@@ -330,7 +330,7 @@ function mountMonitoring() {
   const meta = Object.assign(document.createElement("meta"), { name: "neon1-amplify", content: "/amplify/v1" });
   const styles = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/amplify-consent.css" });
   document.head.append(meta, styles);
-  const script = "/js/amplify-consent.js";
+  const script = "/js/portal-monitoring.js";
   void import(/* @vite-ignore */ script).catch(() => { /* the portal works without it */ });
 }
 
