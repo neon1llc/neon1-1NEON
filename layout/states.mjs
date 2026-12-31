@@ -39,6 +39,7 @@ const exceptions = [
   { rule: "vanishes", at: "span.wk-choose > select.wk-cell", why: "on a phone its value is drawn by the line of words over it, which can end in dots" },
   { rule: "can't be pressed", at: "header.top.driver-active-element-parent", why: "the tour covers the page it points at until its card is answered" },
   { rule: "can't be pressed", at: "ul.checklist > li > span.act-slot", why: "starting the tour draws the checklist under it, out of reach until the tour ends" },
+  { rule: "does nothing", at: "div.zoom > button.icon-act", why: "on a day before the board had a card, only the percent in the menu beside it changes, which the walk can't read" },
   { rule: "can't be pressed", at: "nav.tabbar.driver-active-element-parent", why: "the tour covers the page it points at until its card is answered" },
 ];
 if (args.sizes) { const { bad } = await sizeWalk(mine, {

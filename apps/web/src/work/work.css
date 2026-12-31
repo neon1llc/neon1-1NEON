@@ -36,7 +36,7 @@
 .wk-line { flex: 1; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--sp-2); }
 .wk-layouts { flex: none; }
 /* It starts at its narrowest and grows, so a wide font takes room from the search before anything takes a second row */
-.wk-query { display: flex; flex: 1 1 calc(var(--sp-7) * 2); min-width: 0; max-width: calc(var(--sp-7) * 4); }
+.wk-query { display: flex; flex: 1 1 calc(var(--sp-7) * 1.5); min-width: 0; max-width: calc(var(--sp-7) * 4); }
 .wk-query .wk-q { width: 100%; min-width: 0; min-height: var(--ctl-h); }
 .wk-line .wk-search, .wk-line .wk-close, .wk-add small { display: none; }
 .wk-request { flex: none; }
