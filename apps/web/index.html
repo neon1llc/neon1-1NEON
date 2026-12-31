@@ -29,10 +29,11 @@
     <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin vite-ignore />
   </head>
   <body>
-    <!-- Plain fallbacks, replaced once the app renders: no JavaScript, or a bundle that didn't load -->
+    <!-- Plain words for a page whose files never came, replaced once the app renders. They show unless public/arrive.js
+         puts them away, so they're there even when no script or style loads -->
     <div id="root">
-      <noscript><p>1NEON needs JavaScript. Turn it on and reload, or email <a href="mailto:hello@neon1.tech">hello@neon1.tech</a>.</p></noscript>
-      <p id="boot-failed" hidden>1NEON didn't finish loading. <a href="/1NEON/">Reload</a>, or email <a href="mailto:hello@neon1.tech">hello@neon1.tech</a> if it keeps happening.</p>
+      <p class="boot" id="boot-failed">1NEON didn't finish loading. <a href="">Try again</a>, or email <a href="mailto:hello@neon1.tech">hello@neon1.tech</a> if it keeps happening.</p>
+      <noscript><p>1NEON needs JavaScript. Turn it on, then try again.</p></noscript>
     </div>
     <!-- Where the Preferences window goes once it loads (src/lib/preferences.ts) -->
     <div id="preferences-window"></div>
