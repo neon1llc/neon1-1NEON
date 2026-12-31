@@ -192,8 +192,9 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     const id = e.session?.id ?? e.intent!.id, state = stateOf(e);
     // Its own notice can still be on the way
     if (!tenantId || !projectId || !invoiceId || at.getTime() - e.created * 1000 < EVERY_MINUTES * 60_000) continue;
-    // Every payment of the last three weeks is heard of each time. One recorded and finished stays so
-    if (isSettled(repo, `payment#${id}#${state}`)) continue;
+    // Every payment of the last three weeks is heard of each time. One recorded and finished stays so, unless Stripe has
+    // refunded it since: that is looked at each time, until the invoice shows it or neon1 is told
+    if (!e.refunded && isSettled(repo, `payment#${id}#${state}`)) continue;
     const settled = async () => {
       const p = await repo.getItem(tenantId, projectId, stripePaymentId(tenantId, id));
       return p ? (p.status !== "pending" || state === "on its way" ? "yes" : "pending") : "no";
