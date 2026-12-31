@@ -36,6 +36,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/form-gate/:form` | Anyone | - | none detected |
 | GET | `/go/:code` | Anyone | - | none detected |
 | GET | `/health` | Anyone | - | none detected |
+| GET | `/health/deep` | Anyone | - | none detected |
 | GET | `/me` | Anyone signed in, for their own account | - | none detected |
 | PATCH | `/me` | Anyone signed in, for their own account | none detected | none detected |
 | GET | `/me/ai-credit` | Anyone signed in, for their own account | - | none detected |

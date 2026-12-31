@@ -62,6 +62,19 @@ import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
 import { contractRoutes } from "./routes/contract.ts";
 import { crashRoutes } from "./routes/crash.ts";
 import { e164 } from "./sms.ts";
+import type { TableStore } from "./store/types.ts";
+
+
+const HEALTH_KEPT_MS = 20_000, HEALTH_WAIT_MS = 2_000;
+
+/** One eventually consistent read of a row that needn't exist. False when it fails or takes too long */
+async function tableAnswers(table: TableStore) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_done, fail) => { timer = setTimeout(() => fail(new Error("TimeoutError")), HEALTH_WAIT_MS); });
+  return Promise.race([table.query("HEALTH", "", { limit: 1, eventual: true }), late])
+    .then(() => true, (e) => { console.error(JSON.stringify({ level: "error", message: "health read failed", error: (e as Error).name })); return false; })
+    .finally(() => clearTimeout(timer));
+}
 
 
 // The app's dependencies; defined beside the route kit, re-exported for existing importers
@@ -143,6 +156,15 @@ export function createApp(d: Deps) {
 
   // Liveness for checks and deploys; no identity needed
   app.get("/health", (c) => c.json({ ok: true, env: cfg.env, version: (typeof process === "undefined" ? undefined : process.env.APP_VERSION) ?? "dev" }));
+
+  // Whether the table answers, for an outside check. One read is kept for 20 seconds, so asking often reads no more
+  let read: { at: number; ok: Promise<boolean> } | undefined;
+  app.get("/health/deep", async (c) => {
+    if (!read || Date.now() - read.at >= HEALTH_KEPT_MS) read = { at: Date.now(), ok: tableAnswers(repo.table) };
+    const ok = await read.ok;
+    c.header("cache-control", "no-store");
+    return c.json({ ok }, ok ? 200 : 503);
+  });
 
   // A page that crashed says so here, before anything asks who is calling
   crashRoutes(app);

@@ -12,7 +12,7 @@ import { Repo } from "./store/repo.ts";
 const OP = "pradeep@neon1.tech";
 const EDITOR = "tomas@harborlineoutfitters.example";
 const PUBLIC = new Set([
-  "GET /health",
+  "GET /health", "GET /health/deep",
   // Whether 1NEON is paused and sign-up is open, for the site and the admin console (routes/clients.ts)
   "GET /status",
   "GET /auth/login", "GET /auth/callback", "POST /auth/step", "POST /auth/logout", "POST /auth/keep",

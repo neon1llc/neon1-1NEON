@@ -22,6 +22,7 @@ type Line = Allowed | readonly [Allowed, string];
 export const ROUTES: Record<string, Line> = {
   // Public: reads that say nothing about anyone, and forms with limits of their own
   "GET /health": "anyone",
+  "GET /health/deep": "anyone",
   "GET /status": "anyone",
   "GET /go/:code": "anyone",
   "GET /calendar.ics": ["anyone", "a calendar app can't sign in: the key in the address is the check, and each read decides again what its person may see"],
