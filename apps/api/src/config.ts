@@ -71,6 +71,8 @@ export interface Config {
   replySecretParam?: string;
   /** SSM SecureString holding the key authenticator secrets are sealed with, and whether to seal as well as open (TOTP_SEAL=on) */
   totpKeyParam?: string;
+  /** SSM name of the private rules for counting requests by how automated they look (lib/signs.ts) */
+  requestSignsParam?: string;
   totpSeal?: boolean;
   /** The key a deleted account's held number is identified with (Terraform PHONE_HOLD_KEY) */
   phoneHoldKey?: string;
@@ -135,6 +137,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     replyDomain: env.REPLY_DOMAIN || undefined,
     replySecretParam: env.REPLY_SECRET_PARAM || undefined,
     totpKeyParam: env.TOTP_KEY_PARAM || undefined,
+    requestSignsParam: env.REQUEST_SIGNS_PARAM || undefined,
     totpSeal: env.TOTP_SEAL?.trim().toLowerCase() === "on",
     // Local runs have no secret store, and hold only made-up numbers
     phoneHoldKey: env.PHONE_HOLD_KEY || ((env.APP_ENV ?? "local") === "local" ? "local-phone-hold" : undefined),

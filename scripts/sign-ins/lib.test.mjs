@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adapter, findPool, linkBright, plan, rebuild } from "./lib.mjs";
+import { adapter, findPool, forgetProofs, linkBright, plan, rebuild } from "./lib.mjs";
 
 /** A store in memory. `failAt` names a call that throws the first time, as a dropped connection would */
 function memory({ people = {}, learners = [], accounts = [], failAt } = {}) {
@@ -166,4 +166,17 @@ test("the scripts that use this file find every name they import", async () => {
     assert.ok(names.length, `${script} imports from lib.mjs`);
     for (const n of names) assert.equal(typeof lib[n], "function", `${script} imports ${n}`);
   }
+});
+
+test("ending someone's sessions ends their calendar addresses, and keeping the sessions keeps them", async () => {
+  const m = memory({ people: { "a@x.test": "ua", "b@x.test": "ub" } });
+  for (const uid of ["ua", "ub"]) {
+    m.rows.set(`USER#${uid}|CALFEED#t1`, { PK: `USER#${uid}`, SK: "CALFEED#t1", hash: `h-${uid}` });
+    m.rows.set(`CALFEED#h-${uid}|CALFEED`, { PK: `CALFEED#h-${uid}`, SK: "CALFEED", userId: uid });
+  }
+  const feeds = () => [...m.rows.keys()].filter((k) => k.includes("CALFEED#")).length;
+  await forgetProofs(m.store, "ua", { keepSessions: true });
+  assert.equal(feeds(), 4);
+  await forgetProofs(m.store, "ua");
+  assert.deepEqual([feeds(), m.rows.has("CALFEED#h-ub|CALFEED")], [2, true]);
 });

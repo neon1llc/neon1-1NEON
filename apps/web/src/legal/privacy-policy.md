@@ -2,7 +2,7 @@
 
 What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
 
-*Last updated January 2, 2027.*
+*Last updated January 1, 2027.*
 
 > [!summary] Summary
 > - Clients' work is kept until they ask for deletion.
@@ -50,7 +50,7 @@ Where turned on, Neo's Project tab answers from your organization's work.
 - An Amazon model turns text into numbers to find matches, kept per organization up to 120 days and deleted with your data.
 - It reads no files, comments, chat, proposals, or invoices, sees no other organization, and changes nothing.
 - Questions and answers aren't stored; logs hold counts, timing, and cost. Bedrock's logs hold none of your words, and Amazon says it doesn't train on them.
-- **AI credit:** each use of Neo's Project tab (time, tokens, cost) and each payment on Stripe's page are recorded, never the text.
+- **AI credit:** each use of Neo or bright's AI tools (time, tool, tokens, cost) and each payment on Stripe's page are recorded, never the text.
 
 ## Free accounts
 
@@ -62,7 +62,7 @@ Make one from neon1.tech to describe your projects' needs before we work togethe
 | **Checks** | Your email domain is looked up in public DNS and, with the address, checked against neon1's blocked list and public lists of temporary and malicious domains; your mailbox is never contacted. Links are checked for form only, never visited; a US city is matched against GeoNames. Results aren't stored |
 | **Refused addresses** | Kept with when, why, and who. Review requests keep your name, email, and additions a year. bright and invitations are checked the same way |
 | **Bot check** | Cloudflare Turnstile, on the sign-up form only, gets your IP address and browser details to tell people from scripts ([Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/)) |
-| **Signs of a program** | Each request is checked as it arrives, using its browser and network details and how often the same sender asked in the last minute. This check refuses nothing, and keeps only hourly totals that name no one, for about 13 months |
+| **Signs of a program** | Each request is checked as it arrives, using its browser and network details and how often the same sender asked, repeated a request, or was refused in the last minute. This check refuses nothing, and keeps only hourly totals that name no one, for about 13 months |
 | **IP fingerprint** | A one-way code, kept with your sign-up, limits sign-ups; the address isn't stored |
 | **What you add** | Projects, needs, comments, files, and first read or call requests, which reach neon1 by email |
 
@@ -80,6 +80,12 @@ Much of neon1's work happens in your accounts, not in 1NEON:
 ## Regulated data
 
 The portal and standard services aren't designed for health records, payment card data, or similar regulated data. neon1 takes such work only after the right agreement is signed, such as a [business associate agreement](https://neon1.tech/knowledge/templates/business-associate-agreement/).
+
+## Monitoring inside 1NEON
+
+neon1's website monitoring also runs in 1NEON, its sign-in screen included, to find what's confusing or broken and to protect it. It keeps only the shape of a screen: what kind of screen it is, pointer, presses, scrolling, timing, errors, that something was filled in, pasted, copied, or sent, that Neo was opened, asked, or answered, and a recording with every word, name, image, and record ID left out. It isn't linked to your 1NEON account, but if you connected this browser to your email, its visits here are known as yours too.
+
+Your [privacy choices](https://neon1.tech/#privacy-settings) turn it off. It never runs here in the EU, EEA, UK, Switzerland, California, or where the country or region can't be told. [The Privacy Policy](https://neon1.tech/knowledge/policies/privacy/#visiting-neon1-tech) says what else goes with a visit and how long it's kept.
 
 ## How neon1 uses your information
 

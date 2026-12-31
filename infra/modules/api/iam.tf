@@ -57,6 +57,13 @@ data "aws_iam_policy_document" "api" {
     actions   = ["ssm:GetParameters"]
     resources = [aws_ssm_parameter.stripe_key.arn, aws_ssm_parameter.stripe_webhook.arn, aws_ssm_parameter.turnstile_secret.arn, aws_ssm_parameter.totp_key.arn]
   }
+  # The private rules for counting requests by how automated they look, put in by neon1-app-core's scripts/request-signs.sh.
+  # Until they are there, requests are counted as unread
+  statement {
+    sid       = "RequestSigns"
+    actions   = ["ssm:GetParameters"]
+    resources = ["arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${local.request_signs_param}"]
+  }
   # The dev API reads its allowed SMS destinations from a separately managed SecureString
   dynamic "statement" {
     for_each = var.sms_allowlist_parameter == "" ? [] : [var.sms_allowlist_parameter]

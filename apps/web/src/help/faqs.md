@@ -16,7 +16,7 @@ Your organization's members, the people you invite, and neon1. [Privacy in 1NEON
 ### Can I try it first?
 Yes, without signing in: the [guided walkthrough](/1NEON/live) (about four minutes; the full story takes 20), the [sample project](/1NEON/example), and the [interactive demo](/1NEON/demo/), where changes stay in your browser.
 
-Short walkthroughs cover [sign-up to client](/1NEON/live?play=free), [invitations](/1NEON/live?play=invite), [passkeys](/1NEON/live?play=passkey), [authenticator apps](/1NEON/live?play=authenticator), [texts](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), [playing a project back](/1NEON/live?play=playback), and [Neo's Project tab](/1NEON/live?play=trin).
+Short walkthroughs cover [sign-up to client](/1NEON/live?play=free), [invitations](/1NEON/live?play=invite), [passkeys](/1NEON/live?play=passkey), [authenticator apps](/1NEON/live?play=authenticator), [texts](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), [playing a project back](/1NEON/live?play=playback), [a project's page](/1NEON/live?play=page), and [Neo's Project tab](/1NEON/live?play=trin).
 
 ### How do I get in?
 When sign-up is open, choose **Create an account** on the sign-in screen. Otherwise, open the link in an invite email. Sign in with a code sent to your email, or with a passkey. There's no password. Watch [creating an account](/1NEON/live?play=free) or [joining from an invite](/1NEON/live?play=invite).
@@ -89,7 +89,7 @@ The bell glows. Tap it to see what changed and who changed it. Important changes
 Yes. Open a task or other card with a due date and choose **Add to calendar** under **Due**. Or on Home's calendar, choose a day, then **Add to calendar** beside a date. You get a calendar file (.ics), the kind Google Calendar, Outlook, and Apple Calendar import, with a title, the day or the time in your organization's time zone, and a link back to 1NEON. An invoice is named by its number, never its amount. The file is a copy: if the date moves in 1NEON, your calendar keeps the old one.
 
 ### Can my own calendar keep 1NEON's dates current?
-Yes, if you're on a client's team. On Home's calendar, choose **Subscribe**, then **Get the address**, and paste it where your calendar app adds a calendar by address. It shows every date you can see in 1NEON as a title and a day or time, with a link back, and no amounts. Calendar apps look for changes on their own schedule, from minutes to more than a day.
+Yes, if you're on a client's team. On Home's calendar, choose **Subscribe**, then **Get the address**, and paste it where your calendar app adds a calendar by address. It shows the dates you can see in 1NEON, from a month back to a year ahead and anything overdue, as a title and a day or time, with a link back, and no amounts. Calendar apps look for changes on their own schedule, from minutes to more than a day.
 
 Where to paste it:
 
@@ -347,7 +347,7 @@ Neo answers about neon1 from its published pages, and where the **Project** tab 
 No. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Neo keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](/1NEON/privacy) has the details.
 
 ### How does AI credit work?
-Every account gets $0.75 of free credit each month for Neo's Project tab, while neon1's monthly free total lasts.
+Every adult account gets $0.75 of free credit each month, which Neo and bright's AI tools share, while neon1's monthly free total lasts.
 - When it's gone, add credit on your profile, under **AI credit**, by bank or card.
 - You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable.
 - You see the usual cost before you ask, **AI credit** lists what you've used, and a notice shows under $0.10. [How neon1 uses AI](/knowledge/policies/ai-use/) has the details.

@@ -14,6 +14,10 @@ export const OFF_TOKEN = [
   { selector: ".pi-name", props: ["border-radius"] },
   // The page starts beside the mini rail, at the rail's own width
   { selector: ".shell.mini > .main", props: ["padding-left"] },
+  // Play it back's date line stands at the bottom of the window, so a short board leaves whatever is left above it
+  { selector: ".pb", props: ["margin-top"] },
+  // Its first and last days stand under the ends of its slider, past the buttons on each side
+  { selector: ".pb-ends", props: ["padding-left", "padding-right"] },
   // An event starts where the words of the updates around it start: their avatar, then a gap
   { selector: ".stream .s-event", props: ["padding-left"] },
   // Tucks the last row's hairline under the card's clipped edge, whichever column the row lands in
@@ -24,6 +28,8 @@ export const OFF_TOKEN = [
   { selector: ".wk-tl-row > .wk-tl-title, .wk-tl-gh > span", props: ["margin-top"] },
   // Brings a one-line title to the height of a fingertip
   { selector: ".wk-title", props: ["padding-top", "padding-bottom"] },
+  // A shut fold's line under its heading has no ink and takes no room, so it eases in (styles/entry/public.css)
+  { selector: ".ag-group.fold > summary", props: ["margin-bottom"] },
   // A date that wraps adds no height to its row: one line, taken back
   { selector: ".ag-group time", props: ["margin-bottom"] },
   // Half of what its first line leaves around it, so a tick or a face sits on that line's middle
@@ -51,6 +57,7 @@ export const EXCEPTIONS = [
   { rule: "center-vertical", at: "button.day", why: "A calendar day keeps its number at the top, with marks under it" },
   { rule: "center-horizontal", at: "button.cp-prop", why: "The icon's drawing starts 2px inside its box; a value ending in a wide letter like w reaches its own edge" },
   { rule: "center-horizontal", at: "button.day", why: "The number is centered; a lone 1 or 4 has more room on one side of its own drawing" },
+  { rule: "center-horizontal", at: "span.tag.pl-decision", why: "A decision's words start at the padding and wrap on a phone, so the right margin is where the longest line happens to end" },
   { rule: "center-horizontal", at: "li.wk-cal-chip", why: "A chip is its dot and a title that is cut with an ellipsis at the chip edge, so the two margins differ by where the last letter ends; the dot and title both start at the padding" },
   { rule: "button-on-words", at: "button.act", detail: /covers "MATRIS tower inspection/, why: "The long file name is cut off with an ellipsis before the buttons; the check measures the hidden letters" },
   { rule: "stack-gap", at: "div.col.empty > header > h3 > span.nm", detail: /^12\.\d+px/, why: "Safari rounds a name turned on its side by a quarter pixel" },

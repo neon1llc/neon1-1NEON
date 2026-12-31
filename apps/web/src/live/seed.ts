@@ -68,8 +68,8 @@ export async function liveSeed(repo: Repo, mailer: MemoryMailer): Promise<LiveSe
     const mail = inviteEmail({ orgName: client.name, inviter: pradeep.name, url: `${location.origin}/1NEON/live/?email=${encodeURIComponent(OWNER)}` });
     await mailer.send(OWNER, mail.subject, mail.text, mail.html);
   }
-  // Asking Trin needs work to ask about: the project mid-build, with something late, something blocked, and something nobody owns
-  if (PLAY.show === "trin") await trinWork(repo, client, pradeep.id, owner.id);
+  // Asking Trin needs work to ask about, and a page needs a project: one mid-build, with something late, something blocked, and something nobody owns
+  if (PLAY.show === "trin" || PLAY.show === "page") await trinWork(repo, client, pradeep.id, owner.id);
   // Playing a project back needs a record to play: six weeks of work, each edit written the way a real save writes it
   if (PLAY.show === "playback") await storyWork(repo, client, pradeep, owner);
   // A short demo that starts signed in starts in a session that hasn't confirmed it's her

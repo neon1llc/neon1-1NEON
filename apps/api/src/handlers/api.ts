@@ -10,6 +10,7 @@ import { loadConfig, type Config } from "../config.ts";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
 import { LambdaVerifier } from "../lib/verify.ts";
+import { counted } from "../lib/signs.ts";
 import { recordRefusals, type RefusalMetric } from "../lib/refusals.ts";
 import { sweepPassForgets } from "../lib/passforget.ts";
 import { sweepCreditRecords } from "../lib/credits.ts";
@@ -209,9 +210,10 @@ const stripeAgain = untilRead(firstStripes, () => stripe(true), (found) => {
 /**
  * One function, two callers: API Gateway requests, and the EventBridge schedule that runs the outbox
  * worker and the timed passes once a minute. A schedule event has source "aws.events"; nothing from the internet reaches
- * this function except through API Gateway, so that shape can't be forged by a visitor
+ * this function except through API Gateway, so that shape can't be forged by a visitor.
+ * Every web request is counted by how automated it looks, whichever route answers it (lib/signs.ts)
  */
-export const handler = async (event: Parameters<typeof http>[0] | { source?: string }, context: Parameters<typeof http>[1]) => {
+export const handler = counted(cfg, async (event: Parameters<typeof http>[0] | { source?: string }, context: Parameters<typeof http>[1]) => {
   await stripeAgain();
   const records = (event as { Records?: { Sns?: { Message?: string } }[] }).Records;
   if (records?.length && records.every((record) => typeof record.Sns?.Message === "string")) {
@@ -246,7 +248,7 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     return { ...(pass === "sweeps" ? {} : await queueRun(end)), ...(pass === "queue" ? {} : await sweepRun(end)) };
   }
   return http(event as Parameters<typeof http>[0], context);
-};
+});
 
 
 /** Run one scheduled step inside the time left. One that fails, or is left out for lack of time, is logged and never stops the next */

@@ -353,7 +353,7 @@ const notRecorded = (k: K, x: Omit<About, "title" | "said">) =>
 /** The alert that Stripe's list of payments can't be read, so a missed notice would go unseen */
 async function unreadable(k: K): Promise<Alert> {
   const { cfg } = k;
-  const said = "1NEON hasn't been able to read its payments from Stripe for over an hour. Payments still arrive through Stripe's notices, but one that was missed, or left out because it may be recorded by hand already, wouldn't be found.";
+  const said = "1NEON hasn't been able to read its payments from Stripe for over an hour. Payments still arrive through Stripe's notices, but one that was missed, or left out because it may be recorded by hand already, wouldn't be found. Automatic charges are paused until the payments can be read again.";
   const url = "https://status.stripe.com";
   const mail = factMail({
     kicker: "payment", title: "Stripe's payments can't be read", preheader: said, intro: [said, "Check Stripe's status, then that 1NEON's key may read Checkout Sessions, PaymentIntents, and Charges."],
