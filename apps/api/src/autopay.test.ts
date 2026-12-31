@@ -698,6 +698,51 @@ describe("a charge Stripe refuses outright", () => {
   });
 });
 
+describe("a charge's state and the notice of it", () => {
+  const state = async (path: string) => InvoiceFields.parse((await invoices(path))[0]!.fields).autopay!;
+  const notices = async (action: string) => (await repo.listAudit(s.acme.id)).filter((e) => e.action === action);
+  /** Refuses any write that carries this notice */
+  const refuseNotice = (action: string) => {
+    const table = repo.table, write = table.write.bind(table);
+    return vi.spyOn(table, "write").mockImplementation(async (ops) => {
+      if (ops.some((op) => "put" in op && op.put.action === action)) throw new Error("write refused");
+      return write(ops);
+    });
+  };
+  const expired = async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.table.write([repo.tenantOp({ ...t, payMethod: { ...t.payMethod!, expYear: 2020 }, version: t.version + 1 }, { version: t.version })]);
+  };
+  const cases = [
+    { name: "turned off for an expired card", action: "invoice.autopay_off", status: "off", before: expired },
+    { name: "a decline with no payment at Stripe", action: "payment.failed", status: "scheduled", before: async () => { pay.charge = async () => ({ status: "failed", code: "card_declined" }) as never; } },
+    { name: "a second outright refusal", action: "payment.failed", status: "failed", before: async (on: string) => {
+      pay.charge = async () => { throw Object.assign(new Error("refused"), { status: 400 }); };
+      await sweepOn(on);
+    } },
+  ];
+
+  for (const c of cases) it(`are saved together or not at all: ${c.name}`, async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await saveMethod();
+    const { path } = await projectInvoice();
+    const on = (await state(path)).on;
+    await c.before(on);
+    const was = await state(path);
+    const refused = refuseNotice(c.action);
+    await sweepOn(on);
+    expect(await notices(c.action)).toHaveLength(0);
+    // Nothing of the outcome is saved: the invoice is as it was, or still marked as being charged
+    expect([was.status, "charging"]).toContain((await state(path)).status);
+    refused.mockRestore();
+    // A try left unanswered is looked up once it has stood long enough
+    await sweepAutopay({ repo, d: deps, cfg: deps.cfg }, new Date(`${on}T16:00:00Z`), { only: (await repo.getTenant(s.acme.id))! });
+    expect((await state(path)).status).toBe(c.status);
+    expect(await notices(c.action)).toHaveLength(1);
+    vi.restoreAllMocks();
+  });
+});
+
 describe("credits, free accounts, and money on its way", () => {
   const pending = async (invoice: Item, path: string) => {
     expect((await call(s.raj.email, "POST", `${path}/invoices/${invoice.id}/pay`, {})).status).toBe(200);

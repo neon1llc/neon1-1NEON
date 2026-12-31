@@ -473,7 +473,8 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const stuck = ap?.status === "charging" && opts.stale && (ap.since ?? invoice.updatedAt) < opts.stale;
   if (!ap || (ap.status !== "scheduled" && !stuck) || ap.on > today) return "skipped";
   const ts = now();
-  const write = (autopay: Autopay, from: Item, more: Record<string, unknown> = {}) => repo.table.write([repo.itemOp({ ...from, fields: { ...from.fields, ...more, autopay }, version: from.version + 1, updatedAt: ts, updatedBy: "system" }, { version: from.version })]);
+  // What the client is told of a change (`told`) lands with it or not at all
+  const write = (autopay: Autopay, from: Item, more: Record<string, unknown> = {}, told: WriteOp[] = []) => repo.table.write([repo.itemOp({ ...from, fields: { ...from.fields, ...more, autopay }, version: from.version + 1, updatedAt: ts, updatedBy: "system" }, { version: from.version }), ...told]);
   // The last answer never came: what Stripe did with that try counts before anything is asked again
   if (ap.asked) {
     try {
@@ -502,8 +503,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const m = t.payMethod;
   if (!m || cardExpired(m, today)) {
     // Without its charge the invoice is due on the agreement's terms
-    await write({ ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } }, invoice, { dueDate: dueUncharged(f, t.timeZone) });
-    await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_off", target: invoice.id, summary: `${p.key}: ${String(f.number)} won't be charged automatically: ${m ? `${methodLabel(m)} has expired` : "no card or bank account is saved"}. Pay it from the invoice` })]);
+    await write({ ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } }, invoice, { dueDate: dueUncharged(f, t.timeZone) }, [repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_off", target: invoice.id, summary: `${p.key}: ${String(f.number)} won't be charged automatically: ${m ? `${methodLabel(m)} has expired` : "no card or bank account is saved"}. Pay it from the invoice` })]);
     await freeHold(k, invoice);
     return "off";
   }
@@ -536,14 +536,14 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   try { await write(charging, invoice); } catch { return "skipped"; }
   // What the try came to, saved on the invoice as it stands by then: a payment can have reached it meanwhile
   // Stripe's own event can also have settled the charge first, and then what it said stays
-  const after = (to: Partial<Autopay>, more?: Record<string, unknown>) => settling(async () => {
+  const after = (to: Partial<Autopay>, more?: Record<string, unknown>, told?: WriteOp[]) => settling(async () => {
     const on = await repo.getItem(t.id, p.id, invoice.id);
     const ap = on && InvoiceFields.parse(on.fields).autopay;
     if (!on || !ap) return;
     // A client can remove the method while this try is waiting for payment pages to close
     const next = ap.status === "charging" ? { ...ap, ...to } : ap;
     if (next.status === "scheduled" && next.off?.why === "removed") next.status = "off";
-    await write(next, on, more);
+    await write(next, on, more, told);
   });
   // A payment page the client still has open is closed first, so it can't be paid as well. One already paid on, that Stripe
   // hasn't reported yet, is the payment: this waits for it
@@ -606,8 +606,8 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     const refusals = refused && !ours ? (ap.refusals ?? 0) + 1 : ap.refusals;
     // Refused outright twice, it won't work a third time: the invoice is paid another way
     const over = refused && !ours && refusals! >= 2;
-    if (refused) await after({ status: over ? "failed" : "scheduled", tries: tries - 1, since: undefined, asked: undefined, run: (ap.run ?? 0) + 1, refusals, ...(over ? { last: { at: ts, reason: failureWords(undefined) } } : {}) }).catch(() => undefined);
-    if (over) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(undefined)}. Pay it from the invoice another way` })]);
+    const told = over ? [repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(undefined)}. Pay it from the invoice another way` })] : undefined;
+    if (refused) await after({ status: over ? "failed" : "scheduled", tries: tries - 1, since: undefined, asked: undefined, run: (ap.run ?? 0) + 1, refusals, ...(over ? { last: { at: ts, reason: failureWords(undefined) } } : {}) }, undefined, told).catch(() => undefined);
     if (ours || over) await tellRefused(k, t, p, String(f.number), amount, ours);
     console.error(JSON.stringify({ level: "error", message: "autopay charge failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
     return over ? "failed" : "error";
@@ -615,8 +615,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   if (!r.intent) {
     // Refused before Stripe made an intent: record it on the invoice alone
     const retryOn = retryable(tries, r.code) ? plusBusinessDays(today, AUTOPAY_RETRY_DAYS) : undefined;
-    await after({ asked: undefined, since: undefined, status: retryOn ? "scheduled" : "failed", on: retryOn ?? charging.on, last: { at: ts, reason: failureWords(r.code) } });
-    await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(r.code)}. ${retryOn ? `It's tried again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}` })]);
+    await after({ asked: undefined, since: undefined, status: retryOn ? "scheduled" : "failed", on: retryOn ?? charging.on, last: { at: ts, reason: failureWords(r.code) } }, undefined, [repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(r.code)}. ${retryOn ? `It's tried again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}` })]);
     return "failed";
   }
   // A charge is never asked to hold, so "held" can't come back here
