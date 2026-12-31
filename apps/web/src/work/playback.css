@@ -9,14 +9,14 @@
 .pb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .pb-now { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .pb-lane { font: var(--t-note) var(--mono); padding: 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: none; }
-.pb-lane::before { content: ""; display: inline-block; width: var(--sp-2); height: var(--sp-2); border-radius: 50%; margin-inline-end: var(--sp-1); background: var(--l1); }
+.pb-lane::before { content: ""; display: inline-block; width: var(--sp-2); height: var(--sp-2); border-radius: 50%; margin-inline-end: var(--sp-1); background: var(--l1); transition: var(--state); }
 .pb-lane.lb-execution::before { background: var(--l2); }
 .pb-lane.lb-observation::before { background: var(--l3); }
 .pb-lane.lb-next::before { background: var(--l4); }
 
 .pb-line { display: flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); }
 .pb-line .icon-act { flex: none; }
-.pb-track { position: relative; flex: 1; min-width: 0; height: var(--tap); display: flex; align-items: center; }
+.pb-track { position: relative; flex: 1; min-width: 0; align-self: stretch; min-height: var(--tap); display: flex; align-items: center; }
 /* The phases the project stood in, as the line's own colors */
 .pb-bands { position: absolute; inset-inline: 0; height: var(--sp-2); border-radius: var(--r-pill); overflow: hidden; background: var(--line); }
 .pb-bands span { position: absolute; inset-block: 0; left: var(--at); width: var(--n); background: var(--l1); }
@@ -26,7 +26,7 @@
 /* A mark where a decision, an approval, a delivery, or a moved date is on record */
 .pb-marks { position: absolute; inset-inline: 0; top: calc(50% - var(--sp-3)); height: var(--sp-1); pointer-events: none; }
 .pb-marks span { position: absolute; left: var(--at); width: 2px; height: 100%; margin-inline-start: -1px; background: var(--ink); border-radius: var(--r-pill); }
-.pb-range { position: relative; width: 100%; height: var(--tap); margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
+.pb-track .pb-range { position: relative; width: 100%; height: 100%; min-height: 0; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
 .pb-range::-webkit-slider-runnable-track { height: var(--sp-2); background: none; }
 .pb-range::-moz-range-track { height: var(--sp-2); background: none; }
 .pb-range::-webkit-slider-thumb { -webkit-appearance: none; width: var(--sp-4); height: var(--sp-5); margin-top: calc((var(--sp-2) - var(--sp-5)) / 2); border-radius: var(--r-sm); border: 2px solid var(--panel); background: var(--accent); box-shadow: 0 0 0 1px var(--line-strong); transition: transform var(--ease-fast, 120ms) ease; }
@@ -37,6 +37,12 @@
 .pb-day { list-style: none; margin: var(--sp-2) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--sp-1); height: calc(var(--sp-6) * 2); align-content: start; overflow-y: auto; font-size: var(--t-note); }
 .pb-day li { min-width: 0; overflow-wrap: anywhere; }
 .pb-card { font-weight: 600; }
+
+/* Too tall for the window (playback.tsx): it stands at the board's end and scrolls with it */
+.pb[data-tall] { position: static; }
+
+/* What the keyboard reaches scrolls clear of the line */
+:root:has(.pb), :root:has(.pb) body { scroll-padding-bottom: calc(var(--pb-h, 0px) + var(--sp-3)); }
 
 /* A phone's one line of the day (below); a computer shows the whole list */
 .pb-one { display: none; }
@@ -53,14 +59,15 @@
   .pb-bar .btn { flex: none; white-space: nowrap; }
   .pb-count, .pb-ends, .pb-lane, .pb-play, .pb-show { display: none; }
   .pb-line { margin-top: 0; }
-  .pb-one { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--tap); padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: var(--t-note) var(--sans); text-align: start; cursor: pointer; }
+  .pb-one { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--hit); padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: var(--t-note) var(--sans); text-align: start; cursor: pointer; }
+  .pb-one:focus-visible { border-radius: 0; }
   .pb-one-t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .pb-one-n { flex: none; color: var(--muted); }
   .pb-one svg { flex: none; transition: transform var(--t-base) var(--ease); }
   .pb-one[aria-expanded="true"] svg { transform: rotate(180deg); }
   .pb-one[aria-expanded="true"] .pb-one-t { visibility: hidden; }
   .pb-day { height: auto; max-height: 40vh; margin-top: 0; padding: var(--sp-1) 0 var(--sp-2); border-top: 0; }
-  .pb-day:not([data-open]) { display: none; }
   .pb-day:not(:has(.pb-card, .tag)) { min-height: var(--tap); align-content: center; border-top: 1px solid var(--line); padding-block: 0; }
+  :root:has(.pb), :root:has(.pb) body { scroll-padding-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--sp-3)); }
   :root:has(.tabbar):has(.pb) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--neo-gap)); }
 }

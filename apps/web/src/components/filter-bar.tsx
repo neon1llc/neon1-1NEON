@@ -12,8 +12,8 @@ import { flushSync } from "react-dom";
 
 // Phone width, watched: there the bar scrolls sideways and marks the edge with more beyond
 const PHONE = "(max-width: 640px)";
-const phone = (on: () => void) => { const m = matchMedia(PHONE); m.addEventListener("change", on); return () => m.removeEventListener("change", on); };
-const isPhone = () => matchMedia(PHONE).matches;
+export const phone = (on: () => void) => { const m = matchMedia(PHONE); m.addEventListener("change", on); return () => m.removeEventListener("change", on); };
+export const isPhone = () => matchMedia(PHONE).matches;
 
 
 /** The line of filters, with search first when the page has one; `clear` is given only while one is on */
