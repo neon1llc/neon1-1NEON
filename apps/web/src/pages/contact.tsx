@@ -13,8 +13,8 @@ import { BOOK_A_CALL } from "../lib/prospect.ts";
 import "../styles/split/settings.css";
 
 
-// The contact form on the website, where a need can be written out without an account
-const SITE_CONTACT = "/#contact";
+// The contact form on the website, unfolded, where a need can be written out without an account
+const SITE_CONTACT = "/#contact?message=1";
 
 
 // The same numbers and address the neon1.tech site shows

@@ -177,6 +177,15 @@ resource "aws_cloudwatch_log_metric_filter" "this" {
 }
 
 
+# The ones that can't wait for email. neon1-aws-core's topic (account/uptime.tf) sends them through neon1-notify as one
+# email and one phone push, so they leave the email-only topic above and nothing arrives twice. A few on purpose: a phone
+# that buzzes for everything gets ignored. A page check is one neon1 opens itself after releases, so it stays email. If
+# that path fails, aws-core's own alarm emails directly and keeps the alert
+locals {
+  phone           = ["http-5xx", "outbox-age", "timed-passes", "money-errors"]
+  phone_topic_arn = "arn:aws:sns:us-east-1:${data.aws_caller_identity.current.account_id}:neon1-uptime"
+}
+
 # Alarm on breach and on recovery; quiet periods count as fine
 resource "aws_cloudwatch_metric_alarm" "this" {
   for_each            = local.alarms
@@ -191,8 +200,8 @@ resource "aws_cloudwatch_metric_alarm" "this" {
   threshold           = each.value.threshold
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = lookup(each.value, "missing", "notBreaching")
-  alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
+  alarm_actions       = [contains(local.phone, each.key) ? local.phone_topic_arn : aws_sns_topic.alerts.arn]
+  ok_actions          = [contains(local.phone, each.key) ? local.phone_topic_arn : aws_sns_topic.alerts.arn]
 }
 
 
