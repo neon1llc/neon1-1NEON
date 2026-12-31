@@ -89,7 +89,7 @@ The bell glows. Tap it to see what changed and who changed it. Important changes
 Yes. Open a task or other card with a due date and choose **Add to calendar** under **Due**. Or on Home's calendar, choose a day, then **Add to calendar** beside a date. You get a calendar file (.ics), the kind Google Calendar, Outlook, and Apple Calendar import, with a title, the day or the time in your organization's time zone, and a link back to 1NEON. An invoice is named by its number, never its amount. The file is a copy: if the date moves in 1NEON, your calendar keeps the old one.
 
 ### Can my own calendar keep 1NEON's dates current?
-Yes, if you're on a client's team. On Home's calendar, choose **Subscribe**, then **Get the address**, and paste it where your calendar app adds a calendar by address. It shows every date you can see in 1NEON as a title and a day or time, with a link back, and no amounts. Calendar apps look for changes on their own schedule, from minutes to more than a day.
+Yes, if you're on a client's team. On Home's calendar, choose **Subscribe**, then **Get the address**, and paste it where your calendar app adds a calendar by address. It shows the dates you can see in 1NEON, from a month back to a year ahead and anything overdue, as a title and a day or time, with a link back, and no amounts. Calendar apps look for changes on their own schedule, from minutes to more than a day.
 
 Where to paste it:
 
