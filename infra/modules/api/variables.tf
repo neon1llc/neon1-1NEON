@@ -296,6 +296,18 @@ variable "log_retention_days" {
   default     = 90
 }
 
+variable "read_secrets" {
+  description = "Give the API its secrets' names to read, instead of the secrets, and a session key of its own. Turn this on in a later apply than the release that first reads them, and turn it off again before going back to older code: with the origin lock on, older code can't start without the secret in its settings."
+  type        = bool
+  default     = false
+}
+
+variable "session_key_version" {
+  description = "Raise by one to replace the session key."
+  type        = number
+  default     = 1
+}
+
 variable "seal_totp" {
   description = "Seal authenticator secrets as they are saved. Opening sealed ones is always on, so turn this on only once every version that could still be rolled back to can open them."
   type        = bool

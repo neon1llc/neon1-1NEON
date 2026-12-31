@@ -12,7 +12,9 @@
 
 import { calendarEvent, calendarPath, icsFile, isProspect, plusDays, sha256Hex, todayIn, type Tenant, type User } from "@1neon/domain";
 import type { Context } from "hono";
+import type { Config } from "../config.ts";
 import { network, viewerIp } from "../lib/edge.ts";
+import { keyedHash } from "../lib/hash.ts";
 import { actorId, check, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { byHash, byPerson, endFeed, feedOf } from "../lib/calfeed.ts";
@@ -128,12 +130,12 @@ export function calendarFeedRead(app: App, k: Kit) {
       const key = c.req.query("key") ?? "";
       // Only misses count against a network: a calendar service reads for many people from few addresses, and
       // its real reads must not be slowed by someone else's guesses from the same place
-      const miss = async () => ((await over(repo, `net|${network(viewerIp(c))}`, FEED_LIMITS.network)) ? slow(c, answer) : nothing());
+      const miss = async () => ((await over(repo, cfg, `net|${network(viewerIp(c))}`, FEED_LIMITS.network)) ? slow(c, answer) : nothing());
       if (!KEY.test(key)) return miss();
       const hash = await sha256Hex(key);
       const row = await repo.table.get(byHash(hash).PK, byHash(hash).SK);
       if (!row) return miss();
-      if (await over(repo, `feed|${hash}`, FEED_LIMITS.feed)) return slow(c, answer);
+      if (await over(repo, cfg, `feed|${hash}`, FEED_LIMITS.feed)) return slow(c, answer);
       const uid = String(row.userId), tid = String(row.tenantId);
       const [own, tenant, member, user] = await Promise.all([repo.table.get(byPerson(uid, tid).PK, byPerson(uid, tid).SK), repo.getTenant(tid), repo.getMember(tid, uid), repo.getUser(uid)]);
       // Gone for good: the person, the organization, their place in it, or the address itself. It ends here, so
@@ -175,10 +177,10 @@ function slow(c: Context<Env>, answer: (text: string, status: 429) => Response) 
 
 
 // Count one read against a limit for this ten minutes. Hashed, so a counter names no network and no address
-async function over(repo: Repo, what: string, limit: number) {
+async function over(repo: Repo, cfg: Pick<Config, "sessionKey">, what: string, limit: number) {
   const window = Math.floor(Date.now() / 1000 / WINDOW_S);
   try {
-    const key = (await sha256Hex(`calfeed|${what}`)).slice(0, 32);
+    const key = await keyedHash(`calfeed|${what}`, cfg.sessionKey, 32);
     return (await repo.table.increment("COUNTER", `FEEDREAD#${key}#${window}`, 1, (window + 2) * WINDOW_S)) > limit;
   } catch (e) {
     console.error(JSON.stringify({ level: "error", message: "calendar feed count failed", name: (e as Error).name }));

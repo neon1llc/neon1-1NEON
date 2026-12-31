@@ -60,7 +60,7 @@ export function authRoutes(app: App, k: Kit) {
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
     // A verified email must already belong to an invited person, or have a sign-up waiting, which the
     // code just proved: then the prospect is made now (signup.ts)
-    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email, await senderOf(c)));
+    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email, await senderOf(c, cfg)));
     if (!uid) return "not_invited";
     // Remember which Cognito identity (email code, passkey, or Google) maps to this person
     await repo.linkSubject(r.sub, uid);
@@ -125,9 +125,9 @@ export function authRoutes(app: App, k: Kit) {
     if (!d.auth) fail(404, "not_found", "Sign-in runs through the demo accounts locally.");
     const b = await body(c, SignInBody);
     // A passkey asked for by name mails nothing, so it counts only as a start
-    if (b.op === "start") await limitSignIn(repo, c, b.prefer ? ["start"] : ["start", "code"], b.email);
-    else if (b.op === "answer") await limitSignIn(repo, c, ["answer"], await d.auth.stepEmail(c));
-    else if (b.method === "code") await limitSignIn(repo, c, ["start", "code"], await d.auth.stepEmail(c));
+    if (b.op === "start") await limitSignIn(repo, cfg, c, b.prefer ? ["start"] : ["start", "code"], b.email);
+    else if (b.op === "answer") await limitSignIn(repo, cfg, c, ["answer"], await d.auth.stepEmail(c));
+    else if (b.method === "code") await limitSignIn(repo, cfg, c, ["start", "code"], await d.auth.stepEmail(c));
     if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
     // Confirming with a passkey signs in again, and says nothing of Remember me: it stays as this sign-in had it
     // Its answer comes from someone still signed in, which is how it's told from a new sign-in

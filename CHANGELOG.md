@@ -16,6 +16,9 @@
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
+### Changed
+- The API can read its own secrets from Parameter Store when it starts instead of holding them in its settings, and sessions get a key of their own for stored sign-ins, the cookie between sign-in steps, and the counters that name an address. Nothing changes until Terraform's `read_secrets` is on, in a later apply: dev first.
+
 ### Fixed
 - A sign-in try that can't be counted is asked to wait a minute and keeps its place, where it used to go through without counting toward the limits. Confirming it's you with a passkey can be asked to wait the same way. Nobody is signed out.
 - After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
