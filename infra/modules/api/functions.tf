@@ -70,6 +70,7 @@ locals {
     NOTIFY_FUNCTION                     = var.notify_function_arn
     VERIFY_FUNCTION                     = var.verify_function_arn
     HUMAN_CHECK                         = var.human_check ? "1" : ""
+    WORKER_FUNCTION                     = var.worker ? "${var.name}-worker" : ""
     PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
     PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
     REPLY_DOMAIN                        = var.reply_domain

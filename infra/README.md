@@ -35,6 +35,7 @@ Set these in `envs/prod/terraform.tfvars`.
 
 - `google_client_id`, with the secret in SSM SecureString `/1neon/prod/google_client_secret`, turns on Google sign-in.
 - `malware_scan = true` turns on GuardDuty scanning for the documents bucket. Turn it on before the first client upload.
+- `worker`, in each environment's `main.tf`, has the worker function do resets and their undo. Apply this stack so the function exists, deploy so it holds the API's code, then set it to `true` and apply again. Until then the API does them inside the request, 28 seconds at most.
 
 ## Notes
 

@@ -46,6 +46,12 @@ variable "split_passes" {
   default     = false
 }
 
+variable "worker" {
+  description = "Hand resets and their undo to the worker function. Turn on only once a deploy has shipped the API's code to it: Terraform creates it with a placeholder that does no work. Off, the API does them inside the request."
+  type        = bool
+  default     = false
+}
+
 variable "public_url" {
   description = "Address people reach the app at"
   type        = string

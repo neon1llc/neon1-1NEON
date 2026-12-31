@@ -134,6 +134,8 @@ module "api" {
   # Who may not sign up (neon1-aws-core signup-guard-prod), managed in admin
   guard_table_name = "neon1-signup-guard-prod"
   guard_table_arn  = "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-signup-guard-prod"
+  # True once a deploy has shipped real code to the worker
+  worker = false
 }
 
 
