@@ -2,10 +2,12 @@
 // it stood at the end of that day, read from the activity record (domain playback.ts); Play moves the day forward by
 // itself. After tldraw's timeline scrubber (one slider, a counter, dated differences) and Linear's project graphs (marks
 // where something happened). The board is read-only while a past day shows. One slider: arrows move a day, Page keys a week.
+// On a phone it is the day, the slider, and one line of what changed, about a quarter of the screen; Play stays on computers,
+// where the whole board is in view to watch.
 
 
 import { boardOn, longDay, onDay, plusDays, nothingToPlay, type Layer, type MomentKind, type Playback, type Stage } from "@1neon/domain";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ChevronUp, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { layerName } from "../components/ui.tsx";
@@ -132,11 +134,17 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
   // An edit already named as a moment isn't said twice
   const steps = today.steps.filter((s) => !s.inferred && s.lines.length > 0 && !today.moments.some((m) => m.at === s.at && m.target === s.id && s.lines.length === 1));
 
+  // A phone shows one line of the day and opens the rest on a tap; another day closes it, so the slider keeps its place
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [day]);
+  const first = today.moments[0] ? `${KIND[today.moments[0].kind]}: ${today.moments[0].line}` : steps[0] ? `${steps[0].set.title ?? names.get(steps[0].id) ?? "A card"}: ${steps[0].lines.join("; ")}` : undefined;
+  const more = today.moments.length + steps.length - 1;
+
   return (
     <section ref={dock} className="pb" aria-label="Play it back" data-playing={playing || undefined}>
       <div className="pb-bar">
         <p className="pb-now" role="status">
-          <strong>{past ? `Showing ${longDay(day)}.` : "Showing today."}</strong>{" "}
+          <strong>{past ? <><span className="pb-show">Showing </span>{longDay(day)}.</> : "Showing today."}</strong>{" "}
           {lane && <span className={`pb-lane lb-${lane.layer}`}>{layerName(lane.layer)} · {lane.name}</span>}{" "}
           <span className="small muted pb-count">Day {at + 1} of {total + 1}</span>
         </p>
@@ -168,7 +176,12 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
       </div>
       <p className="small muted pb-ends"><span>{longDay(pb.from)}</span><span className="pb-length">{playing ? "Any press or Escape stops it" : still ? "Nothing to play yet" : `Play runs ${length}`}</span><span>Today</span></p>
       {/* What changed that day and who did it, in the record's own words; read aloud as it passes while playing */}
-      <ul className="pb-day" aria-live={playing ? "polite" : "off"} aria-label={`Changes on ${longDay(day)}`}>
+      {first && (
+        <button type="button" className="pb-one" aria-expanded={open} aria-controls="pb-day" onClick={() => setOpen(!open)}>
+          <span className="pb-one-t">{first}</span>{more > 0 && <span className="pb-one-n">+{more} more</span>}<ChevronUp size={16} aria-hidden="true" />
+        </button>
+      )}
+      <ul id="pb-day" className="pb-day" data-open={open || !first || undefined} aria-live={playing ? "polite" : "off"} aria-label={`Changes on ${longDay(day)}`}>
         {today.moments.map((m) => <li key={`${m.at}${m.target}${m.kind}`}><span className="tag">{KIND[m.kind]}</span> {m.line}{m.by && <span className="muted"> · {m.by}</span>}</li>)}
         {steps.map((s) => <li key={`${s.at}${s.id}`}><span className="pb-card">{s.set.title ?? names.get(s.id) ?? "A card"}</span>: {s.lines.join("; ")}{s.by && <span className="muted"> · {s.by}</span>}</li>)}
         {!today.moments.length && !steps.length && <li className="muted">{still ? `Nothing on this board has changed since ${longDay(pb.from)}. The line fills in as the work moves.` : day === pb.from ? start : "Nothing was recorded on this day."}</li>}
