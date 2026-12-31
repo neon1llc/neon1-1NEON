@@ -1,6 +1,6 @@
 {
- "ref": "next/2027-01-01",
- "commit": "2253938531037ec6777920db41dd21dc6079b78a",
+ "ref": "feat/fuller-monitoring",
+ "commit": "da14a1c81910466ac245b29cdd37877bfd4e81e4",
  "digest": "sha256:dcae9f21813f7e516217f35f2d01e5f393383e0877799d373c4844e0e0dcb823",
  "chars": 104194,
  "pieces": [

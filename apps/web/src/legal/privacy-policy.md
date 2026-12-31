@@ -80,6 +80,12 @@ Much of neon1's work happens in your accounts, not in 1NEON:
 
 The portal and standard services aren't designed for health records, payment card data, or similar regulated data. neon1 takes such work only after the right agreement is signed, such as a [business associate agreement](https://neon1.tech/knowledge/templates/business-associate-agreement/).
 
+## Monitoring inside 1NEON
+
+neon1's website monitoring also runs in 1NEON, its sign-in screen included, to find what's confusing or broken and to protect it. It keeps only the shape of a screen: what kind of screen it is, presses, scrolling, timing, and a recording with every word, name, image, and record ID left out. It isn't linked to your 1NEON account.
+
+Your [privacy choices](https://neon1.tech/#privacy-settings) turn it off. It never runs here in the EU, EEA, UK, Switzerland, California, or where the country or region can't be told. [The Privacy Policy](https://neon1.tech/knowledge/policies/privacy/#visiting-neon1-tech) says what else goes with a visit, how long it's kept, and what connecting a browser to your email does.
+
 ## How neon1 uses your information
 
 - To answer you and talk about our work.
