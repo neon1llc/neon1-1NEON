@@ -47,9 +47,9 @@ const STATUS_OF = new Map(Object.entries(STATUS_WORDS).map(([k, v]) => [v, k]));
 // The record keeps three years; a day under that, so the line never starts on a day whose entries have begun to go
 const KEPT_DAYS = 3 * 365 - 1;
 const DAY = "[A-Z][a-z]{2} \\d{1,2}, \\d{4}";
-const AMOUNT = /[$€£]\s?\d|\b(?:USD|EUR|GBP|US)\s?\d|\d\s?k?\s?(?:USD|EUR|GBP|dollars|euros|pounds)\b/i;
+const AMOUNT = /[$€£]\s?\d|\b(?:USD|EUR|GBP|US)\s?\d|\d\s?[kK]?\s?(?:USD|EUR|GBP|[Dd]ollars|[Ee]uros|[Pp]ounds)\b/;
 // What a change costs is typed freely, so it may be a bare number: the whole "cost: ..." part goes
-const COST = /,?\s*\bcost: [^;]*?(?=,\s+\w+: |;|$)/gi;
+const COST = /,?\s*\bcost: [^;"]*?(?=,\s+\w+: |;|$)(?=(?:[^"]*"[^"]*")*[^"]*$)/g;
 
 /** A record line without its amounts: any clause that names one is dropped, so money stays on its own pages */
 export function noAmounts(line: string): string {
@@ -171,11 +171,16 @@ export function playback(
   for (const item of items) {
     for (let up = item.parentId, n = 0; up && n < 20; up = parents.get(up), n++) {
       const came = movedIn.get(up);
-      if (came && came > (bornAt.get(item.id) ?? "")) bornAt.set(item.id, came);
+      // Unless it was put under that card here, afterwards: then its days here are its own
+      const joined = (mine.get(item.id) ?? []).some((e) => e.at > (came ?? "") && e.details?.includes("moved under another item"));
+      if (came && !joined && came > (bornAt.get(item.id) ?? "")) bornAt.set(item.id, came);
     }
   }
   for (const [id, at] of bornAt) born[id] = dayOf(at);
   // Each card's steps were found newest first; turned round, two at the same instant keep the order they happened in
+  const stay = steps.filter((s) => s.at >= (bornAt.get(s.id) ?? ""));
+  steps.length = 0;
+  steps.push(...stay);
   steps.reverse().sort((a, b) => a.at.localeCompare(b.at));
 
   // The lane the project stood in: each move names where it went, so the first lane holds until the first move

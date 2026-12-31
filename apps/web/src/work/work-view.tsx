@@ -175,7 +175,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const openItem = items.find((i) => hash === `#item-${i.id}`);
   // The request inbox, first in the strip, for whoever decides requests: its own address (?inbox=1), so Back and a link keep it
   const inbox = mayTriage && sp.get("inbox") === "1";
-  const waiting = triageCount(work, today);
+  const waiting = triageCount(past ? items.filter(WORK) : work, realToday);
   // The working view isn't the saved one it came from, or isn't saved at all
   const unsaved = operator && (v.dirty || (!v.loaded && differs(v.state, blankView(v.state.layout))));
 

@@ -124,6 +124,8 @@ describe("a past day's board", () => {
     expect(noAmounts('approved the change "Extra report", time: 1 week, cost: 4,000')).toBe('approved the change "Extra report", time: 1 week');
     expect(noAmounts("paid USD 500, on the day")).toBe("on the day");
     expect(noAmounts("worth 5k USD, agreed")).toBe("agreed");
+    expect(noAmounts("gave us 3 more days, then shipped")).toBe("gave us 3 more days, then shipped");
+    expect(noAmounts('renamed "x" → "Reduce cost: phase 1"')).toBe('renamed "x" → "Reduce cost: phase 1"');
     expect(noAmounts('agreed neon1 buys "Server, $900 tier", paid back at cost')).toBe("paid back at cost");
   });
 
@@ -153,6 +155,7 @@ describe("a past day's board", () => {
       { at: "2026-10-08T15:00:00Z", action: "item.moved", target: "a", summary: 'REG-1: moved "a" here from OLD-1' },
     ]);
     expect(p.moments).toEqual([]);
+    expect(p.steps).toEqual([]);
     expect([on(p, "2026-10-07").b, on(p, "2026-10-08").b].map(Boolean)).toEqual([false, true]);
   });
 

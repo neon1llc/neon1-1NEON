@@ -117,7 +117,7 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
     : `The line starts ${longDay(pb.from)}. Edits before then didn't record what they changed.`;
   const past = day < pb.to;
   // An edit already named as a moment isn't said twice
-  const steps = today.steps.filter((s) => !s.inferred && !today.moments.some((m) => m.at === s.at && m.target === s.id && s.lines.length === 1));
+  const steps = today.steps.filter((s) => !s.inferred && s.lines.length > 0 && !today.moments.some((m) => m.at === s.at && m.target === s.id && s.lines.length === 1));
 
   return (
     <section ref={dock} className="pb" aria-label="Play it back" data-playing={playing || undefined}>
