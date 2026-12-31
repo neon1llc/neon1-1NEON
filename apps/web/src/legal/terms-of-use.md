@@ -2,7 +2,7 @@
 
 The rules for using neon1.tech, 1NEON, and bright.
 
-*Last updated December 30, 2026.*
+*Last updated December 31, 2026.*
 
 > [!summary] Summary
 > - Paid work runs under a separate agreement or signed proposal.
