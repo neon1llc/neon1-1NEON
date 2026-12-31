@@ -303,6 +303,7 @@ jobs:
               npm run layout:sweep -- --part controls --screens iphone
               npm run layout:roll
               node layout/first-load.mjs
+              node layout/no-scripts.mjs
               node layout/motion.mjs
               npm run layout:print
           - { name: whole load, run: "node layout/whole-load.mjs --only all" }

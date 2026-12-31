@@ -4,13 +4,24 @@
 // allows only same-origin scripts, never inline ones.
 
 
-// The app's bundle failing to load (offline, blocked, or a stale page after a deploy) would leave a
-// blank screen, so the shell's plain fallback message is shown instead. Script errors don't bubble,
-// so this listens in the capture phase
+// The page comes with a plain "didn't finish loading" message showing, for a visitor whose connection drops before
+// any script arrives. This script arrived, so it puts the message away before the first paint. A file of the app that
+// then fails (offline, blocked, or a stale page after a deploy) brings it back. Script errors don't bubble, so this
+// listens in the capture phase
+let failed = false;
+const message = () => document.getElementById("boot-failed");
+const parsed = new MutationObserver(() => {
+  const msg = message();
+  if (!msg) return;
+  parsed.disconnect();
+  msg.hidden = !failed;
+});
+parsed.observe(document.documentElement, { childList: true, subtree: true });
 addEventListener("error", (e) => {
   const el = e.target;
   if (!(el instanceof HTMLScriptElement || el instanceof HTMLLinkElement) || !/\/1NEON\/assets\//.test(el.src || el.href || "")) return;
-  const msg = document.getElementById("boot-failed");
+  failed = true;
+  const msg = message();
   if (msg) msg.hidden = false;
 }, true);
 
