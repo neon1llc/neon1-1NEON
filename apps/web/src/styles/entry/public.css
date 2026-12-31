@@ -130,6 +130,9 @@ details.faq p { margin: 0 0 var(--sp-3); }
 .signin .field-error { margin: 0; text-align: left; color: #FFB86B; }
 
 /* An open fold draws a brand rule under its header, like the one under a dropdown's placeholder */
+/* Shut, the line is there with no ink and takes no room, so it eases in */
+.ag-group.fold > summary { border-bottom: 1.5px solid transparent; margin-bottom: -1.5px; }
+.ag-group.fold[open] > summary { margin-bottom: 0; }
 details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5px solid var(--accent); }
 @supports (appearance: base-select) {
   /* The dark sign-in screen: the neon arrow, a dark list */

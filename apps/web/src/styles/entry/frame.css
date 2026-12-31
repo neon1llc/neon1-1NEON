@@ -232,6 +232,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-list, .palette, .item-panel, dialog:not([data-scale-exempt]) { font-size: var(--t-body); }
 /* an overlay drawn outside main reads Content from its own root */
 .bell-list button { font-size: var(--t-ctl); }
+.bell-list li, .bell-list .dot { transition: var(--state); }
 .bell-list li { padding: 0; }
 .bell-list .note { display: grid; grid-template-columns: auto minmax(0, 1fr) 10px; gap: var(--sp-2); align-items: start; padding: var(--sp-2) var(--sp-3); color: inherit; text-decoration: none; }
 .bell-list a.note:hover, .bell-list a.note:focus-visible { background: var(--accent-soft); }
@@ -304,7 +305,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-pay { display: inline-grid; place-items: center; width: max(var(--tap), calc(24px * var(--k, 1))); height: max(var(--tap), calc(24px * var(--k, 1))); border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
 
 /* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
-@media (width <= 640px) { body:has(.bell-list) .n1chat-launch { visibility: hidden; } }
+@media (width <= 640px) { :root:root:root body:has(.bell-list) .n1chat-launch { opacity: 0; visibility: hidden; transition: opacity var(--t-fast) var(--ease), visibility 0s var(--t-fast); } }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--t-label); padding: 0 var(--sp-1); }
 
 @media (hover: none) and (pointer: coarse) {

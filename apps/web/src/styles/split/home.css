@@ -129,6 +129,7 @@
 /* The panel scrolls and its rows reach its edges: the focus ring is drawn inside the row */
 .vm-row:focus-visible { outline-offset: -2px; }
 .vm-row + .vm-row { margin-top: var(--sp-0); }
+.vm-tick, .vm-t { transition: var(--state), opacity var(--t-fast) var(--ease); }
 .vm-tick { display: grid; place-items: center; width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); color: var(--accent); }
 .vm-t { min-width: 0; overflow-wrap: anywhere; }
 .vm-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); border-top: 1px solid var(--line); }
@@ -145,8 +146,9 @@
 .hg[data-bp="narrow"] { column-gap: var(--sp-3); }
 /* While Home's reads answer, each card waits in its box as a still card with its title (components/home-wait.tsx) */
 .hg-wait .tile-body > .card { animation: none; }
-/* Cards glide only while arranging: on load and on return to Home, a saved layout is simply there */
+/* Cards glide while arranging, and when a press changes how tall one is: on load and on return to Home, a saved layout is simply there */
 .tile { position: absolute; top: 0; left: 0; display: flex; }
+.hg.gliding { transition: height var(--t-base) var(--ease); }
 .hg.arranging { transition: height var(--t-base) var(--ease); background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc((100% + var(--sp-4)) / 12) 100%; background-position: calc(-1 * var(--sp-4) / 2) 0; }
 /* No inner scroll: a card is always as tall as its content, so the page scrolls, never the card */
 /* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a

@@ -10,12 +10,11 @@
 /* Motion: an assembly line between states, and a gentle arrival for pages, forms, and rows */
 ::view-transition-group(stage) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); overflow: clip; }
 
-/* While sliding, everything else holds still instead of crossfading */
-html[data-slide]::view-transition-old(root), html[data-slide]::view-transition-new(root) { animation: none; }
-html[data-slide="next"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-left; }
-html[data-slide="next"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-right; }
-html[data-slide="back"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-right; }
-html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-left; }
+/* Matrix slides from one state to the next; the rest of the page cross-fades around it. Sentinel only cross-fades (sentinel.css) */
+html[data-effects="matrix"][data-slide="next"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-left; }
+html[data-effects="matrix"][data-slide="next"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-right; }
+html[data-effects="matrix"][data-slide="back"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-right; }
+html[data-effects="matrix"][data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-left; }
 
 /* The outgoing state is gone by two thirds of the way, and the incoming one shows from a third, so they barely overlap */
 @keyframes slide-to-left { 65% { opacity: 0; } to { transform: translateX(-60%); opacity: 0; } }

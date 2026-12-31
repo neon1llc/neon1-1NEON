@@ -140,6 +140,15 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
   // card below sits one gap under it, not at the next whole row (the row step left up to a row of empty grid)
   const [natural, setNatural] = useState<Record<string, number>>({});
   const naturalPx_ = useRef<Record<string, number>>({});
+  // A card a press made taller or shorter in one step glides to its new place, and the cards under it with it. One that eases by itself, such as a
+  // fold, arrives in many small steps, and is followed as it goes
+  const [glide, setGlide] = useState(false);
+  const pressedAt = useRef(-1e9), steppedAt = useRef(-1e9), glideEnd = useRef(0);
+  useEffect(() => {
+    const press = () => { pressedAt.current = performance.now(); };
+    document.addEventListener("click", press, true); document.addEventListener("keydown", press, true);
+    return () => { document.removeEventListener("click", press, true); document.removeEventListener("keydown", press, true); window.clearTimeout(glideEnd.current); };
+  }, []);
   // Set while the render that applies a measurement is on its way, with the sizes the cards were measured at
   const applying = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -162,7 +171,7 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
     const el = grid.current;
     if (!el || !onFit || hold || !width) return;
     const rows: Record<string, number> = {};
-    let pxChanged = false;
+    let pxChanged = false, step = 0;
     const measured: [string, HTMLElement][] = [];
     const lasts: HTMLElement[] = [];
     // The render that only gives the cards the heights just measured needs no second measuring: what they hold is the
@@ -190,7 +199,7 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
     for (const [k, top] of scrolled) k.scrollTop = top;
     for (const [i, [id]] of measured.entries()) {
       const naturalPx = naturals[i]!;
-      if (Math.abs((naturalPx_.current[id] ?? -1) - naturalPx) > 0.5) { naturalPx_.current[id] = naturalPx; pxChanged = true; }
+      if (Math.abs((naturalPx_.current[id] ?? -1) - naturalPx) > 0.5) { step = Math.max(step, Math.abs((naturalPx_.current[id] ?? naturalPx) - naturalPx)); naturalPx_.current[id] = naturalPx; pxChanged = true; }
       const h = Math.min(40, Math.max(2, Math.ceil((naturalPx + gap) / sy)));
       // Reported only when it changes, and at most a few times a second, so a fit can never chase itself
       const was = fitted.current.get(id);
@@ -202,6 +211,11 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
       else window.setTimeout(() => bump((n) => n + 1), 600);
     }
     if (Object.keys(rows).length) onFit(rows);
+    if (pxChanged) {
+      const now = performance.now();
+      if (step > 12 && now - steppedAt.current > 100 && now - pressedAt.current < 5000) { setGlide(true); window.clearTimeout(glideEnd.current); glideEnd.current = window.setTimeout(() => setGlide(false), 500); }
+      steppedAt.current = now;
+    }
     if (Object.keys(rows).length || pxChanged) setNatural({ ...naturalPx_.current });
     // What scrolls is only known once the heights have settled, and asking sooner costs a layout of the whole page
     if (Object.keys(rows).length || pxChanged) { applying.current = views; return; }
@@ -338,7 +352,7 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
     : new Map<string, { y: number; h: number; even: boolean }>();
   const height = settled.size ? Math.max(...[...settled.values()].map((r) => r.y + r.h)) : bottom ? bottom * sy - gap : 0;
   return (
-    <div ref={grid} className={`hg${arranging ? " arranging" : ""}${hold ? " holding" : ""}${lessMotion() ? " still" : ""}`} data-bp={bp} style={{ height }}>
+    <div ref={grid} className={`hg${arranging ? " arranging" : ""}${glide ? " gliding" : ""}${hold ? " holding" : ""}${lessMotion() ? " still" : ""}`} data-bp={bp} style={{ height }}>
       {/* The cells the held card will take: solid on a preset, dashed between */}
       {hold && width > 0 && (() => {
         const g = px(hold.target);

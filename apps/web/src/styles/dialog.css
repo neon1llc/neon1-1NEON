@@ -30,7 +30,8 @@ dialog.settings-dialog.sheet .settings-dialog-body { max-height: 100%; }
 /* The head starts on the line of what is under it */
 .say-panel .n1-settings-head { --pad-card: var(--sp-5); }
 /* Closed, the panel's own edge is the line under its head */
-.say-panel .n1-settings-head:last-child { border-bottom: 0; }
+.say-panel .n1-settings-head { transition: var(--state); }
+.say-panel .n1-settings-head:last-child { border-bottom-color: transparent; }
 .say-panel .panel-body { display: block; padding: var(--sp-4) var(--sp-5); }
 .say-panel .say { display: grid; gap: var(--sp-3); margin: 0; }
 .say-panel .say-note { min-width: 0; }

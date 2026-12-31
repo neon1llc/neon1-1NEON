@@ -175,8 +175,8 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 
 /* A whole part of a page is marked from a step outside its words, which the line would touch */
 :is(section, article).flash { animation-name: flash-out; outline: 3px solid transparent; outline-offset: var(--sp-2); }
-@keyframes flash-out { 0%, 30% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
-@keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes flash-out { 8%, 30% { outline-color: var(--accent); } 100% { outline-color: transparent; } }
+@keyframes flash { 8%, 30% { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .section-h .link { margin-left: var(--sp-2); font-family: var(--sans, inherit); text-transform: none; letter-spacing: 0; }
 .card-head > :is(.card-h, .section-h) { margin: 0; }
 

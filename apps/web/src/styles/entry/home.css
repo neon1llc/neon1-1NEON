@@ -177,7 +177,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .vm-row[aria-pressed="false"] .vm-t { color: var(--muted); }
 .vm-row[aria-pressed="true"] .vm-tick { border-color: var(--accent); }
 .vm-key span { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.hg.arranging .tile { transition: transform var(--t-base) cubic-bezier(.2, .8, .2, 1), width var(--t-base) cubic-bezier(.2, .8, .2, 1), height var(--t-base) cubic-bezier(.2, .8, .2, 1); }
+.hg:is(.arranging, .gliding) .tile { transition: transform var(--t-base) cubic-bezier(.2, .8, .2, 1), width var(--t-base) cubic-bezier(.2, .8, .2, 1), height var(--t-base) cubic-bezier(.2, .8, .2, 1); }
 .hg .tile.held { z-index: 10; transition: none; }
 .tile-body > :is(section, nav, .card) { margin: 0; flex: 0 0 auto; overflow: hidden; }
 .tile-body > .card > :last-child { margin-bottom: 0; }
