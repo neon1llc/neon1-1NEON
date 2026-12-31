@@ -83,6 +83,7 @@ resource "aws_lambda_function" "api" {
       ORIGIN_SECRET                       = random_password.origin_secret.result
       PHONE_HOLD_KEY                      = random_password.phone_hold.result
       TOTP_KEY_PARAM                      = aws_ssm_parameter.totp_key.name
+      REQUEST_SIGNS_PARAM                 = local.request_signs_param
       TOTP_SEAL                           = var.seal_totp ? "on" : "off"
       ORIGIN_LOCK                         = var.origin_lock ? "on" : "off"
       NODE_OPTIONS                        = "--enable-source-maps"
