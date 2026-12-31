@@ -118,7 +118,8 @@ function ExportData() {
         <p className="small">A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the chat with neon1, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
       </details>
       <div className="actions">
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run()}>{busy ? "Preparing…" : "Download everything"}</button>
+        {/* Not `disabled` while it works: that would drop the keyboard's place on the page */}
+        <button type="button" className="btn btn-primary" aria-disabled={busy || undefined} onClick={() => { if (!busy) void run(); }}>{busy ? "Preparing…" : "Download everything"}</button>
         {said && <span className="small muted" role="status">{said}</span>}
       </div>
       {/* Before a large export this browser would build in memory: go on, or stop and switch browsers */}
