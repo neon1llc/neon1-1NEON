@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- neon1.tech's visitor monitoring runs inside the portal, keeping only the shape of a screen: no words, names, images, or record IDs.
 - Home's calendar has **Subscribe**: a private address a calendar app reads your dates from and keeps current. It holds what you may see, decided at each read, as titles and dates with a link back, and no amounts. Making one takes a second step. The address is shown once, listed in Account safety beside your devices, and stops at once when you turn it off, replace it, sign out everywhere, or leave the organization. For a client's own people.
 - A day on Home's calendar has **Add to calendar** on each dated thing. It makes a calendar file with that one date: a title, the day or the time in the organization's time zone, and the link back to 1NEON. An invoice is named by its number, never its amount. The file is a copy and doesn't follow later changes.
 - **Play it back**, in a project's Work: a date line under the board shows it as it stood on any past day, and Play runs the project from its first day to today. Marks are decisions, approvals, deliveries, and dates that moved. It reads the activity already recorded, shows only work you can open today, and no amounts. The closeout record links to it.
