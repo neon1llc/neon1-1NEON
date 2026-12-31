@@ -37,6 +37,52 @@ type Gathered = { at: string; held: Held[]; files: Planned[]; members: MemberRow
 
 // --- Reading the records ----------------------------------------------------------------------
 
+/** A read, asked once more when nothing came back or the server faulted (a refusal stands) */
+async function getWithRetry<T>(src: Source, path: string): Promise<T> {
+  try {
+    return await src.get<T>(path);
+  } catch (e) {
+    const status = (e as { status?: number })?.status;
+    if (status && status < 500 && status !== 429) throw e;
+    return await src.get<T>(path);
+  }
+}
+
+/** One part of an export read, page by page. An API that doesn't page answers with everything and names no part:
+ * that answer is given back as `whole` */
+async function paged<T>(src: Source, path: string, part: string, key: "rows" | "projects"): Promise<{ rows: T[] } | { whole: unknown }> {
+  const rows: T[] = [];
+  let cursor: string | undefined;
+  do {
+    const r: { part?: string; next?: string; rows?: T[]; projects?: T[] } = await getWithRetry(src, `${path}?part=${part}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    if (r.part === undefined) return { whole: r };
+    for (const row of r[key]!) rows.push(row);
+    cursor = r.next;
+  } while (cursor);
+  return { rows };
+}
+
+/** Every trashed project */
+async function readTrash<T>(org: Tenant, src: Source): Promise<{ projects: T[] }> {
+  const got = await paged<T>(src, `/t/${org.id}/export/trash`, "projects", "projects");
+  return "rows" in got ? { projects: got.rows } : (got.whole as { projects: T[] });
+}
+
+type History = { comments: Comment[]; audit: AuditEvent[]; access?: AuditEvent[]; chat?: ChatMessage[] };
+
+/** The history, a part at a time; comments come project by project, so they're put in time order here */
+async function readHistory(org: Tenant, src: Source): Promise<History> {
+  const out: Record<string, unknown[]> = {};
+  for (const part of ["comments", "audit", "access", "chat"]) {
+    const got = await paged(src, `/t/${org.id}/export/history`, part, "rows");
+    if (!("rows" in got)) return got.whole as History;
+    out[part] = got.rows;
+  }
+  const h = out as unknown as History;
+  h.comments.sort((a, b) => a.at.localeCompare(b.at));
+  return h;
+}
+
 // One project with its items and files
 type Detail = { project: Project; items: Item[]; docs: DocumentRecord[] };
 // A trashed one brings its pages along, since the page routes treat it as gone
@@ -52,8 +98,8 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     if (e?.status === 404) return undefined;
     throw e;
   };
-  const trash = await src.get<{ projects: Trashed[] }>(`/t/${org.id}/export/trash`).catch(absent);
-  const history = await src.get<{ comments: Comment[]; audit: AuditEvent[]; access?: AuditEvent[]; chat?: ChatMessage[] }>(`/t/${org.id}/export/history`).catch(absent);
+  const trash = await readTrash<Trashed>(org, src).catch(absent);
+  const history = await readHistory(org, src).catch(absent);
   const [projects, members, index] = await Promise.all([
     src.get<Project[]>(`/t/${org.id}/projects`),
     src.get<MemberRow[]>(`/t/${org.id}/members`),
@@ -193,7 +239,7 @@ export async function changedSince(org: Tenant, g: Gathered, src: Source): Promi
   try {
     const [now, trash] = await Promise.all([
       src.get<Project[]>(`/t/${org.id}/projects`),
-      g.reads.trash === "included" ? src.get<{ projects: Detail[] }>(`/t/${org.id}/export/trash`) : undefined,
+      g.reads.trash === "included" ? readTrash<Detail>(org, src) : undefined,
     ]);
     const was = new Map(g.held.map((h) => [h.project.id, h]));
     const liveNow = new Map(now.filter((p) => !p.deletedAt).map((p) => [p.id, p]));

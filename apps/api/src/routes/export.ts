@@ -1,12 +1,14 @@
 // apps/api/src/routes/export.ts - Reads for the admin's "Download everything" export only, so it can
 // hold everything the organization has: Trash (which every other route treats as gone) and its files,
 // and the full history (every comment, the chat, and the whole audit trail where Activity shows the latest).
-// Changes nothing, admins only. Each download is on the audit trail.
+// Changes nothing, admins only. Each download is on the audit trail. With ?part= an answer is one page of that
+// part (lib/export-pages.ts); without it, the whole, as pages loaded before paging still ask.
 
 
-import { chatShown, chatVisibleTo, noticeSummary } from "@1neon/domain";
+import { chatShown, chatVisibleTo, noticeSummary, type AuditEvent, type ChatMessage, type Project } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
+import { page, type Segment } from "../lib/export-pages.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { recordExport, recordFile } from "../lib/read-access.ts";
 import { downloadLink } from "./docs.ts";
@@ -23,19 +25,33 @@ export function exportRoutes(app: App, k: Kit) {
     return p;
   }
 
-  // Every trashed project with its items, files, and pages' plain copies, as the project read gives a live one. Admins only:
+  /** One trashed project with all it holds, as the project read gives a live one */
+  async function whole(tid: string, project: Project) {
+    const [items, docs, labels, relations, deliverables, parts] = await Promise.all([repo.listItems(tid, project.id), repo.listDocs(tid, project.id), repo.listLabels(tid, project.id), repo.listRelations(tid, project.id), repo.listDeliverables(tid, project.id), repo.listParts(tid, project.id)]);
+    const pages = (await repo.listPages(tid, project.id)).map(({ id, title, text, updatedAt }) => ({ id, title, text, updatedAt }));
+    // Invoice drafts are neon1's working copies, hidden from clients here as on a live project
+    return { project, items: items.sort(byRank), docs, labels, relations, deliverables, parts, pages };
+  }
+
+  const byId = <T extends { id: string }>(list: T[]) => list.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  // Every trashed project with its items, files, and pages' plain copies. Admins only:
   // the same check as Settings, so it also needs a confirmed (strong) sign-in
   app.get("/t/:tid/export/trash", async (c) => {
     need(c, "manage_settings");
     const t = c.get("tenant");
-    const projects = await Promise.all((await repo.listTrashedProjects(t.id)).map(async (project) => {
-      const [items, docs, labels, relations, deliverables, parts] = await Promise.all([repo.listItems(t.id, project.id), repo.listDocs(t.id, project.id), repo.listLabels(t.id, project.id), repo.listRelations(t.id, project.id), repo.listDeliverables(t.id, project.id), repo.listParts(t.id, project.id)]);
-      const pages = (await repo.listPages(t.id, project.id)).map(({ id, title, text, updatedAt }) => ({ id, title, text, updatedAt }));
-      // Invoice drafts are neon1's working copies, hidden from clients here as on a live project
-      return { project, items: items.sort(byRank), docs, labels, relations, deliverables, parts, pages };
-    }));
+    const part = c.req.query("part");
+    if (part === undefined) {
+      const projects = await Promise.all((await repo.listTrashedProjects(t.id)).map((p) => whole(t.id, p)));
+      await recordExport(c, repo);
+      return c.json({ projects });
+    }
+    if (part !== "projects") fail(400, "bad_request", "That part of the download doesn't exist.");
+    const segments: Segment[] = byId(await repo.listTrashedProjects(t.id)).map((p) => ({ id: p.id, prefix: "", read: async () => ({ rows: [{ sk: p.id, value: await whole(t.id, p) }] }) }));
+    const { rows, next } = await page(t.id, part, segments, c.req.query("cursor"), 50);
+    // Every page, since nothing shows a first one was asked for; the trail still keeps one record a download
     await recordExport(c, repo);
-    return c.json({ projects });
+    return c.json({ part, projects: rows, next });
   });
 
   // Every comment on every item (live and trashed projects), the chat, and the whole audit trail, oldest first
@@ -43,16 +59,40 @@ export function exportRoutes(app: App, k: Kit) {
     need(c, "manage_settings");
     const t = c.get("tenant");
     const { user, actor: { operator } } = who(c);
-    const all = [...(await repo.listProjects(t.id)), ...(await repo.listTrashedProjects(t.id))];
-    const [comments, audit, access, chat] = await Promise.all([
-      Promise.all(all.map((p) => repo.listProjectComments(t.id, p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),
-      Promise.all([repo.listAllAudit(t.id), repo.listRefusals(t.id)]).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))).then((x) => (operator ? x : x.map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
-      repo.listAllAccess(t.id),
-      // As the chat shows it to this admin: another person's private messages, reports, and earlier versions stay out
-      repo.listAllChat(t.id).then((x) => x.filter((m) => chatVisibleTo(m, user.id, operator)).map((m) => chatShown(m, operator))),
-    ]);
+    const projects = async () => [...(await repo.listProjects(t.id)), ...(await repo.listTrashedProjects(t.id))];
+    // What each reader gets of an entry and of a message, whole or a page at a time
+    const told = (e: AuditEvent) => (operator ? e : { ...e, summary: noticeSummary(e.summary, false) });
+    // As the chat shows it to this admin: another person's private messages, reports, and earlier versions stay out
+    const shown = (m: ChatMessage) => (chatVisibleTo(m, user.id, operator) ? chatShown(m, operator) : undefined);
+    const part = c.req.query("part");
+    if (part === undefined) {
+      const all = await projects();
+      const [comments, audit, access, chat] = await Promise.all([
+        Promise.all(all.map((p) => repo.listProjectComments(t.id, p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),
+        Promise.all([repo.listAllAudit(t.id), repo.listRefusals(t.id)]).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at)).map(told)),
+        repo.listAllAccess(t.id),
+        repo.listAllChat(t.id).then((x) => x.flatMap((m) => shown(m) ?? [])),
+      ]);
+      await recordExport(c, repo);
+      return c.json({ comments, audit, access, chat });
+    }
+    // A page's rows, each put as this reader gets it
+    const as = <T,>(read: (after?: string) => Promise<{ rows: { sk: string; value?: T }[]; next?: string }>, put: (x: T) => unknown) => async (after?: string) => {
+      const got = await read(after);
+      return { ...got, rows: got.rows.map((r) => ({ sk: r.sk, value: r.value === undefined ? undefined : put(r.value) })) };
+    };
+    let segments: Segment[];
+    if (part === "comments") segments = byId(await projects()).map((p) => ({ id: p.id, prefix: "COMMENT#", read: (after) => repo.pageProjectComments(t.id, p.id, after) }));
+    else if (part === "audit") segments = [
+      { id: "1", prefix: "", read: as((after) => repo.pageAudit(t.id, after), told) },
+      { id: "2", prefix: "", read: as((after) => repo.pageRefusals(t.id, after), told) },
+    ];
+    else if (part === "access") segments = [{ id: "1", prefix: "", read: (after) => repo.pageAccess(t.id, after) }];
+    else if (part === "chat") segments = [{ id: "1", prefix: "MSG#", read: as((after) => repo.pageChat(t.id, after), shown) }];
+    else fail(400, "bad_request", "That part of the download doesn't exist.");
+    const { rows, next } = await page(t.id, part, segments, c.req.query("cursor"), 4000);
     await recordExport(c, repo);
-    return c.json({ comments, audit, access, chat });
+    return c.json({ part, rows, next });
   });
 
   // A file in a trashed project: the same signed link and malware checks as any download

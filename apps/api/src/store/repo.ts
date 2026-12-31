@@ -848,6 +848,44 @@ export class Repo {
     return viewer ? seenComments(this, viewer, tid, pid, list) : list;
   }
 
+  /** A page of the same, by sort key, for the export. A row this reader may not see has no value */
+  async pageProjectComments(tid: string, pid: string, after?: string) {
+    const viewer = this.viewer();
+    return this.exportRows<Comment>(`T#${tid}#P#${pid}`, "COMMENT#", after, viewer && (async (list) => {
+      const shown = new Set(await seenComments(this, viewer, tid, pid, list));
+      return (c) => shown.has(c);
+    }));
+  }
+
+  // One page of a partition, each row with its sort key and, when it may be seen, its record
+  private async exportRows<T>(pk: string, prefix: string, after?: string, may?: (list: T[]) => Promise<(x: T) => boolean>) {
+    const page = await this.table.queryPage(pk, prefix, { limit: 200, after });
+    const list = page.rows.map((r) => ({ sk: r.SK, value: entity<T>(r)! }));
+    const shown = may && (await may(list.map((x) => x.value)));
+    return { rows: list.map((x) => ({ sk: x.sk, value: !shown || shown(x.value) ? x.value : undefined })), next: page.next };
+  }
+
+  /** Pages of the audit trail, the refusals, and the access records, by the same rules as the whole reads below */
+  async pageAudit(tid: string, after?: string) {
+    const viewer = this.viewer();
+    return this.exportRows<AuditEvent>(keys.audit(tid), "", after, viewer && ((list) => seenEvents(this, viewer, tid, list)));
+  }
+
+  async pageRefusals(tid: string, after?: string) {
+    return this.exportRows<AuditEvent>(keys.refusals(tid), "", after);
+  }
+
+  async pageAccess(tid: string, after?: string) {
+    const viewer = this.viewer();
+    return this.exportRows<AuditEvent>(keys.access(tid), "", after, viewer && ((list) => seenEvents(this, viewer, tid, list)));
+  }
+
+  /** A page of the chat, as listAllChat shows it */
+  async pageChat(tid: string, after?: string) {
+    const page = await this.exportRows<ChatMessage>(keys.chat(tid).PK, "MSG#", after);
+    return { ...page, rows: page.rows.map((x) => ({ sk: x.sk, value: x.value && this.chatFor(x.value) })) };
+  }
+
   // A new comment
   commentOp(c: Comment): WriteOp {
     return { put: { ...keys.comment(c.tenantId, c.projectId, c.itemId, c.at, c.id), type: "comment", ...c }, guard: { create: true } };
@@ -1083,11 +1121,11 @@ export class Repo {
     return m && this.chatFor(m);
   }
 
-  /** A chat's every message, oldest first, for the admin's export */
   private chatFor(m: ChatMessage): ChatMessage {
     return this.viewer() ? chatShown(m, false) : m;
   }
 
+  /** A chat's every message, oldest first, for the admin's export */
   async listAllChat(tid: string): Promise<ChatMessage[]> {
     return (await this.table.query(keys.chat(tid).PK, "MSG#")).map((r) => this.chatFor(entity<ChatMessage>(r)!));
   }

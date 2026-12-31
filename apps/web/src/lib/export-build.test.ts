@@ -48,6 +48,8 @@ function fake(o: Org, plans: Record<string, Plan> = {}, onFile?: (id: string) =>
   const src: Source = {
     async get<T>(path: string) {
       const r = routes();
+      // As an API that doesn't page: the query is passed over and the whole answer comes back
+      path = path.split("?")[0]!;
       if (!(path in r)) throw { status: 404, body: { error: "http", message: "Not Found" } };
       return structuredClone(r[path]) as T;
     },
@@ -389,5 +391,50 @@ describe("pages of a project in Trash", () => {
     const { src } = fake({ live: [], trash: [{ project: project("OLD-1", at), items: [], docs: [], pages }], orgDocs: [] });
     const g = await gather(org, src, () => {});
     expect(records(org, g).filter(([path]) => path.includes("/pages/"))).toEqual([["trash/OLD-1/pages/Project page (main).txt", "Rack notes"]]);
+  });
+});
+
+
+describe("an API that answers in pages", () => {
+  /** The fake, giving Trash and the history two rows a page; `fail` throws once on the first read of that address */
+  function paging(o: Org, fail?: string) {
+    const { src } = fake(o);
+    const asked: string[] = [];
+    let failed = false;
+    const paged: Source = {
+      ...src,
+      async get<T>(path: string) {
+        asked.push(path);
+        if (path === fail && !failed) {
+          failed = true;
+          throw { status: 502 };
+        }
+        const [base, query] = path.split("?");
+        const part = new URLSearchParams(query).get("part");
+        const whole = await src.get<Record<string, unknown[]>>(base!);
+        if (!part) return whole as T;
+        const from = Number(new URLSearchParams(query).get("cursor") ?? 0);
+        const list = whole[part] ?? [];
+        const next = from + 2 < list.length ? String(from + 2) : undefined;
+        return { part, [part === "projects" ? "projects" : "rows"]: list.slice(from, from + 2), next } as T;
+      },
+    };
+    return { src: paged, asked };
+  }
+
+  it("reads every page once, asking again for one that failed, and puts comments in time order", async () => {
+    const a = project("FLOW-1"), gone = ["FLOW-2", "FLOW-3", "FLOW-4"].map((k) => ({ project: project(k, at), items: [], docs: [] }));
+    const t = item(a.id, "task");
+    const comments = [5, 1, 4, 2, 3].map((n) => ({ projectId: a.id, itemId: t.id, id: `c${n}`, at: `2026-10-0${n}T00:00:00.000Z`, authorId: "u0", authorName: "M0", body: `${n}` }));
+    const chat = [1, 2, 3].map((n) => ({ id: `m${n}`, at, authorId: "u0", authorName: "M0", from: "member", body: `${n}` }));
+    const { src, asked } = paging({ live: [{ project: a, items: [t], docs: [] }], trash: gone, history: { comments, audit: [], access: [], chat }, orgDocs: [] }, `/t/${org.id}/export/history?part=comments&cursor=2`);
+    const g = await gather(org, src, () => {});
+    expect(g.comments.map((c) => c.id)).toEqual(["c1", "c2", "c3", "c4", "c5"]);
+    expect(g.chat.map((m) => m.id)).toEqual(["m1", "m2", "m3"]);
+    expect(g.held.filter((h) => h.trashed).map((h) => h.project.key)).toEqual(["FLOW-2", "FLOW-3", "FLOW-4"]);
+    expect(asked.filter((p) => p.endsWith("part=comments&cursor=2"))).toHaveLength(2);
+    expect(g.reads).toEqual({ trash: "included", history: "included", chat: "included" });
+    // The check for projects that changed meanwhile reads Trash by pages too
+    expect(await changedSince(org, g, src)).toEqual([]);
   });
 });

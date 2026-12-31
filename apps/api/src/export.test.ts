@@ -218,3 +218,99 @@ describe("export: its own record", () => {
     expect((await call(PRIYA, "GET", `/t/${s.acme.id}/export/history`)).status).toBe(500);
   });
 });
+
+
+describe("export: a page at a time", () => {
+  /** Every page of one part, and how many there were */
+  const pages = async (who: string, route: "history" | "trash", part: string) => {
+    const rows: any[] = [];
+    let cursor: string | undefined, n = 0;
+    do {
+      const r = await call(who, "GET", `/t/${s.acme.id}/export/${route}?part=${part}${cursor ? `&cursor=${cursor}` : ""}`);
+      expect(r.status).toBe(200);
+      expect(r.json.part).toBe(part);
+      rows.push(...(route === "trash" ? r.json.projects : r.json.rows));
+      cursor = r.json.next;
+      n++;
+    } while (cursor);
+    return { rows, n };
+  };
+  const big = "x".repeat(90_000);
+  const stamp = (i: number) => new Date(Date.UTC(2026, 5, 1, 0, 0, i)).toISOString();
+
+  /** Long history in two projects, one of them in Trash, with things only neon1 may read spread through it */
+  async function longHistory() {
+    const live = (await repo.listProjects(s.acme.id)).find((x) => x.key === "SEC-1")!;
+    const { p: gone } = await trashWithFile();
+    const ops = [];
+    for (let i = 0; i < 60; i++) {
+      const pid = i % 2 ? live.id : gone.id;
+      ops.push(repo.commentOp({ tenantId: s.acme.id, projectId: pid, itemId: "thread", id: `c${i}`, at: stamp(i), authorId: "u", authorName: "Tomas Greer", body: `${i} ${big}` }));
+      ops.push(repo.commentOp({ tenantId: s.acme.id, projectId: pid, itemId: "thread", id: `n${i}`, at: stamp(i), authorId: s.pradeep.id, authorName: "Neon", body: `neon1 only ${big}`, neon1: true }));
+      ops.push(repo.auditOp({ tenantId: s.acme.id, actorId: s.pradeep.id, action: "prospect.promoted", target: s.acme.id, summary: `Became a client ${i} ${big} (NP-0007 → N1-0039)` }));
+    }
+    for (const op of ops) await repo.table.write([op]);
+    for (let i = 0; i < 60; i++) await repo.table.write([...repo.chatOps({ tenantId: s.acme.id, lastAt: stamp(i), version: 1 } as never, { id: `m${String(i).padStart(2, "0")}`, at: stamp(i), authorId: "u", authorName: "U", from: "member", body: `${i} ${big.slice(0, 3000)}`, ...(i % 3 ? {} : { privateWith: "someone-else" }) }, undefined)].slice(1));
+  }
+
+  it("gives every row once, across pages, as the whole answer does", async () => {
+    await longHistory();
+    for (const who of [PRIYA, OP]) {
+      const whole = (await call(who, "GET", `/t/${s.acme.id}/export/history`)).json;
+      for (const part of ["comments", "audit", "access", "chat"]) {
+        const got = await pages(who, "history", part);
+        if (part === "comments" || part === "audit") expect(got.n).toBeGreaterThan(1);
+        const key = (x: { id: string; at: string }) => `${x.at} ${x.id}`;
+        expect(new Set(got.rows.map(key)).size).toBe(got.rows.length);
+        // Reading records itself, so later answers may hold that one more entry
+        const want = whole[part].filter((x: { action?: string }) => x.action !== "export.downloaded");
+        const have = got.rows.filter((x) => x.action !== "export.downloaded");
+        expect(have.sort((a, b) => key(a).localeCompare(key(b)))).toEqual(want.sort((a: never, b: never) => key(a).localeCompare(key(b))));
+      }
+    }
+  });
+
+  it("keeps neon1's words from a client's admin on every page", async () => {
+    await longHistory();
+    const first = await call(PRIYA, "GET", `/t/${s.acme.id}/export/history?part=comments`);
+    const second = await call(PRIYA, "GET", `/t/${s.acme.id}/export/history?part=comments&cursor=${first.json.next}`);
+    expect(second.json.rows.length).toBeGreaterThan(0);
+    expect(JSON.stringify(second.json.rows)).not.toContain("neon1 only");
+    expect((await pages(PRIYA, "history", "audit")).rows.some((e) => /NP-0007/.test(e.summary))).toBe(false);
+    expect((await pages(PRIYA, "history", "chat")).rows.some((m) => m.privateWith === "someone-else")).toBe(false);
+  });
+
+  it("refuses a cursor from another organization, another part, or made up", async () => {
+    await longHistory();
+    const { next } = (await call(OP, "GET", `/t/${s.acme.id}/export/history?part=comments`)).json;
+    const at = (tid: string, part: string, cursor: string) => call(OP, "GET", `/t/${tid}/export/history?part=${part}&cursor=${cursor}`);
+    expect((await at(s.harbor.id, "comments", next)).status).toBe(400);
+    expect((await at(s.acme.id, "audit", next)).status).toBe(400);
+    expect((await at(s.acme.id, "comments", "nonsense")).status).toBe(400);
+    const forged = (c: object) => Buffer.from(JSON.stringify(c)).toString("base64url");
+    const real = JSON.parse(Buffer.from(next, "base64url").toString());
+    expect((await at(s.acme.id, "comments", forged({ ...real, k: "ITEM#x" }))).status).toBe(400);
+    // Another organization's project in the cursor only says how far this one's read has got
+    const theirs = await at(s.acme.id, "comments", forged({ t: s.acme.id, part: "comments", s: "" }));
+    expect(theirs.status).toBe(200);
+    expect(theirs.json.rows.every((c: { tenantId: string }) => c.tenantId === s.acme.id)).toBe(true);
+  });
+
+  it("gives trashed projects a page at a time", async () => {
+    const { p } = await trashWithFile();
+    const other = (await repo.listProjects(s.acme.id)).find((x) => x.key === "SEC-1")!;
+    await repo.saveProject({ ...other, deletedAt: stamp(1) }, { always: true });
+    const ts = stamp(2);
+    for (const pid of [p.id, other.id]) await repo.table.write([repo.pageOp({ tenantId: s.acme.id, projectId: pid, id: "long", version: 1, createdAt: ts, updatedAt: ts, updatedBy: "u", title: "Page", state: "", text: "y".repeat(1_500_000), seen: {} }, { create: true })]);
+    const got = await pages(PRIYA, "trash", "projects");
+    expect(got.n).toBe(2);
+    expect(got.rows.map((r) => r.project.id)).toEqual([p.id, other.id].sort());
+    expect((await repo.listAllAudit(s.acme.id)).filter((e) => e.action === "export.downloaded")).toHaveLength(1);
+  });
+
+  it("refuses a member who isn't an admin, and a part that doesn't exist", async () => {
+    expect((await call(TOMAS, "GET", `/t/${s.acme.id}/export/history?part=comments`)).status).toBe(403);
+    expect((await call(TOMAS, "GET", `/t/${s.acme.id}/export/trash?part=projects`)).status).toBe(403);
+    expect((await call(PRIYA, "GET", `/t/${s.acme.id}/export/history?part=other`)).status).toBe(400);
+  });
+});
