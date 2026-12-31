@@ -185,7 +185,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       {inbox ? <TriageInbox items={past ? items.filter(WORK) : work} tid={org.id} pid={p.id} today={realToday} onOpen={(i) => open(i.id)} /> : <>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
         onManageLabels={editable ? () => setManaging(true) : undefined}
-        display={<>{v.state.layout === "board" && <BoardZoom zoom={workZoom} />}<button type="button" className="wk-add" aria-pressed={replaying} onClick={replay}><History size={16} aria-hidden="true" /><span>Play it back</span></button><Display view={v.state} onChange={v.set} /></>}
+        display={<>{v.state.layout === "board" && <BoardZoom zoom={workZoom} />}<button type="button" className="wk-add" aria-label="Play it back" title="Play it back" aria-pressed={replaying} onClick={replay}><History size={16} aria-hidden="true" /><span>Play it back</span></button><Display view={v.state} onChange={v.set} /></>}
         request={!operator && request}
         layouts={<>
           <select className="wk-layout" aria-label="Layout" value={v.state.layout} onChange={(e) => v.set({ layout: e.target.value as typeof v.state.layout })}>

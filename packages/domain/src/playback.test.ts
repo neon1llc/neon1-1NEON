@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { itemChanges } from "./changes.ts";
 import type { Item, Stage } from "./model.ts";
-import { boardOn, noAmounts, onDay, playback } from "./playback.ts";
+import { boardOn, noAmounts, onDay, playback, nothingToPlay as still } from "./playback.ts";
 
 const TZ = "America/New_York";
 const project = { id: "p1", key: "REG-1", stageId: "build", createdAt: "2026-10-01T15:00:00Z" };
@@ -20,6 +20,15 @@ const read = (items: Item[], events: Parameters<typeof playback>[2], today = "20
 const on = (p: ReturnType<typeof read>, day: string) => Object.fromEntries(boardOn(p, day).cards.map((c) => [c.id, c]));
 
 describe("a past day's board", () => {
+  it("says when there is nothing to play: no card began or changed after the first day", () => {
+    const born = card("a", { createdAt: project.createdAt, updatedAt: project.createdAt });
+    expect(still(read([born], []))).toBe(true);
+    // A card that began a day later is something to watch
+    expect(still(read([card("b")], []))).toBe(false);
+    const done = { ...born, status: "done", completedAt: "2026-10-05T15:00:00Z" } as Item;
+    expect(still(read([done], [edit("2026-10-05T15:00:00Z", born, done)]))).toBe(false);
+  });
+
   it("takes each recorded edit back off: status, title, due date, and who had it", () => {
     const v1 = card("a", { title: "Draft the register", dueDate: "2026-10-20" });
     const v2 = { ...v1, status: "doing", assigneeId: "u1" };

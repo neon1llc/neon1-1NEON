@@ -4,7 +4,7 @@
 // where something happened). The board is read-only while a past day shows. One slider: arrows move a day, Page keys a week.
 
 
-import { boardOn, longDay, onDay, plusDays, type Layer, type MomentKind, type Playback, type Stage } from "@1neon/domain";
+import { boardOn, longDay, onDay, plusDays, nothingToPlay, type Layer, type MomentKind, type Playback, type Stage } from "@1neon/domain";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -101,7 +101,18 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
     if (!el) return;
     const seen = new ResizeObserver(() => root.style.setProperty("--pb-h", `${el.offsetHeight}px`));
     seen.observe(el);
-    return () => { seen.disconnect(); root.style.removeProperty("--pb-h"); };
+    // The line keeps its place while the board above it grows and shrinks from day to day: the Work view reaches the
+    // window's bottom, so the line stands there on a short day as it does on a long one
+    const wk = el.parentElement;
+    const reach = () => {
+      if (!wk) return;
+      wk.style.minHeight = "";
+      const top = wk.getBoundingClientRect().top + (window.scrollY || document.body.scrollTop);
+      wk.style.minHeight = `${Math.max(0, window.innerHeight - top)}px`;
+    };
+    reach();
+    window.addEventListener("resize", reach);
+    return () => { seen.disconnect(); root.style.removeProperty("--pb-h"); window.removeEventListener("resize", reach); if (wk) wk.style.minHeight = ""; };
   }, []);
 
   const play = () => {
@@ -116,6 +127,8 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
     : pb.why === "cut" ? `The line starts ${longDay(pb.from)}. The record before then is too long to replay.`
     : `The line starts ${longDay(pb.from)}. Edits before then didn't record what they changed.`;
   const past = day < pb.to;
+  // A record with no change after its first day has nothing to play, and the line says so instead of playing nothing
+  const still = useMemo(() => nothingToPlay(pb), [pb]);
   // An edit already named as a moment isn't said twice
   const steps = today.steps.filter((s) => !s.inferred && s.lines.length > 0 && !today.moments.some((m) => m.at === s.at && m.target === s.id && s.lines.length === 1));
 
@@ -131,7 +144,7 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
           : <button type="button" className="btn btn-sm btn-ghost" onClick={close}>Close</button>}
       </div>
       <div className="pb-line">
-        <button type="button" className="icon-act pb-play" aria-label={playing ? "Pause" : `Play, ${length}`} title={playing ? "Pause" : `Play, ${length}`} onClick={play}>
+        <button type="button" className="icon-act pb-play" aria-label={playing ? "Pause" : still ? "Play" : `Play, ${length}`} title={playing ? "Pause" : still ? "Nothing to play yet" : `Play, ${length}`} disabled={still} onClick={play}>
           {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
         </button>
         <button type="button" className="icon-act" aria-label="Earlier moment" title="Earlier moment" disabled={!earlier} onClick={() => earlier && show(earlier, false)}><SkipBack size={18} aria-hidden="true" /></button>
@@ -153,12 +166,12 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
         </div>
         <button type="button" className="icon-act" aria-label="Later moment" title="Later moment" disabled={!later} onClick={() => later && show(later, false)}><SkipForward size={18} aria-hidden="true" /></button>
       </div>
-      <p className="small muted pb-ends"><span>{longDay(pb.from)}</span><span className="pb-length">{playing ? "Any press or Escape stops it" : `Play runs ${length}`}</span><span>Today</span></p>
+      <p className="small muted pb-ends"><span>{longDay(pb.from)}</span><span className="pb-length">{playing ? "Any press or Escape stops it" : still ? "Nothing to play yet" : `Play runs ${length}`}</span><span>Today</span></p>
       {/* What changed that day and who did it, in the record's own words; read aloud as it passes while playing */}
       <ul className="pb-day" aria-live={playing ? "polite" : "off"} aria-label={`Changes on ${longDay(day)}`}>
         {today.moments.map((m) => <li key={`${m.at}${m.target}${m.kind}`}><span className="tag">{KIND[m.kind]}</span> {m.line}{m.by && <span className="muted"> · {m.by}</span>}</li>)}
         {steps.map((s) => <li key={`${s.at}${s.id}`}><span className="pb-card">{s.set.title ?? names.get(s.id) ?? "A card"}</span>: {s.lines.join("; ")}{s.by && <span className="muted"> · {s.by}</span>}</li>)}
-        {!today.moments.length && !steps.length && <li className="muted">{day === pb.from ? start : "Nothing was recorded on this day."}</li>}
+        {!today.moments.length && !steps.length && <li className="muted">{still ? `Nothing on this board has changed since ${longDay(pb.from)}. The line fills in as the work moves.` : day === pb.from ? start : "Nothing was recorded on this day."}</li>}
       </ul>
     </section>
   );

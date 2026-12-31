@@ -1,7 +1,11 @@
 /* apps/web/src/work/playback.css - Play it back: the bar that says which day shows, and the date line under the board.
-   Tokens only, so every look and mode follows. The line stays at the bottom of the window while the board scrolls. */
+   Tokens only, so every look and mode follows. The line stays at the bottom of the window while the board scrolls,
+   and the day's list keeps one height, so the slider is where the pointer left it on every day. */
 
-.pb { position: sticky; bottom: 0; z-index: 2; margin-top: var(--sp-3); padding: var(--sp-3) var(--pad-card); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); min-width: 0; }
+/* The Work view is a column while the line is open, and the line takes its end: it never rides up and down with the board */
+.wk:has(> .pb) { display: flex; flex-direction: column; }
+.wk:has(> .pb) > * { flex: none; }
+.pb { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: var(--sp-3) var(--pad-card); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); min-width: 0; }
 .pb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .pb-now { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .pb-lane { font: var(--t-note) var(--mono); padding: 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: none; }
@@ -30,7 +34,7 @@
 .pb-range:active::-webkit-slider-thumb { transform: scale(1.1); }
 .pb-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
 .pb-ends { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0; padding-inline: calc(2 * var(--tap) + 2 * var(--sp-1)) calc(var(--tap) + var(--sp-1)); }
-.pb-day { list-style: none; margin: var(--sp-2) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--sp-1); max-height: calc(var(--sp-6) * 2); overflow-y: auto; font-size: var(--t-note); }
+.pb-day { list-style: none; margin: var(--sp-2) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--sp-1); height: calc(var(--sp-6) * 2); align-content: start; overflow-y: auto; font-size: var(--t-note); }
 .pb-day li { min-width: 0; overflow-wrap: anywhere; }
 .pb-card { font-weight: 600; }
 
@@ -44,6 +48,6 @@
   .pb-bar .btn { flex: none; white-space: nowrap; }
   .pb-count, .pb-ends { display: none; }
   .pb-line { margin-top: var(--sp-1); }
-  .pb-day { max-height: calc(var(--sp-6) * 1.5); margin-top: var(--sp-1); padding-top: var(--sp-1); }
+  .pb-day { height: calc(var(--sp-6) * 1.5); margin-top: var(--sp-1); padding-top: var(--sp-1); }
   :root:has(.tabbar):has(.pb) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--neo-gap)); }
 }
