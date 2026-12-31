@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Credits, MemoryCreditStore } from "@neon1llc/credits";
 import type { Member, User } from "@1neon/domain";
 import { SIGNUP_PK } from "./lib/claim-signup.ts";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
 import { brightErased } from "./lib/bright-erased.ts";
-import { MemoryDirectory } from "./local.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./local.ts";
 import { PURGE_PK } from "./routes/prospects.ts";
 import { CognitoDirectory } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -108,6 +110,60 @@ describe("anything unsure keeps the account", () => {
     expect(await ask()).toEqual({ done: "kept", why: "error" });
     expect(left()).toEqual({ there: true, bright: true });
     expect(await ask()).toEqual({ done: "deleted" });
+  });
+});
+
+describe("an invitation or a sign-up while the account is being ended", () => {
+  let app: ReturnType<typeof createApp>, tid: string;
+  beforeEach(async () => {
+    const seeded = await seed(repo);
+    tid = seeded.acme.id;
+    app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: ["super@neon1.tech"], devAuth: true, signup: true } as Config, repo, directory, mailer: new MemoryMailer(), storage: new MemoryStorage() });
+  });
+  const post = async (path: string, body: object, as?: string) => (await app.request(`/1NEON/api${path}`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", ...(as ? { "x-dev-user": as } : {}), "cloudfront-viewer-address": "203.0.113.7:443" }, body: JSON.stringify(body) })).status;
+  const ways: [string, string, () => Promise<number>][] = [
+    ["an invitation", "account", () => post(`/t/${tid}/members/invite`, { people: [{ email: EMAIL, name: "Sam", access: "viewer" }] }, "priya@harborlineoutfitters.example")],
+    ["a sign-up", "signup", () => post("/auth/signup", { email: EMAIL, name: "Sam Kim", kind: "small", org: "Kim Dental", terms: true, elapsed: 8000 })],
+  ];
+  /** Run `work` once, just before the directory does `step` */
+  const before = (step: "leaveGroup" | "removeUser", work: () => Promise<unknown>) => {
+    const real = directory[step].bind(directory) as (name: string) => Promise<never>;
+    let done = false;
+    directory[step] = async (name: string) => { if (!done) { done = true; await work(); } return real(name); };
+  };
+
+  for (const [name, why, arrive] of ways) {
+    it(`${name} that comes before the removal keeps the account`, async () => {
+      let status = 0;
+      before("leaveGroup", async () => { status = await arrive(); });
+      expect(await ask()).toEqual({ done: "kept", why });
+      expect([200, 201]).toContain(status);
+      expect(left()).toEqual({ there: true, bright: false });
+    });
+
+    it(`${name} that comes just as it goes gets it back`, async () => {
+      let status = 0;
+      before("removeUser", async () => { status = await arrive(); });
+      expect(await ask()).toEqual({ done: "kept", why });
+      expect([200, 201]).toContain(status);
+      expect(left()).toEqual({ there: true, bright: false });
+    });
+
+    it(`${name} saved only after the account went makes it again`, async () => {
+      const real = directory.ensureUser.bind(directory);
+      let ended: unknown;
+      // It finds the account there, and the whole ending runs before it is saved
+      directory.ensureUser = async (email) => { const made = await real(email); if (!ended) { ended = "under way"; ended = await ask(); } return made; };
+      expect([200, 201]).toContain(await arrive());
+      expect(ended).toEqual({ done: "deleted" });
+      expect(left()).toEqual({ there: true, bright: false });
+    });
+  }
+
+  it("puts the account back when it can't tell", async () => {
+    before("removeUser", async () => { vi.spyOn(repo, "userIdForSubject").mockRejectedValueOnce(new Error("busy")); });
+    expect(await ask()).toEqual({ done: "kept", why: "unsure" });
+    expect(left()).toEqual({ there: true, bright: false });
   });
 });
 

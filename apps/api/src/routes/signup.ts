@@ -217,6 +217,8 @@ export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpB
       guard: !before ? { create: true } : before.version === undefined ? { always: true } : { version: Number(before.version) },
     }]);
   });
+  // Again now that it is saved: bright may have ended this sign-in in between (lib/bright-erased.ts)
+  await d.directory.ensureUser(b.email);
 }
 
 

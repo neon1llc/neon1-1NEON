@@ -47,7 +47,15 @@ async function end(k: Ctx, sub: unknown): Promise<Ended> {
   // Out of the group, then removed as any account is: removeUser looks at the groups again, so someone bright has
   // taken back in the meantime is kept
   await directory.leaveGroup(user.username, GROUP);
-  return await directory.removeUser(user.username) === "deleted" ? { done: "deleted" } : { done: "kept", why: "rejoined" };
+  // Asked again on both sides of the removal: an invitation or sign-up saved meanwhile found the account there and made none.
+  // Those look for the account again once they are saved (members.ts, signup.ts), so one side always sees the other
+  const since = await known(k, sub, email);
+  if (since) return { done: "kept", why: since };
+  if (await directory.removeUser(user.username) !== "deleted") return { done: "kept", why: "rejoined" };
+  const late = await known(k, sub, email).catch(() => "unsure" as const);
+  if (!late) return { done: "deleted" };
+  await directory.ensureUser(email);
+  return { done: "kept", why: late };
 }
 
 /** Safe to repeat. Only the outcome is logged */

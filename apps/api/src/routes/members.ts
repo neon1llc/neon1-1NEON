@@ -183,6 +183,8 @@ export function memberRoutes(app: App, k: Kit) {
         await repo.table.write([...person, repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
         queued++;
         if (seats !== undefined) seats++;
+        // Again now that the invitation is saved: bright may have ended this sign-in in between (lib/bright-erased.ts)
+        await d.directory.ensureUser(p.email).catch((e) => console.error(JSON.stringify({ level: "error", message: "invited sign-in not checked", member: uid, error: (e as Error).name || "Error" })));
         if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
         out.push((await repo.getMember(t.id, uid)) ?? m);
       }
