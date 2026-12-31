@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
 import type { AttributeValue } from "@aws-sdk/client-dynamodb";
 import { MemoryTable } from "../store/memory.ts";
+import { touched } from "../store/rev.ts";
 import type { Row, WriteOp } from "../store/types.ts";
 import { must } from "./must.ts";
 
@@ -45,6 +46,8 @@ export class OfflineTable extends MemoryTable {
   wrote: (keys: string[]) => void = () => {};
   counts: Counts = { reads: 0, writes: 0, readUnits: 0, writeUnits: 0 };
   private sizes = new WeakMap<object, number>();
+  // Organizations whose change mark has been written (store/rev.ts), for the counts
+  private marked = new Set<string>();
 
   /** Start the counts again, and give back what they were */
   resetCounts() {
@@ -133,8 +136,22 @@ export class OfflineTable extends MemoryTable {
     this.counts.writes += 1;
     this.counts.writeUnits += units * (ops.length > 1 || "check" in must(ops[0]) ? 2 : 1) + indexUnits;
     await super.write(real);
+    for (const tid of touched(ops)) this.countMark(tid);
     this.wrote(real.flatMap((op) => ("check" in op ? [] : ["put" in op ? `${op.put.PK} ${op.put.SK}` : `${op.delete.PK} ${op.delete.SK}`])));
     this.changed();
+  }
+
+  /** The mark is a small row of its own: a read each time it's asked for, and a write when it's first made */
+  override async rev(tid: string) {
+    this.readUnits(0);
+    if (!this.marked.has(tid)) this.countMark(tid);
+    return super.rev(tid);
+  }
+
+  private countMark(tid: string) {
+    this.marked.add(tid);
+    this.counts.writes += 1;
+    this.counts.writeUnits += 1;
   }
 
   /** What a write costs in the two indexes: one write for each copy added, removed, or changed */

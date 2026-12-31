@@ -33,6 +33,8 @@ export class TwinTable extends OfflineTable {
   differences: Difference[] = [];
   // What DynamoDB Local says it used, beside this table's own count
   used: Counts = { reads: 0, writes: 0, readUnits: 0, writeUnits: 0 };
+  // The last change mark each table gave for an organization
+  private marks = new Map<string, { a: string; b: string }>();
   private turn: Promise<unknown> = Promise.resolve();
 
   constructor(private dynamo: DynamoTable, client: DynamoDBClient) {
@@ -85,6 +87,15 @@ export class TwinTable extends OfflineTable {
     const sk = `${index}SK` as const;
     const tidy = (rows: Row[]) => [...rows].sort((a, b) => (a[sk] === b[sk] && `${a.PK} ${a.SK}` < `${b.PK} ${b.SK}` ? -1 : a[sk] === b[sk] ? 1 : 0));
     return this.both(`queryIndex ${index} ${pk} ${prefix}`, () => super.queryIndex(index, pk, prefix), () => this.dynamo.queryIndex(index, pk, prefix), (a, b) => isDeepStrictEqual(tidy(a), tidy(b)));
+  }
+  /** The two tables make their marks differently, so what must agree is whether the mark changed since it was last asked for */
+  override rev(tid: string) {
+    const same = (a: string, b: string) => {
+      const was = this.marks.get(tid);
+      this.marks.set(tid, { a, b });
+      return !was || (was.a === a) === (was.b === b);
+    };
+    return this.both(`rev ${tid}`, () => super.rev(tid), () => this.dynamo.rev(tid), same);
   }
   override write(ops: WriteOp[]) { return this.both(`write ${JSON.stringify(ops).slice(0, 400)}`, () => super.write(ops), () => this.dynamo.write(ops)); }
   override increment(pk: string, sk: string, by = 1, expiresAt?: number) { return this.both(`increment ${pk} ${sk} ${by} ${expiresAt}`, () => super.increment(pk, sk, by, expiresAt), () => this.dynamo.increment(pk, sk, by, expiresAt)); }

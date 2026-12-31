@@ -23,7 +23,7 @@ const CHANGES = {
   records: ["put"],
 } as const;
 const READS = {
-  table: ["get", "query", "queryPage", "queryIndex"],
+  table: ["get", "query", "queryPage", "queryIndex", "rev"],
   files: ["putUrl", "getUrl", "inspect", "scan", "get", "download"],
   payments: ["pages", "metadataOf", "recent", "saved", "lookup"],
   credit: ["read", "ofIntent", "paid", "refunds"],
