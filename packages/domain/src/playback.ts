@@ -44,14 +44,19 @@ export interface Playback {
 export const onBoard = (kind: string) => isPlannable(kind) && !["option", "metric", "purchase"].includes(kind);
 
 const STATUS_OF = new Map(Object.entries(STATUS_WORDS).map(([k, v]) => [v, k]));
+// The record keeps three years; a day under that, so the line never starts on a day whose entries have begun to go
+const KEPT_DAYS = 3 * 365 - 1;
 const DAY = "[A-Z][a-z]{2} \\d{1,2}, \\d{4}";
-const AMOUNT = /[$€£]\s?\d|\d\s?(?:USD|dollars)\b/;
+const AMOUNT = /[$€£]\s?\d|\b(?:USD|EUR|GBP|US)\s?\d|\d\s?k?\s?(?:USD|EUR|GBP|dollars|euros|pounds)\b/i;
+// What a change costs is typed freely, so it may be a bare number: the whole "cost: ..." part goes
+const COST = /,?\s*\bcost: [^;]*?(?=,\s+\w+: |;|$)/gi;
 
 /** A record line without its amounts: any clause that names one is dropped, so money stays on its own pages */
 export function noAmounts(line: string): string {
-  if (!AMOUNT.test(line)) return line;
-  const kept = line.split(/(?<=[,;:.]) /).filter((clause) => !AMOUNT.test(clause)).join(" ").replace(/[,;:]$/, "");
-  return kept;
+  const plain = line.replace(COST, "");
+  if (!AMOUNT.test(plain)) return plain;
+  // Clauses end at punctuation outside quotes, so a quoted name goes or stays whole
+  return plain.split(/(?<=[,;:.]) (?=(?:[^"]*"[^"]*")*[^"]*$)/).filter((clause) => !AMOUNT.test(clause)).join(" ").replace(/[,;:]$/, "");
 }
 
 // A quoted title read back; the record keeps the first 48 characters of a longer one
@@ -84,11 +89,11 @@ function undo(line: string, after: PastCard): { was: Patch; set: Patch } | undef
 
 const MOMENTS: Record<string, MomentKind> = {
   "decision.approved": "decision", "decision.changed": "decision", "option.approved": "decision", approve: "decision", choose: "decision",
-  "change.agreed": "approval", "purchase.agreed": "approval", "agreement.signed": "approval", accept: "approval",
+  "change.agreed": "approval", "purchase.agreed": "approval", accept: "approval",
   "handoff.accepted": "delivery", "project.moved": "phase",
 };
 
-type Card = Pick<Item, "id" | "kind" | "title" | "status" | "rank" | "createdAt" | "updatedAt"> & Partial<Pick<Item, "assigneeId" | "dueDate" | "archivedAt" | "completedAt" | "fields">>;
+type Card = Pick<Item, "id" | "kind" | "title" | "status" | "rank" | "createdAt" | "updatedAt"> & Partial<Pick<Item, "assigneeId" | "dueDate" | "archivedAt" | "completedAt" | "fields" | "parentId">>;
 type Recorded = Pick<AuditEvent, "at" | "action" | "target" | "summary" | "details"> & { by?: string };
 
 /**
@@ -109,6 +114,8 @@ export function playback(
   for (const e of record) mine.set(e.target, [...(mine.get(e.target) ?? []), e]);
 
   const cards: PastCard[] = [], born: Record<string, string> = {}, steps: PastStep[] = [];
+  // When each card's days here began, and which came in from another project
+  const bornAt = new Map<string, string>(), movedIn = new Map<string, string>();
   let detail: string | undefined, inferred = 0;
   const here = `${project.key}: moved "`;
   for (const item of items) {
@@ -120,7 +127,7 @@ export function playback(
     const word = (status: string | undefined) => STATUS_WORDS[status ?? ""] ?? status;
     const step = (at: string, set: Patch, was: Patch, said?: { lines: string[]; by?: string | undefined }) => {
       const guess = !said;
-      steps.push({ at, day: dayOf(at), id: item.id, set, was, lines: said?.lines ?? [`status ${word(was.status)} → ${word(set.status)}`], ...(said?.by ? { by: said.by } : {}), ...(guess ? { inferred: true as const } : {}) });
+      steps.push({ at, day: dayOf(at), id: item.id, set, was, lines: said?.lines.map(noAmounts).filter(Boolean) ?? [`status ${word(was.status)} → ${word(set.status)}`], ...(said?.by ? { by: said.by } : {}), ...(guess ? { inferred: true as const } : {}) });
       Object.assign(state, was);
       taken++;
       if (guess) inferred++;
@@ -129,7 +136,9 @@ export function playback(
     const bridge = (after: string, to: string) => {
       if (state.status === to) return;
       const done = state.status === "done" && item.completedAt && item.completedAt > after ? item.completedAt : undefined;
-      step(done ?? (item.updatedAt > after && !taken ? item.updatedAt : after), { status: state.status }, { status: to });
+      // Out of the backlog with no edit that says so: accepting a request does that, and its entry has the time
+      const accepted = to === "backlog" && state.status === "open" ? (mine.get(item.id) ?? []).filter((e) => e.action === "request.triaged" && e.at > after && e.summary.startsWith(`${project.key}: accepted a request: `)).at(-1)?.at : undefined;
+      step(done ?? accepted ?? (item.updatedAt > after && !taken ? item.updatedAt : after), { status: state.status }, { status: to });
     };
     // Set aside when the project closed: the card keeps what it was, and that was the last thing done to it
     const aside = item.fields?.[SET_ASIDE];
@@ -137,7 +146,7 @@ export function playback(
     for (const e of mine.get(item.id) ?? []) {
       if (e.at < birth) break;
       // Moved in from another project: its days here start then
-      if (e.action === "item.moved" && e.summary.startsWith(here) && e.summary.includes(" here from ")) { birth = e.at; break; }
+      if (e.action === "item.moved" && e.summary.startsWith(here) && e.summary.includes(" here from ")) { birth = e.at; movedIn.set(item.id, e.at); break; }
       if (e.action === "item.archived") { step(e.at, { archived: true }, { archived: undefined } as Patch, { lines: ["archived"], by: e.by }); continue; }
       if (e.action === "item.restored") { step(e.at, { archived: undefined } as Patch, { archived: true }, { lines: ["restored from the archive"], by: e.by }); continue; }
       // An edit from before edits said what they changed: nothing earlier can be vouched for
@@ -155,12 +164,22 @@ export function playback(
     }
     // Finished, with nothing on record that finished it: it was open until the time it says it was done
     if (state.status === "done" && item.completedAt && dayOf(item.completedAt) > dayOf(birth)) bridge(birth, "open");
-    born[item.id] = dayOf(birth);
+    bornAt.set(item.id, birth);
   }
-  steps.sort((a, b) => a.at.localeCompare(b.at));
+  // Only the top card of a move is on record: what sits under it came with it
+  const parents = new Map(items.map((i) => [i.id, i.parentId]));
+  for (const item of items) {
+    for (let up = item.parentId, n = 0; up && n < 20; up = parents.get(up), n++) {
+      const came = movedIn.get(up);
+      if (came && came > (bornAt.get(item.id) ?? "")) bornAt.set(item.id, came);
+    }
+  }
+  for (const [id, at] of bornAt) born[id] = dayOf(at);
+  // Each card's steps were found newest first; turned round, two at the same instant keep the order they happened in
+  steps.reverse().sort((a, b) => a.at.localeCompare(b.at));
 
   // The lane the project stood in: each move names where it went, so the first lane holds until the first move
-  const shown = stages.filter((s) => !s.hidden), firstLane = (shown[0] ?? stages[0])?.id ?? project.stageId;
+  const shown = stages.filter((s) => !s.hidden);
   const lanes: Playback["lanes"] = [];
   const moments: PastMoment[] = [];
   const key = `${project.key}: `;
@@ -173,6 +192,8 @@ export function playback(
       const lane = named(stages) ?? (other ? placeIn(stages, other) : undefined);
       if (lane) lanes.push({ at: e.at, day: dayOf(e.at), stageId: lane.id });
     }
+    // A card's days in another project are that project's story
+    if (e.at < (bornAt.get(e.target) ?? "")) continue;
     const milestone = e.details?.some((l) => /^status .+ → Done$/.test(l)) && items.find((i) => i.id === e.target)?.kind === "milestone";
     const kind: MomentKind | undefined = MOMENTS[e.action] ?? (milestone ? "delivery" : dateChange(e) ? "date" : undefined);
     if (!kind) continue;
@@ -183,9 +204,13 @@ export function playback(
     if (line) moments.push({ at: e.at, day: dayOf(e.at), kind, line: line.charAt(0).toUpperCase() + line.slice(1), target: e.target, ...(e.by ? { by: e.by } : {}) });
   }
 
-  const began = dayOf(project.createdAt);
+  const began = dayOf(project.createdAt), kept = plusDays(today, -KEPT_DAYS);
+  // With no move on record the project has stood where it stands. With the record cut short, where it stood before the
+  // first move read is unknown, so the line starts at that move
+  const short = Boolean(readFrom) || began < kept;
+  const firstLane = !lanes.length ? project.stageId : short ? (lanes[0]?.stageId ?? project.stageId) : (shown[0] ?? stages[0])?.id ?? project.stageId;
   // The day after an edit that didn't say what it changed is the first the record can vouch for
-  const starts: [string, Playback["why"]][] = [[began, "began"], ...(readFrom ? [[dayOf(readFrom), "cut"] as [string, Playback["why"]]] : []), ...(detail ? [[plusDays(dayOf(detail), 1), "detail"] as [string, Playback["why"]]] : [])];
+  const starts: [string, Playback["why"]][] = [[began, "began"], ...(readFrom ? [[dayOf(readFrom), "cut"] as [string, Playback["why"]]] : []), [kept, "cut"], ...(short && lanes[0] ? [[lanes[0].day, "cut"] as [string, Playback["why"]]] : []), ...(detail ? [[plusDays(dayOf(detail), 1), "detail"] as [string, Playback["why"]]] : [])];
   const [from, why] = starts.reduce((late, s) => (s[0] > late[0] ? s : late));
   const first = from > today ? today : from;
   return { from: first, to: today, why, cards, born, steps, lanes, firstLane, lane: project.stageId, moments: moments.filter((m) => m.day >= first && m.day <= today), inferred };

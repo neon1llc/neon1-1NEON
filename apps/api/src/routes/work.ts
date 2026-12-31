@@ -316,11 +316,13 @@ export function workRoutes(app: App, k: Kit) {
     const [items, outcomes, members] = await Promise.all([repo.listItems(p.tenantId, p.id), repo.listDeliverables(p.tenantId, p.id), repo.listMembers(p.tenantId)]);
     const names = new Map(members.map((m) => [m.userId, m.name || m.email]));
     const about = new Set([p.id, ...items.map((i) => i.id), ...outcomes.map((d) => d.id)]);
+    // A project marked sensitive records each opening (routes/projects.ts); its past board is an opening too
+    if ((p.flags ?? []).some((flag) => flag === "pii" || flag === "phi" || flag === "payment")) await repo.table.write([repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), target: p.id, tier: "audit", action: "project.opened_sensitive", summary: "Opened sensitive project" })]);
     let cut: string | undefined;
     // A notice to one person ("assigned you...") is theirs alone, and no part of the board's story
     const edits = await repo.listAuditMatching(p.tenantId, PLAYBACK_READ, (e) => !e.to, { changes: true, targets: about, onCut: (at) => { cut = at; } });
     return c.json(playback(p, items, await withAuthors(repo, p.tenantId, edits), {
-      today: todayIn(tz), timeZone: tz, stages: stagesFor(org, p), otherStages: workflowsOf(org).flatMap((w) => w.stages), readFrom: cut,
+      today: todayIn(tz), timeZone: tz, stages: stagesFor(org, p), otherStages: workflowsOf(org).flatMap((w) => w.stages), readFrom: cut ?? (edits.length >= PLAYBACK_READ ? edits.reduce((old, e) => (e.at < old ? e.at : old), edits[0]?.at ?? "") : undefined),
       nameOf: (id) => names.get(id) ?? "someone", also: outcomes.map((d) => d.id),
     }));
   });

@@ -120,6 +120,52 @@ describe("a past day's board", () => {
     expect(noAmounts("no amounts here, at all")).toBe("no amounts here, at all");
   });
 
+  it("drops a typed cost, amounts written with a currency's letters, and a quoted name whole", () => {
+    expect(noAmounts('approved the change "Extra report", time: 1 week, cost: 4,000')).toBe('approved the change "Extra report", time: 1 week');
+    expect(noAmounts("paid USD 500, on the day")).toBe("on the day");
+    expect(noAmounts("worth 5k USD, agreed")).toBe("agreed");
+    expect(noAmounts('agreed neon1 buys "Server, $900 tier", paid back at cost')).toBe("paid back at cost");
+  });
+
+  it("keeps amounts out of the day's lines when an edit's own words carry one", () => {
+    const a = card("a", { title: "Collect $5,000 deposit" });
+    const p = read([a], [edit("2026-10-10T15:00:00Z", { ...a, title: "Collect $4,000 deposit" }, a)]);
+    expect(JSON.stringify(p.steps.map((s) => s.lines))).not.toMatch(/\$\d/);
+    expect(on(p, "2026-10-09").a?.title).toBe("Collect $4,000 deposit");
+  });
+
+  it("keeps two changes of one instant in the order they happened", () => {
+    // Out of the backlog by a triage that doesn't say so, at the very time of the edit before it
+    const a = card("a", { kind: "request", title: "new name" });
+    const back = { ...a, title: "a", status: "backlog" } as Item;
+    const p = read([a], [
+      edit("2026-10-05T15:00:00Z", { ...back, status: "open" } as Item, back),
+      { at: "2026-10-07T15:00:00Z", action: "request.triaged", target: "a", summary: 'REG-1: accepted a request: "a"' },
+      edit("2026-10-10T15:00:00Z", { ...a, title: "a" }, a),
+    ]);
+    expect(["2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07"].map((d) => on(p, d).a?.status)).toEqual(["open", "backlog", "backlog", "open"]);
+  });
+
+  it("leaves a moved-in card's days in its old project off this one's line, and brings what sits under it on the same day", () => {
+    const a = card("a", { createdAt: "2026-09-01T15:00:00Z", dueDate: "2026-10-20" }), under = card("b", { createdAt: "2026-09-02T15:00:00Z", parentId: "a" });
+    const p = read([a, under], [
+      edit("2026-10-04T15:00:00Z", { ...a, dueDate: "2026-10-12" }, a),
+      { at: "2026-10-08T15:00:00Z", action: "item.moved", target: "a", summary: 'REG-1: moved "a" here from OLD-1' },
+    ]);
+    expect(p.moments).toEqual([]);
+    expect([on(p, "2026-10-07").b, on(p, "2026-10-08").b].map(Boolean)).toEqual([false, true]);
+  });
+
+  it("starts a cut record's line at the first lane it knows, and a whole record with no move where the project stands", () => {
+    const moved = { at: "2026-10-12T15:00:00Z", action: "project.moved", target: "p1", summary: "Moved REG-1 to Verify" };
+    const cut = read([], [moved], "2026-11-01", { readFrom: "2026-10-05T15:00:00Z" });
+    expect([cut.from, cut.why, boardOn(cut, cut.from).stageId]).toEqual(["2026-10-12", "cut", "verify"]);
+    expect(boardOn(read([], []), "2026-10-03").stageId).toBe("build");
+    // The record keeps three years: an older project's line starts inside them
+    const old = read([], [], "2030-01-01");
+    expect([old.why, old.from > "2027-01-01"]).toEqual(["cut", true]);
+  });
+
   it("scrubs a year of 2,000 changes in well under a frame a day", () => {
     const items: Item[] = [], events = [];
     for (let i = 0; i < 100; i++) {

@@ -182,7 +182,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   return (
     <section className="wk" aria-label="Work" data-past={past}>
       <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={mayTriage && (operator || waiting > 0 || inbox) ? { count: waiting, on: inbox, open: () => setSp((now) => { const next = new URLSearchParams(now); next.set("inbox", "1"); return next; }, { replace: true, preventScrollReset: true }) } : undefined} />
-      {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
+      {inbox ? <TriageInbox items={past ? items.filter(WORK) : work} tid={org.id} pid={p.id} today={realToday} onOpen={(i) => open(i.id)} /> : <>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
         onManageLabels={editable ? () => setManaging(true) : undefined}
         display={<>{v.state.layout === "board" && <BoardZoom zoom={workZoom} />}<button type="button" className="wk-add" aria-pressed={replaying} onClick={replay}><History size={16} aria-hidden="true" /><span>Play it back</span></button><Display view={v.state} onChange={v.set} /></>}
