@@ -68,6 +68,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/orgs/:tid/archive` | neon1, confirmed | none detected | none detected |
 | POST | `/orgs/:tid/downgrade` | neon1, confirmed | none detected | none detected |
 | POST | `/orgs/:tid/hold` | neon1, confirmed | on, note | none detected |
+| GET | `/orgs/:tid/jobs/:id` | neon1, confirmed | - | none detected |
 | POST | `/orgs/:tid/keep` | neon1, confirmed | keep | none detected |
 | POST | `/orgs/:tid/members/:uid/off` | neon1, confirmed | none detected | none detected |
 | POST | `/orgs/:tid/members/:uid/on` | neon1, confirmed | none detected | none detected |

@@ -8,7 +8,7 @@ import type { Deps } from "../lib/kit.ts";
 import { CognitoAuth } from "../auth.ts";
 import { loadConfig, type Config } from "../config.ts";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
-import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
+import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck, LambdaWorker } from "../services.ts";
 import { LambdaVerifier } from "../lib/verify.ts";
 import { counted } from "../lib/signs.ts";
 import { recordRefusals, type RefusalMetric } from "../lib/refusals.ts";
@@ -16,7 +16,7 @@ import { sweepPassForgets } from "../lib/passforget.ts";
 import { sweepCreditRecords } from "../lib/credits.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
-import { sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
+import { runArchiveJob, sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
 import { sweepDormant } from "../routes/suspensions.ts";
 import { liftDue } from "../routes/clients.ts";
 import { sweepOutlineNudges } from "../routes/nudges.ts";
@@ -177,6 +177,7 @@ const deps: Deps = {
   // The site forms' human check, where neon1-verify is set up and the switch is on
   verify: cfg.humanCheck && cfg.verifyFunction ? new LambdaVerifier(cfg.verifyFunction) : undefined,
   replies,
+  worker: cfg.workerFunction ? new LambdaWorker(cfg.workerFunction) : undefined,
   auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl, originSecret: cfg.originSecret }),
   // Messages wait in the outbox for the scheduled worker below, never inside a request
   outbox: "worker",
@@ -209,7 +210,7 @@ const stripeAgain = untilRead(firstStripes, () => stripe(true), (found) => {
 }, { still: (failures) => console.error(JSON.stringify({ level: "error", message: "stripe keys still unreadable; online payment off", minutes: failures - 1 })) });
 
 /**
- * One function, two callers: API Gateway requests, and the EventBridge schedule that runs the outbox
+ * One function, two callers (the worker function runs it too, for jobs alone): API Gateway requests, and the EventBridge schedule that runs the outbox
  * worker and the timed passes once a minute. A schedule event has source "aws.events"; nothing from the internet reaches
  * this function except through API Gateway, so that shape can't be forged by a visitor.
  * Every web request is counted by how automated it looks, whichever route answers it (lib/signs.ts)
@@ -239,6 +240,8 @@ export const handler = counted(cfg, async (event: Parameters<typeof http>[0] | {
     if (e.op === "close") return closeInspection(repo.table);
     throw new Error("bad neon1-inspect event");
   }
+  // A long job the API handed to this same code in the worker function (lib/jobs.ts). A direct invoke like those above
+  if ((event as { source?: string }).source === "1neon-job") return runArchiveJob({ repo, d: deps, cfg }, String((event as { id?: unknown }).id));
   if ((event as { source?: string }).source === "aws.events") {
     // The rule has two targets, each its own run of this function with its own time, so slow mail never holds up a charge.
     // An event that names neither does both

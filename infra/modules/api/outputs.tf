@@ -12,6 +12,11 @@ output "api_function" {
   value       = aws_lambda_function.api.function_name
 }
 
+output "worker_function" {
+  description = "Name of the worker's function"
+  value       = aws_lambda_function.worker.function_name
+}
+
 output "trigger_function" {
   description = "Name of the sign-up trigger's function"
   value       = aws_lambda_function.trigger.function_name

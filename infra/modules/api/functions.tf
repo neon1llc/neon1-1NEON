@@ -23,10 +23,69 @@ resource "aws_cloudwatch_log_group" "api" {
   retention_in_days = var.log_retention_days
 }
 
+# The worker's, kept as long as the API's
+resource "aws_cloudwatch_log_group" "worker" {
+  name              = "/aws/lambda/${var.name}-worker"
+  retention_in_days = var.log_retention_days
+}
+
 # The trigger's logs, kept as long as the API's
 resource "aws_cloudwatch_log_group" "trigger" {
   name              = "/aws/lambda/${var.name}-auth-trigger"
   retention_in_days = var.log_retention_days
+}
+
+# Everything config.ts reads, the same for the API and its worker; connection reuse keeps SDK calls fast between invocations
+locals {
+  api_environment = merge({
+    APP_ENV             = var.env
+    TABLE_NAME          = var.table_name
+    DOCS_BUCKET         = var.docs_bucket
+    MALWARE_SCAN        = var.malware_scan ? "on" : "off"
+    USER_POOL_ID        = var.user_pool_id
+    USER_POOL_CLIENT_ID = var.client_id
+    AUTH_DOMAIN         = var.auth_domain
+    PUBLIC_URL          = var.public_url
+    MAIL_FROM           = var.mail_from
+    # Bug reports go to the bugs@ alias on neon1's Workspace (the API falls back to hello@ when unset)
+    BUG_TO = "bugs@neon1.tech"
+    # Feedback goes to the feedback@ alias (the API falls back to hello@ when unset)
+    FEEDBACK_TO                         = "feedback@neon1.tech"
+    SES_CONFIGURATION_SET               = var.ses_configuration_set
+    SMS_FROM                            = var.texts_live ? var.sms_number_arn : ""
+    OPERATOR_EMAILS                     = var.operator_emails
+    TRIN_MODEL                          = var.trin_model
+    TRIN_EMBED                          = var.trin_embed
+    TRIN_MONTHLY_USD                    = tostring(var.trin_monthly_usd)
+    SIGNUP_GUARD_TABLE                  = var.guard_table_name
+    CREDITS_TABLE                       = var.credits_table_name
+    AI_FREE_MONTHLY_MICRO               = tostring(var.ai_free_monthly_micro)
+    AI_FREE_POOL_MICRO                  = tostring(var.ai_free_pool_micro)
+    RECORDS_BUCKET                      = var.records_bucket
+    STRIPE_KEY_PARAM                    = aws_ssm_parameter.stripe_key.name
+    STRIPE_WEBHOOK_PARAM                = aws_ssm_parameter.stripe_webhook.name
+    SIGNUP                              = var.signup ? "on" : "off"
+    TURNSTILE_SITE_KEY                  = var.turnstile_site_key
+    TURNSTILE_SECRET_PARAM              = aws_ssm_parameter.turnstile_secret.name
+    NOTIFY_FUNCTION                     = var.notify_function_arn
+    VERIFY_FUNCTION                     = var.verify_function_arn
+    HUMAN_CHECK                         = var.human_check ? "1" : ""
+    PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
+    PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
+    REPLY_DOMAIN                        = var.reply_domain
+    REPLY_SECRET_PARAM                  = var.reply_secret_parameter
+    ORIGIN_SECRET                       = random_password.origin_secret.result
+    PHONE_HOLD_KEY                      = random_password.phone_hold.result
+    TOTP_KEY_PARAM                      = aws_ssm_parameter.totp_key.name
+    REQUEST_SIGNS_PARAM                 = local.request_signs_param
+    TOTP_SEAL                           = var.seal_totp ? "on" : "off"
+    ORIGIN_LOCK                         = var.origin_lock ? "on" : "off"
+    NODE_OPTIONS                        = "--enable-source-maps"
+    AWS_NODEJS_CONNECTION_REUSE_ENABLED = "1"
+    }, var.texts_live ? {
+    SMS_NUMBER          = var.sms_number
+    SMS_ALLOWLIST_PARAM = var.sms_allowlist_parameter
+  } : {})
 }
 
 # 1 GB arm64: faster cold starts for pennies at this traffic
@@ -41,57 +100,8 @@ resource "aws_lambda_function" "api" {
   timeout  = 28
   filename = data.archive_file.api_placeholder.output_path
 
-  # Everything config.ts reads; connection reuse keeps SDK calls fast between invocations
   environment {
-    variables = merge({
-      APP_ENV             = var.env
-      TABLE_NAME          = var.table_name
-      DOCS_BUCKET         = var.docs_bucket
-      MALWARE_SCAN        = var.malware_scan ? "on" : "off"
-      USER_POOL_ID        = var.user_pool_id
-      USER_POOL_CLIENT_ID = var.client_id
-      AUTH_DOMAIN         = var.auth_domain
-      PUBLIC_URL          = var.public_url
-      MAIL_FROM           = var.mail_from
-      # Bug reports go to the bugs@ alias on neon1's Workspace (the API falls back to hello@ when unset)
-      BUG_TO = "bugs@neon1.tech"
-      # Feedback goes to the feedback@ alias (the API falls back to hello@ when unset)
-      FEEDBACK_TO                         = "feedback@neon1.tech"
-      SES_CONFIGURATION_SET               = var.ses_configuration_set
-      SMS_FROM                            = var.texts_live ? var.sms_number_arn : ""
-      OPERATOR_EMAILS                     = var.operator_emails
-      TRIN_MODEL                          = var.trin_model
-      TRIN_EMBED                          = var.trin_embed
-      TRIN_MONTHLY_USD                    = tostring(var.trin_monthly_usd)
-      SIGNUP_GUARD_TABLE                  = var.guard_table_name
-      CREDITS_TABLE                       = var.credits_table_name
-      AI_FREE_MONTHLY_MICRO               = tostring(var.ai_free_monthly_micro)
-      AI_FREE_POOL_MICRO                  = tostring(var.ai_free_pool_micro)
-      RECORDS_BUCKET                      = var.records_bucket
-      STRIPE_KEY_PARAM                    = aws_ssm_parameter.stripe_key.name
-      STRIPE_WEBHOOK_PARAM                = aws_ssm_parameter.stripe_webhook.name
-      SIGNUP                              = var.signup ? "on" : "off"
-      TURNSTILE_SITE_KEY                  = var.turnstile_site_key
-      TURNSTILE_SECRET_PARAM              = aws_ssm_parameter.turnstile_secret.name
-      NOTIFY_FUNCTION                     = var.notify_function_arn
-      VERIFY_FUNCTION                     = var.verify_function_arn
-      HUMAN_CHECK                         = var.human_check ? "1" : ""
-      PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
-      PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
-      REPLY_DOMAIN                        = var.reply_domain
-      REPLY_SECRET_PARAM                  = var.reply_secret_parameter
-      ORIGIN_SECRET                       = random_password.origin_secret.result
-      PHONE_HOLD_KEY                      = random_password.phone_hold.result
-      TOTP_KEY_PARAM                      = aws_ssm_parameter.totp_key.name
-      REQUEST_SIGNS_PARAM                 = local.request_signs_param
-      TOTP_SEAL                           = var.seal_totp ? "on" : "off"
-      ORIGIN_LOCK                         = var.origin_lock ? "on" : "off"
-      NODE_OPTIONS                        = "--enable-source-maps"
-      AWS_NODEJS_CONNECTION_REUSE_ENABLED = "1"
-      }, var.texts_live ? {
-      SMS_NUMBER          = var.sms_number
-      SMS_ALLOWLIST_PARAM = var.sms_allowlist_parameter
-    } : {})
+    variables = local.api_environment
   }
 
   # JSON logs into the declared group, so retention applies
@@ -102,6 +112,36 @@ resource "aws_lambda_function" "api" {
 
   # Code ships through the deploy workflow, not Terraform
   lifecycle { ignore_changes = [filename, source_code_hash] }
+}
+
+# The API's code again, with time for a reset or its undo (apps/api/src/lib/jobs.ts). No gateway and no schedule reach it
+resource "aws_lambda_function" "worker" {
+  function_name = "${var.name}-worker"
+  role          = aws_iam_role.api.arn
+  runtime       = aws_lambda_function.api.runtime
+  architectures = aws_lambda_function.api.architectures
+  handler       = aws_lambda_function.api.handler
+  memory_size   = aws_lambda_function.api.memory_size
+  timeout       = 900
+  filename      = data.archive_file.api_placeholder.output_path
+
+  environment {
+    variables = local.api_environment
+  }
+
+  logging_config {
+    log_format = "JSON"
+    log_group  = aws_cloudwatch_log_group.worker.name
+  }
+
+  lifecycle { ignore_changes = [filename, source_code_hash] }
+}
+
+# A job runs once: a failed one is asked for again by a person, and one that waited too long is dropped
+resource "aws_lambda_function_event_invoke_config" "worker" {
+  function_name                = aws_lambda_function.worker.function_name
+  maximum_retry_attempts       = 0
+  maximum_event_age_in_seconds = 60
 }
 
 # Inbound SMS replies invoke the API through a private SNS subscription

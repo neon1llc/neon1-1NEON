@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ago, dateLabel, Dialog, useAsk, useToast } from "./ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
+import { longStep } from "../lib/jobs.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { Problem } from "./reads.tsx";
@@ -56,7 +57,9 @@ export function EndDialog({ mode, org, open, onClose, onDone }: { mode: "delete"
   const go = async () => {
     setBusy(true);
     try {
-      await api(`/orgs/${org.id}/${mode === "delete" ? "archive" : "reset"}`, { method: "POST", body: { confirm: confirm.trim(), days: n, ...(request.trim() ? { request: request.trim() } : {}), ...(mode === "reset" ? { keep } : {}) } });
+      const input = { confirm: confirm.trim(), days: n, ...(request.trim() ? { request: request.trim() } : {}), ...(mode === "reset" ? { keep } : {}) };
+      if (mode === "delete") await api(`/orgs/${org.id}/archive`, { method: "POST", body: input });
+      else await longStep(org.id, `/orgs/${org.id}/reset`, input);
       toast(mode === "delete" ? `${org.name} is archived until ${until}` : `${org.name} is reset`);
       close();
       await refresh();
@@ -142,7 +145,7 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
     const what = a.kind === "delete" ? `Restore ${a.name}?` : `Undo ${a.name}'s reset?`;
     if (!(await ask({ title: what, body: a.kind === "delete" ? "It reopens to its people as it was." : "Cleared records come back where nothing has replaced them.", yes: "Restore" }))) return;
     try {
-      await api(`/archives/${a.tenantId}/${a.stamp}/restore`, { method: "POST", body: {} });
+      await longStep(a.tenantId, `/archives/${a.tenantId}/${a.stamp}/restore`, {});
       toast(a.kind === "delete" ? `${a.name} is restored` : `${a.name}'s reset is undone`);
       await refresh();
     } catch (e) {
@@ -153,7 +156,7 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
   const resume = async (a: ArchiveSummary) => {
     if (!(await ask({ title: `Finish ${a.name}'s reset?`, body: "It picks up where it stopped.", yes: "Resume" }))) return;
     try {
-      await api(`/orgs/${a.tenantId}/reset`, { method: "POST", body: { confirm: a.name, days: 1, resume: a.stamp, keep: a.keep, ...(a.request ? { request: a.request } : {}) } });
+      await longStep(a.tenantId, `/orgs/${a.tenantId}/reset`, { confirm: a.name, days: 1, resume: a.stamp, keep: a.keep, ...(a.request ? { request: a.request } : {}) });
       toast(`${a.name}'s reset is finished`);
       await refresh();
     } catch (e) {

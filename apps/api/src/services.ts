@@ -229,6 +229,23 @@ export class LambdaNotifier implements Notifier {
 }
 
 
+/** Hands a long job to the worker function, which reads it from the table by its id */
+export interface Worker {
+  start(job: string): Promise<void>;
+}
+
+
+export class LambdaWorker implements Worker {
+  // Asked inside a web request, so it gives up soon; a job delivered twice is taken once (lib/jobs.ts)
+  private client = new LambdaClient(withLimits({ maxAttempts: 2 }, 3000));
+  constructor(private fn: string) {}
+  async start(job: string) {
+    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, InvocationType: "Event", Payload: new TextEncoder().encode(JSON.stringify({ source: "1neon-job", id: job })) }));
+    if (r.StatusCode !== 202) throw new Error("The worker didn't take the job.");
+  }
+}
+
+
 /** Push alerts to neon1's own phone (Pushover). Only neon1 is ever the recipient, never a client */
 export interface Pusher {
   // `quiet` delivers without a sound; an aborted signal cancels the request

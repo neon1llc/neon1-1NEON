@@ -157,9 +157,17 @@ jobs:
       - name: Ship Lambda functions
         working-directory: staged/api
         run: |
-          for fn in api auth-triggers; do
+          # The worker is the API's build under its own name, shipped first so a new API never hands a job to older code.
+          # A stack not applied since it was added has none yet, and the API does that work itself
+          for fn in worker api auth-triggers; do
             name="$FUNCTION_PREFIX-${fn/auth-triggers/auth-trigger}"
-            (cd "$fn" && zip -q -r "../$fn.zip" . -x '*.map')
+            code="${fn/worker/api}"
+            if [ "$fn" = worker ] && ! found=$(aws lambda get-function-configuration --function-name "$name" 2>&1); then
+              grep -q ResourceNotFoundException <<<"$found" || { echo "::error::can't read $name"; exit 1; }
+              echo "::notice::$name isn't there yet; apply the stack, then deploy again"
+              continue
+            fi
+            (cd "$code" && zip -q -r "../$fn.zip" . -x '*.map')
             aws lambda update-function-code --function-name "$name" --zip-file "fileb://$fn.zip" >/dev/null
             aws lambda wait function-updated-v2 --function-name "$name"
             echo "shipped $name"

@@ -18,6 +18,11 @@ variable "api_function" {
   type        = string
 }
 
+variable "worker_function" {
+  description = "Name of the API's worker function, watched with it"
+  type        = string
+}
+
 variable "trigger_function" {
   description = "Name of the sign-up trigger's function to watch"
   type        = string
@@ -66,8 +71,9 @@ locals {
   alarms = {
     api-errors = {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 3
-      dims      = { FunctionName = var.api_function }
-      what      = "The 1NEON API threw errors."
+      dims      = {}
+      functions = [var.api_function, var.worker_function]
+      what      = "The 1NEON API or its worker threw errors."
     }
     trigger-errors = {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 10
@@ -162,6 +168,20 @@ locals {
   }
 }
 
+# The worker logs the same way, into the same counts
+resource "aws_cloudwatch_log_metric_filter" "worker" {
+  for_each       = local.log_metrics
+  name           = "${var.name}-worker-${each.key}"
+  log_group_name = "/aws/lambda/${var.worker_function}"
+  pattern        = each.value
+
+  metric_transformation {
+    namespace = "1NEON"
+    name      = "${each.key}-${var.env}"
+    value     = "1"
+  }
+}
+
 resource "aws_cloudwatch_log_metric_filter" "this" {
   for_each       = local.log_metrics
   name           = "${var.name}-${each.key}"
@@ -188,20 +208,44 @@ locals {
 
 # Alarm on breach and on recovery; quiet periods count as fine
 resource "aws_cloudwatch_metric_alarm" "this" {
-  for_each            = local.alarms
-  alarm_name          = "${var.name}-${each.key}"
-  alarm_description   = each.value.what
-  namespace           = each.value.namespace
-  metric_name         = each.value.metric
-  statistic           = each.value.stat
-  dimensions          = each.value.dims
-  period              = 300
+  for_each          = local.alarms
+  alarm_name        = "${var.name}-${each.key}"
+  alarm_description = each.value.what
+  # One with `functions` adds their metric up, so it stays one alarm
+  namespace           = can(each.value.functions) ? null : each.value.namespace
+  metric_name         = can(each.value.functions) ? null : each.value.metric
+  statistic           = can(each.value.functions) ? null : each.value.stat
+  dimensions          = can(each.value.functions) ? null : each.value.dims
+  period              = can(each.value.functions) ? null : 300
   evaluation_periods  = 1
   threshold           = each.value.threshold
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = lookup(each.value, "missing", "notBreaching")
   alarm_actions       = [contains(local.phone, each.key) ? local.phone_topic_arn : aws_sns_topic.alerts.arn]
   ok_actions          = [contains(local.phone, each.key) ? local.phone_topic_arn : aws_sns_topic.alerts.arn]
+
+  dynamic "metric_query" {
+    for_each = { for i, name in lookup(each.value, "functions", []) : "m${i}" => name }
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = each.value.namespace
+        metric_name = each.value.metric
+        stat        = each.value.stat
+        period      = 300
+        dimensions  = { FunctionName = metric_query.value }
+      }
+    }
+  }
+  dynamic "metric_query" {
+    for_each = can(each.value.functions) ? [1] : []
+    content {
+      id          = "total"
+      expression  = "SUM(METRICS())"
+      label       = each.value.metric
+      return_data = true
+    }
+  }
 }
 
 

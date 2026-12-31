@@ -23,6 +23,7 @@ import { freeHold, cardHold, nothingLost, nothingMoving, settling } from "../cha
 import { storedKeys } from "../files.ts";
 import { callOff, copyRecords, startPurge, uncountedJob } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
+import { jobState, notRunning, runJob, startJob, type Job } from "../lib/jobs.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 import { TEST_ORG_DAYS, testUntilFrom } from "../lib/time.ts";
 
@@ -121,6 +122,18 @@ function checked(t: Tenant, input: { confirm: string; request?: string; days: nu
   const max = archiveMaxDays(t);
   if (input.days > max) fail(400, "days", `Keep it at most ${max} days.`);
   if (!t.test && (input.request ?? "").trim().length < 5) fail(400, "request", "Say who asked, and when.");
+}
+
+
+/** What has to hold for a reset to start, or to go on */
+async function resettable(k: ArchiveKit, t: Tenant, input: { confirm: string; request?: string; days: number; resume?: string }) {
+  if (t.archive) fail(409, "archived", `${t.name} is archived. Restore it first.`);
+  checked(t, input);
+  // Resume finishes that very reset, never starts another
+  if (input.resume) {
+    const a = await k.repo.table.get(ARCHIVE_PK, `${t.id}#${input.resume}`) as ArchiveRow | undefined;
+    if (t.resetting !== input.resume || a?.state !== "copying") fail(409, "finished", "That reset is already finished. Refresh the page.");
+  }
 }
 
 
@@ -313,15 +326,33 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
 }
 
 
+const GONE = "That archive doesn't exist, or was purged.";
+const PURGING = "That archive is being purged and can't be restored.";
+const UNFINISHED = "That reset hasn't finished. Wait for it to finish, or choose Resume if it has stopped, then restore.";
+
+/** The refusals a restore can give at once, without taking the archive. Undefined when nothing is in its way */
+async function restorable(k: ArchiveKit, tid: string, stamp: string) {
+  const sk = `${tid}#${stamp}`;
+  const a = (await k.repo.table.get(ARCHIVE_PK, sk)) as ArchiveRow | undefined;
+  if (!a) fail(404, "not_found", GONE);
+  const claimed = await k.repo.table.get(CLAIM_PK, sk);
+  if (claimed && claimed.by !== "restore") fail(409, "purging", PURGING);
+  const t = await k.repo.getTenant(tid);
+  if (!t) fail(404, "not_found", "That organization was deleted.");
+  if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is already being deleted.`);
+  if (a.kind === "reset" && a.state !== "cleared") fail(409, "unfinished", UNFINISHED);
+  return a;
+}
+
+
 /** Put an archive back. A deleted organization reopens as it was; a reset's rows return where nothing has
  * taken their place since (counters take the larger count), and its settings return if the reset cleared them */
 export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, by: string, at = new Date()) {
   const { repo } = k;
   const sk = `${tid}#${stamp}`;
-  const gone = "That archive doesn't exist, or was purged.";
-  if (!(await repo.table.get(ARCHIVE_PK, sk))) fail(404, "not_found", gone);
+  if (!(await repo.table.get(ARCHIVE_PK, sk))) fail(404, "not_found", GONE);
   const mine = await claim(k, sk, "restore");
-  if (!mine) fail(409, "purging", "That archive is being purged and can't be restored.");
+  if (!mine) fail(409, "purging", PURGING);
   // A claim taken by this try is given back if nothing was restored, so the purge date still holds
   let began = false;
   try {
@@ -329,7 +360,7 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     const a = (await repo.table.get(ARCHIVE_PK, sk)) as ArchiveRow | undefined;
     if (!a) {
       await repo.table.write([unclaim(sk)]);
-      fail(404, "not_found", gone);
+      fail(404, "not_found", GONE);
     }
     const t = await repo.getTenant(tid);
     if (!t) fail(404, "not_found", "That organization was deleted.");
@@ -348,7 +379,7 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
       return { restored: 0, skipped: 0 };
     }
     // A reset still running, or cut short, needs its copies: they are all that's left of what it clears
-    if (a.state !== "cleared") fail(409, "unfinished", "That reset hasn't finished. Wait for it to finish, or choose Resume if it has stopped, then restore.");
+    if (a.state !== "cleared") fail(409, "unfinished", UNFINISHED);
     const copies = await repo.table.query(rowsPk(tid, stamp));
     let tally = a.tally;
     // A tally means every row is back already, and some copies may be gone
@@ -395,6 +426,19 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     if (mine === "taken" && !began) await repo.table.write([unclaim(sk)]);
     throw e;
   }
+}
+
+
+/** The worker's side of a long step (handlers/api.ts) */
+export async function runArchiveJob(k: ArchiveKit, id: string) {
+  return runJob(k.repo, id, async ({ tenantId, kind, by, input }) => {
+    if (kind === "undo") return restoreArchive(k, tenantId, String(input!.stamp), by);
+    const t = await k.repo.getTenant(tenantId);
+    if (!t) fail(404, "not_found", "That organization doesn't exist.");
+    const asked = { ...(input as { request?: string; days: number; keep: ResetKeep; resume?: string }), confirm: t.name };
+    await resettable(k, t, asked);
+    return { stamp: (await resetOrg(k, t, by, asked)).stamp };
+  });
 }
 
 
@@ -554,24 +598,48 @@ export function archiveRoutes(app: App, k: Kit) {
     return c.json(await archiveOrg(k, t, who(c).user.id, input), 201);
   });
 
+  /** A long step goes to the worker when there is one and the page says it can follow a job; otherwise it's done here,
+   * as before, though never beside a job still running */
+  async function long(c: Context<Env>, job: Job, here: () => Promise<Response>) {
+    const { worker } = k.d;
+    if (!worker) return here();
+    if (c.req.query("job") === undefined) await notRunning(repo, job.tenantId);
+    else {
+      const id = await startJob(repo, worker, job);
+      if (id) return c.json({ job: id }, 202);
+    }
+    return here();
+  }
+
   // Reset: clear its work now, keeping what super picked, with the cleared rows archived for the days chosen
   app.post("/orgs/:tid/reset", async (c) => {
     const t = await target(c);
-    if (t.archive) fail(409, "archived", `${t.name} is archived. Restore it first.`);
     const input = await body(c, ResetInput);
-    checked(t, input);
-    // Resume finishes that very reset, never starts another
-    if (input.resume) {
-      const a = await repo.table.get(ARCHIVE_PK, `${t.id}#${input.resume}`) as ArchiveRow | undefined;
-      if (t.resetting !== input.resume || a?.state !== "copying") fail(409, "finished", "That reset is already finished. Refresh the page.");
-    }
-    return c.json(await resetOrg(k, t, who(c).user.id, input), 201);
+    await resettable(k, t, input);
+    const by = who(c).user.id;
+    // The name typed to confirm isn't kept with the job
+    const { confirm: _confirm, ...kept } = input;
+    return long(c, { tenantId: t.id, kind: "reset", by, input: kept }, async () => c.json(await resetOrg(k, t, by, input), 201));
   });
 
   app.post("/archives/:tid/:stamp/restore", async (c) => {
     check(can(who(c).actor, "manage_orgs", undefined));
     await k.approving(c, sure);
-    return c.json(await restoreArchive(k, c.req.param("tid")!, c.req.param("stamp")!, who(c).user.id));
+    const { tid, stamp } = c.req.param(), by = who(c).user.id;
+    const here = async () => c.json(await restoreArchive(k, tid, stamp, by));
+    // Reopening a deleted organization is one write: only an undo takes long
+    if (!k.d.worker || (await restorable(k, tid, stamp)).kind !== "reset") return here();
+    return long(c, { tenantId: tid, kind: "undo", by, input: { stamp } }, here);
+  });
+
+  // How a job went, with what the request would have answered
+  app.get("/orgs/:tid/jobs/:id", async (c) => {
+    check(can(who(c).actor, "manage_orgs", undefined));
+    const tid = c.req.param("tid");
+    const { kind, ...job } = await jobState(repo, tid, c.req.param("id"));
+    if (kind !== "reset" || job.state !== "done") return c.json(job);
+    const a = await repo.table.get(ARCHIVE_PK, `${tid}#${(job.result as { stamp: string }).stamp}`) as ArchiveRow | undefined;
+    return c.json({ state: job.state, result: a && summary(a, false) });
   });
 
   // Legal hold: on with a reason, or lifted. While on, nothing of the organization is purged

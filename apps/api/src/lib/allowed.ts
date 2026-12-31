@@ -112,6 +112,7 @@ export const ROUTES: Record<string, Line> = {
   "POST /orgs/:tid/members/:uid/recommission": "manage_orgs",
   "POST /orgs/:tid/archive": "manage_orgs",
   "POST /orgs/:tid/reset": "manage_orgs",
+  "GET /orgs/:tid/jobs/:id": "manage_orgs",
   "POST /orgs/:tid/hold": "manage_orgs",
   "POST /archives/:tid/:stamp/restore": "manage_orgs",
   "POST /recommissions/:tid/:rid/dismiss": "manage_orgs",
