@@ -13,6 +13,7 @@
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
+- A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
 - An empty file says it is empty, where the upload said "That must be at least 0." A number that has to be more than a limit says "more than", where it said "at least".
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
