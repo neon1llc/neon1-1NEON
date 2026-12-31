@@ -107,3 +107,12 @@ describe("a proposal", () => {
     expect(page).toMatch(/<\/Sheet>\s*\{\/\*[^*]*\*\/\}\s*\{say && <div className="pp-tools pp-end">/);
   });
 });
+
+
+describe("a blueprint whose workflow was deleted", () => {
+  it("shows its lines, never the lanes' internal ids", () => {
+    const page = source("../pages/settings-workflows.tsx");
+    expect(page).not.toContain("<dt>{lane}</dt>");
+    expect(page).toContain("<dt>Done when</dt><dd>{line}</dd>");
+  });
+});
