@@ -7,6 +7,8 @@ import { dollars, type Entry } from "@neon1llc/credits";
 import { bookSession } from "./lib/credits.ts";
 import { isDev } from "./dev-guard.ts";
 import type { Kit } from "./lib/kit.ts";
+import { isSettled, settledUntil } from "./lib/orgwork.ts";
+import { ConflictError } from "./store/types.ts";
 
 
 type K = Pick<Kit, "repo" | "d">;
@@ -62,11 +64,16 @@ export async function sweepTopUps(k: K, at = new Date()) {
   const credits = k.d.credits, checkout = credits?.checkout;
   if (!credits || !checkout) return undefined;
   const slot = Math.floor(at.getTime() / (EVERY_MINUTES * 60_000));
+  // Each minute's run asks; a write that's refused is charged like one that lands
+  if (isSettled(k.repo, `topups#${slot}`)) return { skipped: true };
+  const asked = () => settledUntil(k.repo, `topups#${slot}`, Date.now() + EVERY_MINUTES * 60_000);
   try {
     await k.repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#topups#${slot}`, ttl: Math.floor(at.getTime() / 1000) + 86_400 }, guard: { create: true } }]);
-  } catch {
+  } catch (e) {
+    if (e instanceof ConflictError) asked();
     return { skipped: true };
   }
+  asked();
   const paid = await checkout.paid(new Date(at.getTime() - LOOK_BACK_DAYS * DAY));
   // What the ledger holds already is read once per account, so nothing recorded is asked of Stripe again
   const held = new Map<string, Promise<Map<string, Entry>>>();

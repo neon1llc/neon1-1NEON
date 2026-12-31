@@ -107,6 +107,8 @@ function fix([now, user, style, mode, once, skew]) {
 // Safari's engine learns its window's size, and whether it has a mouse, only after a page starts to load. On a slow machine
 // the page begins as another window, and some of its text keeps that size. A window here never changes, so the answers are
 // written into the styles before the browser reads them: a desktop has a mouse, a phone has a finger, and both know their width
+// Each stylesheet is asked for once: a long walk opens hundreds of windows, and one answer lost in the crowd ended the whole run
+const sheets = new Map();
 const YES = "(min-width: 0px)", NO = "(max-width: 0px)";
 async function pinWindow(ctx, { touch = false, opts: { viewport } }) {
   const pin = (css) => css.replace(/@media[^{]*/g, (query) => query
@@ -117,8 +119,9 @@ async function pinWindow(ctx, { touch = false, opts: { viewport } }) {
     if (!route.request().url().startsWith("http://127.0.0.1")) return route.abort();
     // A window that closes while a stylesheet is on its way takes the answer with it, and there is nothing left to style
     try {
-      const res = await route.fetch({ maxRetries: 3 });
-      await route.fulfill({ response: res, body: pin(await res.text()) });
+      const url = route.request().url();
+      if (!sheets.has(url)) { const res = await fetch(url); if (!res.ok) return await route.continue(); sheets.set(url, await res.text()); }
+      await route.fulfill({ contentType: "text/css; charset=utf-8", body: pin(sheets.get(url)) });
     } catch (e) { if (!/disposed|has been closed/.test(e.message)) throw e; }
   });
   await ctx.addInitScript(([finger, yes, no]) => {

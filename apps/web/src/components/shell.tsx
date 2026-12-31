@@ -27,6 +27,7 @@ import { Arrive } from "./arrive.tsx";
 import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
+import { barWait } from "../lib/bar-wait.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
 import type { Me, OrgSummary } from "../lib/types.ts";
@@ -46,7 +47,6 @@ import { usePreviewedMenu } from "../lib/preview.ts";
 import { rowCut } from "@neon1llc/portal/rowcut";
 import { useHelpInMenu } from "../lib/barfit.ts";
 import { LoadLine } from "@neon1llc/portal/load-line";
-import "@neon1llc/portal/load-line.css";
 import { line } from "../lib/whole.ts";
 import { PasskeyNote, showPasskeyNote } from "./passkey-note.tsx";
 import { SuspendBar, useOpenAsks } from "./suspend.tsx";
@@ -455,23 +455,29 @@ function SignIn({ unused = false }: { unused?: boolean }) {
     setByPasskey(false);
     // The last answer's complaint goes while the next one is checked
     setAt((a) => (a.step === "failed" || a.step === "removed" || a.step === "not_invited" ? { step: "email" } : a.wrong ? { ...a, wrong: false } : a));
+    // The bar's line runs until the answer is on screen: a finished sign-in's first reads are part of its wait
+    const step = (asked: object, then?: (r: Step) => Promise<Step>) => barWait(api<Step>("/auth/step", { method: "POST", body: asked }).then(async (r) => {
+      if (r.step !== "done") return then ? then(r) : r;
+      clearStep(session());
+      await qc.invalidateQueries();
+      return r;
+    }));
     try {
-      let r = await api<Step>("/auth/step", { method: "POST", body });
       // Straight on to the code, without asking which way again
-      if (codeNext && r.step === "choose" && r.methods?.includes("code")) r = await api<Step>("/auth/step", { method: "POST", body: { op: "choose", method: "code" } });
+      let r = await step(body, async (first) => codeNext && first.step === "choose" && first.methods?.includes("code")
+        ? api<Step>("/auth/step", { method: "POST", body: { op: "choose", method: "code" } }) : first);
       if (r.step === "passkey") {
         const value = await passkeyAssertion(r.options as never);
         setAnswering(true);
         setByPasskey(true);
-        r = await api<Step>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value } });
+        r = await step({ op: "answer", kind: "passkey", value });
       }
       setCode("");
       // Keep a step that waits on the person; finishing or failing forgets it
       if (r.step === "choose" || r.step === "code" || r.step === "totp") saveStep(session(), { email: ((body as { email?: string }).email ?? email).trim(), step: r.step, methods: r.methods });
       else clearStep(session());
-      if (r.step === "done") await qc.invalidateQueries();
       // Each step cross-fades into the next (lib/motion.ts), or switches at once with less motion
-      else fade(() => setAt(r));
+      if (r.step !== "done") fade(() => setAt(r));
     } catch (e) {
       // No answer within the deadline: stay on this step with the email kept, and check the session
       // (a safe read), which hands over to the app if the sign-in did finish. Nothing is resent
@@ -982,16 +988,13 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     const cut = () => {
       const el = side.current;
       if (!el) return;
-      // Measured at their own height, at once: under reduced motion every change still takes a moment, and a row read during it is the old one
-      el.classList.add("measuring");
+      // Rows change height at once (only their colors take time), so each is read at its own height here
       el.style.removeProperty("--row-cut");
       const zero = sc.getBoundingClientRect().top - sc.scrollTop;
       const rows = [...sc.querySelectorAll<HTMLElement>(".org-full, .org-mini, .nav a, .nav button")].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 2);
       const row = rows.at(-1)?.height ?? 0;
       const fit = rowCut(row, rows.map((r) => r.top - zero), sc.scrollHeight, sc.clientHeight, !matchMedia("(pointer: coarse)").matches);
       if (fit) el.style.setProperty("--row-cut", `${fit}px`);
-      void sc.scrollHeight; // drawn at the new height before changes may take time again
-      el.classList.remove("measuring");
       markEdges();
     };
     cut();

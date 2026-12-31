@@ -191,12 +191,12 @@ export function ago(iso?: string) {
 
 
 /** A calendar date for people: "Dec 9", with the year when it isn't this year ("Jan 4, 2027").
- * Date-only strings are read as UTC, so they never shift a day by time zone */
+ * Date-only strings are read as UTC, so they never shift a day by time zone. A time's year is the reader's own, like its day */
 export function dateLabel(iso?: string) {
   if (!iso) return "";
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  const sameYear = d.getUTCFullYear() === new Date().getUTCFullYear();
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: iso.length === 10 ? "UTC" : undefined });
+  const day = iso.length === 10, d = new Date(day ? `${iso}T00:00:00Z` : iso);
+  const sameYear = (day ? d.getUTCFullYear() : d.getFullYear()) === new Date().getFullYear();
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: day ? "UTC" : undefined });
 }
 
 

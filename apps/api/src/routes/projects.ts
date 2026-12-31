@@ -158,6 +158,8 @@ export function projectRoutes(app: App, k: Kit) {
     if (c.req.method === "GET") {
       const sensitive = (p.flags ?? []).some((flag) => flag === "pii" || flag === "phi" || flag === "payment");
       if (sensitive) {
+        // Each opening is recorded, so each is answered in full (lib/unchanged.ts)
+        c.set("everyTime", true);
         await repo.table.write([repo.auditOp({
           tenantId: t.id, actorId: actorId(c), target: p.id, tier: "audit",
           action: "project.opened_sensitive", summary: "Opened sensitive project",

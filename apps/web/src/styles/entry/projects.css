@@ -79,7 +79,7 @@
 
 /* One set of column names for the whole list: after the first client they stay for screen readers only */
 .lane ~ .lane .ptr.head { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.lane h3 a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); }
+.lane h3 a { color: inherit; text-decoration: underline transparent; display: inline-flex; align-items: center; min-height: max(var(--tap), var(--sp-5)); }
 .lane h3 a:hover { text-decoration: underline; }
 .lane h3 { font-size: var(--t-body); margin: 0 0 var(--sp-2); display: flex; gap: var(--sp-2); align-items: baseline; }
 
@@ -145,7 +145,8 @@
 .item .title.is-done { color: var(--muted); }
 
 /* Item rows open a side panel */
-.item-open { all: unset; cursor: pointer; display: block; min-width: 0; min-height: max(var(--tap), var(--sp-5)); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+.item-open { all: unset; transition: var(--state); cursor: pointer; display: block; min-width: 0; min-height: max(var(--tap), var(--sp-5)); align-content: center; overflow-wrap: anywhere; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
+@media (forced-colors: none) { .item-open { outline: 2px solid transparent; } }
 .item-open:hover, .item-open:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 .item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 
@@ -156,8 +157,8 @@
 /* What someone is asked to approve is never cut off */
 .item:has(.to-approve) .body.clamp { display: block; }
 .item-meta { display: inline-flex; gap: var(--sp-2); align-items: center; justify-content: flex-end; justify-self: end; }
-.item-delete { visibility: hidden; }
-.item:is(:hover, :focus-within) .item-delete { visibility: visible; }
+.item-delete { visibility: hidden; opacity: 0; transition: opacity var(--t-fast) var(--ease), visibility 0s var(--t-fast); }
+.item:is(:hover, :focus-within) .item-delete { visibility: visible; opacity: 1; transition-delay: 0s; }
 .item.settling { opacity: .7; translate: 0 var(--sp-1); transition: opacity var(--t-base) var(--ease), translate var(--t-base) var(--ease); }
 @media (pointer: coarse) { .item-delete { display: none; } }
 
@@ -185,7 +186,7 @@ dialog.item-panel .dlg { gap: var(--sp-3); }
 .comments p { margin: var(--sp-0) 0 0; }
 
 /* The comment box and its Send are one field: Send sits inside it, quiet until there is text (Linear's comment box) */
-.comment-box { display: flex; align-items: flex-end; gap: var(--sp-2); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--field-line); border-radius: var(--r-sm); }
+.comment-box { transition: var(--state); display: flex; align-items: flex-end; gap: var(--sp-2); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--field-line); border-radius: var(--r-sm); }
 .comment-box textarea { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; min-height: var(--hit); }
 .comment-box .btn { flex: none; }
 details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: border-box; cursor: pointer; font: var(--t-label) var(--mono); color: var(--muted); padding: var(--sp-1) 0; }
@@ -349,9 +350,13 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 /* A template card shows where keyboard focus is, apart from the selected border (AP-01) */
 .option:has(input[type="radio"]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-:where(a, button, summary, label, select, input, textarea, [role="button"], [role="menuitem"], [role="option"], [role="row"], [role="tab"], option,
-  .ptr, .vm-row, .chip, .icon-btn, .icon-act, .card, .pcard, .todo li, .feed li, .updates li, .ag-group li, .settings-row, .factors li) {
-  transition-property: background-color, color, border-color, box-shadow, opacity, text-decoration-color; transition-duration: var(--t-hover); transition-timing-function: var(--ease); }
+/* A ring round a box whose field or link has the focus is there at rest in a clear color, so it eases in (tokens neon1.css, "Motion") */
+@media (forced-colors: none) { :where(.way, .ptr, .switch label, .tl-row, .option, .ct-hit, .chip, .todo li, .ctr, .comment-box, .wk-tab) { outline: 2px solid transparent; } }
+:where(.way, .tl-row, .option, .ct-hit, .ctr) { transition: var(--state); }
+
+/* Rows and cards ease as every control does (tokens neon1.css, "Motion") */
+:where([role="row"], option, .ptr, .vm-row, .chip, .icon-btn, .icon-act, .card, .pcard, .todo li, .feed li, .updates li, .ag-group li, .settings-row, .factors li) {
+  transition: var(--state), opacity var(--t-fast) var(--ease); }
 
 /* A link, a small button, or a fold's title that stands alone on its line is at least a 24px target too (WCAG 2.5.8) */
 :where(.rev-line, .ct-name, .invoice-head) > a, :where(.guide-chat, .wk-clear), summary { min-height: max(var(--tap), var(--sp-5)); align-content: center; }
@@ -399,10 +404,10 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
 .lens-card.is-done .item-open { color: var(--muted); text-decoration: line-through; }
 .neon-path li { min-width: 0; display: grid; }
 .neon-path a { --np-bg: var(--panel); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: calc(var(--sp-7) + var(--sp-4)); padding: var(--sp-3) var(--sp-4) var(--sp-4) var(--sp-5);
-  border: 1px solid var(--line-strong); background: var(--np-bg); color: var(--text); text-decoration: none; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+  border: 1px solid var(--line-strong); background: var(--np-bg); color: var(--text); text-decoration: none; transition: var(--state); }
 .neon-path a:hover { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
 .neon-path a:hover .np-count, .neon-path li:not(.np-now) a:hover .np-sub { color: color-mix(in srgb, var(--muted) 65%, var(--text)); }
-.neon-path .np-stages i { flex: 1; height: var(--sp-0); border-radius: var(--r-pill); background: var(--line); }
+.neon-path .np-stages i { flex: 1; height: var(--sp-0); border-radius: var(--r-pill); background: var(--line); transition: var(--state), height var(--t-base) var(--ease); }
 
 /* Later phases: an outlined letter until the project gets there */
 .neon-path .np-ahead .np-badge { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
