@@ -17,7 +17,7 @@ import { setPublicNeo, type PublicNeo } from "./lib/public-neo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
 import { keepEdgeStill } from "@neon1llc/portal/edge";
 import { keepTypingInView } from "./lib/keyboard.ts";
-import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
+import { aimDropdown, aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { siteFrame } from "./components/site-frame.tsx";
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry, useEntryScroll } from "./lib/scrollmemory.ts";
@@ -50,6 +50,7 @@ import { NewDay } from "./lib/newday.tsx";
 import { keyboardSemantics } from "./lib/keys.ts";
 import { startInkCenter } from "@neon1llc/portal/ink-center";
 import { easeChanges } from "@neon1llc/ui/changes";
+import { armDropdowns } from "@neon1llc/ui/drop-arm";
 import { tab } from "@neon1llc/ui/browser-store";
 
 
@@ -68,6 +69,8 @@ applyMotion();
 easeChanges();
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
+// A mouse resting on one turns its arrow to that side before the press
+armDropdowns(document, { side: (t) => (t instanceof HTMLSelectElement ? (aimDropdown(t), t.dataset.dir as "up" | "down") : undefined) });
 
 
 // An invite link's email leaves the address before anything else reads or sends it (lib/invite.ts)
