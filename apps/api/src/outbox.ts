@@ -463,15 +463,16 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   }
   // A comment's notice carries the comment's own words. Everyone it reaches is a joined member, and every member may
   // read any comment in the portal (the comments route asks only for "read"); a draft invoice is hidden from clients,
-  // so its comments stay out of their mail. The comment is the actor's nearest one to the event: written in the same
-  // transaction, so a close match is the one, and a deleted comment sends the notice without a quote
+  // so its comments stay out of their mail. The comment and its event carry one time; an event saved before they
+  // did is a few milliseconds off, so the actor's nearest comment within a second counts. A deleted comment sends
+  // the notice without a quote, never another comment's words
   let comment: { quote?: string; title?: string; hidden: boolean } | undefined;
   if (e.action === "comment.created" && key) {
     const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.key === key);
     const item = project ? await io(repo.getItem(e.tenantId, project.id, e.target)) : undefined;
     if (project && item) {
       const at = Date.parse(e.at);
-      const mine = (await io(repo.listComments(e.tenantId, project.id, item.id))).filter((c) => c.authorId === e.actorId && Math.abs(Date.parse(c.at) - at) <= 2 * 60_000);
+      const mine = (await io(repo.listComments(e.tenantId, project.id, item.id))).filter((c) => c.authorId === e.actorId && Math.abs(Date.parse(c.at) - at) <= 1_000);
       const nearest = mine.sort((a, b) => Math.abs(Date.parse(a.at) - at) - Math.abs(Date.parse(b.at) - at))[0];
       comment = { quote: nearest?.body, title: item.title, hidden: unshared(item) || Boolean(nearest?.neon1) };
     }
