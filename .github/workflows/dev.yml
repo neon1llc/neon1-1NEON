@@ -156,23 +156,10 @@ jobs:
       # API first, as in production
       - name: Ship Lambda functions
         working-directory: staged/api
+        # This run's own copy of the script, so a rollback to a commit from before it still ships
         run: |
-          # The worker is the API's build under its own name, shipped first so a new API never hands a job to older code.
-          # So is the one bright calls. A stack not applied since either was added has none yet, and nothing asks for it
-          for fn in worker erased api auth-triggers; do
-            name="$FUNCTION_PREFIX-${fn/auth-triggers/auth-trigger}"
-            code="$fn"
-            case "$fn" in worker | erased) code=api ;; esac
-            if [ "$code" != "$fn" ] && ! found=$(aws lambda get-function-configuration --function-name "$name" 2>&1); then
-              grep -q ResourceNotFoundException <<<"$found" || { echo "::error::can't read $name"; exit 1; }
-              echo "::notice::$name isn't there yet; apply the stack, then deploy again"
-              continue
-            fi
-            (cd "$code" && zip -q -r "../$fn.zip" . -x '*.map')
-            aws lambda update-function-code --function-name "$name" --zip-file "fileb://$fn.zip" >/dev/null
-            aws lambda wait function-updated-v2 --function-name "$name"
-            echo "shipped $name"
-          done
+          git show "$GITHUB_SHA:scripts/ship-lambdas.sh" > "$RUNNER_TEMP/ship-lambdas.sh"
+          bash "$RUNNER_TEMP/ship-lambdas.sh"
 
       - name: Upload the web app
         working-directory: staged/web

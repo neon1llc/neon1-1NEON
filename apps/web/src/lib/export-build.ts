@@ -56,7 +56,9 @@ async function paged<T>(src: Source, path: string, part: string, key: "rows" | "
   do {
     const r: { part?: string; next?: string; rows?: T[]; projects?: T[] } = await getWithRetry(src, `${path}?part=${part}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
     if (r.part === undefined) return { whole: r };
-    for (const row of r[key]!) rows.push(row);
+    const page = r[key];
+    if (!page) throw new Error("A page of the export came without its records");
+    for (const row of page) rows.push(row);
     cursor = r.next;
   } while (cursor);
   return { rows };

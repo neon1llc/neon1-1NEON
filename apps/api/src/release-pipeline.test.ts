@@ -38,6 +38,6 @@ describe("the release workflows", () => {
 
   it("keep what today's checks read when an earlier release's files come back", () => {
     const kept = /KEEP_PATHS: "(.+)"/.exec(read(".github/workflows/release-control.yml"))![1]!.split(" ");
-    for (const f of ["infra", ".trivyignore", "scripts/apply-stack.mjs"]) { expect(kept).toContain(f); expect(existsSync(at(f))).toBe(true); }
+    for (const f of ["infra", ".trivyignore", "scripts/apply-stack.mjs", "scripts/ship-lambdas.sh"]) { expect(kept).toContain(f); expect(existsSync(at(f))).toBe(true); }
   });
 });

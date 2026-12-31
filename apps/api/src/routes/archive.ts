@@ -435,7 +435,10 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
 /** The worker's side of a long step (handlers/api.ts) */
 export async function runArchiveJob(k: ArchiveKit, id: string) {
   return runJob(k.repo, id, async ({ tenantId, kind, by, input }) => {
-    if (kind === "undo") return restoreArchive(k, tenantId, String(input!.stamp), by);
+    if (kind === "undo") {
+      if (!input) throw new Error("An undo job has no input");
+      return restoreArchive(k, tenantId, String(input.stamp), by);
+    }
     const t = await k.repo.getTenant(tenantId);
     if (!t) fail(404, "not_found", "That organization doesn't exist.");
     const asked = { ...(input as { request?: string; days: number; keep: ResetKeep; resume?: string }), confirm: t.name };

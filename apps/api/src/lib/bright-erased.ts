@@ -51,7 +51,7 @@ async function owed(k: Ctx, sub: string): Promise<Ended> {
   if (!row) return { done: "missing" };
   const email = (row.userId ? (await k.repo.getUser(String(row.userId)))?.email : row.email as string)?.toLowerCase();
   const why = email ? await known(k, sub, email) : undefined;
-  const ended: Ended = why ? await putBack(k, sub, email!, why) : { done: "missing" };
+  const ended: Ended = email && why ? await putBack(k, sub, email, why) : { done: "missing" };
   if (ended.why !== "error") await k.repo.table.write([{ delete: { PK: OWED_PK, SK: sub } }]);
   return ended;
 }

@@ -338,7 +338,7 @@ export class S3Storage implements Storage {
     const failed: string[] = [];
     for (let i = 0; i < keys.length; i += 1000) {
       const r = await this.s3.send(new DeleteObjectsCommand({ Bucket: this.bucket, Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })), Quiet: true } }));
-      failed.push(...(r.Errors ?? []).map((e) => e.Key!));
+      failed.push(...(r.Errors ?? []).map((e) => e.Key ?? ""));
     }
     return failed;
   }
@@ -420,7 +420,7 @@ export class CognitoDirectory implements Directory {
     const user = (await this.idp.send(new ListUsersCommand({ UserPoolId: this.userPoolId, Filter: `sub = "${sub}"`, Limit: 2 }))).Users?.[0];
     if (!user?.Username) return undefined;
     const r = await this.idp.send(new AdminListGroupsForUserCommand({ UserPoolId: this.userPoolId, Username: user.Username }));
-    return { username: user.Username, email: user.Attributes?.find((a) => a.Name === "email")?.Value ?? "", groups: (r.Groups ?? []).map((g) => g.GroupName!) };
+    return { username: user.Username, email: user.Attributes?.find((a) => a.Name === "email")?.Value ?? "", groups: (r.Groups ?? []).flatMap((g) => g.GroupName ?? []) };
   }
 
   async leaveGroup(username: string, group: string) {

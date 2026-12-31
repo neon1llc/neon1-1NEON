@@ -4,7 +4,7 @@
 import { api, HttpError } from "./api.ts";
 
 
-type State = { state: "running" | "done" | "failed"; result?: unknown; error?: string; message?: string };
+type State = { state: "running" } | { state: "done"; result?: unknown } | { state: "failed"; error: string; message: string };
 
 /** POST a long step and wait for its end, asking after a second and then less often, up to every five. A failure is
  * thrown as the refusal the request would have answered with. `ask` and `pause` are for tests */
@@ -25,6 +25,6 @@ export async function longStep(tid: string, path: string, body: unknown, ask: ty
       continue;
     }
     if (now.state === "done") return now.result;
-    if (now.state === "failed") throw new HttpError(409, { error: now.error!, message: now.message! });
+    if (now.state === "failed") throw new HttpError(409, { error: now.error, message: now.message });
   }
 }

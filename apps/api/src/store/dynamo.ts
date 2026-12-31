@@ -199,7 +199,8 @@ export class DynamoTable implements TableStore {
           ? { Put: { TableName: this.table, Item: op.put, ...condition(op.guard) } }
           : { Delete: { TableName: this.table, Key: op.delete, ...condition(op.guard) } };
       });
-      if (single) await guardedWrite(this.doc, items[0]!);
+      const [first] = items;
+      if (single && first) await guardedWrite(this.doc, first);
       // One that met another write wrote nothing, and is sent again as new, with a token of its own
       else await insist(() => this.doc.send(new TransactWriteCommand({ TransactItems: items })));
     } catch (e) {

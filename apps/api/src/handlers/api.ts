@@ -63,7 +63,8 @@ if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.ma
 
 // Production wiring: DynamoDB, Cognito, SES, and S3 behind the same interfaces tests use
 // The authenticator key is read when first needed, and again after a failure
-const vault = cfg.totpKeyParam ? new Vault(async () => (await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: [cfg.totpKeyParam!], WithDecryption: true }))).Parameters?.[0]?.Value, cfg.totpSeal === true) : undefined;
+const { totpKeyParam } = cfg;
+const vault = totpKeyParam ? new Vault(async () => (await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: [totpKeyParam], WithDecryption: true }))).Parameters?.[0]?.Value, cfg.totpSeal === true) : undefined;
 const repo = new Repo(new DynamoTable(cfg.table), vault);
 // In dev (made-up sample data) mail reaches neon1 only; see dev-guard.ts. Dev builds also keep mail to test
 // aliases in the table for automation instead of sending it (devmail.ts); MACHINE_SIGNIN is a build literal

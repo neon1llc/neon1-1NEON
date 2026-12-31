@@ -136,6 +136,8 @@ export const FRESH_MS = 10 * 60 * 1000;
 
 
 /** Strip storage-only attributes before returning a row as an entity */
+function entity<T>(row: Row): T;
+function entity<T>(row: Row | undefined): T | undefined;
 function entity<T>(row: Row | undefined): T | undefined {
   if (!row) return undefined;
   const { PK: _pk, SK: _sk, GSI1PK: _a, GSI1SK: _b, GSI2PK: _c, GSI2SK: _d, ttl: _t, type: _type, n: _n, ...rest } = row;
@@ -860,7 +862,7 @@ export class Repo {
   // One page of a partition, each row with its sort key and, when it may be seen, its record
   private async exportRows<T>(pk: string, prefix: string, after?: string, may?: (list: T[]) => Promise<(x: T) => boolean>) {
     const page = await this.table.queryPage(pk, prefix, { limit: 200, after });
-    const list = page.rows.map((r) => ({ sk: r.SK, value: entity<T>(r)! }));
+    const list = page.rows.map((r) => ({ sk: r.SK, value: entity<T>(r) }));
     const shown = may && (await may(list.map((x) => x.value)));
     return { rows: list.map((x) => ({ sk: x.sk, value: !shown || shown(x.value) ? x.value : undefined })), next: page.next };
   }
