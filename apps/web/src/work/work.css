@@ -83,7 +83,6 @@
   .wk-line .wk-add { position: relative; }
   /* The search field lies over the tools and the two cross, each keeping its place. What comes is there at once, so the tap that
      opens the field can put the cursor in it and a phone offers its keyboard */
-  .wk-line { position: relative; }
   .wk-line > * { transition: var(--state), opacity var(--t-fast) var(--ease); }
   .wk-line .wk-query { position: absolute; inset: 0 0 auto; max-width: none; }
   .wk-bar:not(.searching) .wk-query, .searching .wk-line > :not(.wk-query) { visibility: hidden; opacity: 0; transition: opacity var(--t-fast) var(--ease), visibility 0s var(--t-fast); }
