@@ -24,7 +24,7 @@
 .ag-group.fold > summary::-webkit-details-marker { display: none; }
 .ag-group.fold > summary .arr { top: 0; }
 .ag-group.fold > summary h3 small { margin-left: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
-.ag-group.fold[open] > summary .arr { transform: rotate(-90deg); }
+:is(.ag-group.fold[open] > summary, .ag-group.fold > summary[data-arm]) .arr { transform: rotate(-90deg); }
 .ag-group li :is(a, .t, .s, .linkish) { max-width: 100%; }
 /* The arrow turns in exactly the time the group takes to open */
 .ag-group.fold::details-content { height: 0; overflow: clip; transition: height var(--t-open) var(--ease-open), content-visibility var(--t-open) allow-discrete; }
