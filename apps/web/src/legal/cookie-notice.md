@@ -2,7 +2,7 @@
 
 The only cookies and browser storage neon1.tech and 1NEON use, and why.
 
-*Last updated December 30, 2026.*
+*Last updated December 31, 2026.*
 
 Your theme, light or dark, size, and motion are one choice, kept in **preferences** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
