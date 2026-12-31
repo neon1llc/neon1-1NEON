@@ -126,7 +126,7 @@ interface Inventory {
 }
 
 // An organization marked for deletion: when, why, and how far the purge has gone
-interface PurgeJob {
+export interface PurgeJob {
   // The saved method neon1 has been told couldn't be detached
   detachTold?: string;
   PK: string;

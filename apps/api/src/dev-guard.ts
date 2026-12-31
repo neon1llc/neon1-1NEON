@@ -61,6 +61,8 @@ export function guardDirectory(cfg: Pick<Config, "env" | "operatorEmails">, dire
   return {
     ensureUser: async (email) => (neon1Only(cfg, email) ? directory.ensureUser(email) : held("account", email)),
     removeUser: directory.removeUser && (async (email) => directory.removeUser!(email)),
+    bySubject: directory.bySubject && ((s) => directory.bySubject!(s)),
+    leaveGroup: directory.leaveGroup && ((u, g) => directory.leaveGroup!(u, g)),
     factors: (t) => directory.factors(t),
     dropTotp: directory.dropTotp && ((email) => directory.dropTotp!(email)),
     startPasskey: (t) => directory.startPasskey(t),

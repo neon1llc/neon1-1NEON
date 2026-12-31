@@ -60,6 +60,15 @@ export class MemoryDirectory implements Directory {
   }
   // Accounts bright also uses, for tests to arrange
   readonly bright = new Set<string>();
+  // Cognito subjects to emails, for tests to arrange
+  readonly subjects = new Map<string, string>();
+  async bySubject(sub: string) {
+    const email = this.subjects.get(sub);
+    return email !== undefined && this.users.has(email) ? { username: email, email, groups: this.bright.has(email) ? ["bright"] : [] } : undefined;
+  }
+  async leaveGroup(username: string) {
+    this.bright.delete(username);
+  }
   // Forget the account, as Cognito would delete it
   async removeUser(email: string) {
     if (this.bright.has(email)) return "kept" as const;

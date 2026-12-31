@@ -34,6 +34,7 @@ import { beforeDeadline, drainOutbox } from "../outbox.ts";
 import { sweepFiles } from "../files.ts";
 import { sweepBugs } from "../routes/bug.ts";
 import { mailReply, type MailReply } from "../mail-reply.ts";
+import { brightErased } from "../lib/bright-erased.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
 import { Credits, KvCreditStore } from "@neon1llc/credits";
@@ -240,6 +241,8 @@ export const handler = counted(cfg, async (event: Parameters<typeof http>[0] | {
     if (e.op === "close") return closeInspection(repo.table);
     throw new Error("bad neon1-inspect event");
   }
+  // bright erased a person's data (lib/bright-erased.ts). A direct invoke like those above
+  if ((event as { source?: string }).source === "bright-erased") return brightErased({ repo, d: deps, cfg }, (event as { sub?: unknown }).sub);
   // A long job the API handed to this same code in the worker function (lib/jobs.ts). A direct invoke like those above
   if ((event as { source?: string }).source === "1neon-job") return runArchiveJob({ repo, d: deps, cfg }, String((event as { id?: unknown }).id));
   if ((event as { source?: string }).source === "aws.events") {

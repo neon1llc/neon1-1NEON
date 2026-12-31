@@ -7,11 +7,13 @@ import {
   AdminDeleteUserCommand,
   AdminGetUserCommand,
   AdminListGroupsForUserCommand,
+  AdminRemoveUserFromGroupCommand,
   AdminSetUserMFAPreferenceCommand,
   AdminUserGlobalSignOutCommand,
   DeleteWebAuthnCredentialCommand,
   CognitoIdentityProviderClient,
   GetUserCommand,
+  ListUsersCommand,
   ListWebAuthnCredentialsCommand,
   StartWebAuthnRegistrationCommand,
   CompleteWebAuthnRegistrationCommand,
@@ -37,6 +39,10 @@ export interface Directory {
   /** Remove a sign-in account: a sign-up never confirmed, or a deleted prospect. Missing is fine. One that
    * bright also uses is "kept". Throws when it can't tell, so nothing is deleted on a guess */
   removeUser?(email: string): Promise<"deleted" | "kept">;
+  /** The account with this Cognito subject, with the groups it is in; undefined when there is none */
+  bySubject?(sub: string): Promise<SignInAccount | undefined>;
+  /** Take an account out of a group. Missing is fine */
+  leaveGroup?(username: string, group: string): Promise<void>;
   /** The strong factors Cognito holds for this person. Throws when it can't tell, so callers can
    * treat the answer as unknown instead of as "none" */
   factors(accessToken: string): Promise<{ totp: boolean; passkeys: number }>;
@@ -55,6 +61,9 @@ export interface Directory {
 
 
 export interface Passkey { id: string; name: string; added?: string }
+
+
+export interface SignInAccount { username: string; email: string; groups: string[] }
 
 
 /**
@@ -404,6 +413,20 @@ export class CognitoDirectory implements Directory {
       if ((e as { name?: string }).name !== "UserNotFoundException") throw e;
     }
     return "deleted" as const;
+  }
+
+  // `sub` is checked by the caller, since it goes into the search as written
+  async bySubject(sub: string) {
+    const user = (await this.idp.send(new ListUsersCommand({ UserPoolId: this.userPoolId, Filter: `sub = "${sub}"`, Limit: 2 }))).Users?.[0];
+    if (!user?.Username) return undefined;
+    const r = await this.idp.send(new AdminListGroupsForUserCommand({ UserPoolId: this.userPoolId, Username: user.Username }));
+    return { username: user.Username, email: user.Attributes?.find((a) => a.Name === "email")?.Value ?? "", groups: (r.Groups ?? []).map((g) => g.GroupName!) };
+  }
+
+  async leaveGroup(username: string, group: string) {
+    await this.idp.send(new AdminRemoveUserFromGroupCommand({ UserPoolId: this.userPoolId, Username: username, GroupName: group })).catch((e) => {
+      if ((e as { name?: string }).name !== "UserNotFoundException") throw e;
+    });
   }
 
   // Cognito's own authenticator setting and passkeys. Both lookups must answer: a failed passkey
