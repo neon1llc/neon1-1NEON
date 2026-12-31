@@ -1,7 +1,6 @@
 /* apps/web/src/styles/entry/states.css - What comes last because it wins everywhere: disabled fields, touch sizes, quiet motion, and print.
    One of the sheets the first screen loads, in the order main.tsx lists them. */
 
-@media (prefers-reduced-motion: reduce) { .signin .signing .word .rings circle { animation: none; } }
 
 /* Respect reduced motion everywhere */
 @media (prefers-reduced-motion: reduce) {
@@ -11,30 +10,26 @@
 /* Motion: an assembly line between states, and a gentle arrival for pages, forms, and rows */
 ::view-transition-group(stage) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); overflow: clip; }
 
-/* While sliding, everything else holds still instead of crossfading */
-html[data-slide]::view-transition-old(root), html[data-slide]::view-transition-new(root) { animation: none; }
-html[data-slide="next"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-left; }
-html[data-slide="next"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-right; }
-html[data-slide="back"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-right; }
-html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-left; }
+/* Matrix slides from one state to the next; the rest of the page cross-fades around it. Sentinel only cross-fades (sentinel.css) */
+html[data-effects="matrix"][data-slide="next"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-left; }
+html[data-effects="matrix"][data-slide="next"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-right; }
+html[data-effects="matrix"][data-slide="back"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-right; }
+html[data-effects="matrix"][data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-left; }
 
 /* The outgoing state is gone by two thirds of the way, and the incoming one shows from a third, so they barely overlap */
 @keyframes slide-to-left { 65% { opacity: 0; } to { transform: translateX(-60%); opacity: 0; } }
 @keyframes slide-from-right { from { transform: translateX(60%); opacity: 0; } 35% { opacity: 0; } }
 @keyframes slide-to-right { 65% { opacity: 0; } to { transform: translateX(60%); opacity: 0; } }
 @keyframes slide-from-left { from { transform: translateX(-60%); opacity: 0; } 35% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .wake[data-late] { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
   .page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .content.muted[aria-busy="true"], .load-wait, p.muted[aria-busy="true"], .ptable.wait, .hg-wait [aria-busy="true"] { animation-duration: 1ms; } }
 
-@media (prefers-reduced-motion: reduce) { .toc-head .arr, .toc-body, .toc-body > ul { transition: none; } }
 @media (prefers-reduced-motion: reduce) { body:has(.shell.example) { scroll-behavior: auto; } }
 :root[data-motion="off"] body:has(.shell.example) { scroll-behavior: auto; }
 
-@media (prefers-reduced-motion: reduce) { .bell-glow { animation: none; } }
 
 /* On touch the box is a step larger than on a desktop and its label is the 44px target, so a tap lands without
    the box outweighing the text beside it (iOS and Material keep a small box in a large hit area the same way) */
@@ -91,13 +86,11 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   ::backdrop, select::picker-icon { animation: none !important; transition: none !important; }
 }
 
-@media (prefers-reduced-motion: reduce) { :root.dawn-vt::view-transition-new(*) { animation: none !important; } }
 
 /* Pages in this area change like the site's: one short cross-fade, with the bar holding still */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 }
-@media (prefers-reduced-motion: reduce) { :root.flick-on .signin *, :root.flick-off .signin *, :root.flick-on .pub-page *, :root.flick-off .pub-page * { animation: none !important; } }
 :root :is(input, textarea):disabled { color: light-dark(var(--text), var(--faint)); cursor: not-allowed; }
 :root select:disabled { opacity: var(--field-off); color: light-dark(var(--text), var(--faint)); }
 
@@ -184,7 +177,6 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
 
 /* Reduced motion, from the device or the profile: cards snap into place, nothing glides, turns, or pops */
 @media (prefers-reduced-motion: reduce) { .vm-btn .arr, .hg .tile, .tile-ghost, .hg, .tile-cfg-items, .tile-gear svg, .act-l, .tile.pressing .tile-body > * { transition: none !important; } .tile.held, .pcard.dragging { scale: none; } }
-:root[data-motion="off"] :is(.vm-btn .arr, .hg .tile, .tile-ghost, .hg, .tile-cfg-items, .tile-gear svg, .act-l, .tile.pressing .tile-body > *) { transition: none !important; }
 :root[data-motion="off"] :is(.tile.held, .pcard.dragging) { scale: none; }
 
 @media (pointer: coarse) { .n1chat .n1chat-tablist { gap: var(--sp-2); } }
@@ -197,4 +189,3 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   .top { position: static; }
   .example .toc-bar, .page-doc .page-bar, .tl-row.head { top: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .load-skel i { animation: none; } }

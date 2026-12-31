@@ -2,7 +2,7 @@
 
 What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
 
-*Last updated December 30, 2026.*
+*Last updated January 1, 2027.*
 
 > [!summary] Summary
 > - Clients' work is kept until they ask for deletion.
@@ -21,6 +21,7 @@ For people neon1 or an organization's admin invite, and [free accounts](https://
 | **Organization** | Name; optionally location, website or public page (Google, Yelp), and LinkedIn page, so neon1 knows who it is working with |
 | **Sign-in** | Emailed code or passkey (Amazon Cognito), optional authenticator app, no password, and security events: times, failed tries, rough location, browser, method changes. The authenticator secret is encrypted, shown once, and deleted with the app |
 | **Your browsers** | Name, rough location, first and last use, random ID: to warn of a new one and sign it out, never linked to website monitoring |
+| **Calendar address** | Only if you choose **Subscribe**: a fingerprint of your private address, when it was made, and when a calendar last read it, to the hour. The address shows the dates you can see, as titles and days, to anyone who holds it, and the calendar service you give it to reads them under its own privacy policy. Turn it off or replace it at any time |
 | **Project content** | Requirements, decisions, tasks, metrics, comments, files. Uploads are malware-scanned (Amazon GuardDuty) before download, and a failed file is blocked |
 | **Signatures** | Agreement (with case-study and naming choices and later changes), option approvals, handovers (with your words and whether neon1 may quote them): name, email, time, IP address, browser, fingerprint of what you signed |
 | **Activity** | Who changed what, who opened a project, item, file, invoice, or agreement, who downloaded everything (noted once an hour for each sign-in), who signed in or out, what was refused, and when, including handovers, reviews, disputes, reminders, pauses, and endings. Admins get it in **Download everything** |
@@ -61,6 +62,7 @@ Make one from neon1.tech to describe your projects' needs before we work togethe
 | **Checks** | Your email domain is looked up in public DNS and, with the address, checked against neon1's blocked list and public lists of temporary and malicious domains; your mailbox is never contacted. Links are checked for form only, never visited; a US city is matched against GeoNames. Results aren't stored |
 | **Refused addresses** | Kept with when, why, and who. Review requests keep your name, email, and additions a year. bright and invitations are checked the same way |
 | **Bot check** | Cloudflare Turnstile, on the sign-up form only, gets your IP address and browser details to tell people from scripts ([Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/)) |
+| **Signs of a program** | Each request is checked as it arrives, using its browser and network details and how often the same sender asked, repeated a request, or was refused in the last minute. This check refuses nothing, and keeps only hourly totals that name no one, for about 13 months |
 | **IP fingerprint** | A one-way code, kept with your sign-up, limits sign-ups; the address isn't stored |
 | **What you add** | Projects, needs, comments, files, and first read or call requests, which reach neon1 by email |
 
@@ -78,6 +80,12 @@ Much of neon1's work happens in your accounts, not in 1NEON:
 ## Regulated data
 
 The portal and standard services aren't designed for health records, payment card data, or similar regulated data. neon1 takes such work only after the right agreement is signed, such as a [business associate agreement](https://neon1.tech/knowledge/templates/business-associate-agreement/).
+
+## Monitoring inside 1NEON
+
+neon1's website monitoring also runs in 1NEON, its sign-in screen included, to find what's confusing or broken and to protect it. It keeps only the shape of a screen: what kind of screen it is, pointer, presses, scrolling, timing, errors, that something was filled in, pasted, copied, or sent, that Neo was opened, asked, or answered, and a recording with every word, name, image, and record ID left out. It isn't linked to your 1NEON account, but if you connected this browser to your email, its visits here are known as yours too.
+
+Your [privacy choices](https://neon1.tech/#privacy-settings) turn it off. It never runs here in the EU, EEA, UK, Switzerland, California, or where the country or region can't be told. [The Privacy Policy](https://neon1.tech/knowledge/policies/privacy/#visiting-neon1-tech) says what else goes with a visit and how long it's kept.
 
 ## How neon1 uses your information
 

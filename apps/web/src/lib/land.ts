@@ -10,6 +10,15 @@ import { hasSpot, landed } from "./scrollmemory.ts";
 import { pageScroller } from "@neon1llc/ui/scroll";
 
 
+/** Takes the mark off the spot just landed on. Taken off early, by a press or a closing panel, it fades from where its animation stood */
+function unmark(el: Element | undefined) {
+  if (!el?.classList.contains("flash")) return;
+  const { backgroundColor, boxShadow, outlineColor } = getComputedStyle(el);
+  el.classList.remove("flash");
+  if (!lessMotion()) el.animate([{ backgroundColor, boxShadow, outlineColor }, {}], { duration: 300, easing: "ease" });
+}
+
+
 // Pages that place themselves (the board layers' stages, the profile, the public FAQs) are left alone
 const OWN = /^stage-/;
 // How long to wait for the page's data to draw the spot
@@ -44,7 +53,7 @@ export function useLandOnHash() {
       if (el) {
         const block = (el as HTMLElement).offsetHeight > innerHeight * 0.6 ? "start" : "center";
         if (el !== done) {
-          done?.classList.remove("flash");
+          unmark(done);
           done = el;
           landed();
           // The rest of the page gets the same wait again, from when the spot appeared
@@ -55,7 +64,7 @@ export function useLandOnHash() {
           el.scrollIntoView({ behavior: lessMotion() ? "auto" : "smooth", block });
           el.classList.add("flash");
           window.clearTimeout(off);
-          off = window.setTimeout(() => el.classList.remove("flash"), 2200);
+          off = window.setTimeout(() => unmark(el), 2200);
         }
         const box = el.getBoundingClientRect();
         const now = `${Math.round(box.top)} ${Math.round(box.height)} ${pageScroller.height()} ${innerHeight}`;
@@ -84,7 +93,7 @@ export function useLandOnHash() {
     return () => {
       leave();
       window.clearTimeout(off);
-      done?.classList.remove("flash");
+      unmark(done);
     };
     // `how` belongs to the entry that `key` names
   }, [hash, key, pathname]);

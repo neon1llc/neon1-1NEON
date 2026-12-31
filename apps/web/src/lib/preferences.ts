@@ -9,7 +9,9 @@ let loading: Promise<Dialog | undefined> | undefined;
 
 
 export function loadPreferences(): Promise<Dialog | undefined> {
-  return (loading ||= Promise.all([import("@neon1llc/ui/settings"), import("@neon1llc/ui/privacy")]).then(([, { privacyPanel }]) => {
+  return (loading ||= Promise.all([import("@neon1llc/ui/settings"), import("@neon1llc/ui/privacy")]).then(([, { privacyPanel, ABOUT }]) => {
+    // @neon1llc/ui says public pages only until its next version
+    ABOUT.public = ["Visits, activity, sources, and returns are recorded on neon1.tech and, where that is allowed, inside 1NEON. Both follow the choice made there."];
     // Its "cookies: manage" row opens the privacy panel: sessions and preferences as on neon1.tech, which govern 1NEON's sign-in too
     privacyPanel({ sessions: true });
     const dialog = document.createElement("n1-settings") as Dialog;

@@ -6,6 +6,7 @@
 import { liveEngine } from "../lib/api.ts";
 import type { Show, Stage, Target } from "@neon1llc/portal/walkthrough";
 import { tab } from "@neon1llc/ui/browser-store";
+import type { Editor } from "@tiptap/core";
 import { opening } from "./opening.ts";
 import { fakePasskeys, MailWindow, Phone } from "./props.ts";
 import { PREVIEW } from "./preview.ts";
@@ -517,4 +518,140 @@ const trin: Show = {
 
 
 // Every short, in menu order
-export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, trin];
+/** Move the date line by days, one step at a time, the way the arrow and Page keys do (negative goes back) */
+async function days(s: Stage, by: number, times: number, pause = 380) {
+  for (let i = 0; i < times; i++) {
+    const range = document.querySelector<HTMLInputElement>(".pb-range");
+    if (!range) return;
+    await s.choose(".pb-range", String(Math.max(0, Math.min(Number(range.max), Number(range.value) + by))), pause);
+  }
+}
+
+
+/** What changed that day: the whole list, or on a phone its one line, until a tap opens the rest */
+const dayList = () => [...document.querySelectorAll<HTMLElement>(".pb-one, .pb-day")].find((x) => x.offsetHeight > 0);
+
+
+const playback: Show = {
+  id: "playback",
+  title: "Play a project back",
+  blurb: "The board on any past day, rebuilt from the activity record",
+  intro: { text: [`Every change to a project is already in its record. Play it back puts that record on the board: pick a day and see the work as it stood. Watch ${owner}, ${S.owner.role} (a made-up company), look back over six weeks.`] },
+  length: "about two and a half minutes",
+  end: "Six weeks of work, as it went, with nothing new collected to show it.",
+  sections: [
+    opening("playback-in", `${owner} opens the project's board to see how it got here`, "We're nearly done. How did the last six weeks actually go?", `${base}/projects/${S.template.key}/work?layout=board`),
+    {
+      id: "playback-line",
+      title: "Pick a day",
+      run: async (s) => {
+        await s.say("Play it back is beside the board's other tools");
+        await s.click(".wk-add[aria-pressed]", 900);
+        await s.say("A line of days opens under the board, with today at its right end");
+        await s.hover(".pb-range", 1100);
+        await s.say("Left and right step a day; Page Up and Page Down step a week");
+        await days(s, -7, 2, 700);
+        await s.think("Two weeks ago. Half of this was still open.");
+        await s.say("The bar names the day shown. The board can't be changed while it shows the past");
+        await s.hover(".pb-now", 1300);
+        await days(s, -1, 3, 450);
+        await s.say("Under the line: what the record says happened that day, in its own words");
+        await s.hover(dayList, 1500);
+      },
+    },
+    {
+      id: "playback-moments",
+      title: "Step through the moments",
+      run: async (s) => {
+        await s.say("The marks on the line are moments: a phase reached, a date moved, a milestone done");
+        await s.click(".pb button[aria-label='Earlier moment']", 1100);
+        await s.click(".pb button[aria-label='Earlier moment']", 1100);
+        await s.think("That's when I asked for another week on the exports.");
+        await s.say("The line starts where the record does, and says so");
+        await days(s, -400, 1, 1200);
+        await s.hover(dayList, 1400);
+      },
+    },
+    {
+      id: "playback-play",
+      title: "Back to today",
+      run: async (s) => {
+        // A phone shows one column at a time, so its line has no Play (work/playback.css)
+        if (phone()) {
+          await s.say("On a phone, slide along the days. On a computer, Play runs them for you");
+          await days(s, 7, 5, 900);
+          await s.say("Back to today returns the board to now, ready to work on");
+        } else {
+          await s.say("Play runs the days forward from here, and says how long it takes before it starts");
+          await s.hover(".pb-play", 900);
+          await s.click(".pb-play", 400);
+          await s.wait(9000);
+          await s.say("Any key or press stops it. Back to today returns the board to now, ready to work on");
+        }
+        await s.click({ sel: ".pb-bar .btn", text: "Back to today" }, 1200);
+        await s.think("So that's how it went. Good to have for the closeout.");
+      },
+    },
+  ],
+};
+
+
+/** Write on the project's page a word at a time, where the cursor is; `line` starts a new line first. The portal takes no
+ * focus during a walkthrough, so the words go in through the editor itself, which it keeps on its own box */
+async function write(s: Stage, text: string, line = true) {
+  const editor = document.querySelector<HTMLElement & { editor?: Editor }>(".page-text")?.editor;
+  if (!editor) throw new Error("walkthrough: no page to write on");
+  if (line) editor.commands.first(({ commands }) => [() => commands.splitListItem("taskItem"), () => commands.splitBlock()]);
+  for (const word of text.split(/(?<= )/)) {
+    editor.commands.command(({ tr }) => Boolean(tr.insertText(word)));
+    await s.wait(90);
+  }
+  await s.wait(500);
+}
+
+
+const page: Show = {
+  id: "page",
+  title: "Write on a project's page",
+  blurb: "Notes, lists, and decisions, kept with the project",
+  intro: { text: [`Every project has a page of its own, for what doesn't fit on a card: how things work today, who to call, what was agreed on the phone. Watch ${owner}, ${S.owner.role} (a made-up company), write down the plan for the switch.`] },
+  length: "about two minutes",
+  end: "Written once, where everyone on the project can find it.",
+  sections: [
+    opening("page-in", `${owner} opens the project to write down what was agreed`, "We settled how the switch will go. I want it somewhere we'll both find it.", `${base}/projects/${S.template.key}/overview`),
+    {
+      id: "page-write",
+      title: "Write it down",
+      run: async (s) => {
+        await s.say("Page is one of the project's tabs. The project's people and neon1 read and write the same one");
+        await s.click('.lens-bar a[href$="/page"]', 900);
+        await s.waitFor(".page-text", 8000);
+        await s.click(".page-text", 400);
+        await s.say("The bar holds what a page needs: headings, lists, a checklist, and a quote");
+        await s.click('.page-bar button[aria-label="Heading"]', 400);
+        await write(s, "Switching over", false);
+        await write(s, "We switch on a Tuesday, after the weekly count.");
+        await write(s, "");
+        await s.click('.page-bar button[aria-label="Checklist"]', 400);
+        await write(s, "Print the old list as a backup", false);
+        await write(s, "Tell both locations the day before");
+        await s.think("That's everything we said on the call.");
+        await s.say("There's no save button: it's kept as it's typed, and two people can write at once");
+        await s.hover(".page-text", 1300);
+      },
+    },
+    {
+      id: "page-found",
+      title: "Find it again",
+      run: async (s) => {
+        await s.say("The project's Overview shows how the page starts, with a link into it");
+        await s.click('.lens-bar a[href$="/overview"]', 900);
+        await s.hover(".page-brief", 1600);
+        await s.think("neon1 sees it there too.");
+      },
+    },
+  ],
+};
+
+
+export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, page, playback, trin];

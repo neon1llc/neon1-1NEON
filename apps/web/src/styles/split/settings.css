@@ -15,7 +15,7 @@
 .notify-texts-title { padding: 0; margin: 0; font-weight: normal; font: var(--t-label) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 /* Contact: one row per way to reach neon1 */
 .way .way-ico { color: var(--accent); }
-.way .way-n { font-weight: 600; }
+.way .way-n { font-weight: 600; transition: var(--state); }
 /* A way that opens here has no arrow (a.ext), but keeps its room, so every value ends on one line */
 .way .way-room { width: round(.7em, 1px); margin-left: .18em; }
 .way .way-d { min-width: 0; justify-self: end; color: var(--muted); font-size: var(--t-label); overflow-wrap: anywhere; text-align: right; }
@@ -86,7 +86,7 @@
 .bp-head > span svg { vertical-align: middle; }
 .bp-head .bp-own { color: var(--accent); }
 .bp-head .arr { margin-inline-start: auto; flex: none; color: var(--accent); transition: transform var(--t-open) var(--ease-open); }
-.bp-head[aria-expanded="true"] .arr { transform: rotate(-90deg); }
+.bp-head:is([aria-expanded="true"], [data-arm]) .arr { transform: rotate(-90deg); }
 .bp-head:hover { background: var(--accent-soft); }
 .bp-row:first-child .bp-head { border-radius: var(--r) var(--r) 0 0; }
 .bp-row:last-child:not(.open) .bp-head { border-radius: 0 0 var(--r) var(--r); }
@@ -94,7 +94,6 @@
 @media (prefers-reduced-motion: reduce) {
   .bp-head .arr { transition: none; }
 }
-:root[data-motion="off"] .bp-head .arr { transition: none; }
 /* Save and Undo hold to the window's foot while changes wait. On a phone they sit above the tab bar, on Neo's
    launcher's line, and the words give way to it: the two buttons are the cue */
 .flow-save { margin-top: var(--sp-3); align-items: center; }

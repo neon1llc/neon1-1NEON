@@ -6,6 +6,8 @@ export function warm() {
   const fetchAll = () => void Promise.all([
     import("../pages/workspace.tsx"), import("../pages/projects.tsx"), import("../pages/project.tsx"), import("../pages/documents.tsx"),
     import("../pages/people.tsx"), import("../pages/settings.tsx"), import("../pages/me.tsx"),
+    // What a press on Home opens
+    import("../components/day-panel.tsx"),
   ]).catch(() => undefined); // asked for again when the section opens
   if ("requestIdleCallback" in window) requestIdleCallback(fetchAll, { timeout: 8000 }); else setTimeout(fetchAll, 4000);
 }

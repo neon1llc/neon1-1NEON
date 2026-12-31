@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { phases, latestPhase, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { type CalEntry, calendarPath, isFinished, phases, latestPhase, isVendor, endsApproval, isQuickFix, isRelatable, priceTextProblem, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2 } from "lucide-react";
@@ -31,6 +31,7 @@ export { useDeleteItem };
 import { useWrite } from "./write.tsx";
 import { statusWord } from "../lib/statuswords.ts";
 import { useOrg, useSession } from "../lib/context.ts";
+import { useToCalendar } from "./to-calendar.tsx";
 
 
 // Plain words for every status a person can pick
@@ -248,6 +249,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const mayDelete = useMayDelete(item);
   const deleteItem = useDeleteItem(path);
   const toast = useToast();
+  const toCalendar = useToCalendar(", on Home,");
   const ask = useAsk();
   const refresh = useRefresh(org.id);
   const members = useMembers(org.id);
@@ -461,6 +463,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? leave().then((ok) => ok && archive.put(item).then((put) => put && onClose())) : archive.restore(item)) }] : []),
     ...(mayDelete ? [{ label: "Delete", danger: true, run: () => void remove() }] : []),
   ];
+  // Only a saved date, so the file never holds a day that a half-made edit shows
+  const projectKey = project.data?.project.key;
+  const calEntry: CalEntry | undefined = item.dueDate && item.dueDate === draft.dueDate && projectKey && !item.archivedAt
+    ? { date: item.dueDate, title: item.title, kind: item.kind, source: "work", projectKey, itemId: item.id, done: isFinished(item.status), overdue: false, mine: false } : undefined;
   return (
     <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} title={label} headActions={actions.length ? <RowMenu label="More" actions={actions} /> : undefined} settingsHeader className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
@@ -507,6 +513,8 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           </Fact>
         ) : draft.requestedBy ? <FactText label="Asked by">{members.data?.find((m) => m.userId === draft.requestedBy)?.name || "Former member"}</FactText> : null)}
         {(!askOnly || draft.dueDate) && <DateFact label="Due" value={draft.dueDate} editable={canWrite && !askOnly} onChange={(v) => setProp("dueDate", v)} />}
+        {/* The saved due date in the person's own calendar: a file with that one date (to-calendar.tsx) */}
+        {calEntry && <button type="button" className="linkish small pfact-cal" onClick={() => void toCalendar(calEntry, `/o/${org.slug}${calendarPath(calEntry)}`)}>Add to calendar</button>}
         {planned && !askOnly && (item.kind === "request" && !planning ? (
           <details className="n1-fold n1-more pl-sched"><summary>Scheduling</summary>{scheduling}</details>
         ) : scheduling)}

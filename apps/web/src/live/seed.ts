@@ -4,7 +4,7 @@
 // invitation waiting in her inbox, or her account with no second step yet).
 
 
-import { DEFAULT_STAGES, formatClientId, Item, newId, Project, type Member, type Tenant, type User } from "@1neon/domain";
+import { changeRecord, DEFAULT_STAGES, formatClientId, Item, itemChanges, newId, Project, type Member, type Tenant, type User } from "@1neon/domain";
 import { inviteEmail } from "../../../api/src/emails.ts";
 import type { MemoryMailer } from "../../../api/src/local.ts";
 import type { Repo } from "../../../api/src/store/repo.ts";
@@ -68,8 +68,10 @@ export async function liveSeed(repo: Repo, mailer: MemoryMailer): Promise<LiveSe
     const mail = inviteEmail({ orgName: client.name, inviter: pradeep.name, url: `${location.origin}/1NEON/live/?email=${encodeURIComponent(OWNER)}` });
     await mailer.send(OWNER, mail.subject, mail.text, mail.html);
   }
-  // Asking Trin needs work to ask about: the project mid-build, with something late, something blocked, and something nobody owns
-  if (PLAY.show === "trin") await trinWork(repo, client, pradeep.id, owner.id);
+  // Asking Trin needs work to ask about, and a page needs a project: one mid-build, with something late, something blocked, and something nobody owns
+  if (PLAY.show === "trin" || PLAY.show === "page") await trinWork(repo, client, pradeep.id, owner.id);
+  // Playing a project back needs a record to play: six weeks of work, each edit written the way a real save writes it
+  if (PLAY.show === "playback") await storyWork(repo, client, pradeep, owner);
   // A short demo that starts signed in starts in a session that hasn't confirmed it's her
   if (short && !invite) {
     await repo.saveSession("live-seed", owner.id, false);
@@ -90,4 +92,39 @@ async function trinWork(repo: Repo, t: Tenant, by: string, owner: string) {
   await item("file_request", S.fileAsk.title, { assigneeId: owner, dueDate: day(-3).slice(0, 10), body: S.fileAsk.body });
   await item("task", "Fill in the items with no ID on file", { dueDate: day(4).slice(0, 10), body: "The item map lists them. Someone who knows the stock fills in each one." });
   await item("task", "Dry run on a week of real exports", { status: "blocked", assigneeId: by, body: "Waiting on the week of exports, so the matching can be tested against the real thing." });
+}
+
+
+/** The scenario's project six weeks in, with the record of how it got there: every entry is built by the same code a real save uses */
+async function storyWork(repo: Repo, t: Tenant, neon1: User, owner: User) {
+  const day = (n: number, hour = 15) => new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000 + n * 86_400_000 + hour * 3_600_000).toISOString();
+  const names = new Map([[neon1.id, neon1.name], [owner.id, owner.name]]);
+  const p = Project.parse({ tenantId: t.id, id: newId("p"), key: S.template.key, name: S.project.name, summary: S.project.today, outcome: S.project.outcome, template: S.template.id, stageId: "verify", stageEnteredAt: day(-4), health: "on_track", rank: "a0", targetDate: day(S.project.dueDays).slice(0, 10), people: [{ userId: owner.id, role: "decision_maker" }], version: 1, createdAt: day(-42), updatedAt: day(-2), updatedBy: neon1.id });
+  await repo.saveProject(p, { create: true });
+  const lane = (id: string) => DEFAULT_STAGES.find((s) => s.id === id)?.name ?? id;
+  const ops = [
+    repo.auditOp({ tenantId: t.id, actorId: neon1.id, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${lane("decide")}` }, day(-36)),
+    repo.auditOp({ tenantId: t.id, actorId: neon1.id, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${lane("build")}` }, day(-30)),
+    repo.auditOp({ tenantId: t.id, actorId: neon1.id, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${lane("verify")}` }, day(-4)),
+  ];
+  let rank = 0;
+  // A card as it began, then each edit in order: the record gets the edit's own words, and the card ends as the last edit left it
+  const card = (kind: Item["kind"], title: string, born: number, first: Partial<Item>, edits: [at: number, by: User, change: Partial<Item>][]) => {
+    let item = Item.parse({ tenantId: t.id, projectId: p.id, id: newId("i"), kind, title, body: "", status: "open", rank: `a${++rank}`, fields: {}, version: 1, createdAt: day(born), updatedAt: day(born), updatedBy: neon1.id, ...first });
+    for (const [at, by, change] of edits) {
+      const next = Item.parse({ ...item, ...change, version: item.version + 1, updatedAt: day(at), updatedBy: by.id, ...(change.status === "done" ? { completedAt: day(at) } : {}) });
+      const record = changeRecord(`${p.key}: updated ${kind.replace("_", " ")} "${next.title}"`, itemChanges(item, next, (id) => names.get(id) ?? "someone"));
+      if (record) ops.push(repo.auditOp({ tenantId: t.id, actorId: by.id, action: `${kind}.updated`, target: item.id, ...record }, day(at)));
+      item = next;
+    }
+    ops.push(repo.itemOp(item, { create: true }));
+  };
+  card("task", "Match every item across the systems once", -40, { assigneeId: neon1.id }, [[-29, neon1, { status: "doing" }], [-21, neon1, { status: "done" }]]);
+  card("file_request", S.fileAsk.title, -38, { assigneeId: owner.id, dueDate: day(-24).slice(0, 10), body: S.fileAsk.body }, [[-25, owner, { dueDate: day(-17).slice(0, 10) }], [-18, owner, { status: "done" }]]);
+  card("task", "Fill in the items with no ID on file", -38, {}, [[-20, neon1, { assigneeId: owner.id }], [-16, owner, { status: "doing" }], [-9, owner, { status: "done" }]]);
+  card("task", "Dry run on a week of real exports", -36, { assigneeId: neon1.id, dueDate: day(-10).slice(0, 10) }, [[-17, neon1, { status: "blocked" }], [-15, neon1, { status: "doing" }], [-11, neon1, { dueDate: day(-6).slice(0, 10) }], [-6, neon1, { status: "done" }]]);
+  card("milestone", "First week runs without retyping", -36, { dueDate: day(-5).slice(0, 10) }, [[-5, neon1, { status: "done" }]]);
+  card("task", "Compare a second week against the old way", -8, { assigneeId: neon1.id, dueDate: day(3).slice(0, 10) }, [[-3, neon1, { status: "doing" }]]);
+  card("task", "Write down who does what each Monday", -8, {}, []);
+  await repo.table.write(ops);
 }

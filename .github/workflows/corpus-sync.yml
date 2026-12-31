@@ -1,0 +1,42 @@
+# .github/workflows/corpus-sync.yml - Offer dev the words as soon as neon1-corpus releases: every 15 minutes, for a
+# release not yet offered, refresh the copies (legal pages, FAQs, page help, and Neo's project help) from content-clean,
+# the corpus branch dev follows and a release is merged back into. A change is pushed as a branch with an issue that
+# links to it, since the organization keeps Actions from opening pull requests. Watching needs no token that reaches
+# across repositories. Schedules run from main only
+
+name: corpus-sync
+
+on:
+  schedule:
+    - cron: "9,24,39,54 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corpus-sync
+
+jobs:
+  copies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # The branch is kept until it's merged and the closed issue after, so one release is offered once
+      - name: Offer changed copies for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/corpus-offer.sh

@@ -53,6 +53,9 @@ function DayRow({ item: i, day, today, onOpen, onSet }: { item: Item; day: strin
 export function CalendarLayout(p: WorkLayoutProps) {
   const lanes = useLaneCount();
   const [anchor, setAnchor] = useState(monthStart(p.today));
+  // Play it back moves the day shown: the month follows it into another month, and back to today's
+  const month = monthStart(p.today);
+  useEffect(() => setAnchor(month), [month]);
   const [more, setMore] = useState<string>();
   const [over, setOver] = useState<string>();
   const [earlierOpen, setEarlierOpen] = useState(false);

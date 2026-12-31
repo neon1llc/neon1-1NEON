@@ -107,6 +107,8 @@ function fix([now, user, style, mode, once, skew]) {
 // Safari's engine learns its window's size, and whether it has a mouse, only after a page starts to load. On a slow machine
 // the page begins as another window, and some of its text keeps that size. A window here never changes, so the answers are
 // written into the styles before the browser reads them: a desktop has a mouse, a phone has a finger, and both know their width
+// Each stylesheet is asked for once: a long walk opens hundreds of windows, and one answer lost in the crowd ended the whole run
+const sheets = new Map();
 const YES = "(min-width: 0px)", NO = "(max-width: 0px)";
 async function pinWindow(ctx, { touch = false, opts: { viewport } }) {
   const pin = (css) => css.replace(/@media[^{]*/g, (query) => query
@@ -117,8 +119,9 @@ async function pinWindow(ctx, { touch = false, opts: { viewport } }) {
     if (!route.request().url().startsWith("http://127.0.0.1")) return route.abort();
     // A window that closes while a stylesheet is on its way takes the answer with it, and there is nothing left to style
     try {
-      const res = await route.fetch({ maxRetries: 3 });
-      await route.fulfill({ response: res, body: pin(await res.text()) });
+      const url = route.request().url();
+      if (!sheets.has(url)) { const res = await fetch(url); if (!res.ok) return await route.continue(); sheets.set(url, await res.text()); }
+      await route.fulfill({ contentType: "text/css; charset=utf-8", body: pin(sheets.get(url)) });
     } catch (e) { if (!/disposed|has been closed/.test(e.message)) throw e; }
   });
   await ctx.addInitScript(([finger, yes, no]) => {
@@ -175,6 +178,22 @@ export const still = (page) => page.evaluate(async () => {
 });
 
 /** Open one case */
+/** Mark the preview's saved person (by email) as having proved a second step. Answers "ok", or what was missing */
+export const secondStep = (page, email) => page.evaluate(([db, who]) => new Promise((done) => {
+  const r = indexedDB.open(db, 1);
+  r.onerror = () => done("no database");
+  r.onsuccess = () => {
+    const store = r.result.transaction("state", "readwrite").objectStore("state"), got = store.get("v1");
+    got.onsuccess = () => {
+      const saved = got.result, row = saved?.rows?.find((x) => x.email === who && "strongAuth" in x);
+      if (!row) return done("no person");
+      row.strongAuth = true;
+      store.put(saved, "v1").onsuccess = () => done("ok");
+    };
+  };
+}), ["1neon-preview-layout", email]);
+
+
 export async function open(page, base, c) {
   page.problems.length = 0;
   // A fresh document each time: the preview keeps its address in the fragment
@@ -191,6 +210,12 @@ export async function open(page, base, c) {
   await settle(page);
   // An address the fixture doesn't know opens the demo's own door instead, and every check would then pass on that one page
   if (c.as && c.as !== "nobody" && await page.locator(".demo-pick").count()) throw new Error(`${c.name}: ${c.as} is not signed in; PEOPLE in layout/cases.mjs no longer matches the fixture`);
+  // A person who has proved a second step: nobody in the sample has, so the preview's saved person is marked and loaded again
+  if (c.strong) {
+    const marked = await secondStep(page, c.strong);
+    if (marked !== "ok") throw new Error(`${c.name}: could not stand in a second step: ${marked}`);
+    await page.reload(); await settle(page);
+  }
   if (c.welcome) {
     await page.locator("dialog[open]").waitFor();
     await page.evaluate(() => localStorage.removeItem("layout.welcome"));
@@ -219,6 +244,8 @@ export async function open(page, base, c) {
     });
     await page.waitForTimeout(500);
   }
+  // A second press, on what the first one opened
+  if (c.then) { await settle(page); await page.locator(c.then).first().click({ timeout: 8000 }); }
   if (c.type) {
     await page.keyboard.type(c.type);
     await page.waitForTimeout(400);

@@ -63,6 +63,8 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
+// How folds, dropdowns, and what a press changes move. Nothing of it shows before the first press, so it loads after the page
+void import("./lib/press-motion.ts");
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
 
@@ -321,11 +323,23 @@ const mountChat = () => (keepNeoBelowTopBar(), Promise.all([import(/* @vite-igno
     });
   })
   .catch(() => undefined));
+// neon1.tech's visitor monitoring, which keeps only the shape of a screen here: no words, names, or record IDs. It is the
+// site's own script, with the site's choices and notice. The demo and walkthroughs are left out, as is any other host
+function mountMonitoring() {
+  if (!/(^|\.)neon1\.tech$/.test(location.hostname)) return;
+  const meta = Object.assign(document.createElement("meta"), { name: "neon1-amplify", content: "/amplify/v1" });
+  const styles = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/css/amplify-consent.css" });
+  document.head.append(meta, styles);
+  const script = "/js/portal-monitoring.js";
+  void import(/* @vite-ignore */ script).catch(() => { /* the portal works without it */ });
+}
+
 // Neo and the preferences dialog wait for the first screen, so neither competes with it on a slow phone
 void settled(queries).then(() => {
   arrived();
   void import("./lib/warm.ts").then((w) => w.warm()).catch(() => undefined);
   if (!LIVE) void mountChat();
+  if (!LIVE && !DEMO) mountMonitoring();
   // Someone signed in still gets the site's frame, now, for the sign-in screen a session's end would bring
   void siteFrame();
   if ("requestIdleCallback" in window) requestIdleCallback(() => void loadPreferences(), { timeout: 8000 }); else setTimeout(() => void loadPreferences(), 4000);

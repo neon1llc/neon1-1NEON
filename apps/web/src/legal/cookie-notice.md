@@ -2,11 +2,11 @@
 
 The only cookies and browser storage neon1.tech and 1NEON use, and why.
 
-*Last updated December 30, 2026.*
+*Last updated January 1, 2027.*
 
 Your theme, light or dark, size, and motion are one choice, kept in **preferences** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
-This notice is part of the [privacy and data policy](https://neon1.tech/knowledge/policies/privacy/) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics. neon1.tech monitors its public pages unless you turn that off.
+This notice is part of the [privacy and data policy](https://neon1.tech/knowledge/policies/privacy/) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. neon1 monitors its public pages, and the shape of 1NEON's screens, with its own code, unless you turn that off.
 
 ## neon1.tech
 
@@ -19,7 +19,7 @@ neon1.tech monitors its public pages for security and to see how they're used, a
 | `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and when you closed the notice. The notice shows again after 6 months | Until you clear it |
 | `neon1.privacy.ok` (local storage) | That you pressed OK or Allow, or turned on activity or sources, for recordings and finer detail | Until you turn monitoring off or clear it |
 | `neon1.privacy.skip` (local storage) | The parts of monitoring you turned off | Until you change it or clear it |
-| `neon1.visit.typed` (session storage) | That you typed, pasted, or autofilled during this visit | Until the tab closes |
+| `neon1.visit.typed` (session storage) | That you typed, pasted, or autofilled during this visit, so words on later pages are hidden | Until the tab closes |
 | `neon1.privacy.return-migrated.v1` (local storage) | That your earlier return-visit choice was carried forward | Until you clear it |
 | `neon1_privacy` (cookie) | The same choices, so your browser doesn't drop them after a week away | 400 days after your last visit, or until you clear it |
 | `n1_keep` (cookie, on neon1.tech and its subdomains) | Whether you've switched off **sessions** or **preferences** | 400 days |
@@ -69,7 +69,7 @@ The portal uses only the cookies it needs to sign you in and keep you signed in:
 | `__Secure-1neon_dv` | Recognizes a browser you've signed in on, for alerts and your device list | 180 days |
 | Sign-in service cookies on auth.neon1.tech | Protect the sign-in step (Amazon Cognito) | Your sign-in session |
 
-These cookies are strictly necessary, can only be read by the portal's own server, and are never used for advertising or analytics or shared, so the portal shows no cookie consent banner. If you block them, you can't sign in.
+These cookies are strictly necessary, can only be read by the portal's own server, and are never used for advertising or analytics or shared, so they need no consent. If you block them, you can't sign in.
 
 The portal also saves, on your device only:
 
@@ -144,6 +144,7 @@ These cookies are strictly necessary. All but `__Secure-bright_in` can only be r
 | `bright.who` (local storage) | The initial shown at the top of the page, so the bar doesn't shift while your account loads | Until you sign out |
 | `bright.menu` and `bright.hold` (local storage) | The menu's rows and the height of page sections, so the page doesn't shift while it loads | Until you clear them |
 | `bright.roster.view` (local storage) | How a tutor's list of learners is shown | Until you clear it |
+| `bright.read` (local storage) | Your choices for reading aloud: on or off, the pace, and whether each step starts by itself. The reading itself is done by your device's own voice, and no words are sent anywhere | Until you clear it, or set them back to how they came |
 | `bright.lamp` (local storage) | Whether you turned the lamp backdrop's light on or off | Until you clear it |
 | `bright.liveSpeed` (local storage) | The speed you chose for bright's walkthroughs | Until you clear it |
 | `bright.live` and `bright.liveFrom` (session storage) | Which walkthrough you're watching and how far in, so a refresh returns to it, and the page its Exit button goes back to | Until the tab closes |

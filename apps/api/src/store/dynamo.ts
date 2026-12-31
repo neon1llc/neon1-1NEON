@@ -13,6 +13,7 @@ import {
   UpdateCommand,
   type QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb";
+import { REV_KEEP_S, revKey, touched } from "./rev.ts";
 import { ConflictError, StoreBusyError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 
 
@@ -118,8 +119,45 @@ export class DynamoTable implements TableStore {
     });
   }
 
-  // Guarded writes; a failed guard surfaces as ConflictError with the current row (for server use only)
+  /** Save, then change the mark of each organization saved in. After, so nobody can keep old data under a new mark */
   async write(ops: WriteOp[]) {
+    const tids = touched(ops);
+    try {
+      await this.save(ops);
+    } catch (e) {
+      // Refused outright, nothing changed. Any other failure may have landed before its answer was lost
+      if (!(e instanceof ConflictError || e instanceof StoreBusyError)) await this.mark(tids);
+      throw e;
+    }
+    await this.mark(tids);
+  }
+
+  // A row of its own rather than part of the save: two people saving at once would otherwise collide on it
+  private async mark(tids: string[]) {
+    await Promise.all(tids.map((tid) => this.doc.send(new PutCommand({ TableName: this.table, Item: this.newRev(tid) }))
+      // The save stands. Kept answers also run out by themselves (lib/unchanged.ts, lib/orgwork.ts)
+      .catch((e) => console.error(JSON.stringify({ level: "error", message: "change mark not saved", tenant: tid, error: (e as Error).name || "Error" })))));
+  }
+
+  private newRev = (tid: string) => ({ ...revKey(tid), rev: crypto.randomUUID(), ttl: Math.floor(Date.now() / 1000) + REV_KEEP_S });
+
+  async rev(tid: string): Promise<string> {
+    const { PK, SK } = revKey(tid);
+    const row = await this.get(PK, SK);
+    if (row) return String(row.rev);
+    const made = this.newRev(tid);
+    try {
+      await this.save([{ put: made, guard: { create: true } }]);
+      return made.rev;
+    } catch (e) {
+      // Somebody saved, or read, at the same moment
+      if (e instanceof ConflictError && e.current) return String(e.current.rev);
+      throw e;
+    }
+  }
+
+  // Guarded writes; a failed guard surfaces as ConflictError with the current row (for server use only)
+  private async save(ops: WriteOp[]) {
     // One write: a plain conditional put or delete, cheaper than a transaction
     const single = ops.length === 1 ? ops[0] : undefined;
     if (single && !("check" in single)) {

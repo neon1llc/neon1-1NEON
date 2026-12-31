@@ -6,6 +6,7 @@ import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { emailProblem } from "../lib/vet.ts";
 import { clientOrg, memberView, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User, isApprover } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
+import { endFeed } from "../lib/calfeed.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
 import type { Env } from "../lib/http.ts";
@@ -139,6 +140,8 @@ export function memberRoutes(app: App, k: Kit) {
         const existing = await repo.getMember(t.id, uid);
         // Already a member: invited again with more access, they get it (as Google Drive does when you share again
         // with a higher role); never less, which stays a change on People. A deactivated member is re-invited
+        // Invited back: any calendar address from before is gone for good
+        if (existing?.status === "deactivated") await endFeed(repo, uid, t.id);
         if (existing && existing.status !== "deactivated") {
           if (RANK[p.access] <= RANK[existing.access]) { out.push(existing); continue; }
           const next: Member = { ...existing, access: p.access, version: existing.version + 1, updatedAt: ts, updatedBy: inviter.id };
@@ -243,6 +246,9 @@ export function memberRoutes(app: App, k: Kit) {
     }
     // A decision maker who leaves is no longer named on their projects, so approvals and their reminders fall
     // back to the organization's admins at once instead of waiting on someone who can't sign in (canApprove)
+    // A private calendar address ends with its person's place here, and is ended again when they come back in case
+    // the first try failed: returning never brings an old address back. A failure here must not stop what follows
+    if ((next.status === "deactivated") !== (m.status === "deactivated")) await endFeed(repo, m.userId, t.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "calendar address not ended", name: (e as Error).name })));
     if (next.status === "deactivated" && m.status !== "deactivated") {
       const named = (p: Project) => p.people.some((x) => x.userId === m.userId && isApprover(x));
       // A project someone saved at the same moment is read again

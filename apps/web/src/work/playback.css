@@ -1,0 +1,66 @@
+/* apps/web/src/work/playback.css - Play it back: the bar that says which day shows, and the date line under the board.
+   Tokens only, so every look and mode follows. The line stays at the bottom of the window while the board scrolls,
+   and the day's list keeps one height, so the slider is where the pointer left it on every day. */
+
+/* The Work view is a column while the line is open, and the line takes its end: it never rides up and down with the board */
+.wk:has(> .pb) { display: flex; flex-direction: column; }
+.wk:has(> .pb) > * { flex: none; }
+.pb { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: var(--sp-3) var(--pad-card); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); min-width: 0; }
+.pb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.pb-now { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
+.pb-lane { font: var(--t-note) var(--mono); padding: 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: none; }
+.pb-lane::before { content: ""; display: inline-block; width: var(--sp-2); height: var(--sp-2); border-radius: 50%; margin-inline-end: var(--sp-1); background: var(--l1); }
+.pb-lane.lb-execution::before { background: var(--l2); }
+.pb-lane.lb-observation::before { background: var(--l3); }
+.pb-lane.lb-next::before { background: var(--l4); }
+
+.pb-line { display: flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); }
+.pb-line .icon-act { flex: none; }
+.pb-track { position: relative; flex: 1; min-width: 0; height: var(--tap); display: flex; align-items: center; }
+/* The phases the project stood in, as the line's own colors */
+.pb-bands { position: absolute; inset-inline: 0; height: var(--sp-2); border-radius: var(--r-pill); overflow: hidden; background: var(--line); }
+.pb-bands span { position: absolute; inset-block: 0; left: var(--at); width: var(--n); background: var(--l1); }
+.pb-bands .lb-execution { background: var(--l2); }
+.pb-bands .lb-observation { background: var(--l3); }
+.pb-bands .lb-next { background: var(--l4); }
+/* A mark where a decision, an approval, a delivery, or a moved date is on record */
+.pb-marks { position: absolute; inset-inline: 0; top: calc(50% - var(--sp-3)); height: var(--sp-1); pointer-events: none; }
+.pb-marks span { position: absolute; left: var(--at); width: 2px; height: 100%; margin-inline-start: -1px; background: var(--ink); border-radius: var(--r-pill); }
+.pb-range { position: relative; width: 100%; height: var(--tap); margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
+.pb-range::-webkit-slider-runnable-track { height: var(--sp-2); background: none; }
+.pb-range::-moz-range-track { height: var(--sp-2); background: none; }
+.pb-range::-webkit-slider-thumb { -webkit-appearance: none; width: var(--sp-4); height: var(--sp-5); margin-top: calc((var(--sp-2) - var(--sp-5)) / 2); border-radius: var(--r-sm); border: 2px solid var(--panel); background: var(--accent); box-shadow: 0 0 0 1px var(--line-strong); transition: transform var(--ease-fast, 120ms) ease; }
+.pb-range::-moz-range-thumb { width: var(--sp-4); height: var(--sp-5); border-radius: var(--r-sm); border: 2px solid var(--panel); background: var(--accent); box-shadow: 0 0 0 1px var(--line-strong); }
+.pb-range:active::-webkit-slider-thumb { transform: scale(1.1); }
+.pb-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.pb-ends { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0; padding-inline: calc(2 * var(--tap) + 2 * var(--sp-1)) calc(var(--tap) + var(--sp-1)); }
+.pb-day { list-style: none; margin: var(--sp-2) 0 0; padding: var(--sp-2) 0 0; border-top: 1px solid var(--line); display: grid; gap: var(--sp-1); height: calc(var(--sp-6) * 2); align-content: start; overflow-y: auto; font-size: var(--t-note); }
+.pb-day li { min-width: 0; overflow-wrap: anywhere; }
+.pb-card { font-weight: 600; }
+
+/* A phone's one line of the day (below); a computer shows the whole list */
+.pb-one { display: none; }
+
+/* The work is read while a past day shows, in every layout: nothing in it is pressed or dragged */
+.wk[data-past] .item-open { cursor: default; text-decoration: none; }
+
+/* A phone: the line stands on the bottom bar in three rows, about a quarter of the screen: the day, the slider, and one
+   line of what changed, which opens the rest on a tap. No Play: the board there is one column at a time, so there is
+   little to watch. Neo's button waits above it */
+@media (width <= 640px) {
+  .pb { bottom: calc(var(--top-h) + env(safe-area-inset-bottom)); padding: var(--sp-1) var(--sp-3); margin-inline: calc(-1 * var(--sp-1)); border-end-start-radius: 0; border-end-end-radius: 0; }
+  .pb-bar { flex-wrap: nowrap; align-items: center; min-height: var(--tap); }
+  .pb-bar .btn { flex: none; white-space: nowrap; }
+  .pb-count, .pb-ends, .pb-lane, .pb-play, .pb-show { display: none; }
+  .pb-line { margin-top: 0; }
+  .pb-one { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--tap); padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: var(--t-note) var(--sans); text-align: start; cursor: pointer; }
+  .pb-one-t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pb-one-n { flex: none; color: var(--muted); }
+  .pb-one svg { flex: none; transition: transform var(--t-base) var(--ease); }
+  .pb-one[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .pb-one[aria-expanded="true"] .pb-one-t { visibility: hidden; }
+  .pb-day { height: auto; max-height: 40vh; margin-top: 0; padding: var(--sp-1) 0 var(--sp-2); border-top: 0; }
+  .pb-day:not([data-open]) { display: none; }
+  .pb-day:not(:has(.pb-card, .tag)) { min-height: var(--tap); align-content: center; border-top: 1px solid var(--line); padding-block: 0; }
+  :root:has(.tabbar):has(.pb) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--pb-h, 0px) + var(--neo-gap)); }
+}

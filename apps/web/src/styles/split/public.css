@@ -38,7 +38,7 @@
 .example .toc-bar { position: sticky; top: calc(var(--top-h) + var(--demo-h, 0px)); z-index: 5; margin: var(--sp-4) calc(50% - 50vw) var(--sp-4); background: color-mix(in srgb, var(--panel) 94%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-pop); }
 .toc-in { padding: 0 var(--col-end) 0 var(--col-start); }
 .toc-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.toc-bar[data-open] .toc-head .arr { transform: rotate(-90deg); }
+:is(.toc-bar[data-open] .toc-head, .toc-head[data-arm]) .arr { transform: rotate(-90deg); }
 .toc-bar[data-open] .toc-body { grid-template-rows: 1fr; }
 .toc-body li a small { font: var(--t-label) var(--sans); color: var(--muted); }
 .toc-body li ol a, .toc-side li ol a { padding: var(--sp-1) 0; font-size: var(--t-label); }

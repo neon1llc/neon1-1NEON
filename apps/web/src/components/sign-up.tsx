@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { DESCRIBES, FOUND_VIA, OUTSIDE_US, US_STATES } from "@1neon/domain";
 import { Link } from "react-router";
 import { api, HttpError, Unconfirmed } from "../lib/api.ts";
+import { barWait } from "../lib/bar-wait.ts";
 import { elapsedSince, needsOrg, orgRequired, signUpBody, signUpGaps, signUpProblems, signUpReady, type SignUpInfo } from "../lib/signup.ts";
 import { loadTurnstile, widgetOptions } from "../lib/turnstile.ts";
 import { OutLink } from "@neon1llc/portal/out-link";
@@ -120,7 +121,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
     setError("");
     setRefused("");
     try {
-      const r = await api<Step>("/auth/signup", { method: "POST", body: signUpBody(fields, { check, website, elapsed: elapsedSince(shownAt.current), remember }) });
+      const r = await barWait(api<Step>("/auth/signup", { method: "POST", body: signUpBody(fields, { check, website, elapsed: elapsedSince(shownAt.current), remember }) }));
       // A local build sends no email, so there's no code to wait for
       if (local) setError("This local build sends no email, so there's no code. Sign in as a demo person below.");
       else onStep(r, email.trim());

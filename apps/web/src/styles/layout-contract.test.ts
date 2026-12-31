@@ -181,7 +181,7 @@ describe("the menu's site link", () => {
 describe("the menu's mark rows", () => {
   it("light as rounded pills that hug their content, like the other rows", () => {
     expect(css).toMatch(/\.side :is\(\.brand, \.site-end\)::before \{[^}]*inset: calc\(\(100% - var\(--row\)\) \/ 2\) 0;[^}]*border-radius: var\(--r-sm\)/);
-    expect(css).toContain(".side.open :is(.brand, .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }");
+    expect(css).toContain(".side:is(.open, .leaving) :is(.brand, .site-end) { flex: 0 1 auto; width: auto; min-width: 0; }");
   });
   // Measured in a browser at every Controls size by layout/menu-fit.mjs; here, that no part has gone back to a margin of its own
   it("take their places from the menu's shared lines", () => {
@@ -240,8 +240,9 @@ describe("the menu's Sign out and Preferences", () => {
 
 describe("Neo's launcher in the portal", () => {
   it("sits on neon1.tech's opaque ground, hovered too", () => {
-    expect(css).toContain(":root body:has(.shell) .n1chat-launch:not(.n1chat-light) { background: var(--neo-fill); }");
-    expect(css).toMatch(/\.n1chat-launch:not\(\.n1chat-light\):hover \{ background: linear-gradient\(var\(--accent-soft\), var\(--accent-soft\)\), var\(--neo-fill\); \}/);
+    // Hover tints the ground instead of replacing it, by a color that eases in over it
+    expect(css).toContain(":root body:has(.shell) .n1chat-launch:not(.n1chat-light) { background: linear-gradient(var(--neo-wash), var(--neo-wash)), var(--neo-fill);");
+    expect(css).toContain(".n1chat-launch:not(.n1chat-light):hover { --neo-wash: var(--accent-soft); }");
   });
 });
 

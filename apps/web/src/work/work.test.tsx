@@ -61,6 +61,9 @@ describe("the view in the address", () => {
     expect(v.parseView(v.writeView(s, "v9"), LAYOUTS, "list")).toEqual(s);
     expect(v.writeView(s, "v9").get("view")).toBe("v9");
     expect(v.writeView(v.blankView("list")).toString()).toBe("layout=list");
+    // Play it back stays open through a change of view, and isn't opened by one
+    expect(v.keepPast(v.writeView(v.blankView("list")), new URLSearchParams("layout=board&past=1")).toString()).toBe("layout=list&past=1");
+    expect(v.keepPast(v.writeView(v.blankView("list")), new URLSearchParams("layout=board")).toString()).toBe("layout=list");
   });
 
   it("ignores values it doesn't know, so an old or edited link still opens", () => {

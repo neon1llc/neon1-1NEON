@@ -67,10 +67,11 @@ import { orgRoutes } from "./routes/orgs.ts";
 import { clientAdminRoutes, clientRoutes } from "./routes/clients.ts";
 import { offNow } from "./lib/off.ts";
 import { pauseGuard } from "./lib/pause.ts";
+import { unchangedGuard } from "./lib/unchanged.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
 import { workspaceRoutes } from "./routes/workspace.ts";
-import { calendarRoutes } from "./routes/calendar.ts";
+import { calendarFeedRead, calendarRoutes } from "./routes/calendar.ts";
 import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
 import { contractRoutes } from "./routes/contract.ts";
 import { crashRoutes } from "./routes/crash.ts";
@@ -183,6 +184,7 @@ export function createApp(d: Deps) {
     const row = await repo.table.get(`SHORT#${c.req.param("code")}`, "SHORT");
     return typeof row?.path === "string" ? c.json({ path: row.path }) : c.json({ error: "not_found", message: "This link has expired." }, 404);
   });
+  calendarFeedRead(app, k);
 
   // --- Identity: every route below needs a signed-in, invited person ------
 
@@ -263,7 +265,6 @@ export function createApp(d: Deps) {
   // --- The operator's chat inbox: every organization that wrote ---
   chatInboxRoutes(app, k);
 
-
   // --- Operator: organizations and the All clients view --------------------
   orgRoutes(app, k);
   // --- Operator: Clients and Settings in All clients (docs/clients.md) -------
@@ -285,8 +286,8 @@ export function createApp(d: Deps) {
   // A suspended organization or account reads only, beyond asking to be recommissioned (lib/guards.ts)
   app.use("/t/:tid/*", suspensionGuard);
   app.use("/t/:tid", suspensionGuard);
-  // 1NEON paused as a whole: the same reads-only rule for everyone but neon1 (lib/pause.ts)
-  app.use("/t/:tid/*", pauseGuard(k));
+  // 1NEON paused: reads only, for everyone but neon1. Then a page asking again when nothing was saved (lib/unchanged.ts)
+  app.use("/t/:tid/*", pauseGuard(k), unchangedGuard(k));
   app.use("/t/:tid", pauseGuard(k));
 
   /** Resolve :tid and the caller's access, or answer 404 for non-members (the operator may enter any) */
