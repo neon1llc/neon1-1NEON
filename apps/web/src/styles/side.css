@@ -80,8 +80,6 @@
    a phone's close stutter. No letters show past the rail while it slides */
 .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 .side.leaving :is(.lbl, .head-acts, .foot-acts, .org-full) { opacity: 0; }
-/* Rows are measured at their own height at once (shell.tsx), so none of them moves there */
-.side.measuring :is(.nav a, .nav button) { transition: none !important; }
 
 /* The icon's box: rounded, with a line around it; layer letters keep their fills at the same size. It shrinks with short rows */
 .side :is(.ico, .badge) { flex: none; display: inline-grid; place-items: center; width: var(--box); height: var(--box); border-radius: var(--r-md); }

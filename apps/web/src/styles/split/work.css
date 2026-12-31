@@ -525,9 +525,6 @@
 .kind-group .section-h .kind-progress { display: inline-block; width: var(--sp-6); margin: 0 0 0 var(--sp-2); vertical-align: middle; }
 .kind-group.headed > :not(.section-h, .add-row) { flex: 1 0 100%; }
 .kind-group.headed > :is(.item-list, .scores):empty { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .item.settling { transition: none; }
-}
 /* Boards by workflow: each workflow in use is its own board under its name; the Phases / Lanes switch sits
    with the page's other switch */
 .flow-board + .flow-board { margin-top: var(--sp-5); }
