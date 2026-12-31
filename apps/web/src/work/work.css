@@ -118,7 +118,8 @@
 .wk-line > .zoom + .wk-display { margin-inline-start: 0; }
 .wk-disp > :is(.zoom, .wk-zoom-l) { display: none; }
 /* A client's bar holds "Request something" too: the percent, a menu, stays without its two steps. A narrow bar drops them for everyone */
-.wk-line:has(~ .wk-request) > .zoom .icon-act { display: none; }
+.wk-line > .zoom .icon-act { transition: var(--state), opacity var(--t-fast) var(--ease), width var(--t-fast) var(--ease), display var(--t-fast) allow-discrete; @starting-style { opacity: 0; width: 0; } }
+.wk-line:has(~ .wk-request) > .zoom .icon-act { display: none; opacity: 0; width: 0; }
 @container wk-bar (width <= 60rem) { .wk-line > .zoom .icon-act { display: none; } }
 @container wk-bar (width <= 57rem) { .wk-line:has(~ .wk-request) .wk-add span { display: none; } }
 @media (width <= 959px) {

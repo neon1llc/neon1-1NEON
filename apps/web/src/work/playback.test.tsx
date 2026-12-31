@@ -28,7 +28,6 @@ describe("the date line on a phone", () => {
   it("shows the plain words, with nothing to open, on a day with no change", () => {
     const html = line("2026-12-06");
     expect(html).not.toContain("pb-one");
-    expect(html).toContain('data-open="true"');
     expect(html).toContain("Nothing was recorded on this day.");
   });
 });

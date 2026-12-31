@@ -51,6 +51,8 @@
 @media (width <= 520px) {
   .cal-head > .cal-title:has(> .head-counts-at > .head-counts) { display: contents; }
 }
+/* A card that scrolls keeps a focused control's own margin to itself, so the page leaves the room under the top bar */
+html:has(.tile-body :focus-visible) { scroll-padding-top: calc(var(--top-h) + var(--sp-3)); }
 .cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--t-body) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
 /* The organization's own events: leave amber, office blue, meetings and care plan dates outlined */
 .mark.k-leave { background: var(--amber); border-radius: var(--r-xs); width: calc(10px * var(--k, 1)); height: calc(5px * var(--k, 1)); }
