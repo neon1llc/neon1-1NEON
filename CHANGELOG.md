@@ -20,6 +20,7 @@
 - After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
 - On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
 - Sign-up has a line again between what's needed and what's optional.
+- From the keyboard, **Download everything** and a download of your own data leave you where you were, instead of back at the top of the page.
 - **Send a message** opens neon1.tech's message form, where it landed beside it folded.
 - With less motion on, a card's bottom fade shows, and a page printed right after a press has no pale text.
 - The alert that Stripe's payments can't be read says automatic charges are paused meanwhile. Four production alarms reach neon1's phone with the email: server errors, a stuck outbox, timed passes that aren't running, and a failed charge or payment check. The others stay email only.
