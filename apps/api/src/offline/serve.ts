@@ -1,7 +1,7 @@
 // apps/api/src/offline/serve.ts - `npm run offline -- <data file>`: all of 1NEON at one local address, with nothing
 // outside this machine (docs/offline.md). The page is the production build; the rest is site.ts.
 // Usage: npm run offline -- busy [--port 4173] [--file <copy to keep working on>] [--no-build]
-//   --trouble seed=7,slow=0.2,fail=0.05  makes the outside services misbehave (trouble.ts)
+//   --faults seed=7,slow=0.2,fail=0.05  makes the outside services misbehave (faults.ts)
 
 
 import { spawnSync } from "node:child_process";
@@ -14,7 +14,7 @@ import { pageClock } from "./clock.ts";
 import { refuseDeployed } from "./closed.ts";
 import { dataNames, loadData, saveData } from "./data.ts";
 import { offlineSite, type Site } from "./site.ts";
-import { readPlan } from "./trouble.ts";
+import { readPlan } from "./faults.ts";
 import { must } from "./must.ts";
 
 
@@ -85,7 +85,7 @@ export async function serve(start: (publicUrl: string) => Promise<Site>, port = 
 
 async function main() {
   refuseDeployed();
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "4173" }, file: { type: "string" }, "no-build": { type: "boolean" }, trouble: { type: "string" } } });
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string", default: "4173" }, file: { type: "string" }, "no-build": { type: "boolean" }, faults: { type: "string" } } });
   const name = positionals[0];
   if (!name && !(values.file && existsSync(values.file))) {
     console.error(`Usage: npm run offline -- <data file> [--port 4173] [--file <copy to keep>] [--no-build]\nData files: ${dataNames().join(", ")}`);
@@ -107,7 +107,7 @@ async function main() {
   };
   const running = await serve((publicUrl) => offlineSite(data, { publicUrl, changed }), Number(values.port));
   const site = live.site = running.site;
-  if (values.trouble) site.trouble.set(readPlan(values.trouble));
+  if (values.faults) site.faults.set(readPlan(values.faults));
   save();
   setInterval(() => void running.site.tick().then(report), MINUTE);
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => { save(); process.exit(0); });

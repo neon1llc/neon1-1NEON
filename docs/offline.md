@@ -49,9 +49,11 @@ The page and the API share the clock. Reload the page after moving it.
 
 A test can skip the server: `offlineSite(loadData("busy"))` in `apps/api/src/offline/site.ts` answers requests in the same process.
 
-## Make things go wrong
+## Fault injection
 
-`npm run offline -- busy --trouble seed=7,slow=0.2,fail=0.05,refuse=0.05,lost=0.02,hang=0.01`, or the same line in the box at `/__offline/`, or a `POST` to `/__offline/trouble` with `plan=…`.
+The stand-ins can be told to go wrong:
+
+`npm run offline -- busy --faults seed=7,slow=0.2,fail=0.05,refuse=0.05,lost=0.02,hang=0.01`, or the same line in the box at `/__offline/`, or a `POST` to `/__offline/faults` with `plan=…`.
 
 | Word | What happens to a call |
 |---|---|
@@ -61,14 +63,16 @@ A test can skip the server: `offlineSite(loadData("busy"))` in `apps/api/src/off
 | `lost` | the change is made and the answer never arrives. For one table write, AWS's client sends it again |
 | `hang` | nothing comes back until the client gives up, after `hangMs` (28,000) |
 
-Each number is how often, from 0 to 1. `only=table+mail` keeps it to those services: `table`, `files`, `mail`, `texts`, `payments`, `credit`, `signin`, `records`. The seed picks the calls by what they ask for, not by time, so the same steps meet the same faults. `GET /__offline/trouble` lists what has gone wrong so far. `/__offline/as` always works.
+Each number is how often, from 0 to 1. `only=table+mail` keeps it to those services: `table`, `files`, `mail`, `texts`, `payments`, `credit`, `signin`, `records`. The seed picks the calls by what they ask for, not by time, so the same steps meet the same faults. `GET /__offline/faults` lists what has gone wrong so far. `/__offline/as` always works.
 
-Two scripts use 1NEON badly while this goes on:
+## Monkey testing and concurrency
 
-- `npm run offline:rough -- busy --seed 3` is a browser with up to five people in it, who press things five times, go back halfway, type nonsense, reload, lose their connection, and open second tabs. The page must never go blank, lock, scroll sideways, or throw. `--trouble none` does it on healthy services, `--phone` on a phone's screen, and `--say` lists each step. Set `CHROMIUM` to a browser's path if Playwright's own isn't installed. Timing in a browser varies, so a seed repeats the choices and not every moment.
-- `npm run offline:hammer -- --seed 3` sends requests straight to the API, doubled, at once, and again after errors. When the services are well, each thing must exist once and every payment Stripe took must be recorded once. The same seed sends the same requests and meets nearly the same faults (work done at the same moment can still finish in another order). Three seeds run with the tests.
+Monkey testing is random, erratic use of the screens. Fault injection breaks a service under them. They are two different tests, and these two scripts do both together unless `--faults none` is given:
 
-Both also fail when the API says nothing was saved and something was.
+- `npm run offline:monkey -- busy --seed 3` is monkey testing: a browser with up to five people in it, who press things five times, go back halfway, type nonsense, reload, lose their connection, and open second tabs. The page must never go blank, lock, scroll sideways, or throw. `--faults none` does it on healthy services, `--phone` on a phone's screen, and `--say` lists each step. Set `CHROMIUM` to a browser's path if Playwright's own isn't installed. Timing in a browser varies, so a seed repeats the choices and not every moment.
+- `npm run offline:concurrency -- --seed 3` is a concurrency test: it sends requests straight to the API, doubled, at once, and again after errors. When the services are well, each thing must exist once and every payment Stripe took must be recorded once. The same seed sends the same requests and meets nearly the same faults (work done at the same moment can still finish in another order). Three seeds run with the tests.
+
+Both also fail when the API says nothing was saved and something was. Neither is chaos engineering, which breaks one thing in a running system to test a stated expectation (custom-ai `release/tests.md`).
 
 ## It can't be deployed
 

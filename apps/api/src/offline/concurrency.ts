@@ -1,7 +1,7 @@
-// apps/api/src/offline/hammer.ts - `npm run offline:hammer`: hundreds of impatient requests straight at the API while the
-// services under it fail. Everything is sent twice, at once, or again after an error, as a page and its person do. Once
+// apps/api/src/offline/concurrency.ts - `npm run offline:concurrency`: a concurrency test, hundreds of requests straight at
+// the API, with faults injected into the services under it (faults.ts). Everything is sent twice, at once, or again after an error, as a page and its person do. Once
 // the services are well, each thing asked for must exist once, and every payment Stripe took must be recorded once.
-// Usage: npm run offline:hammer -- [--seed 1] [--rounds 40] [--trouble fail=0.05,...]
+// Usage: npm run offline:concurrency -- [--seed 1] [--rounds 40] [--faults fail=0.05,...|none]
 
 
 import { parseArgs } from "node:util";
@@ -9,16 +9,16 @@ import { resolve } from "node:path";
 import { loadData } from "./data.ts";
 import type { Way } from "./money.ts";
 import { offlineSite } from "./site.ts";
-import { CALM, readPlan } from "./trouble.ts";
+import { CALM, readPlan } from "./faults.ts";
 import { watchAnswers } from "./watch.ts";
 import { must } from "./must.ts";
 
 
-export const ROUGH = "slow=0.02,fail=0.03,refuse=0.05,lost=0.03,hang=0.005,slowMs=5,hangMs=10";
+export const FAULTS = "slow=0.02,fail=0.03,refuse=0.05,lost=0.03,hang=0.005,slowMs=5,hangMs=10";
 const TRIES = 8;
 
 /** Run it, and list everything that came out wrong */
-export async function hammer(seed: number, rounds: number, trouble = ROUGH) {
+export async function sendAtOnce(seed: number, rounds: number, faults = FAULTS) {
   let state = seed * 7919 + 1;
   const next = () => { state = (state * 48_271) % 2_147_483_647; return state / 2_147_483_647; };
   // New records' IDs come from the seed too: work is done in the order of its IDs
@@ -26,7 +26,7 @@ export async function hammer(seed: number, rounds: number, trouble = ROUGH) {
   crypto.getRandomValues = ((into: Uint8Array) => { for (let i = 0; i < into.length; i++) into[i] = Math.floor(next() * 256); return into; }) as typeof real;
   const site = await offlineSite(loadData("overdue-invoice")), { repo } = site;
   const found: string[] = [];
-  const count = watchAnswers(site, (what) => found.push(what), trouble === "");
+  const count = watchAnswers(site, (what) => found.push(what), faults === "");
   const org = must((await repo.listTenants())[0]), first = must((await repo.listProjects(org.id))[0]);
   const op = await site.signIn("pradeep@neon1.tech"), ruth = await site.signIn("ruth.calloway@larkspur.example");
 
@@ -49,9 +49,9 @@ export async function hammer(seed: number, rounds: number, trouble = ROUGH) {
   // What was taken, by name: each must be there once at the end
   const taken = { projects: new Set<string>(), tasks: new Set<string>(), comments: new Set<string>() };
   const on = `/projects/${first.id}`, paid = new Map<string, number>();
-  site.trouble.set(trouble ? readPlan(`${trouble},seed=${seed}`) : CALM);
+  site.faults.set(faults ? readPlan(`${faults},seed=${seed}`) : CALM);
   for (let i = 0; i < rounds; i++) {
-    const name = `Thing ${seed}-${i}`, key = `rough-${seed}-${i}`, pick = next();
+    const name = `Thing ${seed}-${i}`, key = `monkey-${seed}-${i}`, pick = next();
     if (pick < 0.15) { if (await insist(op, "POST", "/projects", () => ({ name, idempotencyKey: key }))) taken.projects.add(name); }
     else if (pick < 0.45) { if (await insist(ruth, "POST", `${on}/items`, () => ({ kind: "request", title: name, body: "Please.", requestId: key }))) taken.tasks.add(name); }
     else if (pick < 0.6) {
@@ -79,8 +79,8 @@ export async function hammer(seed: number, rounds: number, trouble = ROUGH) {
   }
 
   // The services are well again
-  const faults = site.trouble.faults.length;
-  site.trouble.set(CALM);
+  const injected = site.faults.injected.length;
+  site.faults.set(CALM);
   for (const f of [...(await site.advance("6h")).failed]) found.push(`${f.pass} still fails: ${f.error.slice(0, 300)}`);
   const items = await repo.listItems(org.id, first.id), projects = await repo.listProjects(org.id);
   const once = (what: string, names: Set<string>, have: string[]) => { for (const n of new Set([...names, ...have.filter((h) => h.startsWith(`Thing ${seed}-`))])) { const k = have.filter((h) => h === n).length; if (k > 1 || (names.has(n) && !k)) found.push(`${what} "${n}" is there ${k} times`); } };
@@ -98,13 +98,13 @@ export async function hammer(seed: number, rounds: number, trouble = ROUGH) {
     if (!r.ok) found.push(`${page} answers ${r.status} after it all`);
   }
   crypto.getRandomValues = real;
-  return { found: [...new Set(found)], faults, count, paid: paid.size, taken: taken.projects.size + taken.tasks.size + taken.comments.size };
+  return { found: [...new Set(found)], faults: injected, count, paid: paid.size, taken: taken.projects.size + taken.tasks.size + taken.comments.size };
 }
 
 
 if (process.argv[1] && import.meta.filename === resolve(process.argv[1])) {
-  const { values } = parseArgs({ options: { seed: { type: "string", default: "1" }, rounds: { type: "string", default: "40" }, trouble: { type: "string", default: ROUGH } } });
-  const r = await hammer(Number(values.seed), Number(values.rounds), values.trouble);
+  const { values } = parseArgs({ options: { seed: { type: "string", default: "1" }, rounds: { type: "string", default: "40" }, faults: { type: "string", default: FAULTS } } });
+  const r = await sendAtOnce(Number(values.seed), Number(values.rounds), values.faults === "none" ? "" : values.faults);
   console.log(`seed ${values.seed}: ${r.count.requests} requests, ${r.faults} faults, ${r.count.unwell} answered with an error; ${r.taken} things made and ${r.paid} invoices paid`);
   for (const [route, n] of r.count.partly) console.log(`  kept part of a request that failed: ${route} (${n})`);
   for (const f of r.found) console.log(`  FOUND ${f}`);

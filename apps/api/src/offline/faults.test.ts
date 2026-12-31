@@ -1,11 +1,11 @@
-// apps/api/src/offline/trouble.test.ts - The faults the stand-ins can be told to have: the same seed gives the same ones,
+// apps/api/src/offline/faults.test.ts - The faults the stand-ins can be told to have: the same seed gives the same ones,
 // and 1NEON answers each without saying a save worked when it didn't.
 import { afterEach, describe, expect, it } from "vitest";
 import { resetClock } from "./clock.ts";
 import { loadData } from "./data.ts";
-import { hammer } from "./hammer.ts";
+import { sendAtOnce } from "./concurrency.ts";
 import { offlineSite, type Site } from "./site.ts";
-import { CALM, readPlan, SERVICES, Trouble, type Plan } from "./trouble.ts";
+import { CALM, readPlan, SERVICES, FaultInjection, type Plan } from "./faults.ts";
 
 
 const NORA = "nora.whitlock@copperkettle.example";
@@ -16,7 +16,7 @@ async function start(plan: string) {
   const cookie = await site.signIn(NORA);
   const org = (await site.repo.listTenants())[0]!;
   const call = (path: string, body?: object, method = body ? "POST" : "GET") => site.fetch(`/1NEON/api/t/${org.id}${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", cookie }, ...(body ? { body: JSON.stringify(body) } : {}) });
-  site.trouble.set(readPlan(plan));
+  site.faults.set(readPlan(plan));
   return { site, org, call, named: async (name: string) => (await site.repo.listProjects(org.id)).filter((p) => p.name === name).length };
 }
 /** A dozen steps, and what each was answered */
@@ -37,7 +37,7 @@ describe("a plan", () => {
   it("does nothing until it is set", async () => {
     const s = await start("");
     expect(new Set(await steps(s))).toEqual(new Set([200, 201]));
-    expect(s.site.trouble.faults).toEqual([]);
+    expect(s.site.faults.injected).toEqual([]);
   });
 
   it("gives the same faults for the same seed, and others for another", async () => {
@@ -45,7 +45,7 @@ describe("a plan", () => {
     for (const seed of [3, 3, 4]) {
       const s = await start(`seed=${seed},fail=0.04,refuse=0.1`);
       const said = await steps(s);
-      runs.push({ said, faults: s.site.trouble.faults.map((f) => `${f.kind} ${f.call}`) });
+      runs.push({ said, faults: s.site.faults.injected.map((f) => `${f.kind} ${f.call}`) });
     }
     expect(runs[0]!.faults.length).toBeGreaterThan(0);
     expect(runs[1]).toEqual(runs[0]);
@@ -59,7 +59,7 @@ describe("what 1NEON does about it", () => {
     const s = await start("refuse=1,only=table");
     const r = await s.call("/projects", { name: "Summer menu" });
     expect(r.status).toBe(503);
-    s.site.trouble.set(CALM);
+    s.site.faults.set(CALM);
     expect(await s.named("Summer menu")).toBe(0);
   });
 
@@ -69,7 +69,7 @@ describe("what 1NEON does about it", () => {
     expect((await s.call("/members/invite", { people: [{ email: "wren.abbott@copperkettle.example", name: "Wren Abbott", access: "viewer" }] })).status).toBe(201);
     await s.site.advance("1m");
     expect(to()).toBe(0);
-    s.site.trouble.set(CALM);
+    s.site.faults.set(CALM);
     await s.site.advance("3h");
     expect(to()).toBe(1);
   });
@@ -86,18 +86,18 @@ describe("what 1NEON does about it", () => {
 
   it("can be told to by the page's own address", async () => {
     const site: Site = await offlineSite(loadData("new-organization"));
-    const set = (plan: string) => site.fetch("/__offline/trouble", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: String(new URLSearchParams({ plan })) });
+    const set = (plan: string) => site.fetch("/__offline/faults", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: String(new URLSearchParams({ plan })) });
     expect((await set("nonsense")).status).toBe(400);
     expect((await set("seed=9,fail=1,only=files")).status).toBe(200);
     expect((await site.fetch("/__offline/files/a", { method: "PUT", body: "x" })).status).toBe(503);
-    expect(await (await site.fetch("/__offline/trouble")).json()).toMatchObject({ plan: { seed: 9 }, faults: [{ kind: "fail" }] });
+    expect(await (await site.fetch("/__offline/faults")).json()).toMatchObject({ plan: { seed: 9 }, faults: [{ kind: "fail" }] });
   });
 });
 
 
 describe("an answer that is lost", () => {
   it("leaves the change made", async () => {
-    const t = new Trouble(), kept: string[] = [];
+    const t = new FaultInjection(), kept: string[] = [];
     t.set(readPlan("lost=1"));
     const files = t.around("files", { async put(key: string) { kept.push(key); }, async get() { return "read"; } });
     await expect(files.put("a")).rejects.toMatchObject({ name: "TimeoutError" });
@@ -106,7 +106,7 @@ describe("an answer that is lost", () => {
   });
 
   it("is asked for again from the table, as AWS's client does", async () => {
-    const t = new Trouble();
+    const t = new FaultInjection();
     let n = 0;
     t.set(readPlan("lost=1"));
     const table = t.around("table", { async increment(_pk: string, _sk: string) { return ++n; } });
@@ -118,9 +118,9 @@ describe("an answer that is lost", () => {
 
 
 describe("impatient people, on failing services", () => {
-  // `npm run offline:hammer -- --seed N` runs one alone
+  // `npm run offline:concurrency -- --seed N` runs one alone
   it.each([1, 2, 3])("makes each thing once, and records each payment once: seed %i", async (seed) => {
-    const r = await hammer(seed, 40);
+    const r = await sendAtOnce(seed, 40);
     expect(r.faults).toBeGreaterThan(50);
     expect(r.taken).toBeGreaterThan(5);
     expect(r.paid).toBeGreaterThan(0);

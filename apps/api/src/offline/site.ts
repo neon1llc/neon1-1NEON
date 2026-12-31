@@ -21,7 +21,7 @@ import { Money, WAYS, type Way } from "./money.ts";
 import { QUEUE, runPasses, SWEEPS } from "./passes.ts";
 import { AUTH_DOMAIN, SignInStandIn } from "./signin.ts";
 import { OfflineTable } from "./table.ts";
-import { readPlan, Trouble } from "./trouble.ts";
+import { readPlan, FaultInjection } from "./faults.ts";
 import { must } from "./must.ts";
 
 
@@ -75,7 +75,7 @@ export interface Site {
   table: MemoryTable;
   money: Money;
   /** Set a plan to make the outside services misbehave */
-  trouble: Trouble;
+  faults: FaultInjection;
   /** Any request to this address, answered as neon1.tech/1NEON would */
   fetch(input: string | URL | Request, init?: RequestInit): Promise<Response>;
   /** Sign someone in: 1NEON's own steps, with the code read from their mail. Returns the cookies */
@@ -103,9 +103,9 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
   const table = opts.table ?? new OfflineTable();
   table.restore(data.rows);
   if (table instanceof OfflineTable) table.changed = changed;
-  const trouble = new Trouble();
-  // What 1NEON itself uses can be put in trouble; what these pages look at can't
-  const repo = new Repo(table), itsRepo = new Repo(trouble.around("table", table));
+  const faults = new FaultInjection();
+  // What 1NEON itself uses can be given faults; what these pages look at can't
+  const repo = new Repo(table), itsRepo = new Repo(faults.around("table", table));
 
   const keepMail = (mail: SentMail) => { data.mail.push(mail); changed(); };
   const signin = new SignInStandIn(data, publicUrl, keepMail, changed);
@@ -114,13 +114,13 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
 
   const deps: Deps = {
     cfg, repo: itsRepo,
-    auth: signin.auth((command, answer) => trouble.run("signin", "call", [command], answer)),
-    directory: trouble.around("signin", signin.directory()),
-    mailer: trouble.around("mail", { async send(to, subject, text, html, replyTo, _signal, attachments) { keepMail({ at: new Date().toISOString(), to, subject, text, html, replyTo, ...(attachments?.length ? { attachments: attachments.map((a) => a.name) } : {}) }); } } satisfies Deps["mailer"]),
-    texter: trouble.around("texts", { async send(to: string, body: string) { data.texts.push({ at: new Date().toISOString(), to, body }); changed(); } }),
-    storage: trouble.around("files", new Files(data.files, publicUrl, changed)),
-    records: trouble.around("records", new LockedRecords(data.records, changed)),
-    payments: trouble.around("payments", money.payments),
+    auth: signin.auth((command, answer) => faults.run("signin", "call", [command], answer)),
+    directory: faults.around("signin", signin.directory()),
+    mailer: faults.around("mail", { async send(to, subject, text, html, replyTo, _signal, attachments) { keepMail({ at: new Date().toISOString(), to, subject, text, html, replyTo, ...(attachments?.length ? { attachments: attachments.map((a) => a.name) } : {}) }); } } satisfies Deps["mailer"]),
+    texter: faults.around("texts", { async send(to: string, body: string) { data.texts.push({ at: new Date().toISOString(), to, body }); changed(); } }),
+    storage: faults.around("files", new Files(data.files, publicUrl, changed)),
+    records: faults.around("records", new LockedRecords(data.records, changed)),
+    payments: faults.around("payments", money.payments),
     notifier: new MemoryNotifier(),
     // Messages wait for the scheduled worker, as in production
     outbox: "worker",
@@ -128,7 +128,7 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
     // The real place and throwaway-address lists. Only the DNS lookup is stood in for: a domain with "no-mail" in it takes none
     vetting: new (class extends RealVetting { override async mailDomain(domain: string) { return domain.includes("no-mail") ? "no_mail" as const : "ok" as const; } })(signupGuard()),
     guard: signupGuard(),
-    credits: { ledger: new Credits(new KvCreditStore(creditsTable(data.credits, changed)), { freeMonthly: 750_000, freePool: 15_000_000, enabled: true, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: trouble.around("credit", money.checkout) },
+    credits: { ledger: new Credits(new KvCreditStore(creditsTable(data.credits, changed)), { freeMonthly: 750_000, freePool: 15_000_000, enabled: true, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: faults.around("credit", money.checkout) },
   };
   const app = createApp(deps);
   const k = { repo: itsRepo, d: deps, cfg };
@@ -136,7 +136,7 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
   // auth.ts reaches Cognito's token addresses with fetch; every other address is refused
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input);
-    if (url.hostname === AUTH_DOMAIN) return trouble.run("signin", "endpoint", [url.pathname], () => signin.endpoint(url.pathname, new URLSearchParams(String(init?.body ?? ""))));
+    if (url.hostname === AUTH_DOMAIN) return faults.run("signin", "endpoint", [url.pathname], () => signin.endpoint(url.pathname, new URLSearchParams(String(init?.body ?? ""))));
     throw new Error(`offline: refused a request to ${url.origin}`);
   };
 
@@ -153,7 +153,7 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
     return r;
   }
 
-  const signIn: Site["signIn"] = (email, opts) => trouble.without(() => signingIn(email, opts));
+  const signIn: Site["signIn"] = (email, opts) => faults.without(() => signingIn(email, opts));
   async function signingIn(email: string, { confirmed = true }: { confirmed?: boolean } = {}) {
     let cookie = "";
     const step = async (body: object) => {
@@ -207,7 +207,7 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
     if (path === "/") return page("1NEON offline", `<p>${esc(data.about)}</p><p>The clock says ${esc(new Date().toUTCString())}. <a href="/__offline/mail">Mail</a></p>
       <ul>${data.people.map((p) => `<li><a href="/__offline/as?email=${encodeURIComponent(p.email)}">${esc(p.name)}</a>, ${esc(p.what)} (${esc(p.email)})</li>`).join("")}</ul>
       <form method="post" action="/__offline/clock"><label>Move the clock <input name="advance" value="1d" size="5"></label> <button>Move</button></form>
-      <form method="post" action="/__offline/trouble"><label>Make things go wrong <input name="plan" size="40" placeholder="seed=7,slow=0.2,fail=0.05,refuse=0.05,lost=0.02,hang=0.01"></label> <button>Set</button></form>
+      <form method="post" action="/__offline/faults"><label>Make things go wrong <input name="plan" size="40" placeholder="seed=7,slow=0.2,fail=0.05,refuse=0.05,lost=0.02,hang=0.01"></label> <button>Set</button></form>
       ${money.waiting().map((w) => `<form method="post" action="/__offline/stripe/${w.id}/settle"><p>Bank payment of ${dollars(w.amountCents)} on its way <button name="cleared" value="1">It clears</button> <button name="cleared" value="">It comes back unpaid</button></p></form>`).join("")}`);
 
     // Straight in as someone, to any page
@@ -235,10 +235,10 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
     if (path === "/counts" && table instanceof OfflineTable) return Response.json(post ? table.resetCounts() : table.counts);
 
     // What is going wrong, and a new plan for it: seed=7,slow=0.2,fail=0.05
-    if (path === "/trouble") {
-      if (!post) return Response.json({ plan: trouble.plan, faults: trouble.faults });
-      try { trouble.set(readPlan(String((await req.formData()).get("plan") ?? ""))); } catch (e) { return new Response((e as Error).message, { status: 400 }); }
-      return req.headers.get("accept")?.includes("text/html") ? go("/__offline/") : Response.json({ plan: trouble.plan });
+    if (path === "/faults") {
+      if (!post) return Response.json({ plan: faults.plan, faults: faults.injected });
+      try { faults.set(readPlan(String((await req.formData()).get("plan") ?? ""))); } catch (e) { return new Response((e as Error).message, { status: 400 }); }
+      return req.headers.get("accept")?.includes("text/html") ? go("/__offline/") : Response.json({ plan: faults.plan });
     }
 
     const stripe = /^\/stripe\/([A-Za-z0-9_]+)(\/settle)?$/.exec(path);
@@ -269,7 +269,7 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
     const file = /^\/files\/([^/]+)$/.exec(path);
     if (file) {
       const key = decodeURIComponent(must(file[1])), was = data.files.get(key);
-      const broken = await trouble.run("files", req.method === "PUT" ? "upload" : "download", [], async () => undefined).catch(() => new Response("<Error><Code>InternalError</Code></Error>", { status: 503 }));
+      const broken = await faults.run("files", req.method === "PUT" ? "upload" : "download", [], async () => undefined).catch(() => new Response("<Error><Code>InternalError</Code></Error>", { status: 503 }));
       if (broken) return broken;
       if (req.method === "PUT") {
         // S3's links make an object once (services.ts, putUrl)
@@ -286,7 +286,7 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
   }
 
   return {
-    data, repo, table, money, trouble, signIn, advance,
+    data, repo, table, money, faults, signIn, advance,
     tick: () => inTurn(work),
     queue: () => inTurn(() => runPasses(k, QUEUE)),
     // DynamoDB deletes a record some time after its ttl; here it goes as soon as the file is written

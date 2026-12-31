@@ -1,4 +1,4 @@
-// apps/api/src/offline/trouble.ts - Makes the stand-ins misbehave on purpose: slow, failing, refusing a save, losing an
+// apps/api/src/offline/faults.ts - Fault injection: makes the stand-ins misbehave on purpose: slow, failing, refusing a save, losing an
 // answer, or never answering. A seed decides which calls, so the same steps meet the same faults again.
 
 
@@ -92,9 +92,9 @@ const wait = (ms: number, signal?: AbortSignal) => new Promise<void>((done, stop
 });
 
 
-export class Trouble {
+export class FaultInjection {
   plan: Plan = CALM;
-  faults: Fault[] = [];
+  injected: Fault[] = [];
   private nth = new Map<string, number>();
   private calm = new AsyncLocalStorage<true>();
 
@@ -104,7 +104,7 @@ export class Trouble {
   /** Start again under a plan: the count of calls goes back to zero, so the seed's choices repeat */
   set(plan: Plan) {
     this.plan = plan;
-    this.faults = [];
+    this.injected = [];
     this.nth.clear();
   }
 
@@ -131,7 +131,7 @@ export class Trouble {
     const changes = (CHANGES[service] as readonly string[]).includes(method);
     const met = this.pick(service, method, changes, args);
     if (!met) return go();
-    this.faults.push({ at: new Date().toISOString(), call: met.call, kind: met.kind });
+    this.injected.push({ at: new Date().toISOString(), call: met.call, kind: met.kind });
     const signal = args.find((a) => a instanceof AbortSignal);
     switch (met.kind) {
       case "slow": await wait(50 + met.share * this.plan.slowMs, signal); return go();

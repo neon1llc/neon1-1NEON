@@ -41,7 +41,7 @@ export interface Counts { reads: number; writes: number; readUnits: number; writ
 export class OfflineTable extends MemoryTable {
   // Runs after every write, for the data file to be saved
   changed: () => void = () => {};
-  // The keys each write put or removed, for rough.ts to hold an answer against
+  // The keys each write put or removed, for monkey.ts to hold an answer against
   wrote: (keys: string[]) => void = () => {};
   counts: Counts = { reads: 0, writes: 0, readUnits: 0, writeUnits: 0 };
   private sizes = new WeakMap<object, number>();

@@ -1,6 +1,6 @@
-// apps/api/src/offline/rough.ts - `npm run offline:rough`: people using 1NEON as erratically as they can, in a real browser,
-// while the services under it misbehave. A seed picks both the presses and the faults, so a finding can be run again.
-// Usage: npm run offline:rough -- [data file] [--seed 1] [--steps 60] [--seconds 60] [--trouble slow=0.1,fail=0.03,...|none] [--phone] [--say]
+// apps/api/src/offline/monkey.ts - `npm run offline:monkey`: monkey testing, which is people using 1NEON as erratically
+// as they can, in a real browser. Faults are injected into the services under it meanwhile (faults.ts). A seed picks both the presses and the faults, so a finding can be run again.
+// Usage: npm run offline:monkey -- [data file] [--seed 1] [--steps 60] [--seconds 60] [--faults slow=0.1,fail=0.03,...|none] [--phone] [--say]
 //
 // After every step the page must still answer, show something, have no script error, and not be left locked. The API must
 // never say nothing was saved when something was. At the end the faults stop, and everyone's pages must open again.
@@ -13,12 +13,12 @@ import { refuseDeployed } from "./closed.ts";
 import { loadData } from "./data.ts";
 import { serve } from "./serve.ts";
 import { offlineSite } from "./site.ts";
-import { CALM, readPlan } from "./trouble.ts";
+import { CALM, readPlan } from "./faults.ts";
 import { watchAnswers } from "./watch.ts";
 import { must } from "./must.ts";
 
 
-const TROUBLE = "slow=0.08,fail=0.03,refuse=0.04,lost=0.02,hang=0.004,slowMs=900,hangMs=4000";
+const FAULTS = "slow=0.08,fail=0.03,refuse=0.04,lost=0.02,hang=0.004,slowMs=900,hangMs=4000";
 const JUNK = ["", " ", "0", "-1", "999999999999", "<b>x</b>", "😀 ünïcode ‮rtl", "a".repeat(5000), "2027-02-31", "'; --", "nobody@nowhere"];
 interface Finding { what: string; where: string }
 
@@ -42,7 +42,7 @@ const wrongWith = (page: Page) => page.evaluate<string[]>(WRONG);
 
 async function main() {
   refuseDeployed();
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { seed: { type: "string", default: "1" }, steps: { type: "string", default: "60" }, seconds: { type: "string", default: "60" }, trouble: { type: "string", default: TROUBLE }, phone: { type: "boolean" }, say: { type: "boolean" } } });
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { seed: { type: "string", default: "1" }, steps: { type: "string", default: "60" }, seconds: { type: "string", default: "60" }, faults: { type: "string", default: FAULTS }, phone: { type: "boolean" }, say: { type: "boolean" } } });
   let state = Number(values.seed) * 7919 + 1;
   const next = () => { state = (state * 48_271) % 2_147_483_647; return state / 2_147_483_647; };
   const one = <T>(xs: readonly T[]) => must(xs[Math.floor(next() * xs.length)]);
@@ -52,7 +52,7 @@ async function main() {
   const findings: Finding[] = [], done: string[] = [];
   const found = (what: string) => { findings.push({ what, where: done.slice(-3).join(" > ") }); };
 
-  const count = watchAnswers(site, found, values.trouble === "none");
+  const count = watchAnswers(site, found, values.faults === "none");
 
   const people = site.data.people.slice(0, 5);
   const open = async (email: string): Promise<{ context: BrowserContext; page: Page }> => {
@@ -101,12 +101,12 @@ async function main() {
     async "wait an hour"() { await site.advance("1h"); return ""; },
   };
 
-  const plan = values.trouble === "none" ? CALM : readPlan(`${values.trouble},seed=${values.seed}`);
+  const plan = values.faults === "none" ? CALM : readPlan(`${values.faults},seed=${values.seed}`);
   const seats = [];
   for (const p of people) seats.push({ who: p.name, email: p.email, ...await open(p.email) });
   // The welcome tour would take every press of the first minutes
   for (const { page } of seats) { await page.waitForTimeout(700); await page.getByRole("button", { name: "Skip", exact: true }).click().catch(() => undefined); }
-  site.trouble.set(plan);
+  site.faults.set(plan);
   const names = Object.keys(ACTIONS), weights = names.flatMap((n) => Array.from({ length: n === "press" ? 6 : n === "fill in and send" ? 4 : n === "go somewhere else" ? 3 : 1 }, () => n));
   const until = performance.now() + Number(values.seconds) * 1000;
   for (let i = 0; i < Number(values.steps) && performance.now() < until; i++) {
@@ -123,8 +123,8 @@ async function main() {
   }
 
   // The services are well again: everyone's pages open, the scheduled work runs clean, and no invoice is paid twice over
-  const faults = site.trouble.faults.length;
-  site.trouble.set(CALM);
+  const faults = site.faults.injected.length;
+  site.faults.set(CALM);
   await site.advance("3h");
   for (const f of (await site.advance("1h")).failed) found(`${f.pass} still fails: ${f.error.slice(0, 200)}`);
   for (const seat of seats) {
