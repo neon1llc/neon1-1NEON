@@ -152,7 +152,7 @@
 .side .org .nm { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
 .side .org small { display: none; } /* the list says it */
 .side .org .arr { flex: none; top: 0; color: var(--accent); font-size: 1.25em; transition: rotate var(--t-base) var(--ease); }
-.side .org[aria-expanded="true"] .arr { rotate: -90deg; }
+.side .org:is([aria-expanded="true"], [data-arm]) .arr { rotate: -90deg; }
 :root.flick-on .side .org .arr { animation: soft-on 2.23s linear both; --lo-soft: .5; }
 :root.flick-off .side .org .arr { animation: soft-off .5s ease-out both; --lo-soft: .5; }
 /* Its list: names start under the picker's name, and an id is never broken */

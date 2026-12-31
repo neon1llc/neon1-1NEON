@@ -86,7 +86,7 @@
 .bp-head > span svg { vertical-align: middle; }
 .bp-head .bp-own { color: var(--accent); }
 .bp-head .arr { margin-inline-start: auto; flex: none; color: var(--accent); transition: transform var(--t-open) var(--ease-open); }
-.bp-head[aria-expanded="true"] .arr { transform: rotate(-90deg); }
+.bp-head:is([aria-expanded="true"], [data-arm]) .arr { transform: rotate(-90deg); }
 .bp-head:hover { background: var(--accent-soft); }
 .bp-row:first-child .bp-head { border-radius: var(--r) var(--r) 0 0; }
 .bp-row:last-child:not(.open) .bp-head { border-radius: 0 0 var(--r) var(--r); }
