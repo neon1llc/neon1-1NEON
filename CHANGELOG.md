@@ -13,6 +13,7 @@
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Fixed
+- The website's forms check in the background that a person is sending. When it isn't sure, it asks for a short puzzle or an emailed code.
 - One sender can send ten messages a day through each form, so nobody can use up a form's day alone.
 - A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
 - When the connection drops before any of 1NEON's files arrive, the page says it didn't finish loading and offers to try again, where it used to stay blank. Trying again keeps your place.
