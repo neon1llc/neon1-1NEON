@@ -136,15 +136,16 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
             {[...new Set([currentMonth, ...jumps])].sort().map((m) => <option key={m} value={m}>{monthName(m)}{m === currentMonth && !thisMonth ? " (this month)" : ""}</option>)}
           </select>
         </div>
+        {/* Makes its room as it comes, so the arrows are never pushed from under the pointer in one step */}
+        <div className={`cal-today${thisMonth ? "" : " on"}`} inert={thisMonth}><button type="button" className="btn btn-ghost btn-sm" onClick={() => go(today.slice(0, 7))}>Today</button></div>
         <div className="cal-nav">
-          {!thisMonth && <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(today.slice(0, 7))}>Today</button>}
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, -1))} aria-label={`Previous month, ${monthName(shiftMonth(shown, -1))}`} title="Previous month"><Arr mixed /></button>
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, 1))} aria-label={`Next month, ${monthName(shiftMonth(shown, 1))}`} title="Next month"><Arr dir="right" mixed /></button>
         </div>
       </div>
 
       {/* The whole month: a button per day, today outlined, a mark per dated thing */}
-      <div className={`strip month${sparse ? " sparse" : ""}`} role="group" aria-label={`${monthName(shown)}: ${data.entries.length} dated things. Choose a day to see it${canWrite ? " or add to it" : ""}.`}>
+      <div key={shown} className={`strip month${sparse ? " sparse" : ""}`} role="group" aria-label={`${monthName(shown)}: ${data.entries.length} dated things. Choose a day to see it${canWrite ? " or add to it" : ""}.`}>
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="dow" aria-hidden="true">{d}</span>)}
         {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} className="day blank" aria-hidden="true" />)}
         {days.map((d, i) => {

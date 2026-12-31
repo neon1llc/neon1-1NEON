@@ -65,12 +65,13 @@ export function RowMenu({ label, actions }: { label: string; actions: RowAction[
   useEffect(() => {
     if (!open) return;
     const out = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
+    // The menu is the top thing open, so Escape is its alone: a panel it was opened in stays
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); button.current?.focus(); } };
     addEventListener("pointerdown", out);
-    addEventListener("keydown", key);
+    addEventListener("keydown", key, true);
     // The first action takes focus, so the keyboard can go straight on
     wrap.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus({ preventScroll: true });
-    return () => { removeEventListener("pointerdown", out); removeEventListener("keydown", key); };
+    return () => { removeEventListener("pointerdown", out); removeEventListener("keydown", key, true); };
   }, [open]);
 
   return (

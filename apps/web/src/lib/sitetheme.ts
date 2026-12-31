@@ -6,7 +6,6 @@
 
 
 import { useCallback, useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { readLook, saveLook, type Look } from "./style.ts";
 import { onPainted, paintTheme } from "./themepaint.ts";
 
@@ -27,10 +26,7 @@ export function useSiteTheme(active = true): [SiteTheme, (t: SiteTheme) => void]
     // Arrive on the saved choice (it may have changed since this render), then follow every paint
     paintTheme({ instant: true });
     setTheme(readSiteTheme());
-    return onPainted((viaTransition) => {
-      // Inside a view transition the screen must be drawn before the callback returns
-      if (viaTransition) flushSync(() => setTheme(readSiteTheme())); else setTheme(readSiteTheme());
-    });
+    return onPainted(() => setTheme(readSiteTheme()));
   }, [active]);
   // Saving announces the pick to this page and to other tabs, and the repaint reads it back
   const set = useCallback((t: SiteTheme) => saveLook(t), []);

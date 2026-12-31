@@ -80,7 +80,7 @@ function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc:
     editable: canEdit,
     // The editor's base rules live in styles/entry/pages.css: an injected <style> breaks the strict style-src policy
     injectCSS: false,
-    editorProps: { attributes: { class: "page-text", "aria-label": "Page" } },
+    editorProps: { attributes: { class: "page-text", "aria-label": "Page", "data-motion-ok": "words as they are typed" } },
   }, [doc, canEdit, project?.id]);
   // The live editor goes up for download and the plain copy; a rebuilt one replaces it
   useEffect(() => { if (editor) onEditor(editor); }, [editor, onEditor]);
