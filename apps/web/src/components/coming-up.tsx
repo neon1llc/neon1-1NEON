@@ -11,8 +11,8 @@ import { CloseAll } from "@neon1llc/portal/close-all";
 import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { CalendarPlus, Pencil, Trash2, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, apiOnce } from "../lib/api.ts";
 import { lessMotion } from "../lib/motion.ts";
@@ -22,8 +22,9 @@ import { read } from "../lib/reads.ts";
 import type { CalEntry, CalendarMonth } from "../lib/types.ts";
 import { gate } from "./reads.tsx";
 import { Arr, layerSlug, useAsk, useToast } from "./ui.tsx";
-import { Act } from "./act.tsx";
+import { Act, Acts } from "./act.tsx";
 import { useOrg } from "../lib/context.ts";
+import { useMaySubscribe, useToCalendar } from "./to-calendar.tsx";
 
 
 // Short names for the kinds that show up here: work, targets, and the organization's own events
@@ -56,6 +57,9 @@ const monthName = (m: string, style: "long" | "short" = "long") => said(m + "-15
 const dayName = (d: string) => said(d + "T12:00:00Z", { weekday: "long", month: "short", day: "numeric" });
 const short = (d: string) => said(d + "T12:00:00Z", { month: "short", day: "numeric" });
 
+// Subscribe's panel waits for its first press (components/calendar-subscribe.tsx)
+const Subscribe = lazy(() => import("./calendar-subscribe.tsx").then((m) => ({ default: m.CalendarSubscribe })));
+
 
 /** Does an entry fall on day d (a span covers each of its days)? */
 const covers = (e: CalEntry, d: string) => e.date === d || (Boolean(e.endDate) && e.date <= d && d <= e.endDate!);
@@ -71,7 +75,10 @@ function useAt() {
 
 // The month calendar card on Home
 export function ComingUp({ tid, base }: { tid: string; base: string }) {
-  const { canWrite } = useOrg();
+  const { canWrite, org } = useOrg();
+  // A private calendar address is for a client's own people; the sample portals run in the browser, where one would lead nowhere
+  const maySubscribe = useMaySubscribe();
+  const [subscribing, setSubscribing] = useState(false);
   const at = useAt();
   // The month in view; the first answer tells us today's month in the organization's time zone
   const [month, setMonth] = useState<string>();
@@ -139,6 +146,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         {/* Makes its room as it comes, so the arrows are never pushed from under the pointer in one step */}
         <div className={`cal-today${thisMonth ? "" : " on"}`} inert={thisMonth}><button type="button" className="btn btn-ghost btn-sm" onClick={() => go(today.slice(0, 7))}>Today</button></div>
         <div className="cal-nav">
+          {maySubscribe && <button type="button" className="btn btn-ghost btn-sm" aria-expanded={subscribing} onClick={() => setSubscribing(!subscribing)}>Subscribe</button>}
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, -1))} aria-label={`Previous month, ${monthName(shiftMonth(shown, -1))}`} title="Previous month"><Arr mixed /></button>
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, 1))} aria-label={`Next month, ${monthName(shiftMonth(shown, 1))}`} title="Next month"><Arr dir="right" mixed /></button>
         </div>
@@ -168,6 +176,8 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
           {[...new Set(data.entries.map((e) => (OWN_MARK.has(e.kind) ? e.kind : "work")))].map((k) => <span key={k}><i className={`mark k-${k}`} />{KIND_WORD[k] ?? "Work"}</span>)}
         </p>
       )}
+      {/* Subscribe: the private address a calendar app reads these dates from */}
+      {subscribing && <Suspense fallback={null}><Subscribe key={tid} tid={tid} zone={org.timeZone} close={() => setSubscribing(false)} /></Suspense>}
 
       {/* The picked day: what's on it, and the form to add to it */}
       {picked && <DayPanel tid={tid} base={base} day={picked} entries={on(picked)} events={data.events} canWrite={canWrite} close={() => setPicked(undefined)} />}
@@ -279,6 +289,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
       refresh();
     } catch (e) { toast(problem(e)); }
   };
+  const toCalendar = useToCalendar();
   return (
     <div ref={box} className="cal-day" role="region" aria-label={dayName(day)}>
       <div className="cal-day-head">
@@ -296,10 +307,13 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
               <li key={i}>
                 <i className={`mark k-${e.kind}`} aria-hidden="true" />
                 <span className="t">{to ? <Link to={to}>{e.title}</Link> : e.title}<small>{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${at(e.time)}` : " · all day"}{e.endDate ? ` · until ${short(e.endDate)}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}</small></span>
-                {ev && canWrite && <>
-                  <Act icon={Pencil} label="Change" title={`Change "${ev.title}"`} run={() => setEditing(ev)} />
-                  <Act icon={Trash2} label="Delete" tone="danger" title={`Delete "${ev.title}"`} run={() => void remove(ev)} />
-                </>}
+                <Acts>
+                  <Act icon={CalendarPlus} label="Add to calendar" title={`Add "${e.title}" to your calendar`} run={() => void toCalendar(e, to ?? `${base}?day=${e.date}`)} />
+                  {ev && canWrite && <>
+                    <Act icon={Pencil} label="Change" title={`Change "${ev.title}"`} run={() => setEditing(ev)} />
+                    <Act icon={Trash2} label="Delete" tone="danger" title={`Delete "${ev.title}"`} run={() => void remove(ev)} />
+                  </>}
+                </Acts>
               </li>
             );
           })}

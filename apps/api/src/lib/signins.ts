@@ -17,6 +17,7 @@ import { dropPhone } from "../sms.ts";
 import { owePasses } from "./passforget.ts";
 import { PASS_COOKIE } from "./verify.ts";
 import { RECENT_MS } from "./hold.ts";
+import { endFeeds } from "./calfeed.ts";
 import { revokeRecentPasskeys } from "./passkeys.ts";
 
 
@@ -118,12 +119,17 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
  * failure is thrown, so nobody is told they're signed out when they may not be
  */
 export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
+  // A private calendar address reads without a sign-in, so it would outlive every session. First, so a failure
+  // further down can't leave one behind, and again at the end for one made while this ran
+  // A failure of this first pass must not stop the sign-outs; the last pass still throws
+  await endFeeds(k.repo, user.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "calendar addresses not ended at first", name: (e as Error).name })));
   const forget = await owePasses(k, user);
   // Both the rows written at sign-in and the older links from Cognito identity to person
   const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
   const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
+  await endFeeds(k.repo, user.id);
   await forget();
   await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
 }

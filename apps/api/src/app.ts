@@ -71,7 +71,7 @@ import { unchangedGuard } from "./lib/unchanged.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
 import { workspaceRoutes } from "./routes/workspace.ts";
-import { calendarRoutes } from "./routes/calendar.ts";
+import { calendarFeedRead, calendarRoutes } from "./routes/calendar.ts";
 import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
 import { contractRoutes } from "./routes/contract.ts";
 import { crashRoutes } from "./routes/crash.ts";
@@ -184,6 +184,7 @@ export function createApp(d: Deps) {
     const row = await repo.table.get(`SHORT#${c.req.param("code")}`, "SHORT");
     return typeof row?.path === "string" ? c.json({ path: row.path }) : c.json({ error: "not_found", message: "This link has expired." }, 404);
   });
+  calendarFeedRead(app, k);
 
   // --- Identity: every route below needs a signed-in, invited person ------
 

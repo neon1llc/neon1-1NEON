@@ -337,6 +337,9 @@ const ToastCtx = createContext<(msg: string) => void>(() => undefined);
 export const useToast = () => useContext(ToastCtx);
 
 
+// Lift the toast above any open dialog; a browser without popovers keeps it in the page as before
+const raise = (el: HTMLElement | null) => { try { el?.showPopover?.(); } catch { /* already shown */ } };
+
 /** Provides `useToast()`; a toast clears itself after about three seconds */
 export function ToastProvider({ children }: { children: ReactNode }) {
   // A new toast replaces the current one and restarts its timer
@@ -356,7 +359,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {/* One announcement source: the live region speaks, and the visible toast is the same words for the
           eye, hidden from assistive technology so nothing is read twice (AP-09) */}
       <div aria-live="polite" className="sr">{msg}</div>
-      {msg && <div className="toast" aria-hidden="true">{msg}</div>}
+      {/* Shown in the top layer, so words said from inside an open panel or dialog are not drawn behind it */}
+      {msg && <div className="toast" aria-hidden="true" popover="manual" ref={raise}>{msg}</div>}
     </ToastCtx.Provider>
   );
 }

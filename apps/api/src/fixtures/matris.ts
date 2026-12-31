@@ -18,6 +18,7 @@ import {
   assessed, canonical, depositLines, finalLines, formatClientId, invoiceNumber, invoiceTotal, rankBetween, sha256Hex, signature,
   type RelationInput, type TriageState, type ChatBlock, type ChatMessage, type ChatThread, type HomeLayout, type Member, type Project, type Stage, type Tenant, type User,
 } from "@1neon/domain";
+import { byPerson } from "../lib/calfeed.ts";
 import { issueProposal } from "../proposals.ts";
 import type { Repo } from "../store/repo.ts";
 import { THREAD } from "../store/types.ts";
@@ -163,6 +164,9 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     const extra: Partial<Member> = p.key === "sirus" ? { suspended: { at: day(-2), why: "abuse" } } : {};
     await member(who[p.key]!, p, joinedAt[p.key]!, extra);
   }
+  // Jorgeus subscribed his own calendar a month ago, so Home and Account safety show an address that is on. No key
+  // opens it: only this row exists, and a read needs the row filed under a key's fingerprint
+  await repo.table.write([{ put: { ...byPerson(who.jorgeus!.id, tid), type: "calfeed", tenantId: tid, hash: "sample", id: "sample", createdAt: day(-31), lastReadAt: `${day(-1).slice(0, 13)}:00:00.000Z`, version: 1 }, guard: { always: true } }]);
 
   // --- Helpers --------------------------------------------------------------------
   const audit = (at: string, actorId: string, action: string, target: string, summary: string, details?: string[]) =>

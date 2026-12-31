@@ -19,6 +19,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/billing/stripe` | Anyone | none detected | none detected |
 | POST | `/bug` | Anyone | none detected | none detected |
 | POST | `/bug/:ref/:token/image` | Anyone | none detected | none detected |
+| GET | `/calendar.ics` | Anyone | - | none detected |
 | GET | `/chat/inbox` | neon1 | - | none detected |
 | POST | `/check/address` | Anyone | email | none detected |
 | GET | `/check/challenge/:action` | Anyone | - | none detected |
@@ -52,6 +53,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/me/phone/confirm` | Anyone signed in, for their own account | code | none detected |
 | POST | `/me/phone/verify` | Anyone signed in, for their own account | none detected | none detected |
 | GET | `/me/security` | Anyone signed in, for their own account | - | none detected |
+| DELETE | `/me/security/calendar/:tid` | Anyone signed in, for their own account | none detected | calfeed.off |
 | DELETE | `/me/security/devices/:id` | Anyone signed in, for their own account | none detected | none detected |
 | POST | `/me/security/signout-all` | Anyone signed in, for their own account | none detected | none detected |
 | DELETE | `/me/text-factor` | Anyone signed in, for their own account | none detected | none detected |
@@ -100,6 +102,9 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/billing/method/confirm` | The organization's own admins | saved | none detected |
 | POST | `/t/:tid/billing/method/setup` | The organization's own admins | hash, consent, back | none detected |
 | GET | `/t/:tid/calendar` | Members | - | none detected |
+| DELETE | `/t/:tid/calendar/feed` | Members | none detected | calfeed.off |
+| GET | `/t/:tid/calendar/feed` | Members | - | none detected |
+| POST | `/t/:tid/calendar/feed` | Members | none detected | none detected |
 | GET | `/t/:tid/chat` | Members | - | none detected |
 | POST | `/t/:tid/chat` | Members (their own, where it changes something) | text, private, to, requestId | none detected |
 | PATCH | `/t/:tid/chat/:mid` | Members (their own, where it changes something) | text | none detected |
