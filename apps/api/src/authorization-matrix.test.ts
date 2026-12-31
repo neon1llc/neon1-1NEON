@@ -19,7 +19,7 @@ const PUBLIC = new Set([
   "GET /auth/signup", "POST /auth/signup", "POST /auth/appeal",
   // "This wasn't me": only a single-use emailed token, and it can only sign the account out (routes/auth.ts)
   "POST /auth/not-me",
-  "POST /contact", "POST /crash", "GET /check/challenge/:action", "POST /check/address", "POST /check/code", "POST /check/confirm", "POST /bug", "POST /bug/:ref/:token/image", "POST /feedback", "GET /go/:code",
+  "POST /contact", "POST /crash", "GET /check/challenge/:action", "POST /check/address", "POST /check/code", "POST /check/confirm", "POST /bug", "POST /bug/:ref/:token/image", "POST /feedback", "GET /calendar.ics", "GET /go/:code",
   "GET /form-gate/:form",
   "POST /billing/stripe",
   "GET /dev-files/:key", "PUT /dev-files/:key",
@@ -157,7 +157,8 @@ describe("authorization coverage from the registered router", () => {
     const READ_MARKS = ["POST /t/:tid/notifications/:id/read", "POST /t/:tid/notifications/read-all"];
     expect(writes(["suspended"])).toEqual(READ_MARKS);
     // Clearing an "editing now" mark succeeds for anyone who can read the project
-    expect(writes(["viewer"])).toEqual(["DELETE /t/:tid/projects/:pid/edits/:recordId", ...READ_MARKS]);
+    // and turning off their own private calendar address, which anyone who can read may have
+    expect(writes(["viewer"]).filter((r) => r !== "POST /t/:tid/calendar/feed")).toEqual(["DELETE /t/:tid/calendar/feed", "DELETE /t/:tid/projects/:pid/edits/:recordId", ...READ_MARKS]);
     expect(writes(["free"])).toEqual(["DELETE /t/:tid/projects/:pid/edits/:recordId", "POST /t/:tid/keep", ...READ_MARKS]);
   }, 120_000);
 });

@@ -17,6 +17,7 @@ import { dropPhone } from "../sms.ts";
 import { owePasses } from "./passforget.ts";
 import { PASS_COOKIE } from "./verify.ts";
 import { RECENT_MS } from "./hold.ts";
+import { endFeeds } from "./calfeed.ts";
 import { revokeRecentPasskeys } from "./passkeys.ts";
 
 
@@ -124,6 +125,8 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
+  // A private calendar address reads without a sign-in, so it would outlive every session: they all end here
+  await endFeeds(k.repo, user.id);
   await forget();
   await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
 }

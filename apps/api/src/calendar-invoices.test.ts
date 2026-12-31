@@ -58,7 +58,7 @@ it("shows each invoice still owed on its due day, and no paid invoice or draft",
       expect([e!.date, e!.projectKey]).toEqual([x.f.dueDate, x.key]);
       expect(e!.title).toContain(x.f.number!);
       // The file for a person's own calendar names the invoice and leaves what is owed in 1NEON
-      const file = icsFile([calendarEvent(e!, s.harbor.id, "https://neon1.tech/1NEON")], { now: new Date() });
+      const file = icsFile([calendarEvent(e!, "t_any", "https://neon1.tech/1NEON")], { now: new Date() });
       expect(file).toContain(`SUMMARY:Invoice ${x.f.number} is due`);
       expect(file).not.toMatch(/\$|\d\.\d\d\b/);
     }

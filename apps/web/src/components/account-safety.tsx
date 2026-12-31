@@ -2,7 +2,7 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { useLocation } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
@@ -11,8 +11,14 @@ import { saveFile } from "../lib/save-file.ts";
 import { useAsk, useToast } from "./ui.tsx";
 
 
+// The calendar rows load only for someone who has an address (components/calendar-addresses.tsx)
+const CalendarAddresses = lazy(() => import("./calendar-addresses.tsx"));
+
+
 interface Safety {
   devices: { id: string; name: string; place: string; lastSeen: string; current: boolean }[];
+  // Private calendar addresses, which read without a sign-in: one per organization, never the address itself
+  calendars?: { tenantId: string; org: string; createdAt: string; lastReadAt?: string }[];
   activity: { action: string; summary: string; at: string }[];
   passkeys: { id: string; name: string; added?: string }[] | null;
   held: string | null;
@@ -105,6 +111,8 @@ export function AccountSafety({ zone }: { zone?: string }) {
               {d.current ? <span className="tag client">this device</span> : <button className="btn btn-ghost btn-sm" type="button" onClick={() => void signOut(d.id, d.name)}>Sign out</button>}
             </li>
           ))}
+          {/* A calendar app holding a private address reads without signing in, so it is listed with the devices */}
+          {data.calendars?.[0] && <Suspense><CalendarAddresses list={data.calendars} zone={zone} /></Suspense>}
         </ul>
         <div className="actions"><button className="btn btn-ghost btn-sm" type="button" onClick={() => void everywhere()}>Sign out everywhere</button></div>
       </div>

@@ -12,9 +12,9 @@ import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, Pencil, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Link, useHref, useSearchParams } from "react-router";
-import { api, apiOnce } from "../lib/api.ts";
+import { api, apiOnce, DEMO, PREVIEW } from "../lib/api.ts";
 import { lessMotion } from "../lib/motion.ts";
 import { problem, useMembers, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { moveDay, tabDay } from "../lib/calendar-keys.ts";
@@ -23,7 +23,7 @@ import type { CalEntry, CalendarMonth } from "../lib/types.ts";
 import { gate } from "./reads.tsx";
 import { Arr, layerSlug, useAsk, useToast } from "./ui.tsx";
 import { Act, Acts } from "./act.tsx";
-import { useOrg } from "../lib/context.ts";
+import { useOrg, useSession } from "../lib/context.ts";
 
 
 // Short names for the kinds that show up here: work, targets, and the organization's own events
@@ -57,6 +57,10 @@ const dayName = (d: string) => said(d + "T12:00:00Z", { weekday: "long", month: 
 const short = (d: string) => said(d + "T12:00:00Z", { month: "short", day: "numeric" });
 
 
+// Subscribe's panel waits for its first press (components/calendar-subscribe.tsx)
+const Subscribe = lazy(() => import("./calendar-subscribe.tsx"));
+
+
 /** Does an entry fall on day d (a span covers each of its days)? */
 const covers = (e: CalEntry, d: string) => e.date === d || (Boolean(e.endDate) && e.date <= d && d <= e.endDate!);
 
@@ -71,7 +75,11 @@ function useAt() {
 
 // The month calendar card on Home
 export function ComingUp({ tid, base }: { tid: string; base: string }) {
-  const { canWrite } = useOrg();
+  const { canWrite, org, prospect } = useOrg();
+  // A private calendar address is for a client's own people: not neon1's account, and not a free account
+  // The sample portals run in the browser, where an address would lead nowhere
+  const maySubscribe = !useSession().operator && !prospect && (!DEMO || PREVIEW === "layout");
+  const [subscribing, setSubscribing] = useState(false);
   const at = useAt();
   // The month in view; the first answer tells us today's month in the organization's time zone
   const [month, setMonth] = useState<string>();
@@ -138,6 +146,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         </div>
         <div className="cal-nav">
           {!thisMonth && <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(today.slice(0, 7))}>Today</button>}
+          {maySubscribe && <button type="button" className="btn btn-ghost btn-sm" aria-expanded={subscribing} onClick={() => setSubscribing(!subscribing)}>Subscribe</button>}
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, -1))} aria-label={`Previous month, ${monthName(shiftMonth(shown, -1))}`} title="Previous month"><Arr mixed /></button>
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, 1))} aria-label={`Next month, ${monthName(shiftMonth(shown, 1))}`} title="Next month"><Arr dir="right" mixed /></button>
         </div>
@@ -167,6 +176,9 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
           {[...new Set(data.entries.map((e) => (OWN_MARK.has(e.kind) ? e.kind : "work")))].map((k) => <span key={k}><i className={`mark k-${k}`} />{KIND_WORD[k] ?? "Work"}</span>)}
         </p>
       )}
+
+      {/* Subscribe: the private address a calendar app reads these dates from */}
+      {subscribing && <Suspense fallback={null}><Subscribe tid={tid} zone={org.timeZone} close={() => setSubscribing(false)} /></Suspense>}
 
       {/* The picked day: what's on it, and the form to add to it */}
       {picked && <DayPanel tid={tid} base={base} day={picked} entries={on(picked)} events={data.events} canWrite={canWrite} close={() => setPicked(undefined)} />}
@@ -259,7 +271,8 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
 /** One day: its dated things, and (for editors) adding, changing, or removing the organization's own */
 function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: string; base: string; day: string; entries: CalEntry[]; events: CalEvent[]; canWrite: boolean; close: () => void }) {
   const at = useAt();
-  const { org } = useOrg();
+  const { org, prospect } = useOrg();
+  const maySubscribe = !useSession().operator && !prospect && (!DEMO || PREVIEW === "layout");
   // The address of the app itself, so a calendar file's link opens 1NEON at the right place
   const root = useHref("/").replace(/\/$/, "");
   const [editing, setEditing] = useState<CalEvent | "new" | undefined>(entries.length ? undefined : canWrite ? "new" : undefined);
@@ -286,7 +299,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
     try {
       const { addToCalendar } = await import("../lib/add-to-calendar.ts");
       const title = addToCalendar(e, org, new URL(`${root}${to ?? `${base}?day=${e.date}`}`, location.href).href);
-      toast(`Made a calendar file for "${title}". It won't follow later changes here.`);
+      toast(`Made a calendar file for "${title}". It won't follow later changes here${maySubscribe ? "; Subscribe does" : ""}.`);
     } catch (err) { toast(problem(err)); }
   };
   return (

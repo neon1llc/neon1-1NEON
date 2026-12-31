@@ -60,6 +60,12 @@
 .mark.k-other { background: var(--muted); }
 .cal-day-head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .cal-day-head .spacer { flex: 1; }
+/* Subscribe: the address fills the row beside Copy; on a phone Copy takes the next line */
+.cal-sub-url { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.cal-sub-url input { flex: 1 1 16rem; min-width: 0; font-family: var(--mono); font-size: var(--t-note); }
+.cal-sub-on { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; font-size: var(--t-note); }
+.cal-sub-on small { display: block; color: var(--muted); }
+.cal-sub p { margin: 0; }
 .cal-day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-0); }
 .cal-form .row2, .cal-form .row3 { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cal-form .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

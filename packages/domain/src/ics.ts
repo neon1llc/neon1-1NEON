@@ -1,9 +1,12 @@
 // packages/domain/src/ics.ts - Calendar files (iCalendar, RFC 5545) for the dates 1NEON shows: one event to
-// add to a person's own calendar, built in the browser from what is already on the screen. A file says less
+// add to a person's own calendar, built in the browser from what is already on the screen, and the feed a
+// calendar app subscribes to, built by the API (apps/api/src/routes/calendar-feed.ts). A file says less
 // than the page on purpose: a title, a day or a time, and the link back. No amounts, notes, or file names.
 // The writer follows neon1-bright apps/api/src/schedule.ts, with all-day dates and folding by bytes added.
 
 import type { CalEntry } from "./calendar.ts";
+import { KIND_LAYER } from "./plain.ts";
+import type { ItemKind, Layer } from "./model.ts";
 import { DEFAULT_TIME_ZONE, plusDays } from "./timing.ts";
 
 
@@ -80,9 +83,13 @@ function fold(line: string) {
 }
 
 
-/** A calendar file holding these events. `now` stamps them; `zone` is the time zone their times are in */
-export function icsFile(events: readonly IcsEvent[], when: { now: Date; timeZone?: string | undefined }): string {
+/**
+ * A calendar file holding these events. `now` stamps them; `timeZone` is the zone their times are in. A feed
+ * also carries its `name` and asks to be read again every hour, which a calendar app may or may not heed
+ */
+export function icsFile(events: readonly IcsEvent[], when: { now: Date; timeZone?: string | undefined; name?: string }): string {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//neon1//1NEON//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  if (when.name) lines.push(`X-WR-CALNAME:${escape(when.name)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H");
   for (const e of events) {
     lines.push("BEGIN:VEVENT", `UID:${escape(e.uid)}`, `DTSTAMP:${stamp(when.now)}`);
     if (e.time) {
@@ -123,4 +130,16 @@ export function calendarEvent(e: CalEntry, org: string, url?: string): IcsEvent 
   // A repeating event is one thing on each day it falls, so the day is part of what it is
   const id = e.itemId ?? (e.eventId ? `${e.eventId}-${e.date}` : `target-${e.projectKey ?? "project"}`);
   return { uid: `${id}.${org}@1neon.neon1.tech`, date: e.date, title: calendarWords(e), ...(e.endDate ? { endDate: e.endDate } : {}), ...(e.time ? { time: e.time } : {}), ...(url ? { url } : {}) };
+}
+
+
+// The word each phase has in an address (the web app's layerSlug, checked against it by a test there)
+export const LAYER_WORD: Record<Layer, string> = { needs: "needs", execution: "execute", observation: "observe", next: "normalize" };
+
+
+/** Where a dated thing opens, after the organization's own address: an invoice's page, work in its phase, a project, or the day on Home */
+export function calendarPath(e: Pick<CalEntry, "kind" | "source" | "projectKey" | "itemId" | "date">): string {
+  if (e.itemId && e.projectKey) return e.kind === "invoice" ? `/projects/${e.projectKey}/invoices/${e.itemId}` : `/projects/${e.projectKey}/${LAYER_WORD[KIND_LAYER[e.kind as ItemKind] ?? "needs"]}#item-${e.itemId}`;
+  if (e.projectKey && e.source !== "event") return `/projects/${e.projectKey}`;
+  return `?day=${e.date}`;
 }

@@ -71,6 +71,7 @@ import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
 import { workspaceRoutes } from "./routes/workspace.ts";
 import { calendarRoutes } from "./routes/calendar.ts";
+import { calendarFeedRead, calendarFeedRoutes } from "./routes/calendar-feed.ts";
 import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
 import { contractRoutes } from "./routes/contract.ts";
 import { crashRoutes } from "./routes/crash.ts";
@@ -183,6 +184,10 @@ export function createApp(d: Deps) {
     const row = await repo.table.get(`SHORT#${c.req.param("code")}`, "SHORT");
     return typeof row?.path === "string" ? c.json({ path: row.path }) : c.json({ error: "not_found", message: "This link has expired." }, 404);
   });
+
+  // A private calendar address: public, since a calendar app can't sign in. The key in it is the whole check,
+  // and each read decides again what its person may see (routes/calendar-feed.ts)
+  calendarFeedRead(app, k);
 
   // --- Identity: every route below needs a signed-in, invited person ------
 
@@ -324,6 +329,7 @@ export function createApp(d: Deps) {
   if (process.env.MACHINE_SIGNIN === "1" && cfg.env === "dev") payMethodRoutes(app, k);
   workspaceRoutes(app, k);
   calendarRoutes(app, k);
+  calendarFeedRoutes(app, k);
   notificationRoutes(app, k);
   memberRoutes(app, k);
   projectRoutes(app, k);

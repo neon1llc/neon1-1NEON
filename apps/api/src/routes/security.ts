@@ -11,6 +11,7 @@ import { fail, who } from "../lib/http.ts";
 import { owePasses } from "../lib/passforget.ts";
 import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { feedsOf } from "../lib/calfeed.ts";
 import { deletionAsked } from "./mydata.ts";
 import { noteSignOut, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
 
@@ -26,18 +27,21 @@ export function securityRoutes(app: App, k: Kit) {
 
   app.get("/me/security", async (c) => {
     const { user, jti } = who(c);
-    const [devices, events, failed, here, passkeys] = await Promise.all([
+    const [devices, events, failed, here, passkeys, calendars] = await Promise.all([
       listDevices(repo, user.id),
       repo.listSecurityEvents(user.id),
       repo.listOwnRefusals(user.id, FAILED_SHOWN),
       currentDeviceId(c, cfg),
       // A lookup that fails hides the list rather than showing an empty one
       Promise.resolve(d.directory.listPasskeys?.(tokenOf(c))).catch(() => undefined),
+      // Private calendar addresses read without a sign-in, so they are listed with the devices
+      feedsOf(repo, user.id),
     ]);
     const activity = [...events, ...failed].sort((a, b) => b.at.localeCompare(a.at)).slice(0, SHOWN);
     return c.json({
       devices: devices.map((x) => ({ ...x, current: x.id === here })),
       activity,
+      calendars,
       passkeys: passkeys ?? null,
       deletionAsked: deletionAsked(events) ?? null,
       held: (await heldUntil(repo, user.id, jti)) ?? null,

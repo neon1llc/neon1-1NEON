@@ -25,7 +25,7 @@ When sign-up is open, choose **Create an account** on the sign-in screen. Otherw
 Check spam or promotions, wait a minute, then choose **Send a new code**. A code works for a few minutes, in the browser that asked. [Watch it](/1NEON/live?play=invite).
 
 ### How do I see where I'm signed in?
-Open your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method or phone number for texts added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before.
+Open your profile and find **Your devices**. Sign out one or all. A private calendar address is listed there too, with **Turn off**. A new browser emails you; choose **This wasn't me** to sign every device out and remove any sign-in method or phone number for texts added in the last 7 days. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before.
 
 ### Why was I signed out?
 1NEON signs you out after 14 days without use, or after 4 hours if **remember me** is off. A page left open doesn't count as use. Either way, a sign-in lasts 30 days at most.
@@ -87,6 +87,11 @@ The bell glows. Tap it to see what changed and who changed it. Important changes
 
 ### Can I put a date in my own calendar?
 Yes. On Home's calendar, choose a day, then **Add to calendar** beside a date. You get a calendar file (.ics), the kind Google Calendar, Outlook, and Apple Calendar import, with a title, the day or the time in your organization's time zone, and a link back to 1NEON. An invoice is named by its number, never its amount. The file is a copy: if the date moves in 1NEON, your calendar keeps the old one.
+
+### Can my own calendar keep 1NEON's dates current?
+Yes, if you're on a client's team. On Home's calendar, choose **Subscribe**, then **Get the address**, and paste it where your calendar app adds a calendar by address. It shows every date you can see in 1NEON as a title and a day or time, with a link back, and no amounts. Calendar apps look for changes on their own schedule, from minutes to a day.
+
+The address is private. Anyone holding it can read those dates, so don't forward it. Making one takes a second step, such as a passkey. It's shown once. **Replace** makes a new one and stops the old one at once, and **Turn off** ends it. It also ends when you sign out everywhere or leave the organization. Your profile lists each address under **Your devices**.
 
 ### How do I check something off?
 Tick the box beside it. A choice between options counts once one is approved, and a measure at its target. Status updates, decisions, and uploaded files don't count, but a **File needed** does, ticked when you send it. [Watch it](/1NEON/live?play=handover).
