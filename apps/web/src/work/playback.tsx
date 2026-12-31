@@ -9,7 +9,8 @@
 import { boardOn, longDay, onDay, plusDays, nothingToPlay, type Layer, type MomentKind, type Playback, type Stage } from "@1neon/domain";
 import { ChevronUp, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { flushSync } from "react-dom";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { isPhone, phone } from "../components/filter-bar.tsx";
 import { layerName } from "../components/ui.tsx";
 import { canSlide, lessMotion } from "../lib/motion.ts";
 import "./playback.css";
@@ -101,7 +102,16 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
   useEffect(() => {
     const el = dock.current, root = document.documentElement;
     if (!el) return;
-    const seen = new ResizeObserver(() => root.style.setProperty("--pb-h", `${el.offsetHeight}px`));
+    const fit = () => {
+      // In a short window, or where larger text pushes the bar over the board down to it, the line scrolls with the page
+      // instead of covering them. The list a phone opens on a tap doesn't count: the line mustn't move from under the finger
+      const list = isPhone() ? el.querySelector<HTMLElement>(".pb-day")?.offsetHeight ?? 0 : 0, line = el.offsetHeight - list, css = getComputedStyle(root);
+      const bar = el.parentElement?.querySelector(".wk-bar")?.getBoundingClientRect().bottom ?? 0, big = ["--ctl-user", "--content-user"].some((k) => Number(css.getPropertyValue(k)) > 1.2);
+      const tall = line > window.innerHeight * 0.4 || (big && bar + (window.scrollY || document.body.scrollTop) + el.offsetHeight + (document.querySelector<HTMLElement>(".tabbar")?.offsetHeight ?? 0) > window.innerHeight);
+      el.toggleAttribute("data-tall", tall);
+      root.style.setProperty("--pb-h", tall ? "0px" : `${el.offsetHeight}px`);
+    };
+    const seen = new ResizeObserver(fit);
     seen.observe(el);
     // The line keeps its place while the board above it grows and shrinks from day to day: the Work view reaches the
     // window's bottom, so the line stands there on a short day as it does on a long one
@@ -113,8 +123,9 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
       wk.style.minHeight = `${Math.max(0, window.innerHeight - top)}px`;
     };
     reach();
-    window.addEventListener("resize", reach);
-    return () => { seen.disconnect(); root.style.removeProperty("--pb-h"); window.removeEventListener("resize", reach); if (wk) wk.style.minHeight = ""; };
+    const turn = () => { reach(); fit(); };
+    window.addEventListener("resize", turn);
+    return () => { seen.disconnect(); root.style.removeProperty("--pb-h"); window.removeEventListener("resize", turn); if (wk) wk.style.minHeight = ""; };
   }, []);
 
   const play = () => {
@@ -135,6 +146,7 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
   const steps = today.steps.filter((s) => !s.inferred && s.lines.length > 0 && !today.moments.some((m) => m.at === s.at && m.target === s.id && s.lines.length === 1));
 
   // A phone shows one line of the day and opens the rest on a tap; another day closes it, so the slider keeps its place
+  const small = useSyncExternalStore(phone, isPhone, () => false);
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [day]);
   const first = today.moments[0] ? `${KIND[today.moments[0].kind]}: ${today.moments[0].line}` : steps[0] ? `${steps[0].set.title ?? names.get(steps[0].id) ?? "A card"}: ${steps[0].lines.join("; ")}` : undefined;
@@ -181,11 +193,11 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
           <span className="pb-one-t">{first}</span>{more > 0 && <span className="pb-one-n">+{more} more</span>}<ChevronUp size={16} aria-hidden="true" />
         </button>
       )}
-      <ul id="pb-day" className="pb-day" data-open={open || !first || undefined} aria-live={playing ? "polite" : "off"} aria-label={`Changes on ${longDay(day)}`}>
+      {(!small || open || !first) && <ul id="pb-day" className="pb-day" aria-live={playing ? "polite" : "off"} aria-label={`Changes on ${longDay(day)}`}>
         {today.moments.map((m) => <li key={`${m.at}${m.target}${m.kind}`}><span className="tag">{KIND[m.kind]}</span> {m.line}{m.by && <span className="muted"> · {m.by}</span>}</li>)}
         {steps.map((s) => <li key={`${s.at}${s.id}`}><span className="pb-card">{s.set.title ?? names.get(s.id) ?? "A card"}</span>: {s.lines.join("; ")}{s.by && <span className="muted"> · {s.by}</span>}</li>)}
         {!today.moments.length && !steps.length && <li className="muted">{still ? `Nothing on this board has changed since ${longDay(pb.from)}. The line fills in as the work moves.` : day === pb.from ? start : "Nothing was recorded on this day."}</li>}
-      </ul>
+      </ul>}
     </section>
   );
 }
