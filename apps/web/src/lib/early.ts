@@ -2,7 +2,7 @@
 // script arrived (public/arrive.js), or by the app as a section is opened (startEarly). The app's first read of each path takes its answer from here (lib/api.ts).
 
 
-import { asking } from "./kept.ts";
+import { heldMark } from "./kept.ts";
 
 
 declare global {
@@ -34,7 +34,7 @@ export function startEarly(path: string): void {
   // The page may have asked already, on a fresh load (public/arrive.js)
   const had = window.__n1early?.[path];
   if (had && Date.now() - had.at < FRESH_MS) return;
-  const r = fetch(`/1NEON/api${path}`, { headers: { "x-1neon": asking("1", path) }, credentials: "same-origin" });
+  const r = fetch(`/1NEON/api${path}`, { headers: { "x-1neon": "1" + heldMark(path) }, credentials: "same-origin" });
   r.catch(() => undefined);
   (window.__n1early ??= {})[path] = { at: Date.now(), r };
 }
