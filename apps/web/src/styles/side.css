@@ -73,7 +73,7 @@
 :root[data-effects="matrix"] :is(.nav a.active, .who-row:has(> .who-link.active)) { background: light-dark(var(--accent-soft), color-mix(in srgb, var(--neon) 16%, transparent)); }
 .side a.ext { font-weight: inherit; }
 /* Names fade as the menu opens and closes */
-.side :is(.lbl, .head-acts, .foot-acts, .org-full, .org-mini) { transition: var(--state), opacity var(--t-ring) var(--ease), display var(--t-ring) allow-discrete; @starting-style { opacity: 0; } }
+.side :is(.lbl, .head-acts, .foot-acts, .org-full, .org-mini) { transition: var(--state), opacity var(--t-fast) var(--ease), display var(--t-fast) allow-discrete; @starting-style { opacity: 0; } }
 /* Collapsed, a name stays readable to screen readers only */
 .side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 /* The menu leaves with its rows laid out as they were, and its names fade: collapsing them in the frame it starts to move blinked, and made

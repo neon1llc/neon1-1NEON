@@ -213,7 +213,9 @@ export function HomeGrid({ tiles, cells: cellsNow, bp, arranging, onChange, onHi
     if (Object.keys(rows).length) onFit(rows);
     if (pxChanged) {
       const now = performance.now();
-      if (step > 12 && now - steppedAt.current > 100 && now - pressedAt.current < 5000) { setGlide(true); window.clearTimeout(glideEnd.current); glideEnd.current = window.setTimeout(() => setGlide(false), 500); }
+      // What is left over once nothing is easing any more lands in one step too, however small
+      const last = step > 1 && !el.getAnimations({ subtree: true }).some((a) => !(a instanceof CSSTransition) && a.playState === "running");
+      if (((step > 12 && now - steppedAt.current > 100) || last) && now - pressedAt.current < 5000) { setGlide(true); window.clearTimeout(glideEnd.current); glideEnd.current = window.setTimeout(() => setGlide(false), 500); }
       steppedAt.current = now;
     } else if (Object.keys(rows).length && performance.now() - pressedAt.current < 5000) {
       // Rows held back above land by themselves, in one step
