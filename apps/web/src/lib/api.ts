@@ -22,6 +22,9 @@ export class HttpError extends Error {
 /** Someone else saved first. Other refusals share the 409 status and carry their own reason to show instead */
 export const clashed = (e: unknown): e is HttpError => e instanceof HttpError && e.status === 409 && e.body.error === "conflict";
 
+/** A sign-in try refused only for now: too many, or one that couldn't be counted. The step stays, with the API's own words */
+export const askedToWait = (e: unknown): e is HttpError => e instanceof HttpError && (e.status === 429 || (e.status === 503 && e.body.error === "signin_busy"));
+
 
 // Who you're being in the demo and local development: memory first, storage optional (devuser.ts)
 export { devUser } from "./devuser.ts";

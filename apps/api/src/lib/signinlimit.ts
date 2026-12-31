@@ -27,7 +27,7 @@ export const SIGNIN_LIMITS = {
 type SignInTry = "start" | "code" | "answer";
 
 
-/** Count this try, and refuse it with 429 once its connection has made too many */
+/** Count this try, and refuse it with 429 once its connection has made too many, or with 503 when it can't be counted */
 export async function limitSignIn(repo: Repo, c: Context, tries: SignInTry[], email?: string): Promise<void> {
   const from = network(viewerIp(c));
   const window = Math.floor(Date.now() / 1000 / WINDOW_S);
@@ -38,8 +38,11 @@ export async function limitSignIn(repo: Repo, c: Context, tries: SignInTry[], em
       const key = (await sha256Hex(`${what}|${from}`)).slice(0, 32);
       return (await repo.table.increment("COUNTER", `SIGNIN#${key}#${window}`, 1, until)) > limit;
     } catch (e) {
+      // A try that can't be counted isn't let through, or the limits would end whenever the counts fail. The same
+      // table holds the session the try would open
       console.error(JSON.stringify({ level: "error", message: "sign-in count failed", name: (e as Error).name }));
-      return false;
+      // Its own code, so the page keeps the step for this and not for a busy table after the answer was taken
+      return fail(503, "signin_busy", "Sign-in is busy right now. Try again in a minute.");
     }
   };
   const counts: Promise<boolean>[] = [];

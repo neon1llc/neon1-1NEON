@@ -175,7 +175,9 @@ describe("failed sign-ins", () => {
   });
 
   it("never fail the answer when they can't be counted", async () => {
-    vi.spyOn(repo.table, "increment").mockRejectedValue(new Error("down"));
+    // Only the record of the failure: a try the limits can't count is refused before it gets here (signinlimit.test.ts)
+    const increment = repo.table.increment.bind(repo.table);
+    vi.spyOn(repo.table, "increment").mockImplementation(async (pk, ...rest) => { if (pk === REFUSED_PK) throw new Error("down"); return increment(pk, ...rest); });
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     expect((await answer()).status).toBe(200);
     expect(log.mock.calls.join()).toContain("refusal not counted");

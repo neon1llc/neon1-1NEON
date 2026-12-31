@@ -46,6 +46,29 @@ const times = async (n: number, f: (i: number) => Promise<Response>) => { const 
 
 
 describe("sign-in tries", () => {
+  it("refuse a try that can't be counted, before Cognito is asked", async () => {
+    vi.spyOn(repo.table, "increment").mockRejectedValueOnce(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await step({ op: "start", email: s.raj.email });
+    expect(r.status).toBe(503);
+    expect(await r.json()).toMatchObject({ error: "signin_busy" });
+    expect(called).toEqual([]);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+    // The next try is counted and goes on as usual
+    expect((await step({ op: "start", email: s.raj.email })).status).toBe(200);
+    expect(called).toEqual(["start"]);
+  });
+
+  it("refuse an answer that can't be counted, so a code can't be guessed while the counts are down", async () => {
+    vi.spyOn(repo.table, "increment").mockRejectedValue(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const answer = () => step({ op: "answer", kind: "code", value: "000000" });
+    expect(new Set(await times(SIGNIN_LIMITS.answersEach + 5, answer))).toEqual(new Set([503]));
+    expect(called).toEqual([]);
+    log.mockRestore();
+  });
+
   it("stop after too many codes to one address, before Cognito is asked, and say when to come back", async () => {
     const start = () => step({ op: "start", email: s.raj.email });
     expect(new Set(await times(SIGNIN_LIMITS.codes, start))).toEqual(new Set([200]));
@@ -86,13 +109,6 @@ describe("sign-in tries", () => {
     const codes = await times(SIGNIN_LIMITS.starts + 1, (i) => step({ op: "start", email: `p${i}@example.com` }, `2001:db8:1:2::${i.toString(16)}`));
     expect(codes.filter((x) => x === 429)).toHaveLength(1);
     expect(codes.at(-1)).toBe(429);
-  });
-
-  it("go through when the count can't be saved", async () => {
-    vi.spyOn(repo.table, "increment").mockRejectedValue(new Error("down"));
-    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect((await step({ op: "start", email: s.raj.email })).status).toBe(200);
-    log.mockRestore();
   });
 
   it("keep no address in the counters", async () => {

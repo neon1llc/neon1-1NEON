@@ -168,3 +168,28 @@ describe("confirm it's you", () => {
     p.done();
   });
 });
+
+
+describe("a sign-in try refused only for now", () => {
+  const refused = (status: number, error: string) => new api.HttpError(status, { error, message: "Try again in a minute." });
+
+  it("is one too many, or one 1NEON couldn't count: the step stays and its words are shown", () => {
+    expect(api.askedToWait(refused(429, "too_many"))).toBe(true);
+    expect(api.askedToWait(refused(503, "signin_busy"))).toBe(true);
+  });
+
+  it("is no other refusal or failure", () => {
+    expect(api.askedToWait(refused(503, "authenticator_unavailable"))).toBe(false);
+    // A busy table after the answer was taken: the step is spent, so trying it again can't work
+    expect(api.askedToWait(refused(503, "busy"))).toBe(false);
+    expect(api.askedToWait(refused(500, "signin_busy"))).toBe(false);
+    expect(api.askedToWait(refused(401, "signed_out"))).toBe(false);
+    expect(api.askedToWait(new TypeError("Failed to fetch"))).toBe(false);
+  });
+
+  it("is what the sign-in page checks before it gives up on a step", async () => {
+    const { readFileSync } = await import("node:fs");
+    const page = readFileSync(new URL("../components/shell.tsx", import.meta.url), "utf8");
+    expect(page).toMatch(/else if \(askedToWait\(e\)\) \{[^}]*setTooMany\(e\.body\.message\);/);
+  });
+});

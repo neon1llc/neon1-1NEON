@@ -16,7 +16,7 @@ import type { Action } from "@1neon/domain";
 import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/access.ts";
 import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
-import { api, type ConfirmAsk, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
+import { api, type ConfirmAsk, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, askedToWait, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf } from "../lib/reads.ts";
 import { meRead, orgRead, startHomeReads } from "../lib/home-reads.ts";
 import { passkeyAssertion } from "@neon1llc/portal/passkey";
@@ -461,7 +461,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
   }, [answering]);
   // Why the last try stopped, when that's known
   const [why, setWhy] = useState<"cancelled" | "offline">();
-  // 1NEON's own words when it refused for too many tries
+  // 1NEON's own words when it refused for too many tries, or was too busy to count this one
   const [tooMany, setTooMany] = useState("");
   // Whether the answer being waited on is a passkey's, when an emailed code is the other way in
   const [byPasskey, setByPasskey] = useState(false);
@@ -510,7 +510,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
       if (e instanceof Unconfirmed) {
         setUnsure(true);
         void api("/me").then(() => qc.resetQueries(), () => undefined);
-      } else if (e instanceof HttpError && e.status === 429) {
+      } else if (askedToWait(e)) {
         // The step stays: a code already in hand still works once the wait is over
         setTooMany(e.body.message);
       } else {

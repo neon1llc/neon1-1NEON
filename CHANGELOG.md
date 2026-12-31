@@ -42,6 +42,13 @@
 - The website's forms check in the background that a person is sending. When it isn't sure, it asks for a short puzzle or an emailed code.
 - One sender can send ten messages a day through each form, so nobody can use up a form's day alone.
 - A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
+- A sign-in try that can't be counted is asked to wait a minute and keeps its place, where it used to go through without counting toward the limits. Confirming it's you with a passkey can be asked to wait the same way. Nobody is signed out.
+- After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
+- On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
+- Sign-up has a line again between what's needed and what's optional.
+- **Send a message** opens neon1.tech's message form, where it landed beside it folded.
+- With less motion on, a card's bottom fade shows, and a page printed right after a press has no pale text.
+- The alert that Stripe's payments can't be read says automatic charges are paused meanwhile. Four production alarms reach neon1's phone with the email: server errors, a stuck outbox, timed passes that aren't running, and a failed charge or payment check. The others stay email only.
 - When the connection drops before any of 1NEON's files arrive, the page says it didn't finish loading and offers to try again, where it used to stay blank. Trying again keeps your place.
 - A long reply by email to a chat posts in the chat, where one over 2,000 characters was refused.
 - In January, a time from the evening of December 31 shows the year it happened in.
