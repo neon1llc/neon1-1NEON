@@ -745,10 +745,12 @@ export function voidedSince(f: Pick<InvoiceFields, "type" | "lines" | "sawIssued
   const saw = f.sawIssued && new Set(f.sawIssued);
   const tookOff = (i: Rec) => (saw ? saw.has(i.id) : String(i.fields.issuedAt ?? "~") <= drafted && String((i.fields.voided as { at?: string } | undefined)?.at ?? "") > drafted);
   const gone = items.filter((i) => i.kind === "invoice" && i.status === "void" && i.fields.type !== "credit" && tookOff(i) && asked([i]) > 0);
-  // One issued after a void replaces what was voided, whether or not the draft's list was added to after it
-  const voidedAt = gone.map((i) => String((i.fields.voided as { at?: string } | undefined)?.at ?? "~")).sort()[0] ?? "~";
-  const since = at.on.filter((i) => (saw ? !saw.has(i.id) || String(i.fields.issuedAt ?? "") > voidedAt : String(i.fields.issuedAt ?? "") > drafted));
-  return asked(gone) > asked(since) ? gone.at(-1) : undefined;
+  if (!saw) return asked(gone) > asked(at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted)) ? gone.at(-1) : undefined;
+  // One issued after a void replaces it, whether or not the draft's list was added to since. It doesn't make up for a
+  // void that came after it, so each void is weighed, with the later ones, against what was issued after it
+  const when = (i: Rec) => String((i.fields.voided as { at?: string } | undefined)?.at ?? "~");
+  const short = (t: string) => asked(gone.filter((i) => when(i) >= t)) > asked(at.on.filter((i) => !saw.has(i.id) || String(i.fields.issuedAt ?? "") > t));
+  return gone.some((i) => short(when(i))) ? gone.at(-1) : undefined;
 }
 
 /** What an invoice asks for on the project's decision, what is left to bill on it, and the issued invoices for it */

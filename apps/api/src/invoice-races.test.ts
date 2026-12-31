@@ -273,6 +273,23 @@ describe("two invoices issued in one project at the same moment", () => {
     expect((await issue(draft.json)).status).toBe(200);
   });
 
+  it("never bill too little because an earlier replacement is counted against a later void", async () => {
+    const whole = inv.fields.lines as { text: string; unitCents: number; ref: string }[];
+    const made = async (unitCents: number) => { const r = await issue((await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: [{ ...whole[0]!, qty: 1, unitCents }] })).json); expect(r.status).toBe(200); return r.json as Item; };
+    const tick = () => new Promise((r) => setTimeout(r, 5));
+    const small = await made(50_000);
+    expect((await voids(await now())).status).toBe(200);
+    await tick();
+    // In place of the voided one, and for more
+    await made(275_000);
+    await tick();
+    // A form opened before the first void asks for exactly what is left
+    const left = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json.fields.lines as object[];
+    const draft = await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: left, sawIssued: [inv.id, small.id] });
+    expect((await voids(small)).status).toBe(200);
+    expect(await issue(draft.json)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+  });
+
   it("never bill too little on the final drafted at handover when the void lands as it is drafted", async () => {
     const p = await project();
     const list = repo.listItems.bind(repo);
