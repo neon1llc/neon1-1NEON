@@ -2,7 +2,7 @@
 
 What the 1NEON portal and free accounts hold, who gets it, and how long it stays.
 
-*Last updated December 30, 2026.*
+*Last updated December 31, 2026.*
 
 > [!summary] Summary
 > - Clients' work is kept until they ask for deletion.
