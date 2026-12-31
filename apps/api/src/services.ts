@@ -24,6 +24,7 @@ import { SendEmailCommand, SESv2Client } from "@aws-sdk/client-sesv2";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { Records } from "./payments.ts";
 import { rawMessage, type Attachment } from "./lib/mime.ts";
+import type { AlertSender } from "./lib/alert.ts";
 import { fromHeader, type SenderKind } from "./mail.ts";
 
 
@@ -188,7 +189,7 @@ export interface NotifyRequest {
     subject: string;
     text: string;
     html: string;
-    as?: SenderKind;
+    as?: AlertSender;
     replyTo?: string;
     // A chat thread the alert can be answered from: the service adds a signed Reply-To
     replyThread?: { kind: "chat"; ref: string };

@@ -1,0 +1,356 @@
+{
+  "source": "neon1-1NEON apps/api/contracts/1neon-notify.json",
+  "caller": "1NEON",
+  "service": "neon1-notify",
+  "asks": [
+    {
+      "name": "a contact form message emails neon1 and pushes",
+      "request": {
+        "severity": "important",
+        "title": "Contact: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "contact-form",
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "requests",
+          "replyTo": "priya@harbor.example"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "sent",
+          "push": "sent",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a contact form message tried again is email only",
+      "request": {
+        "severity": "important",
+        "title": "Contact: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "contact-form",
+        "channels": [
+          "email"
+        ],
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "requests",
+          "replyTo": "priya@harbor.example"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "sent",
+          "push": "skipped:not_routed",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a chat alert can be answered from the inbox",
+      "request": {
+        "severity": "important",
+        "title": "Chat: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "chat",
+        "url": "https://neon1.tech/1NEON/o/harbor/chat",
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "reach",
+          "replyThread": {
+            "kind": "chat",
+            "ref": "01JH7Z8V3K_abc-9"
+          }
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "sent",
+          "push": "sent",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a bug report carries its screenshot and makes no push",
+      "request": {
+        "severity": "info",
+        "title": "New bug report",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "bug-report",
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "bugs",
+          "attachments": [
+            {
+              "name": "screen.png",
+              "type": "image/png",
+              "b64": "AQID",
+              "cid": "shot"
+            }
+          ]
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "sent",
+          "push": "skipped:not_routed",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "feedback goes by email",
+      "request": {
+        "severity": "info",
+        "title": "New feedback: idea",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "feedback",
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "feedback"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "sent",
+          "push": "skipped:not_routed",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a payment alert is named, so a repeat is one alert",
+      "request": {
+        "severity": "important",
+        "title": "Card refused: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "payments",
+        "url": "https://neon1.tech/1NEON/o/harbor/billing",
+        "dedupeKey": "charge-refused:t_1:INV-0007",
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "alerts"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "sent",
+          "push": "sent",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "the same payment alert again is dropped, and says so",
+      "given": "the alert was just sent",
+      "request": {
+        "severity": "important",
+        "title": "Card refused: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "payments",
+        "dedupeKey": "charge-refused:t_1:INV-0007",
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "alerts"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "skipped:deduped",
+          "push": "skipped:deduped",
+          "sms": "skipped:deduped"
+        },
+        "deduped": true
+      }
+    },
+    {
+      "name": "a quiet alert still goes to both",
+      "request": {
+        "severity": "important",
+        "title": "Contact: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "contact-form",
+        "quiet": true,
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "alerts"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "sent",
+          "push": "sent",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a failed email is told apart from a failed push",
+      "given": "email can't be sent",
+      "request": {
+        "severity": "important",
+        "title": "Contact: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "contact-form",
+        "email": {
+          "to": [
+            "hello@neon1.tech"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "requests"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "error",
+          "push": "sent",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "an address the service won't mail is told, so 1NEON mails it itself",
+      "request": {
+        "severity": "important",
+        "title": "Contact: Harbor Dental",
+        "text": "Priya asked neon1 to get in touch. The message is in your email.",
+        "source": "contact-form",
+        "email": {
+          "to": [
+            "someone@elsewhere.example"
+          ],
+          "subject": "Contact: Harbor Dental",
+          "text": "Priya asked about a website.",
+          "html": "<body><p>Priya asked about a website.</p></body>",
+          "as": "requests"
+        }
+      },
+      "response": {
+        "delivered": {
+          "email": "skipped:no_allowed_recipient",
+          "push": "sent",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a test run is only logged",
+      "request": {
+        "severity": "important",
+        "title": "Contact: Harbor Dental",
+        "text": "A test.",
+        "source": "contact-form",
+        "channels": [],
+        "test": true
+      },
+      "response": {
+        "delivered": {
+          "email": "skipped:not_routed",
+          "push": "skipped:not_routed",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a line for admin's feed is only logged",
+      "request": {
+        "severity": "info",
+        "title": "Agreement signed: Harbor Dental",
+        "text": "Priya signed the agreement.",
+        "source": "agreement-signed",
+        "url": "https://neon1.tech/1NEON/o/harbor",
+        "dedupeKey": "01JH7Z8V3K",
+        "quiet": true,
+        "channels": []
+      },
+      "response": {
+        "delivered": {
+          "email": "skipped:not_routed",
+          "push": "skipped:not_routed",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    },
+    {
+      "name": "a suspension is only logged",
+      "request": {
+        "severity": "info",
+        "title": "Suspension",
+        "text": "A suspension was recorded.",
+        "source": "suspension-org",
+        "dedupeKey": "t_1",
+        "channels": []
+      },
+      "response": {
+        "delivered": {
+          "email": "skipped:not_routed",
+          "push": "skipped:not_routed",
+          "sms": "skipped:not_routed"
+        },
+        "deduped": false
+      }
+    }
+  ],
+  "replyAddress": {
+    "secret": "a-test-secret",
+    "domain": "reply.neon1.example",
+    "token": "abcdefg234",
+    "address": "p.abcdefg234.0e0a7fc4d6ef8319@reply.neon1.example"
+  }
+}
