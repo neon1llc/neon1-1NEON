@@ -12,6 +12,7 @@ const { ran, failing, stub } = vi.hoisted(() => {
   return { ran, failing, stub };
 });
 
+vi.mock("./store/dynamo.ts", async (real) => ({ ...(await real<object>()), DynamoTable: (await import("./store/memory.ts")).MemoryTable }));
 vi.mock("./outbox.ts", (real) => stub(real as never, "drainOutbox")());
 vi.mock("./files.ts", (real) => stub(real as never, "sweepFiles")());
 vi.mock("./settle.ts", (real) => stub(real as never, "sweepMissedPayments")());
