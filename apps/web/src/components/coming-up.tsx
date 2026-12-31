@@ -11,9 +11,9 @@ import { CloseAll } from "@neon1llc/portal/close-all";
 import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
 import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2, X } from "lucide-react";
+import { CalendarPlus, Pencil, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useHref, useSearchParams } from "react-router";
 import { api, apiOnce } from "../lib/api.ts";
 import { lessMotion } from "../lib/motion.ts";
 import { problem, useMembers, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
@@ -22,7 +22,7 @@ import { read } from "../lib/reads.ts";
 import type { CalEntry, CalendarMonth } from "../lib/types.ts";
 import { gate } from "./reads.tsx";
 import { Arr, layerSlug, useAsk, useToast } from "./ui.tsx";
-import { Act } from "./act.tsx";
+import { Act, Acts } from "./act.tsx";
 import { useOrg } from "../lib/context.ts";
 
 
@@ -259,6 +259,9 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
 /** One day: its dated things, and (for editors) adding, changing, or removing the organization's own */
 function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: string; base: string; day: string; entries: CalEntry[]; events: CalEvent[]; canWrite: boolean; close: () => void }) {
   const at = useAt();
+  const { org } = useOrg();
+  // The address of the app itself, so a calendar file's link opens 1NEON at the right place
+  const root = useHref("/").replace(/\/$/, "");
   const [editing, setEditing] = useState<CalEvent | "new" | undefined>(entries.length ? undefined : canWrite ? "new" : undefined);
   const ask = useAsk();
   const toast = useToast();
@@ -278,6 +281,14 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
       refresh();
     } catch (e) { toast(problem(e)); }
   };
+  // One dated thing as a file for the person's own calendar; the file is a copy and says so
+  const toCalendar = async (e: CalEntry, to?: string) => {
+    try {
+      const { addToCalendar } = await import("../lib/add-to-calendar.ts");
+      const title = addToCalendar(e, org, new URL(`${root}${to ?? `${base}?day=${e.date}`}`, location.href).href);
+      toast(`Made a calendar file for "${title}". It won't follow later changes here.`);
+    } catch (err) { toast(problem(err)); }
+  };
   return (
     <div ref={box} className="cal-day" role="region" aria-label={dayName(day)}>
       <div className="cal-day-head">
@@ -295,10 +306,13 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
               <li key={i}>
                 <i className={`mark k-${e.kind}`} aria-hidden="true" />
                 <span className="t">{to ? <Link to={to}>{e.title}</Link> : e.title}<small>{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${at(e.time)}` : " · all day"}{e.endDate ? ` · until ${short(e.endDate)}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}</small></span>
-                {ev && canWrite && <>
-                  <Act icon={Pencil} label="Change" title={`Change "${ev.title}"`} run={() => setEditing(ev)} />
-                  <Act icon={Trash2} label="Delete" tone="danger" title={`Delete "${ev.title}"`} run={() => void remove(ev)} />
-                </>}
+                <Acts>
+                  <Act icon={CalendarPlus} label="Add to calendar" title={`Add "${e.title}" to your calendar`} run={() => void toCalendar(e, to)} />
+                  {ev && canWrite && <>
+                    <Act icon={Pencil} label="Change" title={`Change "${ev.title}"`} run={() => setEditing(ev)} />
+                    <Act icon={Trash2} label="Delete" tone="danger" title={`Delete "${ev.title}"`} run={() => void remove(ev)} />
+                  </>}
+                </Acts>
               </li>
             );
           })}

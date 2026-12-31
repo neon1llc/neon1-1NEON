@@ -42,6 +42,7 @@
     "layout:chaos": "node layout/chaos.mjs",
     "layout:sweep": "node layout/sweep.mjs",
     "layout:print": "node layout/print.mjs",
+    "layout:calendar": "node layout/add-to-calendar.mjs",
     "walkthroughs": "node scripts/walkthroughs.mjs",
     "bump": "node scripts/bump.mjs",
     "api:doc": "node scripts/api-doc.mjs",

@@ -3,7 +3,7 @@
 
 
 import { beforeEach, expect, it } from "vitest";
-import { balanceOf, InvoiceFields, type CalendarMonth } from "@1neon/domain";
+import { balanceOf, calendarEvent, type CalEntry, icsFile, InvoiceFields, type CalendarMonth } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
@@ -47,7 +47,7 @@ it("shows each invoice still owed on its due day, and no paid invoice or draft",
 
   // Someone at the client who isn't asked to pay sees it too, as neon1 does
   for (const email of [s.raj.email, s.dana.email, OP]) {
-    const seen = new Map<string, { date: string; title: string; kind: string; projectKey?: string }>();
+    const seen = new Map<string, CalEntry>();
     for (const m of new Set(invoices.map((x) => (x.f.dueDate ?? "").slice(0, 7)).filter(Boolean))) {
       const cal = await month(email, m);
       for (const e of [...cal.entries, ...cal.overdue]) if (e.kind === "invoice" && e.itemId) seen.set(e.itemId, e);
@@ -57,6 +57,10 @@ it("shows each invoice still owed on its due day, and no paid invoice or draft",
       expect(e, `${email} sees ${x.f.number}`).toBeDefined();
       expect([e!.date, e!.projectKey]).toEqual([x.f.dueDate, x.key]);
       expect(e!.title).toContain(x.f.number!);
+      // The file for a person's own calendar names the invoice and leaves what is owed in 1NEON
+      const file = icsFile([calendarEvent(e!, s.harbor.id, "https://neon1.tech/1NEON")], { now: new Date() });
+      expect(file).toContain(`SUMMARY:Invoice ${x.f.number} is due`);
+      expect(file).not.toMatch(/\$|\d\.\d\d\b/);
     }
     for (const x of settled) expect(seen.has(x.i.id), `${x.f.number ?? x.i.title} is left out`).toBe(false);
   }

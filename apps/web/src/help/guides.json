@@ -6,7 +6,7 @@
    "howto": [
     "Needs you lists what's waiting on you, most pressing first. A waiting decision is also emailed after 3 and 7 business days.",
     "With projects waiting for a first read, ask for one under Next step.",
-    "On the calendar, choose a day to see it. Editors add leave, closures, meetings, and care plan dates.",
+    "On the calendar, choose a day to see it. Add to calendar puts one date in your own calendar. Editors add leave, closures, meetings, and care plan dates.",
     "View holds the other cards: To do, Movement, Visuals, and Shortcuts. A count on View means a hidden card holds something.",
     "Badges count what a card holds: red is urgent, amber suggested, green to know.",
     "The bell in the top bar lists what others did lately, newest first, each tagged with its kind. Opening one marks it read, and Mark all read clears the rest.",
@@ -26,7 +26,7 @@
     {
      "at": "coming-up",
      "title": "Calendar",
-     "text": "Work due, targets, and your events. Choose a day to see or add. Past, Overdue, Upcoming, and Repeated open below."
+     "text": "Work due, targets, and your events. Choose a day to see or add, or to put a date in your own calendar. Past, Overdue, Upcoming, and Repeated open below."
     },
     {
      "at": "glance",
