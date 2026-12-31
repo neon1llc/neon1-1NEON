@@ -286,10 +286,9 @@ export function createApp(d: Deps) {
   // A suspended organization or account reads only, beyond asking to be recommissioned (lib/guards.ts)
   app.use("/t/:tid/*", suspensionGuard);
   app.use("/t/:tid", suspensionGuard);
-  // 1NEON paused as a whole: the same reads-only rule for everyone but neon1 (lib/pause.ts)
-  app.use("/t/:tid/*", pauseGuard(k));
+  // 1NEON paused: reads only, for everyone but neon1. Then a page asking again when nothing was saved (lib/unchanged.ts)
+  app.use("/t/:tid/*", pauseGuard(k), unchangedGuard(k));
   app.use("/t/:tid", pauseGuard(k));
-  app.use("/t/:tid/*", unchangedGuard(k)); // A page asking again, when nothing was saved here since
 
   /** Resolve :tid and the caller's access, or answer 404 for non-members (the operator may enter any) */
   async function loadTenant(c: Context<Env>, next: () => Promise<void>) {
