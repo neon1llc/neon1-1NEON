@@ -530,6 +530,10 @@ async function days(s: Stage, by: number, times: number, pause = 380) {
 }
 
 
+/** What changed that day: the whole list, or on a phone its one line, until a tap opens the rest */
+const dayList = () => [...document.querySelectorAll<HTMLElement>(".pb-one, .pb-day")].find((x) => x.offsetHeight > 0);
+
+
 const playback: Show = {
   id: "playback",
   title: "Play a project back",
@@ -554,7 +558,7 @@ const playback: Show = {
         await s.hover(".pb-now", 1300);
         await days(s, -1, 3, 450);
         await s.say("Under the line: what the record says happened that day, in its own words");
-        await s.hover(".pb-day", 1500);
+        await s.hover(dayList, 1500);
       },
     },
     {
@@ -567,18 +571,25 @@ const playback: Show = {
         await s.think("That's when I asked for another week on the exports.");
         await s.say("The line starts where the record does, and says so");
         await days(s, -400, 1, 1200);
-        await s.hover(".pb-day", 1400);
+        await s.hover(dayList, 1400);
       },
     },
     {
       id: "playback-play",
-      title: "Play it",
+      title: "Back to today",
       run: async (s) => {
-        await s.say("Play runs the days forward from here, and says how long it takes before it starts");
-        await s.hover(".pb-play", 900);
-        await s.click(".pb-play", 400);
-        await s.wait(9000);
-        await s.say("Any key or press stops it. Back to today returns the board to now, ready to work on");
+        // A phone shows one column at a time, so its line has no Play (work/playback.css)
+        if (phone()) {
+          await s.say("On a phone, slide along the days. On a computer, Play runs them for you");
+          await days(s, 7, 5, 900);
+          await s.say("Back to today returns the board to now, ready to work on");
+        } else {
+          await s.say("Play runs the days forward from here, and says how long it takes before it starts");
+          await s.hover(".pb-play", 900);
+          await s.click(".pb-play", 400);
+          await s.wait(9000);
+          await s.say("Any key or press stops it. Back to today returns the board to now, ready to work on");
+        }
         await s.click({ sel: ".pb-bar .btn", text: "Back to today" }, 1200);
         await s.think("So that's how it went. Good to have for the closeout.");
       },
