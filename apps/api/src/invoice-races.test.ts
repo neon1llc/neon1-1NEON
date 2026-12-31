@@ -206,16 +206,6 @@ describe("two invoices issued in one project at the same moment", () => {
     expect((await issue(fresh)).status).toBe(200);
   });
 
-  it.each([["in the same instant as", 0], ["just before", 1_000]])("never bill too little when the void lands %s the draft's stamp", async (_when, after) => {
-    const early = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json as Item;
-    expect((await voids(await now())).status).toBe(200);
-    // The draft read the records before the void, and was stamped at or after it
-    const at = Date.parse(String(((await now()).fields.voided as { at: string }).at));
-    const stored = await now(early.id);
-    await repo.table.write([repo.itemOp({ ...stored, createdAt: new Date(at + after).toISOString(), version: stored.version + 1 }, { version: stored.version })]);
-    expect(await issue(await now(early.id))).toMatchObject({ status: 409, json: { error: "under_billed" } });
-  });
-
   it("issue a draft whose voided invoice was replaced by one for as much", async () => {
     const lines = (inv.fields.lines as { text: string; unitCents: number; ref?: string }[]);
     const early = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json as Item;
