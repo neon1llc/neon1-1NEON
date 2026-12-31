@@ -5,17 +5,10 @@
 
 import type { CalEntry } from "@1neon/domain";
 import { useHref } from "react-router";
-import { DEMO, PREVIEW } from "../lib/api.ts";
-import { useOrg, useSession } from "../lib/context.ts";
+import { useMaySubscribe, useOrg } from "../lib/context.ts";
 import { problem } from "../lib/hooks.ts";
 import { useToast } from "./ui.tsx";
 
-
-/** May this person have a private calendar address here: a client's own people, not neon1's account, a free account, or a sample portal */
-export function useMaySubscribe(): boolean {
-  const { prospect } = useOrg();
-  return !useSession().operator && !prospect && (!DEMO || PREVIEW === "layout");
-}
 
 /** Make a calendar file for one dated thing; `to` is where it opens in 1NEON, after the app's own address, and `where` says
  *  where Subscribe is when the press is made away from it */
