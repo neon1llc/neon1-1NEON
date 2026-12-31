@@ -75,6 +75,8 @@ export interface WorkLayoutProps {
   view: WorkViewState;
   rollups: ReadonlyMap<string, Rollup>;
   today: string;
+  // Set while Play it back shows a past day: `today` is then that day, and nothing is changed
+  past?: true;
   kindLabel: (k: Item["kind"]) => string;
   editable: boolean;
   operator: boolean;

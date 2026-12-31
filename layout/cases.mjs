@@ -34,6 +34,8 @@ const SHARED = [
   ["overview-overdue", P("SRC-1", "/overview")],
   ["work-list", P("TANK-1", "/work?layout=list")],
   ["work-board", P("TANK-1", "/work?layout=board")],
+  // The board on its first recorded day, with the date line docked under it
+  ["work-past", P("TANK-1", "/work?layout=board&past=first")],
   ["plan", P("TANK-1", "/plan")],
   ["updates", P("MORPH-1", "/updates")],
   ["neon", P("MORPH-1", "/execute")],
