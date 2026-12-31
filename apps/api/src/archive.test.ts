@@ -11,6 +11,7 @@ import { archiveOrg, resetOrg, restoreArchive, sweepArchives, sweepTestOrgs } fr
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { ConflictError } from "./store/types.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -418,6 +419,29 @@ describe("Reset while the organization is in use", () => {
     table.write = write;
     expect((await table.query(`T#${p.tenantId}#P#${p.id}`)).length).toBe(before);
     expect(await table.query("ARCHIVE")).toEqual([]);
+  });
+
+  it("keeps its archive when the one invoice is already gone, and finishes when asked again", async () => {
+    const p = await project(), tid = p.tenantId;
+    for (const { id } of await repo.listProjectsWithTrash(tid)) for (const i of await repo.listItems(tid, id)) if (i.kind === "invoice" || i.kind === "payment") await table.write([{ delete: { PK: `T#${tid}#P#${id}`, SK: `ITEM#${i.id}` } }]);
+    const inv = await invoice();
+    const write = table.write.bind(table);
+    let cleared = 0;
+    // The clearing lands, and what comes back is a conflict
+    table.write = async (ops) => {
+      await write(ops);
+      if (!cleared && ops.some((o) => "delete" in o && o.delete.PK.startsWith("T#"))) { cleared = ops.length; throw new ConflictError(undefined); }
+    };
+    const r = await reset(tid);
+    table.write = write;
+    expect(cleared).toBe(1);
+    expect([r.status, r.json.error]).toEqual([409, "conflict"]);
+    const stamp = (await repo.getTenant(tid))!.resetting!;
+    expect(stamp).toBeTruthy();
+    expect((await table.query(`ARCHIVE#${tid}#${stamp}`)).some((c) => (c.row as { id?: string }).id === inv.id)).toBe(true);
+    expect((await reset(tid)).json.stamp).toBe(stamp);
+    expect((await call(OP, `/archives/${tid}/${stamp}/restore`, {})).status).toBe(200);
+    expect(await repo.getItem(tid, p.id, inv.id)).toEqual(inv);
   });
 
   it("is refused while money is on its way or held, and closes open payment pages", async () => {

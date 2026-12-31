@@ -285,8 +285,11 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   const first = money.slice(0, 90);
   if (first.length) try { await repo.table.write(first.map(clearOp)); } catch (e) {
     if (!(e instanceof ConflictError)) throw e;
-    // A resumed reset keeps its archive: it holds rows already cleared
+    // A resumed reset keeps its archive: it holds rows already cleared. So does one whose rows aren't all there to be read,
+    // since its copies may be all that is left of them
     if (!open) {
+      const there = await repo.table.batchGet(first.map(({ PK, SK }) => ({ PK, SK })));
+      if (there.length < first.length) fail(409, "conflict", "The reset stopped partway, and what it cleared is kept. Reset again to finish it.");
       await writeAll(k, places.map((_, i): WriteOp => ({ delete: { PK: rowsPk(t.id, stamp), SK: String(i).padStart(6, "0") } })));
       const held = (await repo.getTenant(t.id))!;
       await repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: head.SK } }, repo.tenantOp({ ...held, resetting: undefined, version: held.version + 1, updatedAt: ts, updatedBy: by }, { version: held.version })]);
