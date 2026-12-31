@@ -16,7 +16,7 @@ Your organization's members, the people you invite, and neon1. [Privacy in 1NEON
 ### Can I try it first?
 Yes, without signing in: the [guided walkthrough](/1NEON/live) (about four minutes; the full story takes 20), the [sample project](/1NEON/example), and the [interactive demo](/1NEON/demo/), where changes stay in your browser.
 
-Short walkthroughs cover [sign-up to client](/1NEON/live?play=free), [invitations](/1NEON/live?play=invite), [passkeys](/1NEON/live?play=passkey), [authenticator apps](/1NEON/live?play=authenticator), [texts](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), [playing a project back](/1NEON/live?play=playback), and [Neo's Project tab](/1NEON/live?play=trin).
+Short walkthroughs cover [sign-up to client](/1NEON/live?play=free), [invitations](/1NEON/live?play=invite), [passkeys](/1NEON/live?play=passkey), [authenticator apps](/1NEON/live?play=authenticator), [texts](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), [playing a project back](/1NEON/live?play=playback), [a project's page](/1NEON/live?play=page), and [Neo's Project tab](/1NEON/live?play=trin).
 
 ### How do I get in?
 When sign-up is open, choose **Create an account** on the sign-in screen. Otherwise, open the link in an invite email. Sign in with a code sent to your email, or with a passkey. There's no password. Watch [creating an account](/1NEON/live?play=free) or [joining from an invite](/1NEON/live?play=invite).
