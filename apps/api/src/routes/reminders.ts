@@ -5,12 +5,13 @@
 import { isDev, testActor } from "../dev-guard.ts";
 import {
   InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, stagesFor, suspensionOf, todayIn, undisputedOn, wants,
-  type ClientDecision, type Tenant,
+  type ClientDecision, type Item, type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
 import { alertNeon1 } from "../lib/alert.ts";
+import { orgWork, type OrgWork } from "../lib/orgwork.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
@@ -30,12 +31,12 @@ interface State { since: string; told: string[]; sent: number; alerted?: boolean
 interface Waiting extends ClientDecision { people?: { userId: string; role: string }[] }
 
 // Decisions waiting across the organization's open projects, with each project's people
-async function waitingIn(repo: Kit["repo"], t: Tenant, today: string): Promise<Waiting[]> {
+async function waitingIn(work: OrgWork, t: Tenant, today: string): Promise<Waiting[]> {
   const out: Waiting[] = [];
-  for (const p of await repo.listProjects(t.id)) {
+  for (const p of work.projects) {
     // Nothing is waited for on a project that closed or ended
     if (p.archived || isOver(p, stagesFor(t, p))) continue;
-    for (const d of projectDecisions(p, await repo.listItems(t.id, p.id), today)) out.push({ ...d, people: p.people });
+    for (const d of projectDecisions(p, [...await work.items(p.id)], today)) out.push({ ...d, people: p.people });
   }
   const sign = signatureDecision(t, out);
   return sign ? [sign, ...out] : out;
@@ -76,7 +77,9 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
   const portal = `${cfg.publicUrl}/1NEON/`;
   const one = async (t: Tenant) => {
     const today = todayIn(t.timeZone, at);
-    const list = await waitingIn(repo, t, today);
+    // Most organizations have nothing waiting, which a kept copy can say. People are only asked on what stands now
+    let list = await waitingIn(await orgWork(repo, t.id), t, today);
+    if (list.length) list = await waitingIn(await orgWork(repo, t.id, { fresh: true }), t, today);
     const row = await repo.table.get(`T#${t.id}`, ROW);
     if (!list.length) {
       // Everything is answered: the reminders stop, and a later decision starts its own clock
@@ -181,6 +184,29 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
 
 export const OVERDUE_REMINDERS_FROM = "2026-12-28";
 
+/** The invoices a client is to be reminded of. `resumed` is when the last pause ended */
+async function overdueIn(work: OrgWork, t: Tenant, today: string, resumed: string | undefined) {
+  const out: { p: Project; i: Item; number: string | undefined; dueDate: string; owed: number }[] = [];
+  for (const p of work.projects) {
+    if (p.deletedAt) continue;
+    const items = [...await work.items(p.id)];
+    for (const i of items) {
+      if (i.kind !== "invoice" || i.status !== "issued" || invoiceState(i, items, today) !== "overdue") continue;
+      const f = InvoiceFields.parse(i.fields);
+      // Held over a pause: it waits on neon1, not on the client
+      if (f.autopay?.status === "scheduled" && heldByPause(f.autopay, f.issuedAt, resumedAt(t, resumed), t.timeZone)) continue;
+      const owed = undisputedOn(i, items);
+      if (!f.dueDate || owed <= 0) continue;
+      // Reminders began here: what was already overdue then is neon1's to follow up, not a first-run batch
+      if (f.dueDate < OVERDUE_REMINDERS_FROM) continue;
+      // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay
+      if (f.autopay && (f.autopay.status === "scheduled" || f.autopay.status === "charging")) continue;
+      out.push({ p, i, number: f.number, dueDate: f.dueDate, owed });
+    }
+  }
+  return out;
+}
+
 
 /**
  * The overdue reminder the service agreement promises: once per issued invoice, the first business day
@@ -204,32 +230,21 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || !inSendingHours(at, t.timeZone)) continue;
     const today = todayIn(t.timeZone, at);
     try {
-      for (const p of await repo.listProjects(t.id)) {
-        if (p.deletedAt) continue;
-        const items = await repo.listItems(t.id, p.id);
-        for (const i of items) {
-          if (i.kind !== "invoice" || i.status !== "issued" || invoiceState(i, items, today) !== "overdue") continue;
-          const f = InvoiceFields.parse(i.fields);
-          // Held over a pause: it waits on neon1, not on the client
-          if (f.autopay?.status === "scheduled" && heldByPause(f.autopay, f.issuedAt, resumedAt(t, resumed), t.timeZone)) continue;
-          const owed = undisputedOn(i, items);
-          if (!f.dueDate || owed <= 0) continue;
-          // Reminders began here: what was already overdue then is neon1's to follow up, not a first-run batch
-          if (f.dueDate < OVERDUE_REMINDERS_FROM) continue;
-          // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay
-          if (f.autopay && (f.autopay.status === "scheduled" || f.autopay.status === "charging")) continue;
-          // Do not consume the one reminder if a pause began during the project reads
-          if (await activePause(k)) return { sent, paused: true };
-          try {
-            await repo.table.write([
-              { put: { PK: `T#${t.id}`, SK: `REMIND#inv#${i.id}`, at: at.toISOString() }, guard: { create: true } },
-              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. It can be paid, or any part of it disputed, from the invoice` }),
-            ]);
-            sent++;
-          } catch (e) {
-            // Already reminded (the row exists): one reminder per invoice. Anything else is a failure to hear about
-            if (!(e instanceof ConflictError)) throw e;
-          }
+      // Those reminded before stay overdue until they're paid, so ask about the reminder before reading the invoice again
+      const told = await Promise.all((await overdueIn(await orgWork(repo, t.id), t, today, resumed)).map((x) => repo.table.get(`T#${t.id}`, `REMIND#inv#${x.i.id}`)));
+      if (told.every(Boolean)) continue;
+      for (const { p, i, number, dueDate, owed } of await overdueIn(await orgWork(repo, t.id, { fresh: true }), t, today, resumed)) {
+        // Do not consume the one reminder if a pause began during the project reads
+        if (await activePause(k)) return { sent, paused: true };
+        try {
+          await repo.table.write([
+            { put: { PK: `T#${t.id}`, SK: `REMIND#inv#${i.id}`, at: at.toISOString() }, guard: { create: true } },
+            repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${number} was due ${longDay(dueDate)}, and ${money(owed)} is still owed. It can be paid, or any part of it disputed, from the invoice` }),
+          ]);
+          sent++;
+        } catch (e) {
+          // Already reminded (the row exists): one reminder per invoice. Anything else is a failure to hear about
+          if (!(e instanceof ConflictError)) throw e;
         }
       }
     } catch (e) {

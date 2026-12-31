@@ -2,6 +2,7 @@
 // guard and TTL behavior.
 
 
+import { touched } from "./rev.ts";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 
 
@@ -28,6 +29,9 @@ export class MemoryTable implements TableStore {
   private rows = new Map<string, Row>();
   // Paged reads reuse sorted keys until that partition changes
   private sorted = new Map<string, string[]>();
+  // How often each organization was saved in, kept apart from the rows
+  private saves = new Map<string, number>();
+  private born = crypto.randomUUID();
 
   /** Every row, for the browser demo to save on the device */
   snapshot(): Row[] {
@@ -38,6 +42,7 @@ export class MemoryTable implements TableStore {
   restore(rows: Row[]) {
     this.rows = new Map(rows.map((r) => [k(r.PK, r.SK), clone(r)]));
     this.sorted.clear();
+    this.born = crypto.randomUUID();
   }
 
   // Single-row read; expired rows read as missing
@@ -109,6 +114,11 @@ export class MemoryTable implements TableStore {
       else this.rows.delete(k(op.delete.PK, op.delete.SK));
       this.sorted.delete("put" in op ? op.put.PK : op.delete.PK);
     }
+    for (const tid of touched(ops)) this.saves.set(tid, (this.saves.get(tid) ?? 0) + 1);
+  }
+
+  async rev(tid: string) {
+    return `${this.born}:${this.saves.get(tid) ?? 0}`;
   }
 
   // Atomic counter; a missing or expired row starts at zero, and an expiring one keeps its first ttl
