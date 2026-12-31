@@ -127,8 +127,8 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
           {lane && <span className={`pb-lane lb-${lane.layer}`}>{layerName(lane.layer)} · {lane.name}</span>}{" "}
           <span className="small muted pb-count">Day {at + 1} of {total + 1}</span>
         </p>
-        {past ? <button type="button" className="btn small" onClick={() => { setPlaying(false); go(pb.to); }}>Back to today</button>
-          : <button type="button" className="btn small quiet" onClick={close}>Close</button>}
+        {past ? <button type="button" className="btn btn-sm" onClick={() => { setPlaying(false); go(pb.to); }}>Back to today</button>
+          : <button type="button" className="btn btn-sm btn-ghost" onClick={close}>Close</button>}
       </div>
       <div className="pb-line">
         <button type="button" className="icon-act pb-play" aria-label={playing ? "Pause" : `Play, ${length}`} title={playing ? "Pause" : `Play, ${length}`} onClick={play}>

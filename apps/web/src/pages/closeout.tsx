@@ -6,6 +6,7 @@
 
 import { todayIn, stagesFor } from "@1neon/domain";
 import { useEffect } from "react";
+import { History } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { gate } from "../components/reads.tsx";
 import { Figures, longDate, MeasureTable, Part, Points, Rows, Sheet, shortDate, Sub } from "../components/sheet.tsx";
@@ -52,7 +53,10 @@ export function CloseoutPage() {
   const price = budget && usd(budget.finalCents);
   return (
     <>
-      <DocTools label="Closeout record actions" back={{ to: base, label: "Back to the project" }} onWord={() => void downloadCloseoutDocx(record, org.name, org.timeZone)} />
+      <DocTools label="Closeout record actions" back={{ to: base, label: "Back to the project" }} onWord={() => void downloadCloseoutDocx(record, org.name, org.timeZone)}>
+        {/* The work as it went: the project's board from its first day (work/playback.tsx) */}
+        <Link className="btn btn-sm" to={`${base}/work?layout=board&past=first`} aria-label="Play it back" title="Play it back"><History size={16} aria-hidden="true" /><span className="doc-word">Play it back</span></Link>
+      </DocTools>
       <Sheet
         kind="Closeout record" who={`For ${org.name}`} title={record.project.name} sweep
         line={[[record.project.key, `Record of ${longDate(today)}`]]}

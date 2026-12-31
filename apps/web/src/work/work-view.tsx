@@ -90,7 +90,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const replaying = sp.has("past");
   const { data: pb } = usePlayback(org.id, p.id, replaying);
   const [pastDay, setPastDay] = useState<string>();
-  const shown = replaying && pb ? pastDay ?? pb.to : undefined;
+  // From the closeout record it opens on the project's first day (?past=first)
+  const shown = replaying && pb ? pastDay ?? (sp.get("past") === "first" ? pb.from : pb.to) : undefined;
   const past = pb && shown !== undefined && shown < pb.to ? shown : undefined;
   const work = useMemo(() => (pb && past ? pastItems(pb, past, maps.items, maps.members) : items).filter(WORK), [items, pb, past, maps]);
   const titles = useMemo(() => new Map(items.map((i) => [i.id, i.title])), [items]);

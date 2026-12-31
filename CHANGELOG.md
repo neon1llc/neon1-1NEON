@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- **Play it back**, in a project's Work: a date line under the board shows it as it stood on any past day, and Play runs the project from its first day to today. Marks are decisions, approvals, deliveries, and dates that moved. It reads the activity already recorded, shows only work you can open today, and no amounts. The closeout record links to it.
 - neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
 - Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A held card or bar pans it at once. The zoom list turns resting-mouse panning off, and so does reduced motion.

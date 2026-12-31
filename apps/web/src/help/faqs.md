@@ -94,6 +94,11 @@ On a project's **Overview**, under Status. It's one page you can print or downlo
 ### What does the timeline show?
 Under **Projects**, **Timeline** draws each project from start to target date. The line is today, the diamond the target, and the red stretch time past it. In a project, **Work** has a Timeline of its items. [Watch it](/1NEON/live?play=care).
 
+### Can I see how a project got here?
+Yes. In a project's **Work**, choose **Play it back**. A date line opens under the board. Drag it, or press Play, and the board shows each past day: which cards existed, where each stood, and who had it. The marks on the line are decisions, approvals, deliveries, and dates that moved, each in the words recorded then. Nothing can be changed while a past day shows, and **Back to today** returns.
+
+It is read from the activity 1NEON already records, so the line starts where that record does. You see only work you can open today, and no amounts.
+
 ### What can search find?
 Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more. On an open item or project, it also lists what you can do there, such as set the status or due date.
 
