@@ -216,6 +216,66 @@ describe("two invoices issued in one project at the same moment", () => {
     expect((await issue(early)).status).toBe(200);
   });
 
+  // The draft reads the records, the void lands, and only then is the draft stamped: by the clock it was made after the void
+  it("never bill too little when the void lands while the draft is being made", async () => {
+    const list = repo.listItems.bind(repo);
+    let ran = false;
+    repo.listItems = async (...a: Parameters<typeof list>) => {
+      const read = await list(...a);
+      if (!ran) { ran = true; expect((await voids(await now())).status).toBe(200); await new Promise((r) => setTimeout(r, 5)); }
+      return read;
+    };
+    const made = await call(OP, "POST", `${path}/invoices`, { type: "progress" });
+    repo.listItems = list;
+    expect(made.status).toBe(201);
+    expect(Date.parse(made.json.createdAt)).toBeGreaterThan(Date.parse(String(((await now()).fields.voided as { at: string }).at)));
+    expect(await issue(made.json)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+    // The one made in its place asks for all of it
+    const fresh = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json as Item;
+    expect(invoiceTotal(InvoiceFields.parse(fresh.fields))).toBe(invoiceTotal(InvoiceFields.parse(made.json.fields)) + 225_000);
+    expect((await issue(fresh)).status).toBe(200);
+  });
+
+  it.each([["in the same instant as", 0], ["a second before, by another server's clock,", -1_000], ["four seconds after", 4_000]])("issue a draft for part of the work made after a void, stamped %s the void", async (_when, after) => {
+    expect((await voids(await now())).status).toBe(200);
+    const at = Date.parse(String(((await now()).fields.voided as { at: string }).at));
+    // The voided invoice had stood for an hour
+    const gone = await now();
+    await repo.table.write([repo.itemOp({ ...gone, fields: { ...gone.fields, issuedAt: new Date(at - 3_600_000).toISOString() }, version: gone.version + 1 }, { version: gone.version })]);
+    // The draft read the void, and asks for less than is left on purpose
+    const part = (await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: [{ ...(inv.fields.lines as { text: string; ref: string }[])[0]!, qty: 1, unitCents: 10_000 }] })).json as Item;
+    expect(part.fields.lines).toMatchObject([{ ref: expect.any(String) }]);
+    await repo.table.write([repo.itemOp({ ...part, createdAt: new Date(at + after).toISOString(), version: part.version + 1 }, { version: part.version })]);
+    expect((await issue(await now(part.id))).status).toBe(200);
+  });
+
+  it("go by the clock for a draft from before drafts recorded what they read", async () => {
+    const early = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json as Item;
+    const { sawIssued: _, ...fields } = early.fields;
+    await repo.table.write([repo.itemOp({ ...early, fields, version: early.version + 1 }, { version: early.version })]);
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await voids(await now())).status).toBe(200);
+    expect(await issue(await now(early.id))).toMatchObject({ status: 409, json: { error: "under_billed" } });
+  });
+
+  it("hand back the first draft when its request is sent again after a void, and refuse to issue it", async () => {
+    const ask = { type: "progress", requestId: "3f0c2c1e-6c55-4c06-9d0b-0d6f6c7f2a11" };
+    const first = await call(OP, "POST", `${path}/invoices`, ask);
+    expect((await voids(await now())).status).toBe(200);
+    const again = await call(OP, "POST", `${path}/invoices`, ask);
+    expect(again.json.id).toBe(first.json.id);
+    expect(await issue(again.json)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+    // The void sent again changes nothing
+    expect((await voids(inv)).status).toBe(409);
+    expect((await now()).version).toBe(inv.version + 1);
+  });
+
+  it("keep no list of what a draft read on the issued invoice", async () => {
+    const part = await draftInvoice(10_000);
+    expect(part.fields.sawIssued).toEqual([inv.id]);
+    expect((await issue(part)).json.fields.sawIssued).toBeUndefined();
+  });
+
   it("issue one draft once when it's sent twice", async () => {
     const one = await draftInvoice(10_000);
     meanwhile(holds(one, "issued"), async () => expect((await issue(one)).status).toBe(200));
@@ -230,6 +290,16 @@ describe("a void at the same moment", () => {
     meanwhile(holds(inv, "void"), async () => expect((await check(50_000)).status).toBe(201));
     expect((await voids(inv)).status).toBe(409);
     expect(await voids(await now())).toMatchObject({ status: 409, json: { error: "has_payments" } });
+  });
+
+  it("records no payment on an invoice voided as the check was being entered", async () => {
+    const ran = meanwhile(isPayment, async () => expect((await voids(await now())).status).toBe(200));
+    expect((await check(50_000)).status).toBe(409);
+    expect(ran()).toBe(true);
+    expect(await paidIn()).toBe(0);
+    expect(await now()).toMatchObject({ status: "void" });
+    expect((await check(50_000)).status).toBe(409);
+    expect(await paidIn()).toBe(0);
   });
 
   it("leaves the invoice owing when its credit is voided as the rest is paid", async () => {
