@@ -180,7 +180,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const unsaved = operator && (v.dirty || (!v.loaded && differs(v.state, blankView(v.state.layout))));
 
   return (
-    <section className="wk" aria-label="Work" data-past={past}>
+    <section className="wk" aria-label="Work" data-past={inbox ? undefined : past}>
       <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={mayTriage && (operator || waiting > 0 || inbox) ? { count: waiting, on: inbox, open: () => setSp((now) => { const next = new URLSearchParams(now); next.set("inbox", "1"); return next; }, { replace: true, preventScrollReset: true }) } : undefined} />
       {inbox ? <TriageInbox items={past ? items.filter(WORK) : work} tid={org.id} pid={p.id} today={realToday} onOpen={(i) => open(i.id)} /> : <>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
