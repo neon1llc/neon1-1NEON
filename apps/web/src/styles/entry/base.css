@@ -155,8 +155,8 @@ small { font-size: var(--t-label); }
    reduced motion, from the device or the profile's "Reduced" (html[data-motion="off"]) */
 /* Dark to awake: eyes coming up into the light (Pradeep, 2026-11-17; same as neon1.tech's css/frame.css).
    Going dark stays quick. Going light is slow: the dark screen stays and the light one comes up over it in a long ease-out, a little too
-   bright at first and settling, so glow, text and lines ease together. lib/dawn.ts sets html.dawn-vt around a view transition (html.theme-dawn
-   on a slow color transition where there are none). Reduced motion never sets either */
+   bright at first and settling, so glow, text and lines ease together. easeTheme (@neon1llc/ui/prefs) sets html.dawn-vt around a view
+   transition. Reduced motion never sets it */
 :where(:root) { --ease: cubic-bezier(.28, .11, .32, 1); --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --ease-open: cubic-bezier(.25, .8, .25, 1); --dawn: 2.2s; --dawn-ease: cubic-bezier(.3, .05, .2, 1); }
 
 /* Dialogs rise in, sheets slide in from their edge, the backdrop fades */

@@ -5,9 +5,9 @@
 // newest saved choice however quickly the switches are pressed.
 
 
-import { dawn } from "./dawn.ts";
+import { easeTheme } from "@neon1llc/ui/prefs";
 import { lessMotion } from "./motion.ts";
-import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, startFrom, watchPaper, watchPrefs } from "./style.ts";
+import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, prefs, readLook, resolveTheme, startFrom, watchPaper, watchPrefs } from "./style.ts";
 
 
 // The device's dark and reduced-motion settings
@@ -45,15 +45,16 @@ export const shownTheme = (): string => (account === null ? readLook() : resolve
 startFrom(shownTheme);
 
 
-// Screens that keep a copy of the look in React state hear about every paint; `viaTransition` says the paint is inside a view
-// transition's update, which must draw synchronously
-const listeners = new Set<(viaTransition: boolean) => void>();
-export function onPainted(cb: (viaTransition: boolean) => void): () => void {
+// Screens that keep a copy of the look in React state hear about every paint
+const listeners = new Set<() => void>();
+export function onPainted(cb: () => void): () => void {
   listeners.add(cb);
   return () => void listeners.delete(cb);
 }
 
 
+// The look last asked for, so what changes no color fades nothing
+let painted = "";
 // The pending end of a flicker
 let flickerTimer = 0;
 /** The neon parts flicker as the theme changes, the site's way (css: .flick-on / .flick-off on the page element); Sentinel never does */
@@ -68,8 +69,9 @@ function flicker(toDark: boolean) {
 }
 
 
-/** Paint the page from the saved choice. Leaving dark inside Matrix is a slow dawn (lib/dawn.ts) and going dark is the quick
- * flick; Sentinel, and `instant` (arrival, restore), change at once. Safe to call at any time and any number of times */
+/** Paint the page from the saved choice, one picture of the page fading into the next (easeTheme in @neon1llc/ui/prefs). Leaving dark
+ * inside Matrix is the slow dawn, as the eyes take the light after the dark (css: html.dawn-vt); `instant` (arrival, restore) changes at
+ * once. Safe to call at any time and any number of times */
 export function paintTheme({ instant = false }: { instant?: boolean } = {}) {
   const target = shownTheme();
   const toDark = isDarkLook(target) || (target === "device" && deviceDark());
@@ -77,11 +79,15 @@ export function paintTheme({ instant = false }: { instant?: boolean } = {}) {
   const wasDark = isDark();
   const leaving = !instant && !plain && wasDark && !toDark;
   if (!instant && !plain && !leaving && wasDark !== toDark) flicker(toDark);
-  // Read again when the change runs: a dawn paints a frame or more after it starts, and the choice may have moved on
-  dawn(leaving, () => {
+  // Read again when the change runs: a fade paints a frame or more after it starts, and the choice may have moved on
+  const paint = () => {
     applyTheme(shownTheme());
-    listeners.forEach((cb) => cb(leaving));
-  });
+    listeners.forEach((cb) => cb());
+  };
+  // A size or a motion setting is announced the same way, and has no colors to fade
+  const palette = `${target} ${prefs.palette()}`, same = palette === painted;
+  painted = palette;
+  if (instant || same) paint(); else easeTheme(paint, leaving ? "dawn" : "");
 }
 
 

@@ -81,8 +81,12 @@
   .wk-line .wk-pop-wrap { position: static; }
   .wk-line .wk-pop { inset-inline: 0; min-width: 0; max-width: none; }
   .wk-line .wk-add { position: relative; }
-  .wk-line .wk-query, .searching .wk-line > :not(.wk-query) { display: none; }
-  .searching .wk-query { display: flex; flex: 1; max-width: none; }
+  /* The search field lies over the tools and the two cross, each keeping its place. What comes is there at once, so the tap that
+     opens the field can put the cursor in it and a phone offers its keyboard */
+  .wk-line { position: relative; }
+  .wk-line > * { transition: var(--state), opacity var(--t-fast) var(--ease); }
+  .wk-line .wk-query { position: absolute; inset: 0 0 auto; max-width: none; }
+  .wk-bar:not(.searching) .wk-query, .searching .wk-line > :not(.wk-query) { visibility: hidden; opacity: 0; transition: opacity var(--t-fast) var(--ease), visibility 0s var(--t-fast); }
   .wk-q::-webkit-search-cancel-button { display: none; }
   @container wk-bar (width <= 29rem) {
     .wk-layouts button span { display: none; }
@@ -157,7 +161,7 @@
 /* Each property is a column of one width for every row, so the same property sits at the same x down the list; the title takes the rest. Dates end at the column's right edge, the rest start at its left */
 .wk-rows { list-style: none; margin: 0; padding: 0; --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: max(var(--tap), var(--sp-5)); }
 /* A whole-step line height, and padding that brings the title to the row's hit height, so the first line's center is the state icon's center and every row's height is whole pixels, however many lines a title takes */
-.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--t-note); --wk-hit: max(var(--tap), var(--sp-5)); }
+.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); transition: var(--state); font-size: var(--t-note); --wk-hit: max(var(--tap), var(--sp-5)); }
 .wk-rows > .wk-row:first-child { border-top-color: var(--line-strong); }
 .wk-state { display: grid; place-items: center; width: max(var(--tap), var(--sp-5)); min-height: max(var(--tap), var(--sp-5)); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); }
 button.wk-state { cursor: pointer; }

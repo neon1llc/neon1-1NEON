@@ -52,7 +52,7 @@ input:focus, textarea:focus, select:focus, select:open, input[type="date"]:focus
 /* Boxes and dots keep the brand color, and show a ring only for keyboard focus, never a square on click */
 /* Checkboxes and radios keep their own size: the full-width rule above is for text fields */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); min-height: 0; padding: 0; flex: none; border-radius: var(--r-xs); }
-input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; box-shadow: none; }
+input[type="checkbox"]:focus, input[type="radio"]:focus { outline-color: transparent; box-shadow: none; }
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Pop-up menus, such as the chooser's list */
