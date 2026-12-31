@@ -18,6 +18,10 @@ interface Kept { rev: string; at: number; size: number; work: OrgWork }
 const KEEP_MS = 6 * 60 * 60_000;
 // Young enough to act on: about one run of the passes
 const FRESH_MS = 2 * 60_000;
+// During a deploy the version before can still be finishing a save, and one from before the marks changes none. What a
+// new process reads this early isn't used again. No request runs longer than 28 seconds (infra/modules/api/functions.tf)
+const SETTLING_MS = 2 * 60_000;
+const started = Date.now();
 // Records held across organizations, about 100 MB. The passes go round in order, so making room by dropping the oldest
 // would drop each one just before its turn: past this, the rest are read each time
 const MOST = 60_000;
@@ -35,7 +39,7 @@ export async function orgWork(repo: Repo, tid: string, { fresh = false } = {}): 
   const store = all;
   const rev = await repo.table.rev(tid);
   const had = store.orgs.get(tid);
-  if (had && had.rev === rev && Date.now() - had.at < (fresh ? FRESH_MS : KEEP_MS)) return had.work;
+  if (had && had.rev === rev && had.at - started >= SETTLING_MS && Date.now() - had.at < (fresh ? FRESH_MS : KEEP_MS)) return had.work;
   if (had) {
     store.orgs.delete(tid);
     store.size -= had.size;
