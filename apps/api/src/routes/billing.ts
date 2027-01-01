@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { ONE_PHASE, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { ONE_PHASE, sayOff, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
 import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, from } from "./items.ts";
@@ -181,6 +181,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     let lines = input.lines ?? (input.type === "credit" ? back?.lines ?? [] : suggested);
     if (input.type === "credit" && input.refund === false) lines = asDiscount(lines, items);
     if (mixesPhases({ type: input.type, phase: phased ? decision?.id : undefined, appliesTo: input.appliesTo, lines }, items)) fail(400, "one_phase", ONE_PHASE);
+    sayOff({ fields: { type: input.type, lines, ...(phased ? { phase: decision?.id } : {}) } }, items);
     if (!lines.length) fail(400, "no_lines", "There's nothing to bill yet. Add a line with what it's for and the amount.");
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
     if (input.type === "credit") {
@@ -234,6 +235,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A credit's tax always comes from its invoice, whatever the edit sends
     const taxCents = f.type === "credit" && (input.lines || input.taxCents !== undefined) ? await creditTaxFor(p, it, input.lines ?? f.lines) : input.taxCents ?? f.taxCents;
     if (input.lines && mixesPhases({ ...f, lines: input.lines }, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
+    if (input.lines) sayOff({ id: it.id, createdAt: it.createdAt, fields: { ...f, lines: input.lines } }, await repo.listItems(p.tenantId, p.id));
     const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, sawIssued, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // neon1's working copy, so the entry is neon1's alone (neon1Only); a save that changed nothing records none

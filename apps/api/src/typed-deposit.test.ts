@@ -415,7 +415,7 @@ describe("a refund given and then billed again", () => {
 /** An invoice or credit as an older release left it: issued, with its lines as given */
 const older = async (type: string, number: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) => {
   await new Promise((r) => setTimeout(r, 5));
-  const r = await call(OP, "POST", `${path}/invoices`, { type, lines, ...more });
+  const r = await call(OP, "POST", `${path}/invoices`, { type, lines: lines.map((l) => (Number(l.unitCents) < 0 ? { ...l, off: "billed" } : l)), ...more });
   expect(r.status).toBe(201);
   const fields = { ...r.json.fields, lines: lines.map((l) => ({ qty: 1, ...l })), number, issuedAt: new Date().toISOString() };
   await repo.table.write([repo.itemOp({ ...r.json, status: "issued", fields, version: 2 }, { version: 1 })]);
@@ -516,9 +516,9 @@ describe("money off on an invoice typed by hand", () => {
 
   it("is for the work when it takes off the deposit", async () => {
     await out(drafted);
-    await out(await typed("progress", 0, { lines: [{ text: "Work so far", unitCents: 300_000 }, { text: "Less the deposit", unitCents: -DEPOSIT }] }));
+    await out(await typed("progress", 0, { lines: [{ text: "Work so far", unitCents: 300_000 }, { text: "Less the deposit", unitCents: -DEPOSIT, off: "billed" }] }));
     expect(await left()).toBe(PRICE - 300_000);
-    await out(await typed("final", 0, { lines: [{ text: "Full price", unitCents: PRICE }, { text: "Less what you were sent", unitCents: -300_000 }] }));
+    await out(await typed("final", 0, { lines: [{ text: "Full price", unitCents: PRICE }, { text: "Less what you were sent", unitCents: -300_000, off: "billed" }] }));
     expect(await billed()).toBe(PRICE);
     expect(await refund()).toBe(0);
   });
@@ -555,5 +555,122 @@ describe("checks found on the recheck", () => {
     const ran = meanwhile(all, "issued", () => voids(last!));
     await refused(all);
     expect(ran()).toBe(true);
+  });
+});
+
+
+describe("a line that takes money off once something was billed", () => {
+  const by = (lines: Record<string, unknown>[], type = "progress") => call(OP, "POST", `${path}/invoices`, { type, lines });
+  const out3 = async (type: string, ...lines: Record<string, unknown>[]) => { const r = await by(lines, type); expect(r.json.message ?? "").toBe(""); return out(r.json); };
+  const billedBefore = async () => { await out(await typed("deposit", 100_000)); await out(await typed("progress", 50_000)); };
+
+  it("has to say what it is, when it is drafted, edited, and issued", async () => {
+    const early = await typed("progress", 0, { lines: [{ text: "Work", unitCents: 90_000 }, { text: "Less payment", unitCents: -10_000 }] });
+    await out(await typed("deposit", 100_000));
+    expect(await by([{ text: "Work", unitCents: 90_000 }, { text: "Less payment", unitCents: -10_000 }])).toMatchObject({ status: 400, json: { error: "say_what_is_off" } });
+    expect(await issue(early)).toMatchObject({ status: 409, json: { error: "say_what_is_off" } });
+    const edit = (off?: string) => call(OP, "PATCH", `${path}/invoices/${early.id}`, { version: early.version, lines: [{ text: "Work", unitCents: 90_000 }, { text: "Less payment", unitCents: -10_000, off }] });
+    expect((await edit()).status).toBe(400);
+    expect((await edit("discount")).status).toBe(200);
+    await out(early);
+  });
+
+  it.each(["Less payment received", "Less down payment", "Less retainer", "Credit for upfront payment", "Discount"])("counts toward the work when it takes off earlier billing, whatever it says: %s", async (text) => {
+    await billedBefore();
+    await out3("progress", { text: "Work so far", unitCents: 200_000 }, { text, unitCents: -100_000, off: "billed" });
+    expect(await left()).toBe(200_000);
+  });
+
+  it.each(["Waived deposit fee", "Reduction for prompt deposit", "Credit for the billed-hours mistake"])("isn't billed back when it is a discount, whatever it says: %s", async (text) => {
+    await billedBefore();
+    await out3("progress", { text: "Work so far", unitCents: 200_000 }, { text, unitCents: -10_000, off: "discount" });
+    expect(await left()).toBe(100_000);
+  });
+
+  it("counts beside a line that still names the work", async () => {
+    await billedBefore();
+    const ref = (await decision()).id;
+    await out3("progress", { text: "Work so far", unitCents: 300_000, ref }, { text: "Less the deposit", unitCents: -100_000, off: "billed" });
+    expect(await left()).toBe(100_000);
+    await out3("final", { text: "Full price", unitCents: PRICE, ref }, { text: "Less what was sent", unitCents: -350_000, off: "billed" }, { text: "Travel", unitCents: 5_000 });
+    expect(await left()).toBe(0);
+    expect(await refund()).toBe(0);
+  });
+
+  it("lets a line that names the work be a discount", async () => {
+    await out(drafted);
+    await out3("progress", { text: "Work so far", unitCents: 100_000 }, { text: "Discount", unitCents: -10_000, off: "discount", ref: (await decision()).id });
+    expect(await left()).toBe(PRICE - DEPOSIT - 100_000);
+  });
+
+  it("never lets a discount make room for more work than is left", async () => {
+    await out(drafted);
+    await refused((await by([{ text: "Full price", unitCents: PRICE }, { text: "Discount", unitCents: -DEPOSIT, off: "discount" }])).json);
+  });
+
+  it("leaves the balance alone when it is off an approved change", async () => {
+    await change({ cost: "$400", amount: 400 });
+    await out(drafted);
+    await out3("progress", { text: "Extra report", unitCents: 40_000 }, { text: "Discount", unitCents: -5_000, off: "discount" });
+    expect(await left()).toBe(PRICE - DEPOSIT);
+  });
+
+  it("stays a discount on a deposit issued before the approval", async () => {
+    const d = await decision();
+    await call(OP, "DELETE", `${path}/items/${drafted.id}`, { version: drafted.version });
+    await repo.table.write([repo.itemOp({ ...d, kind: "milestone", version: d.version + 1 }, { version: d.version })]);
+    await out3("deposit", { text: "Deposit", unitCents: DEPOSIT }, { text: "Discount", unitCents: -25_000 });
+    await repo.table.write([repo.itemOp({ ...d, fields: { ...d.fields, approvedAt: new Date().toISOString() }, version: d.version + 2 }, { version: d.version + 1 })]);
+    expect(await left()).toBe(PRICE - DEPOSIT);
+  });
+});
+
+
+describe("found on the second recheck", () => {
+  it("lets each phase ask for the same deposit in the same words", async () => {
+    const d = await decision();
+    await call(OP, "DELETE", `${path}/items/${drafted.id}`, { version: drafted.version });
+    await out(await typed("deposit", 50_000));
+    await new Promise((r) => setTimeout(r, 5));
+    await repo.table.write([repo.itemOp({ ...d, id: "i_phase2", version: 1, fields: { ...d.fields, adds: d.id, approvedAt: new Date().toISOString() } }, { create: true })]);
+    await out(await typed("deposit", 50_000, { decisionId: "i_phase2" }));
+    expect(await issue(await typed("deposit", 50_000, { decisionId: "i_phase2" }))).toMatchObject({ status: 409, json: { error: "duplicate" } });
+  });
+
+  it("owes back a deposit that a typed final took off, when an estimate's hours are cut", async () => {
+    await estimate();
+    await older("deposit", "INV-T-1", [{ text: "Deposit", unitCents: DEPOSIT }]);
+    await hours(40);
+    await out(await typed("final", 0, { lines: [{ text: "40 hours", unitCents: 400_000 }, { text: "Less the deposit", unitCents: -DEPOSIT, off: "billed" }] }));
+    const h = await now("i_hours");
+    await repo.table.write([repo.itemOp({ ...h, fields: { ...h.fields, hours: 30 }, version: h.version + 1 }, { version: h.version })]);
+    expect(await refund()).toBe(100_000);
+  });
+
+  it("lets a change credited in full be asked for again in the same words", async () => {
+    await change({ cost: "$400", amount: 400 });
+    const first = await out(await typed("final", 0, { lines: [{ text: "Extra report", unitCents: 40_000 }] }));
+    const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: first.id, refund: false, lines: [{ text: "Taken back", unitCents: 40_000 }] });
+    const again = await typed("final", 0, { lines: [{ text: "Extra report", unitCents: 40_000 }] });
+    expect((await issue(again)).status).toBe(409);
+    await out(credit.json);
+    await out(again);
+  });
+
+  it("bills a change that costs part of an hour", async () => {
+    await change({ cost: "0.5 hours more" });
+    await out(drafted);
+    await out(await typed("final", 0, { lines: [{ text: "Balance", unitCents: PRICE - DEPOSIT }, { text: "Extra report", unitCents: 5_000 }] }));
+  });
+
+  it("keeps a refund once a suggested progress invoice billed an estimate's hours again", async () => {
+    await estimate();
+    const first = await out(await typed("deposit", 50_000));
+    const credit = await older("credit", "INV-T-2", [{ text: "Refund on the deposit", unitCents: 50_000, ref: (await decision()).id }], { appliesTo: first.id, refund: true });
+    await hours(20);
+    const part = await out((await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json);
+    expect(await voids(credit)).toMatchObject({ status: 409, json: { error: "already_billed" } });
+    expect((await voids(part)).status).toBe(200);
+    expect((await voids(credit)).status).toBe(200);
   });
 });

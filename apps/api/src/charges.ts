@@ -6,7 +6,7 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, creditCounts, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, offUnsaid, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, creditCounts, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
@@ -125,14 +125,23 @@ function overWords({ by, left, deposit }: NonNullable<ReturnType<typeof overBill
 }
 
 
+/** Refuse a line that takes money off without saying what it is, once the work was billed */
+export function sayOff(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Item[], status: 400 | 409 = 400) {
+  const line = offUnsaid(draft, items);
+  if (line) fail(status, "say_what_is_off", status === 409 ? `"${line.text}" takes money off. Delete this draft, and on a new one say whether that is a discount or takes off earlier billing.` : `"${line.text}" takes money off. Say whether it is a discount ("off": "discount") or takes off earlier billing ("off": "billed").`);
+}
+
+
 /** Refuse a draft that shouldn't be issued as things stand: asked for already, over what is left to bill or credit, or out of date */
 function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPhase, answering }: { on: Item | undefined; items: Item[]; forPhase: ReturnType<typeof phaseFor>; answering: boolean }) {
+  sayOff({ id: it.id, createdAt: it.createdAt, fields: f }, items, 409);
   // Lines typed by hand, named for what they bill. They are issued that way
   const read = { ...f, ...workLines({ id: it.id, createdAt: it.createdAt, fields: f }, items) };
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
-  // final); once one is issued, the same ask is never issued again
-  const plain = (l: InvoiceFields["lines"]) => canonical(l.map(({ ref: _, ...rest }) => rest)), same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => plain(a) === plain(b);
-  const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
+  // final); once one is issued, the same ask is never issued again. Another phase can ask for the same, and one credited in
+  // full asks for nothing any more
+  const plain = (l: InvoiceFields["lines"]) => canonical(l.map(({ ref: _, off: _off, ...rest }) => rest)), same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => plain(a) === plain(b);
+  const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && phaseFor(i, items)?.decision.id === forPhase?.decision.id && creditRoomOn(i, items, true) > 0 && same(InvoiceFields.parse(i.fields).lines, f.lines));
   // Unless that much is still left to bill: another invoice for it was voided, or the work grew by the same amount
   // What is left never excuses a change asked for twice
   const changes = twin && InvoiceFields.parse(twin.fields).lines.some((l) => items.some((i) => i.id === l.ref && i.kind === "change"));

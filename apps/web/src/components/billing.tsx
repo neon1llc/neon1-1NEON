@@ -786,7 +786,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const [type, setType] = useState<InvoiceType>("deposit");
-  const [lines, setLines] = useState<{ text: string; amount: string; ref?: string }[]>([]);
+  const [lines, setLines] = useState<{ text: string; amount: string; ref?: string; off?: InvoiceLine["off"] }[]>([]);
   const [appliesTo, setAppliesTo] = useState("");
   // Discount or refund is neon1's to say, so neither is picked until they do
   const [refund, setRefund] = useState<boolean>();
@@ -855,11 +855,14 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     const owes = refundCredit(of, items);
     if (refund && untouched) fill(owes?.appliesTo === id ? owes : undefined);
   };
+  // Money typed off once something was billed: neon1 says what it is, since its words can't be relied on
+  const asksOff = (l: (typeof lines)[number]) => Boolean(standing) && !l.ref && (type === "deposit" || type === "progress" || type === "final") && (centsOf(l.amount, true) ?? 0) < 0;
+  const change = (i: number, to: Partial<(typeof lines)[number]>) => setLines(lines.map((x, j) => (j === i ? { ...x, ...to } : x)));
   // A line with an amount but no words is named for the kind of invoice, so it's never dropped
   const typed: InvoiceLine[] = lines.flatMap((l) => {
     const cents = centsOf(l.amount, true);
     if (cents === undefined) return [];
-    return [{ text: (l.text.trim() || TYPE_WORDS[type]).slice(0, 200), qty: 1, unitCents: cents, ref: l.ref }];
+    return [{ text: (l.text.trim() || TYPE_WORDS[type]).slice(0, 200), qty: 1, unitCents: cents, ref: l.ref, off: asksOff(l) ? l.off : undefined }];
   });
   const total = typed.reduce((n, l) => n + l.unitCents, 0);
   const unread = lines.filter((l) => l.amount.trim() && centsOf(l.amount, true) === undefined).length;
@@ -912,9 +915,12 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
           <legend>Lines</legend>
           {lines.map((l, i) => (
             <div className="inv-line" key={i}>
-              <input aria-label={`Line ${i + 1}: what it's for`} placeholder={`What it's for (e.g. ${TYPE_WORDS[type]})`} value={l.text} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} maxLength={200} />
-              <Money label={`Line ${i + 1}: amount in dollars`} placeholder="0.00" value={l.amount} onChange={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: v } : x)))} invalid={Boolean(l.amount.trim()) && centsOf(l.amount, true) === undefined} />
+              <input aria-label={`Line ${i + 1}: what it's for`} placeholder={`What it's for (e.g. ${TYPE_WORDS[type]})`} value={l.text} onChange={(e) => change(i, { text: e.target.value })} maxLength={200} />
+              <Money label={`Line ${i + 1}: amount in dollars`} placeholder="0.00" value={l.amount} onChange={(v) => change(i, { amount: v, ...((centsOf(v, true) ?? 0) < 0 !== (centsOf(l.amount, true) ?? 0) < 0 && { ref: undefined }) })} invalid={Boolean(l.amount.trim()) && centsOf(l.amount, true) === undefined} />
               {lines.length > 1 && <Act icon={X} label="Remove" title={`Remove line ${i + 1}`} run={() => setLines(lines.filter((_, j) => j !== i))} />}
+              {asksOff(l) && <div className="check-row" style={{ gridColumn: "1 / -1" }} role="radiogroup" aria-label={`Line ${i + 1}: what it takes off`}>
+                {(["discount", "billed"] as const).map((o) => <label key={o} className="check"><input type="radio" name={`inv-off-${i}`} checked={l.off === o} onChange={() => change(i, { off: o })} required /> {o === "billed" ? "Takes off earlier billing" : "Discount"}</label>)}
+              </div>}
             </div>
           ))}
           <div className="inv-lines-foot">

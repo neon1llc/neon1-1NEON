@@ -177,7 +177,7 @@
 /* An invoice's lines: words, then the amount, then remove; the total under them */
 fieldset.inv-lines { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3) var(--sp-3); margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); min-width: 0; }
 .inv-line { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: var(--sp-2); align-items: center; }
-.inv-line:not(:has(.icon-act)) { grid-template-columns: minmax(0, 1fr) 130px; }
+.inv-line:not(:has(.act-slot)) { grid-template-columns: minmax(0, 1fr) 130px; }
 .inv-lines-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-0); }
 @media (width <= 420px) {
   .inv-line { grid-template-columns: minmax(0, 1fr) 110px auto; }
