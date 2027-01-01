@@ -529,15 +529,22 @@ type Terms = PriceTerms & { title?: string };
 const named = (d: Decision) => `${typeof d.fields.code === "string" ? `${d.fields.code} ` : ""}${((d.fields.terms ?? {}) as Terms).title ?? d.title}`;
 const WORK_TYPES = ["deposit", "progress", "final"];
 const linesOf = (i: Pick<Rec, "fields">) => (i.fields.lines ?? []) as InvoiceLine[];
-/** What an agreed change adds, in cents: a cost that is one plain figure (it can hold cents), or its whole-dollar amount. Undefined when it takes words */
-const changeCents = (c: Rec): number | undefined => {
+/** What an agreed change can be billed at, in cents: its whole-dollar amount, and its cost when that is the same figure with cents, or one plain figure alone */
+const changeSums = (c: Rec): number[] => {
   const amount = approvalAmount(c), cost = String(c.fields.cost ?? "").trim();
-  return (/^\$?\s?[\d,]+(\.\d{1,2})?$/.test(cost) ? receiptCents(cost) : undefined) ?? (amount === undefined ? undefined : amount * 100);
+  const figure = /^\$?\s?[\d,]+(\.\d{1,2})?$/.test(cost) ? receiptCents(cost) : undefined;
+  return [...(figure !== undefined && (amount === undefined || Math.abs(figure - amount * 100) < 100) ? [figure] : []), ...(amount === undefined ? [] : [amount * 100])];
 };
-/** Does this change add to the price? One that only moves time, or says it costs nothing, bills nothing */
-const addsCost = (c: Rec) => changeCents(c) ?? (/^(?!no\b|none\b|nothing\b|free\b)./i.test(String(c.fields.cost ?? "").trim()) ? 1 : 0);
+/** The most an agreed change adds, or undefined when its price is only words */
+const changeCents = (c: Rec): number | undefined => { const all = changeSums(c); return all.length ? Math.max(...all) : undefined; };
+/** Does this change add to the price? Not when it only moves time, or its words say it costs nothing and name no sum */
+const addsCost = (c: Rec): boolean => {
+  const cents = changeCents(c), cost = String(c.fields.cost ?? "").trim();
+  if (cents !== undefined) return cents > 0;
+  return /\$\s?[\d,.]*[1-9]/.test(cost) || (Boolean(cost) && !/^(no(?! (more|less))|none|nothing|nil|zero|free|included|n\/?a)\b|^\W+$|^\$?\s?0|\b(no|without) (\w+ )?(cost|charge)/i.test(cost));
+};
 /** Is this line for what has this title: the title alone, or with a comma or the like after it? */
-const titledFor = (l: InvoiceLine, title: string) => Boolean(title) && l.text.toLowerCase().startsWith(title.toLowerCase()) && /^\s*($|[^\s\p{L}\p{N}])/u.test(l.text.slice(title.length));
+const titledFor = (l: InvoiceLine, title: string) => Boolean(title) && l.text.toLowerCase().startsWith(title.toLowerCase()) && /^\s*($|[,:;.(\u2013\u2014-])/.test(l.text.slice(title.length));
 /** Does this line name a record of the project? One that doesn't was typed by hand */
 const names = (items: Rec[]) => { const ids = new Set(items.map((i) => i.id)); return (l: InvoiceLine) => ids.has(l.ref ?? ""); };
 
@@ -545,7 +552,8 @@ const names = (items: Rec[]) => { const ids = new Set(items.map((i) => i.id)); r
  * A draft's lines as they are issued, with the ones typed by hand named for what they bill, so a typed deposit counts
  * toward the price as a suggested one does. A typed line with an agreed change's title, or that asks for exactly
  * what one still to be billed adds, bills that change. Any other is for the approved work, until lines that name the work
- * ask for all that is left of it: past that it is something extra. Money off beside the work stays as typed
+ * ask for all that is left of it: past that it is something extra. Money off stays as typed while the work still fits what is left: named, the next
+ * invoice would bill it back. One that takes off what was billed before is for the work
  */
 export function workLines(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Rec[]): { lines: InvoiceLine[]; typed?: true } {
   const { type, lines } = draft.fields, phase = phaseFor(draft, items), d = phase?.decision as Decision | undefined;
@@ -555,19 +563,24 @@ export function workLines(draft: { id?: string; createdAt?: string; fields: Pick
   for (const l of lines) billed.add(l.ref);
   const changes = type === "deposit" ? [] : agreedSince(d, phase!.items).filter(addsCost);
   const title = (c: Rec) => String((c as { title?: string }).title ?? "").trim();
-  const forChange = (l: InvoiceLine) => {
-    const titled = changes.filter((c) => titledFor(l, title(c))).sort((a, b) => title(b).length - title(a).length), open = (c: Rec) => !billed.has(c.id);
-    const c = titled.find(open) ?? changes.find((c) => open(c) && lineCents(l) > 0 && changeCents(c) === lineCents(l)) ?? titled[0];
-    if (c) billed.add(c.id);
-    return c?.id;
-  };
+  // Titles first, so a line that only happens to ask for the same amount can't take a change from the line that names it
+  const open = (c: Rec) => !billed.has(c.id), found = new Map<InvoiceLine, string>();
+  const take = (l: InvoiceLine, c: Rec | undefined) => { if (c) { billed.add(c.id); found.set(l, c.id); } };
+  for (const l of lines) {
+    const mine = named(l) ? [] : changes.filter((c) => titledFor(l, title(c))).sort((a, b) => title(b).length - title(a).length);
+    take(l, mine.find(open) ?? mine[0]);
+  }
+  for (const l of lines) if (!named(l) && !found.has(l) && lineCents(l) > 0) take(l, changes.find((c) => open(c) && changeSums(c).includes(lineCents(l))));
   const at = asksFor({ type, lines: lines.filter(named) }, items, draft), full = at && type !== "deposit" && at.asks >= at.left;
+  const work = asksFor({ type, typed: true, lines: lines.filter((l) => l.unitCents > 0 && (!named(l) || l.ref === d.id) && !found.has(l)).map((l) => ({ ...l, ref: d.id })) }, items, draft);
+  const before = (l: InvoiceLine) => work!.billed > 0 && (-lineCents(l) === work!.billed || (/\b(deposit|invoiced|billed|INV-|(already|earlier|previously) paid)/i.test(l.text) && !/discount|goodwill|courtesy/i.test(l.text)));
+  const off = (l: InvoiceLine) => l.unitCents < 0 && (at || (work && work.asks <= work.left && !before(l)));
   let typed: true | undefined;
   const read = lines.map((l) => {
     if (named(l)) return l;
-    const change = forChange(l);
+    const change = found.get(l);
     if (change) return { ...l, ref: change };
-    if (full || (at && l.unitCents < 0)) return l;
+    if (full || off(l)) return l;
     typed = true;
     return { ...l, ref: d.id };
   });
@@ -575,19 +588,21 @@ export function workLines(draft: { id?: string; createdAt?: string; fields: Pick
 }
 
 /**
- * The same records, with a deposit whose lines name nothing counted toward the decision it was paid for: one issued before
- * the approval, or before issuing named them. Not one credited in full, nor one for a job invoiced to its end, on lines that name
- * nothing either, before this decision was approved (workPrice)
+ * The same records, with an invoice whose lines name no work counted toward the decision it was for: one issued before
+ * issuing named them, or a deposit paid before the approval. Not one credited in full, one from before any approval of this
+ * work, nor one for a job invoiced to its end, on lines that name nothing either, before this decision was approved (workPrice)
  */
 export function tied<T extends Rec>(items: T[]): T[] {
-  const named = names(items);
+  const named = names(items), decided = new Set(items.filter((i) => i.kind === "decision").map((i) => i.id)), forWork = (l: InvoiceLine) => decided.has(l.ref ?? "");
   return items.map((i) => {
-    if (i.kind !== "invoice" || i.status === "draft" || i.fields.type !== "deposit" || linesOf(i).some(named)) return i;
+    if (i.kind !== "invoice" || i.status === "draft" || !WORK_TYPES.includes(String(i.fields.type)) || linesOf(i).every(named) || linesOf(i).some(forWork)) return i;
     const phase = phaseFor(i, items), since = String(phase?.decision.fields.approvedAt ?? "");
     const before = (x: Rec) => String(x.fields.issuedAt ?? "~") <= since;
-    const over = before(i) && phase?.items.some((x) => x.kind === "invoice" && isIssued(x) && x.fields.type === "final" && before(x) && !linesOf(x).some(named));
-    if (!phase || over || creditRoomOn(i, items, true) <= 0) return i;
-    return { ...i, fields: { ...i.fields, lines: linesOf(i).map((l) => ({ ...l, ref: phase.decision.id })) } };
+    const over = before(i) && phase?.items.some((x) => x.kind === "invoice" && isIssued(x) && x.fields.type === "final" && before(x) && !linesOf(x).some(forWork) && !linesOf(x).every(named));
+    const ids = phase && lineage(phase.decision as never, items);
+    const early = i.fields.type !== "deposit" && !items.some((x) => ids?.has(x.id) && String(x.fields.approvedAt ?? "") <= String(i.fields.issuedAt ?? "~"));
+    if (!phase || over || early || creditRoomOn(i, items, true) <= 0) return i;
+    return { ...i, fields: { ...i.fields, lines: linesOf(i).map((l) => (named(l) ? l : { ...l, ref: phase.decision.id })) } };
   });
 }
 // The earlier invoices for this decision's work, or an earlier decision's it replaced (deposit and
@@ -821,16 +836,30 @@ export function overBilled(f: Asking, items: Rec[], drafted: string, draft: Made
   const deposit = f.type === "deposit" && at.billed > 0 ? depositCents(at.price) : undefined;
   const left = deposit === undefined ? at.left : Math.min(at.left, deposit - at.billed);
   if (at.asks <= left) return undefined;
-  const since = at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1);
+  // A deposit asked twice is told by the deposit, not by whatever was billed last
+  const since = (deposit === undefined ? undefined : at.on.filter((i) => i.fields.type === "deposit").at(-1)) ?? at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1);
   return { by: since ?? (f.typed || deposit !== undefined ? at.on.at(-1) : undefined), left: Math.max(0, left), ...(left < at.left ? { deposit } : {}) };
 }
 type Asking = Pick<InvoiceFields, "type" | "lines" | "typed">;
 type Made = { id?: string; createdAt?: string };
 
-/** The invoice issued for the same work since this refund was given on `on`, when voiding the refund would bill the work past its price */
-export function billedSinceRefund(on: Rec, refund: Rec, items: Rec[]): Rec | undefined {
-  const at = isRefund(refund, items) ? asksFor(InvoiceFields.parse(tied(items).find((i) => i.id === on.id)?.fields ?? on.fields), items.filter((i) => i.id !== on.id && i.id !== refund.id)) : undefined;
-  return at && at.asks > at.left ? at.on.filter((i) => String(i.fields.issuedAt ?? "") > String(refund.fields.issuedAt ?? "~")).at(-1) : undefined;
+/**
+ * Does what is left to bill rest on this credit? On any refund, and on a credit that took back in full an invoice whose
+ * lines name no work, which counts for nothing until the credit is voided (tied)
+ */
+export function creditCounts(credit: Rec, items: Rec[]): boolean {
+  if (isRefund(credit, items)) return true;
+  const on = items.find((i) => i.id === credit.fields.appliesTo);
+  return Boolean(on) && WORK_TYPES.includes(String(on!.fields.type)) && !linesOf(on!).every(names(items)) && creditRoomOn(on!, items, true) <= 0;
+}
+
+/** The invoice issued for the same work since this credit was given on `on`, when voiding the credit would bill the work past its price */
+export function billedSinceRefund(on: Rec, credit: Rec, items: Rec[]): Rec | undefined {
+  if (!creditCounts(credit, items)) return undefined;
+  items = items.filter((i) => i.id !== credit.id);
+  const back = tied(items).find((i) => i.id === on.id) ?? on;
+  const at = asksFor(InvoiceFields.parse(back.fields), items.filter((i) => i.id !== on.id));
+  return at && at.asks > at.left ? at.on.filter((i) => String(i.fields.issuedAt ?? "") > String(credit.fields.issuedAt ?? "~")).at(-1) : undefined;
 }
 
 /**
@@ -1046,12 +1075,23 @@ function owedBack(d: Decision, items: Rec[]) {
     toBill -= n;
     return { ...c, cents: c.cents - n };
   }).filter((c) => c.cents > 0);
-  // What neon1 typed on an estimate needn't be in its hours, so the hours don't say it was too much
-  // A final states what all of it came to; a progress invoice adds its own amount
-  const typed = price.kind === "fixed" ? [] : items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.typed && i.fields.type !== "deposit");
-  const asked = typed.some((i) => i.fields.type === "final") ? account.billed : earned + typed.flatMap(linesOf).filter((l) => account.ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
+  // Typed before any hours were logged, an invoice on an estimate was checked against its high end, so later hours don't say
+  // it was too much. A final then states what all of it came to, and a progress invoice adds its own amount
+  const logged = items.filter((i) => i.kind === "time" && !i.fields.noCharge).map((i) => String((i as { createdAt?: string }).createdAt ?? ""));
+  const typed = price.kind === "fixed" ? [] : items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.typed && i.fields.type !== "deposit" && !logged.some((at) => at <= String(i.fields.issuedAt ?? "")));
+  const asked = typed.length && (!logged.length || typed.some((i) => i.fields.type === "final")) ? account.billed : earned + typed.flatMap(linesOf).filter((l) => account.ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
   const worked = price.kind === "fixed" ? earned : Math.max(earned, Math.min(price.highCents, asked));
-  const excess = Math.max(0, account.billed - Math.max(worked, account.discounts));
+  // Older invoices that name no work leave less to bill, but don't always say money is owed back: a progress or final one
+  // can hold extras, and a deposit was often put right by hand on a final that didn't take it off
+  const asStored = new Map(items.map((i) => [i.id, linesOf(i)])), now = tied(items).filter((i) => i.kind === "invoice" && isIssued(i));
+  const ours = (i: Rec) => linesOf(i).filter((l) => account.ids.has(l.ref ?? ""));
+  const finals = now.filter((i) => i.fields.type === "final" && ours(i).length);
+  const missed = (deposit: Rec) => finals.length > 0 && !finals.some((i) => {
+    const was = priceOf((items.find((x) => x.id === ours(i)[0]!.ref)?.fields.terms ?? {}) as Terms);
+    return was?.kind === "fixed" ? account.billed <= was.totalCents : ours(i).some((l) => l.unitCents < 0 && l.text.includes(String(deposit.fields.number)));
+  });
+  const loose = now.filter((i) => i.fields.type !== "deposit" || missed(i)).reduce((n, i) => n + linesOf(i).reduce((m, l, at) => (account.ids.has(l.ref ?? "") && l.ref !== asStored.get(i.id)![at]?.ref ? m + lineCents(l) : m), 0), 0);
+  const excess = Math.max(0, account.billed - loose - Math.max(worked, account.discounts));
   // Never more than the client is still asked for once the waiting credits are spent
   const net = Math.max(0, account.billed + Math.max(0, earned - account.billed) - account.discounts + waiting.reduce((n, c) => n + c.cents, 0));
   return { price, at, earned, account, waiting, excess, net };
