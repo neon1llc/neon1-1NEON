@@ -349,7 +349,7 @@ async function freshVersions(value: unknown, bound: Map<string, string>, version
     let found: { version: number } | undefined;
     if (m[1] === "org") found = await repo.getTenant(id) ?? undefined;
     else if (m[1] === "project") found = await repo.getProject(tid, id);
-    else if (m[1] === "member") found = await repo.getMember(tid, id);
+    else if (m[1] === "member" || m[1] === "user") found = await repo.getMember(tid, id);
     else {
       // Items (of any kind name) live in one of the case's projects
       for (const [k, pid] of bound) {
