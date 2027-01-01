@@ -132,8 +132,9 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
       // Below the window's end this is less than nothing, which the browser leaves out
       wk.style.minHeight = `${innerHeight - top}px`;
     };
-    reach();
     const turn = () => { reach(); fit(); };
+    // Fitted at once, not on the observer's first word: until then the line could stand over the filters in a short window
+    turn();
     window.addEventListener("resize", turn);
     return () => { seen.disconnect(); root().style.removeProperty("--pb-h"); window.removeEventListener("resize", turn); giveBack(wk); };
   }, []);
