@@ -98,16 +98,22 @@ const rowOf = (tid: string, a: Assessment) => {
 };
 
 
+/** Past a first read: it has options (or an agreed one), or, for a client, neon1 has already moved it on
+ * from the first stage */
+export function pastAssessing(t: Tenant, p: Project, items: Parameters<typeof readinessOf>[1]): boolean {
+  const lanes = stagesFor(t, p);
+  const first = (lanes.find((x) => !x.hidden) ?? lanes[0])?.id;
+  return readinessOf(p, items).steps.options || (!isProspect(t) && p.stageId !== first);
+}
+
 /** Every open project with its outline, newest first, and when each was last sent for a first read */
 async function projectsOf(repo: Kit["repo"], t: Tenant, history: Record<string, string>): Promise<{ list: RequestProject[]; byKey: Map<string, Project> }> {
-  const first = (p: Project) => { const lanes = stagesFor(t, p); return (lanes.find((x) => !x.hidden) ?? lanes[0])?.id; };
   const live = (await repo.listProjects(t.id)).filter((p) => !p.archived && !isOver(p, stagesFor(t, p)));
   live.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const list = await Promise.all(live.slice(0, 20).map(async (p) => {
     const items = await repo.listItems(t.id, p.id);
-    // Past assessing: it has options (or an agreed one), or, for a client, neon1 has already moved it on
-    // from the first stage. Next step leaves those out
-    const decided = readinessOf(p, items).steps.options || (!isProspect(t) && p.stageId !== first(p));
+    // Next step leaves out what is past assessing
+    const decided = pastAssessing(t, p, items);
     return { key: p.key, name: p.name, outline: outlineOf(p, items), ...(history[p.key] ? { sentAt: history[p.key] } : {}), ...(decided ? { decided } : {}) };
   }));
   return { list, byKey: new Map(live.map((p) => [p.key, p])) };

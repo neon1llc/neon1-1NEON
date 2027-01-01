@@ -56,6 +56,20 @@ describe("a first read request under pressure", () => {
   const sweep = (ms: number) => sweepRequests({ repo, d: { mailer } as never, cfg }, { at: new Date(Date.now() + ms) });
   const MIN = 60 * 1000;
 
+  it("keeps a sent first read under neon1's Needs you until the project has options, and never shows the client", async () => {
+    const a = await account();
+    const p = await a.project("Intake form");
+    const reads = async (who: string) => ((await (await as(who, `/t/${a.tid}/workspace`)).json()) as { waiting: { itemId: string }[] }).waiting.filter((w) => w.itemId === `read-${p.id}`);
+    expect((await a.save({ note: NOTE, projects: [p.key] })).status).toBe(200);
+    expect(await reads(OP)).toHaveLength(0);
+    await sweep(31 * MIN);
+    expect(await reads(OP)).toHaveLength(1);
+    expect(await reads(a.email)).toHaveLength(0);
+    const option = await as(OP, `/t/${a.tid}/projects/${p.id}/items`, "POST", { kind: "option", title: "Small fix", status: "proposed" });
+    expect(option.status).toBeLessThan(300);
+    expect(await reads(OP)).toHaveLength(0);
+  });
+
   it("takes six saves at once and emails neon1 once, with the last one saved", async () => {
     const a = await account();
     const p = await a.project("Intake forms");
