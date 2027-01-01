@@ -33,13 +33,20 @@ export function DayPanel({ tid, base, day, entries, events, canWrite, close }: {
   useEffect(() => setEditing(entries.length ? undefined : canWrite ? "new" : undefined), [day]); // eslint-disable-line react-hooks/exhaustive-deps
   // The day opens under the month, which can be past the card's own end or the window's: bring it into view, no further than needed
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.scrollIntoView({ block: "nearest", behavior: lessMotion() ? "auto" : "smooth" }); }, [day]);
+  const show = (glide = !lessMotion()) => box.current?.scrollIntoView({ block: "nearest", behavior: glide ? "smooth" : "auto" });
+  useEffect(() => { show(); }, [day]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A form that closes leaves the card scrolled past the day, so bring the day back to show what was added or changed
+  const hadForm = useRef(false);
+  useEffect(() => {
+    if (hadForm.current && editing === undefined) show(false);
+    hadForm.current = editing !== undefined;
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = async (ev: CalEvent) => {
     const many = ev.repeat !== "none";
-    if (!(await ask({ title: `Remove "${ev.title}"?`, body: many ? "It leaves the calendar on every day it repeats." : "It comes off the calendar.", yes: "Remove", danger: true }))) return;
+    if (!(await ask({ title: `Delete "${ev.title}"?`, body: many ? "It leaves the calendar on every day it repeats." : "It comes off the calendar.", yes: "Delete", danger: true }))) return;
     try {
       await api(`/t/${tid}/events/${ev.id}?version=${ev.version}`, { method: "DELETE" });
-      toast(`Removed "${ev.title}".`);
+      toast(`Deleted "${ev.title}".`);
       void qc.invalidateQueries({ queryKey: ["calendar", tid] });
       refresh();
     } catch (e) { toast(problem(e)); }
