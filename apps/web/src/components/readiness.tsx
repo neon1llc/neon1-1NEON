@@ -84,7 +84,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
       <h2 className="section-h" id="ready-h">Outline <small>{n} of {OUTLINE_PARTS.length}</small></h2>
       <p className="small muted">All optional. Add what you know.</p>
       {parts}
-      {canWrite && <p className="actions"><Link className="btn btn-primary btn-sm" to={`/o/${slug}/workspace?ask=${p.key}#next-step`}>Review first read request</Link></p>}
+      {canWrite && <p className="actions"><Link className="btn btn-primary btn-sm" to={`/o/${slug}/workspace?ask=${p.key}#first-read`}>Review first read request</Link></p>}
       <details className="n1-fold n1-more">
         <summary><span>What happens after you ask</span></summary>
         <ol className="ready-steps">

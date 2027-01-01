@@ -513,7 +513,7 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
     const ask = prospect ? assessmentAt({ key: p.key, first: stage.id === (lanes.find((s) => !s.hidden) ?? lanes[0])?.id, options: options.some((o) => o.status !== "draft"), projects: asked.data?.projects, saved: asked.data?.assessment?.projects }) : undefined;
     text = ask === "outline" && mayWrite && !asked.isLoading ? <>This is your outline. Add what you can, then request a first read.</>
       : <>{ask === "sent" ? "neon1 has your first read request, and the reply comes by email. " : ask === "requested" ? "You've requested a first read. " : ""}Nothing needs you right now.{!prospect && !p.paused && <> {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>}<Behind project={p} items={items} /></>;
-    if (ask === "outline" && mayWrite && !asked.isLoading) action = { to: `/o/${org.slug}/workspace?ask=${p.key}#next-step`, label: "Request a first read" };
+    if (ask === "outline" && mayWrite && !asked.isLoading) action = { to: `/o/${org.slug}/workspace?ask=${p.key}#first-read`, label: "Request a first read" };
   } else if (stage?.exit) {
     text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> Once that's done, move it to <b>{nextName}</b>.</> : ""}</>;
     if (drives && !gated) move = ahead;

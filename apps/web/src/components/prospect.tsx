@@ -4,8 +4,8 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigationType } from "react-router";
 import { OutLink } from "@neon1llc/portal/out-link";
 import { api, BASE_PATH, HttpError } from "../lib/api.ts";
 import { useSession } from "../lib/context.ts";
@@ -91,6 +91,11 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   // One key per attempt at a call request: pressing again after a lost reply is the same request, not a second
   const callKey = useRef("");
   const base = `/o/${slug}`;
+  // A "Request a first read" link from a project lands on the form itself, which sits under Next step
+  const { hash } = useLocation();
+  const arrived = useNavigationType() !== "POP";
+  const loaded = Boolean(asked.data);
+  useEffect(() => { if (arrived && hash === "#first-read") document.getElementById("first-read")?.scrollIntoView({ block: "start" }); }, [hash, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   // Projects already agreed are past assessing; a client with none left to assess sees no card at all
   const list = (asked.data?.projects ?? []).filter((p) => !p.decided);
   const limit = asked.data?.limit ?? 3;
@@ -277,7 +282,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
         </div>
       </section>
     )}
-    <section id="next-step" className={`card request-ask${locked ? " is-locked" : ""}`} aria-labelledby="request-h" aria-busy={asked.isPending} {...(prospect ? {} : { "data-tour": "next-step-ask" })}>
+    <section id={prospect ? "first-read" : "next-step"} className={`card request-ask${locked ? " is-locked" : ""}`} aria-labelledby="request-h" aria-busy={asked.isPending} {...(prospect ? {} : { "data-tour": "next-step-ask" })}>
       <h2 className="section-h" id="request-h">Request a first read</h2>
       <p className="muted ns-intro">{intro}</p>
       {/* A client keeps it simple: only what was sent, and when */}
@@ -307,11 +312,11 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
         <div className="actions next-actions">
           {locked
             ? <>
-                <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={startEdit}>Edit</button>
+                <button key="edit" type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={startEdit}>Edit</button>
                 {saved?.state === "waiting" && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void withdraw()}>Withdraw</button>}
               </>
             : <>
-                <button type="submit" className="btn btn-primary btn-sm" disabled={!ready || busy} aria-describedby={blocker && !busy ? "ask-why" : undefined}>{busy ? "Saving…" : saved ? "Save changes" : "Request a first read"}</button>
+                <button key="send" type="submit" className="btn btn-primary btn-sm" disabled={!ready || busy} aria-describedby={blocker && !busy ? "ask-why" : undefined}>{busy ? "Saving…" : saved ? "Save changes" : "Request a first read"}</button>
                 {blocker && !busy && <span id="ask-why" className="ns-why">{blocker}</span>}
                 {editing && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { setEditing(false); setPicked(undefined); setError(""); setTouched(false); }}>Cancel</button>}
               </>}
