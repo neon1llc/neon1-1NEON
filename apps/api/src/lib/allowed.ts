@@ -261,7 +261,7 @@ Object.assign(ROUTES, {
   "POST /t/:tid/projects/:pid/invoices/:iid/dispute": ["read", "a decider, an admin, or whoever pays; the route checks who"],
 });
 for (const step of [
-  "invoices", "invoices/:iid/issue", "invoices/:iid/void", "invoices/:iid/sent", "invoices/:iid/payments", "invoices/:iid/autopay/charge", "invoices/:iid/dispute/resolve",
+  "invoices", "invoices/:iid/issue", "invoices/:iid/void", "invoices/:iid/sent", "invoices/:iid/payments", "invoices/:iid/payments/:payid/reverse", "invoices/:iid/autopay/charge", "invoices/:iid/dispute/resolve",
   "handover", "waiting", "waiting/clear", "pay-notice", "end-notice", "pause", "resume", "end",
 ]) ROUTES[`POST /t/:tid/projects/:pid/${step}`] = "neon1";
 ROUTES["PATCH /t/:tid/projects/:pid/invoices/:iid"] = "neon1";

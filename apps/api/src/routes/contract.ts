@@ -229,7 +229,7 @@ export function contractRoutes(app: App, k: Kit) {
       const all = credit ? [...items, credit] : items, asked = undisputedOn(kept, all);
       const later = asked > 0 ? chargeLater(t, kept, today, resumed, ts) : undefined, invoice = later?.invoice ?? kept;
       // What stays owed of the disputed amount, and when: its charge, unless that waits for the work to be accepted, or its day
-      const cents = Math.min(asked, dispute.cents - (input.creditCents ?? 0)), part = duesOn(invoice, all).at(-1);
+      const cents = Math.min(asked, dispute.cents - (input.creditCents ?? 0)), dues = duesOn(invoice, all), part = dues.find((x) => x.answered) ?? dues.at(-1);
       const charge = later?.on && !awaitsAcceptance(p, all, f.type, invoice) ? `charged to ${later.method} on ${longDay(later.on)}, unless you choose to pay another way` : undefined;
       const by = part?.due && `due ${longDay(part.due)}`;
       const owed = left <= 0 ? "nothing is left to pay" : `${money(left)} is left to pay${charge && asked === left ? `, ${charge}` : charge ? `, ${money(asked)} of it ${charge}` : by ? `, ${part.cents < left ? `${money(part.cents)} of it ` : ""}${by}` : ""}`;

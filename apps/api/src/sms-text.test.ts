@@ -11,6 +11,7 @@ describe("text notices", () => {
     ["message.created", "FLOW-1: Raj Patel wrote: the alarm code is 4411", "Raj Patel", "FLOW-1: Raj Patel wrote a message"],
     ["invoice.issued", "FLOW-1: issued 0007 for $1,250, due May 1", "Pradeep", "FLOW-1: issued 0007, due May 1 (Pradeep)"],
     ["payment.received", "FLOW-1: $500 received on 0007, paid in full", undefined, "FLOW-1: payment received on 0007"],
+    ["payment.reversed", "FLOW-1: $1,200.00 recorded on INV-0007 as received January 2, 2027 was reversed, so $1,200.00 is owed again, due January 17, 2027: Bounced", undefined, "FLOW-1: a payment on INV-0007 was reversed"],
     ["invoice.disputed", "FLOW-1: Raj disputed $200 of 0007: we never got it", "Raj", "FLOW-1: Raj disputed 0007"],
     ["project.moved", "Moved FLOW-1 to Build (quote issued)", "Pradeep", "Moved FLOW-1 to Build (Pradeep)"],
     ["handoff.accepted", 'FLOW-1: Raj accepted "Final handover": thanks, signed by Raj Patel', "Raj", 'FLOW-1: Raj accepted "Final handover"'],

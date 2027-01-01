@@ -4,7 +4,7 @@
 // file has been tried. No api.ts import, so tests drive it with a fake API.
 
 
-import { InvoiceFields, duesOn, invoiceTotal, KIND_LAYER, OptionFields, reversedCents, PaymentFields, revisions, type AuditEvent, type BillingDetails, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
+import { InvoiceFields, bankTookCents, duesOn, handReversal, invoiceTotal, KIND_LAYER, OptionFields, reversedCents, PaymentFields, revisions, type AuditEvent, type BillingDetails, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import { csv } from "./csv.ts";
 import { expectedBytes, manifest, permanent, plan, readme, reason, sha256, size, type FileEntry, type Held, type Manifest, type Planned, type Reads, type RecordEntry } from "./export-plan.ts";
 import type { MemberRow } from "./types.ts";
@@ -179,15 +179,16 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
   }), ["project", "option", "code", "approvedBy", "approvedAt", "signedAs", "reason", "replacesEarlier", "addsToEarlier", "price", "depositPercent"])]);
   out.push(["invoices.csv", csv(all.filter(({ i }) => i.kind === "invoice" && i.status !== "draft").map(({ i, key, items }) => {
     const f = InvoiceFields.safeParse(i.fields).data;
-    // What stays owed of a disputed amount has a day of its own
-    const later = f && i.status === "issued" ? duesOn(i, items).find((x) => x.answered) : undefined;
-    return { project: key, number: f?.number ?? "", type: f?.type ?? "", status: i.status, issuedAt: f?.issuedAt ?? "", dueDate: f?.dueDate ?? "", disputedPartOwed: later ? dollars(later.cents) : "", disputedPartDue: later?.due ?? "", total: f ? dollars(invoiceTotal(f)) : "", lines: f?.lines.map((l) => `${l.text}: ${dollars(Math.round(l.qty * l.unitCents))}`).join("; ") ?? "", note: f?.note ?? "", voided: f?.voided ? `${f.voided.at} by ${f.voided.name}: ${f.voided.reason}` : "" };
-  }), ["project", "number", "type", "status", "issuedAt", "dueDate", "disputedPartOwed", "disputedPartDue", "total", "lines", "note", "voided"])]);
+    // What stays owed of a disputed amount, or of a reversed payment, has a day of its own
+    const dues = f && i.status === "issued" ? duesOn(i, items) : [], later = dues.find((x) => x.answered), again = dues.filter((x) => x.reversed);
+    return { project: key, number: f?.number ?? "", type: f?.type ?? "", status: i.status, issuedAt: f?.issuedAt ?? "", dueDate: f?.dueDate ?? "", disputedPartOwed: later ? dollars(later.cents) : "", disputedPartDue: later?.due ?? "", reversedPartOwed: dollars(again.reduce((n, x) => n + x.cents, 0) || undefined), reversedPartDue: again.map((x) => x.due).join("; "), total: f ? dollars(invoiceTotal(f)) : "", lines: f?.lines.map((l) => `${l.text}: ${dollars(Math.round(l.qty * l.unitCents))}`).join("; ") ?? "", note: f?.note ?? "", voided: f?.voided ? `${f.voided.at} by ${f.voided.name}: ${f.voided.reason}` : "" };
+  }), ["project", "number", "type", "status", "issuedAt", "dueDate", "disputedPartOwed", "disputedPartDue", "reversedPartOwed", "reversedPartDue", "total", "lines", "note", "voided"])]);
   const invoiceNo = new Map(all.filter(({ i }) => i.kind === "invoice").map(({ i }) => [i.id, String((i.fields as { number?: string }).number ?? "")]));
   out.push(["payments.csv", csv(all.filter(({ i }) => i.kind === "payment").map(({ i, key }) => {
     const f = PaymentFields.safeParse(i.fields).data;
-    return { project: key, invoice: f ? invoiceNo.get(f.invoiceId) ?? "" : "", amount: dollars(f?.amountCents), takenBack: dollars(reversedCents(i) || undefined), method: f?.method ?? "", reference: f?.ref ?? "", receivedAt: f?.receivedAt ?? "", status: i.status === "done" ? "received" : i.status };
-  }), ["project", "invoice", "amount", "takenBack", "method", "reference", "receivedAt", "status"])]);
+    const undone = handReversal(i);
+    return { project: key, invoice: f ? invoiceNo.get(f.invoiceId) ?? "" : "", amount: dollars(f?.amountCents), takenBack: dollars(bankTookCents(i) + reversedCents(i, "held") || undefined), reversed: dollars(undone?.cents), reversedOn: undone?.at ?? "", reversalReason: undone?.hand?.note ?? "", method: f?.method ?? "", reference: f?.ref ?? "", receivedAt: f?.receivedAt ?? "", status: i.status === "done" ? "received" : i.status };
+  }), ["project", "invoice", "amount", "takenBack", "reversed", "reversedOn", "reversalReason", "method", "reference", "receivedAt", "status"])]);
   out.push(["risks.csv", csv(all.filter(({ i }) => i.kind === "risk").map(({ i, key }) => ({
     project: key,
     title: i.title,

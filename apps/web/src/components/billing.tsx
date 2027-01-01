@@ -5,13 +5,14 @@
 
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
-import { duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { bankTookCents, givenLater, handReversal, netCents, reversible, duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { approvalAmount, changeCostWords } from "@1neon/domain";
-import { STATE_WORDS } from "../lib/invoice-words.ts";
+import { METHOD_WORDS, STATE_WORDS } from "../lib/invoice-words.ts";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
 import { Act } from "./act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
-import { useEffect, useState, type ReactNode, useRef } from "react";
+import { Suspense, useEffect, useState, type ReactNode, useRef } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
 import { api, DEMO, HttpError, NEW_TAB, send, apiOnce } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
@@ -19,6 +20,9 @@ import { logHours } from "../lib/work.ts";
 import { useDeleteItem } from "./delete-item.ts";
 import { Dialog, Money, dateLabel, useAsk, useToast } from "./ui.tsx";
 import { useOrg, useSession } from "../lib/context.ts";
+
+// Rarely needed, so it loads when it's opened
+const ReversePayment = lazyChunk(() => import("./reverse-payment.tsx").then((m) => ({ default: m.ReversePayment })));
 
 
 // --- Paying ---------------------------------------------------------------------------------
@@ -518,7 +522,6 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
 
 // Invoice types, states and payment methods in words
 const TYPE_WORDS: Record<InvoiceType, string> = { deposit: "Deposit", progress: "Progress", final: "Final", reimbursement: "Purchases at cost", retainer: "Care plan", credit: "Credit" };
-const METHOD_WORDS: Record<PaymentMethod, string> = { ach: "bank transfer (ACH)", card: "card", check: "check", zelle: "Zelle", wire: "wire", other: "other" };
 
 /** Dollars typed by a person ("1,250.50") as cents, or undefined when it isn't an amount */
 const centsOf = (s: string, signed = false) => {
@@ -541,6 +544,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   const [paying, setPaying] = useState<Item>();
   const [sending, setSending] = useState<Item>();
   const [voiding, setVoiding] = useState<Item>();
+  const [reversing, setReversing] = useState<Item>();
   const invoices = items.filter((i) => i.kind === "invoice").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const today = todayIn(org.timeZone);
 
@@ -630,12 +634,12 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         const clearing = on.filter((i) => i.status === "pending");
         const payable = payableOn(inv, items);
         const bankHeld = bankHeldOn(inv, items);
-        const takenBack = on.reduce((s, i) => s + reversedCents(i) - reversedCents(i, "held"), 0);
+        const takenBack = on.reduce((s, i) => s + bankTookCents(i), 0);
         // A disputed part waits for its answer, so Pay asks only for the rest
         const due = undisputedOn(inv, items);
-        const dues = duesOn(inv, items), later = dues[1], dueDate = firstDueOn(inv, items);
-        // neon1's charge shows its day first: one not scheduled before, or what was disputed and isn't due yet
-        const notice = !f.autopay || f.autopay.status === "off" || f.autopay.held || dues.some((x) => x.answered && x.due! > todayIn(org.timeZone));
+        const dues = duesOn(inv, items), dueDate = firstDueOn(inv, items);
+        // neon1's charge shows its day first: one not scheduled before, or what was disputed or reversed and isn't due yet
+        const notice = !f.autopay || f.autopay.status === "off" || f.autopay.held || dues.some((x) => givenLater(x) && x.due! > todayIn(org.timeZone));
         const failed = failedOn(inv, items);
         // Until the charge answers, nothing else can settle it
         const charging = chargingNow(inv, new Date().toISOString());
@@ -653,8 +657,8 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {bankHeld > 0 && <span>{money(bankHeld)} disputed with the bank</span>}
                 {takenBack > 0 && <span>{money(takenBack)} taken back by the bank</span>}
                 {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
-                {dueDate && state !== "paid" && state !== "credited" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(dueDate)}{later && `, ${money(later.cents)} of it ${dateLabel(later.due)}`}</span>}
-                {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}
+                {dueDate && state !== "paid" && state !== "credited" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(dueDate)}{dues.slice(1).map((x) => `, ${money(x.cents)} of it ${dateLabel(x.due)}`)}</span>}
+                {paidOn.map((x, i) => { const r = handReversal({ fields: x }); return <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}{r && `, reversed ${dateLabel(r.at)}: ${r.hand!.note}`}</span>; })}
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
                 {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
@@ -683,7 +687,8 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {me.operator && inv.status === "draft" && <button className="btn btn-ghost btn-sm" onClick={() => void drop(inv)}>Delete</button>}
                 {me.operator && owedBack > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
                 {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
-                {me.operator && inv.status === "issued" && !charging && !paidOn.length && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}
+                {me.operator && !charging && inv.status !== "void" && on.some(reversible) && <button className="btn btn-ghost btn-sm" onClick={() => setReversing(inv)}>Reverse a payment</button>}
+                {me.operator && inv.status === "issued" && !charging && paidOn.every((x) => handReversal({ fields: x })) && !items.some((i) => i.fields.appliesTo === inv.id && i.status !== "void" && i.fields.sent) && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}
               </div>
             </div>
           </div>
@@ -696,6 +701,11 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
       <Dialog open={Boolean(sending)} onClose={() => setSending(undefined)} label="Record money sent">
         <SentForm paidBy={sending ? paidBy(sending, items) : undefined} onCancel={() => setSending(undefined)} onSave={(body) => { const credit = sending!; void act(`${path}/invoices/${credit.id}/sent`, { ...body, version: (items.find((i) => i.id === credit.id) ?? credit).version }, "Recorded.").then((ok) => { if (ok) setSending(undefined); }); }} />
       </Dialog>
+      <Dialog open={Boolean(reversing)} onClose={() => setReversing(undefined)} label="Reverse a payment" title={`Reverse a payment on ${String(reversing?.fields.number ?? "")}`} settingsHeader protectDraft>
+        {reversing && <Suspense fallback={<p className="helper" role="status">Opening…</p>}>
+          <ReversePayment invoice={items.find((i) => i.id === reversing.id) ?? reversing} items={items} project={project} onCancel={() => setReversing(undefined)} onReverse={(payment, reason) => { void act(`${path}/invoices/${reversing.id}/payments/${payment.id}/reverse`, { version: payment.version, reason }, "Reversed. Both stay on record.").then((ok) => { if (ok) setReversing(undefined); }); }} />
+        </Suspense>}
+      </Dialog>
       <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice" title="Void this invoice?" settingsHeader protectDraft>
         <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void.").then((ok) => { if (ok) setVoiding(undefined); }); }} />
       </Dialog>
@@ -706,7 +716,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
 /** The method the client paid the credited invoice with, when every payment on it used the same one */
 function paidBy(credit: Item, items: Item[]): PaymentMethod | undefined {
   const on = InvoiceFields.parse(credit.fields).appliesTo;
-  const used = new Set(items.filter((i) => i.kind === "payment" && i.fields.invoiceId === on && received(i)).map((i) => PaymentFields.parse(i.fields).method));
+  const used = new Set(items.filter((i) => i.kind === "payment" && i.fields.invoiceId === on && received(i) && netCents(i) > 0).map((i) => PaymentFields.parse(i.fields).method));
   return used.size === 1 ? [...used][0] : undefined;
 }
 

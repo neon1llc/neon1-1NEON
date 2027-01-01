@@ -35,7 +35,7 @@ export async function datedThings(repo: Repo, t: Tenant, me: string, from: strin
         const parts = duesOn(i, shown), isLate = lateOn(i, shown, today).length > 0, moving = left - parts.reduce((n, x) => n + x.cents, 0);
         for (const [n, x] of (parts.length ? parts : [{ cents: 0, due: firstDueOn(i, shown) }]).entries()) {
           const date = x.due ?? f.dueDate, late = isLate && x.cents > 0 && date < today;
-          const e: CalEntry = { date, title: `${f.number ?? "Invoice"} due: ${dollars(x.cents + (n ? 0 : moving))}`, kind: "invoice", source: "work", projectKey: p.key, itemId: i.id, ...(x.answered ? { part: "answered" as const } : {}), done: false, overdue: late, mine: false };
+          const e: CalEntry = { date, title: `${f.number ?? "Invoice"} due: ${dollars(x.cents + (n ? 0 : moving))}`, kind: "invoice", source: "work", projectKey: p.key, itemId: i.id, ...(x.answered ? { part: "answered" as const } : x.reversed ? { part: `reversed-${date}` as const } : {}), done: false, overdue: late, mine: false };
           if (date >= from && date <= to) entries.push(e);
           else if (late && date < from) overdue.push(e);
         }

@@ -309,10 +309,10 @@ describe("after the answer", () => {
   it("doesn't send the rest's reminder again when the answer's credit is voided", async () => {
     await dispute(100_000);
     await answer(40_000);
-    for (const answered of [false, true]) await repo.table.write([{ put: { ...remindKey(s.acme.id, inv.id, answered), at: "2026-12-29T16:00:00.000Z" }, guard: { create: true } }]);
+    for (const answered of [false, true]) await repo.table.write([{ put: { ...remindKey(s.acme.id, inv.id, { answered }), at: "2026-12-29T16:00:00.000Z" }, guard: { create: true } }]);
     const credit = (await items()).find((i) => i.kind === "invoice" && i.fields.type === "credit")!;
     await call(OP, "POST", `${path}/invoices/${credit.id}/void`, { version: credit.version, reason: "Credited by mistake" });
-    const left = await Promise.all([false, true].map((a) => { const r = remindKey(s.acme.id, inv.id, a); return repo.table.get(r.PK, r.SK); }));
+    const left = await Promise.all([false, true].map((a) => { const r = remindKey(s.acme.id, inv.id, { answered: a }); return repo.table.get(r.PK, r.SK); }));
     expect(left.map(Boolean)).toEqual([true, false]);
   });
 });

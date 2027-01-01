@@ -60,7 +60,7 @@ export function optionHistory(option: Rec, items: Rec[]): Moment[] {
     for (const pay of items.filter((i) => i.kind === "payment" && i.fields.invoiceId === inv.id && i.status !== "pending" && i.status !== "failed")) {
       out.push({ at: String(pay.fields.receivedAt ?? pay.createdAt), text: `${money(Number(pay.fields.amountCents) || 0)} received on ${f.number ?? "the invoice"}`, tone: "paid" });
       // What its bank took back since, or holds while it decides
-      for (const r of (pay.fields.reversals as PaymentReversal[] | undefined) ?? []) if (r.state !== "won") out.push({ at: r.at, text: `${money(r.cents)} on ${f.number ?? "the invoice"} ${r.state === "held" ? "disputed with the bank" : "taken back by the bank"}`, tone: "void" });
+      for (const r of (pay.fields.reversals as PaymentReversal[] | undefined) ?? []) if (r.state !== "won") out.push({ at: r.at, text: `${money(r.cents)} on ${f.number ?? "the invoice"} ${r.hand ? `reversed: ${r.hand.note}` : r.state === "held" ? "disputed with the bank" : "taken back by the bank"}`, tone: "void" });
     }
     if (f.voided) out.push({ at: f.voided.at, text: `${f.number ?? "Invoice"} voided: ${f.voided.reason}`, tone: "void" });
   }

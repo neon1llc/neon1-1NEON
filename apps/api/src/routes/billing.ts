@@ -5,7 +5,7 @@
 
 
 import { changeRecord, invoiceChanges,
-  AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
+  AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, ReversePaymentInput, givenLater, handReversal, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
   balanceOf, billedSinceRefund, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   ANSWER_DAYS, answeredSince, duePartsOn, duesOn, longDay, plusDays,
@@ -20,6 +20,7 @@ import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { remindAgain } from "../lib/remind-key.ts";
 import { currentDecision, draftInvoice, from } from "./items.ts";
+import { reversePayment } from "../reversals.ts";
 import { settle } from "../settle.ts";
 import { Named, once, replayKey } from "../lib/once.ts";
 
@@ -290,9 +291,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // So can work refunded and then billed on another invoice
     const since = on && on.status !== "void" && billedSinceRefund(on, it, items);
     if (since) fail(409, "already_billed", `${String(since.fields.number)} bills this work again, so this refund stays. Void that invoice first.`);
-    // A payment received, or a bank transfer on its way, ties money to it; one the bank refused doesn't
+    // A payment received, or a bank transfer on its way, ties money to it; one the bank refused, or neon1 reversed, doesn't
     if (it.fields.sent) fail(409, "money_sent", "Money was sent back for this credit, so it stays on record.");
-    const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed");
+    // What was sent back for a credit on it is owed while its payment is reversed, and would go with the invoice
+    const gaveBack = items.find((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === it.id && i.status !== "void" && i.fields.sent);
+    if (gaveBack) fail(409, "money_sent", `Money was sent back on this invoice for ${String(gaveBack.fields.number)}, so it stays on record.`);
+    const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed" && !handReversal(i));
     if (tied.some((i) => i.status === "pending")) fail(409, "has_payments", "A bank payment is on its way for this invoice. Once it clears, issue a credit instead, so the record stays whole.");
     if (tied.length) fail(409, "has_payments", "Payments were made on this invoice. Issue a credit instead, so the record stays whole.");
     if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
@@ -328,7 +332,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const after = [...items.filter((i) => i.id !== it.id), next];
     const charge = on && m && chargeOn && undisputedOn(on, after) > 0 && !awaitsAcceptance(p, after, on.fields.type, on) ? ` and charged to ${methodLabel(m)} that day unless you choose to pay another way` : "";
     const owedAgain = back && uncredited && (later?.on && undisputedOn(uncredited, after) > 0 && !awaitsAcceptance(p, after, on!.fields.type, on!) ? `${money(undisputedOn(uncredited, after))} in all is charged to ${later.method} on ${longDay(later.on)}, unless you choose to pay another way`
-      : `due ${longDay(duesOn(uncredited, after).at(-1)?.due ?? back)}`);
+      : `due ${longDay(duesOn(uncredited, after).find((x) => x.answered)?.due ?? duesOn(uncredited, after)[0]?.due ?? back)}`);
     const save = async () => {
       await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && (dueDate || back) ? remindAgain(p.tenantId, on.id, dueDate ? undefined : [true]) : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && freshDue ? `, so ${String(on.fields.number)} is open again, due ${longDay(freshDue)}${charge}` : owedAgain ? `, so ${money(Math.abs(invoiceTotal(InvoiceFields.parse(it.fields))))} is owed again on ${String(on!.fields.number)}, ${owedAgain}` : ""}: ${input.reason}`.slice(0, 300) })]);
       await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
@@ -380,7 +384,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // What a bank transfer on its way already covers isn't taken twice
     const all = await repo.listItems(p.tenantId, p.id);
     // The same payment sent again after its answer was lost is told, not added; a second one like it needs its own reference
-    const twin = all.some((i) => i.kind === "payment" && i.status === "done" && !i.fields.stripe && i.fields.invoiceId === it.id && i.fields.amountCents === input.amountCents && i.fields.method === input.method && i.fields.ref === input.ref && i.fields.receivedAt === input.receivedAt);
+    const twin = all.find((i) => i.kind === "payment" && i.status === "done" && !i.fields.stripe && i.fields.invoiceId === it.id && i.fields.amountCents === input.amountCents && i.fields.method === input.method && i.fields.ref === input.ref && i.fields.receivedAt === input.receivedAt);
+    if (twin && handReversal(twin)) fail(409, "already_reversed", `${money(input.amountCents)} received that day was recorded on this invoice and then reversed. If it did arrive, record it with the day it came, or a reference that tells them apart.`);
     if (twin) fail(409, "already_recorded", `${money(input.amountCents)} received that day is already recorded on this invoice. If this is a second payment, give it a reference that tells them apart.`);
     const left = payableOn(it, all);
     const onWay = clearingOn(it, all);
@@ -390,6 +395,16 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const nth = all.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id).length;
     const r = await withPagesClosed(k, it, all, () => pay.writePayment(p, it, { id: `i_h${replayKey(`${it.id}|${nth}`)}`, amountCents: input.amountCents, method: input.method, ref: input.ref, receivedAt: input.receivedAt, by: actorId(c) }));
     return c.json(r, 201);
+  });
+
+  /** neon1 reverses a payment it recorded by hand, with a reason: both stay on record, and the invoice owes it again */
+  app.post("/t/:tid/projects/:pid/invoices/:iid/payments/:payid/reverse", async (c) => {
+    neon1(c);
+    const p = await project(c);
+    const it = await invoiceOf(c, p);
+    const input = await body(c, ReversePaymentInput);
+    const t = c.get("tenant"), u = who(c).user;
+    return c.json(await reversePayment(k, t, p, it, { paymentId: c.req.param("payid"), version: input.version, reason: input.reason, by: { id: u.id, name: u.name || u.email }, today: todayIn(t.timeZone, nowFor(c)) }));
   });
 
   /** Anyone in the organization opens Stripe's payment page for what is due on an issued invoice: an amount in dispute waits for its answer */
@@ -570,8 +585,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const t = c.get("tenant");
     // Without its charge the invoice is due on the agreement's terms, counted from its issue day
     const next: Item = { ...it, fields: { ...f, dueDate: dueUncharged(f, t.timeZone), autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "another_way" } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
-    const [first, later] = duesOn(next, await repo.listItems(p.tenantId, p.id));
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's due ${longDay(first?.due ?? dueUncharged(f, t.timeZone) ?? f.autopay.on)}${later ? `, and ${money(later.cents)} of it ${longDay(later.due!)}` : ""}` })]);
+    const [first, ...later] = duesOn(next, await repo.listItems(p.tenantId, p.id));
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's due ${longDay(first?.due ?? dueUncharged(f, t.timeZone) ?? f.autopay.on)}${later.map((x) => `, and ${money(x.cents)} of it ${longDay(x.due!)}`).join("")}` })]);
     return c.json(await freeHold(k, next));
   });
 
@@ -602,8 +617,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Check the original day even when the hourly pass hasn't marked the hold yet
     const resumed = resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to);
     if (!f.autopay || f.autopay.status === "off" || f.autopay.off?.why === "removed" || heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)
-      // What neon1 answered a dispute on isn't due yet, so it isn't taken without notice. A charge still to run gave it
-      || (parts.some((x) => x.answered && x.due! > today) && (["failed", "done"].includes(f.autopay.status) || answeredSince(f.autopay.on, parts)))) {
+      // What neon1 answered a dispute on, or a payment it reversed, isn't due yet, so it isn't taken without notice. A charge still to run gave it
+      || (parts.some((x) => givenLater(x) && x.due! > today) && (["failed", "done"].includes(f.autopay.status) || answeredSince(f.autopay.on, parts)))) {
       if (f.autopay?.asked) await nothingLost(k, it, today, true);
       if (cardExpired(m, today)) fail(409, "no_method", "The saved card has expired.");
       const amount = undisputedOn(it, items);

@@ -5,7 +5,7 @@
 import { isDev, testActor } from "../dev-guard.ts";
 import {
   InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOver, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, stagesFor, suspensionOf, todayIn, lateOn, wants,
-  type ClientDecision, type Item, type Project, type Tenant,
+  type ClientDecision, type DuePart, type Item, type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
@@ -187,7 +187,7 @@ export const OVERDUE_REMINDERS_FROM = "2026-12-28";
 
 /** The invoices a client is to be reminded of. `resumed` is when the last pause ended */
 async function overdueIn(work: OrgWork, t: Tenant, today: string, resumed: string | undefined) {
-  const out: { p: Project; i: Item; number: string | undefined; dueDate: string; owed: number; answered: boolean; disputed: boolean }[] = [];
+  const out: { p: Project; i: Item; number: string | undefined; dueDate: string; owed: number; part: DuePart; disputed: boolean }[] = [];
   for (const p of work.projects) {
     if (p.deletedAt) continue;
     const items = [...await work.items(p.id)];
@@ -199,7 +199,7 @@ async function overdueIn(work: OrgWork, t: Tenant, today: string, resumed: strin
       // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay
       if (f.autopay && (f.autopay.status === "scheduled" || f.autopay.status === "charging")) continue;
       // Reminders began here: what was already overdue then is neon1's to follow up, not a first-run batch
-      for (const x of lateOn(i, items, today)) if (x.due! >= OVERDUE_REMINDERS_FROM) out.push({ p, i, number: f.number, dueDate: x.due!, owed: x.cents, answered: Boolean(x.answered), disputed: Boolean(f.dispute) });
+      for (const x of lateOn(i, items, today)) if (x.due! >= OVERDUE_REMINDERS_FROM) out.push({ p, i, number: f.number, dueDate: x.due!, owed: x.cents, part: x, disputed: Boolean(f.dispute) });
     }
   }
   return out;
@@ -207,7 +207,7 @@ async function overdueIn(work: OrgWork, t: Tenant, today: string, resumed: strin
 
 
 /**
- * The overdue reminder the service agreement promises: once per issued invoice (and once for a disputed part neon1 answered), the first business day
+ * The overdue reminder the service agreement promises: once per issued invoice (and once for each part with a day of its own: what neon1 answered a dispute on, or a payment it reversed), the first business day
  * after it's due, in sending hours, when an undisputed amount is still owed. It's an audit notice, so
  * everyone in the organization with billing notices on gets it by bell and email (always, like the agreement's other notices),
  * turned off or not
@@ -229,15 +229,15 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
     const today = todayIn(t.timeZone, at);
     try {
       // Those reminded before stay overdue until they're paid, so ask about the reminder before reading the invoice again
-      const told = await Promise.all((await overdueIn(await orgWork(repo, t.id), t, today, resumed)).map((x) => { const { PK, SK } = remindKey(t.id, x.i.id, x.answered); return repo.table.get(PK, SK); }));
+      const told = await Promise.all((await overdueIn(await orgWork(repo, t.id), t, today, resumed)).map((x) => { const { PK, SK } = remindKey(t.id, x.i.id, x.part); return repo.table.get(PK, SK); }));
       if (told.every(Boolean)) continue;
-      for (const { p, i, number, dueDate, owed, answered, disputed } of await overdueIn(await orgWork(repo, t.id, { fresh: true }), t, today, resumed)) {
+      for (const { p, i, number, dueDate, owed, part, disputed } of await overdueIn(await orgWork(repo, t.id, { fresh: true }), t, today, resumed)) {
         // Do not consume the one reminder if a pause began during the project reads
         if (await activePause(k)) return { sent, paused: true };
         try {
           await repo.table.write([
-            { put: { ...remindKey(t.id, i.id, answered), at: at.toISOString() }, guard: { create: true } },
-            repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${number} was due ${longDay(dueDate)}${answered ? `, for the disputed part neon1 answered, and ${money(owed)} of that is still owed. It can be paid from the invoice` : `, and ${money(owed)} is still owed. It can be paid${disputed ? "" : ", or any part of it disputed,"} from the invoice`}` }),
+            { put: { ...remindKey(t.id, i.id, part), at: at.toISOString() }, guard: { create: true } },
+            repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${number} was due ${longDay(dueDate)}${part.answered ? `, for the disputed part neon1 answered, and ${money(owed)} of that is still owed. It can be paid from the invoice` : part.reversed ? `, counting a payment that was reversed, and ${money(owed)} of that is still owed. It can be paid from the invoice` : `, and ${money(owed)} is still owed. It can be paid${disputed ? "" : ", or any part of it disputed,"} from the invoice`}` }),
           ]);
           sent++;
         } catch (e) {

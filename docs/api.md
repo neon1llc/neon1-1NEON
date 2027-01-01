@@ -171,6 +171,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/invoices/:iid/issue` | neon1 | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/pay` | Members | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/payments` | neon1 | none detected | none detected |
+| POST | `/t/:tid/projects/:pid/invoices/:iid/payments/:payid/reverse` | neon1 | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/sent` | neon1 | version, method, "ach", "check", "zelle", "wire", "other"]), ref, sentOn | invoice.money_sent |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/void` | neon1 | none detected | invoice.voided |
 | POST | `/t/:tid/projects/:pid/items` | Members (their own, where it changes something) | none detected | change.asked |
