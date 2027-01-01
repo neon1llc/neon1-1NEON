@@ -334,11 +334,11 @@ for (const show of shows) for (const size of sizes) for (const scenario of scena
     if (shows.includes("preview") || !process.argv.includes("--shows")) jobs.push({ show: "preview", size: sizes.at(-1), scenario: "play", engagement });
   }
 }
-// The demo's landing is checked in both themes; "--shows demo --scenarios demo" runs only it
+// The demo's landing is checked in both themes, and "--shows demo" runs only it
 const demoJobs = (sizes) => sizes.flatMap((size) => ["awake", "matrix"].map((theme) => ({ show: "demo", size, scenario: "demo", theme })));
 // With no --shows given, the demo's landing is checked too, in both themes, at each size
 if (!process.argv.some((a) => a === "--shows" || a.startsWith("--shows="))) jobs.push(...demoJobs(sizes));
-else if (shows.includes("demo")) jobs.splice(0, jobs.length, ...demoJobs(sizes));
+else if (shows.includes("demo")) jobs.splice(0, jobs.length, ...jobs.filter((j) => j.show !== "demo"), ...demoJobs(sizes));
 // "--shard 2/3" plays every third run, so CI can split the list across machines; each run lands in exactly one shard
 const shard = arg("shard", process.env.SHARD ?? "").match(/^(\d+)\/(\d+)$/);
 if (shard) {
@@ -372,6 +372,8 @@ async function run({ show, size, scenario, theme, engagement }, tries = RETRIES)
   page.on("pageerror", (e) => problems.push(`page error: ${String(e).slice(0, 240)}`));
   const t0 = Date.now();
   try {
+    // Only while the reach of each walkthrough is being recorded (scripts/reach/record.mjs)
+    await page.reach?.(show);
     await page.goto(address(show, engagement));
     await SCENARIOS[scenario](page, show);
     // A missing shared file or a blocked font isn't the walkthrough's doing; anything else is

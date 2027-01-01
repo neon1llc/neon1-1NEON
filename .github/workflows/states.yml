@@ -3,6 +3,7 @@
 # A change to dev or main has to pass this first (the "states" ruleset). dev-sync.yml starts it by hand on a merge it made.
 # A red run is read from the bottom up: each finding names the control, the theme and state, and the presses that lead to it.
 name: states
+run-name: ${{ inputs.nightly && 'nightly walks' || '' }}
 
 on:
   push:
@@ -11,6 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       since: { description: "Commit to compare with; empty compares with dev", type: string, default: "" }
+      nightly: { description: "Only walk every screen at the size extremes and with motion on", type: boolean, default: false }
   workflow_call:
     inputs:
       since: { description: "Commit to compare with; empty compares with dev, or on dev the last commit that passed", type: string, default: "" }
@@ -30,9 +32,10 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     outputs:
       drawn: ${{ steps.base.outputs.drawn }}
+      walk: ${{ steps.walk.outputs.walk || 'all' }}
       since: ${{ steps.base.outputs.since }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,14 +51,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           from="$ASKED"
+          if [ "${{ inputs.nightly }}" = true ]; then echo "drawn=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           [ -n "$from" ] || from=$(git merge-base HEAD "origin/$TARGET")
           if [ "$(git rev-parse "$from")" = "$(git rev-parse HEAD)" ]; then
-            from=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/states.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=20" --jq '.workflow_runs[].head_sha' \
+            from=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/states.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=20" --jq '.workflow_runs[] | select(.display_title != "nightly walks") | .head_sha' \
               | while read -r sha; do if [ "$sha" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$sha" HEAD 2>/dev/null; then echo "$sha"; break; fi; done) || true
             [ -n "$from" ] || from=$(git rev-parse HEAD^1)
           fi
           echo "since=$(git rev-parse "$from")" >> "$GITHUB_OUTPUT"
           if git diff --name-only "$from" HEAD | grep -qE '^(apps/web/|layout/|package-lock\.json|tokens/package\.json|scripts/(state-|change-)|\.github/workflows/states\.yml)'; then echo "drawn=yes" >> "$GITHUB_OUTPUT"; else echo "::notice title=states::Nothing drawn changed since ${from:0:8}"; fi
+      # The walks at the size extremes and with motion on go over the screens this change reaches (scripts/affected.mjs), or all of them when that
+      # can't be told. Every screen is walked every night
+      - if: steps.base.outputs.drawn == 'yes' && !inputs.nightly
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+          cache: npm
+      - id: walk
+        if: steps.base.outputs.drawn == 'yes' && !inputs.nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm ci
+          node scripts/reach/latest.mjs
+          node scripts/affected.mjs --map reach-map.json
+          # A walk that failed last night leaves every screen to be walked until a night passes
+          night=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/states.yml/runs?branch=dev&event=workflow_dispatch&status=completed&per_page=50" --jq '[.workflow_runs[] | select(.display_title == "nightly walks")][0].conclusion')
+          if [ "$night" != success ]; then echo "last night's walks: ${night:-none}; every screen is walked"; echo "walk=all" >> "$GITHUB_OUTPUT"; fi
 
   part:
     needs: plan
@@ -87,6 +111,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run layout:build
       - name: Every control the change reaches
+        if: ${{ !inputs.nightly }}
         env:
           HOME: /root
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # reads a shared package's version before, to compare
@@ -100,24 +125,28 @@ jobs:
           exit "${failed:-0}"
       # Controls and Content at 50% and 150%, on a 320px phone and a computer; the sizes between only where an end fails
       - name: Every screen at the size extremes
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.plan.outputs.walk != 'none' }}
         env:
           HOME: /root
+          WALK: ${{ needs.plan.outputs.walk }}
         shell: bash
         run: |
           set -o pipefail
-          npm run --silent layout:states -- --sizes --screens ${{ matrix.screens == 'phone' && 'narrow' || 'desktop' }} --part ${{ matrix.part }}/4 | tee sizes.txt || failed=1
+          [ "$WALK" = all ] && only=() || only=(--only "$WALK")
+          npm run --silent layout:states -- --sizes "${only[@]}" --screens ${{ matrix.screens == 'phone' && 'narrow' || 'desktop' }} --part ${{ matrix.part }}/4 | tee sizes.txt || failed=1
           { echo '```'; head -c 100000 sizes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "${failed:-0}"
       # With motion on every hover, focus, and press eases, and with it reduced it switches at once (docs/DESIGN.md in neon1-site, "Motion")
       - name: Every state change eases, or switches at once with motion reduced
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.plan.outputs.walk != 'none' }}
         env:
           HOME: /root
+          WALK: ${{ needs.plan.outputs.walk }}
         shell: bash
         run: |
           set -o pipefail
-          npm run --silent layout:states -- --motion --depth 1 --minutes 28 --screens ${{ matrix.screens }} --part ${{ matrix.part }}/4 | tee motion.txt || failed=1
+          [ "$WALK" = all ] && only=() || only=(--only "$WALK")
+          npm run --silent layout:states -- --motion "${only[@]}" --depth 1 --minutes 28 --screens ${{ matrix.screens }} --part ${{ matrix.part }}/4 | tee motion.txt || failed=1
           { echo '```'; head -c 100000 motion.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "${failed:-0}"
       - if: ${{ !cancelled() }}
@@ -132,19 +161,21 @@ jobs:
 
   # One result for the parts, and the one the ruleset asks for
   states:
+    # The nightly walks are only part of what "states" promises, so they don't answer for it
+    name: ${{ inputs.nightly && 'states-nightly' || 'states' }}
     needs: [plan, part]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - run: test "${{ needs.plan.result }}" = success && { test "${{ needs.part.result }}" = success || { test "${{ needs.part.result }}" = skipped && test "${{ needs.plan.outputs.drawn }}" != yes; }; }
-      - if: needs.plan.outputs.drawn == 'yes'
+      - if: needs.plan.outputs.drawn == 'yes' && !inputs.nightly
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: affected-controls-*
           path: parts
       # A changed rule no part saw drawn was not checked: a screen or a state is missing from layout/cases.mjs, or the rule is dead
-      - if: needs.plan.outputs.drawn == 'yes'
+      - if: needs.plan.outputs.drawn == 'yes' && !inputs.nightly
         run: |
           jq -s 'if length == 8 then reduce .[1:][] as $p (.[0]; . - (. - $p)) else error("a part is missing") end' parts/*/states-unseen.json | tee unseen.json
           jq -e 'length == 0' unseen.json >/dev/null || { jq -r '.[] | "::error title=states::never seen: \(.) changed, and no screen drew it"' unseen.json; exit 1; }

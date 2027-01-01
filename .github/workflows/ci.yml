@@ -1,7 +1,8 @@
 # .github/workflows/ci.yml - Check every push and pull request: types, tests, build, the guided walkthroughs, and Terraform.
-# Walkthroughs run on dev pushes, pull requests and manual runs. Layout and accessibility run on pull requests and manual runs:
-# the first dev push in 24 hours starts one (daily-layout), and a release requires ci-layout on its commit. GitHub Free runs
-# 20 jobs at a time across the org. Don't start this by hand for a branch; run the tests for what changed.
+# A push to dev runs the layout, accessibility and walkthrough checks its change reaches (the "affected" job, scripts/affected.mjs), so a
+# finished change can ship the same day. Sign-in, payments, privacy, saved records, shared packages, and anything the picker can't place
+# need the whole run first: release-control starts it, and a release requires ci-layout on its commit. Every night, and on pull requests
+# and manual runs, everything runs. GitHub Free runs 20 jobs at a time across the org. Don't start this by hand for a branch.
 
 name: ci
 
@@ -11,6 +12,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      nightly: { description: "Run everything, whatever passed before, and record what each check reaches", type: boolean, default: false }
 
 # Read-only token; CI never writes to the repo
 permissions:
@@ -120,6 +123,85 @@ jobs:
       - run: node scripts/web-build-budget.mjs
       # The restore drill and the sign-in rebuild against in-memory AWS (docs/restore.md); they need no account
       - run: npm run restore:drill:test
+
+  # What a push to dev is tested on: the cases that run its changed code or draw its changed styles, or "full" when that can't be told or the
+  # change is one that always needs the whole run. The run's summary gives the reason for each
+  affected:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    permissions:
+      contents: read
+      # The shared @neon1llc packages install from GitHub Packages
+      packages: read
+      # The last full run's map
+      actions: read
+    outputs:
+      full: ${{ steps.pick.outputs.full }}
+      jobs: ${{ steps.pick.outputs.jobs }}
+      shows: ${{ steps.pick.outputs.shows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: node scripts/reach/latest.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: pick
+        run: node scripts/affected.mjs --map reach-map.json
+
+  # The picked layout and accessibility checks, packed into as few machines as keeps each near ten minutes
+  layout-picked:
+    name: picked (${{ matrix.name }})
+    needs: [app, affected]
+    if: needs.affected.outputs.full == 'false' && needs.affected.outputs.jobs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --init --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.affected.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run layout:build
+      - run: npm run build --workspace @1neon/web
+      - name: Run the checks
+        run: bash scripts/reach/each.sh
+        env:
+          CHECKS: ${{ matrix.run }}
+          HOME: /root
+      # The pictures that changed, each beside the baseline that would replace the old one, and the chaos test's
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: picked-${{ strategy.job-index }}
+          path: |
+            layout-pictures
+            layout/chaos-out
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Audit every signed-in demo route and role, wide and on a phone, with axe and keyboard probes, in the lightest and
   # darkest looks (`npm run a11y` runs all four). A finding that isn't in a11y/findings-baseline.json fails ci-layout,
@@ -251,9 +333,11 @@ jobs:
           SUITE: layout
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then
-            echo "proof: layout and accessibility run on pull requests and manual runs, once a day for dev"; echo "skip=push" >> "$GITHUB_OUTPUT"; exit 0
+            echo "proof: a push runs the checks it reaches (affected); all of them run every night, on pull requests and manual runs"; echo "skip=push" >> "$GITHUB_OUTPUT"; exit 0
           fi
           node scripts/walkthroughs-proof.mjs | tee -a "$GITHUB_OUTPUT"
+          # The nightly run takes nothing on an earlier run's word
+          if [ "${{ inputs.nightly }}" = true ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; fi
 
   layout-part:
     name: layout (${{ matrix.name }})
@@ -326,17 +410,7 @@ jobs:
       - run: npm run layout:build
       # Browsers in the image need a home folder the job's user owns
       - name: Run the checks
-        shell: bash
-        run: |
-          failed=0
-          while IFS= read -r check; do
-            [ -n "$check" ] || continue
-            echo "::group::$check"
-            bash -ec "$check" </dev/null || { failed=1; missed+=("$check"); }
-            echo "::endgroup::"
-          done <<< "$CHECKS"
-          for check in "${missed[@]}"; do echo "::error title=layout::Failed: $check"; done
-          exit "$failed"
+        run: bash scripts/reach/each.sh
         env:
           CHECKS: ${{ matrix.run }}
           HOME: /root
@@ -360,14 +434,21 @@ jobs:
   # One result for the layout parts and the accessibility jobs
   layout:
     name: ci-layout
-    needs: [layout-proof, layout-part, a11y, a11y-journeys, a11y-screens]
-    # Skipped, not passed, on a push: release-control then runs this workflow on the commit it releases
-    if: always() && github.event_name != 'push'
+    needs: [layout-proof, layout-part, a11y, a11y-journeys, a11y-screens, affected, layout-picked]
+    # Skipped, not passed, on a push that needs the whole run: release-control then runs this workflow on the commit it releases
+    if: always() && (github.event_name != 'push' || needs.affected.outputs.full == 'false')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # On a push, the picked checks passed, or the change reaches none of them. It leaves no proof: a proof is of the whole run
+      - if: github.event_name == 'push'
+        env:
+          RESULT: ${{ needs.layout-picked.result }}
+          JOBS: ${{ needs.affected.outputs.jobs }}
+        run: test "$RESULT" = success || { test "$RESULT" = skipped && test "$JOBS" = '[]'; }
       # The parts passed, or were skipped on a proof from an earlier run of the same inputs
       - id: result
+        if: github.event_name != 'push'
         run: |
           skip="${{ needs.layout-proof.outputs.skip }}"
           for result in "${{ needs.layout-part.result }}" "${{ needs.a11y.result }}" "${{ needs.a11y-journeys.result }}" "${{ needs.a11y-screens.result }}"; do
@@ -375,13 +456,15 @@ jobs:
           done
           printf '{"fingerprint":"%s","site":"none"}\n' "${{ needs.layout-proof.outputs.fingerprint }}" > layout-proof.json
       # What a later run reads as proof; written only after the line above passed
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: github.event_name != 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: layout-proof
           path: layout-proof.json
           retention-days: 30
 
-  # Layout and accessibility once a day while dev is moving, as its own manual run so a later push can't cancel it
+  # The whole run is nightly.yml's, which GitHub starts from main only and sometimes drops. If none started in 30 hours, the next push to dev
+  # starts it, as its own manual run so a later push can't cancel it
   daily-layout:
     name: daily layout run
     needs: app
@@ -395,16 +478,98 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          since=$(date -u -d '30 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           # A cancelled run doesn't count; a failed one does, so a broken check isn't restarted on every push
           recent=$(gh run list --workflow ci.yml --branch dev --event workflow_dispatch --created ">$since" --limit 20 \
             --json conclusion --jq '[.[] | select(.conclusion != "cancelled")] | length')
-          if [ "$recent" -gt 0 ]; then echo "a full run started in the last 24 hours"; else gh workflow run ci.yml --ref dev; fi
+          if [ "$recent" -gt 0 ]; then echo "a full run started in the last 30 hours"; else gh workflow run ci.yml --ref dev -f nightly=true; fi
+
+  # What each check reaches, recorded on the nightly run's commit: which functions of the app run and what is drawn, case by case
+  reach:
+    name: reach (${{ matrix.part }})
+    needs: app
+    if: inputs.nightly
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --init --ipc=host
+    strategy:
+      max-parallel: 6
+      fail-fast: false
+      matrix:
+        part: [screens-1, screens-2, press-1, press-2, press-3, press-4, press-5, press-6, rest-1, rest-2, rest-3, rest-4, portal-1, portal-2, portal-3, portal-4, walkthroughs-1, walkthroughs-2, walkthroughs-3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The checkout belongs to another user than the container's, and the map reads it with git
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash scripts/reach/record.sh ${{ matrix.part }}
+        env:
+          HOME: /root
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reach-${{ matrix.part }}
+          path: reach-${{ matrix.part }}.json
+          retention-days: 2
+
+  # The map the next pushes are picked with. A check that failed tonight is noted in it and runs whole on every push until it passes. Without a
+  # whole map the last one stays in use, and a week without one means the full run
+  reach-map:
+    name: reach map
+    needs: [reach, layout-part, a11y, a11y-journeys, a11y-screens, walkthrough-shard]
+    if: ${{ !cancelled() && inputs.nightly && needs.reach.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      # Which of tonight's checks failed
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com # signs npm in for @neon1llc packages, with NODE_AUTH_TOKEN
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: reach-*
+          path: parts
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | {name, conclusion}' | jq -s . > jobs.json
+          node scripts/reach/map.mjs --join --jobs jobs.json --out reach-map.json parts/*.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reach-map
+          path: reach-map.json
+          retention-days: 14
 
   # Whether these exact inputs already passed the walkthroughs in CI (scripts/walkthroughs-proof.mjs): a release commit that
   # only moves the changelog, the API, the docs or the release number is the dev commit that passed, so it needn't play them
   # again. Any other difference, an error, or a changed live site runs the whole suite
   proof:
+    # On a push to dev, only the walkthroughs the change reaches are played
+    needs: affected
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -416,6 +581,7 @@ jobs:
       skip: ${{ steps.proof.outputs.skip }}
       fingerprint: ${{ steps.proof.outputs.fingerprint }}
       site: ${{ steps.proof.outputs.site }}
+      picked: ${{ steps.proof.outputs.picked }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -424,17 +590,25 @@ jobs:
       - id: proof
         env:
           GH_TOKEN: ${{ github.token }}
+          FULL: ${{ needs.affected.outputs.full }}
+          SHOWS: ${{ needs.affected.outputs.shows }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/dev ]; then
             echo "proof: a branch push; the browser checks run on dev, pull requests and manual runs"; echo "skip=branch" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          node scripts/walkthroughs-proof.mjs | tee -a "$GITHUB_OUTPUT"
+          node scripts/walkthroughs-proof.mjs | tee proof.txt
+          cat proof.txt >> "$GITHUB_OUTPUT"
+          # The nightly run takes nothing on an earlier run's word
+          if [ "${{ inputs.nightly }}" = true ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$FULL" != false ] || [ "$SHOWS" = all ] || grep -qx skip=true proof.txt; then exit 0; fi
+          if [ -z "$SHOWS" ]; then echo "picked: no walkthrough reaches this change"; echo "skip=branch" >> "$GITHUB_OUTPUT"
+          else echo "picked: $SHOWS"; echo "picked=$SHOWS" >> "$GITHUB_OUTPUT"; fi
 
   # Every guided walkthrough, played in a real browser on a desktop and a phone screen, has to reach
   # its end card. This is the check that catches a walkthrough stopping partway
   walkthrough-shard:
     needs: [app, proof]
-    if: needs.proof.outputs.skip == 'false'
+    if: ${{ !cancelled() && needs.app.result == 'success' && needs.proof.outputs.skip == 'false' }}
     name: walkthroughs (shard ${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -465,8 +639,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build --workspace @1neon/web
-      - run: npm run walkthroughs
+      - run: npm run walkthroughs -- ${PICKED:+--shows "$PICKED" --engagements quillwork,fenwick}
         env:
+          PICKED: ${{ needs.proof.outputs.picked }}
           SHARD: ${{ matrix.shard }}/6
 
       # A failed run leaves a screenshot of where it stopped
@@ -493,6 +668,8 @@ jobs:
           if [ "${{ needs.walkthrough-shard.result }}" = skipped ] && [ "${{ needs.proof.outputs.skip }}" = branch ]; then echo "proof=none" >> "$GITHUB_OUTPUT"; exit 0; fi
           # bash -e ignores a failed || list, so exit explicitly or a failed shard still writes a proof
           { test "${{ needs.walkthrough-shard.result }}" = success || { test "${{ needs.walkthrough-shard.result }}" = skipped && test "${{ needs.proof.outputs.skip }}" = true; }; } || exit 1
+          # Only the walkthroughs the change reaches were played, and a proof is of all of them
+          if [ -n "${{ needs.proof.outputs.picked }}" ]; then echo "proof=none" >> "$GITHUB_OUTPUT"; exit 0; fi
           printf '{"fingerprint":"%s","site":"%s"}\n' "${{ needs.proof.outputs.fingerprint }}" "${{ needs.proof.outputs.site }}" > walkthrough-proof.json
       # What a later run reads as proof; written only after the line above passed, never for a branch push
       - if: steps.result.outputs.proof != 'none'

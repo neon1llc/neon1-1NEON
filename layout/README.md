@@ -1,6 +1,6 @@
 # Layout checks
 
-Six checks open the portal on the MATRIS fixture, in a real browser, with a fixed clock, as every kind of person. They run in CI (`ci-layout`) on every push to dev, on pull requests and on manual runs (`gh workflow run ci --ref <branch>` checks a branch), and fail on any finding; a push whose inputs already passed in an earlier run reuses that result.
+Six checks open the portal on the MATRIS fixture, in a real browser, with a fixed clock, as every kind of person. They run in CI (`ci-layout`) every night, on pull requests and on manual runs (`gh workflow run ci --ref <branch>` checks a branch), and fail on any finding; inputs that already passed in an earlier run reuse that result. A push to dev runs the ones its change reaches (see "What a push is tested on").
 
 | Command | What it does | Fails on |
 |---|---|---|
@@ -31,6 +31,16 @@ Run `npm run layout:build` first. Narrow a run with `--only <regex>`, `--screens
 - **A measurement:** fix the shared token or component, not the one screen. If the design is right as it is, add it to `exceptions.mjs` with the reason.
 - **A picture you meant to change:** download `layout-pictures` from the failed run, look at the full-size pictures, and copy its `baselines/` over `layout/baselines/` in the same commit. Baselines come from CI's machine, because fonts draw differently on a Mac.
 - **A picture you didn't mean to change:** that is the regression.
+
+## What a push is tested on
+
+Each finished change ships on its own, so a push to dev runs the browser checks that change can touch, and the whole run follows at night.
+
+- `scripts/affected.mjs` compares the commit with the one the last night recorded. A screen is picked when it ran a function that changed, or a function that reads a value that changed, or when it draws everything a changed style names. The run's summary gives the reason for each. Types, unit tests, builds, the secret scan, and the Terraform checks always run.
+- The night (`nightly.yml`) runs everything on dev and records what each check reaches (`scripts/reach/record.sh`). A check that fails at night runs whole on every push until it passes.
+- **The whole run comes first** for sign-in, payments, privacy, saved records, and package changes (`CAREFUL` in `scripts/reach/rules.mjs`), for code that runs as the app loads, for a file no rule knows, and when there is no map from the last week. Sign-in, payments, privacy, and saved-record code counts as tested once the whole run has passed on it. `ci-layout` is then skipped on the push, and `release-control` starts the whole run before main moves.
+- A new check goes in ci.yml, in `SUITES` (`scripts/affected.mjs`), and in `record.sh`; `scripts/affected.test.mjs` and the nightly map fail when one is missing.
+- To see what a change would be tested on: `node scripts/reach/latest.mjs && node scripts/affected.mjs --map reach-map.json` on a commit, after `npm ci`.
 
 ## Keeping it complete
 

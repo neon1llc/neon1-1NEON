@@ -8,6 +8,9 @@ dist-layout/
 states-unseen-*.json
 states-report.html
 
+# The map of what each check reaches, and its parts (scripts/reach)
+reach-*.json
+
 # Local Terraform state, plans, and the placeholder zips Terraform writes
 .terraform/
 *.tfstate*
