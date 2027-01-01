@@ -643,6 +643,7 @@ export function itemRoutes(app: App, k: Kit) {
   app.post("/t/:tid/projects/:pid/proposals/:iid/refresh", async (c) => {
     const p = await project(c);
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
+    if (p.ended) fail(409, "ended", "This work has ended, so no new proposal goes out on it.");
     const it = await repo.getItem(p.tenantId, p.id, c.req.param("iid"));
     if (!it || it.kind !== "proposal") fail(404, "not_found", "That proposal revision doesn't exist.");
     if (it.fields.refreshAsked) return c.json(it);

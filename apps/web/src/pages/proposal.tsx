@@ -87,10 +87,10 @@ export function ProposalPage() {
   const live = decisionsInForce(items).map((d) => d.id);
   const inForce = decided.filter((d) => live.includes(d.id)).at(-1)?.id;
   // Someone who can approve it goes on from the page they read it on, as an invoice's reader pays there. The choice itself stays where the options stand side by side
-  const latest = shown && shown.id === revs.at(-1)?.id && !priceCheckDue(shown.p, todayIn(org.timeZone)) && !p.archived;
+  const latest = shown && shown.id === revs.at(-1)?.id && !priceCheckDue(shown.p, todayIn(org.timeZone)) && !p.archived && !p.ended;
   const open = latest && !decided.length && !me.operator && items.some((i) => i.kind === "option" && i.status === "proposed") && canApprove({ userId: me.user.id, operator: false, strongSession: false }, access, p.people, isOwnOrg(org.slug)).ok;
   const decide = open ? (quick ? "Approve the quote" : snapshot.options.length > 1 ? "Choose an option" : "Approve") : undefined;
-  return <Proposal decide={decide} snapshot={snapshot} rev={shown?.p} latestRev={revs.at(-1)?.p.rev} decided={decided} inForce={inForce} timeZone={org.timeZone} slug={summary.slug} base={base} quick={quick} />;
+  return <Proposal ended={!!p.ended} decide={decide} snapshot={snapshot} rev={shown?.p} latestRev={revs.at(-1)?.p.rev} decided={decided} inForce={inForce} timeZone={org.timeZone} slug={summary.slug} base={base} quick={quick} />;
 }
 
 
@@ -117,7 +117,7 @@ function priceFigure(options: ProposalSnapshot["options"]) {
 }
 
 /** The document itself, from a frozen snapshot (or the draft's); it reads top to bottom like the page */
-function Proposal({ decide, snapshot: s, rev, latestRev, decided, inForce, timeZone, slug, base, quick = false }: { decide?: string; snapshot: ProposalSnapshot; rev?: ProposalFields; latestRev?: number; decided: Item[]; inForce?: string; timeZone?: string; slug: string; base: string; quick?: boolean }) {
+function Proposal({ ended, decide, snapshot: s, rev, latestRev, decided, inForce, timeZone, slug, base, quick = false }: { ended: boolean; decide?: string; snapshot: ProposalSnapshot; rev?: ProposalFields; latestRev?: number; decided: Item[]; inForce?: string; timeZone?: string; slug: string; base: string; quick?: boolean }) {
   const toast = useToast();
   const ref = rev ? proposalRef(rev.number, rev.rev) : undefined;
   // A quick fix says "Quote" wherever a project says "Proposal"
@@ -129,7 +129,7 @@ function Proposal({ decide, snapshot: s, rev, latestRev, decided, inForce, timeZ
     document.title = `${title} · ${s.orgName} · 1NEON`;
     return () => { document.title = was; };
   }, [title, s.orgName]);
-  const stale = rev && !decided.length && priceCheckDue(rev, todayIn(timeZone));
+  const stale = rev && !ended && !decided.length && priceCheckDue(rev, todayIn(timeZone));
   const older = rev && latestRev && rev.rev < latestRev;
   const accepted = decided.find((d) => d.id === inForce) ?? decided.at(-1);
   const docx = async () => {
