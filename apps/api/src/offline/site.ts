@@ -188,7 +188,8 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
       <ul>${data.people.map((p) => `<li><a href="/__offline/as?email=${encodeURIComponent(p.email)}">${esc(p.name)}</a>, ${esc(p.what)} (${esc(p.email)})</li>`).join("")}</ul>
       <form method="post" action="/__offline/clock"><label>Move the clock <input name="advance" value="1d" size="5"></label> <button>Move</button></form>
       <form method="post" action="/__offline/faults"><label>Make things go wrong <input name="plan" size="40" placeholder="seed=7,slow=0.2,fail=0.05,refuse=0.05,lost=0.02,hang=0.01"></label> <button>Set</button></form>
-      ${money.waiting().map((w) => `<form method="post" action="/__offline/stripe/${w.id}/settle"><p>Bank payment of ${dollars(w.amountCents)} on its way <button name="cleared" value="1">It clears</button> <button name="cleared" value="">It comes back unpaid</button></p></form>`).join("")}`);
+      ${money.waiting().map((w) => `<form method="post" action="/__offline/stripe/${w.id}/settle"><p>Bank payment of ${dollars(w.amountCents)} on its way <button name="cleared" value="1">It clears</button> <button name="cleared" value="">It comes back unpaid</button></p></form>`).join("")}
+      ${money.refundable().map((r) => `<form method="post" action="/__offline/stripe/${r.id}/refund"><p>Paid online, ${dollars(r.amountCents)} not refunded <label>Refund cents <input name="cents" size="9" value="${r.amountCents}"></label> <button>Refund in Stripe</button></p></form>`).join("")}`);
 
     // Straight in as someone, to any page
     if (path === "/as") {
@@ -221,8 +222,13 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
       return req.headers.get("accept")?.includes("text/html") ? go("/__offline/") : Response.json({ plan: faults.plan });
     }
 
-    const stripe = /^\/stripe\/([A-Za-z0-9_]+)(\/settle)?$/.exec(path);
+    const stripe = /^\/stripe\/([A-Za-z0-9_]+)(\/settle|\/refund)?$/.exec(path);
     if (stripe) {
+      if (post && stripe[2] === "/refund") {
+        const done = await money.refund(must(stripe[1]), Number((await req.formData()).get("cents")));
+        changed();
+        return done ? go("/__offline/") : new Response("Nothing there to refund by that much.", { status: 404 });
+      }
       if (post && stripe[2]) {
         const done = await money.settle(must(stripe[1]), Boolean((await req.formData()).get("cleared")));
         changed();

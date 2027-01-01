@@ -706,7 +706,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
           <ReversePayment invoice={items.find((i) => i.id === reversing.id) ?? reversing} items={items} project={project} onCancel={() => setReversing(undefined)} onReverse={(payment, reason) => { void act(`${path}/invoices/${reversing.id}/payments/${payment.id}/reverse`, { version: payment.version, reason }, "Reversed. Both stay on record.").then((ok) => { if (ok) setReversing(undefined); }); }} />
         </Suspense>}
       </Dialog>
-      <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice" title="Void this invoice?" settingsHeader protectDraft>
+      <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice" title={`Void ${String(voiding?.fields.number ?? "this invoice")}?`} settingsHeader protectDraft>
         <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void.").then((ok) => { if (ok) setVoiding(undefined); }); }} />
       </Dialog>
     </section>

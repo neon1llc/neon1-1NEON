@@ -8,7 +8,7 @@ The page is the production build. The API is the real code with production's set
 |---|---|---|
 | DynamoDB | `table.ts`, rows in the data file | every read, write, guard, and transaction 1NEON makes, under DynamoDB's own limits |
 | Cognito | `signin.ts` | codes, passkeys (with real signatures), Google's return, renewals, sign-out, token checks |
-| Stripe | `money.ts` and a small page where Stripe's would be | checkout, signed webhooks, lost webhooks, bank payments that clear or come back |
+| Stripe | `money.ts` and a small page where Stripe's would be | checkout, signed webhooks, lost webhooks, bank payments that clear or come back, refunds (from `/__offline/`) |
 | S3 | `site.ts` | upload links that work once, downloads |
 | SES and texts | a mailbox at `/__offline/mail` | the queue, wording, and who gets what |
 | EventBridge's schedule | `passes.ts` | every scheduled pass, in the deployed order |
