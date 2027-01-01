@@ -6,6 +6,7 @@
 
 - Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
 - `npm run offline:twice` presses every control twice and lists what the second press does.
+- Each change to dev is checked on the screens and walkthroughs it reaches, so a finished one can ship the same day. Everything is checked every night, and first for sign-in, payments, privacy, saved records, and shared packages.
 ### Added
 - neon1 can reverse a payment it recorded by hand, such as a check that was returned unpaid, with a reason. The payment stays on the invoice with the reversal beside it, and the amount is owed again, due 15 days later or on the invoice's own day if that is later. You and your accounts-payable address are told, and a saved card or bank account is charged only after the usual notice.
 - A refund made in Stripe shows on the invoice, the client's page, exports, and the option's history, in full or in part, and the client and the accounts-payable address are told. A refunded amount isn't owed again. A deposit refunded before the final invoice is billed by the final. When a refund fails or is canceled, it no longer counts and neon1 is told.

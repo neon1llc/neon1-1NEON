@@ -195,6 +195,8 @@ export const secondStep = (page, email) => page.evaluate(([db, who]) => new Prom
 
 
 export async function open(page, base, c) {
+  // Only while the reach of each case is being recorded (scripts/reach/record.mjs)
+  await page.reach?.(c.name);
   page.problems.length = 0;
   // A fresh document each time: the preview keeps its address in the fragment
   // The seeded Math.random gives every load the same history key, so the app would restore the scroll an earlier case left,

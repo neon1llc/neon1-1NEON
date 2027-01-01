@@ -164,6 +164,8 @@ async function auditAxe(page, meta, state) {
 
 // A route must render the signed-in shell or its own documented missing/error state, never silently fail.
 async function openRoute(page, meta, route) {
+  // Only while the reach of each address is being recorded (scripts/reach/record.mjs)
+  await page.reach?.(`${meta.role} ${route}`);
   await page.goto(`${BASE}${route}`, { waitUntil: "domcontentloaded" });
   await page.locator("#root").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForTimeout(50);

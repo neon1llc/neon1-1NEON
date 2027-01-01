@@ -1,0 +1,31 @@
+# .github/workflows/nightly.yml - Runs every browser check on dev each night, whatever the day's pushes were tested on, and records what each
+# check reaches, which is what the next day's pushes are picked with (scripts/affected.mjs). GitHub starts schedules from main only.
+# The repository is public, so its runs cost nothing.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # about 2 or 3 AM in New York
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Nothing to learn from a second night on the same commit, until the map nears the week it is good for
+          since=$(date -u -d '5 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          last=$(gh api "repos/$GH_REPO/actions/artifacts?name=reach-map&per_page=1" --jq ".artifacts[0] | select(.created_at > \"$since\") | .workflow_run.head_sha")
+          if [ "$last" = "$(gh api "repos/$GH_REPO/commits/dev" --jq .sha)" ]; then echo "dev hasn't moved since the last whole run"; exit 0; fi
+          gh workflow run ci.yml --ref dev -f nightly=true
+          gh workflow run states.yml --ref dev -f nightly=true
