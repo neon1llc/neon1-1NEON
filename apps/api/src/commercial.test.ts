@@ -720,14 +720,43 @@ describe("11. client exit", () => {
     expect((await call(s.dana.email, "POST", `${path}/invoices/${inv.id}/pay`)).status).toBe(200);
   });
 
+  it("lets neon1 trash a project with nothing billed or approved, and a client only one neon1 has not worked on", async () => {
+    await danaAdmin();
+    const made = async (name: string) => (await call(OP, "POST", `/t/${s.acme.id}/projects`, { name })).json as { id: string; key: string; version: number };
+    const trash = (who: string, p: { id: string; key: string; version: number }) => call(who, "DELETE", `/t/${s.acme.id}/projects/${p.id}`, { version: p.version, confirm: p.key });
+    const fresh = await made("Never started");
+    expect((await trash(s.dana.email, fresh)).status).toBe(200);
+    // neon1 has logged hours on it: the client can't take it away, and neon1 still can
+    const worked = await made("Looked into");
+    expect((await call(OP, "POST", `/t/${s.acme.id}/projects/${worked.id}/items`, { kind: "time", title: "Looked", fields: { date: "2026-11-10", hours: 1 } })).status).toBe(201);
+    expect((await trash(s.dana.email, worked)).json.error).toBe("on_record");
+    expect((await trash(OP, worked)).status).toBe(200);
+  });
+
+  it("keeps neon1's options from a client's Trash and a draft invoice from everyone's, and lets a client trash an untouched quick fix", async () => {
+    await danaAdmin();
+    const made = async (extra: Record<string, unknown> = {}) => (await call(OP, "POST", `/t/${s.acme.id}/projects`, { name: "Small job", ...extra })).json as { id: string; key: string; version: number };
+    const trash = (who: string, p: { id: string; key: string; version: number }) => call(who, "DELETE", `/t/${s.acme.id}/projects/${p.id}`, { version: p.version, confirm: p.key });
+    expect((await trash(s.dana.email, await made({ template: "quick_fix" }))).status).toBe(200);
+    const offered = await made();
+    expect((await call(OP, "POST", `/t/${s.acme.id}/projects/${offered.id}/items`, { kind: "option", title: "Replace it" })).status).toBe(201);
+    expect((await trash(s.dana.email, offered)).json.error).toBe("on_record");
+    const drafted = await made();
+    expect((await call(OP, "POST", `/t/${s.acme.id}/projects/${drafted.id}/invoices`, { type: "progress", lines: [{ text: "Work", qty: 1, unitCents: 100 }] })).status).toBe(201);
+    expect((await trash(OP, drafted)).json.error).toBe("on_record");
+  });
+
   it("still records a bank payment that was on its way when the client left, and exports the trashed project with its money", async () => {
     await danaAdmin();
     const { inv, path } = await issuedDeposit();
     const session = await checkout(path, inv);
     await hook(event(session, "checkout.session.completed", "unpaid"));
-    // The organization trashes the project and deactivates Priya
+    // A billed project can't go to Trash. One trashed before that rule is set up directly, and the organization deactivates Priya
     const p = (await flow()).p;
-    expect((await call(s.dana.email, "DELETE", `/t/${s.acme.id}/projects/${p.id}`, { version: p.version, confirm: p.key })).status).toBe(200);
+    const trash = (who: string) => call(who, "DELETE", `/t/${s.acme.id}/projects/${p.id}`, { version: p.version, confirm: p.key });
+    expect((await trash(s.dana.email)).json.error).toBe("not_allowed");
+    expect((await trash(OP)).json.error).toBe("on_record");
+    await repo.table.write([repo.projectOp({ ...p, deletedAt: new Date().toISOString(), archived: true, version: p.version + 1 }, { version: p.version })]);
     const raj = (await repo.getMember(s.acme.id, s.raj.id))!;
     expect((await call(s.dana.email, "PATCH", `/t/${s.acme.id}/members/${s.raj.id}`, { version: raj.version, status: "deactivated" })).status).toBe(200);
     // Nobody can change the money in a trashed project through the routes
