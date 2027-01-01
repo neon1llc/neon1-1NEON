@@ -66,6 +66,7 @@ export function usePageSync(path: string, text: () => string | undefined) {
     let alive = true;
     let pending: Uint8Array[] = [];
     let busy = false;
+    let flying = 0; // updates in the request now out: unsent until it answers
     let again = false;
     let sendTimer: ReturnType<typeof setTimeout> | undefined;
     setReady(false);
@@ -81,6 +82,7 @@ export function usePageSync(path: string, text: () => string | undefined) {
       busy = true;
       const out = pending;
       pending = [];
+      flying = out.length;
       try {
         const r = await api<{ update: string; here: Here[] }>(`${path}/sync`, {
           method: "POST",
@@ -98,6 +100,7 @@ export function usePageSync(path: string, text: () => string | undefined) {
         else if (pending.length && !(e instanceof HttpError && e.status < 500)) setTimeout(() => void sync(), 5_000);
       } finally {
         busy = false;
+        flying = 0;
         // Changes made while that was out go now, whether or not the page is still open
         if (again) { again = false; if (alive || pending.length) void sync(); }
       }
@@ -140,7 +143,7 @@ export function usePageSync(path: string, text: () => string | undefined) {
     const flush = () => { if (pending.length) void sync(); };
     window.addEventListener("pagehide", flush);
     // Closing the tab while something is unsent asks first
-    const hold = (e: BeforeUnloadEvent) => { if (pending.length) e.preventDefault(); };
+    const hold = (e: BeforeUnloadEvent) => { if (pending.length || flying) e.preventDefault(); };
     window.addEventListener("beforeunload", hold);
 
     return () => {

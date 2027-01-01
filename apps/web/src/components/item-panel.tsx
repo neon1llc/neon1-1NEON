@@ -488,7 +488,8 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         <p className="helper"><button data-content="" type="button" className="linkish" onClick={() => void leave().then((ok) => { if (ok) { onClose(); write.open({ pid: item.projectId, id: String(item.fields.page) }); } })}>Made from a page</button></p>
       )}
       {/* Status, owner, and due date as facts (Linear's issue page): the name on the left, the field on the right, no box until it is pointed at */}
-      <div className="panel-facts">
+      {/* A posted status update is words to read: it has no status, owner, or due date */}
+      {item.kind !== "update" && <div className="panel-facts">
         {editStatus ? (
           <Fact label="Status" mark={stateMark}>
             <select value={draft.status} onChange={(e) => setProp("status", e.target.value)}>
@@ -519,7 +520,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         {planned && !askOnly && (item.kind === "request" && !planning ? (
           <details className="n1-fold n1-more pl-sched"><summary>Scheduling</summary>{scheduling}</details>
         ) : scheduling)}
-      </div>
+      </div>}
       {/* Priority, dates, and where the work sits in the plan. Deliverable and part are neon1's to set */}
       {planned && (
         <>

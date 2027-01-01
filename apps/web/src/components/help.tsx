@@ -269,7 +269,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
           {g.tour.length > 0 && <button className="btn btn-primary" onClick={() => { setSheet(false); setTimeout(() => runTour(g.tour), 250); }}>Tour this page</button>}
           <button className="btn btn-ghost" onClick={welcomeTour}>Full tour</button>
         </div>
-        <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>
+        <ul className="howto">{g.howto.map((h) => <li key={h}>{h.replaceAll("**", "")}</li>)}</ul>
         <p className="small muted"><Link to="/faqs" onClick={() => setSheet(false)}>FAQs</Link> · {!loc.pathname.startsWith("/all") && <><Link to="/contact" onClick={() => setSheet(false)}>Contact neon1</Link> · </>}<Link to="/example" onClick={() => setSheet(false)}>Sample project</Link> · <a href="/1NEON/live">Walkthrough</a></p>
       </Dialog>}
       {/* First sign-in: offer the tour, with remind-me and skip */}

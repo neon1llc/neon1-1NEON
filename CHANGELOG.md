@@ -26,6 +26,9 @@
 - A free account's replies by email count against the same limit as its messages in 1NEON.
 - After an organization removes neon1's access, its chat and its suspended people no longer show in neon1's lists.
 - A suspended organization or person gets no outline tips.
+- On a phone, a longer message at the bottom of the screen uses the screen's width, and a long file name on a request wraps instead of pushing the page sideways.
+- Closing a project's page while its last words are still being sent asks first.
+- Notifications name neon1 where they said "Someone", a posted status update no longer shows a to-do status, owner, and due date, and stray asterisks are gone from the Files help.
 
 ## v0.35.0 - 2027-01-02
 

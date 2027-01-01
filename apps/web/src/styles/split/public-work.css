@@ -48,7 +48,7 @@
   .terms-list { grid-template-columns: 1fr; }
 }
 .purchase-meta { display: flex; gap: var(--sp-1) var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); font-size: var(--t-label); }
-.purchase-meta .tag { white-space: normal; }
+.purchase-meta .tag, .file-ask .tag { white-space: normal; overflow-wrap: anywhere; }
 .purchase-meta + .to-approve { margin-top: var(--sp-2); }
 /* What the initials agree to, between the facts and the box */
 .approve-effect { margin: var(--sp-1) 0 0; }

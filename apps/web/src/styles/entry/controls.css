@@ -88,7 +88,7 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
 .diff b { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 
 /* Toasts and inline notices */
-.toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; max-width: calc(100vw - var(--sp-4)); overflow: visible; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); animation: toast-in var(--t-base) var(--ease); }
+.toast { position: fixed; inset: auto auto 24px 50%; margin: 0; border: 0; width: max-content; max-width: min(26rem, 100vw - var(--sp-4)); overflow: visible; transform: translateX(-50%); z-index: 50; font: var(--t-label) var(--mono); color: var(--accent-ink); background: var(--accent); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-4); box-shadow: var(--shadow-pop); animation: toast-in var(--t-base) var(--ease); }
 /* A dialog's actions sit low, so while one is open the message goes to the top */
 :root:has(dialog:modal) .toast { top: calc(var(--sp-4) + env(safe-area-inset-top)); bottom: auto; }
 .notice { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--pad-card, var(--sp-4)); border: 1px solid var(--amber); border-radius: var(--r-sm); background: color-mix(in srgb, var(--amber) 8%, transparent); font-size: var(--t-note); margin-bottom: var(--sp-4); }

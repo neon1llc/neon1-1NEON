@@ -155,7 +155,8 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
                   <ul>
                     {notes.map((e) => {
                       const href = hrefOf(slug, e.link);
-                      const name = names.get(e.actorId) ?? "Someone";
+                      // Anyone who isn't a member is neon1, as on Home and the status report
+                      const name = names.get(e.actorId) ?? (members.data ? "neon1" : "Someone");
                       const who = e.actorId === "stripe" ? "The payment page" : e.actorId === myId ? "Your copy" : name;
                       const body = (
                         <>
