@@ -2,12 +2,15 @@
 // apart from the API so that the API itself can never set a password or sign in as someone.
 
 import { AdminInitiateAuthCommand, AdminSetUserMFAPreferenceCommand, AdminSetUserPasswordCommand, AdminUserGlobalSignOutCommand, CognitoIdentityProviderClient, DeleteWebAuthnCredentialCommand, ListWebAuthnCredentialsCommand } from "@aws-sdk/client-cognito-identity-provider";
-import { cleanAccount, isCleanAccount, type AccountKeys } from "../lib/clean-account.ts";
+import { Overtaken, cleanAccount, isCleanAccount, type AccountKeys } from "../lib/clean-account.ts";
 import { withLimits } from "../lib/limits.ts";
 import type { Passkey } from "../services.ts";
 
 const idp = new CognitoIdentityProviderClient(withLimits());
 const named = (e: unknown) => (e as { name?: string }).name;
+const ended = (e: unknown): never => {
+  throw named(e) === "NotAuthorizedException" && /revoked/i.test((e as Error).message) ? new Overtaken((e as Error).message) : e;
+};
 
 /** Cognito, for the pool and the app client Terraform names (USER_POOL_ID, CLIENT_ID) */
 export const cognitoKeys = (client: Pick<CognitoIdentityProviderClient, "send">, UserPoolId: string, ClientId: string): AccountKeys => ({
@@ -37,6 +40,7 @@ export const cognitoKeys = (client: Pick<CognitoIdentityProviderClient, "send">,
       const why = named(e) === "NotAuthorizedException" ? (e as Error).message : "";
       if (/disabled/i.test(why)) return "off";
       if (/attempts exceeded/i.test(why)) return "locked";
+      if (/incorrect/i.test(why)) throw new Overtaken(why);
       throw e;
     }
   },
@@ -44,7 +48,7 @@ export const cognitoKeys = (client: Pick<CognitoIdentityProviderClient, "send">,
     const found: Passkey[] = [];
     let NextToken: string | undefined;
     do {
-      const r = await client.send(new ListWebAuthnCredentialsCommand({ AccessToken, MaxResults: 20, NextToken }));
+      const r = await client.send(new ListWebAuthnCredentialsCommand({ AccessToken, MaxResults: 20, NextToken })).catch(ended);
       for (const c of r.Credentials ?? []) found.push({ id: c.CredentialId!, name: "", added: c.CreatedAt?.toISOString() });
       NextToken = r.NextToken;
     } while (NextToken);
@@ -52,7 +56,7 @@ export const cognitoKeys = (client: Pick<CognitoIdentityProviderClient, "send">,
   },
   async removePasskey(AccessToken, CredentialId) {
     await client.send(new DeleteWebAuthnCredentialCommand({ AccessToken, CredentialId })).catch((e) => {
-      if (named(e) !== "ResourceNotFoundException") throw e;
+      if (named(e) !== "ResourceNotFoundException") ended(e);
     });
   },
 });
