@@ -19,7 +19,7 @@ export interface TrinModel {
 }
 
 /** One piece of the organization's work, with where it lives */
-interface Chunk {
+export interface Chunk {
   title: string;
   href: string;
   text: string;
