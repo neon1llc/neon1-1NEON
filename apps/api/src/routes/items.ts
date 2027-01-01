@@ -126,7 +126,7 @@ export function itemRoutes(app: App, k: Kit) {
     // After an ending only the final statement follows: no new work, and hours only for days up to the end
     if (p.ended) {
       const end = lastDay(c.get("tenant"), p.ended.at);
-      if (input.kind === "time" && String(input.fields.date ?? "") > end) fail(409, "ended", `This work ended on ${end}, so hours can be logged only up to that day.`);
+      if (input.kind === "time" && String(input.fields.date ?? "") > end) fail(409, "ended", `This work ended on ${longDay(end)}, so hours can be logged only up to that day.`);
       if (["task", "change", "purchase", "option"].includes(input.kind)) fail(409, "ended", "This work has ended, so it takes no new tasks, changes, purchases, or options.");
     }
     if (input.status !== undefined && !settableStatus(input.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
@@ -296,7 +296,7 @@ export function itemRoutes(app: App, k: Kit) {
       if (priced && dropped(item.status) && !dropped(next.status)) fail(409, "ended", "This work has ended, so this stays closed.");
       if (item.fields.agreed && !dropped(item.status) && dropped(next.status) && !who(c).actor.operator) fail(409, "ended", "This work has ended, so what was approved stays as approved. Ask neon1 if it should come off.");
       const end = lastDay(c.get("tenant"), p.ended.at);
-      if (item.kind === "time" && String(next.fields.date ?? "") > end) fail(409, "ended", `This work ended on ${end}, so hours can be logged only up to that day.`);
+      if (item.kind === "time" && String(next.fields.date ?? "") > end) fail(409, "ended", `This work ended on ${longDay(end)}, so hours can be logged only up to that day.`);
     }
     if (ended) {
       const all = item.kind === "change" ? await repo.listItems(p.tenantId, p.id) : [];
