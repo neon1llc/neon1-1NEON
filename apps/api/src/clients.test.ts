@@ -56,6 +56,13 @@ describe("the Clients list", () => {
     expect((await as(PRIYA, "/clients/search?q=ab")).status).toBe(403);
   });
 
+  it("counts a client's team without neon1, so a lone client is still asked to invite theirs", async () => {
+    const { counts } = await json<{ counts: { people: number; team: number } }>(await as(OP, `/t/${s.acme.id}/workspace`));
+    const listed = (await json<{ clients: Row[] }>(await as(OP, "/clients"))).clients.find((c) => c.id === s.acme.id)!;
+    expect(counts.team).toBe(listed.people.length);
+    expect(counts.people).toBeGreaterThan(counts.team);
+  });
+
   it("hides test organizations unless asked", async () => {
     await as(OP, `/orgs/${s.acme.id}/meta`, "PATCH", { test: true });
     expect((await json<{ clients: Row[] }>(await as(OP, "/clients"))).clients.some((c) => c.id === s.acme.id)).toBe(false);

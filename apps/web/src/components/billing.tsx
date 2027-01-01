@@ -522,6 +522,8 @@ export function Hours({ items, path, projectKey, over }: { items: Item[]; path: 
 
 // Invoice types, states and payment methods in words
 const TYPE_WORDS: Record<InvoiceType, string> = { deposit: "Deposit", progress: "Progress", final: "Final", reimbursement: "Purchases at cost", retainer: "Care plan", credit: "Credit" };
+// The same, named as the thing "Issue this ...?" asks about
+const ISSUE_WORDS: Record<InvoiceType, string> = { deposit: "deposit invoice", progress: "progress invoice", final: "final invoice", reimbursement: "invoice for purchases at cost", retainer: "care plan invoice", credit: "credit" };
 
 /** Dollars typed by a person ("1,250.50") as cents, or undefined when it isn't an amount */
 const centsOf = (s: string, signed = false) => {
@@ -590,7 +592,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   const issue = async (inv: Item) => {
     const f = InvoiceFields.parse(inv.fields);
     const credit = f.type === "credit";
-    const what = credit ? (isRefund(inv, items) ? "refund" : "discount") : TYPE_WORDS[f.type].toLowerCase();
+    const what = credit ? (isRefund(inv, items) ? "refund" : "discount") : ISSUE_WORDS[f.type];
     const before = credit ? [] : invoices.filter((i) => (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit");
     const named = before.slice(0, 3).map((i) => { const x = InvoiceFields.parse(i.fields); return `${x.number}, ${TYPE_WORDS[x.type].toLowerCase()} ${money(invoiceTotal(x))}, ${STATE_WORDS[invoiceState(i, items, today)]}`; });
     const already = before.length ? ` Already invoiced here: ${named.join("; ")}${before.length > 3 ? `; and ${before.length - 3} more` : ""}.` : "";
@@ -616,7 +618,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   if (!invoices.length && !me.operator) return null;
   return (
     <section className="kind-group" id="billing">
-      <h2 className="section-h">Invoices <small>{invoices.filter((i) => i.status !== "draft").length}</small></h2>
+      <h2 className="section-h">Invoices <small>{invoices.length}</small></h2>
       {/* With more than one invoice, what they come to together: the same figures the rows below show */}
       {sum.count > 1 && <p className="small muted">{[`${money(sum.invoiced)} invoiced`, `${money(sum.settled)} paid or credited`, sum.held > 0 && `${money(sum.held)} in dispute, held`, `${money(sum.owed)} owed`].filter(Boolean).join(" · ")}</p>}
       {invoices.map((inv) => {

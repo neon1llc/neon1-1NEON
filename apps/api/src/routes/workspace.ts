@@ -264,6 +264,8 @@ export function workspaceRoutes(app: App, k: Kit) {
         building: live.filter((p) => laneOf(p)?.layer === "execution").length,
         people: members.filter((m) => m.status !== "deactivated").length,
         invited: members.filter((m) => m.status === "invited").length,
+        // The client's own people, never neon1 (in neon1's own organization everyone): what "Invite your team" goes by
+        team: members.filter((m) => m.status !== "deactivated" && (isOwnOrg(t.slug) || !cfg.operatorEmails.includes(m.email.toLowerCase()))).length,
         documents: (await allDocs(t.id, live.map((p) => p.id))).length,
       },
       waiting: waiting.slice(0, limit),

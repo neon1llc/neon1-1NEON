@@ -194,6 +194,8 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 td > .act-slot { vertical-align: middle; }
 
 .check-row { border: 0; padding: 0; margin: 0; display: flex; gap: 0 var(--sp-4); flex-wrap: wrap; }
+/* A box under a typed field keeps a step from it (New organization) */
+input + .check-row { margin-top: var(--sp-2); }
 
 /* Unsaved typing: Save and Discard hold to the panel's foot, edge to edge */
 .save-bar { position: sticky; bottom: 0; z-index: 2; display: flex; gap: var(--sp-2); margin: 0 calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); background: var(--panel); border-top: 1px solid var(--line); }

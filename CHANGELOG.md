@@ -18,6 +18,9 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- "Invite your team" is no longer ticked off by neon1's own account, so a client on their own is still asked.
+- For neon1, the Invoices count includes drafts, which are listed under it. The question before issuing says what it issues, such as "this final invoice".
+- A client's quick fix no longer shows the steps to an agreed proposal, which it doesn't have.
 - Voiding an invoice names it in the question. For neon1, Settings says "Their choices" under a client's agreement, and an organization with nobody invited says so on People.
 - While neon1 resets an organization, its pages say so, and they update by themselves when it has finished.
 - A project can't be archived while an invoice on it is still open, and an ended project no longer offers to ask neon1 for new prices.
