@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, clientMayArchive, clientMayReopen, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared, awaitsChoice, isOver, holdsLimit } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, clientMayArchive, clientMayReopen, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared, awaitsChoice, isOver, holdsLimit, balanceOf, toSendBack } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -11,6 +11,13 @@ import { projectQuota } from "../lib/guards.ts";
 import { recordView } from "../lib/read-access.ts";
 import { ConflictError } from "../store/types.ts";
 
+
+/** An invoice still owed, a payment on its way, or money neon1 has to send back: paying and recording all refuse an archived project */
+function moneyOpen(items: Item[]) {
+  return items.find((i) => i.kind === "invoice" && i.status === "issued" && (i.fields.type === "credit"
+    ? !i.fields.sent && items.some((on) => on.id === i.fields.appliesTo && toSendBack(on, items) > 0)
+    : balanceOf(i, items) > 0));
+}
 
 /** What stays where both sides can read it, whoever asks: an invoice (a draft too, which could be issued as the project goes),
  * a payment, and an approved or signed record */
@@ -186,6 +193,11 @@ export function projectRoutes(app: App, k: Kit) {
     if (p.archived && input.archived !== false) fail(409, "archived", "This project is archived. Unarchive it to make changes.");
     // Work under way is under an agreement, so only neon1 shelves it; a client archives what hasn't started or has closed
     if (input.archived === true && !p.archived && !who(c).actor.operator && !clientMayArchive(stagesFor(c.get("tenant"), p), p.stageId)) fail(403, "not_allowed", "neon1 archives a project once work has started. Ask in Updates, or end the work under the agreement.");
+    // Nothing on an archived project can be paid or recorded, so its money is settled first
+    if (input.archived === true && !p.archived) {
+      const owed = moneyOpen(await repo.listItems(p.tenantId, p.id));
+      if (owed) fail(409, "money_open", `${String(owed.fields.number)} is still open. Archive the project once it's settled.`);
+    }
     // Anyone who edits may mark the project as holding sensitive data; taking the mark off is an admin's call, or neon1's
     if (input.flags && !who(c).actor.operator && c.get("access") !== "admin" && (p.flags ?? []).some((f) => !input.flags!.includes(f))) fail(403, "flags_admin", "Only an admin of your organization or neon1 can clear a sensitive data mark.");
     if (input.people) await activeMembers(p.tenantId, input.people.map((x) => x.userId));

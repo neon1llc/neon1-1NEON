@@ -1649,7 +1649,7 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
         <>
           <div><b>{word} {proposalRef(cur.p.number, cur.p.rev)}</b> <span className="small muted">issued {dateLabel(cur.p.issuedAt)}{cur.p.issuerName ? ` by ${cur.p.issuerName}` : ""} · estimates checked {dateLabel(cur.p.issuedAt)}, recheck after {dateLabel(cur.p.checkBy)}</span></div>
           {cur.p.note && <div className="small">What changed: {cur.p.note}</div>}
-          {stale && <div className="small"><span className="tag warn">prices may have changed</span> Approval waits until neon1 refreshes the prices.{cur.p.refreshAsked ? ` ${cur.p.refreshAsked.name} asked for a refresh ${ago(cur.p.refreshAsked.at)}.` : ""}</div>}
+          {stale && !project.ended && <div className="small"><span className="tag warn">prices may have changed</span> Approval waits until neon1 refreshes the prices.{cur.p.refreshAsked ? ` ${cur.p.refreshAsked.name} asked for a refresh ${ago(cur.p.refreshAsked.at)}.` : ""}</div>}
           {changes?.any && <div className="small">Changed since r{cur.p.rev}{changes.edited.length ? `: ${named(changes.edited)} edited` : ""}{changes.added.length ? `${changes.edited.length ? ";" : ":"} ${named(changes.added)} added` : ""}{changes.removed.length ? `; ${changes.removed.map((o) => o.title).join(", ")} taken back` : ""}. {mayIssue ? "Issue the next revision to share it for approval." : "neon1 issues the next revision for approval."}</div>}
         </>
       ) : (
@@ -1665,7 +1665,7 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
         {cur && !quick && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void docx()}>Download Word</button>}
         {!quick && cur && mayIssue && (changes?.any || scopeAsks.length > 0 || stale) && <Link className="btn btn-ghost btn-sm" to={`${base}/proposal?draft=1`} {...NEW_TAB}>Preview r{cur.p.rev + 1} <ExternalLink size={14} aria-hidden="true" /></Link>}
         {!quick && mayIssue && (!cur || changes?.any || stale || scopeAsks.length > 0 || cur.p.refreshAsked) && <button type="button" className="btn btn-primary btn-sm" onClick={() => setIssuing(true)}>{cur ? `Issue r${cur.p.rev + 1}` : "Issue the proposal"}</button>}
-        {stale && decider && !cur!.p.refreshAsked && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void askRefresh()}>Ask neon1 to refresh</button>}
+        {stale && decider && !project.ended && !cur!.p.refreshAsked && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void askRefresh()}>Ask neon1 to refresh</button>}
         {revs.length > 1 && <span className="small muted">Earlier: {revs.slice(0, -1).map((r, i) => <span key={r.id}>{i ? ", " : ""}<Link className="faded-link" to={`${base}/proposal?r=${r.p.rev}`} {...NEW_TAB}>r{r.p.rev}</Link></span>)}</span>}
       </div>
       <Dialog open={issuing} onClose={() => setIssuing(false)} label="Issue the proposal" title={cur ? `Issue revision ${cur.p.rev + 1}?` : "Issue the proposal?"} settingsHeader protectDraft>

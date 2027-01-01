@@ -746,6 +746,19 @@ describe("11. client exit", () => {
     expect((await trash(OP, drafted)).json.error).toBe("on_record");
   });
 
+  it("keeps a project in reach while money on it is open, and asks nothing new of one that has ended", async () => {
+    await danaAdmin();
+    await issuedDeposit();
+    const { p, path } = await flow();
+    const archive = await call(OP, "PATCH", path, { version: p.version, archived: true });
+    expect(archive.json.error).toBe("money_open");
+    const ended = await call(OP, "POST", `${path}/end`, { version: p.version, reason: "other", note: "Client asked to stop" });
+    expect(ended.status).toBe(200);
+    const proposal = (await flow()).items.find((i) => i.kind === "proposal");
+    const refresh = await call(s.raj.email, "POST", `${path}/proposals/${proposal?.id ?? "none"}/refresh`);
+    expect(refresh.json.error).toBe("ended");
+  });
+
   it("still records a bank payment that was on its way when the client left, and exports the trashed project with its money", async () => {
     await danaAdmin();
     const { inv, path } = await issuedDeposit();
