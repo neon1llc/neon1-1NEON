@@ -430,7 +430,7 @@ export function noticeEmail(o: NoticeOpts) {
     action = { label: o.button ?? "See the invoice", url: o.url };
   } else if (back) {
     title = back.on ? (back.pending ? "Refund on its way" : "Payment refunded") : back.canceled ? "Refund canceled" : "Refund didn't go through";
-    figure = { kind: "amount", value: back.amount, note: back.on ? `Refunded on ${back.number}${back.again ? "" : back.deposit ? ", and not owed on it" : ", and not owed again"}` : `Not sent back on ${back.number}`, ...(back.on ? {} : { tone: "warn" as const }) };
+    figure = { kind: "amount", value: back.amount, note: back.on ? `${back.pending ? "Going back" : "Refunded"} on ${back.number}${back.again ? "" : back.deposit ? ", and not owed on it" : ", and not owed again"}` : `Not sent back on ${back.number}`, ...(back.on ? {} : { tone: "warn" as const }) };
     intro = back.on ? [back.pending ? `neon1 started this refund on ${back.on}. It goes to ${back.to} it came from.` : `neon1 refunded it on ${back.on} to ${back.to} it came from. It can take 5 to 10 business days to show there.`,
       ...(back.deposit ? ["The final invoice doesn't take it off."] : []),
       ...(back.again ? [`With the credits and bank returns on this invoice, ${back.again} is owed again${back.charge ? `, and ${back.all ? `${back.all} in all ` : ""}is ${back.charge}` : back.due ? `, due ${back.due}` : ""}.`, ...(back.chargedOn ? [`To pay another way, choose it on the invoice before ${back.chargedOn}.`] : [])] : [])]

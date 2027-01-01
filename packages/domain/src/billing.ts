@@ -184,8 +184,8 @@ export const PaymentReversal = z.object({
   // Stripe's word for why, such as "fraudulent" or "insufficient_funds"
   reason: z.string().max(60),
   at: z.string().date(),
-  // The day its amount gives the client time from, when a refund heard of since made more of it owed (refunds.ts)
-  from: z.string().date().optional(),
+  // The moment 1NEON first heard that the money was gone, which tells it apart from a refund on the same day
+  taken: z.string().datetime().optional(),
   // neon1 took back a payment it had recorded by hand (a check that bounced, or one typed wrong): who, when, and why, in its own words
   hand: z.object({ by: id, name: z.string().max(200), at: z.string().datetime(), note: z.string().max(200) }).optional(),
 });
@@ -202,6 +202,8 @@ export const PaymentRefund = z.object({
   // When neon1 made it: the day where the organization is, and the moment
   at: z.string().date(),
   made: z.string().datetime(),
+  // What was owed again when 1NEON heard of it, and that day, from which the client has its time (refunds.ts)
+  again: z.object({ cents: z.number().int().positive().max(1_000_000_000), on: z.string().date() }).optional(),
 });
 export type PaymentRefund = z.infer<typeof PaymentRefund>;
 
@@ -297,9 +299,8 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   if (!refunded) return { sent, waived: 0 };
   const other = credits.reduce((s, c) => s + (c.sent && !sentInStripe(c.sent) ? c.sent.cents : 0), 0);
   // What had come in by then. Money a bank took back since was still there to be refunded
-  // (on the same day, where it is the one refunded: what is refunded after a return came with another payment)
-  const made = on.flatMap((i) => refundsOf(i, only)), last = made.map((r) => r.at).sort().at(-1)!;
-  const gone = (i: Rec) => ((i.fields.reversals as PaymentReversal[] | undefined) ?? []).filter((r) => r.hand || (r.state !== "won" && (r.at < last || (r.at === last && !refundsOf(i, only).length)))).reduce((s, r) => s + r.cents, 0);
+  const made = on.flatMap((i) => refundsOf(i, only)), last = made.map((r) => r.at).sort().at(-1)!, moment = made.map((r) => r.made).sort().at(-1)!;
+  const gone = (i: Rec) => ((i.fields.reversals as PaymentReversal[] | undefined) ?? []).filter((r) => r.hand || (r.state !== "won" && (r.taken ? r.taken < moment : r.at < last))).reduce((s, r) => s + r.cents, 0);
   const arrived = on.reduce((s, i) => s + Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i)), 0);
   const asked = Math.max(0, invoiceTotal(InvoiceFields.parse(invoice.fields)) + credits.reduce((s, c) => s + invoiceTotal(c), 0));
   // Refund credits that put refunds already made on record
@@ -416,7 +417,7 @@ export function duePartsOn(invoice: Rec, items: Rec[], left = undisputedOn(invoi
   // The answer's credit can be voided since, which puts its amount back on the balance
   const credited = items.some((i) => i.kind === "invoice" && i.status === "void" && i.fields.number !== undefined && i.fields.number === answer?.credit) ? 0 : answer?.creditCents ?? 0;
   const back = new Map<string, number>();
-  for (const r of paymentsOn(invoice, items).filter(received).flatMap(takenFrom)) back.set(r.from ?? r.at, (back.get(r.from ?? r.at) ?? 0) + r.cents);
+  for (const r of paymentsOn(invoice, items).filter(received).flatMap((i) => [...takenFrom(i).map((r) => ({ at: r.at, cents: r.cents })), ...refundsOf(i).flatMap((r) => (r.again ? [{ at: r.again.on, cents: r.again.cents }] : []))])) back.set(r.at, (back.get(r.at) ?? 0) + r.cents);
   const later = [
     ...(f.dispute && answer ? [{ cents: f.dispute.cents - credited, due: answer.due ?? plusDays(answer.at.slice(0, 10), ANSWER_DAYS), answered: true }] : []),
     ...[...back].map(([at, cents]) => ({ cents, due: plusDays(at, ANSWER_DAYS), reversed: true })),

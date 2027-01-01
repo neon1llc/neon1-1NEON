@@ -160,7 +160,7 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], t: Tena
   if (!had && state === "won") return;
   if (!had && state === "held" && (await decided(k, d.id))) return;
   const ts = now();
-  const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: todayIn(t.timeZone, new Date(ts)) };
+  const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: todayIn(t.timeZone, new Date(ts)), taken: had?.taken ?? ts };
   const changed: Item = { ...payment, fields: { ...payment.fields, reversals: [...(f.reversals ?? []).filter((r) => r.id !== d.id), reversal] }, version: payment.version + 1, updatedAt: ts, updatedBy: "stripe" };
   const after = items.map((i) => (i.id === payment.id ? changed : i));
   const left = balanceOf(invoice, after);

@@ -2,7 +2,7 @@
 // in, never owed again, counted once beside a credit, and a refunded deposit is asked for again by the final invoice.
 
 
-import { ANSWER_DAYS, InvoiceFields, PaymentFields, balanceOf, duesOn, finalLines, invoiceState, invoiceTotal, plusDays, refundsOn, toSendBack, todayIn, workAccount, type Item } from "@1neon/domain";
+import { ANSWER_DAYS, InvoiceFields, PaymentFields, balanceOf, duesOn, finalLines, invoiceState, invoiceTotal, longDay, plusDays, refundsOn, toSendBack, todayIn, workAccount, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { noticeEmail, refundFacts, reversalFacts } from "./emails.ts";
 import { payablesMail } from "./lib/payablesmail.ts";
@@ -302,6 +302,25 @@ describe("found by the review", () => {
     expect(payablesMail(inv.fields as never, { org: "Acme", voided: false, back: refundFacts("payment.refunded", line), url: "https://example.invalid" }).text).toMatch(/Owed again +\$500\.00/);
   });
 
+  it("a credit marked as the refund, issued before the refund is heard of: the client has its time for that part", async () => {
+    await issueDeposit();
+    await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {});
+    const page = payments.sessions.at(-1)!;
+    payments.intents.set("pi_1", page.metadata);
+    await notice("checkout.session.completed", { object: "checkout.session", id: page.id, amount_total: 40_000, payment_status: "paid", payment_intent: "pi_1", payment_method_types: ["card"], metadata: page.metadata });
+    at("re_1", 40_000, "succeeded", { created: sec(-60) });
+    const c = await credit(40_000), it0 = await invoice(c.id), old = await invoice();
+    await repo.table.write([repo.itemOp({ ...it0, fields: { ...it0.fields, refund: true }, version: it0.version + 1 }, { version: it0.version }), repo.itemOp({ ...old, fields: { ...old.fields, dueDate: plusDays(await today(), -20) }, version: old.version + 1 }, { version: old.version })]);
+    const was = (await now()).owed;
+    await says("refund.created", "re_1", 40_000, "succeeded");
+    expect((await now()).owed).toBe(was + 40_000);
+    expect(duesOn(await invoice(), await items())).toEqual([{ cents: was, due: plusDays(await today(), -20) }, { cents: 40_000, due: plusDays(await today(), ANSWER_DAYS), reversed: true }]);
+    expect(refundFacts("payment.refunded", (await log("payment.refunded"))[0]!)).toMatchObject({ again: "$400.00", due: longDay(plusDays(await today(), ANSWER_DAYS)) });
+    // Heard of again, it keeps that day
+    await refund("re_2", 1_00, "failed");
+    expect(PaymentFields.parse((await payment()).fields).refunds!.find((r) => r.id === "re_1")!.again).toEqual({ cents: 40_000, on: await today() });
+  });
+
   it("one that reopens a settled invoice gives it a new day", async () => {
     await credit(50_000);
     at("re_1", 50_000, "succeeded", { created: sec(-3 * 1440) });
@@ -336,6 +355,30 @@ describe("found by the review", () => {
     expect(told(/takes off a refunded deposit/)).toHaveLength(1);
     expect(told(/takes off a refunded deposit/)[0]!.text).toContain("$2,250.00 of the work isn't billed");
     expect(await kept()).toHaveLength(1);
+    expect((await log("payment.refunded"))[0]).toMatch(/It isn't owed on this invoice$/);
+  });
+
+  it("and if that refund then fails, the final was right all along: nothing says it was billed twice", async () => {
+    at("re_1", WHOLE, "pending", { created: sec(-60) });
+    await issue({ type: "final" });
+    await says("refund.created", "re_1", WHOLE, "pending");
+    await refund("re_1", WHOLE, "failed", "refund.failed");
+    expect(told(/Deposit billed twice/)).toHaveLength(0);
+    expect(told(/Refund failed/)).toHaveLength(1);
+    expect(await log("invoice.autopay_off")).toEqual([]);
+  });
+
+  it("two refunds of a deposit that fail together are told of once, as one sum", async () => {
+    at("re_1", 100_000, "pending", { created: sec(-60) });
+    await refund("re_2", WHOLE - 100_000, "pending", "refund.created", { created: sec(-59) });
+    const { out } = await issue({ type: "final" }), f = await invoice(out.json.id);
+    // Its charge is under way
+    await repo.table.write([repo.itemOp({ ...f, fields: { ...f.fields, autopay: { on: await today(), method: "Visa ending 4242", pm: "pm_1", status: "charging", tries: 0 } }, version: f.version + 1 }, { version: f.version })]);
+    at("re_1", 100_000, "failed");
+    await refund("re_2", WHOLE - 100_000, "failed", "refund.failed");
+    expect(told(/Deposit billed twice|Refund failed/)).toHaveLength(1);
+    expect(told(/Deposit billed twice/)[0]!.text).toContain("Issue a credit for $2,250.00");
+    expect((await invoice(out.json.id)).fields.autopay).toMatchObject({ status: "charging", off: { why: "removed" } });
   });
 
   it("isn't recorded until that alert could be sent", async () => {

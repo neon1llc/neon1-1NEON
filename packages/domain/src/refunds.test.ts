@@ -45,8 +45,12 @@ describe("a refund on an invoice", () => {
   });
 
   it("of a payment made the same day the bank took back an earlier one isn't owed again", () => {
-    const i = bill("a", "deposit", 1000), items = [i, pay("p", "a", 1000, { reversals: [took(1000, 8)] }), pay("q", "a", 1000, { refunds: [back(1000, 8)] })];
+    const i = bill("a", "deposit", 1000), items = [i, pay("p", "a", 1000, { reversals: [{ ...took(1000, 8), taken: "2027-01-08T10:00:00.000Z" }] }), pay("q", "a", 1000, { refunds: [back(1000, 8)] })];
     expect(balanceOf(i, items)).toBe(0);
+    // Part of it refunded days before, and the rest taken back
+    expect(balanceOf(i, [i, pay("p", "a", 1000, { refunds: [back(100, 2)], reversals: [{ ...took(900, 8), taken: "2027-01-08T10:00:00.000Z" }] }), pay("q", "a", 900, { refunds: [back(900, 8)] })])).toBe(0);
+    // Taken back later that day than another payment's refund for a credit, it is owed
+    expect(balanceOf(i, [i, pay("p", "a", 500, { reversals: [{ ...took(500, 8), taken: "2027-01-08T20:00:00.000Z" }] }), pay("q", "a", 500, { refunds: [back(300, 8)] }), credit("a", 300)])).toBe(500);
   });
 
   it("put on record by a later refund credit counts once on a part-paid invoice, and a plain discount is still a discount", () => {
