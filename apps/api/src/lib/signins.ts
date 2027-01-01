@@ -131,10 +131,12 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   await endFeeds(k.repo, user.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "calendar addresses not ended at first", name: (e as Error).name })));
   const forget = await owePasses(k, user);
   const subs = await subsOf(k, user.id);
-  for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
+  // 1NEON's own sessions end whether or not Cognito answers
+  const [atCognito] = await Promise.allSettled([(async () => { for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name); })()]);
   await signOutAll(k.repo, user.id, revoker(k));
   await endFeeds(k.repo, user.id);
   await forget();
+  if (atCognito.status === "rejected") throw atCognito.reason;
   await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
 }
 
@@ -167,7 +169,12 @@ export async function shutReported(k: Kit, user: User) {
   await attempt("removing factors at first", () => removeRecentFactors(k, user), false);
   await attempt("signing out", () => shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere"));
   await attempt("removing factors", () => removeRecentFactors(k, user));
-  const cleaned = after && await attempt("cleaning the account", async () => after.clean({ names: [user.email, ...subs], ...(await passkeysToKeep(k.repo, user.id)) }));
+  const cleaned = after && await attempt("cleaning the account", async () => {
+    const { own, ...go } = await passkeysToKeep(k.repo, user.id);
+    const done = await after.clean({ names: [user.email, ...subs], ...go });
+    // Couldn't be reached: go by 1NEON's own list, as its sign-in does
+    return { subs: done.subs, kept: done.later ? own : done.kept };
+  });
   await told;
   if (after) await attempt("bright", () => after.endInBright([...new Set([...subs, ...(cleaned?.subs ?? [])])], true, cleaned?.kept));
   if (failed.length) throw failed[0];

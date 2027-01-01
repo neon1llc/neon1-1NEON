@@ -8,7 +8,7 @@ import type { CleanAccount, Cleaned } from "./lib/clean-account.ts";
 /** Each throws unless the other side says it is done, so nobody is told an account is shut when it may not be.
  * `subs` are the account's ids at Cognito */
 export interface AfterReport {
-  clean(account: CleanAccount): Promise<Pick<Cleaned, "subs" | "kept">>;
+  clean(account: CleanAccount): Promise<Pick<Cleaned, "subs" | "kept" | "later">>;
   /** `reported` also ends what was lately made in the person's name, and from then on bright takes only `passkeys` */
   endInBright(subs: string[], reported: boolean, passkeys?: string[]): Promise<void>;
   /** A passkey added here after a report, which bright would turn away */

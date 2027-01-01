@@ -137,16 +137,16 @@ describe("the functions it asks", () => {
 
 describe("in 1NEON", () => {
   const OP = "operator@example.test";
-  let repo: Repo, uid: string, email: string, calls: string[], down: string, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined;
+  let repo: Repo, uid: string, email: string, calls: string[], down: string, locked: boolean, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined;
   beforeEach(async () => {
     repo = new Repo(new MemoryTable());
     const s = await seed(repo, OP);
-    uid = s.raj.id; email = s.raj.email; calls = []; down = ""; asked = undefined;
+    uid = s.raj.id; email = s.raj.email; calls = []; down = ""; locked = false; asked = undefined;
     await repo.table.write([{ put: { PK: `USER#${uid}`, SK: "COGNITO#sub-raj" }, guard: { always: true } }]);
     const step = (name: string) => { if (down && name.startsWith(down)) throw new Error("down"); calls.push(name); };
     const directory = Object.assign(new MemoryDirectory(), { signOut: async () => step("sign out"), dropTotp: async () => step("no authenticator") });
     const after: AfterReport = {
-      clean: async (a) => { step("clean"); asked = a; return { subs: ["sub-raj", "sub-unseen"], kept: ["old"] }; },
+      clean: async (a) => { step("clean"); asked = a; return locked ? { subs: [], kept: [], later: true } : { subs: ["sub-raj", "sub-unseen"], kept: ["old"], later: false }; },
       endInBright: async (subs, reported, kept) => step(`bright ${subs} ${reported} ${kept}`),
       trustInBright: async (subs, id) => step(`trust ${subs} ${id}`),
     };
@@ -178,13 +178,26 @@ describe("in 1NEON", () => {
     down = "";
     expect(await post("/auth/not-me", { token })).toBe(200);
   });
+  it("names the passkeys it knows itself when the clean-up couldn't reach them", async () => {
+    await repo.table.write([
+      { put: { ...keys.passkey(uid, "mine"), added: new Date(NOW - 90 * DAY).toISOString() }, guard: { always: true } },
+      { put: { ...keys.passkey(uid, "new"), added: new Date(NOW - DAY).toISOString() }, guard: { always: true } },
+    ]);
+    locked = true;
+    expect(await post("/auth/not-me", { token: await notMeToken(repo, uid) })).toBe(200);
+    expect(calls.at(-1)).toBe("bright sub-raj true mine");
+    expect(asked).not.toHaveProperty("own");
+  });
   it("signs out of bright with Sign out everywhere, whichever side fails, and cleans nothing", async () => {
     down = "bright";
     expect(await post("/me/security/signout-all")).toBe(500);
     expect(calls).toContain("sign out");
     down = "sign out"; calls.length = 0;
+    await repo.table.write([{ put: { PK: `USER#${uid}`, SK: "DEVICE#one" }, guard: { always: true } }]);
     expect(await post("/me/security/signout-all")).toBe(500);
     expect(calls).toContain("bright sub-raj false undefined");
+    // 1NEON's own went all the same
+    expect(await repo.table.query(`USER#${uid}`, "DEVICE#")).toEqual([]);
     down = "";
     expect(await post("/me/security/signout-all")).toBe(200);
     expect(calls).not.toContain("clean");

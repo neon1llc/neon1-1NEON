@@ -62,7 +62,7 @@ export async function passkeysToKeep(repo: Repo, uid: string) {
   const marker = keys.passkeysListed(uid);
   const listed = Boolean(await repo.table.get(marker.PK, marker.SK));
   const ids = (revoked: boolean) => rows.filter((r) => (r.revoked === true) === revoked).map(idOf);
-  return { since: Date.now() - RECENT_MS, revoked: ids(true), ...(listed ? { known: ids(false) } : {}) };
+  return { since: Date.now() - RECENT_MS, revoked: ids(true), own: ids(false), ...(listed ? { known: ids(false) } : {}) };
 }
 
 /** After "This wasn't me": stop trusting every passkey added in the last seven days */
