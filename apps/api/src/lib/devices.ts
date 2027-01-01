@@ -196,13 +196,20 @@ export async function signOutDevice(repo: Repo, uid: string, id: string, revoke:
   return ended;
 }
 
-/** Sign every device out, including sessions older than the device list */
-export async function signOutAll(repo: Repo, uid: string, revoke: Revoke) {
+/** Every session 1NEON itself holds ends. It asks no other service, so nothing slow can hold it up. The rows stay, for
+ * signOutAll to revoke their refresh tokens */
+export async function endSessions(repo: Repo, uid: string) {
   // Proofs made before now stop counting, even for a session no list knows about
   await repo.raiseAssuranceFloor(uid, new Date().toISOString());
   for (const r of await repo.table.query(`USER#${uid}`, "SESSIONREF#")) await repo.endSession(String(r.SK).slice("SESSIONREF#".length));
   const sessions = await repo.table.query(`USER#${uid}`, "DSESSION#");
   for (const r of sessions) await repo.endSession(String(r.SK).split("#")[2]!);
+  return sessions;
+}
+
+/** Sign every device out, including sessions older than the device list */
+export async function signOutAll(repo: Repo, uid: string, revoke: Revoke) {
+  const sessions = await endSessions(repo, uid);
   for (const r of sessions) if (typeof r.rt === "string") await revoke(r.rt);
   await remove(repo, [...sessions, ...(await repo.table.query(`USER#${uid}`, "DEVICE#"))]);
 }

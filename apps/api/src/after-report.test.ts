@@ -178,6 +178,16 @@ describe("in 1NEON", () => {
     down = "";
     expect(await post("/auth/not-me", { token })).toBe(200);
   });
+  it.each(["/auth/not-me", "/me/security/signout-all"])("ends 1NEON's own sessions before it waits for Cognito: %s", async (path) => {
+    const token = await notMeToken(repo, uid), raise = repo.raiseAssuranceFloor.bind(repo);
+    repo.raiseAssuranceFloor = async (...a) => { calls.push("sessions"); return raise(...a); };
+    await repo.table.write([{ put: { PK: `USER#${uid}`, SK: "DSESSION#dv_1#a-session" }, guard: { always: true } }]);
+    const end = repo.endSession.bind(repo);
+    repo.endSession = async (id) => { calls.push(`ended ${id}`); return end(id); };
+    expect(await post(path, { token })).toBe(200);
+    // bright may be asked at the same moment, which holds nothing up
+    expect(calls.filter((x) => !x.startsWith("bright")).slice(0, 2)).toEqual(["sessions", "ended a-session"]);
+  });
   it("names the passkeys it knows itself when the clean-up couldn't reach them", async () => {
     await repo.table.write([
       { put: { ...keys.passkey(uid, "mine"), added: new Date(NOW - 90 * DAY).toISOString() }, guard: { always: true } },

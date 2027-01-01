@@ -11,7 +11,7 @@ import type { Method } from "../auth.ts";
 import { newDeviceEmail } from "../emails.ts";
 import { keys } from "../store/repo.ts";
 import { bounded } from "../outbox.ts";
-import { alerted, noteDevice, notMeToken, notMeUrl, signOutAll, unseal, type Device, type Revoke } from "./devices.ts";
+import { alerted, endSessions, noteDevice, notMeToken, notMeUrl, signOutAll, unseal, type Device, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
 import { dropPhone } from "../sms.ts";
 import { owePasses } from "./passforget.ts";
@@ -131,7 +131,9 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   await endFeeds(k.repo, user.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "calendar addresses not ended at first", name: (e as Error).name })));
   const forget = await owePasses(k, user);
   const subs = await subsOf(k, user.id);
-  // 1NEON's own sessions end whether or not Cognito answers
+  // 1NEON's own sessions end whether or not Cognito answers, and before it is asked, since it may take longer than the
+  // request has. They end again after it, for any made meanwhile
+  await endSessions(k.repo, user.id);
   const [atCognito] = await Promise.allSettled([(async () => { for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name); })()]);
   await signOutAll(k.repo, user.id, revoker(k));
   await endFeeds(k.repo, user.id);
@@ -163,6 +165,7 @@ export async function shutReported(k: Kit, user: User) {
     }
   };
   const after = k.d.afterReport;
+  await attempt("ending sessions at first", () => endSessions(k.repo, user.id), false);
   const told = attempt("bright at first", async () => after?.endInBright(subs, true), false);
   // Removed before the sign-out, so a failure there still leaves them gone, and again after it, for anything added meanwhile.
   // A failure the first time doesn't keep anyone signed in
