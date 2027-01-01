@@ -566,14 +566,10 @@
 .ct-pick label { display: grid; place-items: center; width: var(--hit); height: var(--hit); cursor: pointer; }
 .ct-pick input { width: calc(18px * var(--k, 1)); height: calc(18px * var(--k, 1)); margin: 0; accent-color: var(--accent); }
 .ct-org { display: grid; gap: var(--sp-1); min-width: 0; }
-.ct-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; }
-.ct-name > a { font-weight: 500; }
-/* A long name wraps its ID under the name, never under the fold arrow */
-@media (width > 640px) {
-  .ct-name { padding-left: calc(var(--ctl-h-sm) + var(--sp-2)); }
-  .ct-name > .ct-fold { margin-left: calc(-1 * (var(--ctl-h-sm) + var(--sp-2))); }
-  .ct-name > a { max-width: 100%; }
-}
+/* A long name and its tags wrap in their own column, never under the fold arrow */
+.ct-name { display: flex; align-items: flex-start; gap: var(--sp-2); min-width: 0; }
+.ct-rest { display: flex; flex-wrap: wrap; flex: 1; align-items: center; align-content: center; gap: var(--sp-1) var(--sp-2); min-width: 0; min-height: var(--ctl-h-sm); }
+.ct-rest > a { max-width: 100%; font-weight: 500; }
 .ct-fold { display: inline-grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
 .ct-fold:hover { color: var(--accent); }
 .tag-btn { background: none; cursor: pointer; }
@@ -605,7 +601,7 @@
 /* Under a finger each count is a link with a full-height press area */
 @media (pointer: coarse) {
   .alert-dots { row-gap: var(--sp-6); }
-  .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
+  .ct-rest > a { display: inline-flex; align-items: center; min-height: var(--hit); }
   .alert-dot { position: relative; }
   .alert-dot::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; transform: translateY(-50%); }
 }
@@ -637,11 +633,9 @@
   .ct-detail { grid-area: 3 / 2 / 4 / 6; min-width: 0; padding: 0 0 var(--sp-3); }
 }
 @media (width <= 640px) {
-  .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); flex: 1 1 0; min-width: calc(100% - var(--hit) - var(--sp-2)); }
-  /* The arrow and the name share the first line (the name wraps inside its own room, never under the arrow); the tags start under the name */
-  .ct-name { flex-wrap: wrap; }
+  /* The name takes the first line beside the arrow, and the tags start under the name */
+  .ct-rest > a { display: inline-flex; align-items: center; min-height: var(--hit); flex: 1 1 100%; }
   .ct-name > .ct-fold { flex: none; width: var(--hit); height: var(--hit); }
-  .ct-name > a + * { margin-left: calc(var(--hit) + var(--sp-2)); }
 }
 
 /* At 400% zoom a long name and address wrap in full */

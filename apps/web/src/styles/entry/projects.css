@@ -361,7 +361,7 @@ details.history summary { min-height: max(var(--tap), var(--sp-5)); box-sizing: 
   transition: var(--state), opacity var(--t-fast) var(--ease); }
 
 /* A link, a small button, or a fold's title that stands alone on its line is at least a 24px target too (WCAG 2.5.8) */
-:where(.rev-line, .ct-name, .invoice-head) > a, :where(.guide-chat, .wk-clear), summary { min-height: max(var(--tap), var(--sp-5)); align-content: center; }
+:where(.rev-line, .ct-rest, .invoice-head) > a, :where(.guide-chat, .wk-clear), summary { min-height: max(var(--tap), var(--sp-5)); align-content: center; }
 
 /* The sheet's tools and notes (pages/proposal.tsx, pages/invoice.tsx): the sheet itself is styles/sheet.css */
 .pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: center; max-width: 860px; margin: 0 auto var(--sp-3); }

@@ -407,12 +407,14 @@ export function Clients() {
                 <span role="cell" className="ct-org">
                   <span className="ct-name">
                     <button type="button" className="ct-fold" aria-expanded={expanded} aria-controls={`org-more-${r.id}`} aria-label={`${expanded ? "Hide" : "Show"} ${r.name} details`} onClick={() => open1(r.id)}><Arr dir={expanded ? "down" : "right"} mixed /></button>
-                    <Link to={`/o/${r.slug}/workspace`}>{r.name}</Link>
-                    <span className="tag">{r.clientId}</span>
-                    {r.kind !== "client" && <span className={`tag${r.kind === "test" ? " warn" : ""}`}>{KIND_LABEL[r.kind as ClientKind]}</span>}
-                    {r.showcase && <span className="tag client">Showcase</span>}
-                    {r.tags.filter((t) => t !== "test").map((t) => <button key={t} type="button" className="tag tag-btn" onClick={() => setParam("tag", t)} title={`Only ${t}`}>{t}</button>)}
-                    {r.alerts.red + r.alerts.amber + r.alerts.neon1 > 0 && <span className="on-phone"><Alerts a={r.alerts} slug={r.slug} /></span>}
+                    <span className="ct-rest">
+                      <Link to={`/o/${r.slug}/workspace`}>{r.name}</Link>
+                      <span className="tag">{r.clientId}</span>
+                      {r.kind !== "client" && <span className={`tag${r.kind === "test" ? " warn" : ""}`}>{KIND_LABEL[r.kind as ClientKind]}</span>}
+                      {r.showcase && <span className="tag client">Showcase</span>}
+                      {r.tags.filter((t) => t !== "test").map((t) => <button key={t} type="button" className="tag tag-btn" onClick={() => setParam("tag", t)} title={`Only ${t}`}>{t}</button>)}
+                      {r.alerts.red + r.alerts.amber + r.alerts.neon1 > 0 && <span className="on-phone"><Alerts a={r.alerts} slug={r.slug} /></span>}
+                    </span>
                   </span>
                   {hits?.[r.id]?.map((h) => (
                     <span key={h.id} className="ct-hit small"><span className="muted">{h.where}</span> {h.href ? <Link to={h.href}>{h.text}</Link> : h.text}</span>
