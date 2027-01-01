@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { choosable, clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, overdueForPause, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver, asksFileOf, onlyWatched } from "@1neon/domain";
+import { duesOn, longDay, choosable, clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, overdueForPause, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver, asksFileOf, onlyWatched } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -183,10 +183,10 @@ export function workspaceRoutes(app: App, k: Kit) {
         // a payment the bank refused is said plainly
         const left = actor.operator || isOwnOrg(t.slug) ? 0 : undisputedOn(i, items);
         if (left > 0 && ((payer ??= await payers(repo, cfg, t, members))(p)?.userId ?? me) === me) {
-          const f = InvoiceFields.parse(i.fields);
+          const f = InvoiceFields.parse(i.fields), [first, later] = duesOn(i, items);
           const overdue = invoiceState(i, items, today) === "overdue";
           const failed = Boolean(failedOn(i, items));
-          waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Pay ${f.number ?? "the invoice"}: ${dollars(left)}${failed ? ", the bank payment didn't go through" : ""}`, kind: "invoice", action: "pay", dueDate: f.dueDate, overdue, failed: failed || undefined });
+          waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Pay ${f.number ?? "the invoice"}: ${dollars(left)}${later ? `, ${dollars(later.cents)} of it by ${longDay(later.due!)}` : ""}${failed ? ", the bank payment didn't go through" : ""}`, kind: "invoice", action: "pay", dueDate: first?.due ?? f.dueDate, overdue, failed: failed || undefined });
         }
       }
       // A handover with every step done waits on the decision maker's signature
@@ -302,9 +302,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       // An invoice someone else is asked to pay: that it's due, and who has it. Whoever is asked finds it under Needs you
       const pays = payer?.(p);
       if (pays && pays.userId !== me) for (const i of items) {
-        const left = i.kind === "invoice" ? undisputedOn(i, items) : 0;
-        const f = left > 0 ? InvoiceFields.parse(i.fields) : undefined;
-        if (f?.dueDate && f.dueDate <= to) events.push({ date: f.dueDate, title: `${f.number}: ${dollars(left)}, asked of ${pays.name || "your billing contact"}`, projectKey: p.key, kind: "invoice", itemId: i.id, overdue: invoiceState(i, items, today) === "overdue", mine: false });
+        for (const x of i.kind === "invoice" ? duesOn(i, items) : []) if (x.due && x.due <= to) events.push({ date: x.due, title: `${String(i.fields.number)}: ${dollars(x.cents)}, asked of ${pays.name || "your billing contact"}`, projectKey: p.key, kind: "invoice", itemId: i.id, overdue: x.due < today, mine: false });
       }
       for (const i of open ? items : []) {
         if (!i.dueDate || RECORD_KINDS.has(i.kind) || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;

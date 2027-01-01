@@ -16,6 +16,8 @@ export interface CalEntry {
   source: "work" | "target" | "event";
   projectKey?: string;
   itemId?: string;
+  // The second date of one item: what stays owed of an invoice's disputed amount, due after the rest
+  part?: "answered";
   eventId?: string;
   done: boolean;
   overdue: boolean;

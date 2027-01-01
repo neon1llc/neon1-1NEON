@@ -7,7 +7,7 @@ import { invoiceTotal, longDay, money, type InvoiceFields } from "@1neon/domain"
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 
 
-export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean; failed?: boolean; url: string }) {
+export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean; failed?: boolean; due?: string | undefined; url: string }) {
   const what = f.type === "credit" ? "Credit" : "Invoice";
   // A charge to the organization's saved card or bank account: the team has nothing to send
   const charge = !o.voided && !o.failed && f.autopay && f.type !== "credit" ? f.autopay : undefined;
@@ -15,13 +15,15 @@ export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean
   const again = o.failed && !o.voided && (f.autopay?.status === "scheduled" || f.autopay?.status === "started") ? f.autopay : undefined;
   const retry = !again ? undefined : again.status === "started" ? `Another try with ${again.method} is under way, so send nothing unless that fails too`
     : `It's tried again on ${longDay(again.on)} with ${again.method}, so don't send a payment as well. To pay another way, an admin of ${o.org} chooses Pay another way on the invoice before then`;
+  // `due` is what the invoice asks for first, when that is no longer the day it was issued with (duesOn)
+  const due = o.due ?? f.dueDate;
   const title = o.voided ? `${what} ${f.number} was voided` : o.failed ? `Payment on ${f.number} didn't go through` : `${what} ${f.number} for ${money(Math.abs(invoiceTotal(f)))}`;
   return { subject: subjectOf(o.voided ? "Voided" : o.failed ? "Payment failed" : what, `${f.number} · ${o.org}`), ...factMail({
     kicker: "invoice",
     title,
     sub: o.org,
-    preheader: o.voided ? "Nothing is due on it." : o.failed ? (!again ? "It is still to be paid." : again.status === "started" ? "It is being charged again." : `It is charged again ${longDay(again.on)}.`) : charge ? `${charge.method} is charged ${longDay(charge.on)}` : f.dueDate && f.type !== "credit" ? `Due ${longDay(f.dueDate)}` : title,
-    figure: o.voided || f.type === "credit" || !f.dueDate ? undefined : { kind: "date", value: longDay(f.dueDate), note: charge ? "Charged" : "Due" },
+    preheader: o.voided ? "Nothing is due on it." : o.failed ? (!again ? "It is still to be paid." : again.status === "started" ? "It is being charged again." : `It is charged again ${longDay(again.on)}.`) : charge ? `${charge.method} is charged ${longDay(charge.on)}` : due && f.type !== "credit" ? `Due ${longDay(due)}` : title,
+    figure: o.voided || f.type === "credit" || !due ? undefined : { kind: "date", value: longDay(due), note: charge ? "Charged" : "Due" },
     facts: [
       ...(o.failed ? [{ k: "Payment", v: retry ? `It didn't go through. ${retry}` : "It didn't go through, so the invoice is still to be paid" }] : []),
       ...(charge ? [{ k: "Payment", v: `${charge.method} is charged ${longDay(charge.on)}, so there's nothing to send unless the charge fails or your organization pays another way` }] : []),
