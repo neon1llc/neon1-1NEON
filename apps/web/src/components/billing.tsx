@@ -5,7 +5,7 @@
 
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
-import { allRefunded, bankTookCents, gaveBackWhole, givenLater, handReversal, refundsOf, netCents, reversible, duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { allRefunded, bankTookCents, gaveBackWhole, givenLater, handReversal, refundsOf, netCents, reversible, duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { approvalAmount, changeCostWords } from "@1neon/domain";
 import { METHOD_WORDS, STATE_WORDS } from "../lib/invoice-words.ts";
 import { lazyChunk } from "../lib/lazychunk.ts";
@@ -639,7 +639,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         const due = undisputedOn(inv, items);
         const dues = duesOn(inv, items), dueDate = firstDueOn(inv, items);
         // neon1's charge shows its day first: one not scheduled before, or what was disputed or reversed and isn't due yet
-        const notice = !f.autopay || f.autopay.status === "off" || f.autopay.held || dues.some((x) => givenLater(x) && x.due! > todayIn(org.timeZone));
+        const notice = !f.autopay || f.autopay.status === "off" || f.autopay.held || dues.some((x) => givenLater(x) && (x.due ?? "") > todayIn(org.timeZone));
         const failed = failedOn(inv, items);
         // Until the charge answers, nothing else can settle it
         const charging = chargingNow(inv, new Date().toISOString());
@@ -658,7 +658,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {takenBack > 0 && <span>{money(takenBack)} taken back by the bank</span>}
                 {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
                 {dueDate && state !== "paid" && state !== "refunded" && state !== "credited" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(dueDate)}{dues.slice(1).map((x) => `, ${money(x.cents)} of it ${dateLabel(x.due)}`)}</span>}
-                {paidOn.map((x, i) => { const r = handReversal({ fields: x }); return <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}{r && `, reversed ${dateLabel(r.at)}: ${r.hand!.note}`}{refundsOf({ fields: x }).map((b) => `, ${money(b.cents)} ${b.state === "pending" ? "being refunded since" : "refunded"} ${dateLabel(b.at)}`)}</span>; })}
+                {paidOn.map((x, i) => { const r = handReversal({ fields: x }); return <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}{r && `, reversed ${dateLabel(r.at)}: ${r.hand?.note}`}{refundsOf({ fields: x }).map((b) => `, ${money(b.cents)} ${b.state === "pending" ? "being refunded since" : "refunded"} ${dateLabel(b.at)}`)}</span>; })}
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
                 {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
@@ -932,7 +932,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
               <input aria-label={`Line ${i + 1}: what it's for`} placeholder={`What it's for (e.g. ${TYPE_WORDS[type]})`} value={l.text} onChange={(e) => change(i, { text: e.target.value })} maxLength={200} />
               <Money label={`Line ${i + 1}: amount in dollars`} placeholder="0.00" value={l.amount} onChange={(v) => change(i, { amount: v, ...((centsOf(v, true) ?? 0) < 0 !== (centsOf(l.amount, true) ?? 0) < 0 && { ref: undefined }) })} invalid={Boolean(l.amount.trim()) && centsOf(l.amount, true) === undefined} />
               {lines.length > 1 && <Act icon={X} label="Remove" title={`Remove line ${i + 1}`} run={() => setLines(lines.filter((_, j) => j !== i))} />}
-              {asksOff(l) && <div className="check-row" style={{ gridColumn: "1 / -1" }} role="radiogroup" aria-label={`Line ${i + 1}: what it takes off`}>
+              {asksOff(l) && <div className="check-row" role="radiogroup" aria-label={`Line ${i + 1}: what it takes off`}>
                 {(["discount", "billed"] as const).map((o) => <label key={o} className="check"><input type="radio" name={`inv-off-${i}`} checked={l.off === o} onChange={() => change(i, { off: o })} required /> {o === "billed" ? "Takes off earlier billing" : "Discount"}</label>)}
               </div>}
             </div>

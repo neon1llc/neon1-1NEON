@@ -191,4 +191,4 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
 }
 
 /* The first screen is bare ground until the account answers. On a slow connection it says so, after two seconds */
-#root:has(> .boot[hidden])::after, :is(.content, .signin)[aria-busy="true"]:empty::after { content: "Loading 1NEON"; display: block; width: 100%; text-align: center; padding: var(--sp-6) var(--sp-4); color: var(--muted); animation: loading-in var(--t-base) ease-out 2s backwards; }
+:has(> .boot[hidden])::after, :is(.content, .signin)[aria-busy="true"]:empty::after { content: "Loading 1NEON"; display: block; width: 100%; text-align: center; padding: var(--sp-6) var(--sp-4); color: var(--muted); animation: loading-in var(--t-base) ease-out 2s backwards; }

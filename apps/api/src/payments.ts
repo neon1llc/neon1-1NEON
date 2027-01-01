@@ -398,7 +398,7 @@ export class StripePayments implements Payments {
       const r = await this.api<{ data: Session[]; has_more?: boolean }>("GET", `checkout/sessions?limit=100&created[gte]=${since}${after && `&starting_after=${after}`}`);
       for (const x of r.data) if (x.metadata?.invoiceId === invoiceId && (x.status === "open" || x.status === "complete")) found.push({ id: x.id, status: x.status, created: x.created });
       if (!r.has_more || !r.data.length) return found;
-      after = r.data.at(-1)!.id;
+      after = r.data.at(-1)?.id ?? "";
     }
   }
 
@@ -415,7 +415,7 @@ export class StripePayments implements Payments {
         const r = await this.api<{ data: Refund[]; has_more?: boolean }>("GET", `refunds?${query}&limit=100&expand[]=data.payment_intent${after && `&starting_after=${after}`}`, undefined, undefined, LOOK_MS);
         for (const x of r.data) if (x.payment_intent?.id) all.push({ id: x.id, intent: x.payment_intent.id, amount: x.amount, status: String(x.status ?? ""), reason: x.failure_reason ?? undefined, created: x.created, metadata: x.payment_intent.metadata ?? {} });
         if (!r.has_more || !r.data.length) return all;
-        after = r.data.at(-1)!.id;
+        after = r.data.at(-1)?.id ?? "";
       }
     } catch (e) {
       if ((e as { status?: number }).status === 403) return undefined;
@@ -433,7 +433,7 @@ export class StripePayments implements Payments {
         const r = await this.api<{ data: Made[]; has_more?: boolean }>("GET", `${path}&limit=100&created[gte]=${from}${after && `&starting_after=${after}`}`, undefined, undefined, LOOK_MS);
         all.push(...r.data);
         if (!r.has_more || !r.data.length) return all;
-        after = r.data.at(-1)!.id;
+        after = r.data.at(-1)?.id ?? "";
       }
     };
     const heard = (o: Made, type: string): HeardPayment => {

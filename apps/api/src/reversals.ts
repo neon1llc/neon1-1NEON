@@ -30,7 +30,7 @@ export async function owedAgain(k: Pick<Kit, "repo">, t: Tenant, p: Project, inv
   const moving = again > 0 ? chargeLater(t, open, today, before ? undefined : resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to), ts) : undefined;
   // Work still to be accepted isn't charged for yet. Its charge then waits for the day the client is told, so accepting sooner takes nothing early
   const held = waits && moving?.on && moving.on < day ? InvoiceFields.parse(moving.invoice.fields) : undefined;
-  const later = held ? { ...moving!, on: day, invoice: { ...moving!.invoice, fields: { ...moving!.invoice.fields, ...(held.autopay!.tries ? {} : { dueDate: day }), autopay: { ...held.autopay!, on: day } } } } : moving;
+  const later = held?.autopay && moving ? { ...moving, on: day, invoice: { ...moving.invoice, fields: { ...moving.invoice.fields, ...(held.autopay.tries ? {} : { dueDate: day }), autopay: { ...held.autopay, on: day } } } } : moving;
   const charged = later?.invoice ?? open, own = InvoiceFields.parse(charged.fields).dueDate;
   const next: Item = reopened && !later?.on && (!own || own < day) ? { ...charged, fields: { ...charged.fields, dueDate: day } } : charged, moved = next.fields.dueDate !== invoice.fields.dueDate;
   // What is in dispute, or waits for the work to be accepted, isn't said to be charged that day

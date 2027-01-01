@@ -50,7 +50,7 @@ export function routesHere(): string[] {
 /** What each person is answered, without what this reading itself recorded. An address they are refused is left out */
 export async function answersFor(w: World, ids: Ids) {
   const all: Saved["answers"] = {}, began = new Date().toISOString();
-  for (const { email } of w.site.data.people.concat({ email: w.site.data.operators[0]!, name: "", what: "" })) {
+  for (const { email } of w.site.data.people.concat({ email: w.site.data.operators[0] ?? "", name: "", what: "" })) {
     if (!w.site.data.accounts.has(email)) continue;
     const out: Record<string, unknown> = all[email] = {};
     for (const path of Object.values(READS).flatMap((of) => of(ids))) {

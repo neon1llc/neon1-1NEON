@@ -120,7 +120,7 @@ export function InvoicePage() {
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
     : state === "refunded" ? <p className="sh-amount">Nothing due<small>Refunded, nothing is owed</small></p>
     : state === "credited" ? <p className="sh-amount">Nothing due<small>Credited, nothing is owed</small></p>
-    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && dueDate ? `Part paid, due ${longDate(dueDate)}` : dueDate ? `Due ${longDate(dueDate)}` : "Due on receipt"}</small>}{later.map((x, i) => <small key={i} className="sh-held">{money(x.cents)} of it is due {longDate(x.due!)}</small>)}{fig.held > 0 && <small className="sh-held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
+    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(dueDate ?? "")}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && dueDate ? `Part paid, due ${longDate(dueDate)}` : dueDate ? `Due ${longDate(dueDate)}` : "Due on receipt"}</small>}{later.map((x, i) => <small key={i} className="sh-held">{money(x.cents)} of it is due {longDate(x.due!)}</small>)}{fig.held > 0 && <small className="sh-held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
   return (
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
@@ -132,7 +132,7 @@ export function InvoicePage() {
       {clearing.map((x, i) => <p key={i} className="pp-state" role="status">A bank payment of {money(x.amountCents)} was started on {longDate(x.receivedAt)}. It takes a few business days to clear, and you'll be told when it does.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing more to pay."}</p>)}
       {bankHeld > 0 && <p className="pp-state warn" role="status">{money(bankHeld)} paid on this invoice is disputed with the bank, which holds it until it decides.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing to pay meanwhile."}</p>}
       {takenBack > 0 && <p className="pp-state warn" role="status">The bank took back {money(takenBack)} paid on this invoice.</p>}
-      {undone.map(({ p, r }, i) => <p key={`u${i}`} className="pp-state warn" role="status">The payment of {money(p.amountCents)} received {longDate(p.receivedAt)} was reversed on {longDate(r.at)}: {r.hand!.note.replace(/\.+$/, "")}.</p>)}
+      {undone.map(({ p, r }, i) => <p key={`u${i}`} className="pp-state warn" role="status">The payment of {money(p.amountCents)} received {longDate(p.receivedAt)} was reversed on {longDate(r.at)}: {r.hand?.note.replace(/\.+$/, "")}.</p>)}
       {/* Charged to the saved card or bank account on its day, unless the client pays it another way first */}
       {f.autopay?.status !== "charging" && it.status === "issued" && due > 0 && hasPayMethod(org) && awaitsAcceptance(detail.data!.project, items, f.type, it) && <p className="pp-state" role="status">Not charged automatically: the work isn't accepted. {me.operator ? "The client can pay it from here." : "You can pay it from here."}</p>}
       {f.autopay?.status === "scheduled" && f.autopay.held && it.status === "issued" && due > 0 && <p className="pp-state" role="status">Not charged while 1NEON was paused. {me.operator ? "Charge it from the project's invoices." : "neon1 sets a new day, with notice."}{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
@@ -148,7 +148,7 @@ export function InvoicePage() {
         kind={f.type === "credit" ? "Credit" : "Invoice"} who={`For ${f.billTo?.org ?? org.name}`}
         title={`${f.type === "credit" ? "Credit" : "Invoice"} ${f.number ?? "(draft)"}`}
         amount={amount}
-        line={[[f.type === "credit" ? (isRefund(it, items) ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" || (f.dueDate && (state === "open" || state === "overdue" || state === "partly_paid") && !(fig.held > 0 && fig.balance === 0)) ? undefined : f.dueDate && (f.autopay || state === "clearing" || state === "bank_dispute" || (fig.held > 0 && state !== "paid" && state !== "credited" && state !== "void")) ? `Due ${longDate(dueDate!)}` : f.termsDays ? (f.dueDate ? `Payment terms: ${f.termsDays} days` : `Due in ${f.termsDays} days`) : "Due on receipt"]]}
+        line={[[f.type === "credit" ? (isRefund(it, items) ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" || (f.dueDate && (state === "open" || state === "overdue" || state === "partly_paid") && !(fig.held > 0 && fig.balance === 0)) ? undefined : f.dueDate && (f.autopay || state === "clearing" || state === "bank_dispute" || (fig.held > 0 && state !== "paid" && state !== "credited" && state !== "void")) ? `Due ${longDate(dueDate ?? "")}` : f.termsDays ? (f.dueDate ? `Payment terms: ${f.termsDays} days` : `Due in ${f.termsDays} days`) : "Due on receipt"]]}
         foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample" : undefined }}
         address={false}
       >
@@ -187,7 +187,7 @@ export function InvoicePage() {
                 {held > 0 && <tr className="sh-quiet"><th colSpan={3}>Bank dispute, held</th><td className="sh-num">{money(held)}</td></tr>}
                 {refundsOf(payment).map((r) => <tr key={r.id} className="sh-quiet"><th colSpan={3}>{r.state === "pending" ? "Being refunded since" : "Refunded"} {longDate(r.at)}</th><td className="sh-num">{money(r.cents)}</td></tr>)}
                 {takenBack > 0 && <tr className="sh-quiet"><th colSpan={3}>Taken back by the bank</th><td className="sh-num">{money(takenBack)}</td></tr>}
-                {undone && <tr className="sh-quiet"><th colSpan={3}>Payment of {longDate(String(payment.fields.receivedAt))} reversed {longDate(undone.at)}: {undone.hand!.note}</th><td className="sh-num">{money(undone.cents)}</td></tr>}
+                {undone && <tr className="sh-quiet"><th colSpan={3}>Payment of {longDate(String(payment.fields.receivedAt))} reversed {longDate(undone.at)}: {undone.hand?.note}</th><td className="sh-num">{money(undone.cents)}</td></tr>}
               </Fragment>;
             })}
             {/* With this row the rows add up to the balance */}

@@ -620,7 +620,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const resumed = resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to);
     if (!f.autopay || f.autopay.status === "off" || f.autopay.off?.why === "removed" || heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)
       // What neon1 answered a dispute on, or a payment it reversed, isn't due yet, so it isn't taken without notice. A charge still to run gave it
-      || (parts.some((x) => givenLater(x) && x.due! > today) && (["failed", "done"].includes(f.autopay.status) || answeredSince(f.autopay.on, parts)))) {
+      || (parts.some((x) => givenLater(x) && (x.due ?? "") > today) && (["failed", "done"].includes(f.autopay.status) || answeredSince(f.autopay.on, parts)))) {
       if (f.autopay?.asked) await nothingLost(k, it, today, true);
       if (cardExpired(m, today)) fail(409, "no_method", "The saved card has expired.");
       const amount = undisputedOn(it, items);

@@ -3,6 +3,7 @@
 // credit note. A signature ties a typed name and consent to a SHA-256 hash of exactly what was signed.
 
 
+import { must } from "./must.ts";
 import { z } from "zod";
 import { approvalAmount, currentDecision, fileState, id, isoDate, Signature, type DocumentRecord, type Item } from "./model.ts";
 import { SIGN_CONSENT } from "./agreement.ts";
@@ -299,13 +300,13 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   if (!refunded) return { sent, waived: 0 };
   const other = credits.reduce((s, c) => s + (c.sent && !sentInStripe(c.sent) ? c.sent.cents : 0), 0);
   // What had come in by then. Money a bank took back since was still there to be refunded
-  const made = on.flatMap((i) => refundsOf(i, only)), last = made.map((r) => r.at).sort().at(-1)!, moment = made.map((r) => r.made).sort().at(-1)!;
+  const made = on.flatMap((i) => refundsOf(i, only)), last = made.map((r) => r.at).sort().at(-1) ?? "", moment = made.map((r) => r.made).sort().at(-1) ?? "";
   const gone = (i: Rec) => ((i.fields.reversals as PaymentReversal[] | undefined) ?? []).filter((r) => r.hand || (r.state !== "won" && (r.taken ? r.taken < moment : r.at < last))).reduce((s, r) => s + r.cents, 0);
   const arrived = on.reduce((s, i) => s + Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i)), 0);
   const asked = Math.max(0, invoiceTotal(InvoiceFields.parse(invoice.fields)) + credits.reduce((s, c) => s + invoiceTotal(c), 0));
   // Refund credits that put refunds already made on record
   const papers = credits.filter((c) => c.refund && (!c.sent || sentInStripe(c.sent)) && made.some((r) => r.made < (c.issuedAt ?? "")));
-  const until = papers.map((c) => c.issuedAt!).sort().at(-1) ?? "";
+  const until = papers.map((c) => c.issuedAt ?? "").sort().at(-1) ?? "";
   const papered = Math.min(papers.reduce((s, c) => s - invoiceTotal(c), 0), made.filter((r) => r.made < until).reduce((s, r) => s + r.cents, 0));
   const covered = Math.min(refunded, Math.max(0, arrived - asked - other, papered));
   return { sent: other + Math.max(sent - other, covered), waived: refunded - covered };
@@ -716,9 +717,9 @@ export function workLines(draft: { id?: string; createdAt?: string; fields: Pick
   const discount = (l: InvoiceLine): InvoiceLine => ({ ...l, ref: undefined, off: "discount" }), less = (l: InvoiceLine) => l.unitCents < 0 && (!named(l) || (l.off !== undefined && l.ref === d?.id));
   if (!d) return { lines: lines.map((l) => (less(l) && l.off !== "billed" ? discount(l) : l)) };
   if (!lines.some((l) => !named(l) || less(l))) return { lines };
-  const billed = new Set(phase!.items.filter((i) => i.kind === "invoice" && isIssued(i)).flatMap((i) => linesOf(i).map((l) => l.ref)));
+  const billed = new Set((phase?.items ?? []).filter((i) => i.kind === "invoice" && isIssued(i)).flatMap((i) => linesOf(i).map((l) => l.ref)));
   for (const l of lines) billed.add(l.ref);
-  const changes = type === "deposit" ? [] : agreedSince(d, phase!.items).filter(addsCost);
+  const changes = type === "deposit" ? [] : agreedSince(d, phase?.items ?? []).filter(addsCost);
   const title = (c: Rec) => String((c as { title?: string }).title ?? "").trim();
   // Titles first, so a line that only happens to ask for the same amount can't take a change from the line that names it
   const open = (c: Rec) => !billed.has(c.id), found = new Map<InvoiceLine, string>();
@@ -1048,7 +1049,7 @@ type Made = { id?: string; createdAt?: string };
 export function creditCounts(credit: Rec, items: Rec[]): boolean {
   if (isRefund(credit, items)) return true;
   const on = items.find((i) => i.id === credit.fields.appliesTo);
-  return Boolean(on) && WORK_TYPES.includes(String(on!.fields.type)) && !linesOf(on!).every(names(items)) && creditRoomOn(on!, items, true) <= 0;
+  return on !== undefined && WORK_TYPES.includes(String(on.fields.type)) && !linesOf(on).every(names(items)) && creditRoomOn(on, items, true) <= 0;
 }
 
 /** The invoice issued for the same work since this credit was given on `on`, when voiding the credit would bill the work past its price */
@@ -1121,7 +1122,7 @@ function asksFor(f: Asking, items: Rec[], draft: Made = {}) {
   const on = items.filter((i) => i.kind === "invoice" && isIssued(i) && WORK_TYPES.includes(String(i.fields.type)) && linesOf(i).some((l) => ids.has(l.ref ?? "")));
   // A deposit is asked before the hours are worked, so until the final it counts against the estimate's high end
   const early = f.type === "deposit" || (f.typed && !items.some((i) => i.kind === "time" && !i.fields.noCharge));
-  const all = price.kind === "fixed" ? price.totalCents : early && !on.some((i) => i.fields.type === "final") ? price.highCents : hoursStanding(terms, items)!.earnedCents;
+  const all = price.kind === "fixed" ? price.totalCents : early && !on.some((i) => i.fields.type === "final") ? price.highCents : must(hoursStanding(terms, items), "the hours on an estimate").earnedCents;
   const { billed, unbilled } = workAccount(d, items);
   return asks > 0 ? { asks, ids, on, items, price, billed, unbilled, left: all - billed } : undefined;
 }
@@ -1141,7 +1142,7 @@ export function changeBilledTwice(f: Pick<InvoiceFields, "type" | "lines">, item
     x.credits.reduce((n, c) => n - beforeTax(c), 0) - x.lines.filter((l) => l.ref !== id).reduce((n, l) => n + lineCents(l), 0));
   for (const change of items.filter((i) => i.kind === "change" && changeCents(i))) {
     const asks = cents(f.lines, change.id), on = issued.filter((x) => { const billed = cents(x.lines, change.id); return billed > 0 && credited(x, change.id) < billed; });
-    if (asks > 0 && asks + on.reduce((n, x) => n + cents(x.lines, change.id), 0) > changeCents(change)!) return { change, by: on.at(-1)?.i };
+    if (asks > 0 && asks + on.reduce((n, x) => n + cents(x.lines, change.id), 0) > (changeCents(change) ?? 0)) return { change, by: on.at(-1)?.i };
   }
   return undefined;
 }
@@ -1299,10 +1300,10 @@ function owedBack(d: Decision, items: Rec[]) {
   const ours = (i: Rec) => linesOf(i).filter((l) => account.ids.has(l.ref ?? ""));
   const finals = now.filter((i) => i.fields.type === "final" && ours(i).length);
   const missed = (deposit: Rec) => finals.length > 0 && !finals.some((i) => {
-    const was = priceOf((items.find((x) => x.id === ours(i)[0]!.ref)?.fields.terms ?? {}) as Terms);
+    const was = priceOf((items.find((x) => x.id === ours(i)[0]?.ref)?.fields.terms ?? {}) as Terms);
     return was?.kind === "fixed" ? account.billed <= was.totalCents : i.fields.typed || ours(i).some((l) => l.unitCents < 0 && l.text.includes(String(deposit.fields.number)));
   });
-  const loose = now.filter((i) => i.fields.type !== "deposit" || missed(i)).reduce((n, i) => n + linesOf(i).reduce((m, l, at) => (account.ids.has(l.ref ?? "") && l.ref !== asStored.get(i.id)![at]?.ref ? m + lineCents(l) : m), 0), 0);
+  const loose = now.filter((i) => i.fields.type !== "deposit" || missed(i)).reduce((n, i) => n + linesOf(i).reduce((m, l, at) => (account.ids.has(l.ref ?? "") && l.ref !== asStored.get(i.id)?.[at]?.ref ? m + lineCents(l) : m), 0), 0);
   const excess = Math.max(0, account.billed - loose - Math.max(worked, account.discounts));
   // Never more than the client is still asked for once the waiting credits are spent
   const net = Math.max(0, account.billed + Math.max(0, earned - account.billed) - account.discounts + waiting.reduce((n, c) => n + c.cents, 0));

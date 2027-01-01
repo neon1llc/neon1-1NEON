@@ -26,7 +26,7 @@ export async function world(data: Data, switches = false): Promise<World> {
   const cookies = new Map<string, string>();
   const call: World["call"] = async (who, method, path, body) => {
     if (who && !cookies.has(who)) cookies.set(who, await site.signIn(who));
-    const r = await site.fetch(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", ...(who ? { cookie: cookies.get(who)! } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const r = await site.fetch(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", ...(who ? { cookie: cookies.get(who) ?? "" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const text = await r.text();
     try { return { status: r.status, body: text ? JSON.parse(text) : undefined }; } catch { return { status: r.status, body: text }; }
   };

@@ -289,8 +289,8 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
           )}
           {!org && q.trim() && (every.data?.projects.length ?? 0) > 0 && (
             <Command.Group heading="Projects">
-              {every.data!.projects.flatMap((p) => {
-                const o = every.data!.orgs.find((x) => x.id === p.tenantId);
+              {every.data?.projects.flatMap((p) => {
+                const o = every.data?.orgs.find((x) => x.id === p.tenantId);
                 return o ? [<Command.Item key={`${o.id}${p.key}`} value={`${p.key} ${p.name} ${o.name} ${o.clientId}`} onSelect={go(() => nav(`/o/${o.slug}/projects/${p.key}`))}>
                   <Row icon={<Folder size={I} />} title={p.name} words={words} meta={`${p.key} · ${o.name}`} />
                 </Command.Item>] : [];

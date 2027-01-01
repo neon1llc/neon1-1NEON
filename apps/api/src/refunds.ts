@@ -3,6 +3,7 @@
 // notice said, so one that is late, repeated, or out of order changes nothing. 1NEON only records. It moves no money.
 
 
+import { must } from "@1neon/domain";
 import { InvoiceFields, PaymentFields, balanceOf, dueUncharged, longDay, money, phaseFor, refundCredit, todayIn, workAccount, type Item, type PaymentRefund, type Project, type Tenant } from "@1neon/domain";
 import { freeHold, keep, settling } from "./charges.ts";
 import { paymentOf } from "./disputes.ts";
@@ -25,6 +26,8 @@ const LOOK_BACK_DAYS = 80;
 
 // Stripe's statuses. One that waits for the client's bank details (requires_action) is still on its way
 const stateOf = (status: string): PaymentRefund["state"] => (status === "succeeded" || status === "failed" || status === "canceled" ? status : "pending");
+/** Stripe, which every caller here has already heard from */
+const stripe = (k: K) => must(k.d.payments, "Stripe's settings");
 const counts = (r: Pick<PaymentRefund, "state"> | undefined) => r?.state === "pending" || r?.state === "succeeded";
 const toldKey = (id: string, state: string) => ({ PK: "CONFIG", SK: `REFUND#${id}#${state}` });
 
@@ -33,7 +36,7 @@ const toldKey = (id: string, state: string) => ({ PK: "CONFIG", SK: `REFUND#${id
 export async function settleRefund(k: K, r: NonNullable<PaymentEvent["refund"]>) {
   if (!r.intent || (await recordRefunds(k, r.intent)) !== "unread") return;
   // The key may not read refunds, so the notice is all there is. It may be an old one, so neon1 is told and nothing changes
-  const meta = await k.d.payments!.metadataOf(r.intent), { tenantId, projectId, invoiceId } = meta;
+  const meta = await stripe(k).metadataOf(r.intent), { tenantId, projectId, invoiceId } = meta;
   if (!tenantId || !projectId || !invoiceId) return;
   const [t, p, invoice] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.getItem(tenantId, projectId, invoiceId)]);
   if (!t || !p || !invoice) return;
@@ -50,7 +53,7 @@ export async function settleRefund(k: K, r: NonNullable<PaymentEvent["refund"]>)
  * isn't recorded (yet), and "foreign" that it isn't for an invoice here
  */
 export async function recordRefunds(k: K, intent: string, metadata?: Record<string, string>): Promise<"recorded" | "unchanged" | "absent" | "foreign" | "unread"> {
-  const { repo } = k, { tenantId, projectId, invoiceId } = metadata ?? (await k.d.payments!.metadataOf(intent));
+  const { repo } = k, { tenantId, projectId, invoiceId } = metadata ?? (await stripe(k).metadataOf(intent));
   if (!tenantId || !projectId || !invoiceId) return "foreign";
   const found = await settling(async () => {
     const [t, p, invoice] = await Promise.all([repo.getTenant(tenantId), repo.getProject(tenantId, projectId), repo.getItem(tenantId, projectId, invoiceId)]);
@@ -58,14 +61,14 @@ export async function recordRefunds(k: K, intent: string, metadata?: Record<stri
     if (!t || !p || !invoice) return "foreign" as const;
     const items = await repo.listItems(tenantId, projectId), payment = paymentOf(items, invoiceId, intent);
     if (!payment || payment.status === "pending" || payment.status === "failed") return "absent" as const;
-    const heard = await k.d.payments!.refunds({ intent });
+    const heard = await stripe(k).refunds({ intent });
     if (!heard) return "unread" as const;
     const had = PaymentFields.parse(payment.fields).refunds ?? [];
     const read = heard.filter((r) => r.amount > 0).sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))
       .map((r): PaymentRefund => ({ id: r.id, cents: r.amount, state: stateOf(r.status), at: todayIn(t.timeZone, new Date(r.created * 1000)), made: new Date(r.created * 1000).toISOString() }));
     // One kept before and missing from this answer stays
     const was = (r: PaymentRefund) => had.find((x) => x.id === r.id);
-    let refunds = [...had.filter((r) => !read.some((x) => x.id === r.id)), ...read.map((r) => ({ ...r, ...(was(r)?.again ? { again: was(r)!.again } : {}) }))];
+    let refunds = [...had.filter((r) => !read.some((x) => x.id === r.id)), ...read.map((r) => ({ ...r, ...(was(r)?.again ? { again: was(r)?.again } : {}) }))];
     const changed = refunds.filter((r) => was(r)?.state !== r.state || was(r)?.cents !== r.cents);
     if (!changed.length) return { t, p, invoice, refunds, heard, recorded: false };
     const ts = now(), today = todayIn(t.timeZone, new Date(ts)), number = String(invoice.fields.number), before = balanceOf(invoice, items);
@@ -84,7 +87,7 @@ export async function recordRefunds(k: K, intent: string, metadata?: Record<stri
     const end = again ? `. With the credits and bank returns on it${again.owed.replace(/^, so/, ",")}` : final.missed ? ". It isn't owed on this invoice" : final.back ? ". It isn't owed on this invoice, and the final invoice doesn't take it off" : ". It isn't owed again";
     const lines = changed.flatMap((r) => {
       const amount = money(r.cents);
-      if (counts(r)) return counts(was(r)) && was(r)!.cents === r.cents ? [] : [{ action: "payment.refunded", summary: `${p.key}: ${amount} paid on ${number} ${r.state === "pending" ? "is being refunded since" : "was refunded on"} ${longDay(r.at)} to ${from} it came from${end}` }];
+      if (counts(r)) return counts(was(r)) && was(r)?.cents === r.cents ? [] : [{ action: "payment.refunded", summary: `${p.key}: ${amount} paid on ${number} ${r.state === "pending" ? "is being refunded since" : "was refunded on"} ${longDay(r.at)} to ${from} it came from${end}` }];
       return counts(was(r)) ? [{ action: "payment.refund_failed", summary: `${p.key}: the refund of ${amount} on ${number} ${r.state === "canceled" ? "was canceled" : "didn't go through"}, so that money hasn't been sent back` }] : [];
     });
     await repo.table.write([
@@ -116,7 +119,7 @@ async function onFinal(k: K, x: { t: Tenant; p: Project; invoice: Item; items: I
   const phase = invoice.fields.type === "deposit" ? phaseFor(invoice, items) : undefined;
   if (!phase) return none;
   const unbilled = (of: Item[]) => workAccount(phase.decision as never, of).unbilled, more = unbilled(x.after) - unbilled(items);
-  const first = x.changed.map((r) => r.made).sort()[0]!, r = x.changed.find((c) => !counts(c)) ?? x.changed[0]!;
+  const first = x.changed.map((r) => r.made).sort()[0] ?? "", r = x.changed.find((c) => !counts(c)) ?? must(x.changed[0], "the refund that changed");
   const final = phase.items.filter((i) => i.kind === "invoice" && i.fields.type === "final" && (i.status === "issued" || i.status === "paid") && String(i.fields.issuedAt ?? "") > first).sort((a, b) => String(b.fields.issuedAt).localeCompare(String(a.fields.issuedAt)))[0];
   if (!more || !final) return { ...none, back: more > 0 };
   const name = String(final.fields.number), number = String(invoice.fields.number), paid = final.status === "paid", amount = money(Math.abs(more));
@@ -157,7 +160,7 @@ async function tellBack(k: K, x: Pick<Parameters<typeof paymentAlert>[1], "t" | 
     return paymentAlert(k, { ...x, id: r.id, amountCents: r.cents, state: canceled ? "refund canceled" : "refund failed", title: canceled ? "Refund canceled" : "Refund failed",
       said: (amount) => `The refund of ${amount} on ${number} ${canceled ? "was canceled" : `failed${heard?.reason ? ` (${heard.reason.replace(/_/g, " ")})` : ""}`}. ${disputed ? "" : "The money is back in neon1's Stripe balance, and "}${disputed ? "The" : "the"} invoice no longer counts it as sent back.`,
       why: disputed ? "The client's bank disputed the payment while the refund was on its way. Answer the dispute in Stripe, and don't refund it again."
-        : `${canceled ? "If it is still to go back" : "Stripe can't send it again by itself"}, ${canceled ? "refund it again, or send it" : "so send it"} another way, such as by check. ${marked ? `${String(credit!.fields.number)} already says that money was sent.` : credit ? `Then record it as sent on ${String(credit.fields.number)}.` : "Then issue a credit for it and record it as sent."}` });
+        : `${canceled ? "If it is still to go back" : "Stripe can't send it again by itself"}, ${canceled ? "refund it again, or send it" : "so send it"} another way, such as by check. ${marked ? `${String(credit?.fields.number)} already says that money was sent.` : credit ? `Then record it as sent on ${String(credit.fields.number)}.` : "Then issue a credit for it and record it as sent."}` });
   });
 }
 
@@ -180,7 +183,7 @@ export async function sweepRefunds(k: K, at = new Date()) {
   for (const r of heard ?? []) if (!isSettled(k.repo, seen(r))) byIntent.set(r.intent, [...(byIntent.get(r.intent) ?? []), r]);
   for (const [intent, of] of byIntent) {
     try {
-      const went = await recordRefunds(k, intent, of[0]!.metadata);
+      const went = await recordRefunds(k, intent, of[0]?.metadata);
       if (went === "recorded") recorded++;
       // One whose payment isn't recorded yet is looked at again next time
       if (went === "unread" || went === "absent") continue;

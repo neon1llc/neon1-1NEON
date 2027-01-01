@@ -4,10 +4,11 @@
 // recorded the same way whichever of them hears about it first.
 
 
+import { must } from "@1neon/domain";
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, answeredSince, duePartsOn, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
   CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, offUnsaid, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, creditCounts, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
-  PayHold, dueUncharged, payableOn, laterDay, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, refundedDeposit, refundsOn, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
+  PayHold, dueUncharged, payableOn, laterDay, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, refundedDeposit, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { orgWork } from "./lib/orgwork.ts";
@@ -182,7 +183,7 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   if (receipt) fail(409, "over_receipt", `"${String(receipt.purchase.title ?? "")}" cost ${money(receipt.costCents)} by its receipt, and with this draft ${money(receipt.billsCents)} is billed for it. A purchase is billed at what neon1 paid. Delete this draft and make a new one.`.slice(0, 400));
   const twice = changeBilledTwice(read, items.filter((i) => i.id !== it.id));
   if (twice && !twice.by) fail(409, "already_billed", `This asks for more on "${String((twice.change as Item).title)}" than the client agreed to. Lower that line, or have the client approve the new amount.`);
-  if (twice) fail(409, "already_billed", `${String(twice.by!.fields.number)} already bills "${String((twice.change as Item).title)}". Take that line off this draft, then issue it.`);
+  if (twice) fail(409, "already_billed", `${String(twice.by?.fields.number)} already bills "${String((twice.change as Item).title)}". Take that line off this draft, then issue it.`);
   // A credit on a voided invoice comes off the invoice that bills that work again
   if (f.type !== "credit" && creditedLines(f.lines, items).length) fail(409, "credited", "Part of this was credited on an invoice voided since. Delete this draft and make a new one, which takes the credit off.");
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
@@ -259,7 +260,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
   // One transaction holds the invoice (and the invoice a credit is on, or the credits it counts) and its first hours, up to 89 in all; the rest follow (markHours)
-  const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...refunds.map((r) => repo.itemOp({ ...r, version: r.version + 1 }, { version: r.version })), ...hours.slice(0, room).map((h) => repo.itemOp(stamp(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
+  const number = must(issued.number, "the invoice's number");
+  const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, number), ...(touched && on ? [repo.itemOp(touched, { version: on.version })] : []), ...(answer ? [answer.audit] : []), ...refunds.map((r) => repo.itemOp({ ...r, version: r.version + 1 }, { version: r.version })), ...hours.slice(0, room).map((h) => repo.itemOp(must(stamp(h), "an hour still to be billed"), { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
       // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
       ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${on ? ` against ${String(on.fields.number)}` : ""}`
       : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
@@ -267,8 +269,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     await (on ? withPagesClosed(k, on, items, save) : save());
   } catch (e) {
     const again = (opts.again ?? 0) + 1;
-    const moved = async () => (await Promise.all(refunds.map((r) => repo.getItem(r.tenantId, r.projectId, r.id)))).some((r, n) => r?.version !== refunds[n]!.version);
-    const lost = e instanceof StoreBusyError || (e instanceof ConflictError && ((await repo.invoiceNumberTaken(next, issued.number!)) || (await moved())));
+    const moved = async () => (await Promise.all(refunds.map((r) => repo.getItem(r.tenantId, r.projectId, r.id)))).some((r, n) => r?.version !== refunds[n]?.version);
+    const lost = e instanceof StoreBusyError || (e instanceof ConflictError && ((await repo.invoiceNumberTaken(next, number)) || (await moved())));
     // The same draft sent twice is issued once: the second is told, not worked out again
     if (!lost || again > 8 || (!opts.answers && (await repo.getItem(p.tenantId, p.id, it.id))?.version !== it.version)) throw e;
     await new Promise((r) => setTimeout(r, Math.random() * 20 * 2 ** Math.min(again, 5)));

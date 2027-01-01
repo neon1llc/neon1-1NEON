@@ -311,7 +311,7 @@ export function WorkspacePage() {
     const cells = placed();
     if (bp !== "wide" || arranging || !matchMedia("(pointer: coarse)").matches) return cells;
     const drawn = atLeast(cells, "coming", 382, wrap.current?.clientWidth ?? 0, gapPx, COLS[bp]);
-    return drawn !== cells && drawn.find((c) => c.id === "coming")!.w > COLS[bp] / 2 ? compact(cells.map((c) => ({ ...c, x: 0, w: COLS[bp] }))) : drawn;
+    return drawn !== cells && (drawn.find((c) => c.id === "coming")?.w ?? 0) > COLS[bp] / 2 ? compact(cells.map((c) => ({ ...c, x: 0, w: COLS[bp] }))) : drawn;
   };
   // A saved size that is one of the card's presets fits its content; any other was dragged by hand and is kept
   const isFree = (x: Card) => { const c = layout[bp]?.find((k) => k.id === x.id); return Boolean(c) && !presetOf(c!, x.sizes[bp]); };

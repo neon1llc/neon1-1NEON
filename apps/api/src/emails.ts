@@ -319,10 +319,10 @@ export function refundFacts(action: string, summary: string): { number: string; 
   if (made) {
     // The words are owedAgain's (reversals.ts)
     const owed = /, (\$[\d,]+\.\d{2}) is owed again(?:, due (\w+ \d+, \d{4})|,? and (?:is|(\$[\d,]+\.\d{2}) in all is) (charged to .+? on (\w+ \d+, \d{4})), unless you choose to pay another way)?$/.exec(summary);
-    return { amount: made[1]!, number: made[2]!, on: made[4]!, to: made[5]!, ...(made[3]!.startsWith("is") ? { pending: true } : {}), ...(summary.endsWith("the final invoice doesn't take it off") ? { deposit: true } : {}), ...(owed ? { again: owed[1], due: owed[2], all: owed[3], charge: owed[4], chargedOn: owed[5] } : {}) };
+    return { amount: made[1] ?? "", number: made[2] ?? "", on: made[4] ?? "", to: made[5] ?? "", ...(made[3]?.startsWith("is") ? { pending: true } : {}), ...(summary.endsWith("the final invoice doesn't take it off") ? { deposit: true } : {}), ...(owed ? { again: owed[1], due: owed[2], all: owed[3], charge: owed[4], chargedOn: owed[5] } : {}) };
   }
   const not = action === "payment.refund_failed" && /the refund of (\$[\d,]+\.\d{2}) on (\S+) (was canceled|didn't go through)/.exec(summary);
-  return not ? { amount: not[1]!, number: not[2]!, canceled: not[3] === "was canceled" } : undefined;
+  return not ? { amount: not[1] ?? "", number: not[2] ?? "", canceled: not[3] === "was canceled" } : undefined;
 }
 
 /**
@@ -333,7 +333,7 @@ export function reversalFacts(summary: string): { number: string; amount: string
   const m = /^(?:[A-Z][A-Z0-9]*-\d+: )?(?:the bank took back )?(\$[\d,]+\.\d{2}) (?:recorded on (\S+) as received (\w+ \d+, \d{4}) was reversed|paid on ([^\s,.]+))(?:\. Nothing more is owed for it|, so (\$[\d,]+\.\d{2}) is owed again(?:, due (\w+ \d+, \d{4})|,? and (?:is|(\$[\d,]+\.\d{2}) in all is) (charged to .+? on (\w+ \d+, \d{4})), unless you choose to pay another way)?)(?:: ([\s\S]+))?$/.exec(summary);
   const bank = summary.includes(": the bank took back ") || summary.startsWith("the bank took back ");
   if (!m || (bank ? !m[4] : !m[2] || !m[10])) return undefined;
-  return { amount: m[1]!, number: (m[2] ?? m[4])!, received: m[3], ...(bank ? { bank } : {}), again: m[5], due: m[6], all: m[7], charge: m[8], on: m[9], reason: m[10] };
+  return { amount: m[1] ?? "", number: m[2] ?? m[4] ?? "", received: m[3], ...(bank ? { bank } : {}), again: m[5], due: m[6], all: m[7], charge: m[8], on: m[9], reason: m[10] };
 }
 
 /** The first `n` characters of what someone wrote, cut at a word with an ellipsis, for the quote in a mail */

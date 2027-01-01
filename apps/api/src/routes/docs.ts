@@ -91,7 +91,7 @@ export function docRoutes(app: App, k: Kit) {
     const invoices = listed.flatMap(({ p, items }) => items.filter((i) => i.kind === "invoice" && i.status !== "draft").map((i) => {
       const f = InvoiceFields.parse(i.fields);
       const { held, balance } = figuresOn(i, items), [, later, ...stillLater] = duesOn(i, items);
-      return { id: i.id, projectId: p.id, key: p.key, number: f.number ?? "Invoice", state: invoiceState(i, items, today), cents: invoiceTotal(f), held, balance, issuedAt: f.issuedAt ?? i.createdAt, dueDate: firstDueOn(i, items), ...(later ? { later: { cents: later.cents, due: later.due! } } : {}), ...(stillLater.length ? { stillLater: stillLater.map((x) => ({ cents: x.cents, due: x.due! })) } : {}) };
+      return { id: i.id, projectId: p.id, key: p.key, number: f.number ?? "Invoice", state: invoiceState(i, items, today), cents: invoiceTotal(f), held, balance, issuedAt: f.issuedAt ?? i.createdAt, dueDate: firstDueOn(i, items), ...(later ? { later: { cents: later.cents, due: later.due ?? "" } } : {}), ...(stillLater.length ? { stillLater: stillLater.map((x) => ({ cents: x.cents, due: x.due ?? "" })) } : {}) };
     })).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
     const proposals = listed.map(({ p, items }) => {
       return revisions(items).map((r) => ({

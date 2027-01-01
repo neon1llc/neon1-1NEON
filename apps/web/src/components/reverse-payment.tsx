@@ -35,7 +35,7 @@ export function ReversePayment({ invoice, items, project, onReverse, onCancel }:
   if (!list.length || (picked && !payment)) return <div className="stack-form"><p role="status">This payment is already reversed.</p><div className="actions"><button type="button" className="btn btn-ghost" onClick={onCancel}>Close</button></div></div>;
   return (
     <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (payment && reason.trim().length >= 3) onReverse(payment, reason.trim()); }}>
-      {list.length === 1 && <p className="small">{named(list[0]!)}</p>}
+      {list[0] && list.length === 1 && <p className="small">{named(list[0])}</p>}
       <fieldset><legend>Payment</legend>
         {list.length > 1 && <>
           <label htmlFor="reverse-payment">Which payment</label>

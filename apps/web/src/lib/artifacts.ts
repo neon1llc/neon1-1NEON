@@ -11,9 +11,6 @@ export type Kind = "working" | "illustration";
 /** A table a page can draw and a file can print: heads, rows, and an optional last line */
 export interface Table { head: string[]; rows: (string | number)[][]; foot?: string }
 
-/** A table as CSV, quoting what needs it */
-const csv = (t: Table) => [t.head, ...t.rows].map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(",")).join("\n");
-
 /** A table as aligned plain text, for a file that opens in any viewer */
 export function text(t: Table) {
   const w = t.head.map((h, i) => Math.max(h.length, ...t.rows.map((r) => String(r[i]).length)));

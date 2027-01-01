@@ -1,6 +1,7 @@
 // apps/api/src/old-records/journey.ts - Made-up clients using 1NEON for about two months, so a version leaves one of each
 // record people depend on: agreements, approvals, invoices in every state, payments, disputes, Trash, and archives.
 
+import { must } from "@1neon/domain";
 import { randomUUID } from "node:crypto";
 import type { User } from "@1neon/domain";
 import { emptyData, type Data } from "../offline/data.ts";
@@ -28,10 +29,12 @@ async function start(now: string): Promise<Data> {
   return d;
 }
 
+const named = (email: string) => must(NAMES[email], `a name for ${email}`);
+
 /** Steps on one project, as the people who take them */
 export function project(w: World, tid: string, pid: string, client: string) {
   const at = `/t/${tid}/projects/${pid}`;
-  const sign = () => ({ typedName: NAMES[client]![0], consent: true });
+  const sign = () => ({ typedName: named(client)[0], consent: true });
   const read = () => w.ok(OP, "GET", at);
   const item = async (id: string): Promise<Reply> => (await read()).items.find((i: Reply) => i.id === id);
   const v = async (id: string) => (await item(id)).version;
@@ -44,7 +47,7 @@ export function project(w: World, tid: string, pid: string, client: string) {
     async issued(type: string, text: string, unitCents: number, more: Body = {}) { const d = await this.draft(type, text, unitCents, more); return act(OP, d.id, "issue"); },
     paid: (id: string, amountCents: number, method = "check") => w.ok(OP, "POST", `${at}/invoices/${id}/payments`, { amountCents, method, ref: "1042", receivedAt: day(-1) }),
     async online(id: string, way: "card" | "bank" | "lost") {
-      const page = new URL((await w.ok(client, "POST", `${at}/invoices/${id}/pay`, {})).url).pathname.split("/").at(-1)!;
+      const page = new URL((await w.ok(client, "POST", `${at}/invoices/${id}/pay`, {})).url).pathname.split("/").pop() ?? "";
       await w.site.money.finish(page, way);
       return page;
     },
@@ -66,6 +69,7 @@ export const bankDispute = (w: World, page: string, amount: number, status: stri
 /** The steps, and the names saved.test.ts finds their records by */
 export async function journey(now: string, switches = false): Promise<{ data: Data; ids: Record<string, string>; w: World }> {
   const data = await start(now), w = await world(data, switches), ids: Record<string, string> = {};
+  const id = (name: string) => must(ids[name], `the ${name} record`);
   const person = (email: string) => { if (!data.accounts.has(email)) data.accounts.set(email, { sub: randomUUID(), passkeys: [] }); if (!data.people.some((p) => p.email === email)) data.people.push({ email, name: NAMES[email]?.[0] ?? email, what: "made up" }); };
   const move = async (by: string) => { const { failed } = await w.site.advance(by); if (failed.length) throw new Error(JSON.stringify(failed)); w.again(); };
 
@@ -73,7 +77,7 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
   async function organization(key: string, name: string, people: string[]) {
     const org = await w.ok(OP, "POST", "/orgs", { name });
     ids[key] = org.id;
-    await w.ok(OP, "POST", `/t/${org.id}/members/invite`, { people: people.map((email) => ({ email, name: NAMES[email]![0], title: NAMES[email]![1], access: NAMES[email]![2] })) });
+    await w.ok(OP, "POST", `/t/${org.id}/members/invite`, { people: people.map((email) => ({ email, name: named(email)[0], title: named(email)[1], access: named(email)[2] })) });
     for (const email of people) {
       person(email);
       const me = await w.ok(email, "GET", "/me");
@@ -83,12 +87,12 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
   }
   const sign = async (tid: string, who: string, legalName: string) => {
     const { edition, hash } = await w.ok(who, "GET", `/t/${tid}/agreement`);
-    await w.ok(who, "POST", `/t/${tid}/agreement/sign`, { typedName: NAMES[who]![0], consent: true, authority: true, legalName, address: "31 Lantern Lane, Moss Creek, NC 28601", choices: { caseStudies: "no", naming: "no" }, edition, hash });
+    await w.ok(who, "POST", `/t/${tid}/agreement/sign`, { typedName: named(who)[0], consent: true, authority: true, legalName, address: "31 Lantern Lane, Moss Creek, NC 28601", choices: { caseStudies: "no", naming: "no" }, edition, hash });
   };
   const saveCard = async (tid: string, who: string) => {
     const m = await w.ok(who, "GET", `/t/${tid}/billing/method`);
     const { url } = await w.ok(who, "POST", `/t/${tid}/billing/method/setup`, { hash: m.authorization.hash, consent: true });
-    await w.site.money.finish(new URL(url).pathname.split("/").at(-1)!, "card");
+    await w.site.money.finish(new URL(url).pathname.split("/").pop() ?? "", "card");
   };
   const org = await organization("org", "Larch and Lantern", [ADA, BEN, CAM, DEE]);
   await sign(org, ADA, "Larch and Lantern LLC");
@@ -117,7 +121,7 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
     if (key === "changeDeclined") await a.edit(ADA, c.id, { status: "cancelled" });
   }
   ids.purchase = (await a.add(OP, "purchase", "Label printer", { fields: { buyer: "neon1", estimate: "$400" } })).id;
-  await w.ok(ADA, "POST", `${a.at}/items/${ids.purchase}/agree`, { version: await a.v(ids.purchase!), initials: "AL" });
+  await w.ok(ADA, "POST", `${a.at}/items/${ids.purchase}/agree`, { version: await a.v(id("purchase")), initials: "AL" });
   ids.step = (await a.add(OP, "handoff", "Order board is live")).id;
   ids.stepOpen = (await a.add(OP, "handoff", "Everyone has a sign-in")).id;
   ids.task = (await a.add(CAM, "task", "Send last month's orders", { dueDate: day(20) })).id;
@@ -129,34 +133,34 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
   ids.draft = (await m.draft("progress", "August, still a draft", 40_000)).id;
   ids.open = (await m.issued("progress", "May", 50_000)).id;
   ids.part = (await m.issued("progress", "June", 60_000)).id;
-  await m.paid(ids.part!, 25_000);
+  await m.paid(id("part"), 25_000);
   ids.void = (await m.issued("progress", "A mistake", 70_000)).id;
-  await m.act(OP, ids.void!, "void", { reason: "Sent to the wrong project" });
+  await m.act(OP, id("void"), "void", { reason: "Sent to the wrong project" });
   ids.disputed = (await m.issued("progress", "Disputed and not answered", 80_000)).id;
-  await m.act(ADA, ids.disputed!, "dispute", { cents: 30_000, reason: "Two hours were not agreed" });
+  await m.act(ADA, id("disputed"), "dispute", { cents: 30_000, reason: "Two hours were not agreed" });
   ids.answered = (await m.issued("progress", "Disputed and answered", 90_000)).id;
-  await m.act(BEN, ids.answered!, "dispute", { cents: 90_000, reason: "Not what we agreed" });
+  await m.act(BEN, id("answered"), "dispute", { cents: 90_000, reason: "Not what we agreed" });
   ids.credited = (await m.issued("progress", "Disputed and credited in part", 100_000)).id;
-  await m.act(ADA, ids.credited!, "dispute", { cents: 60_000, reason: "The report was late" });
+  await m.act(ADA, id("credited"), "dispute", { cents: 60_000, reason: "The report was late" });
   ids.settled = (await m.issued("progress", "Disputed and credited in full", 20_000)).id;
-  await m.act(ADA, ids.settled!, "dispute", { cents: 20_000, reason: "We never used this" });
-  await m.act(OP, ids.settled!, "dispute/resolve", { note: "Agreed, it comes off.", creditCents: 20_000 });
+  await m.act(ADA, id("settled"), "dispute", { cents: 20_000, reason: "We never used this" });
+  await m.act(OP, id("settled"), "dispute/resolve", { note: "Agreed, it comes off.", creditCents: 20_000 });
   ids.card = (await m.issued("progress", "Paid by card", 110_000)).id;
-  await m.online(ids.card!, "card");
+  await m.online(id("card"), "card");
   ids.bank = (await m.issued("progress", "A bank payment on its way", 120_000)).id;
-  ids.bankPage = await m.online(ids.bank!, "bank");
+  ids.bankPage = await m.online(id("bank"), "bank");
   ids.held = (await m.issued("progress", "Held by the bank", 130_000)).id;
-  ids.heldPage = await m.online(ids.held!, "card");
-  await bankDispute(w, ids.heldPage!, 130_000, "needs_response");
+  ids.heldPage = await m.online(id("held"), "card");
+  await bankDispute(w, id("heldPage"), 130_000, "needs_response");
   ids.lost = (await m.issued("progress", "Taken back by the bank", 140_000)).id;
-  const lostPage = await m.online(ids.lost!, "card");
+  const lostPage = await m.online(id("lost"), "card");
   await bankDispute(w, lostPage, 140_000, "needs_response");
   await bankDispute(w, lostPage, 140_000, "lost");
   ids.discounted = (await m.issued("progress", "With a discount", 150_000)).id;
   ids.discount = (await m.issued("credit", "For the slow start", 15_000, { appliesTo: ids.discounted, goodwill: true })).id;
   ids.taxed = (await m.draft("reimbursement", "Cables, still a draft", 9_900)).id;
   ids.missed = (await m.issued("progress", "Paid, and Stripe's notice was lost", 21_000)).id;
-  await m.online(ids.missed!, "lost");
+  await m.online(id("missed"), "lost");
 
   // --- A saved card: one charge to come, one disputed before its day, and one chosen to be paid another way
   const s = await organization("cardOrg", "Quill and Oak", [FAY]);
@@ -167,7 +171,7 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
   // --- Trash, an archived project, a project that ended, one waiting, and one paused
   const t = await made("trashed", "An old idea");
   ids.trashedInvoice = (await t.issued("progress", "Billed, then moved to Trash", 33_000)).id;
-  await t.paid(ids.trashedInvoice!, 13_000);
+  await t.paid(id("trashedInvoice"), 13_000);
   await t.add(CAM, "task", "A note to keep");
   // v0.35.0 and later keep a project with records out of Trash. What v0.34.0 put there stays there
   const kept = await w.call(OP, "DELETE", t.at, { version: await t.own(), confirm: (await t.read()).project.key });
@@ -185,20 +189,20 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
   await z.does(OP, "/waiting", { need: "The van's route." });
 
   await move("20d");
-  await m.act(OP, ids.answered!, "dispute/resolve", { note: "The work matches what was approved." });
-  await m.act(OP, ids.credited!, "dispute/resolve", { note: "Part of it comes off.", creditCents: 25_000 });
+  await m.act(OP, id("answered"), "dispute/resolve", { note: "The work matches what was approved." });
+  await m.act(OP, id("credited"), "dispute/resolve", { note: "Part of it comes off.", creditCents: 25_000 });
   await move("6d");
   await z.does(OP, "/pause", { reason: "waiting", note: "Until the route is known." });
 
   // Near the end, so each charge is still to come
   ids.scheduled = (await c.issued("progress", "To be charged", 51_000)).id;
   ids.scheduledDisputed = (await c.issued("progress", "Disputed before its charge", 52_000)).id;
-  await c.act(FAY, ids.scheduledDisputed!, "dispute", { cents: 12_000, reason: "One page is missing" });
+  await c.act(FAY, id("scheduledDisputed"), "dispute", { cents: 12_000, reason: "One page is missing" });
   ids.scheduledAnswered = (await c.issued("progress", "Disputed and answered before its charge", 53_000)).id;
-  await c.act(FAY, ids.scheduledAnswered!, "dispute", { cents: 13_000, reason: "One picture is missing" });
-  await c.act(OP, ids.scheduledAnswered!, "dispute/resolve", { note: "The picture is there now." });
+  await c.act(FAY, id("scheduledAnswered"), "dispute", { cents: 13_000, reason: "One picture is missing" });
+  await c.act(OP, id("scheduledAnswered"), "dispute/resolve", { note: "The picture is there now." });
   ids.off = (await c.issued("progress", "Paid another way", 54_000)).id;
-  await w.ok(FAY, "POST", `${c.at}/invoices/${ids.off}/autopay/off`, { version: await c.v(ids.off!) });
+  await w.ok(FAY, "POST", `${c.at}/invoices/${ids.off}/autopay/off`, { version: await c.v(id("off")) });
   const fix = await made("quickFix", "Router keeps dropping", s, FAY, { template: "quick_fix" });
   const quote = await w.ok(OP, "POST", `${fix.at}/quote`, { title: "Reset the router", pricing: "fixed", priceCents: 25_000 });
   await w.ok(FAY, "POST", `${fix.at}/items/${quote.option.id}/approve`, { version: quote.option.version, signature: fix.sign() });

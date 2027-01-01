@@ -13,15 +13,15 @@ export function secondPress(e: MouseEvent) {
   if (target !== last?.on && target === last?.on.closest("label")?.control) return;
   const on = target.closest("button, a") ?? target;
   // A mouse counts its double press; Safari's taps don't, so a quick one in the same spot counts too
-  const again = last && (e.detail > 1 || (e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24));
-  if (again && (on === last!.on
+  const first = last, again = first && (e.detail > 1 || (e.timeStamp - first.at < 400 && Math.hypot(e.clientX - first.x, e.clientY - first.y) < 24));
+  if (again && (on === first.on
     // A button that turns into its own opposite, such as Keep and Stop keeping: pressed twice, it keeps
     ? on.matches("[data-once]")
     // The tour draws its Next and Back afresh at each step
-    : !(on.matches(".driver-popover-footer button") && on.className === last!.on.className)
+    : !(on.matches(".driver-popover-footer button") && on.className === first.on.className)
       // What was pressed first is no longer the thing at that place: closed, removed, moved away, or covered. A neighbor
       // tapped on a still screen leaves it there
-      && !last!.on.contains(document.elementFromPoint(last!.x, last!.y)))) {
+      && !first.on.contains(document.elementFromPoint(first.x, first.y)))) {
     e.preventDefault();
     e.stopPropagation();
   }

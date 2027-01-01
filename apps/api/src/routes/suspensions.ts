@@ -219,7 +219,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     const orgs = tenants.flatMap((t) => { const s = suspensionOf(t); return s ? [{ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, potential: isProspect(t), suspended: s }] : []; });
     // An organization that removed neon1's access keeps its people to itself: their names and requests stay out
     const out = new Set(tenants.filter((t) => t.neon1Out).map((t) => t.id));
-    const accounts = (await Promise.all(tenants.filter((t) => !out.has(t.id)).map(async (t) => (await repo.listMembers(t.id)).filter((m) => m.suspended && m.status !== "deactivated").map((m) => ({ tenantId: t.id, slug: t.slug, orgName: t.name, userId: m.userId, name: m.name, email: m.email, suspended: m.suspended! }))))).flat();
+    const accounts = (await Promise.all(tenants.filter((t) => !out.has(t.id)).map(async (t) => (await repo.listMembers(t.id)).flatMap((m) => (m.suspended && m.status !== "deactivated" ? [{ tenantId: t.id, slug: t.slug, orgName: t.name, userId: m.userId, name: m.name, email: m.email, suspended: m.suspended }] : []))))).flat();
     const requests = (await repo.table.query(REQ_PK)).map((r) => Recommission.parse(r)).filter((r) => !out.has(r.tenantId)).filter((r) => r.state === "open" || (r.closedAt && Date.now() - Date.parse(r.closedAt) < 30 * DAY_MS)).sort((a, b) => (a.state === b.state ? b.at.localeCompare(a.at) : a.state === "open" ? -1 : 1));
     return c.json({ orgs, accounts, requests });
   });
