@@ -7,7 +7,7 @@ import { messageProblem } from "@1neon/domain";
 import type { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "./vet.ts";
 import { fail } from "./http.ts";
-import { checkForm, spamShare, type Check } from "./verify.ts";
+import { checkForm, senderShare, spamShare, type Check } from "./verify.ts";
 import { originCheck, readForm, verifyGate } from "./formgate.ts";
 import { senderOf } from "./edge.ts";
 import type { Kit } from "./kit.ts";
@@ -71,12 +71,12 @@ export async function takeReport<T extends Posted>(c: Context, k: Kit, form: Rep
 
   // The sender's address, hashed before it's counted, so no address is stored
   const who = await senderOf(c, k.d.cfg);
-  const hour = new Date().toISOString().slice(0, 13);
+  const day = new Date().toISOString().slice(0, 10);
   const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
-  if ((await repo.table.increment("COUNTER", `${form.counter}#${who}#${hour}`, 1, keep)) > form.perSenderHourly) fail(429, "too_many", `That's a lot of ${form.many} in an hour. Email hello@neon1.tech instead.`);
+  await senderShare(repo.table, { counter: form.counter, hourly: form.perSenderHourly, many: form.many }, who, keep);
   // Before the day's count, so refused spam doesn't use up the form for everyone
   if (spam) await spamShare(repo.table, form.name, keep);
-  if ((await repo.table.increment("COUNTER", `${form.counter}#${hour.slice(0, 10)}`, 1, keep)) > form.daily) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
+  if ((await repo.table.increment("COUNTER", `${form.counter}#${day}`, 1, keep)) > form.daily) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
 
   return { m, unchecked, spam };
 }

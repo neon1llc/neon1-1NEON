@@ -92,7 +92,7 @@ dialog.demo-checkout .dlg { padding: 0; }
 /* A dispute and its answer sit in the document's own column */
 .dispute { max-width: 860px; margin: 0 auto var(--sp-3); }
 .dispute .accept-form { padding-top: var(--sp-2); }
-.accept-form .field-error { margin: 0; }
+.accept-form .field-error, .accept-form > p { margin: 0; }
 
 /* Involvement: four steps, each filled one stronger than the last */
 .effort { display: inline-flex; gap: var(--sp-0); }

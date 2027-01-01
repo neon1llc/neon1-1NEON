@@ -8,9 +8,9 @@ vi.stubGlobal("addEventListener", () => {});
 const { HttpError } = await import("./api.ts");
 const { crashPlace, expected, hosts, place } = await import("./crash.ts");
 
-it("the demo sends no crash report, and the public site none yet", () => {
+it("the demo sends no crash report, and the live site does", () => {
   expect(hosts(true)).toEqual([]);
-  expect(hosts(false)).toEqual(["dev.neon1.tech"]);
+  expect(hosts(false)).toEqual(["dev.neon1.tech", "neon1.tech"]);
 });
 
 it("names the page by its pattern, even when the crash broke the lists' own tools", () => {

@@ -342,6 +342,8 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
       ]);
       return { restored: 0, skipped: 0 };
     }
+    // A reset still running, or cut short, needs its copies: they are all that's left of what it clears
+    if (a.state !== "cleared") fail(409, "unfinished", "That reset hasn't finished. Wait for it to finish, or choose Resume if it has stopped, then restore.");
     let restored = 0, skipped = 0;
     const copies = await repo.table.query(rowsPk(tid, stamp));
     const ops: WriteOp[] = [];

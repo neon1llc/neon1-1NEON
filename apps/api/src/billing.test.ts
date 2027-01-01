@@ -316,6 +316,37 @@ describe("invoices", () => {
     // Nothing left to accept, and no second final invoice
     expect((await call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN })).json.error).toBe("nothing_to_accept");
   });
+
+  it("accepts the handover only while its steps are the ones the page showed", async () => {
+    const { draft, path } = await approveB();
+    await call(OP, "POST", `${path}/invoices/${draft.id}/issue`, { version: draft.version });
+    const first = (await flow()).items.find((i) => i.kind === "handoff")!;
+    const second = (await call(OP, "POST", `${path}/items`, { kind: "handoff", title: "Docs delivered and walked through" })).json;
+    for (const step of [first, second]) await call(OP, "PATCH", `${path}/items/${step.id}`, { version: step.version, status: "done" });
+    const handoffs = async () => (await flow()).items.filter((i) => i.kind === "handoff");
+    const shown = async () => (await handoffs()).map(({ id, version }) => ({ id, version }));
+    const accept = (steps: { id: string; version: number }[]) => call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN, steps });
+    const refused = async (steps: { id: string; version: number }[]) => {
+      const r = await accept(steps);
+      expect(r.status).toBe(409);
+      expect(r.json.error).toBe("conflict");
+      expect((await handoffs()).some((i) => i.fields.accepted)).toBe(false);
+      expect((await flow()).items.some((i) => i.kind === "invoice" && i.fields.type === "final")).toBe(false);
+    };
+    // A step reworded after the page loaded
+    const before = await shown();
+    const reworded = before.find((i) => i.id === second.id)!;
+    expect((await call(OP, "PATCH", `${path}/items/${second.id}`, { version: reworded.version, body: "Every runbook, and the passwords list" })).status).toBe(200);
+    await refused(before);
+    // A finished step added after it, and one named twice in place of another
+    const two = await shown();
+    expect((await call(OP, "POST", `${path}/items`, { kind: "handoff", title: "Old server switched off", status: "done" })).status).toBe(201);
+    await refused(two);
+    await refused([...two, two[0]!]);
+    // With the steps as they stand now, every one is signed for
+    expect((await accept(await shown())).status).toBe(200);
+    expect((await handoffs()).map((i) => Boolean(i.fields.accepted))).toEqual([true, true, true]);
+  });
 });
 
 

@@ -8,6 +8,13 @@ import { LambdaPass } from "./services.ts";
 const answers = (body: object, extra: object = {}) => vi.spyOn(LambdaClient.prototype, "send").mockImplementation((async () => ({ Payload: new TextEncoder().encode(JSON.stringify(body)), ...extra })) as never);
 afterEach(() => vi.restoreAllMocks());
 
+it("never holds a sign-in for long when the service hangs", async () => {
+  vi.spyOn(LambdaClient.prototype, "send").mockImplementation(((_: unknown, o: { abortSignal: AbortSignal }) => new Promise((_done, stop) => o.abortSignal.addEventListener("abort", () => stop(o.abortSignal.reason)))) as never);
+  const from = Date.now();
+  await expect(new LambdaPass("verify").remember("a@example.com", "proof")).rejects.toThrow();
+  expect(Date.now() - from).toBeLessThan(2000);
+});
+
 it("is done only when the service says so, or when the address could never have had a pass", async () => {
   const pass = new LambdaPass("verify");
   answers({ ok: true });

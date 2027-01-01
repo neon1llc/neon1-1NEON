@@ -23,7 +23,7 @@ import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
 import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
-import { claimSignup } from "./signup.ts";
+import { claimSignup } from "../lib/claim-signup.ts";
 import { senderOf } from "../lib/edge.ts";
 import { machineRoutes } from "../machine.ts";
 

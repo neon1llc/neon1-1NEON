@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@1neon/domain";
 import { createApp } from "./app.ts";
-import { claimSignup } from "./routes/signup.ts";
+import { claimSignup } from "./lib/claim-signup.ts";
 import { sweepRequests } from "./routes/requests.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";

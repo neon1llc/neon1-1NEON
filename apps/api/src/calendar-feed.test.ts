@@ -98,6 +98,16 @@ describe("what the address holds", () => {
     for (const l of unfold(file).filter((x) => x.startsWith("URL:"))) expect(l).toMatch(/^URL:https:\/\/neon1\.tech\/1NEON\/o\/harborline-outfitters(\/|\?)/);
   });
 
+  it("holds nothing for someone invited again who hasn't accepted, and fills again once they have", async () => {
+    const url = await subscribe(s.raj.email, s.acme.id);
+    const member = async () => (await repo.getMember(s.acme.id, s.raj.id))!;
+    const joined = await member();
+    await repo.saveMember({ ...joined, status: "invited", version: joined.version + 1 }, { version: joined.version });
+    expect(uids(await (await fetchFeed(url)).text())).toEqual([]);
+    await repo.saveMember({ ...joined, version: joined.version + 2 }, { version: joined.version + 1 });
+    expect(uids(await (await fetchFeed(url)).text()).length).toBeGreaterThan(3);
+  });
+
   it("is a valid calendar: CRLF lines of 75 bytes at most, and each event with an id, a stamp, a start, and a title", async () => {
     const file = await (await fetchFeed(await subscribe(s.raj.email, s.acme.id))).text();
     expect(file.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:")).toBe(true);

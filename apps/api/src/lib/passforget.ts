@@ -35,14 +35,15 @@ const settle = async (repo: Kit["repo"], row: Row, next?: Partial<Row>) => {
  * whether or not this works. Trying again may also drop a pass given after the sign-out, which costs that browser one more check
  */
 export async function owePasses({ repo, d }: Forgets, user: Pick<User, "id" | "email">): Promise<() => Promise<void>> {
-  const pass = d.pass;
-  if (!pass) return async () => undefined;
   const failed = (message: string) => (e: unknown) => { console.error(JSON.stringify({ level: "error", message, name: (e as Error).name })); return false; };
   const now = Date.now();
   // One row a person: a later sign-out covers an earlier one still owed
   const row: Row = { ...forgetKey(user.id), id: newId("pf"), email: user.email, tries: 0, nextAt: now + FIRST_MS, version: 1, ttl: Math.floor(now / 1000) + KEEP_S };
   const owed = await repo.table.write([{ put: row, guard: { always: true } }]).then(() => true, failed("pass forget not queued"));
+  // With the check switched off there is nobody to ask, and the row waits until it's on again
+  const pass = d.pass;
   return async () => {
+    if (!pass) return;
     const done = await pass.forget(user.email).then(() => true, failed("pass forget failed"));
     if (owed && done) await settle(repo, row).catch(failed("pass forget not settled"));
   };

@@ -13,7 +13,7 @@ import { senderOf } from "../lib/edge.ts";
 import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { keepUntilSent } from "../outbox.ts";
 import { CONTACT_TO } from "../lib/contact.ts";
-import { Check, checkForm, refuse, sender, spamShare } from "../lib/verify.ts";
+import { Check, checkForm, refuse, sender, senderShare, spamShare } from "../lib/verify.ts";
 import { MESSAGES } from "@neon1llc/signup-guard";
 import { HTTPException } from "hono/http-exception";
 
@@ -126,12 +126,12 @@ export function contactRoutes(app: App, k: Kit) {
 
     // The sender's address is hashed before it's counted, so no address is stored
     const who = await senderOf(c, k.d.cfg);
-    const hour = new Date().toISOString().slice(0, 13);
+    const day = new Date().toISOString().slice(0, 10);
     const expiresAt = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
-    if ((await repo.table.increment("COUNTER", `CONTACT#${who}#${hour}`, 1, expiresAt)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of messages in an hour. Email hello@neon1.tech instead.");
+    await senderShare(repo.table, { counter: "CONTACT", hourly: PER_SENDER_HOURLY, many: "messages" }, who, expiresAt);
     // Before the day's count, so refused spam doesn't use up the form for everyone
     if (spam) await spamShare(repo.table, "contact", expiresAt);
-    if ((await repo.table.increment("COUNTER", `CONTACT#${hour.slice(0, 10)}`, 1, expiresAt)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
+    if ((await repo.table.increment("COUNTER", `CONTACT#${day}`, 1, expiresAt)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
     if (spam) mark += " (possible spam)";
 
     // Every picked topic by name, then their own words; "Not said" when they picked nothing

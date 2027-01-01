@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { CONTACT_TO } from "./routes/contact.ts";
+import { PER_SENDER_DAILY } from "./lib/verify.ts";
 import { MAX_IMAGE_BYTES, MAX_IMAGES, PER_SENDER_HOURLY, refCode, sweepBugs } from "./routes/bug.ts";
 import { rawMessage } from "./lib/mime.ts";
 import { browserName } from "./lib/bugmail.ts";
@@ -12,13 +13,15 @@ import { Repo } from "./store/repo.ts";
 
 let app: ReturnType<typeof createApp>;
 let mailer: MemoryMailer;
+let table: MemoryTable;
 let storage: MemoryStorage;
 let deps: Parameters<typeof sweepBugs>[0];
 beforeEach(() => {
   mailer = new MemoryMailer();
+  table = new MemoryTable();
   storage = new MemoryStorage();
   const cfg = { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true };
-  const repo = new Repo(new MemoryTable());
+  const repo = new Repo(table);
   deps = { cfg, repo, storage, mailer };
   app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, storage });
 });
@@ -64,6 +67,21 @@ describe("report a bug", () => {
   it("caps reports per sender each hour", async () => {
     for (let i = 0; i < PER_SENDER_HOURLY; i++) expect((await send(good)).status).toBe(200);
     expect((await send(good)).status).toBe(429);
+    expect((await send(good, "198.51.100.9")).status).toBe(200);
+  });
+  it("caps reports per sender each day, and a refused one leaves the form's day alone", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    // The sender's day so far, from earlier hours: one left
+    await send(good);
+    const mine = (await table.query("COUNTER", "BUG#")).map((c) => String(c.SK)).find((sk) => sk.endsWith(`#${day}`) && sk !== `BUG#${day}`)!;
+    await table.increment("COUNTER", mine, PER_SENDER_DAILY - 2);
+    expect((await send(good)).status).toBe(200);
+    const shared = async () => (await table.query("COUNTER", `BUG#${day}`))[0]!.n;
+    const before = await shared();
+    const refused = await send(good);
+    expect(refused.status).toBe(429);
+    expect(await refused.text()).toContain("hello@neon1.tech");
+    expect(await shared()).toBe(before);
     expect((await send(good, "198.51.100.9")).status).toBe(200);
   });
 

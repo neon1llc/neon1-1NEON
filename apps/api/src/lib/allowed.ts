@@ -54,6 +54,8 @@ export const ROUTES: Record<string, Line> = {
   // A person's own account
   "GET /me": "self",
   "PATCH /me": "self",
+  "POST /me/invitations/:tid/accept": "self",
+  "POST /me/signup": "self",
   "POST /me/phone/verify": "self",
   "POST /me/phone/confirm": "self",
   "POST /me/passkey/start": "self",

@@ -10,7 +10,7 @@
 // - It carries titles and dates and a link back. No amounts, notes, file names, or people's ids.
 // - Making one needs a session that has proved a second step. Signing out everywhere ends every address.
 
-import { calendarEvent, calendarPath, icsFile, isProspect, plusDays, sha256Hex, todayIn, type Tenant, type User } from "@1neon/domain";
+import { awaitsYes, calendarEvent, calendarPath, icsFile, isProspect, plusDays, sha256Hex, todayIn, type Tenant, type User } from "@1neon/domain";
 import type { Context } from "hono";
 import { network, viewerIp } from "../lib/edge.ts";
 import { actorId, check, need, now, who, type Env } from "../lib/http.ts";
@@ -142,8 +142,8 @@ export function calendarFeedRead(app: App, k: Kit) {
         await repo.table.write([{ delete: byHash(hash) }, ...(own && String(own.hash) === hash ? [{ delete: byPerson(uid, tid) }] : [])]);
         return nothing();
       }
-      // Shut for now (archived, turned off, being deleted): nothing to read, and the address waits
-      if (tenant.status === "archived" || tenant.deletingAt || offNow(tenant.off) || offNow(member.off)) return nothing();
+      // Shut for now (archived, turned off, being deleted, an invitation not accepted): nothing to read, and the address waits
+      if (awaitsYes(member) || tenant.status === "archived" || tenant.deletingAt || offNow(tenant.off) || offNow(member.off)) return nothing();
       const today = todayIn(tenant.timeZone, at);
       const from = plusDays(today, -DAYS_BACK), to = plusDays(today, DAYS_AHEAD);
       // Read as this client reads Home's calendar: drafts and neon1's own records aren't there

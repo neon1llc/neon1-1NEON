@@ -16,8 +16,9 @@
 // A run counts as proof only if it uploaded the suite's proof artifact: the artifact is written after the suite
 // passed (or after it was skipped on this same proof), in a successful push run on any branch of this repo (a fork
 // can't push here, so it can't plant one), or on main. A manual run counts only when its whole tree is this commit's,
-// so a merge that brings in anyone else's change is still tested. Any error, here or
-// in the gh calls, means skip=false: the suite runs.
+// so a merge that brings in anyone else's change is still tested. A run of this very tree, by hand or a release's
+// plan, counts even when another of its checks failed: its workflows are this commit's, and they write the artifact
+// only after the suite itself passed. Any error, here or in the gh calls, means skip=false: the suite runs.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,13 +51,16 @@ async function liveSite() {
   return String((await res.json()).version);
 }
 
-// Recent successful CI and deploy runs that could vouch for these inputs
+// Recent CI and deploy runs that could vouch for these inputs
 function proofs() {
   const found = [];
-  // A feature branch checked by hand (gh workflow run ci.yml --ref <branch>) and landed on dev as it stood
+  // A branch checked by hand (gh workflow run ci.yml --ref <branch>) and landed as it stood, or an earlier plan of this release.
+  // Finished is enough here: with the same tree the run's workflows are this commit's, and the artifact says the suite passed
   const tree = run("git", ["rev-parse", "HEAD^{tree}"]).trim();
-  const manual = JSON.parse(run("gh", ["run", "list", "--workflow", "ci.yml", "--event", "workflow_dispatch", "--status", "success", "--limit", "15", "--json", "databaseId,headSha"]));
-  for (const r of manual) if (run("gh", ["api", `repos/{owner}/{repo}/git/commits/${r.headSha}`, "--jq", ".tree.sha"]).trim() === tree) found.push(r);
+  for (const [workflow, filter] of [["ci.yml", ["--event", "workflow_dispatch"]], ["deploy.yml", ["--branch", "main"]]]) {
+    const same = JSON.parse(run("gh", ["run", "list", "--workflow", workflow, ...filter, "--status", "completed", "--limit", "15", "--json", "databaseId,headSha"]));
+    for (const r of same) if (run("gh", ["api", `repos/{owner}/{repo}/git/commits/${r.headSha}`, "--jq", ".tree.sha"]).trim() === tree) found.push(r);
+  }
   const sources = [["ci.yml", ["--event", "push"], 30], ["ci.yml", ["--branch", "main"], 12], ["deploy.yml", ["--branch", "main"], 12]];
   for (const [workflow, filter, limit] of sources) {
     const list = JSON.parse(run("gh", ["run", "list", "--workflow", workflow, ...filter, "--status", "success", "--limit", String(limit), "--json", "databaseId,headSha"]));

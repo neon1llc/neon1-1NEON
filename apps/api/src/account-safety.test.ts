@@ -13,8 +13,9 @@ import { handler } from "./handlers/auth-triggers.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { drainOutbox } from "./outbox.ts";
 import { handleInboundSms } from "./sms-inbound.ts";
+import { made } from "./testing/passkey.ts";
 import { keys, Repo } from "./store/repo.ts";
-import { FORGET_PK, sweepPassForgets } from "./lib/passforget.ts";
+import { FORGET_PK, owePasses, sweepPassForgets } from "./lib/passforget.ts";
 import { heldChange } from "./lib/hold.ts";
 
 
@@ -416,6 +417,8 @@ describe("the operator needs a passkey", () => {
     expect(me.locked).toBe(true);
     expect(me.orgs).toEqual([]);
     expect((await pc.send("GET", "/me/security", "o1")).status).toBe(200);
+    const tid = (await repo.listTenants())[0]!.id;
+    for (const path of [`/me/invitations/${tid}/accept`, "/me/signup"]) expect(await errorOf(await pc.send("POST", path, "o1", {}))).toBe("passkey_required");
     expect(await errorOf(await pc.send("POST", "/me/passkey/start", "o1", {}))).not.toBe("passkey_required");
     // Proved once is enough to read, even after the step-up time has passed
     await repo.saveSession("o1", uid, true, { strongAt: new Date().toISOString(), strongUntil: new Date(Date.now() - 1000).toISOString() });
@@ -454,6 +457,24 @@ describe("after a reported sign-in", () => {
     await browser(PC).signIn("s7");
     expect(alerts()).toHaveLength(4);
     expect(alerts()[3]!.text).toContain("2 other new sign-ins");
+  });
+
+  it("tells the admins of organizations the person joined, not of one that only invited them", async () => {
+    const told = async (status: "joined" | "invited", session: string) => {
+      const m = (await repo.membershipsOf(uid))[0]!;
+      await repo.saveMember({ ...m, access: "editor", status, version: m.version + 1 }, { version: m.version });
+      const u = (await repo.membershipsOf((await repo.userIdForEmail("tomas@harborlineoutfitters.example"))!))[0]!;
+      await repo.saveMember({ ...u, access: "admin", version: u.version + 1 }, { version: u.version });
+      const n = alerts().length;
+      await browser(PHONE).signIn(session);
+      await browser(PC).signIn(`${session}-pc`);
+      expect(alerts().length).toBeGreaterThan(n);
+      mailer.sent.splice(0, mailer.sent.length, ...alerts());
+      await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts().at(-1)!.text) });
+      return mailer.sent.filter((x) => x.subject.startsWith("Reported sign-in")).map((x) => x.to);
+    };
+    expect(await told("joined", "t1")).toContain("tomas@harborlineoutfitters.example");
+    expect(await told("invited", "t2")).toEqual([OP]);
   });
 
   it("holds agreement, payment, and people changes until a passkey is used, and says who was told", async () => {
@@ -504,6 +525,16 @@ describe("forgetting browser passes while the human check is down", () => {
     expect(await sweep()).toEqual({ forgotten: 1 });
     expect(forgot).toEqual([email]);
     expect(await owed()).toEqual([]);
+  });
+
+  it("keeps the ask while the check is switched off, and forgets the passes once it's on again", async () => {
+    const user = { id: "u-off", email };
+    await (await owePasses({ repo, d: {} }, user))();
+    later(61_000);
+    expect(await sweepPassForgets({ repo, d: {} })).toEqual({ forgotten: 0 });
+    expect(await owed()).toHaveLength(1);
+    expect(await sweep()).toEqual({ forgotten: 1 });
+    expect(forgot).toEqual([email]);
   });
 
   it("does the same for one device and for This wasn't me, and owes nothing when it works", async () => {
@@ -582,7 +613,7 @@ describe("passkeys 1NEON knows", () => {
     expect(((await (await phone.me("s3b")).json()) as { unknownPasskey?: boolean }).unknownPasskey).toBe(true);
     expect(mailer.sent.some((m) => m.to === email && m.text.includes("didn't add"))).toBe(true);
     await repo.saveSession("s4", uid, true);
-    await browser(PHONE).send("POST", "/me/passkey/finish", "s4", { credential: { id: "pk-mine" } });
+    await browser(PHONE).send("POST", "/me/passkey/finish", "s4", { credential: made("pk-mine") });
     expect(await passkey("s5", "pk-mine")).toBe(true);
   });
 });
@@ -591,7 +622,7 @@ describe("after This wasn't me", () => {
   it("answers a removed passkey in its own words, not as a sign-in to try again", async () => {
     await repo.saveSession("s1", uid, true);
     await browser(PHONE).signIn("s0");
-    await browser(PHONE).send("POST", "/me/passkey/finish", "s1", { credential: { id: "pk-recent" } });
+    await browser(PHONE).send("POST", "/me/passkey/finish", "s1", { credential: made("pk-recent") });
     await browser(PC).signIn("s2");
     await browser(PC).send("POST", "/auth/not-me", undefined, { token: token(alerts()[0]!.text) });
     passkeyId = "pk-recent";

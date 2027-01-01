@@ -42,7 +42,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Room for a full ci.yml run (about an hour behind the org's job limit) and the deploy
-    timeout-minutes: 150
+    timeout-minutes: 180
     # contents moves main and dev within their rules; actions starts the checks and the deploy
     permissions:
       contents: write
@@ -66,7 +66,7 @@ jobs:
           PROMOTE_CHECKS: ci-layout
           DEPLOY_WORKFLOW: deploy.yml
           # Today's checks read these, and releases from before v0.31.0 don't have them all
-          KEEP_PATHS: "infra .trivyignore"
+          KEEP_PATHS: "infra .trivyignore scripts/apply-stack.mjs scripts/apply-stack.test.mjs"
           CHECKS_FROM_RELEASE: "1"
           # The worker in v0.31 and earlier, patches included, deletes contact messages and account deletion requests
           # that are still waiting to be sent. v0.29.1 and earlier also delete free accounts that signed or were billed

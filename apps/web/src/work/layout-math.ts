@@ -351,3 +351,22 @@ export function nextSort(current: ViewSort | undefined, field: ViewSort["field"]
   if (current?.field !== field) return [{ field, dir: "asc" }];
   return current.dir === "desc" ? [] : [{ field, dir: "desc" }];
 }
+
+
+// The smallest piece of a bar, in pixels, worth leaving in view beside the pinned titles (WCAG 2.5.8)
+const TAP = 24;
+
+
+/** Where the chart opens, in pixels from its start: near today, or near the closest dated work when none is by it */
+export function openAt(marks: { l: number; r: number }[], today: number | undefined, room: number): number | undefined {
+  const gap = (m: { l: number; r: number }) => (today === undefined ? 0 : today < m.l ? m.l - today : today > m.r ? today - m.r : 0);
+  const near = [...marks].sort((a, b) => gap(a) - gap(b))[0];
+  const anchor = near && (today === undefined || gap(near) > room / 2) ? near.l - room / 8 : today;
+  if (anchor === undefined) return undefined;
+  const want = anchor - (anchor === today ? room / 3 : 0);
+  // A sliver left beside the titles is too small to press, so open at the closest spot that leaves none. What the chart
+  // opened for stays in view: at most a third of the room back, and never past it
+  const clear = (at: number) => !marks.some((m) => m.l < at && m.r > at && m.r - at < TAP);
+  const ends = marks.flatMap((m) => [Math.floor(m.l), Math.ceil(m.r)]).filter((at) => at >= want - room / 3 && at <= anchor);
+  return [want, ...ends].filter(clear).sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
+}

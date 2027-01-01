@@ -7,7 +7,7 @@ import { createApp } from "../../../api/src/app.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "../../../api/src/local.ts";
 import { DemoPayments } from "../../../api/src/payments.ts";
 import { seed } from "../../../api/src/seed.ts";
-import { claimSignup } from "../../../api/src/routes/signup.ts";
+import { claimSignup } from "../../../api/src/lib/claim-signup.ts";
 import type { Config } from "../../../api/src/config.ts";
 import { MemoryTable } from "../../../api/src/store/memory.ts";
 import { Repo } from "../../../api/src/store/repo.ts";

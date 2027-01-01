@@ -2,7 +2,7 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.34.0 - 2027-01-01
 
 ### Added
 - neon1.tech's visitor monitoring runs inside the portal, keeping only the shape of a screen: no words, names, images, or record IDs.
@@ -11,10 +11,6 @@
 - **Play it back**, in a project's Work: a date line under the board shows it as it stood on any past day, and Play runs the project from its first day to today. Marks are decisions, approvals, deliveries, and dates that moved. It reads the activity already recorded, shows only work you can open today, and no amounts. The closeout record links to it.
 - A short walkthrough shows a project's page being written: a heading, a line, and a checklist, and where Overview shows how it starts.
 - Every request to the API is counted by how automated it looks, in hourly totals that name no one. Nothing is refused, and an answer waits a tenth of a second at most for its count.
-- neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
-- Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
-- On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
-- Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
 ### Changed
 - The API reads its own secrets when it starts instead of holding them in its settings, and stored sessions, sign-in steps, and the forms' counters have a key of their own. Terraform's `read_secrets` turns it on, once this code is live.
@@ -27,6 +23,25 @@
 - **Send a message** opens neon1.tech's message form, where it landed beside it folded.
 - With less motion on, a card's bottom fade shows, and a page printed right after a press has no pale text.
 - The alert that Stripe's payments can't be read says automatic charges are paused meanwhile. Four production alarms reach neon1's phone with the email: server errors, a stuck outbox, timed passes that aren't running, and a failed charge or payment check. The others stay email only.
+
+### Changed
+- AI credit says Neo in a project draws on it. bright no longer uses AI credit, so its name is gone from that line. A line in your history from when it did stays.
+- The privacy policy, terms, and help follow bright's change, and the help is shorter to read. AI credit and its refunds are now in the terms' 1NEON section.
+
+## v0.33.0 - 2026-12-31
+
+### Added
+- Bringing back someone who never accepted their invitation says they are invited again and that no email goes out, where it said they were back. An invitation's "email sent" says when. The invitation screen names itself in the browser tab.
+- When neon1 resets a lost sign-in, the date goes in your security history and you get an email saying it was done.
+- neon1 is reminded 7 days and 1 day before its answer to an account deletion request is due, and again if the day passes.
+- Coming up shows each invoice still owed on its due day, to everyone on the project and not only the person asked to pay. It opens the invoice.
+- On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
+- Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
+
+### Fixed
+- The website's forms check in the background that a person is sending. When it isn't sure, it asks for a short puzzle or an emailed code.
+- One sender can send ten messages a day through each form, so nobody can use up a form's day alone.
+- A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
 - When the connection drops before any of 1NEON's files arrive, the page says it didn't finish loading and offers to try again, where it used to stay blank. Trying again keeps your place.
 - A long reply by email to a chat posts in the chat, where one over 2,000 characters was refused.
 - In January, a time from the evening of December 31 shows the year it happened in.
@@ -34,6 +49,18 @@
 - On opening, a suspended account's page, or any page while 1NEON is paused, no longer moves down as its banner arrives.
 - In Firefox, a project card held on the board moves again, where the browser dragged its link instead.
 - A project card dragged a long way stays under the pointer.
+- Accepting the whole handover signs only for the steps you were shown. If one was added or changed since, it asks you to review them again first.
+- An approval sent while neon1 was issuing the next revision of the proposal asks you to read that revision first.
+- A purchase neon1 buys is billed at its receipt, never above it, also when the cost was typed without a dollar sign, and its cost stays once an invoice bills it.
+- An invoice that would come to nothing, or less, isn't issued. A payment by hand, or money sent back, can't be dated ahead.
+- A fixed price needs its dollar sign, so its deposit and invoices can be worked out from it.
+- An answered dispute stays on its invoice. neon1 hears when a payment was refunded at Stripe and the invoice doesn't show it.
+- A card or bank account is kept only when whoever saved it is still an admin of the organization when Stripe confirms it.
+- The answer to an invoice dispute, on the invoice and in its email, says what to do if you don't agree with it.
+- A final invoice names the deposit it takes off and the day it was paid. A change's cost in hours also says its dollars, and Billing tells a change approved with an amount from one still waiting for a revised option. The dispute form says the rest stays due and where the answer comes. A change waiting for initials has no tick box.
+- Before you initial a change, its row says what your initials do to the price: add its amount, work its hours inside the estimate, or wait for a revised option.
+- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
+- Going back to a section you already opened shows it at once, without waiting for its refresh.
 - When sign-in can't be reached, 1NEON says so and keeps you signed in, where it used to show the sign-in page.
 - Stripe's keys are read again after a read that failed when the API started. One failed read used to leave online payment off until the API restarted.
 - A record's locked copy that can't be saved is tried until it is. It used to be dropped after about four hours of failures.
@@ -121,9 +148,12 @@
 - A minute's work that fails or runs out of time never holds up the rest, and the log says what was left out.
 
 ### Changed
-- AI credit says Neo in a project draws on it. bright no longer uses AI credit, so its name is gone from that line. A line in your history from when it did stays.
-- The privacy policy, terms, and help follow bright's change, and the help is shorter to read. AI credit and its refunds are now in the terms' 1NEON section.
+- An invitation waits for your yes: after signing in you see who invited you and where, and choose **Accept**. Until then the organization stays closed to you. Already in another one, you find the invitation in the organization list.
+- Someone invited who also filled in the sign-up form can set up their own organization instead, or as well.
+- A push to `main` no longer deploys. Production takes two runs started by hand: one passes every check, plans, and prints an approval, and one ships exactly that plan and those files. A deploy never deletes what holds people's data or sign-ins.
 - The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
+- Sign-in checks passkeys more closely.
+- Each sign-in starts from a clean page.
 - A proposal or quote waiting on your approval has a button to it at the top of the document. A free account's project has a button to request a first read.
 - Files has links to its invoices, proposals, and uploaded files at the top.
 - A project's card moves on the board as the work does, in every workflow: to Decide when neon1 issues the first proposal, to the first Execute lane when an option is approved, and to Hand over when the handover is accepted. Only quick fixes did this before. A card never moves back or closes by itself, and one whose workflow has no such lane stays where it is.
@@ -139,12 +169,6 @@
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
 - Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
 - The menu, sign-in, preferences, colors, email layout, and design checks come straight from neon1's shared packages; the copies kept here are gone. The spacing around paragraphs in emails follows the shared layout.
-
-## v0.32.2 - Unreleased
-
-### Fixed
-- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
-- Going back to a section you already opened shows it at once, without waiting for its refresh.
 
 ## v0.32.1 - 2026-12-30
 

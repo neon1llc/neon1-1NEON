@@ -8,6 +8,7 @@ import { UNREAD, recordCharge, saveMethod, savePayment, settling, stripePaymentI
 import { ConflictError } from "./store/types.ts";
 import { findUnheardDisputes, settleDispute, settleWaiting } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
+import { adminNow } from "./lib/clients.ts";
 import { factMail, subjectOf } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
@@ -139,6 +140,13 @@ async function keepSaved(k: K, setupId: string) {
   const pay = k.d.payments;
   const m = await pay?.saved(setupId);
   if (!m?.by) return undefined;
+  // Whoever opened Stripe's page may have been removed before finishing it: only an admin's method is kept
+  const t = await k.repo.getTenant(m.tenantId), by = m.by.id;
+  if (!t || !(await adminNow(k.repo, k.cfg, t, by))) {
+    console.error(JSON.stringify({ level: "warn", message: "payment method not kept: not saved by a current admin", tenant: m.tenantId }));
+    if (t?.payMethod?.id !== m.id) await pay?.detach(m.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
+    return undefined;
+  }
   return saveMethod(k, m, m.by);
 }
 
@@ -184,8 +192,9 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     const id = e.session?.id ?? e.intent!.id, state = stateOf(e);
     // Its own notice can still be on the way
     if (!tenantId || !projectId || !invoiceId || at.getTime() - e.created * 1000 < EVERY_MINUTES * 60_000) continue;
-    // Every payment of the last three weeks is heard of each time. One recorded and finished stays so
-    if (isSettled(repo, `payment#${id}#${state}`)) continue;
+    // Every payment of the last three weeks is heard of each time. One recorded and finished stays so, unless Stripe has
+    // refunded it since: that is looked at each time, until the invoice shows it or neon1 is told
+    if (!e.refunded && isSettled(repo, `payment#${id}#${state}`)) continue;
     const settled = async () => {
       const p = await repo.getItem(tenantId, projectId, stripePaymentId(tenantId, id));
       return p ? (p.status !== "pending" || state === "on its way" ? "yes" : "pending") : "no";
@@ -195,6 +204,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       const sure = () => settledUntil(repo, `payment#${id}#${state}`, Date.now() + SURE_MS);
       if (before === "yes" && state !== "on its way") sure();
       // A saved card or bank account's refused try, or a hold let go, took nothing (charges.ts tries again by itself)
+      if (before === "yes" && e.refunded) await tellRefunded(k, e, at);
       if (before === "yes" || (e.intent && before === "no" && state === "refused")) continue;
       const [t, p, invoice] = await Promise.all([repo.getTenant(tenantId), repo.getProject(tenantId, projectId), repo.getItem(tenantId, projectId, invoiceId)]);
       // Another environment's payment on the same Stripe account, or records since deleted or reset
@@ -227,6 +237,25 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     await look().catch((x) => console.error(JSON.stringify({ level: "error", message: "payment check failed: disputes", error: String(x).slice(0, 200) })));
   }
   return { recorded, waiting, alerted };
+}
+
+/**
+ * A recorded payment that Stripe has since refunded, in part or in full, while the invoice shows no money sent back: the
+ * invoice would go on saying it is paid. 1NEON moves no money and can't tell how much went back, so neon1 hears once, after
+ * the usual hour to record it. A void invoice's money is meant to go back, and a credit marked as sent is the record
+ */
+async function tellRefunded(k: K, e: HeardPayment, at: Date) {
+  const from = e.session ?? e.intent;
+  const { tenantId, projectId, invoiceId } = from?.metadata ?? {};
+  if (!from || !tenantId || !projectId) return;
+  const id = from.id;
+  const [t, p, items] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.listItems(tenantId, projectId)]);
+  const invoice = items.find((i) => i.id === invoiceId);
+  if (!t || !p || !invoice || invoice.status === "void") return;
+  if (items.some((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id && i.fields.sent)) return;
+  await alertOnce(k, `${id}#refunded`, at, () => paymentAlert(k, { t, p, invoice, id, state: "refunded at Stripe", amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, title: "Refund at Stripe isn't on the invoice",
+    said: (amount, number) => `Stripe has refunded some or all of the ${amount} paid on ${number}, and the invoice shows no money sent back.`,
+    why: "Issue a credit on the invoice for what went back and record it as sent, so the invoice shows what was kept." }));
 }
 
 /** How a payment stands at Stripe */

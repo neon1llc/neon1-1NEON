@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { archiveOrg, resetOrg, restoreArchive, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
 import { PURGE_DRAIN_MS, finishPurge, startPurge, sweepQuietProspects } from "./routes/prospects.ts";
-import { SIGNUP_PK, claimSignup } from "./routes/signup.ts";
+import { SIGNUP_PK, claimSignup } from "./lib/claim-signup.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { DynamoTable } from "./store/dynamo.ts";
@@ -138,10 +138,23 @@ describe("joining", () => {
   it("is recorded once when two requests arrive together", async () => {
     const m = (await repo.getMember(s.acme.id, s.dana.id))!;
     await repo.saveMember({ ...m, status: "invited", joinedAt: undefined, version: m.version + 1 }, { version: m.version });
-    const raced = before((ops) => puts(ops, (r) => r.userId === s.dana.id && r.status === "joined"), () => call(s.dana.email, "GET", "/me"));
-    expect((await call(s.dana.email, "GET", "/me")).status).toBe(200);
+    const accept = () => call(s.dana.email, "POST", `/me/invitations/${s.acme.id}/accept`);
+    const raced = before((ops) => puts(ops, (r) => r.userId === s.dana.id && r.status === "joined"), accept);
+    expect((await accept()).status).toBe(200);
     expect(raced()).toBe(true);
+    // Accepting again says yes and records nothing more
+    expect((await accept()).status).toBe(200);
+    expect(await repo.getMember(s.acme.id, s.dana.id)).toMatchObject({ status: "joined", joinedAt: expect.any(String), lastSeenAt: expect.any(String) });
     expect((await repo.listAudit(s.acme.id, 50)).filter((e) => e.action === "member.joined" && e.target === s.dana.id)).toHaveLength(1);
+  });
+
+  it("goes through when the invitation's own row was saved at the same moment", async () => {
+    const m = (await repo.getMember(s.harbor.id, s.lee.id))!;
+    const raced = before((ops) => puts(ops, (r) => r.userId === s.lee.id && r.status === "joined"), () =>
+      repo.saveMember({ ...m, title: "Owner", version: m.version + 1 }, { version: m.version }));
+    expect((await call(s.lee.email, "POST", `/me/invitations/${s.harbor.id}/accept`)).status).toBe(200);
+    expect(raced()).toBe(true);
+    expect(await repo.getMember(s.harbor.id, s.lee.id)).toMatchObject({ status: "joined", title: "Owner" });
   });
 });
 

@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { CONTACT_TO } from "./routes/contact.ts";
+import { PER_SENDER_DAILY } from "./lib/verify.ts";
 import { PER_SENDER_HOURLY } from "./routes/feedback.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./local.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -10,10 +11,12 @@ import { Repo } from "./store/repo.ts";
 
 let app: ReturnType<typeof createApp>;
 let mailer: MemoryMailer;
+let table: MemoryTable;
 beforeEach(() => {
   mailer = new MemoryMailer();
+  table = new MemoryTable();
   const cfg = { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true };
-  app = createApp({ cfg, repo: new Repo(new MemoryTable()), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage() });
+  app = createApp({ cfg, repo: new Repo(table), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage() });
 });
 
 const good = { kind: "concern", where: "1neon", what: "I wasn't sure what Potentials meant at first.", page: "https://neon1.tech/1NEON/?x=1#top", theme: "awake", browser: "Safari", viewport: "390x844" };
@@ -58,6 +61,21 @@ describe("feedback", () => {
   it("caps feedback per sender each hour", async () => {
     for (let i = 0; i < PER_SENDER_HOURLY; i++) expect((await send(good)).status).toBe(200);
     expect((await send(good)).status).toBe(429);
+    expect((await send(good, "198.51.100.9")).status).toBe(200);
+  });
+  it("caps feedback per sender each day, and a refused one leaves the form's day alone", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    // The sender's day so far, from earlier hours: one left
+    await send(good);
+    const mine = (await table.query("COUNTER", "FDB#")).map((c) => String(c.SK)).find((sk) => sk.endsWith(`#${day}`) && sk !== `FDB#${day}`)!;
+    await table.increment("COUNTER", mine, PER_SENDER_DAILY - 2);
+    expect((await send(good)).status).toBe(200);
+    const shared = async () => (await table.query("COUNTER", `FDB#${day}`))[0]!.n;
+    const before = await shared();
+    const refused = await send(good);
+    expect(refused.status).toBe(429);
+    expect(await refused.text()).toContain("hello@neon1.tech");
+    expect(await shared()).toBe(before);
     expect((await send(good, "198.51.100.9")).status).toBe(200);
   });
 });

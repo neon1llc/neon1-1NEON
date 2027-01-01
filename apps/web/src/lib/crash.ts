@@ -5,8 +5,8 @@ import { watchCrashes } from "@neon1llc/ui/crash";
 import { chunkFailed } from "./lazychunk.ts";
 import { DEMO, HttpError } from "./api.ts";
 
-// The public site joins the list only once its privacy page says what a report holds
-const HOSTS = ["dev.neon1.tech"];
+// The public site is here since its privacy page says what a report holds
+const HOSTS = ["dev.neon1.tech", "neon1.tech"];
 // The demo and its playback send nothing anywhere, as they say
 export const hosts = (demo: boolean) => (demo ? [] : HOSTS);
 

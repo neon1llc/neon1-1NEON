@@ -9,6 +9,7 @@ import { SIGN_CONSENT } from "./agreement.ts";
 import { Autopay, PayHold } from "./autopay.ts";
 import { isQuickFix } from "./defaults.ts";
 import { lineage, phaseFor, phaseItems, phases } from "./phases.ts";
+import { longDay } from "./timing.ts";
 
 
 // --- Signatures ----------------------------------------------------------------------
@@ -66,6 +67,12 @@ export function parseMoney(text: string): number | undefined {
   const m = /\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?/.exec(text);
   if (!m) return undefined;
   return Number(m[1]!.replace(/,/g, "")) * 100 + Number((m[2] ?? "0").padEnd(2, "0"));
+}
+
+/** A receipt's amount in cents, typed with or without its dollar sign: "$439.99", "439.99", "1,234.5". Undefined for anything else */
+export function receiptCents(text: string): number | undefined {
+  const bare = /^\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?\s*$/.test(text);
+  return parseMoney(bare ? `$${text.trim()}` : text);
 }
 
 /** 650000 → "$6,500.00"; negative amounts read "-$12.00" */
@@ -359,6 +366,8 @@ export function priceTextProblem(f: PriceTerms): string | undefined {
   const cost = f.cost ?? "";
   const fixed = f.pricing === "fixed" || (f.pricing !== "estimate" && /fixed/i.test(cost));
   const amounts = (text: string) => text.match(/\$\s?\d/g)?.length ?? 0;
+  // A number with no dollar sign isn't read as a price: no deposit would be drafted, and no invoice checked against it
+  if (f.pricing === "fixed" && amounts(cost) === 0 && /\d/.test(cost)) return "Write the fixed price with a dollar sign, like $4,800 fixed.";
   if (!fixed || amounts(cost) <= 1) return undefined;
   const [total = "", ...rest] = cost.split("+");
   if (amounts(total) === 1 && !REPEATS.test(total) && rest.every((part) => amounts(part) === 1 && REPEATS.test(part))) return undefined;
@@ -409,7 +418,7 @@ export const SALES_TAX_WORDS = "Any sales tax that applies is added on the invoi
 /** What the kind of price means for the person paying, in a sentence or two */
 export function priceMeaning(p: Price, showRate = true): string {
   if (p.kind === "fixed") return `A fixed price. It changes only if you approve a change to the work. ${SALES_TAX_WORDS}`;
-  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change first. ${SALES_TAX_WORDS}`;
+  return `An estimate. You pay for the hours worked${showRate ? ` at ${dollars(p.rateCents)} an hour` : ""}, and each hour is listed in the project as it's logged. The total can't pass ${dollars(p.highCents)} unless you approve a change with its price first. ${SALES_TAX_WORDS}`;
 }
 
 /** When the money is due, as short lines: the deposit at approval, and the rest at handover */
@@ -659,6 +668,26 @@ const less = (lines: InvoiceLine[], items: Rec[]) => [...lines, ...creditedLines
 /** What invoices ask for on this decision's work, including any decision it replaced, less what was refunded */
 export const billedOn = (d: Decision, items: Rec[]) => workAccount(d, items).billed;
 // "INV-0039-01 and INV-0039-02": the earlier invoices by number, so the subtraction can be checked
+/**
+ * What a final invoice takes off, in a bookkeeper's words: a deposit is called one, with the day it was paid, and
+ * anything else is named as invoiced earlier
+ */
+function lessEarlier(d: Decision, items: Rec[]): string {
+  const before = earlier(d, items).filter((f) => f.number);
+  if (!before.length) return "Less what was invoiced earlier for this work";
+  let plain = false;
+  const names = before.map((f) => {
+    if (f.type !== "deposit") { plain = true; return String(f.number); }
+    const rec = items.find((i) => i.kind === "invoice" && i.fields.number === f.number);
+    const paid = rec && (rec.status === "paid" || balanceOf(rec, items) === 0);
+    if (!paid) { plain = true; return `the deposit on ${f.number}`; }
+    const day = paymentsOn(rec, items).filter(received).map((p) => String(p.fields.receivedAt ?? "")).sort().at(-1);
+    return `the deposit on ${f.number}, paid${day ? ` ${longDay(day)}` : ""}`;
+  });
+  // Dates carry commas, so a list of them is set apart with semicolons
+  const list = names.some((n) => n.includes(", ")) && names.length > 1 ? names.join("; ") : listed(names);
+  return `Less ${list}${plain ? ", invoiced earlier for this work" : ""}`;
+}
 const listed = (names: string[]) => (names.length > 2 ? `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}` : names.join(" and "));
 
 /**
@@ -704,8 +733,7 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
   const lines: InvoiceLine[] = [{ text: `${hoursText(at.billable)} on ${named(d)} at ${dollars(price.rateCents)} an hour`.slice(0, 200), qty: at.billable, unitCents: price.rateCents, ref: d.id }];
   if (at.over > 0) lines.push({ text: `${hoursText(at.over)} past the estimate's high end, not billed`, qty: at.over, unitCents: 0, ref: d.id });
   if (at.free > 0) lines.push({ text: `${hoursText(at.free)} of defect fixes, warranty, or goodwill work, at no charge`, qty: at.free, unitCents: 0, ref: d.id });
-  const numbers = earlier(d, items).flatMap((f) => (f.number ? [f.number] : []));
-  if (billed > 0) lines.push({ text: (numbers.length ? `Less ${listed(numbers)}, invoiced earlier for this work` : "Less what was invoiced earlier for this work").concat(billed < workAccount(d, items).gross ? ", after refunds" : "").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
+  if (billed > 0) lines.push({ text: lessEarlier(d, items).concat(billed < workAccount(d, items).gross ? ", after refunds" : "").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
   return less(lines, items);
 }
 
@@ -986,6 +1014,110 @@ export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents
   return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);
 }
 
+/**
+ * The first purchase neon1 bought that this draft would bill past its receipt, once the invoices already issued for it are
+ * counted, less their credits that name it. The agreement has the client pay back exactly what neon1 paid
+ */
+export function overReceipt(f: Pick<InvoiceFields, "type" | "lines">, items: (Rec & { title?: string })[]): { purchase: Rec & { title?: string }; costCents: number; billsCents: number } | undefined {
+  if (f.type === "credit") return undefined;
+  const cents = (lines: InvoiceLine[], id: string) => lines.filter((l) => l.ref === id).reduce((n, l) => n + lineCents(l), 0);
+  for (const purchase of items.filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1")) {
+    const asks = cents(f.lines, purchase.id);
+    if (asks <= 0) continue;
+    const costCents = receiptCents(String(purchase.fields.actual ?? "")) ?? 0;
+    const before = items.filter((i) => i.kind === "invoice" && isIssued(i)).reduce((n, i) => {
+      const billed = cents(InvoiceFields.parse(i.fields).lines, purchase.id);
+      return i.fields.type !== "credit" ? n + billed : onVoid(i, items) ? n : n - Math.abs(billed);
+    }, 0);
+    const billsCents = asks + Math.max(0, before);
+    if (billsCents > costCents) return { purchase, costCents, billsCents };
+  }
+  return undefined;
+}
+
+/**
+ * The issued invoice that still bills this purchase, if one does: from then its cost is part of a record. One whose credits
+ * name the purchase for all it billed no longer does, so the cost can be corrected and billed again
+ */
+export function billedOnInvoice(purchaseId: string, items: Rec[]): Rec | undefined {
+  const cents = (i: Rec) => InvoiceFields.parse(i.fields).lines.filter((l) => l.ref === purchaseId).reduce((n, l) => n + lineCents(l), 0);
+  return items.find((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit"
+    && cents(i) > items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && c.fields.appliesTo === i.id).reduce((n, c) => n + Math.abs(cents(c)), 0));
+}
+
+// "About 3 more hours", "3 to 5 hours": the hours a cost in words names
+const HOURS_IN_WORDS = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(?:more |extra |additional )?(?:hours?|hrs?)\b/i;
+
+/**
+ * A change's cost as the client reads it: its words, then its dollars when the words carry none. The agreed amount if
+ * neon1 set one; otherwise hours named in the words at the rate in force, when there is one
+ */
+export function changeCostWords(f: { cost?: string; amount?: number }, rateCents?: number): string {
+  const cost = (f.cost ?? "").trim();
+  if (!cost) return f.amount ? dollars(f.amount * 100) : "";
+  if (/\$\s*\d/.test(cost)) return cost;
+  if (f.amount) return `${cost} (${dollars(f.amount * 100)})`;
+  const h = HOURS_IN_WORDS.exec(cost);
+  if (!h || !rateCents) return cost;
+  const at = (n: string) => dollars(Math.round(Number(n) * rateCents));
+  const [, low = "0", high] = h;
+  return `${cost} (${high ? `${at(low)} to ${at(high)}` : at(low)} at ${dollars(rateCents)} an hour)`;
+}
+
+/** What approving a change does to the price in force (changePriceEffect) */
+export type ChangeEffect =
+  // Its amount is added to the price at once and billed once, on a line of its own
+  | { kind: "adds"; cents: number; phase?: string }
+  // Hours in words on an estimate: billed as worked, inside the estimate, whose high end doesn't move
+  | { kind: "hours"; lowCents: number; highCents?: number; capCents: number; phase?: string }
+  // A cost in words alone: in no figure until neon1 prices it in a revised option
+  | { kind: "unpriced"; phase?: string }
+  // Time only
+  | { kind: "time" }
+  // Approved before the price in force was: that price already counts it
+  | { kind: "inside" }
+  // No price in numbers is in force, so there is nothing to say it does to one
+  | { kind: "none"; cents?: number };
+
+/**
+ * What a change does to the price when the decision maker initials it, read the way the price itself is (phasePrice,
+ * quickFixCap, hoursStanding): an amount adds to it at once, hours in words are worked inside an estimate, and a cost
+ * in words alone waits for a revised option. With more than one phase in force, the phase it adds to is named
+ */
+export function changePriceEffect(change: Rec, items: Rec[]): ChangeEffect {
+  const time = String(change.fields.time ?? "").trim(), cost = String(change.fields.cost ?? "").trim(), amount = approvalAmount(change as Item);
+  const all = phases(items);
+  const at = all.find((p) => p.decision.id === change.fields.phase) ?? (all.length > 1 ? all.find((p) => p.items.some((i) => i.id === change.id)) : undefined) ?? all.at(-1);
+  const d = at?.decision ?? (currentDecision(items).decision as Rec | undefined);
+  const terms = (d?.fields.terms ?? {}) as Terms;
+  const price = d && priceOf(terms);
+  if (!d || !price) return amount ? { kind: "none", cents: amount * 100 } : { kind: "none" };
+  const agreedAt = String((change.fields.agreed as { at?: unknown } | undefined)?.at ?? "");
+  if (agreedAt && agreedAt <= String(d.fields.approvedAt ?? "")) return { kind: "inside" };
+  const phase = all.length > 1 ? (terms.title ?? String((d as { title?: string }).title ?? "").replace(/^Approved: /, "")) : undefined;
+  if (amount) return { kind: "adds", cents: amount * 100, phase };
+  if (!cost) return time ? { kind: "time" } : { kind: "none" };
+  const h = !/\$\s*\d/.test(cost) && HOURS_IN_WORDS.exec(cost);
+  if (price.kind === "estimate" && h) return { kind: "hours", lowCents: Math.round(Number(h[1]) * price.rateCents), highCents: h[2] ? Math.round(Number(h[2]) * price.rateCents) : undefined, capCents: price.highCents, phase };
+  return { kind: "unpriced", phase };
+}
+
+/** The sentence beside the initials. `quick`: a quick fix has a quote, not a price. `plain`: no dollars worked out from the rate (the demo shows none) */
+export function changeEffectWords(e: ChangeEffect, o: { quick?: boolean; plain?: boolean } = {}): string {
+  const price = `${o.quick ? "quote" : "price"}${"phase" in e && e.phase ? ` of ${e.phase}` : ""}`;
+  if (e.kind === "adds") return `Your initials add ${dollars(e.cents)} to the ${price}.`;
+  if (e.kind === "hours") {
+    const about = `${dollars(e.lowCents)}${e.highCents ? ` to ${dollars(e.highCents)}` : ""}`;
+    return o.plain
+      ? "These hours are billed as they're worked, inside the estimate. Its high end doesn't move until you approve a revised option."
+      : `About ${about} more as these hours are worked, inside the estimate${e.phase ? ` for ${e.phase}` : ""}. Its high end of ${dollars(e.capCents)} doesn't move until you approve a revised option.`;
+  }
+  if (e.kind === "unpriced") return `Not in the ${price} yet. neon1 prices it in a revised option for you to approve.`;
+  if (e.kind === "time") return "Your initials agree to the new time. The price doesn't change.";
+  if (e.kind === "inside") return "";
+  return e.cents ? `Your initials agree to ${dollars(e.cents)} for this change.` : "Your initials agree to the time and cost above.";
+}
+
 /** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice. A line says the receipt is in Files only when a file is on the purchase */
 export function reimbursementLines(items: (Rec & { title: string })[], docs: Pick<DocumentRecord, "itemId" | "state" | "uploaded">[] = []): InvoiceLine[] {
   const receipted = new Set(docs.filter((d) => fileState(d) === "ready").map((d) => d.itemId));
@@ -993,7 +1125,7 @@ export function reimbursementLines(items: (Rec & { title: string })[], docs: Pic
   const lines = items
     .filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && (i.status === "bought" || i.status === "done") && !billed.has(i.id))
     .flatMap((i) => {
-      const cents = parseMoney(String(i.fields.actual ?? ""));
+      const cents = receiptCents(String(i.fields.actual ?? ""));
       return cents ? [{ text: `${i.title} (at cost${receipted.has(i.id) ? ", receipt in Files" : ""})`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
     });
   return less(lines, items);

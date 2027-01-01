@@ -3,15 +3,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { device } from "@neon1llc/ui/browser-store";
+import { device, tab } from "@neon1llc/ui/browser-store";
 import { useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, devUser, LIVE, pickPerson } from "./api.ts";
 import { forgetScroll } from "./scrollmemory.ts";
 
 
-/** Unsent chat drafts stay in this browser between visits, but not past a sign-out: the next person here may be someone else */
+/** Unsent words stay in this browser between visits, but not past a sign-out: the next person here may be someone else */
 export function forgetDrafts() {
   device.dropWhere((key) => key.startsWith("1neon.chat.draft."));
+  tab.dropWhere((key) => key.startsWith("1neon.assessment."));
 }
 
 /** Dev and demo: forget who you picked. Production: the API revokes tokens and returns Cognito's logout URL */

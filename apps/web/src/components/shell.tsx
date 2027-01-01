@@ -30,7 +30,9 @@ import { usePersisting } from "../lib/persist.ts";
 import { barWait } from "../lib/bar-wait.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
-import type { Me, OrgSummary } from "../lib/types.ts";
+import { applyHead, headFor } from "../lib/head.ts";
+import { invitedHere, INVITED_TITLE } from "../lib/invitations.ts";
+import type { Invitation, Me, OrgSummary } from "../lib/types.ts";
 import { limitedProspect } from "../lib/prospect.ts";
 import { Bell } from "./bell.tsx";
 import { Offline } from "./glitch.tsx";
@@ -68,6 +70,10 @@ const Palette = lazyChunk(() => import("./palette.tsx").then((m) => ({ default: 
 // account has loaded, and "Confirm it's you" waits for the first time the API asks (ConfirmWhenAsked)
 const SignUp = lazyChunk(() => import("./sign-up.tsx").then((m) => ({ default: m.SignUp })));
 const PublicTalk = lazyChunk(() => import("./public-talk.tsx").then((m) => ({ default: m.PublicTalk })));
+// Few people are invited at any moment, so the invitation's parts load when one is
+const InvitedStep = lazyChunk(() => import("./invitations.tsx").then((m) => ({ default: m.InvitedStep })));
+const InvitationRows = lazyChunk(() => import("./invitations.tsx").then((m) => ({ default: m.InvitationRows })));
+const NoOrganization = lazyChunk(() => import("./invitations.tsx").then((m) => ({ default: m.NoOrganization })));
 const ConfirmDialog = lazyChunk(() => import("./confirm.tsx").then((m) => ({ default: m.ConfirmDialog })));
 
 /** Mounts the confirm dialog on the first "1neon:confirm" ask and hands it that first ask, which fired before it was listening */
@@ -137,6 +143,9 @@ export function Root() {
 }
 
 
+// Who this page was last drawn for, kept while the public pages are open
+let lastPerson: string | undefined;
+
 /** The app under Root: the session check, then sign-in or the signed-in pages */
 function App() {
   const me = useMe();
@@ -180,18 +189,31 @@ function App() {
   }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
-    const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
+    // An answer already here outlives the sign-in it came with, so the refusal is asked first
+    const state = me.error instanceof HttpError && me.error.status === 401 ? "out" : me.data ? "in" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
     if (state === "out") showPasskeyNote();
     // However the sign-in ended (Sign out everywhere, another tab, or time), the next person here gets none of its places
-    if (state === "out") forgetScroll();
-  }, [me.data, me.error]);
+    if (state === "out") {
+      forgetScroll();
+      qc.removeQueries({ type: "inactive" });
+    }
+  }, [me.data, me.error, qc]);
+  // Someone else signed in, here or from another tab: the page starts over as theirs, with nothing the last person left in it
+  const now = me.data?.user.id, ended = me.error instanceof HttpError && me.error.status === 401;
+  const changed = !pickPerson && !IN_LIVE && !ended && now !== undefined && lastPerson !== undefined && lastPerson !== now;
+  // After paint, so a page with unsent edits has let go of its "Leave?" question
+  useEffect(() => {
+    if (changed) location.reload();
+    else if (now && !ended) lastPerson = now;
+  }, [changed, now, ended]);
   // Signed out on this visit: a later check (the tab regaining focus, a refresh of the session) keeps the
   // same sign-in on screen while it runs, so the form, what's typed, and the wordmark never start over
   if (me.error instanceof HttpError && me.error.status === 401) shownSignIn.current = true;
   else if (me.data) shownSignIn.current = false;
   // Said once, where the person would otherwise wonder why
   const unused = me.error instanceof HttpError && me.error.body.error === "signed_out_idle";
+  if (changed) return <div className="content" aria-busy="true" />;
   if (me.isPending && shownSignIn.current) return <SignIn />;
   if (me.isPending) {
     // Mid sign-in (iOS often reloads the tab after a trip to the mail app): go straight back to the
@@ -211,6 +233,9 @@ function App() {
   const data = me.data!;
   // The operator before their passkey: only their own profile, where one is used or added
   if (data.locked && !/^\/me(\/|$)/.test(loc.pathname)) return <PasskeyFirst me={data} />;
+  // An invitation never takes over an organization they're already in, only a page that isn't open to them yet
+  const invited = invitedHere(data, loc.pathname);
+  if (invited) return <Invited me={data} invitations={invited} />;
   // Landing on /1NEON/: the operator starts at All clients, everyone else in their first client organization
   if (loc.pathname === "/" || loc.pathname === "") {
     const first = data.orgs.find((o) => o.slug !== "neon1") ?? data.orgs[0];
@@ -220,7 +245,7 @@ function App() {
     // The app's ground stands in on the way there: over nothing at all, the sign-in would keep its room as it fades, and push the first screen below it
     const to = short ?? (data.operator ? "/all/workflow" : first && `/o/${first.slug}/workspace`);
     if (to) return <><div className="content" aria-busy="true" /><Navigate to={to} replace /></>;
-    return <div className="content"><PasskeyNote unknown={data.unknownPasskey} /><h1 className="page-title">1NEON</h1><p className="lead">You're signed in but not in any organization yet. Ask neon1 or your admin for an invite.</p></div>;
+    return <Suspense fallback={null}><NoOrganization me={data} /></Suspense>;
   }
   return (
     <MeCtx.Provider value={data}>
@@ -443,7 +468,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
   // Dev sign-in: remember the demo email and refetch everything as that person
   const pick = (e: string) => {
     devUser.set(e);
-    qc.invalidateQueries();
+    void qc.resetQueries();
   };
   // One round trip to the API; a passkey step prompts the browser and answers right away
   const send = async (body: object, codeNext = false) => {
@@ -459,7 +484,8 @@ function SignIn({ unused = false }: { unused?: boolean }) {
     const step = (asked: object, then?: (r: Step) => Promise<Step>) => barWait(api<Step>("/auth/step", { method: "POST", body: asked }).then(async (r) => {
       if (r.step !== "done") return then ? then(r) : r;
       clearStep(session());
-      await qc.invalidateQueries();
+      // Reset, not refreshed: the last person's answers must not draw while the new ones load
+      await qc.resetQueries();
       return r;
     }));
     try {
@@ -483,7 +509,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
       // (a safe read), which hands over to the app if the sign-in did finish. Nothing is resent
       if (e instanceof Unconfirmed) {
         setUnsure(true);
-        void api("/me").then(() => qc.invalidateQueries(), () => undefined);
+        void api("/me").then(() => qc.resetQueries(), () => undefined);
       } else if (e instanceof HttpError && e.status === 429) {
         // The step stays: a code already in hand still works once the wait is over
         setTooMany(e.body.message);
@@ -645,6 +671,29 @@ function SignIn({ unused = false }: { unused?: boolean }) {
           ))}
         </div>
       )}
+      <PublicLinks />
+    </main>
+    </SiteFrame>
+  );
+}
+
+
+/** Signed in, with an invitation to answer first: the sign-in's own frame and box */
+function Invited({ me, invitations }: { me: Me; invitations: Invitation[] }) {
+  const [look] = useSiteTheme();
+  // The tab names this screen, not the page waiting behind it, which gets its own name back once they're in
+  useEffect(() => {
+    document.title = INVITED_TITLE;
+    return () => applyHead(headFor(location.pathname));
+  }, []);
+  return (
+    <SiteFrame landing>
+    <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>
+      <PasskeyNote unknown={me.unknownPasskey} />
+      <section className="n1-login" aria-labelledby="login-name" data-landing-center="">
+        <Wordmark />
+        <Suspense fallback={<h2 id="login-name" className="n1-name">You're invited</h2>}><InvitedStep me={me} invitations={invitations} /></Suspense>
+      </section>
       <PublicLinks />
     </main>
     </SiteFrame>
@@ -1378,7 +1427,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
       if (here && scroller) scroller.scrollTop += here.getBoundingClientRect().top - scroller.getBoundingClientRect().top - (scroller.clientHeight - here.offsetHeight) / 2;
       return;
     }
-    (list?.querySelector<HTMLElement>("input") ?? here ?? list?.querySelector<HTMLElement>("a"))?.focus();
+    (list?.querySelector<HTMLElement>("input") ?? here ?? list?.querySelector<HTMLElement>("a, button"))?.focus();
   }, [open]);
   // Arrow keys step through the entries; Escape closes without leaving the frame's menu
   const keys = (e: ReactKeyboardEvent) => {
@@ -1392,17 +1441,18 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
       return;
     }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const items = [...(ref.current?.querySelectorAll<HTMLElement>(".menu a") ?? [])];
+    const items = [...(ref.current?.querySelectorAll<HTMLElement>(".menu a, .menu button:not(:disabled)") ?? [])];
     if (!items.length) return;
     e.preventDefault();
     const at = items.indexOf(document.activeElement as HTMLElement);
     items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
   };
-  // People in one organization see its name, which goes to its Home, not a chooser
-  const many = me.operator || me.orgs.length > 1;
+  // People in one organization see its name, which goes to its Home, not a chooser, unless an invitation waits
+  const invitations = me.invitations ?? [];
+  const many = me.operator || me.orgs.length > 1 || invitations.length > 0;
   // Outside an organization (profile, FAQs): one organization reads as a way back to it; several, as a choice
   const only = !many ? me.orgs[0] : undefined;
-  const label = all ? "All clients" : current?.name ?? only?.name ?? "Choose an organization";
+  const label = all ? "All clients" : current?.name ?? (me.orgs.length === 1 ? me.orgs[0]?.name : undefined) ?? "Choose an organization";
   const sub = all ? "" : current?.clientId ?? (only ? "back to Home" : "");
   // Test organizations (the replayed cases) stay out of the list until searched for
   const list = me.orgs.filter((o) => (q ? (o.name + o.clientId).toLowerCase().includes(q.toLowerCase()) : !o.test || o.id === current?.id));
@@ -1435,6 +1485,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
               {o.name} <small>{o.clientId}</small>{o.showcase && <> <span className="tag client">Showcase</span></>}
             </Link>
           ))}
+          {invitations.length > 0 && <>{list.length > 0 && <hr />}<Suspense fallback={null}><InvitationRows invitations={invitations} /></Suspense></>}
           </div>
         </div>
       )}

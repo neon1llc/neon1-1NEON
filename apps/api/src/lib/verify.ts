@@ -97,7 +97,7 @@ export function refuse(r: VerifyAnswer): never {
   if (r.challenge) fail(409, "check_again", "One quick check.", { challenge: r.challenge });
   if (r.reason === "email") fail(403, "check_email", "Verify your email to send this.");
   // Its own code: "busy" already means a form paused for the day, which a page must not retry
-  if (r.reason === "busy") fail(429, "check_busy", r.message ?? "Busy right now. Try again in a moment.");
+  if (r.reason === "busy") fail(429, "check_busy", "Busy right now. Try again in a moment, or email hello@neon1.tech.");
   if (r.reason === "too_many") fail(429, "too_many", r.message ?? "That's a lot of tries. Email hello@neon1.tech instead.");
   fail(403, "refused", r.message ?? "That didn't go through. Email hello@neon1.tech instead.");
 }
@@ -123,6 +123,19 @@ export async function spamShare(table: TableStore, form: string, keep: number) {
   const day = new Date().toISOString().slice(0, 10);
   // Refused out loud, so a person whose browser filled the field knows it didn't go
   if ((await table.increment("COUNTER", `SPAM#${form}#${day}`, 1, keep)) > SPAM_DAILY) fail(429, "too_many", "That didn't send. Email hello@neon1.tech instead.");
+}
+
+// Messages one sender may put through one form in a day. Far under any form's own day, so nobody can use that up
+// alone, and more than a person or a shared office network sends
+export const PER_SENDER_DAILY = 10;
+
+/** Count a message against its sender, by the hour and by the day. Runs before the form's own day is counted. One
+ * refused for the hour doesn't count toward the day */
+export async function senderShare(table: TableStore, form: { counter: string; hourly: number; many: string }, who: string, keep: number) {
+  const hour = new Date().toISOString().slice(0, 13);
+  const day = hour.slice(0, 10);
+  if ((await table.increment("COUNTER", `${form.counter}#${who}#${hour}`, 1, keep)) > form.hourly) fail(429, "too_many", `That's a lot of ${form.many} in an hour. Email hello@neon1.tech instead.`);
+  if ((await table.increment("COUNTER", `${form.counter}#${who}#${day}`, 1, keep)) > PER_SENDER_DAILY) fail(429, "too_many", `That's a lot of ${form.many} in a day. Email hello@neon1.tech instead.`);
 }
 
 /** A call for the email step, which stops safely when the service can't be reached: nothing is sent */

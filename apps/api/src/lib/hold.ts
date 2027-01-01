@@ -54,11 +54,12 @@ export async function heldUntil(repo: Repo, uid: string, jti: string | undefined
 
 export const heldWords = (until: string, zone?: string) => `Held after a reported sign-in until ${when(new Date(until), zone)}. Use your passkey to continue now.`;
 
-/** Tell the admins of this person's organizations, and neon1 */
+/** Tell the admins of the organizations this person joined, and neon1 */
 export async function tellAdmins(k: Kit, user: User) {
   const to = new Set(k.cfg.operatorEmails);
   for (const m of await k.repo.membershipsOf(user.id)) {
-    if (m.status === "deactivated") continue;
+    // Someone only invited isn't theirs to hear about yet
+    if (m.status !== "joined") continue;
     for (const other of await k.repo.listMembers(m.tenantId)) {
       if (other.access !== "admin" || other.status !== "joined") continue;
       const admin = await k.repo.getUser(other.userId);
