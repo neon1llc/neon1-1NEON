@@ -46,6 +46,8 @@ interface UploadJob {
   sent?: boolean;
   result?: DocumentRecord;
   error?: string;
+  // The file itself was refused (its kind or size, or it's empty), so sending it again can't help
+  final?: boolean;
   // Where this one file goes, when not where the rest of its batch goes (a proposal's markup)
   target?: FileTarget;
 }
@@ -66,7 +68,7 @@ export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTa
     job.error = undefined;
     // Say why before sending anything: the kind of file first, then the size, in the account's own limits
     const refused = uploadRefusal(f, prospect);
-    if (refused) { job.error = refused; continue; }
+    if (refused) { job.error = refused; job.final = true; continue; }
     try {
       let upload: string | undefined;
       if (!job.doc || !job.sent) {
@@ -95,6 +97,7 @@ export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTa
       job.result = after;
     } catch (e) {
       job.error = e instanceof HttpError ? problem(e) : (e as Error).message || "didn't upload";
+      job.final = e instanceof HttpError && e.status === 400;
     }
   }
   return jobs;
@@ -189,7 +192,7 @@ function UploadStatus({ busy, left, retry, cancel }: Pick<ReturnType<typeof useU
   return (
     <span className="small warn-text upload-left" role="status">
       <span>{left.length === 1 ? notUploaded(left[0]!) : `${left.length} files didn't upload.`}</span>
-      <Act icon={RotateCw} label="Retry" run={() => void retry()} />
+      {left.some((j) => !j.final) && <Act icon={RotateCw} label="Retry" run={() => void retry()} />}
     </span>
   );
 }
