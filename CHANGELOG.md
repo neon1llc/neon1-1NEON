@@ -12,6 +12,7 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- An ended project no longer offers a quote, a new proposal, or accepting a step that was never handed over.
 - Someone invited back after being deactivated keeps their name and title.
 - Addresses pasted with names, as a mail program copies them, are invited as the addresses alone.
 - An ended project no longer counts down its parts and due dates as if work were still running, and dates in the ending and pause messages read as words.

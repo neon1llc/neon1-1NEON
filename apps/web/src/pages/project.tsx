@@ -1606,7 +1606,7 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   const stale = cur && !decided && priceCheckDue(cur.p, todayIn(org.timeZone));
   const changes = cur ? changedSince(cur.p, all) : undefined;
   const scopeAsks = all.filter((i) => i.kind === "request" && i.fields.scope === "yes" && !isFinished(i.status) && (!cur || i.createdAt > cur.p.issuedAt));
-  const mayIssue = me.operator && canWrite;
+  const mayIssue = me.operator && canWrite && !project.ended;
   // A quick fix calls its one revision a quote, has no Word copy, and issues from the quote form
   const quick = isQuickFix(project);
   const word = quick ? "Quote" : "Proposal";
@@ -1640,7 +1640,8 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   };
   const named = (n: Item[]) => n.map((o) => o.title).join(", ");
   // Approved without a numbered proposal (agreed in person): the decision is the record, so there is no draft to issue
-  if (!cur && currentDecision(all).option) return null;
+  // Nor once the project ended with nothing issued: nothing more will be
+  if (!cur && (currentDecision(all).option || project.ended)) return null;
   return (
     <div className={`card proposal-strip${stale ? " faded" : ""}`} data-tour="proposal">
       {project.grew && <div className="small muted">Grew from a quick fix {dateLabel(project.grew.at)}{project.grew.name ? ` by ${project.grew.name}` : ""}.{project.grew.note ? ` ${project.grew.note}` : ""}</div>}
@@ -1733,7 +1734,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // A quick fix: one quote, written and issued by neon1 in the compact form, approved like any option
   const quick = isQuickFix(project);
   const word = quick ? "Quote" : "Proposal";
-  const mayQuote = quick && me.operator && canWrite && !currentDecision(all).decision;
+  const mayQuote = quick && me.operator && canWrite && !project.ended && !currentDecision(all).decision;
   const needsMethod = quick && !isOwnOrg(org.slug) && !hasPayMethod(org) && !me.operator && items.some((o) => o.status === "proposed") && !currentDecision(all).decision;
   if (!items.length) return <>{mayQuote && <QuoteForm path={path} cur={cur} />}<GrowFix all={all} path={path} project={project} /><ProposalStripMaybe all={all} docs={docs} path={path} project={project} decider={decider} /></>;
   // After a decision, the other options can still be chosen instead, but quietly. Choosing one changes
@@ -2287,6 +2288,8 @@ function Accept({ item, path, project }: { item: Item; path: string; project: Pr
   // done yet, on its own, which also marks it done
   // A cancelled step is never put to the client
   if (!decider || isFinished(item.status)) return null;
+  // After an ending with nothing handed over, an unfinished step has nothing to accept
+  if (project.ended && !project.handover) return null;
   const accept = async () => {
     try {
       const r = await api<{ held?: string }>(`${path}/items/${item.id}/accept`, { method: "POST", body: { version: item.version, note, signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
@@ -2335,6 +2338,7 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   if (!decider) return null;
   // A quick fix's one step is the fix itself, and accepting it says so in those words
   const quick = isQuickFix(project);
+  if (left && project.ended) return null;
   if (left) return <p className="small muted handover-all">{quick ? "When neon1 marks it fixed, check it and accept it here with one signature." : steps.length === 1 ? "When the step is done, you can accept the handover with one signature." : <>When all {steps.length} steps are done, you can accept the handover with one signature. {left} to go.</>}</p>;
   const accept = async () => {
     setBusy(true);
@@ -2356,8 +2360,8 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   return (
     <div className="handover-all card">
       {quick
-        ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{hasPayMethod(org) && <> Accepting holds the price on {heldOn(org)} until neon1 sends the final invoice.</>}</p>
-        : <p style={{ margin: 0 }}><b>Every step is done.</b> Accept the handover with one signature: it signs for {waiting.length === steps.length ? (steps.length === 1 ? "the one step" : `all ${steps.length} steps`) : `the ${waiting.length} ${waiting.length === 1 ? "step" : "steps"} not yet accepted`}, and neon1 prepares the final invoice.</p>}
+        ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{hasPayMethod(org) && !(project.ended && !project.handover) && <> Accepting holds the price on {heldOn(org)} until neon1 sends the final invoice.</>}</p>
+        : <p style={{ margin: 0 }}><b>Every step is done.</b> Accept the handover with one signature: it signs for {waiting.length === steps.length ? (steps.length === 1 ? "the one step" : `all ${steps.length} steps`) : `the ${waiting.length} ${waiting.length === 1 ? "step" : "steps"} not yet accepted`}, {project.ended ? "each step on its own record." : "and neon1 prepares the final invoice."}</p>}
       {signing ? (
         <form className="accept-form" onSubmit={(e) => { e.preventDefault(); if (signReady(sign) && !busy) void accept(); }}>
           <input aria-label="What you checked (optional)" placeholder="What you checked (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
