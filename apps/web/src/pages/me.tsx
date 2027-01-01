@@ -369,7 +369,7 @@ export function MePage() {
             <li>
               <span><b>Passkey</b><br /><span className="muted">Your face, fingerprint, or device PIN. Works on iPhone, Android, Mac, and Windows.</span></span>
               {me.factors?.passkey ? <span className="tag client">on</span> : null}
-              <button className="btn btn-ghost btn-sm" type="button" onClick={() => void addPasskey()}>{me.factors?.passkey ? "Add another" : "Add"}</button>
+              <button className="btn btn-ghost btn-sm" type="button" data-once onClick={() => void addPasskey()}>{me.factors?.passkey ? "Add another" : "Add"}</button>
             </li>
             <Passkeys zone={draft.timeZone} onRemoved={() => void qc.invalidateQueries({ queryKey: ["me"] })} />
             <li>

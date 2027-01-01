@@ -77,6 +77,17 @@ it("never holds back the press a label passes on to its field", () => {
 });
 
 
+it("remembers where a tick box was pressed again, so a row that moves is not ticked by the second half", () => {
+  const box = Object.assign(el(), { closest: () => words }), other = el();
+  const words = Object.assign(el(), { control: box });
+  there = box;
+  press(box, 1, 40_000);
+  press(box, 1, 50_000);
+  there = other;
+  expect(press(other, 2, 50_100)).toBe(true);
+});
+
+
 it("keeps the last real press when a click with no count comes between", () => {
   const label = el(), box = el();
   there = label;

@@ -10,7 +10,7 @@ export function secondPress(e: MouseEvent) {
   if (!e.detail) return;
   const target = e.target as Element;
   // A label passes its press on to its field, which in some browsers carries the count along: still one press
-  if (target === last?.on.closest("label")?.control) return;
+  if (target !== last?.on && target === last?.on.closest("label")?.control) return;
   const on = target.closest("button, a") ?? target;
   // A mouse counts its double press; Safari's taps don't, so a quick one in the same spot counts too
   const again = last && (e.detail > 1 || (e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24));
