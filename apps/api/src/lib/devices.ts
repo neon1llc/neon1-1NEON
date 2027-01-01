@@ -233,10 +233,10 @@ export async function notMeToken(repo: Repo, uid: string): Promise<string> {
 /**
  * Whose token this is, or undefined when unknown, used, or expired. `use` spends it, and every link emailed before this
  * press with it: they would sign out, and take the new passkey from, a person who has already put things right. It is
- * called only after the sign-out has happened, so one that fails part way can be pressed again. `firstFailure` is true for
- * the first press that failed, so its notice goes out once however often it is tried
+ * called only after the sign-out has happened, so one that fails part way can be pressed again. `failureTold` notes
+ * that the notice of one that failed went out, so it goes out once however often it is tried
  */
-export async function peekNotMe(repo: Repo, token: string): Promise<{ userId: string; use: () => Promise<void>; firstFailure: () => Promise<boolean> } | undefined> {
+export async function peekNotMe(repo: Repo, token: string): Promise<{ userId: string; use: () => Promise<void>; toldFailed: boolean; failureTold: () => Promise<void> } | undefined> {
   const key = await notMeKey(token);
   const row = await repo.table.get(key.PK, key.SK);
   if (!row || Date.parse(String(row.expires)) < Date.now()) return undefined;
@@ -252,15 +252,13 @@ export async function peekNotMe(repo: Repo, token: string): Promise<{ userId: st
       if (!(e instanceof ConflictError)) throw e;
     }
   };
-  const firstFailure = async () => {
-    if (row.failed) return false;
+  const failureTold = async () => {
     try {
       await repo.table.write([{ put: { ...row, failed: true, version: Number(row.version) + 1 }, guard: { version: Number(row.version), id: String(row.id) } }]);
-      return true;
     } catch (e) {
-      if (e instanceof ConflictError) return false;
-      throw e;
+      // Another press noted it, or spent the link, first
+      if (!(e instanceof ConflictError)) throw e;
     }
   };
-  return { userId: uid, use, firstFailure };
+  return { userId: uid, use, toldFailed: Boolean(row.failed), failureTold };
 }

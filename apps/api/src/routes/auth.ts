@@ -13,7 +13,7 @@ import { assurance } from "../lib/assurance.ts";
 import { deviceEndsWithBrowser, peekNotMe } from "../lib/devices.ts";
 import { keepsSessions, restateKeep } from "../lib/session-choice.ts";
 import { forgetChecks } from "../lib/verify.ts";
-import { afterSignIn, noteSignOut, notMeLink, shutReported } from "../lib/signins.ts";
+import { afterSignIn, noteSignOut, notMeLink, quietly, shutReported } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { expired, lastUsed, noteUse } from "../lib/idle.ts";
@@ -26,6 +26,10 @@ import { keys } from "../store/repo.ts";
 import { claimSignup } from "../lib/claim-signup.ts";
 import { senderOf } from "../lib/edge.ts";
 import { machineRoutes } from "../machine.ts";
+
+
+// The API has 28 seconds for a request. A report gets most of them, and the notice that it failed the rest
+const REPORT_MS = 20_000;
 
 
 // Sign-in routes: the Google redirect and callback, on-page sign-in steps, and logout
@@ -158,19 +162,19 @@ export function authRoutes(app: App, k: Kit) {
     const link = await peekNotMe(repo, token);
     const user = link ? await repo.getUser(link.userId) : undefined;
     if (!link || !user) fail(410, "link_used", "This link has been used or has expired.");
-    const tell = (finished: boolean) => tellAdmins(k, user, finished).catch((e) => console.error(JSON.stringify({ level: "error", message: "admin notice failed", name: (e as Error).name })));
     await hold(repo, user.id);
     try {
-      await shutReported(k, user);
+      // Cut off while the request still has time to tell them
+      await bounded(() => shutReported(k, user), REPORT_MS);
+      // The next new browser is told at once, whatever was sent in the last hour
+      await repo.table.write([{ delete: keys.alert(user.id) }]);
+      await link.use();
     } catch (e) {
       // They hear of a report at once, not only when a later press gets through, and then that it did
-      if (await link.firstFailure().catch(() => true)) await tell(false);
+      if (!link.toldFailed) await quietly("admin notice", async () => { await tellAdmins(k, user, false); await link.failureTold(); });
       throw e;
     }
-    // The next new browser is told at once, whatever was sent in the last hour
-    await repo.table.write([{ delete: keys.alert(user.id) }]);
-    await link.use();
-    await tell(true);
+    await quietly("admin notice", () => tellAdmins(k, user));
     return c.json({ ok: true });
   });
 

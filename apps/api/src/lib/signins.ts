@@ -27,7 +27,7 @@ const SIGNIN_KEEP_DAYS = 90;
 const HOW: Record<Method, string> = { passkey: "a passkey", code: "an emailed code", totp: "an authenticator code", hosted: "Google", machine: "automation" };
 
 // A failure here never blocks or undoes the sign-in itself; only the error's name is logged
-const quietly = async (what: string, run: () => Promise<unknown>) => {
+export const quietly = async (what: string, run: () => Promise<unknown>) => {
   try { await run(); } catch (e) { console.error(JSON.stringify({ level: "error", message: `${what} failed`, name: (e as Error).name })); }
 };
 
