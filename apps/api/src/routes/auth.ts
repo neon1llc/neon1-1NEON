@@ -59,6 +59,7 @@ export function authRoutes(app: App, k: Kit) {
 
   /** After any sign-in: invite check, link the Cognito identity, refresh strong sign-in. `from` is the session the browser already had */
   async function admit(c: Context, r: Verified | undefined, from?: string): Promise<"ok" | "unknown_passkey" | "failed" | "removed" | "not_invited"> {
+    const at = Date.now();
     if (!r || !r.emailVerified) return "failed";
     // Dev is a private test site on sample data: only neon1's own people may sign in there
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
@@ -93,7 +94,7 @@ export function authRoutes(app: App, k: Kit) {
     if (user && unknownKey) await notLinked(user);
     // bright may have missed that this one is still theirs, when a report stopped partway. It never holds up the sign-in for long
     if (keyAt && r.credentialId && d.afterReport) await quietly("trusting a passkey in bright", async () => {
-      if (await reportedAt(repo, uid)) await bounded(async () => d.afterReport!.trustInBright(await subsOf(k, uid), r.credentialId!), 2_000);
+      if (await reportedAt(repo, uid)) await bounded(async () => d.afterReport!.trustInBright(await subsOf(k, uid), r.credentialId!, at), 2_000);
     });
     return unknownKey ? "unknown_passkey" : "ok";
   }
