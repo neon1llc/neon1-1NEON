@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { choosable, clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver, asksFileOf, onlyWatched } from "@1neon/domain";
+import { choosable, clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, overdueForPause, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, hideMethod, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, seesAccount, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, asShown, isOver, asksFileOf, onlyWatched } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -202,6 +202,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (asking && actor.operator) for (const i of changesToPrice(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Add the effect on time and cost: ${i.title}`, kind: "change", action: "do" });
       // A first read asked for: the email says so once, so it also waits here until neon1 has answered it
       if (asking && sentForRead[p.key] && !pastAssessing(t, p, items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `read-${p.id}`, title: "Give the first read they asked for", kind: "project", action: "do" });
+      // Work stays paused until neon1 resumes it, so once what it was paused for is cleared, it says so here
+      if (asking && actor.operator && (p.paused?.reason === "overdue" ? !overdueForPause(items, today).length : p.paused?.reason === "waiting" && !p.waiting)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `resume-${p.id}`, title: "Resume the paused work: the reason for the pause is cleared", kind: "project", action: "do" });
       // A pause stops the work, not a decision that may restart it
       const open = asking && !p.paused ? items : [];
       // A fortnight of work with nothing posted: the client shouldn't have to ask how it's going

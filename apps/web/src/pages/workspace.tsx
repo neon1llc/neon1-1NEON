@@ -369,6 +369,7 @@ export function WorkspacePage() {
         : w.action === "approve" ? `${base}/projects/${w.projectKey}/${layerSlug(layer)}#${w.kind === "change" ? "changes" : "purchases"}`
         : w.itemId.startsWith("quiet-") ? `${base}/projects/${w.projectKey}/updates#status`
         : w.itemId.startsWith("read-") ? `${base}/projects/${w.projectKey}/needs`
+        : w.itemId.startsWith("resume-") ? `${base}/projects/${w.projectKey}/execute#contract`
         : `${base}/projects/${w.projectKey}/${layerSlug(layer)}#item-${w.itemId}`;
       const title = w.action === "choose" ? (w.count === 1 ? "Review 1 option" : `Choose one of ${w.count} options`) : w.title;
       // A button names the verb only when it says more than Open; the row itself is the press target

@@ -167,3 +167,21 @@ describe("a call request", () => {
     expect((await a.ask({ kind: "call" })).status).toBe(200);
   });
 });
+
+it("asks neon1 to resume a paused project once the wait it was paused for is cleared", async () => {
+  const a = await account("pause@example.com");
+  const p = await a.project("Intake form");
+  const resume = async (who: string) => ((await (await as(who, `/t/${a.tid}/workspace`)).json()) as { waiting: { itemId: string }[] }).waiting.filter((w) => w.itemId === `resume-${p.id}`);
+  const set = async (paused: boolean, waiting: boolean) => {
+    const now = (await repo.getProject(a.tid, p.id))!;
+    const at = { at: new Date().toISOString(), by: "u_op", name: "neon1", note: "" };
+    await repo.table.write([repo.projectOp({ ...now, paused: paused ? { ...at, reason: "waiting" } : undefined, waiting: waiting ? { ...at, need: "Your access" } : undefined, version: now.version + 1 }, { version: now.version })]);
+  };
+  await set(true, true);
+  expect(await resume(OP)).toHaveLength(0);
+  await set(true, false);
+  expect(await resume(OP)).toHaveLength(1);
+  expect(await resume(a.email)).toHaveLength(0);
+  await set(false, false);
+  expect(await resume(OP)).toHaveLength(0);
+});
