@@ -39,7 +39,7 @@ export const viewerSeen = (c: Context) => Boolean(c.req.header("cloudfront-viewe
 
 
 /** Where a request came from, hashed: its network. What every public form and limit counts by */
-export const senderOf = async (c: Context, cfg: Pick<Config, "sessionKey" | "originSecret">) => keyedHash(network(viewerIp(c)), cfg.sessionKey ?? cfg.originSecret);
+export const senderOf = async (c: Context, cfg: Pick<Config, "sessionKey">) => keyedHash(network(viewerIp(c)), cfg.sessionKey);
 
 
 /** Constant-time comparison of the edge secret CloudFront adds with the one this function holds */
@@ -54,8 +54,21 @@ export function fromEdge(got: string | undefined, want: string | undefined): boo
 }
 
 
+// When this copy last said that CloudFront still sends the last origin secret
+let saidLast = 0;
+const SAY_EVERY_MS = 10 * 60 * 1000;
+
 /** Whether a request came through CloudFront: it carries the origin secret, or the one before it while that still counts */
-export function throughEdge(got: string | undefined, cfg: Pick<Config, "originSecret" | "originBefore">): boolean {
-  const before = cfg.originBefore;
-  return fromEdge(got, cfg.originSecret) || (before !== undefined && Date.now() < before.until && fromEdge(got, before.secret));
+export async function throughEdge(got: string | undefined, cfg: Pick<Config, "originSecret" | "originBefore">): Promise<boolean> {
+  if (fromEdge(got, cfg.originSecret)) return true;
+  const last = cfg.originBefore;
+  if (!last || Date.now() >= last.until) return false;
+  await last.again?.();
+  if (!fromEdge(got, last.secret)) return false;
+  // Loud, because every visitor is refused once the day is over: the edge stack has to be applied before then
+  if (Date.now() - saidLast >= SAY_EVERY_MS) {
+    saidLast = Date.now();
+    console.error(JSON.stringify({ level: "error", message: "CloudFront still sends the last origin secret; apply the edge stack before it stops counting", until: new Date(last.until).toISOString() }));
+  }
+  return true;
 }

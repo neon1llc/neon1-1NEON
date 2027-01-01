@@ -166,7 +166,7 @@ export function signupRoutes(app: App, k: Kit) {
 
     // Counters: per address each hour and day, per email each day, and everyone each day
     const who = await senderOf(c, cfg);
-    const mail = await keyedHash(b.email, cfg.sessionKey ?? cfg.originSecret);
+    const mail = await keyedHash(b.email, cfg.sessionKey);
     const hour = new Date().toISOString().slice(0, 13);
     const day = hour.slice(0, 10);
     const until = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;

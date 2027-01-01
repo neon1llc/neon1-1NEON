@@ -276,7 +276,7 @@ variable "log_retention_days" {
 }
 
 variable "read_secrets" {
-  description = "Give the API its secrets' names to read, instead of the secrets. Turn this on only once every version that could still be rolled back to reads them."
+  description = "Give the API its secrets' names to read, instead of the secrets, and a session key of its own. Turn this on in a later apply than the release that first reads them, and turn it off again before going back to older code: with the origin lock on, older code can't start without the secret in its settings."
   type        = bool
   default     = false
 }

@@ -96,7 +96,7 @@ export function createApp(d: Deps) {
   // nothing. Without it a caller could skip CloudFront and choose the address the rate limits and
   // signature records see. Off until the edge sends the header (ORIGIN_LOCK, infra/modules/api)
   app.use("*", async (c, next) => {
-    if (cfg.originLock && !throughEdge(c.req.header("x-origin-verify"), cfg)) fail(403, "edge", "Use 1NEON at neon1.tech/1NEON.");
+    if (cfg.originLock && !(await throughEdge(c.req.header("x-origin-verify"), cfg))) fail(403, "edge", "Use 1NEON at neon1.tech/1NEON.");
     await next();
   });
 

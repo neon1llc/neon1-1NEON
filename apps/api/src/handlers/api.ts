@@ -50,8 +50,10 @@ import { withLimits } from "../lib/limits.ts";
 
 
 // Built once per cold start and reused across invocations
+// Its own secrets, where the settings name them (lib/secrets.ts). Two short tries, so a start that can't read them
+// fails soon and Lambda starts again: without the origin secret it can't start
 const cfg = await withSecrets(await loadSmsAllowlist(loadConfig()), async (names) =>
-  (await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: names, WithDecryption: true }))).Parameters ?? []);
+  (await new SSMClient(withLimits({ maxAttempts: 2 }, 1500)).send(new GetParametersCommand({ Names: names, WithDecryption: true }))).Parameters ?? []);
 // Fail at cold start, loudly, rather than on the first request
 if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.mailFrom || !cfg.docsBucket) {
   throw new Error("Missing configuration: TABLE_NAME, USER_POOL_ID, USER_POOL_CLIENT_ID, AUTH_DOMAIN, MAIL_FROM, DOCS_BUCKET");

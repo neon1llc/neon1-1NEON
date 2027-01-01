@@ -6,7 +6,7 @@ import net from "node:net";
 
 
 // What a Lambda function always has set, and what Terraform sets on ours. Any one of them means this is not a test machine
-const DEPLOYED = ["AWS_LAMBDA_FUNCTION_NAME", "AWS_LAMBDA_RUNTIME_API", "AWS_EXECUTION_ENV", "LAMBDA_TASK_ROOT", "TABLE_NAME", "USER_POOL_ID", "ORIGIN_SECRET"];
+const DEPLOYED = ["AWS_LAMBDA_FUNCTION_NAME", "AWS_LAMBDA_RUNTIME_API", "AWS_EXECUTION_ENV", "LAMBDA_TASK_ROOT", "TABLE_NAME", "USER_POOL_ID", "ORIGIN_SECRET", "ORIGIN_SECRET_PARAM"];
 const HERE = /^(localhost|127(\.\d+){3}|::1|\[::1\])$/;
 
 // Connections this process tried to make to another machine, each one refused

@@ -114,6 +114,9 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
   let token: string | undefined;
   for (const key of [k.cfg.sessionKey, k.cfg.originSecret]) token ??= key ? await unseal(key, sealed) : undefined;
   if (token) await k.d.auth?.revoke(token);
+  // Sealed under a session key this copy doesn't have (replaced, or read_secrets turned off). 1NEON's own session
+  // still ends; only Cognito's token outlives it, until it expires
+  else if (k.cfg.sessionKey || k.cfg.originSecret) console.error(JSON.stringify({ level: "error", message: "stored sign-in not opened, so not revoked at Cognito" }));
 };
 
 /**

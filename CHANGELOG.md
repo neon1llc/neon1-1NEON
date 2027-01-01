@@ -2,6 +2,29 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## v0.35.0 - 2027-01-02
+
+### Changed
+- Neo's Project tab, which is still not turned on, is free to use: 40 questions a day for each person, and one monthly limit for everyone that starts again on the 1st. Free accounts share a smaller part of it.
+- A large organization's download arrives a page at a time, so its size no longer stops it.
+- Clearing a test organization, and undoing that, can run apart from the page that asked, which follows along and says how it went. One runs at a time in each organization, and one that was cut short carries on where it stopped.
+- Every service 1NEON calls has a time limit, so one that stops answering no longer holds up a page or the minute's other work.
+- The API can read its own secrets when it starts instead of holding them in its settings, and stored sessions, sign-in steps, and the counters that name a network or an email address get a key of their own. Terraform's `read_secrets` turns it on, in a later step than the release that brings this code.
+- The privacy policy, terms, and help follow these changes.
+- Libraries and shared packages are up to date.
+
+### Fixed
+- A sign-in try that can't be counted is asked to wait a minute and keeps its place, where it used to go through without counting toward the limits. Confirming it's you with a passkey can be asked to wait the same way. Nobody is signed out.
+- A draft invoice can no longer be issued for too little because an invoice it took off was voided while the draft was being made, while the New invoice form was open, or after the draft's lines were changed. A draft made after a void is never refused because of it, whatever the servers' clocks say.
+- A save whose answer is lost on the way back is not made twice, and a count goes up once.
+- A charge's result and the notice about it are saved together, so one can't arrive without the other.
+- The notice about a comment quotes that comment, or nothing when it is gone.
+- In Settings, a blueprint whose workflow is gone shows its lines without internal lane names.
+- Deleting an account also removes its link to the sign-in account when the person last signed in long ago.
+
+### Removed
+- AI credit: the balance, the free allowance, and adding more. Nobody could buy any in 1NEON, so nobody loses anything.
+
 ## v0.34.0 - 2027-01-01
 
 ### Added
@@ -11,9 +34,6 @@
 - **Play it back**, in a project's Work: a date line under the board shows it as it stood on any past day, and Play runs the project from its first day to today. Marks are decisions, approvals, deliveries, and dates that moved. It reads the activity already recorded, shows only work you can open today, and no amounts. The closeout record links to it.
 - A short walkthrough shows a project's page being written: a heading, a line, and a checklist, and where Overview shows how it starts.
 - Every request to the API is counted by how automated it looks, in hourly totals that name no one. Nothing is refused, and an answer waits a tenth of a second at most for its count.
-
-### Changed
-- The API reads its own secrets when it starts instead of holding them in its settings, and stored sessions, sign-in steps, and the forms' counters have a key of their own. Terraform's `read_secrets` turns it on, once this code is live.
 
 ### Fixed
 - After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
@@ -42,14 +62,6 @@
 - The website's forms check in the background that a person is sending. When it isn't sure, it asks for a short puzzle or an emailed code.
 - One sender can send ten messages a day through each form, so nobody can use up a form's day alone.
 - A timeline opens with no marker mostly hidden beside the item names, where a phone could show one too narrow to press.
-- A sign-in try that can't be counted is asked to wait a minute and keeps its place, where it used to go through without counting toward the limits. Confirming it's you with a passkey can be asked to wait the same way. Nobody is signed out.
-- A draft invoice can no longer be issued for too little because an invoice it took off was voided while the draft was being made, while the New invoice form was open, or after the draft's lines were changed. A draft made after a void is never refused because of it, whatever the servers' clocks say.
-- After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
-- On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
-- Sign-up has a line again between what's needed and what's optional.
-- **Send a message** opens neon1.tech's message form, where it landed beside it folded.
-- With less motion on, a card's bottom fade shows, and a page printed right after a press has no pale text.
-- The alert that Stripe's payments can't be read says automatic charges are paused meanwhile. Four production alarms reach neon1's phone with the email: server errors, a stuck outbox, timed passes that aren't running, and a failed charge or payment check. The others stay email only.
 - When the connection drops before any of 1NEON's files arrive, the page says it didn't finish loading and offers to try again, where it used to stay blank. Trying again keeps your place.
 - A long reply by email to a chat posts in the chat, where one over 2,000 characters was refused.
 - In January, a time from the evening of December 31 shows the year it happened in.
@@ -94,6 +106,7 @@
 - Sending a request says it was sent and returns to the button. On a phone it had left you partway down the list with no word.
 - A quote waiting on a card or bank account tells an editor that an admin saves it, where it had told them to save one they can't.
 - Someone who can only view sees "Nothing written here yet." on an empty page, values in line with their names in an item's panel, and no note about saving a card.
+- Paid AI credit is added even when Stripe's notice never arrives. A refund or a dispute takes the credit back, and a refund that fails or a dispute that is won returns it. The history shows each.
 - A free account sends up to 10 invitations a day and 30 a month.
 - Pressing "This wasn't me" ends the links in earlier security emails too. A number confirmed for texts is announced by email, as other sign-in changes are. A sign-up is completed with the answers sent from the network that confirms it.
 - Anyone who edits can mark a project as holding sensitive data. Only an admin or neon1 can clear a mark.
@@ -158,8 +171,6 @@
 - An invitation waits for your yes: after signing in you see who invited you and where, and choose **Accept**. Until then the organization stays closed to you. Already in another one, you find the invitation in the organization list.
 - Someone invited who also filled in the sign-up form can set up their own organization instead, or as well.
 - A push to `main` no longer deploys. Production takes two runs started by hand: one passes every check, plans, and prints an approval, and one ships exactly that plan and those files. A deploy never deletes what holds people's data or sign-ins.
-- Neo's Project tab, which is still not turned on, is free to use: 40 questions a day for each person, and one monthly limit for everyone that starts again on the 1st. Free accounts share a smaller part of it.
-- The privacy policy, terms, and help follow bright's change.
 - The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
 - Sign-in checks passkeys more closely.
 - Each sign-in starts from a clean page.
@@ -169,6 +180,7 @@
 - The portal's one 2,500-line stylesheet is now 12, one for each area, with 70 repeated rules merged. On Home, the words in a Numbers cell line up with the cells beside it when one holds a second line.
 - An open board or list of projects shows a project's change within about 20 seconds, without a reload.
 - A page that crashes tells 1NEON's own API: the error's type, the line of code, the page's pattern, and the browser's name. No message, address, or person, and nothing from the demo. On dev only, until the privacy page says so. Three in five minutes sends an alarm.
+- Shared credits package 0.7.1.
 - With motion turned off, the loading line stays still too.
 - Every API route is tested with odd but valid input, made from its own schema, and must answer in plain words.
 - Projects, in one organization and across all clients, say the next move under who it's waiting on: what neon1 asked for, an option to choose, or what finishes the lane.
@@ -177,15 +189,6 @@
 - Email about a free account comes from **1NEON**, not "1NEON Trial". The address, trial@, is the same.
 - Work approved beside what's already approved is a **piece of work**. "Phase" now only means Needs, Execute, Observe, or Normalize.
 - The menu, sign-in, preferences, colors, email layout, and design checks come straight from neon1's shared packages; the copies kept here are gone. The spacing around paragraphs in emails follows the shared layout.
-
-### Removed
-- AI credit: the balance, the free allowance, and adding more. Nobody could buy any in 1NEON, so nobody loses anything.
-
-## v0.32.2 - Unreleased
-
-### Fixed
-- The email that says an organization is back also says when it, or your account there, is still suspended, and what you can do until it's recommissioned.
-- Going back to a section you already opened shows it at once, without waiting for its refresh.
 
 ## v0.32.1 - 2026-12-30
 

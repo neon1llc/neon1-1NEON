@@ -81,8 +81,8 @@ export interface Config {
   humanCheck?: boolean;
   /** The secret CloudFront adds to every request (x-origin-verify), and whether requests without it are refused */
   originSecret?: string;
-  /** The one before it, for a day after it is replaced (lib/secrets.ts) */
-  originBefore?: { secret: string; until: number };
+  /** The one before it, for a day after it is replaced (lib/secrets.ts). `again` reads it once more when the start couldn't */
+  originBefore?: { secret?: string; until: number; again?: () => Promise<void> };
   /** The SSM SecureStrings holding the origin secret, the session key, and the held-number key. Unset, the settings above are used */
   originSecretParam?: string;
   sessionKeyParam?: string;

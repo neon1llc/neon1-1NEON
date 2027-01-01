@@ -116,7 +116,7 @@ export function withInspector(app: Hono<Env>, d: Deps) {
   async function fetch(req: Request, ...rest: unknown[]): Promise<Response> {
     const token = cookieIn(req.headers.get("cookie"));
     // One that skipped CloudFront is the app's to refuse, before anything is read
-    const skipped = d.cfg.originLock && !throughEdge(req.headers.get("x-origin-verify") ?? undefined, d.cfg);
+    const skipped = d.cfg.originLock && !(await throughEdge(req.headers.get("x-origin-verify") ?? undefined, d.cfg));
     if (token === undefined || skipped) return (app.fetch as (r: Request, ...rest: unknown[]) => Response | Promise<Response>)(req, ...rest);
     const note: Record<string, unknown> = {};
     const res = await answer(req, token, note, rest).catch((e: unknown) => {

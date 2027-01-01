@@ -5,8 +5,9 @@
 
 import type { Context } from "hono";
 import type { Repo } from "../store/repo.ts";
-import { sha256Hex } from "@1neon/domain";
+import type { Config } from "../config.ts";
 import { network, viewerIp } from "./edge.ts";
+import { keyedHash } from "./hash.ts";
 import { fail } from "./http.ts";
 
 
@@ -28,14 +29,14 @@ type SignInTry = "start" | "code" | "answer";
 
 
 /** Count this try, and refuse it with 429 once its connection has made too many, or with 503 when it can't be counted */
-export async function limitSignIn(repo: Repo, c: Context, tries: SignInTry[], email?: string): Promise<void> {
+export async function limitSignIn(repo: Repo, cfg: Pick<Config, "sessionKey">, c: Context, tries: SignInTry[], email?: string): Promise<void> {
   const from = network(viewerIp(c));
   const window = Math.floor(Date.now() / 1000 / WINDOW_S);
   const until = (window + 2) * WINDOW_S;
   const over = async (what: string, limit: number) => {
     try {
-      // Hashed, so the counters name no one
-      const key = (await sha256Hex(`${what}|${from}`)).slice(0, 32);
+      // Hashed under the session key, so the counters name no one
+      const key = await keyedHash(`${what}|${from}`, cfg.sessionKey, 32);
       return (await repo.table.increment("COUNTER", `SIGNIN#${key}#${window}`, 1, until)) > limit;
     } catch (e) {
       // A try that can't be counted isn't let through, or the limits would end whenever the counts fail. The same
