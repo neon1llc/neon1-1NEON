@@ -12,6 +12,14 @@ import { recordView } from "../lib/read-access.ts";
 import { ConflictError } from "../store/types.ts";
 
 
+/** What stays where both sides can read it, whoever asks: an invoice (a draft too, which could be issued as the project goes),
+ * a payment, and an approved or signed record */
+const onRecord = (items: Item[]) => items.some((i) => i.kind === "invoice" || i.kind === "payment" || i.kind === "decision" || Boolean(i.fields.agreed) || Boolean(i.fields.accepted));
+/** What a client can't take away either: what neon1 has sent or done on it, and any purchase, change, or handover step.
+ * A template's untouched items aren't work */
+const neon1sWork = (p: Project, items: Item[]) => Boolean(p.ended || p.handover) || items.some((i) => !(i.version === 1 && i.createdAt === p.createdAt)
+  && ["proposal", "option", "time", "purchase", "change", "handoff"].includes(i.kind));
+
 // Project routes: list, create, change, move between organizations, and delete
 export function projectRoutes(app: App, k: Kit) {
   const { repo, cfg, project, settledApprovers, deciderChange, limitChange, activeMembers } = k;
@@ -312,6 +320,12 @@ export function projectRoutes(app: App, k: Kit) {
     const p = await project(c, { archived: true });
     const input = await body(c, z.object({ version: z.number().int(), confirm: z.string() }));
     if (input.confirm !== p.key) fail(400, "confirm", `Type ${p.key} to confirm.`);
+    // Nothing brings a project back from Trash, so a client trashes only what they could archive (a free
+    // account's projects are all their own), and nobody trashes a record
+    const t = c.get("tenant"), client = !who(c).actor.operator;
+    if (client && !clientMayReopen(t) && !clientMayArchive(stagesFor(t, p), p.stageId)) fail(403, "not_allowed", "neon1 removes a project once work has started. Ask in Updates, or end the work under the agreement.");
+    const items = await repo.listItems(p.tenantId, p.id);
+    if (onRecord(items) || (client && neon1sWork(p, items))) fail(409, "on_record", client ? "This project has work on record, so it can't go to Trash. Ask neon1 in Updates." : "This project has invoices or approvals on record, so it can't go to Trash. Archive it instead.");
     const ts = now();
     const next: Project = { ...p, deletedAt: ts, archived: true, version: p.version + 1, updatedAt: ts, updatedBy: actorId(c) };
     await repo.table.write([repo.projectOp(next, { version: input.version }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.trashed", target: p.id, summary: `Moved ${p.key} to Trash` })]);
