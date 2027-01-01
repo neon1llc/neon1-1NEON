@@ -23,6 +23,11 @@ variable "trigger_function" {
   type        = string
 }
 
+variable "report_function" {
+  description = "Name of the function that cleans a reported account"
+  type        = string
+}
+
 variable "api_id" {
   description = "ID of the HTTP API to watch"
   type        = string
@@ -73,6 +78,11 @@ locals {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 10
       dims      = { FunctionName = var.trigger_function }
       what      = "Many refused or failed sign-ups (uninvited attempts or a broken trigger)."
+    }
+    after-report-errors = {
+      namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 1
+      dims      = { FunctionName = var.report_function }
+      what      = "Someone said a sign-in wasn't theirs, and what was added to their account at Cognito may still be there. Their link works again; if they don't come back to it, help them."
     }
     http-5xx = {
       namespace = "AWS/ApiGateway", metric = "5xx", stat = "Sum", threshold = 5

@@ -13,7 +13,7 @@ import { assurance } from "../lib/assurance.ts";
 import { deviceEndsWithBrowser, peekNotMe } from "../lib/devices.ts";
 import { keepsSessions, restateKeep } from "../lib/session-choice.ts";
 import { forgetChecks } from "../lib/verify.ts";
-import { afterSignIn, noteSignOut, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
+import { afterSignIn, cleanReported, noteSignOut, notMeLink, removeRecentFactors, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { expired, lastUsed, noteUse } from "../lib/idle.ts";
@@ -164,6 +164,7 @@ export function authRoutes(app: App, k: Kit) {
     await removeRecentFactors(k, user).catch((e) => console.error(JSON.stringify({ level: "error", message: "factor removal failed", name: (e as Error).name })));
     await shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere");
     await removeRecentFactors(k, user);
+    await cleanReported(k, user);
     // The next new browser is told at once, whatever was sent in the last hour
     await repo.table.write([{ delete: keys.alert(user.id) }]);
     await link.use();

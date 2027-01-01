@@ -18,7 +18,7 @@ import { owePasses } from "./passforget.ts";
 import { PASS_COOKIE } from "./verify.ts";
 import { RECENT_MS } from "./hold.ts";
 import { endFeeds } from "./calfeed.ts";
-import { revokeRecentPasskeys } from "./passkeys.ts";
+import { passkeysToKeep, revokeRecentPasskeys } from "./passkeys.ts";
 
 
 // Sign-ins are kept briefly; changes to the account keep the audit period
@@ -114,6 +114,12 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
   if (token) await k.d.auth?.revoke(token);
 };
 
+/** The account's ids at Cognito: from the rows written at sign-in, and the older links from Cognito identity to person */
+async function subsOf(k: Kit, uid: string) {
+  const rows = [...(await k.repo.table.query(`USER#${uid}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${uid}`, "SUBJECTREF#"))];
+  return [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
+}
+
 /**
  * Every device out, every pass gone, Cognito's refresh tokens revoked. Cognito goes first and a
  * failure is thrown, so nobody is told they're signed out when they may not be
@@ -124,14 +130,25 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   // A failure of this first pass must not stop the sign-outs; the last pass still throws
   await endFeeds(k.repo, user.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "calendar addresses not ended at first", name: (e as Error).name })));
   const forget = await owePasses(k, user);
-  // Both the rows written at sign-in and the older links from Cognito identity to person
-  const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
-  const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
+  const subs = await subsOf(k, user.id);
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
   await endFeeds(k.repo, user.id);
   await forget();
+  // bright has its own sign-ins on the same account, and its access tokens outlast Cognito's sign-out
+  await k.d.afterReport?.endInBright(subs, false);
   await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
+}
+
+/**
+ * After "This wasn't me", once everyone is out: passkeys and passwords added at Cognito go, since bright and Cognito itself
+ * take them whatever 1NEON has written down. Then bright ends what came in meanwhile, and what was lately made in this name.
+ * Cognito's authenticator must be off by now (removeRecentFactors), or it would ask for a code
+ */
+export async function cleanReported(k: Kit, user: User) {
+  const subs = await subsOf(k, user.id);
+  await k.d.afterReport?.clean({ names: [user.email, ...subs], ...(await passkeysToKeep(k.repo, user.id)) });
+  await k.d.afterReport?.endInBright(subs, true);
 }
 
 /**

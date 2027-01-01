@@ -7,6 +7,7 @@ import { clientMembers } from "./clients.ts";
 import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
 import type { Config } from "../config.ts";
+import type { AfterReport } from "../after-report.ts";
 import type { Directory, HumanCheck, Mailer, Notifier, Pusher, Storage, Texter, PassService } from "../services.ts";
 import type { Repo } from "../store/repo.ts";
 import type { AiCredits } from "./credits.ts";
@@ -40,6 +41,8 @@ export interface Deps {
   notifier?: Notifier;
   /** The human check's browser pass, where neon1-verify is deployed */
   pass?: PassService;
+  /** What ends beyond 1NEON itself with a sign-out everywhere or "This wasn't me" */
+  afterReport?: AfterReport;
   // Optional: reply-by-email for project messages (lib/reply.ts)
   replies?: Replies;
   auth?: CognitoAuth;

@@ -119,6 +119,10 @@ module "api" {
   texts_live            = var.texts_live
   # neon1's own alerts and their phone push go through the neon1-notify service, which holds the Pushover keys
   notify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-notify-prod"
+  # The sign-in client the after-report function cleans a reported account with
+  after_report_client_id = module.auth.after_report_client_id
+  # bright, told when an account is signed out everywhere or reported
+  bright_function_arn = var.bright ? "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:bright-prod-worker" : ""
   # neon1-verify: told to pass a browser that just signed in, and the site forms' human check. One switch for both, so
   # turning it off leaves no call to verify behind
   verify_function_arn = var.human_check ? "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-prod" : ""
@@ -184,6 +188,7 @@ module "observability" {
   alert_email      = var.alert_email
   api_function     = module.api.api_function
   trigger_function = module.api.trigger_function
+  report_function  = module.api.after_report_function
   api_id           = split(".", module.api.api_domain)[0]
   table_name       = module.data.name
 }

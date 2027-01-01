@@ -407,7 +407,7 @@ jobs:
         if: inputs.approve != ''
         working-directory: release/api
         run: |
-          for fn in api auth-triggers; do
+          for fn in api auth-triggers after-report; do
             name="$FUNCTION_PREFIX-${fn/auth-triggers/auth-trigger}"
             (cd "$fn" && zip -q -r "../$fn.zip" . -x '*.map')
             aws lambda update-function-code --function-name "$name" --zip-file "fileb://$fn.zip" >/dev/null

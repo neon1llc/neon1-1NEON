@@ -157,7 +157,7 @@ jobs:
       - name: Ship Lambda functions
         working-directory: staged/api
         run: |
-          for fn in api auth-triggers; do
+          for fn in api auth-triggers after-report; do
             name="$FUNCTION_PREFIX-${fn/auth-triggers/auth-trigger}"
             (cd "$fn" && zip -q -r "../$fn.zip" . -x '*.map')
             aws lambda update-function-code --function-name "$name" --zip-file "fileb://$fn.zip" >/dev/null
