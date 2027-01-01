@@ -2,7 +2,7 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## v0.35.0 - 2027-01-02
+## v0.35.0 - 2027-01-01
 
 ### Changed
 - Neo's Project tab, which is still not turned on, is free to use: 40 questions a day for each person, and one monthly limit for everyone that starts again on the 1st. Free accounts share a smaller part of it.
