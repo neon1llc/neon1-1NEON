@@ -30,6 +30,9 @@ export function dateIn(instant: string, timeZone: string = DEFAULT_TIME_ZONE): s
   const at = new Date(instant);
   return Number.isNaN(at.getTime()) ? instant.slice(0, 10) : todayIn(timeZone, at);
 }
+/** The later of two days */
+export const laterDay = (a: string, b: string) => (a > b ? a : b);
+
 export function plusDays(date: string, n: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 }

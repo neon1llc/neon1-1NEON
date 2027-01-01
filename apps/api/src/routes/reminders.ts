@@ -199,7 +199,7 @@ async function overdueIn(work: OrgWork, t: Tenant, today: string, resumed: strin
       // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay
       if (f.autopay && (f.autopay.status === "scheduled" || f.autopay.status === "charging")) continue;
       // Reminders began here: what was already overdue then is neon1's to follow up, not a first-run batch
-      for (const x of lateOn(i, items, today)) if (x.due! >= OVERDUE_REMINDERS_FROM) out.push({ p, i, number: f.number, dueDate: x.due!, owed: x.cents, answered: Boolean(x.answered), disputed: Boolean(f.dispute) });
+      for (const x of lateOn(i, items, today)) if (x.due && x.due >= OVERDUE_REMINDERS_FROM) out.push({ p, i, number: f.number, dueDate: x.due, owed: x.cents, answered: Boolean(x.answered), disputed: Boolean(f.dispute) });
     }
   }
   return out;

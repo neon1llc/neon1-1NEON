@@ -7,7 +7,7 @@
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, answeredSince, duePartsOn, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
   CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
-  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
+  PayHold, dueUncharged, payableOn, laterDay, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { orgWork } from "./lib/orgwork.ts";
@@ -466,7 +466,7 @@ export function chargeLater(t: Tenant, invoice: Item, today: string, resumed: st
   const f = InvoiceFields.parse(invoice.fields), ap = f.autopay, m = t.payMethod;
   if (ap?.status !== "scheduled" || ap.off || heldByPause(ap, f.issuedAt, resumed, t.timeZone)) return undefined;
   if (!m || cardExpired(m, today)) return { invoice: { ...invoice, fields: { ...invoice.fields, dueDate: dueUncharged(f, t.timeZone), autopay: { ...ap, status: "off", off: { by: "system", name: "1NEON", at, why: "removed" } } } } };
-  const on = [ap.on, plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)].sort().at(-1)!, method = methodLabel(m);
+  const on = laterDay(ap.on, plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)), method = methodLabel(m);
   return { invoice: { ...invoice, fields: { ...invoice.fields, ...(on === ap.on || ap.tries ? {} : { dueDate: on }), autopay: { ...ap, on, method, pm: m.id } } }, on, method };
 }
 

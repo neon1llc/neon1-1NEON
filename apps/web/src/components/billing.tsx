@@ -621,7 +621,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         const due = undisputedOn(inv, items);
         const dues = duesOn(inv, items), later = dues[1], dueDate = firstDueOn(inv, items);
         // neon1's charge shows its day first: one not scheduled before, or what was disputed and isn't due yet
-        const notice = !f.autopay || f.autopay.status === "off" || f.autopay.held || dues.some((x) => x.answered && x.due! > todayIn(org.timeZone));
+        const notice = !f.autopay || f.autopay.status === "off" || f.autopay.held || dues.some((x) => x.answered && x.due && x.due > todayIn(org.timeZone));
         const failed = failedOn(inv, items);
         // Until the charge answers, nothing else can settle it
         const charging = chargingNow(inv, new Date().toISOString());
