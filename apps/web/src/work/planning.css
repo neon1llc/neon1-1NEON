@@ -25,7 +25,8 @@
 .pl-subadd input { font-size: var(--t-input); min-height: var(--ctl-h); }
 .pl-triage { grid-auto-flow: row; }
 .pl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
-.pl-triage .tag { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* The open request says neon1's whole answer: a list row may cut it, the panel does not */
+.pl-triage .tag { justify-self: start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: var(--r-sm); padding-block: var(--sp-1); }
 
 
 /* --- Popover contents --- */
