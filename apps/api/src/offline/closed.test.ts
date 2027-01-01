@@ -37,8 +37,9 @@ describe("a deployed build", () => {
     expect(readFileSync(join(REPO, "apps/web/vite.config.ts"), "utf8")).toMatch(/plugins: \[neverOffline\(\),/);
   });
 
+  // old-records is tests, which run on the offline site
   it("is never named by code outside its own folder", () => {
-    const names = (dir: string) => readdirSync(join(REPO, dir), { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|tsx|js|mjs)$/.test(f) && !f.startsWith("offline/")).map((f) => join(REPO, dir, f));
+    const names = (dir: string) => readdirSync(join(REPO, dir), { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|tsx|js|mjs)$/.test(f) && !/^(offline|old-records)\//.test(f)).map((f) => join(REPO, dir, f));
     const found = ["apps/api/src", "apps/web/src", "apps/web/public", "packages/domain/src"].flatMap(names).filter((f) => /["'`][^"'`\n]*\/offline\/[^"'`\n]*["'`]/.test(readFileSync(f, "utf8")));
     expect(found).toEqual([]);
   });
