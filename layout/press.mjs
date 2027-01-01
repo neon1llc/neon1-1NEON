@@ -59,6 +59,9 @@ function watch() {
   try { Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { window.__changes++; } } }); } catch { /* already fixed */ }
 }
 
+// What the page's lists have chosen. A list that says something new changes no part of the page, so watch() can't see it
+const picks = () => [...document.querySelectorAll("select")].map((s) => s.value).join("\n");
+
 // What a press saved is put back, so no press decides what the next one finds. It is put back from a page of the same site
 // that runs no portal, which would save its own state again on the way out
 // Cookies count as well: the look lives in one (n1_look), and a press that turned the page dark left the next visit dark
@@ -110,7 +113,7 @@ for (const screen of screens) {
           await page.evaluate(watch);
           page.problems.length = 0;
           const el = page.locator("button, summary, a[href], [role=button], [role=menuitem], [role=option], [role=switch], input[type=checkbox], input[type=radio]").nth(same.i);
-          const from = page.url();
+          const from = page.url(), chosen = await page.evaluate(picks);
           pressed++;
           // A hidden box is pressed through the label drawn for it, as a person would
           const label = await el.evaluate((n) => n.matches("input") && !!n.closest("label"));
@@ -131,7 +134,7 @@ for (const screen of screens) {
             await page.waitForFunction((was) => window.__changes > window.__own || location.href !== was, from, { timeout: 3000, polling: 50 }).catch(() => add("dead-control", k.at, `"${k.label}" does nothing on its second press`, where));
             await page.waitForTimeout(450);
           }
-          const did = { changes: await page.evaluate(() => window.__changes), moved: page.url() !== from };
+          const did = { changes: await page.evaluate(() => window.__changes) || (await page.evaluate(picks)) !== chosen, moved: page.url() !== from };
           if (!did.changes && !did.moved && !same.picked && !QUIET.some((q) => k.at.includes(q))) add("dead-control", k.at, `"${k.label}" does nothing`, where);
           if (!did.changes && !did.moved) stale = false;
           if (await page.locator("main").getByText(/^(page not found|not found)/i).count()) add("dead-link", k.at, `"${k.label}" opens a missing page`, where);
