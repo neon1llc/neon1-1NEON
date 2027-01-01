@@ -167,6 +167,17 @@ export function invoiceTotal(f: Pick<InvoiceFields, "lines" | "taxCents" | "type
 /** "INV-0039-01": the project's proposal number (or project key) and the invoice's place in it */
 export const invoiceNumber = (base: string, seq: number) => `INV-${base}-${String(seq).padStart(2, "0")}`;
 
+const bare = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^INV(OICE)?/, "");
+
+/** Whether typed words ask for an invoice number, as copied off a check: any case, spaced or dashed, "INV" or not.
+ * Part of a number counts only after "INV" or as the digits before the place ("0039"), so a project key stays a project search */
+export function invoiceSearch(words: string): ((number: string) => boolean) | undefined {
+  const want = bare(words);
+  if (!/\d/.test(want)) return undefined;
+  const part = /^\s*inv/i.test(words) || /^\s*#?\d{4,}\s*$/.test(words);
+  return (number) => bare(number) === want || (part && bare(number).startsWith(want));
+}
+
 /** How a payment arrived */
 export const PaymentMethod = z.enum(["ach", "card", "check", "zelle", "wire", "other"]);
 export type PaymentMethod = z.infer<typeof PaymentMethod>;

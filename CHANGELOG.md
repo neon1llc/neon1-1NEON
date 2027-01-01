@@ -47,6 +47,9 @@
 - Notifications name neon1 where they said "Someone", a posted status update no longer shows a to-do status, owner, and due date, and stray asterisks are gone from the Files help.
 
 ## v0.35.0 - 2027-01-02
+### Added
+- neon1's search on All clients finds an invoice by its number, as copied off a check, and opens it.
+
 ## v0.35.0 - 2027-01-01
 
 ### Changed
