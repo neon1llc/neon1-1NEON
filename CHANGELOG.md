@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Changed
+- The place check's list of US cities and towns is now neon1's own, built from US government data (USGS and the Census Bureau), and knows more places.
+- Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
+
 ### Fixed
 - A project in Trash that is very large downloads with everything else, instead of stopping the download.
 - A free account's replies by email count against the same limit as its messages in 1NEON.
