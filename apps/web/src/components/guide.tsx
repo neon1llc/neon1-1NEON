@@ -195,6 +195,8 @@ export interface Need {
   to: string;
 }
 const blankNeed = (): Need => ({ goals: [], who: "", now: "", often: "", due: "", from: "", to: "" });
+/** True once anything is written or picked in a need */
+export const begunNeed = (n: Need) => JSON.stringify(n) !== JSON.stringify(blankNeed());
 
 
 /** What a finished need becomes: a short title, readable details, a due date, and its answers */
@@ -287,13 +289,14 @@ function Goals({ value, onChange }: { value: string[]; onChange: (v: string[]) =
 
 /** A request as one or more needs, each one sentence: "I'd like to ___ for ___. Currently, ___.
  * It happens ___, and it's due ___." Each need with a goal becomes its own request */
-export function RequestBuilder({ onSubmit, onCancel, busy, timeZone }: { onSubmit: (d: RequestDraft[]) => void; onCancel: () => void; busy?: boolean; timeZone?: string }) {
-  const [needs, setNeeds] = useState<Need[]>([blankNeed()]);
+export function RequestBuilder({ onSubmit, onCancel, busy, timeZone, initial, onChange }: { onSubmit: (d: RequestDraft[]) => void; onCancel: () => void; busy?: boolean; timeZone?: string; initial?: Need[]; onChange?: (needs: Need[]) => void }) {
+  const [needs, keep] = useState<Need[]>(() => initial ?? [blankNeed()]);
+  const setNeeds = (next: Need[]) => { keep(next); onChange?.(next); };
   // Change one field of one need
   const set = (i: number, patch: Partial<Need>) => setNeeds(needs.map((n, j) => (j === i ? { ...n, ...patch } : n)));
   const ready = needs.filter((n) => n.title?.trim() || n.goals.length);
   // A need with something written but no goal or title would be left behind, so it holds the send
-  const unsaid = needs.some((n) => !ready.includes(n) && JSON.stringify(n) !== JSON.stringify(blankNeed()));
+  const unsaid = needs.some((n) => !ready.includes(n) && begunNeed(n));
 
   return (
     <form className="card sentence" onSubmit={(e) => { e.preventDefault(); if (ready.length && !unsaid) onSubmit(ready.map((n) => draftOf(n, new Date(), timeZone))); }}>

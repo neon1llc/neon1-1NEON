@@ -9,7 +9,7 @@ import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } 
 import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { FileList, UploadButton } from "../components/files.tsx";
-import { guideFor, Pick, RequestBuilder, Starters } from "../components/guide.tsx";
+import { begunNeed, guideFor, Pick, RequestBuilder, Starters, type Need } from "../components/guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./lenses.tsx";
 import { DatesHeld } from "../plan/dates-held.tsx";
 import { PlanGlance } from "../plan/plan-glance.tsx";
@@ -26,7 +26,8 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/readiness.tsx";
 import { Trail, useTopBar } from "../components/shell.tsx";
 import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, Standing, LAYERS, layerName, layerProgress, Trend, ago, gist, dateLabel, daysLate, Due, stageSince, currentLane, measureLines, assessorName, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
-import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
+import { tab } from "@neon1llc/ui/browser-store";
+import { api, BASE_PATH, DEMO, HttpError, LIVE, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoffSteps, handoverSummary, unownedSystems, withUnit } from "../lib/handover.ts";
@@ -215,7 +216,7 @@ export function ProjectPage() {
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
-      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={isClosed(stagesFor(org, p), p.stageId) ? undefined : <AddItem kind="request" template={p.template} path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
+      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={isClosed(stagesFor(org, p), p.stageId) ? undefined : <AddItem key={p.id} kind="request" template={p.template} path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
       {lens === "plan" && <Suspense fallback={<ProjectWait kind="plan" />}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
@@ -1134,7 +1135,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{!CHECKABLE.has(kind) ? list.length : countable.length ? `${doneCount}/${countable.length}` : 0}</small>{CHECKABLE.has(kind) && countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
         {/* Anyone may add a request or report an incident; options come from neon1; everything else from editors */}
         {/* A quick fix has one quote, written in its own form, so it has no Add option */}
-        {kind !== "update" && (intake || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} template={project.template} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
+        {kind !== "update" && (intake || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem key={path} kind={kind} template={project.template} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
         {/* Options compare side by side, measures show as cards, everything else as rows */}
         {kind === "option" ? (
           <Options items={list} all={items} docs={docs} path={path} project={project} />
@@ -1289,18 +1290,27 @@ function hashText(s: string): string {
 // After a decision, a request says whether it changes what was approved; a yes goes into the next revision
 const SCOPE = [["yes", "Yes, it changes it"], ["no", "No"], ["unsure", "Not sure"]] as const;
 
+/** A request being written, kept for this tab so Back or a reload doesn't lose it; sign-out clears it. `session` keeps
+ * a resend after a reload from making a second copy of a need that already went */
+interface KeptRequest { needs: Need[]; scope: "yes" | "no" | "unsure" | ""; session: string }
+
 // Add an item of one kind
 function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: ItemKind; template?: string; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
   const { org } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
+  // The walkthrough neither reads nor keeps the visitor's own words
+  const userId = useSession().user.id;
+  const keptKey = kind === "request" && !LIVE ? `1neon.request.${path}.${userId}` : "";
+  const [kept] = useState(() => (keptKey ? tab.json<KeptRequest>(keptKey) : undefined));
+  const needs = useRef(kept?.needs ?? []);
   // Closed to a link until someone adds; extra holds the measure, option, and requirement fields
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(kept));
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [extra, setExtra] = useState({ unit: "", baseline: "", target: "", cost: "" });
   const [priority, setPriority] = useState<"must" | "should" | "could" | "">("should");
-  const [scope, setScope] = useState<"yes" | "no" | "unsure" | "">("");
+  const [scope, setScope] = useState<"yes" | "no" | "unsure" | "">(kept?.scope ?? "");
   // A risk's rating and what's being done about it
   const [risk, setRisk] = useState<{ likelihood: Level | ""; impact: Level | ""; mitigation: string }>({ likelihood: "medium", impact: "medium", mitigation: "" });
   // A change's effect on the agreed time and cost; a care plan's included hours and renewal day
@@ -1318,7 +1328,7 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   // A name for this open form's creates: each draft's requestId is it plus the draft's own content, so a
   // retry of the same draft (after a lost reply or a partial batch) is answered with the item already
   // made, while an edited draft counts as a new one (EP-04). A new form gets a new name
-  const session = useRef("");
+  const session = useRef(kept?.session ?? "");
   // The button that opened the form, brought back into view and focused once a request is sent: the form was taller than a phone
   const opener = useRef<HTMLButtonElement>(null);
   const [back, setBack] = useState(false);
@@ -1330,6 +1340,13 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   }, [back]);
   if (!session.current && open) session.current = Math.random().toString(36).slice(2, 12).padEnd(10, "0");
   const requestId = (d: unknown, n = 0) => `${session.current}-${n}-${hashText(JSON.stringify(d))}`;
+  const forgetRequest = () => { if (keptKey) tab.drop(keptKey); needs.current = []; };
+  const keepRequest = (next: Need[], answer = scope) => {
+    needs.current = next;
+    if (!keptKey) return;
+    if (answer || next.some(begunNeed)) tab.setJson(keptKey, { needs: next, scope: answer, session: session.current } satisfies KeptRequest);
+    else tab.drop(keptKey);
+  };
 
   // Each need in a request becomes its own item, sent in order. A failure part-way says how many went,
   // keeps the form, and a retry resends the rest; the ones already sent are recognized, not repeated
@@ -1341,7 +1358,9 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
         sent++;
       }
       setOpen(false);
+      forgetRequest();
       session.current = "";
+      setScope("");
       setBack(true);
       toast(drafts.length > 1 ? `${drafts.length} requests sent` : `Request sent: ${drafts[0]?.title ?? ""}`);
     } catch (e) {
@@ -1388,8 +1407,8 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   // Requests are built as one guided sentence
   if (kind === "request") return (
     <>
-      {decided && <div className="line scope-q"><span className="small">Does this change what was approved?</span><Pick label="Changes what was approved" options={SCOPE} value={scope} onChange={setScope} /></div>}
-      <RequestBuilder busy={adding} timeZone={org.timeZone} onSubmit={(ds) => void sendAll(decided && scope ? ds.map((d) => ({ ...d, fields: { ...d.fields, scope } })) : ds)} onCancel={() => setOpen(false)} />
+      {decided && <div className="line scope-q"><span className="small">Does this change what was approved?</span><Pick label="Changes what was approved" options={SCOPE} value={scope} onChange={(v) => { setScope(v); keepRequest(needs.current, v); }} /></div>}
+      <RequestBuilder initial={needs.current.length ? needs.current : undefined} onChange={keepRequest} busy={adding} timeZone={org.timeZone} onSubmit={(ds) => void sendAll(decided && scope ? ds.map((d) => ({ ...d, fields: { ...d.fields, scope } })) : ds)} onCancel={() => { forgetRequest(); setScope(""); setOpen(false); }} />
     </>
   );
 

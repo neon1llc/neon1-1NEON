@@ -50,6 +50,7 @@ import { NewDay } from "./lib/newday.tsx";
 import { keyboardSemantics } from "./lib/keys.ts";
 import { startInkCenter } from "@neon1llc/portal/ink-center";
 import { tab } from "@neon1llc/ui/browser-store";
+import { secondPress } from "./lib/second-press.ts";
 
 
 // iPhone browsers: the body scrolls and the page stays still, so nothing scrolls by under their bars
@@ -59,6 +60,8 @@ keepTypingInView();
 keyboardSemantics();
 // iPhone browsers apply :active (a pressed row's highlight) only once a page listens for touches
 document.addEventListener("touchstart", () => {}, { passive: true });
+// Before anything else hears the press
+addEventListener("click", secondPress, true);
 // Quick tab changes cut a slide short; that is expected, never an error
 quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
