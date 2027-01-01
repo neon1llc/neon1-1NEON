@@ -8,7 +8,7 @@
 import { chatShown, chatVisibleTo, noticeSummary, type AuditEvent, type ChatMessage, type Project } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
-import { page, type Segment } from "../lib/export-pages.ts";
+import { page, pieces, type Segment } from "../lib/export-pages.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { recordExport, recordFile } from "../lib/read-access.ts";
 import { downloadLink } from "./docs.ts";
@@ -46,8 +46,15 @@ export function exportRoutes(app: App, k: Kit) {
       await recordExport(c, repo);
       return c.json({ projects });
     }
-    if (part !== "projects") fail(400, "bad_request", "That part of the download doesn't exist.");
-    const segments: Segment[] = byId(await repo.listTrashedProjects(t.id)).map((p) => ({ id: p.id, prefix: "", read: async () => ({ rows: [{ sk: p.id, value: await whole(t.id, p) }] }) }));
+    // "projects" sends each project whole, as pages loaded before "pieces" still ask; "pieces" cuts a big one up
+    if (part !== "projects" && part !== "pieces") fail(400, "bad_request", "That part of the download doesn't exist.");
+    const rowsOf = async (p: Project, after?: string) => {
+      if (part === "projects") return [{ sk: p.id, value: await whole(t.id, p) }];
+      const { project, ...lists } = await whole(t.id, p);
+      // The sort key is the piece's place, padded so that places compare as text
+      return pieces({ projectId: p.id }, { project }, lists).map((value, i) => ({ sk: String(i).padStart(6, "0"), value })).filter((r) => after === undefined || r.sk > after);
+    };
+    const segments: Segment[] = byId(await repo.listTrashedProjects(t.id)).map((p) => ({ id: p.id, prefix: "", read: async (after) => ({ rows: await rowsOf(p, after) }) }));
     const { rows, next } = await page(t.id, part, segments, c.req.query("cursor"), 50);
     // Every page, since nothing shows a first one was asked for; the trail still keeps one record a download
     await recordExport(c, repo);

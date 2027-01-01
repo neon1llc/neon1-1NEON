@@ -53,6 +53,20 @@ async function agrees(m: Manifest, zip: JSZip) {
 // --- The cases ------------------------------------------------------------------------------------
 
 describe("export end to end", () => {
+  it("joins a trashed project that arrives in pieces", async () => {
+    const t = project("BIG-1", at);
+    const { src } = fake({ live: [], trash: [], orgDocs: [] });
+    const files = [doc("one.pdf", t.id), doc("two.pdf", t.id)];
+    const answers = [
+      { part: "pieces", projects: [{ projectId: t.id, project: t, items: [item(t.id, "task")], docs: [files[0]] }], next: "c" },
+      { part: "pieces", projects: [{ projectId: t.id, items: [item(t.id, "need")], docs: [files[1]], pages: [{ id: "pg", title: "Notes", text: "n", updatedAt: at }] }] },
+    ];
+    const g = await gather(org, { ...src, get: async <T,>(path: string) => (path.includes("/export/trash") ? (answers.shift() as T) : src.get<T>(path)) }, () => {});
+    expect(g.files.map((f) => f.doc.name).sort()).toEqual(["one.pdf", "two.pdf"]);
+    expect(g.held.map((h) => h.project.id)).toEqual([t.id]);
+    expect(g.pages).toEqual([{ projectId: t.id, id: "pg", title: "Notes", text: "n", updatedAt: at }]);
+  });
+
   it("is complete when every file arrives, and the manifest matches the zip", async () => {
     const a = project("FLOW-1");
     const { m, zip } = await run({ live: [{ project: a, items: [item(a.id, "task")], docs: [doc("plan.pdf", a.id)] }], trash: [], orgDocs: [doc("logo.png")] });
@@ -360,9 +374,9 @@ describe("an API that answers in pages", () => {
         const whole = await src.get<Record<string, unknown[]>>(base!);
         if (!part) return whole as T;
         const from = Number(new URLSearchParams(query).get("cursor") ?? 0);
-        const list = whole[part] ?? [];
+        const list = part === "pieces" ? (whole.projects as { project: { id: string } }[]).map((d) => ({ projectId: d.project.id, ...d })) : (whole[part] ?? []);
         const next = from + 2 < list.length ? String(from + 2) : undefined;
-        return { part, [part === "projects" ? "projects" : "rows"]: list.slice(from, from + 2), next } as T;
+        return { part, [part === "pieces" ? "projects" : "rows"]: list.slice(from, from + 2), next } as T;
       },
     };
     return { src: paged, asked };
