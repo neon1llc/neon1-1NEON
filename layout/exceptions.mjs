@@ -71,7 +71,7 @@ export const EXCEPTIONS = [
   { rule: "stack-gap", at: "article.card.plan-card > p.plan-meta", why: "Deliverables side by side keep their dates and bars on shared lines, so a shorter summary has room under it" },
   { rule: "past-its-row", at: "div.fact-line > select.fact-control", why: "A borderless box at rest: it reaches past the line so its words and arrow end where the other facts end (--fact-out)" },
   { rule: "stack-gap", at: "div.main > header.top", detail: /^\d/, why: "A short window scrolls to what was opened, so the bar sticks while the notice above it scrolls away" },
-  { rule: "stack-gap", at: "section.wk > section.pb", detail: /^12\.(?:[0-3]\d?|4[0-2]?)px/, why: "The room over Play it back is worked out to keep it at the foot of the window, so it can end a part of a pixel over" },
+  { rule: "stack-gap", at: "section.wk > section.pb", detail: /^12\.(?:[0-3]\d?|4[0-2]?)px under .*where the gap is 12px/, why: "The room over Play it back is worked out to keep it at the foot of the window, so it can end a part of a pixel over" },
   { rule: "stack-gap", at: "section.wk > p.helper.wk-empty", detail: /^-/, why: "Play it back's line stays at the foot of the window, over what scrolls under it" },
   { rule: "stack-gap", at: "main.signin", why: "The panel centers in the room above the footer, so what is left over is not a gap" },
 ];
