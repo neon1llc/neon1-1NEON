@@ -9,6 +9,7 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- Small faults people meet: doubled punctuation on void invoices and failed uploads, the Retry button's place, "seen never" for someone who hasn't signed in, a bare "2 added" in updates, CSV files tagged XLS, and answers to requests cut short.
 - A project in Trash that is very large downloads with everything else, instead of stopping the download.
 - A free account's replies by email count against the same limit as its messages in 1NEON.
 - After an organization removes neon1's access, its chat and its suspended people no longer show in neon1's lists.
