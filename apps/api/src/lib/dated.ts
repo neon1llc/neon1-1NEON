@@ -2,7 +2,7 @@
 // (routes/calendar.ts) and the private calendar address (routes/calendar-feed.ts), so the two can't differ.
 
 
-import { asShown, type CalEntry, clockDay, dollars, duesOn, figuresOn, InvoiceFields, isFinished, isOver, occurrences, plusDays, RECORD_KINDS, stagesFor, type Tenant } from "@1neon/domain";
+import { asShown, type CalEntry, clockDay, dollars, duesOn, figuresOn, firstDueOn, InvoiceFields, isFinished, isOver, lateOn, occurrences, plusDays, RECORD_KINDS, stagesFor, type Tenant } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
 
 
@@ -32,9 +32,9 @@ export async function datedThings(repo: Repo, t: Tenant, me: string, from: strin
         const left = f && i.status === "issued" && f.type !== "credit" ? figuresOn(i, shown).balance : 0;
         if (!f?.dueDate || left <= 0) continue;
         // A payment still clearing stays in the amount until it lands
-        const parts = duesOn(i, shown), moving = left - parts.reduce((n, x) => n + x.cents, 0);
-        for (const [n, x] of (parts.length ? parts : [{ cents: 0, due: f.dueDate }]).entries()) {
-          const date = x.due ?? f.dueDate, late = x.cents > 0 && date < today;
+        const parts = duesOn(i, shown), isLate = lateOn(i, shown, today).length > 0, moving = left - parts.reduce((n, x) => n + x.cents, 0);
+        for (const [n, x] of (parts.length ? parts : [{ cents: 0, due: firstDueOn(i, shown) }]).entries()) {
+          const date = x.due ?? f.dueDate, late = isLate && x.cents > 0 && date < today;
           const e: CalEntry = { date, title: `${f.number ?? "Invoice"} due: ${dollars(x.cents + (n ? 0 : moving))}`, kind: "invoice", source: "work", projectKey: p.key, itemId: i.id, ...(x.answered ? { part: "answered" as const } : {}), done: false, overdue: late, mine: false };
           if (date >= from && date <= to) entries.push(e);
           else if (late && date < from) overdue.push(e);

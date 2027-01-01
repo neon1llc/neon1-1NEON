@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, duesOn, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, duesOn, figuresOn, firstDueOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/billing.tsx";
@@ -74,13 +74,13 @@ export function InvoicePage() {
   // A disputed part waits for its answer, so Pay asks only for the rest
   const due = undisputedOn(it, items);
   // Its day; what stays owed of an answered dispute has a day of its own, after the rest
-  const [first, later] = duesOn(it, items), dueDate = first?.due ?? f.dueDate;
+  const [, later] = duesOn(it, items), dueDate = firstDueOn(it, items);
   const failed = failedOn(it, items);
   // Before its day, the client chooses to pay it from here instead of the saved method
   const payAnotherWay = async () => {
     try {
       await api(`/t/${org.id}/projects/${pid}/invoices/${it.id}/autopay/off`, { method: "POST" });
-      toast(`It won't be charged. Pay it by ${longDate(f.dueDate ?? f.autopay!.on)}.`);
+      toast("It won't be charged. The invoice shows when it's due.");
     } catch (e) {
       toast(problem(e));
     }

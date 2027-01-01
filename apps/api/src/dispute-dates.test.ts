@@ -3,10 +3,11 @@
 // Memory store, synthetic data. The invoice is FLOW-1's $2,250 deposit.
 
 
-import { calendarEvent, contractStates, duePartsOn, duesOn, invoiceState, longDay, plusDays, todayIn, type CalEntry } from "@1neon/domain";
+import { calendarEvent, contractStates, duePartsOn, duesOn, firstDueOn, hideMethod, invoiceState, longDay, plusBusinessDays, plusDays, todayIn, type CalEntry } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { chargeInvoice } from "./charges.ts";
 import { datedThings } from "./lib/dated.ts";
+import { remindKey } from "./lib/remind-key.ts";
 import { sweepOverdueInvoices } from "./routes/reminders.ts";
 import { OP, call, cfg, inv, issueDeposit, items, path, payments, repo, s } from "./test/card-invoice.ts";
 
@@ -137,20 +138,118 @@ describe("the day a disputed part is due", () => {
 });
 
 
-describe("a saved card's charge whose day passed during the dispute", () => {
-  it("gets a new day with the usual notice, not a charge the moment neon1 answers", async () => {
+describe("an invoice charged to a saved card", () => {
+  const usual = () => plusBusinessDays(today, 3);
+  const autopay = async () => (await invoice()).fields.autopay as { on: string; status: string; tries: number };
+  const charge = async (day = today) => chargeInvoice({ repo, cfg, d: { payments } } as never, (await repo.getTenant(s.acme.id))!, await project(), inv.id, day);
+  const schedule = (day: string, more: object = {}) => change({ dueDate: day, autopay: { on: day, method: "Visa •••• 4242", pm: "pm_1", status: "scheduled", tries: 0, ...more } });
+  beforeEach(async () => {
     await call(s.raj.email, "GET", `/t/${s.acme.id}`);
     const t = (await repo.getTenant(s.acme.id))!;
     await repo.table.write([repo.tenantOp({ ...t, payMethod: { id: "pm_1", customer: "cus_1", kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2099, by: { id: s.raj.id, name: "Priya" }, at: "2026-12-01T00:00:00.000Z" } as never, version: t.version + 1 }, { version: t.version })]);
-    await change({ dueDate: on(-2), autopay: { on: on(-2), method: "Visa •••• 4242", pm: "pm_1", status: "scheduled", tries: 0 } });
+  });
+
+  it.each([["passed", -2], ["was the day of the answer", 0], ["was the day after", 1]])("gets a new day with the usual notice when its day %s", async (_, n) => {
+    await schedule(on(n));
     await dispute(225_000);
     await answer();
-    expect((await said("invoice.dispute_resolved"))[0]).not.toContain("stays owed");
-    const k = { repo, cfg, d: { payments } } as never;
-    expect(await chargeInvoice(k, (await repo.getTenant(s.acme.id))!, await project(), inv.id, today)).toBe("waiting");
-    const day = ((await invoice()).fields.autopay as { on: string; status: string });
-    expect(day.status).toBe("scheduled");
-    expect(day.on > today).toBe(true);
-    expect(duesOn(await invoice(), await items())).toEqual([{ cents: 225_000, due: day.on }]);
+    expect(await autopay()).toMatchObject({ on: usual(), status: "scheduled" });
+    expect(await charge()).toBe("skipped");
+    expect(duesOn(await invoice(), await items())).toEqual([{ cents: 225_000, due: usual() }]);
+    const words = (await said("invoice.dispute_resolved"))[0]!;
+    expect(words).toContain(`$2,250.00 stays owed and is charged to Visa •••• 4242 on ${longDay(usual())}, unless you choose to pay another way`);
+    expect(hideMethod(words)).not.toContain("4242");
+  });
+
+  it("keeps a day that is already further off, and says all it takes", async () => {
+    await schedule(on(12));
+    await dispute(100_000);
+    await answer(40_000);
+    expect(await autopay()).toMatchObject({ on: on(12) });
+    const words = (await said("invoice.dispute_resolved"))[0]!;
+    expect(words).toContain(`so $1,850.00 is left to pay, charged to Visa •••• 4242 on ${longDay(on(12))}, unless`);
+    expect(hideMethod(words)).not.toContain("4242");
+  });
+
+  it("gives an answer from before this its notice too, and never says $0.00 is charged", async () => {
+    await schedule(today);
+    await dispute(225_000);
+    await answer();
+    await schedule(today);
+    expect(await charge()).toBe("waiting");
+    expect(await autopay()).toMatchObject({ on: usual(), status: "scheduled" });
+    await schedule(today);
+    await repo.table.write([repo.itemOp({ ...(await invoice()), id: "pay_clearing", kind: "payment", title: "Bank payment", status: "pending", fields: { invoiceId: inv.id, amountCents: 225_000, method: "ach", receivedAt: today, recordedBy: "stripe" }, version: 1 } as never, { create: true })]);
+    expect(await charge()).toBe("waiting");
+    expect((await said("invoice.autopay_set")).filter((x) => x.includes("$0.00"))).toEqual([]);
+  });
+
+  it("keeps the rest on its own day when the charge is a second try", async () => {
+    await schedule(on(-3));
+    await change({ autopay: { on: on(1), method: "Visa •••• 4242", pm: "pm_1", status: "scheduled", tries: 1 } });
+    await dispute(100_000);
+    await answer();
+    expect(await autopay()).toMatchObject({ on: usual(), tries: 1 });
+    expect(duesOn(await invoice(), await items())).toEqual([{ cents: 125_000, due: on(-3) }, { cents: 100_000, due: on(15), answered: true }]);
+  });
+
+  it("leaves a charge held over a pause waiting for neon1", async () => {
+    await schedule(on(-2), { held: `${on(-2)}T12:00:00.000Z` });
+    await dispute(225_000);
+    await answer();
+    expect(await autopay()).toMatchObject({ on: on(-2) });
+    expect((await said("invoice.dispute_resolved"))[0]).toContain(`$2,250.00 stays owed, due ${longDay(on(15))}`);
+  });
+
+  it("gives the usual notice when the answer's credit is voided", async () => {
+    await schedule(on(12));
+    await dispute(100_000);
+    await answer(40_000);
+    await schedule(on(1));
+    const credit = (await items()).find((i) => i.kind === "invoice" && i.fields.type === "credit")!;
+    expect((await call(OP, "POST", `${path}/invoices/${credit.id}/void`, { version: credit.version, reason: "Credited by mistake" })).status).toBe(200);
+    expect(await autopay()).toMatchObject({ on: usual() });
+    const words = (await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.voided")!.summary;
+    expect(words).toContain(`so $400.00 is owed again on ${String(inv.fields.number)}, $2,250.00 in all is charged to Visa •••• 4242 on ${longDay(usual())}, unless`);
+    expect(hideMethod(words)).not.toContain("4242");
+  });
+
+  it("isn't charged by neon1 without notice while the answered part isn't due", async () => {
+    await change({ type: "progress" });
+    await schedule(on(-2), { status: "done", tries: 1 });
+    await dispute(225_000);
+    await answer();
+    const r = await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {});
+    expect(r.json).toMatchObject({ result: "scheduled", invoice: { fields: { dueDate: usual(), autopay: { on: usual(), tries: 0 } } } });
+  });
+
+  it("names the answered part's own day when the client pays another way", async () => {
+    await schedule(on(1));
+    await dispute(225_000);
+    await answer();
+    await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/autopay/off`, {});
+    expect(duesOn(await invoice(), await items()).at(-1)!.due).toBe(on(15));
+    expect((await said("invoice.autopay_off"))[0]).toContain(longDay(on(15)));
+  });
+});
+
+
+describe("after the answer", () => {
+  it("keeps the answered part's day while a payment for it clears", async () => {
+    await dispute(225_000);
+    await answer();
+    await repo.table.write([repo.itemOp({ ...(await invoice()), id: "pay_clearing", kind: "payment", title: "Bank payment", status: "pending", fields: { invoiceId: inv.id, amountCents: 225_000, method: "ach", receivedAt: today, recordedBy: "stripe" }, version: 1 } as never, { create: true })]);
+    expect(duesOn(await invoice(), await items())).toEqual([]);
+    expect(firstDueOn(await invoice(), await items())).toBe(on(15));
+  });
+
+  it("doesn't send the rest's reminder again when the answer's credit is voided", async () => {
+    await dispute(100_000);
+    await answer(40_000);
+    for (const answered of [false, true]) await repo.table.write([{ put: { ...remindKey(s.acme.id, inv.id, answered), at: "2026-12-29T16:00:00.000Z" }, guard: { create: true } }]);
+    const credit = (await items()).find((i) => i.kind === "invoice" && i.fields.type === "credit")!;
+    await call(OP, "POST", `${path}/invoices/${credit.id}/void`, { version: credit.version, reason: "Credited by mistake" });
+    const left = await Promise.all([false, true].map((a) => { const r = remindKey(s.acme.id, inv.id, a); return repo.table.get(r.PK, r.SK); }));
+    expect(left.map(Boolean)).toEqual([true, false]);
   });
 });

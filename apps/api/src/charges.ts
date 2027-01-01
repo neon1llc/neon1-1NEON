@@ -454,6 +454,18 @@ export const resumedAt = (t: Pick<Tenant, "off" | "reopenedAt">, pauseEnded: str
 export const heldByPause = (ap: { on: string; held?: string | undefined }, issuedAt: string | undefined, resumed: string | undefined, timeZone: Tenant["timeZone"]) =>
   Boolean(ap.held) || Boolean(resumed && ap.on <= todayIn(timeZone, new Date(resumed)) && !((issuedAt ?? "") > resumed));
 
+/**
+ * An invoice with its charge to the saved method no sooner than the usual notice from today, for when more of it is owed
+ * than the client was told: neon1 answered a dispute, or voided the credit it answered with. Undefined when no charge is
+ * to come (`resumed` as in heldByPause). A second try keeps the invoice's own due date
+ */
+export function chargeLater(t: Tenant, invoice: Item, today: string, resumed: string | undefined): { invoice: Item; on: string; method: string } | undefined {
+  const f = InvoiceFields.parse(invoice.fields), ap = f.autopay, m = t.payMethod;
+  if (ap?.status !== "scheduled" || ap.off || !m || cardExpired(m, today) || heldByPause(ap, f.issuedAt, resumed, t.timeZone)) return undefined;
+  const on = [ap.on, plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)].sort().at(-1)!, method = methodLabel(m);
+  return { invoice: { ...invoice, fields: { ...invoice.fields, ...(on === ap.on || ap.tries ? {} : { dueDate: on }), autopay: { ...ap, on, method, pm: m.id } } }, on, method };
+}
+
 /** Turned off, archived, on legal hold, being reset (its invoices are about to be put away), or 1NEON paused: no automatic charge is made */
 export const chargesHeld = async (k: K, t: Tenant) => t.status === "archived" || Boolean(t.hold) || Boolean(t.resetting) || offNow(t.off) || Boolean(await activePause(k));
 
@@ -517,12 +529,13 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   }
   // A quick fix whose work isn't accepted (a handover step added since, say) waits
   if (awaitsAcceptance(p, items, f.type, invoice)) return "waiting";
-  // Accepted, its revised proposal approved, or its dispute answered only after its day had passed: it shows a new day
-  // first, with the usual notice
-  const released = [releasedAt(p, items, f.type, invoice), f.dispute?.resolved?.at].filter((x) => x !== undefined).sort().at(-1);
-  if (released && todayIn(t.timeZone, new Date(released)) > ap.on) {
+  // Accepted, or its revised proposal approved, only after its day had passed: it shows a new day first, with the usual
+  // notice. So does one whose dispute was answered on its day or after it, which the answer normally sees to (chargeLater)
+  const released = releasedAt(p, items, f.type, invoice), answered = f.dispute?.resolved?.at;
+  const dayOf = (at: string | undefined) => (at ? todayIn(t.timeZone, new Date(at)) : "");
+  if (amount > 0 && (dayOf(released) > ap.on || dayOf(answered) >= ap.on)) {
     const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
-    await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, dueDate: on, autopay: { ...ap, on } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_set", target: invoice.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
+    await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, dueDate: on, autopay: { ...ap, on, ...(stuck ? { status: "scheduled", tries: ap.tries - 1, since: undefined, asked: undefined } : {}) } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_set", target: invoice.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
     return "waiting";
   }
   // Everything left is disputed (or already on its way): wait for the answer

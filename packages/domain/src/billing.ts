@@ -313,9 +313,8 @@ export interface DuePart { cents: number; due: string | undefined; answered?: bo
  * amount is due ANSWER_DAYS after the answer, or on the invoice's own day when that is later; the rest keeps the
  * invoice's day. Money that came in paid the earlier part first
  */
-export function duePartsOn(invoice: Rec, items: Rec[]): DuePart[] {
+export function duePartsOn(invoice: Rec, items: Rec[], left = undisputedOn(invoice, items)): DuePart[] {
   const f = InvoiceFields.parse(invoice.fields);
-  const left = undisputedOn(invoice, items);
   if (left <= 0) return [];
   const answer = f.dispute?.resolved;
   const due = answer && (answer.due ?? plusDays(answer.at.slice(0, 10), ANSWER_DAYS));
@@ -331,13 +330,17 @@ export const lateOn = (invoice: Rec, items: Rec[], today: string, days = 0) => d
 
 /**
  * The same parts as people read them. An invoice still to be charged to a saved card or bank account is due on its
- * charge day, which takes all of it, unless the answer came after that day and a new one is still to be set
+ * charge day, which takes all of it. That isn't so for a second try, whose day isn't the invoice's, or when the answer
+ * came on the charge day or after it and a new one is still to be set
  */
-export function duesOn(invoice: Rec, items: Rec[]): DuePart[] {
-  const f = InvoiceFields.parse(invoice.fields), parts = duePartsOn(invoice, items);
-  const charge = f.autopay?.status === "scheduled" && !f.autopay.held && f.autopay.on >= (f.dispute?.resolved?.at.slice(0, 10) ?? "");
-  return charge && parts.some((p) => p.answered) ? [{ cents: undisputedOn(invoice, items), due: f.dueDate }] : parts;
+export function duesOn(invoice: Rec, items: Rec[], left = undisputedOn(invoice, items)): DuePart[] {
+  const { autopay: ap, dueDate } = InvoiceFields.parse(invoice.fields), parts = duePartsOn(invoice, items, left);
+  const part = parts.find((p) => p.answered);
+  return part && ap?.status === "scheduled" && !ap.held && !ap.tries && ap.on > plusDays(part.due!, -ANSWER_DAYS) ? [{ cents: left, due: dueDate }] : parts;
 }
+
+/** The first day an invoice is due. While a payment clears nothing is asked for, so then it goes by what is unpaid */
+export const firstDueOn = (invoice: Rec, items: Rec[]) => (duesOn(invoice, items)[0] ?? duesOn(invoice, items, balanceOf(invoice, items))[0])?.due ?? InvoiceFields.parse(invoice.fields).dueDate;
 
 
 /**

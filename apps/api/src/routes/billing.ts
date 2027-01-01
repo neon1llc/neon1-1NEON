@@ -8,14 +8,14 @@ import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
   balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
-  ANSWER_DAYS, longDay, plusDays,
+  ANSWER_DAYS, duePartsOn, duesOn, longDay, plusDays,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { ONE_PHASE, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { ONE_PHASE, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, chargeLater, resumedAt } from "../charges.ts";
 import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { remindAgain } from "../lib/remind-key.ts";
@@ -312,15 +312,20 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const m = t.payMethod && !cardExpired(t.payMethod, today) ? t.payMethod : undefined;
     const chargeOn = ap && m ? plusBusinessDays(today, AUTOPAY_NOTICE_DAYS) : undefined;
     const autopay: Autopay | undefined = ap && (m && chargeOn ? { ...ap, on: chargeOn, method: methodLabel(m), pm: m.id } : { ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } });
-    const dueDate = chargeOn ?? (reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined);
+    const freshDue = chargeOn ?? (reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined);
     // Voiding the credit neon1 answered a dispute with puts its amount back to be paid, so that part's days start again too
     const d = terms?.dispute, back = on && d?.resolved?.credit && d.resolved.credit === it.fields.number && balanceOf(on, items) < balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) ? plusDays(today, ANSWER_DAYS) : undefined;
-    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(back ? { dispute: { ...d, resolved: { ...d!.resolved, due: back } } } : {}), ...(dueDate ? { dueDate } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    const uncharged: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(back ? { dispute: { ...d, resolved: { ...d!.resolved, due: back } } } : {}), ...(freshDue ? { dueDate: freshDue } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    // and a charge still to come gives the usual notice of it
+    const later = back && uncharged && !reopened ? chargeLater(t, uncharged, today, resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to)) : undefined;
+    const uncredited = later?.invoice ?? uncharged, dueDate = freshDue ?? (later && later.invoice.fields.dueDate !== on!.fields.dueDate ? later.on : undefined);
     // What is in dispute, or waits for the work to be accepted, isn't said to be charged that day
     const after = [...items.filter((i) => i.id !== it.id), next];
     const charge = on && m && chargeOn && undisputedOn(on, after) > 0 && !awaitsAcceptance(p, after, on.fields.type, on) ? ` and charged to ${methodLabel(m)} that day unless you choose to pay another way` : "";
+    const owedAgain = back && uncredited && (later && undisputedOn(uncredited, after) > 0 && !awaitsAcceptance(p, after, on!.fields.type, on!) ? `${money(undisputedOn(uncredited, after))} in all is charged to ${later.method} on ${longDay(later.on)}, unless you choose to pay another way`
+      : `due ${longDay(duesOn(uncredited, after).at(-1)?.due ?? back)}`);
     const save = async () => {
-      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && (dueDate || back) ? remindAgain(p.tenantId, on.id) : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && dueDate ? `, so ${String(on.fields.number)} is open again, due ${longDay(dueDate)}${charge}` : back ? `, so ${money(Math.abs(invoiceTotal(InvoiceFields.parse(it.fields))))} is owed again on ${String(on!.fields.number)}, due ${longDay(back)}` : ""}: ${input.reason}`.slice(0, 300) })]);
+      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && (dueDate || back) ? remindAgain(p.tenantId, on.id, dueDate ? undefined : [true]) : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && freshDue ? `, so ${String(on.fields.number)} is open again, due ${longDay(freshDue)}${charge}` : owedAgain ? `, so ${money(Math.abs(invoiceTotal(InvoiceFields.parse(it.fields))))} is owed again on ${String(on!.fields.number)}, ${owedAgain}` : ""}: ${input.reason}`.slice(0, 300) })]);
       await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
       await markHours(k, hours.slice(89), free);
     };
@@ -560,7 +565,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const t = c.get("tenant");
     // Without its charge the invoice is due on the agreement's terms, counted from its issue day
     const next: Item = { ...it, fields: { ...f, dueDate: dueUncharged(f, t.timeZone), autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "another_way" } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's due ${longDay(dueUncharged(f, t.timeZone) ?? f.autopay.on)}` })]);
+    const [first, later] = duesOn(next, await repo.listItems(p.tenantId, p.id));
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's due ${longDay(first?.due ?? dueUncharged(f, t.timeZone) ?? f.autopay.on)}${later ? `, and ${money(later.cents)} of it ${longDay(later.due!)}` : ""}` })]);
     return c.json(await freeHold(k, next));
   });
 
@@ -585,16 +591,19 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (f.autopay?.status === "failed" && f.autopay.pm === m.id) fail(409, "tried", "The charge and its retry didn't go through. It's paid another way, or with a new card or bank account.");
     // Charged now only once the invoice has shown its day. Otherwise it shows one first, with the usual notice
     if (f.autopay?.status === "scheduled" && f.autopay.on > today) fail(409, "scheduled", `It's charged on ${longDay(f.autopay.on)}.`);
-    if (awaitsAcceptance(p, await repo.listItems(p.tenantId, p.id), f.type, it)) fail(409, "not_accepted", "The client hasn't accepted this work, so it isn't charged automatically. They can pay it from the invoice.");
+    const items = await repo.listItems(p.tenantId, p.id);
+    if (awaitsAcceptance(p, items, f.type, it)) fail(409, "not_accepted", "The client hasn't accepted this work, so it isn't charged automatically. They can pay it from the invoice.");
     // Check the original day even when the hourly pass hasn't marked the hold yet
     const resumed = resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to);
-    if (!f.autopay || f.autopay.status === "off" || f.autopay.off?.why === "removed" || heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)) {
+    if (!f.autopay || f.autopay.status === "off" || f.autopay.off?.why === "removed" || heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)
+      // What neon1 answered a dispute on isn't due yet, so it isn't taken without notice
+      || duePartsOn(it, items).some((x) => x.answered && x.due! > today)) {
       if (f.autopay?.asked) await nothingLost(k, it, today, true);
       if (cardExpired(m, today)) fail(409, "no_method", "The saved card has expired.");
-      const amount = undisputedOn(it, await repo.listItems(p.tenantId, p.id));
+      const amount = undisputedOn(it, items);
       if (amount <= 0) fail(409, "not_open", "Nothing on this invoice can be charged now.");
       const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
-      const autopay = Autopay.parse({ on, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.tries ?? 0, run: f.autopay ? (f.autopay.run ?? 0) + 1 : undefined, last: f.autopay?.last });
+      const autopay = Autopay.parse({ on, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay && ["failed", "done"].includes(f.autopay.status) ? 0 : f.autopay?.tries ?? 0, run: f.autopay ? (f.autopay.run ?? 0) + 1 : undefined, last: f.autopay?.last });
       const next: Item = { ...it, fields: { ...f, dueDate: on, autopay }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
       await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "invoice.autopay_set", target: it.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
       return c.json({ result: "scheduled", invoice: next });

@@ -496,9 +496,9 @@ describe("while a saved card is being charged", () => {
     expect(d.status).toBe(200);
     expect(await again()).toBe("waiting");
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version: (await now()).version, note: "Agreed in part", creditCents: 25_000 })).status).toBe(200);
-    // Its day passed during the dispute, so it gets a new one with the usual notice, and is charged then
+    // Its day passed during the dispute, so the answer gives it a new one with the usual notice, and it is charged then
     const today = todayIn(s.acme.timeZone);
-    expect(await again(today)).toBe("waiting");
+    expect(await again(today)).toBe("skipped");
     expect(keys).toHaveLength(1);
     expect(await again(plusDays(today, 10))).toBe("charged");
     expect(keys[1]).toBe(keys[0]);
@@ -743,7 +743,9 @@ describe("while a saved card is being charged", () => {
     expect(await charge()).toBe("charged");
     expect(await paidIn()).toBe(175_000);
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version: (await now()).version, note: "It was in the agreement" })).status).toBe(200);
-    expect(await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).toMatchObject({ status: 200, json: { result: "charged" } });
+    expect(await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).toMatchObject({ status: 200, json: { result: "scheduled" } });
+    expect(await paidIn()).toBe(175_000);
+    expect(await again(plusDays(todayIn(s.acme.timeZone), 10))).toBe("charged");
     expect(await paidIn()).toBe(225_000);
     expect(await now()).toMatchObject({ status: "paid" });
   });
