@@ -136,11 +136,13 @@ describe("a dispute no notice ever named", () => {
     listed(true);
     const send = mailer.send.bind(mailer);
     mailer.send = async () => { throw new Error("down"); };
-    await sweep();
+    // On the hour, since it is tried once in each
+    const hour = Math.ceil(Date.now() / 3_600_000) * 3_600_000;
+    await sweep(new Date(hour));
     mailer.send = send;
-    await sweep(new Date(Date.now() + 10 * 60_000));
+    await sweep(new Date(hour + 10 * 60_000));
     expect(alerts()).toHaveLength(0);
-    await sweep(new Date(Date.now() + 70 * 60_000));
+    await sweep(new Date(hour + 70 * 60_000));
     expect(alerts()).toHaveLength(1);
   });
 
