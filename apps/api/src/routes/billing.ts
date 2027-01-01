@@ -8,7 +8,7 @@ import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
   balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
-  longDay, plusDays,
+  ANSWER_DAYS, longDay, plusDays,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
@@ -18,6 +18,7 @@ import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetail
 import { ONE_PHASE, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
 import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
+import { remindAgain } from "../lib/remind-key.ts";
 import { currentDecision, draftInvoice, from } from "./items.ts";
 import { settle } from "../settle.ts";
 import { Named, once, replayKey } from "../lib/once.ts";
@@ -312,12 +313,14 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const chargeOn = ap && m ? plusBusinessDays(today, AUTOPAY_NOTICE_DAYS) : undefined;
     const autopay: Autopay | undefined = ap && (m && chargeOn ? { ...ap, on: chargeOn, method: methodLabel(m), pm: m.id } : { ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } });
     const dueDate = chargeOn ?? (reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined);
-    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(dueDate ? { dueDate } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    // Voiding the credit neon1 answered a dispute with puts its amount back to be paid, so that part's days start again too
+    const d = terms?.dispute, back = on && d?.resolved?.credit && d.resolved.credit === it.fields.number && balanceOf(on, items) < balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) ? plusDays(today, ANSWER_DAYS) : undefined;
+    const uncredited: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(back ? { dispute: { ...d, resolved: { ...d!.resolved, due: back } } } : {}), ...(dueDate ? { dueDate } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
     // What is in dispute, or waits for the work to be accepted, isn't said to be charged that day
     const after = [...items.filter((i) => i.id !== it.id), next];
     const charge = on && m && chargeOn && undisputedOn(on, after) > 0 && !awaitsAcceptance(p, after, on.fields.type, on) ? ` and charged to ${methodLabel(m)} that day unless you choose to pay another way` : "";
     const save = async () => {
-      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && dueDate ? [{ delete: { PK: `T#${p.tenantId}`, SK: `REMIND#inv#${on.id}` } }] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && dueDate ? `, so ${String(on.fields.number)} is open again, due ${longDay(dueDate)}${charge}` : ""}: ${input.reason}`.slice(0, 300) })]);
+      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(on && uncredited ? [repo.itemOp(uncredited, { version: on.version })] : []), ...(on && (dueDate || back) ? remindAgain(p.tenantId, on.id) : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}${on && dueDate ? `, so ${String(on.fields.number)} is open again, due ${longDay(dueDate)}${charge}` : back ? `, so ${money(Math.abs(invoiceTotal(InvoiceFields.parse(it.fields))))} is owed again on ${String(on!.fields.number)}, due ${longDay(back)}` : ""}: ${input.reason}`.slice(0, 300) })]);
       await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
       await markHours(k, hours.slice(89), free);
     };

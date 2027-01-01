@@ -517,8 +517,9 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   }
   // A quick fix whose work isn't accepted (a handover step added since, say) waits
   if (awaitsAcceptance(p, items, f.type, invoice)) return "waiting";
-  // Accepted, or its revised proposal approved, only after its day had passed: it shows a new day first, with the usual notice
-  const released = releasedAt(p, items, f.type, invoice);
+  // Accepted, its revised proposal approved, or its dispute answered only after its day had passed: it shows a new day
+  // first, with the usual notice
+  const released = [releasedAt(p, items, f.type, invoice), f.dispute?.resolved?.at].filter((x) => x !== undefined).sort().at(-1);
   if (released && todayIn(t.timeZone, new Date(released)) > ap.on) {
     const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
     await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, dueDate: on, autopay: { ...ap, on } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_set", target: invoice.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);

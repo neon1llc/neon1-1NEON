@@ -5,7 +5,7 @@
 
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
-import { hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, duesOn, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { approvalAmount, changeCostWords } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoice-words.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
@@ -619,6 +619,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         const takenBack = on.reduce((s, i) => s + reversedCents(i) - reversedCents(i, "held"), 0);
         // A disputed part waits for its answer, so Pay asks only for the rest
         const due = undisputedOn(inv, items);
+        const [first, later] = duesOn(inv, items), dueDate = first?.due ?? f.dueDate;
         const failed = failedOn(inv, items);
         // Until the charge answers, nothing else can settle it
         const charging = chargingNow(inv, new Date().toISOString());
@@ -636,7 +637,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {bankHeld > 0 && <span>{money(bankHeld)} disputed with the bank</span>}
                 {takenBack > 0 && <span>{money(takenBack)} taken back by the bank</span>}
                 {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
-                {f.dueDate && state !== "paid" && state !== "credited" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
+                {dueDate && state !== "paid" && state !== "credited" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(dueDate)}{later && `, ${money(later.cents)} of it ${dateLabel(later.due)}`}</span>}
                 {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}

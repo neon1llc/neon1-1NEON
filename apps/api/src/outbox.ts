@@ -12,7 +12,7 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, type Replies } from "./lib/reply.ts";
-import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
+import { InvoiceFields, duesOn, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, orgFateEmail, phoneEmail, prospectFacts, signInResetEmail } from "./emails.ts";
@@ -573,7 +573,10 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       const invoice = project ? await io(repo.getItem(e.tenantId, project.id, e.target)) : undefined;
       // A card hold that fails on a draft is neon1's alone until the invoice is issued
       if (invoice?.kind === "invoice" && invoice.status !== "draft") {
-        const mail = payablesMail(InvoiceFields.parse(invoice.fields), { org: tenant.name, voided: e.action === "invoice.voided", failed: e.action === "payment.failed", url: invoiceUrl });
+        const f = InvoiceFields.parse(invoice.fields), failed = e.action === "payment.failed";
+        // A failed charge on what neon1 answered a dispute on is due on that part's own day
+        const due = failed && f.dispute?.resolved ? duesOn(invoice, await io(repo.listItems(e.tenantId, invoice.projectId)))[0]?.due : undefined;
+        const mail = payablesMail(f, { due, org: tenant.name, voided: e.action === "invoice.voided", failed, url: invoiceUrl });
         targets.push({ key: "payables", channel: "email", send: (signal) => d.mailer.send(to, mail.subject, mail.text, mail.html, undefined, signal, undefined, "portal") });
       }
     }

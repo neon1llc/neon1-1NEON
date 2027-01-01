@@ -18,7 +18,7 @@ import {
   isFinished,
   lateItems,
   metricReached,
-  undisputedOn,
+  duesOn,
   priceOf,
   workPrice,
   RECORD_KINDS,
@@ -182,9 +182,10 @@ export function statusReport(
   const price = priceOf(agreedTerms);
   const dueInvoices = items.flatMap((item) => {
     if (item.kind !== "invoice" || item.status === "draft" || item.status === "void") return [];
-    const due = String(item.fields.dueDate ?? "");
-    const amount = undisputedOn(item, items);
-    if (!due || due > today || amount <= 0) return [];
+    // What has fallen due by now; a disputed part neon1 answered has a day of its own
+    const parts = duesOn(item, items).filter((x) => x.due && x.due <= today), due = parts[0]?.due;
+    if (!due) return [];
+    const amount = parts.reduce((n, x) => n + x.cents, 0);
     const state = invoiceState(item, items, today);
     return [{ title: String(item.fields.number ?? item.title), dueDate: due, amount: dollars(amount), state: state.replaceAll("_", " ") }];
   }).sort((a, b) => a.dueDate.localeCompare(b.dueDate));

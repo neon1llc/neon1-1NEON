@@ -14,6 +14,8 @@
 - Libraries and shared packages are up to date.
 
 ### Fixed
+- When neon1 answers a dispute and some of the amount stays owed, that part is due 15 days after the answer. It used to be overdue at once, from the invoice's first due date. The rest of the invoice keeps its date. The notice to pay, a pause, and the overdue reminder follow the same days, a notice to pay no longer counts for what fell due after it, and the answer's email, the invoice, the calendar, and Home name the amount and its day.
+- A charge to a saved card or bank account whose day passed during a dispute gets a new day, with the usual notice, where it used to be charged as soon as neon1 answered.
 - A sign-in try that can't be counted is asked to wait a minute and keeps its place, where it used to go through without counting toward the limits. Confirming it's you with a passkey can be asked to wait the same way. Nobody is signed out.
 - A draft invoice can no longer be issued for too little because an invoice it took off was voided while the draft was being made, while the New invoice form was open, or after the draft's lines were changed. A draft made after a void is never refused because of it, whatever the servers' clocks say.
 - A save whose answer is lost on the way back is not made twice, and a count goes up once.

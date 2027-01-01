@@ -9,7 +9,7 @@ import { SIGN_CONSENT } from "./agreement.ts";
 import { Autopay, PayHold } from "./autopay.ts";
 import { isQuickFix } from "./defaults.ts";
 import { lineage, phaseFor, phaseItems, phases } from "./phases.ts";
-import { longDay } from "./timing.ts";
+import { longDay, plusDays } from "./timing.ts";
 
 
 // --- Signatures ----------------------------------------------------------------------
@@ -139,7 +139,9 @@ export const InvoiceFields = z.object({
   dispute: z.object({
     by: id, name: z.string().max(80), at: isoDate, cents: z.number().int().positive().max(1_000_000_000), reason: z.string().trim().min(3).max(1000),
     // An answer that agrees credits the invoice at once: how much, and the credit's number
-    resolved: z.object({ by: id, name: z.string().max(80), at: isoDate, note: z.string().trim().min(3).max(1000), creditCents: z.number().int().positive().optional(), credit: z.string().max(40).optional() }).optional(),
+    resolved: z.object({ by: id, name: z.string().max(80), at: isoDate, note: z.string().trim().min(3).max(1000), creditCents: z.number().int().positive().optional(), credit: z.string().max(40).optional(),
+      // The day what stays owed of the disputed amount is due (ANSWER_DAYS after the answer). Answers from before this have none
+      due: z.string().date().optional() }).optional(),
   }).optional(),
   // Charged to the organization's saved card or bank account on its day (autopay.ts), set when issued
   autopay: Autopay.optional(),
@@ -286,7 +288,7 @@ export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft"
   const bankHeld = bankHeldOn(invoice, items);
   if (bankHeld > 0 && clearingOn(invoice, items) + bankHeld >= left) return "bank_dispute";
   // Only an undisputed amount can be overdue; a disputed part waits for its answer
-  if (f.dueDate && today > f.dueDate && undisputedOn(invoice, items) > 0) return "overdue";
+  if (lateOn(invoice, items, today).length) return "overdue";
   // Partly paid means money arrived: a credit alone lowers what is owed without anyone having paid
   return arrived ? "partly_paid" : "open";
 }
@@ -297,6 +299,44 @@ export function undisputedOn(invoice: Rec, items: Rec[]): number {
   const f = InvoiceFields.parse(invoice.fields);
   const open = f.dispute && !f.dispute.resolved ? f.dispute.cents : 0;
   return Math.max(0, payableOn(invoice, items) - open);
+}
+
+
+/** Days a client has to pay what stays owed of a disputed amount, from neon1's answer: as long as a new invoice gives */
+export const ANSWER_DAYS = 15;
+
+/** Part of what an invoice asks for now, and its day. `answered` is the part neon1 answered a dispute on */
+export interface DuePart { cents: number; due: string | undefined; answered?: boolean }
+
+/**
+ * What an invoice asks for now (`undisputedOn`), by the day it is due, earliest first. What stays owed of a disputed
+ * amount is due ANSWER_DAYS after the answer, or on the invoice's own day when that is later; the rest keeps the
+ * invoice's day. Money that came in paid the earlier part first
+ */
+export function duePartsOn(invoice: Rec, items: Rec[]): DuePart[] {
+  const f = InvoiceFields.parse(invoice.fields);
+  const left = undisputedOn(invoice, items);
+  if (left <= 0) return [];
+  const answer = f.dispute?.resolved;
+  const due = answer && (answer.due ?? plusDays(answer.at.slice(0, 10), ANSWER_DAYS));
+  if (!f.dispute || !answer || !due || !f.dueDate || due <= f.dueDate) return [{ cents: left, due: f.dueDate }];
+  // The answer's credit can be voided since, which puts its amount back on the balance
+  const credited = items.some((i) => i.kind === "invoice" && i.status === "void" && i.fields.number !== undefined && i.fields.number === answer.credit) ? 0 : answer.creditCents ?? 0;
+  const cents = Math.min(left, f.dispute.cents - credited);
+  return [{ cents: left - cents, due: f.dueDate }, { cents, due, answered: true }].filter((p) => p.cents > 0);
+}
+
+/** The parts of an invoice more than `days` past their day */
+export const lateOn = (invoice: Rec, items: Rec[], today: string, days = 0) => duePartsOn(invoice, items).filter((p) => p.due && today > plusDays(p.due, days));
+
+/**
+ * The same parts as people read them. An invoice still to be charged to a saved card or bank account is due on its
+ * charge day, which takes all of it, unless the answer came after that day and a new one is still to be set
+ */
+export function duesOn(invoice: Rec, items: Rec[]): DuePart[] {
+  const f = InvoiceFields.parse(invoice.fields), parts = duePartsOn(invoice, items);
+  const charge = f.autopay?.status === "scheduled" && !f.autopay.held && f.autopay.on >= (f.dispute?.resolved?.at.slice(0, 10) ?? "");
+  return charge && parts.some((p) => p.answered) ? [{ cents: undisputedOn(invoice, items), due: f.dueDate }] : parts;
 }
 
 

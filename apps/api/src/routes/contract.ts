@@ -5,7 +5,7 @@
 // and invoices stay with the billing routes: nothing here accepts work or holds up an invoice.
 
 
-import { ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, taxWithin, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project, deciderIds } from "@1neon/domain";
+import { ANSWER_DAYS, ContractEvent, DEFECT_DAYS, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, duesOn, longDay, taxWithin, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project, deciderIds } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
@@ -219,13 +219,19 @@ export function contractRoutes(app: App, k: Kit) {
     const f = InvoiceFields.parse(it.fields);
     if (!f.dispute || f.dispute.resolved) fail(409, "no_dispute", "This invoice has no open dispute.");
     const u = who(c).user, dispute = f.dispute!, ts = now();
-    // The invoice with its answer, and the notice that goes with it
-    const answered = (on: Item, credit?: Item, left = 0) => ({
-      invoice: { ...on, fields: { ...on.fields, dispute: { ...dispute, resolved: { by: u.id, name: u.name || u.email, at: ts, note: input.note, ...(credit ? { creditCents: input.creditCents, credit: String(credit.fields.number) } : {}) } } } },
-      audit: repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.dispute_resolved", target: it.id, summary: `${p.key}: answered the dispute on ${f.number}: ${credit ? input.note.replace(/[.\s]+$/, "") : input.note}${credit ? `. ${money(input.creditCents!)} is credited (${String(credit.fields.number)}), so ${left > 0 ? `${money(left)} is left to pay` : "nothing is left to pay"}` : ""}` }),
-    });
+    const items = await repo.listItems(p.tenantId, p.id), today = todayIn(c.get("tenant").timeZone, nowFor(c));
+    // The invoice with its answer, and the notice that goes with it. What stays owed of the disputed amount gets its own
+    // day to be paid by, counted from the answer
+    const answered = (on: Item, credit?: Item, left = 0) => {
+      const invoice: Item = { ...on, fields: { ...on.fields, dispute: { ...dispute, resolved: { by: u.id, name: u.name || u.email, at: nowFor(c).toISOString(), note: input.note, due: plusDays(today, ANSWER_DAYS), ...(credit ? { creditCents: input.creditCents, credit: String(credit.fields.number) } : {}) } } } };
+      // A charge to a saved method whose day passed during the dispute is told with its new day (chargeInvoice)
+      const part = duesOn(invoice, credit ? [...items, credit] : items).at(-1);
+      const by = part?.due && !(f.autopay?.status === "scheduled" && f.autopay.on < today) ? { cents: part.cents, day: longDay(part.due) } : undefined;
+      const owed = left <= 0 ? "nothing is left to pay" : `${money(left)} is left to pay${by ? `, ${by.cents < left ? `${money(by.cents)} of it ` : ""}due ${by.day}` : ""}`;
+      const said = credit ? sentences(input.note, `${money(input.creditCents!)} is credited (${String(credit.fields.number)}), so ${owed}`) : by ? sentences(input.note, `${money(by.cents)} stays owed, due ${by.day}`) : input.note;
+      return { invoice, audit: repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.dispute_resolved", target: it.id, summary: `${p.key}: answered the dispute on ${f.number}: ${said}` }) };
+    };
     if (input.creditCents) {
-      const items = await repo.listItems(p.tenantId, p.id);
       // Never more than was disputed, than is still owed, or than the invoice has left to credit
       const room = Math.min(dispute.cents, payableOn(it, items), creditRoomOn(it, items, true));
       if (input.creditCents > room) fail(400, "too_much", `At most ${money(room)} can come off ${f.number} here. Anything already paid is credited and paid back separately.`);
