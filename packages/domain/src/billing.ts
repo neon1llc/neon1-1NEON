@@ -184,6 +184,8 @@ export const PaymentReversal = z.object({
   // Stripe's word for why, such as "fraudulent" or "insufficient_funds"
   reason: z.string().max(60),
   at: z.string().date(),
+  // neon1 took back a payment it had recorded by hand (a check that bounced, or one typed wrong): who, when, and why, in its own words
+  hand: z.object({ by: id, name: z.string().max(200), at: z.string().datetime(), note: z.string().max(200) }).optional(),
 });
 export type PaymentReversal = z.infer<typeof PaymentReversal>;
 
@@ -220,6 +222,21 @@ export function reversedCents(payment: Pick<Rec, "fields">, state?: "held"): num
 }
 /** What a payment still counts for, if it has arrived */
 export const netCents = (payment: Pick<Rec, "fields">) => (Number(payment.fields.amountCents) || 0) - reversedCents(payment);
+
+/** neon1's own reversal of a payment it recorded by hand, if it made one. It always takes back the whole payment */
+export const handReversal = (payment: Pick<Rec, "fields">) => ((payment.fields.reversals as PaymentReversal[] | undefined) ?? []).find((r) => r.hand);
+
+/** What a payment's bank has taken back for good, leaving out what it still holds and what neon1 reversed itself */
+export const bankTookCents = (payment: Pick<Rec, "fields">) => reversedCents(payment) - reversedCents(payment, "held") - (handReversal(payment)?.cents ?? 0);
+
+/** Does this reference name a payment Stripe made? */
+const namesStripe = (ref: unknown) => /\b(?:(?:cs|pi|ch|py)_\w|stripe\b)/i.test(String(ref ?? ""));
+
+/**
+ * Can neon1 reverse this payment? Only one recorded by hand that still counts. What Stripe took is given back in
+ * Stripe, and 1NEON hears of a bank's return from Stripe itself
+ */
+export const reversible = (payment: Rec) => payment.kind === "payment" && payment.status === "done" && !payment.fields.stripe && !namesStripe(payment.fields.ref) && netCents(payment) > 0;
 
 /** Money on an invoice that its bank is holding in an open dispute: not paid, and not to be asked for again until it decides */
 export function bankHeldOn(invoice: Rec, items: Rec[]): number {
@@ -271,7 +288,7 @@ export function failedOn(invoice: Rec, items: Rec[]): PaymentFields | undefined 
   const failed = paymentsOn(invoice, items).filter((i) => i.status === "failed").map((i) => PaymentFields.parse(i.fields)).sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
   const last = failed.at(-1);
   // A payment received since then means the client already answered the failure
-  const since = last && paymentsOn(invoice, items).some((i) => received(i) && String(i.fields.receivedAt) > last.receivedAt);
+  const since = last && paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0 && String(i.fields.receivedAt) > last.receivedAt);
   return since ? undefined : last;
 }
 
@@ -306,46 +323,62 @@ export function undisputedOn(invoice: Rec, items: Rec[]): number {
 }
 
 
-/** Days a client has to pay what stays owed of a disputed amount, from neon1's answer: as long as a new invoice gives */
+/** Days a client has to pay what stays owed of a disputed amount, from neon1's answer, or a payment neon1 reversed, from
+ * that day: as long as a new invoice gives */
 export const ANSWER_DAYS = 15;
 
-/** Part of what an invoice asks for now, and its day. `answered` is the part neon1 answered a dispute on */
-export interface DuePart { cents: number; due: string | undefined; answered?: boolean }
+/** Part of what an invoice asks for now, and its day. `answered` is the part neon1 answered a dispute on, and `reversed`
+ * what is owed again since neon1 reversed payments on one day */
+export interface DuePart { cents: number; due: string | undefined; answered?: boolean; reversed?: boolean }
+
+/** Is this a part with a day of its own, which the client had to be told of after the invoice was issued? */
+export const givenLater = (p: DuePart) => Boolean(p.answered || p.reversed);
 
 /**
  * What an invoice asks for now (`undisputedOn`), by the day it is due, earliest first. What stays owed of a disputed
- * amount is due ANSWER_DAYS after the answer, or on the invoice's own day when that is later; the rest keeps the
- * invoice's day. Money that came in paid the earlier part first
+ * amount is due ANSWER_DAYS after the answer, and a payment neon1 reversed ANSWER_DAYS after that, or on the invoice's own
+ * day when that is later; the rest keeps the invoice's day. Money that came in paid the earlier part first
  */
 export function duePartsOn(invoice: Rec, items: Rec[], left = undisputedOn(invoice, items)): DuePart[] {
   const f = InvoiceFields.parse(invoice.fields);
   if (left <= 0) return [];
   const answer = f.dispute?.resolved;
-  const due = answer && (answer.due ?? plusDays(answer.at.slice(0, 10), ANSWER_DAYS));
-  if (!f.dispute || !answer || !due || !f.dueDate || due <= f.dueDate) return [{ cents: left, due: f.dueDate }];
+  const own = f.dueDate;
   // The answer's credit can be voided since, which puts its amount back on the balance
-  const credited = items.some((i) => i.kind === "invoice" && i.status === "void" && i.fields.number !== undefined && i.fields.number === answer.credit) ? 0 : answer.creditCents ?? 0;
-  const cents = Math.min(left, f.dispute.cents - credited);
-  return [{ cents: left - cents, due: f.dueDate }, { cents, due, answered: true }].filter((p) => p.cents > 0);
+  const credited = items.some((i) => i.kind === "invoice" && i.status === "void" && i.fields.number !== undefined && i.fields.number === answer?.credit) ? 0 : answer?.creditCents ?? 0;
+  const back = new Map<string, number>();
+  for (const r of paymentsOn(invoice, items).filter(received).map(handReversal)) if (r) back.set(r.at, (back.get(r.at) ?? 0) + r.cents);
+  const later = [
+    ...(f.dispute && answer ? [{ cents: f.dispute.cents - credited, due: answer.due ?? plusDays(answer.at.slice(0, 10), ANSWER_DAYS), answered: true }] : []),
+    ...[...back].map(([at, cents]) => ({ cents, due: plusDays(at, ANSWER_DAYS), reversed: true })),
+  // A reversed part on the invoice's own day is still one the client has to have notice of
+  ].filter((p) => own && ("reversed" in p ? p.due >= own : p.due > own)).sort((a, b) => b.due.localeCompare(a.due));
+  // From the latest day back, each part takes its share of what is left, so what was paid comes off the earliest
+  let rest = left;
+  const parts: DuePart[] = later.map((p) => { const cents = Math.max(0, Math.min(rest, p.cents)); rest -= cents; return { ...p, cents }; });
+  parts.reverse();
+  // The invoice's own day and a reversed part's can be the same, and then it is one part
+  if (rest > 0 && parts[0]?.reversed && parts[0].due === own) { parts[0].cents += rest; rest = 0; }
+  return [{ cents: rest, due: own }, ...parts].filter((p) => p.cents > 0);
 }
 
 /** The parts of an invoice more than `days` past their day */
 export const lateOn = (invoice: Rec, items: Rec[], today: string, days = 0) => duePartsOn(invoice, items).filter((p) => p.due && today > plusDays(p.due, days));
 
 /**
- * Does this charge day still owe the client notice? It does when neon1's answer came on it or after it, and some of the
- * disputed amount stays owed: the charge would take more than they were told
+ * Does this charge day still owe the client notice? It does when neon1 answered a dispute or reversed a payment on it or
+ * after it, and some of that amount stays owed: the charge would take more than they were told
  */
-export const answeredSince = (on: string, parts: DuePart[]) => parts.some((p) => p.answered && p.due && on <= plusDays(p.due, -ANSWER_DAYS));
+export const answeredSince = (on: string, parts: DuePart[]) => parts.some((p) => givenLater(p) && p.due && on <= plusDays(p.due, -ANSWER_DAYS));
 
 /**
  * The same parts as people read them. An invoice still to be charged to a saved card or bank account is due on its
  * charge day, which takes all of it. That isn't so for a second try, whose day isn't the invoice's, or when the answer
- * came on the charge day or after it and a new one is still to be set
+ * or reversal came on the charge day or after it and a new one is still to be set
  */
 export function duesOn(invoice: Rec, items: Rec[], left = undisputedOn(invoice, items)): DuePart[] {
   const { autopay: ap, dueDate } = InvoiceFields.parse(invoice.fields), parts = duePartsOn(invoice, items, left);
-  return parts.some((p) => p.answered) && ap?.status === "scheduled" && !ap.held && !ap.tries && !answeredSince(ap.on, parts) ? [{ cents: left, due: dueDate }] : parts;
+  return parts.some(givenLater) && ap?.status === "scheduled" && !ap.held && !ap.tries && !answeredSince(ap.on, parts) ? [{ cents: left, due: dueDate }] : parts;
 }
 
 /** The first day an invoice is due. While a payment clears nothing is asked for, so then it goes by what is unpaid */
@@ -827,7 +860,7 @@ function lessEarlier(d: Decision, items: Rec[]): string {
     const rec = items.find((i) => i.kind === "invoice" && i.fields.number === f.number);
     const paid = rec && (rec.status === "paid" || balanceOf(rec, items) === 0);
     if (!paid) { plain = true; return `the deposit on ${f.number}`; }
-    const day = paymentsOn(rec, items).filter(received).map((p) => String(p.fields.receivedAt ?? "")).sort().at(-1);
+    const day = paymentsOn(rec, items).filter((p) => received(p) && netCents(p) > 0).map((p) => String(p.fields.receivedAt ?? "")).sort().at(-1);
     return `the deposit on ${f.number}, paid${day ? ` ${longDay(day)}` : ""}`;
   });
   // Dates carry commas, so a list of them is set apart with semicolons

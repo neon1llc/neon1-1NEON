@@ -122,6 +122,7 @@ async function fixture(role: Role) {
     ["POST", inv + "/void", { ...version, reason: "Replaced" }, op, 200],
     ["POST", inv + "/sent", { ...version, method: "check", sentOn: at.slice(0, 10) }, op, 409],
     ["POST", inv + "/payments", { amountCents: 100, method: "check", receivedAt: at.slice(0, 10) }, op, 201],
+    ["POST", inv + "/payments/i_none/reverse", { version: 1, reason: "Bounced" }, op, 404],
     ["POST", inv + "/pay", {}, true, 200, "suspended"],
     ["POST", inv + "/autopay/off", {}, writer, 409, "suspended"],
     ["POST", inv + "/autopay/charge", {}, op, 409],

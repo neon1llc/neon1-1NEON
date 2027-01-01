@@ -6,6 +6,8 @@
 
 - Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
 - `npm run offline:twice` presses every control twice and lists what the second press does.
+### Added
+- neon1 can reverse a payment it recorded by hand, such as a check that was returned unpaid, with a reason. The payment stays on the invoice with the reversal beside it, and the amount is owed again, due 15 days later or on the invoice's own day if that is later. You and your accounts-payable address are told, and a saved card or bank account is charged only after the usual notice.
 
 ### Changed
 - Keeping your own edit over a change the client just approved says first that it ends that approval. Issuing a proposal with no shared option, and recording a handover a second time, say so first. Clearer words for neon1 on the projects list, a change waiting for initials, and Updates.

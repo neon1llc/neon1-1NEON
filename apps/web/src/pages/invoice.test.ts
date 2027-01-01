@@ -15,7 +15,7 @@ describe("invoice payment figures", () => {
 
   it("adds held and final bank reversals back beside the original payment in print", () => {
     expect(invoice).toMatch(/const held = reversedCents\(payment, "held"\);/);
-    expect(invoice).toMatch(/const takenBack = reversedCents\(payment\) - held;/);
+    expect(invoice).toMatch(/const takenBack = bankTookCents\(payment\)/);
     expect(invoice).toMatch(/Bank dispute, held/);
     expect(invoice).toMatch(/Taken back by the bank/);
   });

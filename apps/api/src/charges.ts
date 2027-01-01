@@ -175,6 +175,9 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   // made, can leave less to bill than it asks for
   const over = overBilled(read, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString(), { id: it.id, createdAt: it.createdAt });
   if (over) fail(409, "already_billed", overWords(over, Boolean(read.typed)));
+  // A deposit its lines call paid, whose payment was taken back since
+  const unpaid = items.find((i) => i.kind === "invoice" && i.fields.number && balanceOf(i, items) > 0 && f.lines.some((l) => l.text.includes(`the deposit on ${String(i.fields.number)}, paid`)));
+  if (unpaid) fail(409, "deposit_unpaid", `This draft says ${String(unpaid.fields.number)} was paid, and it's owed again. Delete this draft and make a new one.`);
   const receipt = overReceipt(f, items.filter((i) => i.id !== it.id));
   if (receipt) fail(409, "over_receipt", `"${String(receipt.purchase.title ?? "")}" cost ${money(receipt.costCents)} by its receipt, and with this draft ${money(receipt.billsCents)} is billed for it. A purchase is billed at what neon1 paid. Delete this draft and make a new one.`.slice(0, 400));
   const twice = changeBilledTwice(read, items.filter((i) => i.id !== it.id));
@@ -350,8 +353,8 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
       autopay: Autopay.parse({ ...ap, tries, status: status === "done" ? "done" : status === "pending" ? "started" : off ? "off" : retryOn ? "scheduled" : "failed", asked: undefined, since: undefined, on: retryOn ?? ap.on, last: { at: now(), intent: r.intent, reason: status === "failed" ? failureWords(r.code) : undefined } }),
     } : undefined;
     const number = String(f.number);
-    // A dispute answered while the charge was under way can leave more to take than it asked for
-    const more = retryOn && f.dispute?.resolved ? undisputedOn(invoice, (await repo.listItems(tenantId, projectId)).filter((i) => i.id !== pid)) : 0;
+    // A dispute answered, or a payment reversed, while the charge was under way can leave more to take than it asked for
+    const more = retryOn ? undisputedOn(invoice, (await repo.listItems(tenantId, projectId)).filter((i) => i.id !== pid)) : 0;
     const said = status === "pending" ? `${p.key}: a bank payment of ${money(r.amountCents)} on ${number} was started from ${label}. It takes a few business days to clear`
       : status === "failed" ? `${p.key}: the charge of ${money(r.amountCents)} to ${label} on ${number} didn't go through. ${failureWords(r.code)}. ${retryOn ? `It's tried again on ${longDay(retryOn)}${more > r.amountCents ? `, for ${money(more)} in all` : ""}, or you can pay another way` : "Pay it from the invoice another way"}`
       : undefined;

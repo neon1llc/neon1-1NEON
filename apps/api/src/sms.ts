@@ -116,6 +116,7 @@ export function textSummary(action: string, summary: string, by?: string) {
   let what = body.replace(/"([^"]*)"/g, (_, t: string) => `\u0001${titles.push(clip(t, TITLE_MAX)) - 1}\u0001`);
   if (action === "message.created") what = `${by ?? "Someone"} wrote a message`;
   what = what
+    .replace(/^\$[\d,.]+ recorded on (\S+) as received .*? was reversed.*$/s, "a payment on $1 was reversed")
     .replace(/\$\d+(,\d{3})*(\.\d+)? received on/, "payment received on")
     .replace(/disputed \$\d+(,\d{3})*(\.\d+)? of /, "disputed ")
     .replace(/ (for|of) \$\d+(,\d{3})*(\.\d+)?( of)?/g, (m) => (m.endsWith(" of") ? " on" : ""))

@@ -3,7 +3,7 @@
 // comes from Stripe's, so the same payment heard of twice is recorded once.
 
 
-import { balanceOf, money, todayIn, type Item, type PaymentFields } from "@1neon/domain";
+import { balanceOf, handReversal, money, todayIn, type Item, type PaymentFields } from "@1neon/domain";
 import { UNREAD, recordCharge, saveMethod, savePayment, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { ConflictError } from "./store/types.ts";
 import { findUnheardDisputes, settleDispute, settleWaiting } from "./disputes.ts";
@@ -276,7 +276,8 @@ async function matchByHand(k: K, e: PaymentEvent, invoice: Item) {
   const payments = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id);
   if (payments.some((i) => Object.values((i.fields.stripe ?? {}) as Record<string, string>).some((x) => names.includes(x)))) return "same" as const;
   const named = (i: Item) => names.some((n) => String(i.fields.ref ?? "").includes(n));
-  const hand = payments.filter((i) => !i.fields.stripe && (named(i) || (since !== undefined && i.createdAt >= since)));
+  // One neon1 reversed since says that money never came, so what Stripe has is another payment
+  const hand = payments.filter((i) => !i.fields.stripe && !handReversal(i) && (named(i) || (since !== undefined && i.createdAt >= since)));
   const [only] = hand;
   if (!only) return undefined;
   if (hand.filter(named).reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;

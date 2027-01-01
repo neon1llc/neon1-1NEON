@@ -183,10 +183,10 @@ export function workspaceRoutes(app: App, k: Kit) {
         // a payment the bank refused is said plainly
         const left = actor.operator || isOwnOrg(t.slug) ? 0 : undisputedOn(i, items);
         if (left > 0 && ((payer ??= await payers(repo, cfg, t, members))(p)?.userId ?? me) === me) {
-          const f = InvoiceFields.parse(i.fields), [first, later] = duesOn(i, items);
+          const f = InvoiceFields.parse(i.fields), [first, ...later] = duesOn(i, items);
           const overdue = invoiceState(i, items, today) === "overdue";
           const failed = Boolean(failedOn(i, items));
-          waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Pay ${f.number ?? "the invoice"}: ${dollars(left)}${later ? `, ${dollars(later.cents)} of it by ${longDay(later.due!)}` : ""}${failed ? ", the bank payment didn't go through" : ""}`, kind: "invoice", action: "pay", dueDate: first?.due ?? f.dueDate, overdue, failed: failed || undefined });
+          waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Pay ${f.number ?? "the invoice"}: ${dollars(left)}${later.map((x) => `, ${dollars(x.cents)} of it by ${longDay(x.due!)}`).join("")}${failed ? ", the bank payment didn't go through" : ""}`, kind: "invoice", action: "pay", dueDate: first?.due ?? f.dueDate, overdue, failed: failed || undefined });
         }
       }
       // A handover with every step done waits on the decision maker's signature

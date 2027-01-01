@@ -378,6 +378,8 @@ export const RecordPaymentInput = z.object({
   ref: z.string().trim().max(120).default(""),
   receivedAt: z.string().date(),
 });
+// Taking back a payment recorded by hand, whole: a check that bounced, or one on the wrong invoice. `version` is the payment's
+export const ReversePaymentInput = z.object({ version: z.number().int().positive(), reason: z.string().trim().min(3).max(200) });
 
 
 // The signed-in person's own profile
