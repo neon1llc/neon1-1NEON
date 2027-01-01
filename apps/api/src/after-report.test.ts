@@ -137,11 +137,11 @@ describe("the functions it asks", () => {
 
 describe("in 1NEON", () => {
   const OP = "operator@example.test";
-  let repo: Repo, uid: string, email: string, calls: string[], down: string, locked: boolean, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined;
+  let repo: Repo, uid: string, email: string, calls: string[], down: string, locked: boolean, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined, mailer: MemoryMailer;
   beforeEach(async () => {
     repo = new Repo(new MemoryTable());
     const s = await seed(repo, OP);
-    uid = s.raj.id; email = s.raj.email; calls = []; down = ""; locked = false; asked = undefined;
+    uid = s.raj.id; email = s.raj.email; calls = []; down = ""; locked = false; asked = undefined; mailer = new MemoryMailer();
     await repo.table.write([{ put: { PK: `USER#${uid}`, SK: "COGNITO#sub-raj" }, guard: { always: true } }]);
     const step = (name: string) => { if (down && name.startsWith(down)) throw new Error("down"); calls.push(name); };
     const directory = Object.assign(new MemoryDirectory(), { signOut: async () => step("sign out"), dropTotp: async () => step("no authenticator") });
@@ -150,7 +150,7 @@ describe("in 1NEON", () => {
       endInBright: async (subs, reported, kept) => step(`bright ${subs} ${reported} ${kept}`),
       trustInBright: async (subs, id) => step(`trust ${subs} ${id}`),
     };
-    app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true, originSecret: "x" }, repo, directory, mailer: new MemoryMailer(), storage: new MemoryStorage(), afterReport: after });
+    app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true, originSecret: "x" }, repo, directory, mailer, storage: new MemoryStorage(), afterReport: after });
   });
   const post = async (path: string, body: unknown = {}) => (await app.request(`/1NEON/api${path}`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email }, body: JSON.stringify(body) })).status;
 
@@ -177,6 +177,16 @@ describe("in 1NEON", () => {
     for (const one of after) expect(calls.some((c) => c.startsWith(one)), one).toBe(true);
     down = "";
     expect(await post("/auth/not-me", { token })).toBe(200);
+  });
+  it("tells neon1 once that a report didn't finish, however often it's tried, and again when it has", async () => {
+    const token = await notMeToken(repo, uid), notices = () => mailer.sent.filter((m) => m.to === OP && m.subject.startsWith("Reported sign-in")).map((m) => m.text);
+    down = "bright";
+    for (let i = 0; i < 3; i++) expect(await post("/auth/not-me", { token })).toBe(500);
+    expect(notices()).toEqual([expect.stringContaining("didn't finish")]);
+    down = "";
+    expect(await post("/auth/not-me", { token })).toBe(200);
+    expect(notices()).toHaveLength(2);
+    expect(notices()[1]).toContain("Every device was signed out");
   });
   it.each(["/auth/not-me", "/me/security/signout-all"])("ends 1NEON's own sessions before it waits for Cognito: %s", async (path) => {
     const token = await notMeToken(repo, uid), raise = repo.raiseAssuranceFloor.bind(repo);

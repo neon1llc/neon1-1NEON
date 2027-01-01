@@ -158,12 +158,19 @@ export function authRoutes(app: App, k: Kit) {
     const link = await peekNotMe(repo, token);
     const user = link ? await repo.getUser(link.userId) : undefined;
     if (!link || !user) fail(410, "link_used", "This link has been used or has expired.");
+    const tell = (finished: boolean) => tellAdmins(k, user, finished).catch((e) => console.error(JSON.stringify({ level: "error", message: "admin notice failed", name: (e as Error).name })));
     await hold(repo, user.id);
-    await shutReported(k, user);
+    try {
+      await shutReported(k, user);
+    } catch (e) {
+      // They hear of a report at once, not only when a later press gets through, and then that it did
+      if (await link.firstFailure().catch(() => true)) await tell(false);
+      throw e;
+    }
     // The next new browser is told at once, whatever was sent in the last hour
     await repo.table.write([{ delete: keys.alert(user.id) }]);
     await link.use();
-    await tellAdmins(k, user).catch((e) => console.error(JSON.stringify({ level: "error", message: "admin notice failed", name: (e as Error).name })));
+    await tell(true);
     return c.json({ ok: true });
   });
 
