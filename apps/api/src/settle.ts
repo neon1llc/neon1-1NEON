@@ -6,6 +6,7 @@
 import { balanceOf, handReversal, money, todayIn, type Item, type PaymentFields } from "@1neon/domain";
 import { UNREAD, recordCharge, saveMethod, savePayment, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { ConflictError } from "./store/types.ts";
+import { settleRefund, showsRefund, sweepRefunds } from "./refunds.ts";
 import { findUnheardDisputes, settleDispute, settleWaiting } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { adminNow } from "./lib/clients.ts";
@@ -32,6 +33,7 @@ const METHOD: Record<string, PaymentFields["method"]> = { us_bank_account: "ach"
 export async function settle(k: K, e: PaymentEvent) {
   const { repo } = k;
   if (e.dispute) return settleDispute(k, e);
+  if (e.refund) return settleRefund(k, e.refund);
   // A charge to a saved method: only 1NEON's own (marked autopay), never Checkout's intents
   const pi = e.intent;
   if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
@@ -43,7 +45,7 @@ export async function settle(k: K, e: PaymentEvent) {
       return leftOut(e, invoice, hand);
     });
     if (made && hand === "beside") await tellBeside(k, e);
-    if (made && status === "succeeded") await tellVoid(k, e);
+    if (made && status === "succeeded" && !wentBack(e)) await tellVoid(k, e);
     if (status === "succeeded" && !made) await tellGone(k, e);
     return;
   }
@@ -82,9 +84,14 @@ export async function settle(k: K, e: PaymentEvent) {
     return hand === "beside";
   });
   if (beside) await tellBeside(k, e);
-  if (landed) await tellVoid(k, e);
+  if (landed && !wentBack(e)) await tellVoid(k, e);
   if (gone && stateOf(e) === "paid" && /(completed|succeeded)$/.test(e.type)) await tellGone(k, e);
 }
+
+/** Has Stripe refunded some of this payment, as its list says? */
+const refundedSince = (e: PaymentEvent) => "refunded" in e && Boolean(e.refunded);
+/** And all of it? */
+const wentBack = (e: PaymentEvent) => "refundedWhole" in e && Boolean(e.refundedWhole);
 
 /** The day a payment is dated: the day it was paid (now, unless Stripe says when) where its organization is, as an invoice's dates are */
 const dayOf = async (k: K, tenantId: string, paidAt?: number) => todayIn((await k.repo.getTenant(tenantId))?.timeZone, paidAt === undefined ? new Date(now()) : new Date(paidAt * 1000));
@@ -102,7 +109,7 @@ async function tellVoid(k: K, e: PaymentEvent) {
   try {
     const [t, p, invoice] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.getItem(tenantId, projectId, invoiceId)]);
     if (!t || !p || invoice?.status !== "void") return;
-    await alertNeon1(k.d, { ...await paymentAlert(k, { t, p, invoice, id, amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, state: "void", title: "Payment on a void invoice", said: (amount, number) => `${amount} from Stripe arrived on ${number} after it was voided. 1NEON recorded it, and nothing is owed on a void invoice.`, why: "Give it back in Stripe. To keep it instead, record it by hand on the invoice it should pay, with its Stripe number as the reference." }), dedupeKey: `payment-void:${id}` }, AbortSignal.timeout(SEND_MS));
+    await alertNeon1(k.d, { ...await paymentAlert(k, { t, p, invoice, id, amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, state: "void", title: "Payment on a void invoice", said: (amount, number) => `${amount} from Stripe arrived on ${number} after it was voided. 1NEON recorded it, and nothing is owed on a void invoice.`, why: `${refundedSince(e) ? "Some of it was refunded since. Give the rest back in Stripe." : "Give it back in Stripe."} To keep it instead, record it by hand on the invoice it should pay, with its Stripe number as the reference.` }), dedupeKey: `payment-void:${id}` }, AbortSignal.timeout(SEND_MS));
   } catch (x) {
     console.error(JSON.stringify({ level: "error", message: "payment alert failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
   }
@@ -181,6 +188,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
   }
   // Read again, so the next time it can't be is news
   if (await repo.table.get("CONFIG", UNREAD)) await repo.table.write([{ delete: { PK: "CONFIG", SK: UNREAD } }]);
+  const refunded: HeardPayment[] = [];
   for (const e of heard) {
     const { tenantId, projectId, invoiceId } = (e.session ?? e.intent!).metadata;
     const id = e.session?.id ?? e.intent!.id, state = stateOf(e);
@@ -198,7 +206,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       const sure = () => settledUntil(repo, `payment#${id}#${state}`, Date.now() + SURE_MS);
       if (before === "yes" && state !== "on its way") sure();
       // A saved card or bank account's refused try, or a hold let go, took nothing (charges.ts tries again by itself)
-      if (before === "yes" && e.refunded) await tellRefunded(k, e, at);
+      if (before === "yes" && e.refunded) refunded.push(e);
       if (before === "yes" || (e.intent && before === "no" && state === "refused")) continue;
       const [t, p, invoice] = await Promise.all([repo.getTenant(tenantId), repo.getProject(tenantId, projectId), repo.getItem(tenantId, projectId, invoiceId)]);
       // Another environment's payment on the same Stripe account, or records since deleted or reset
@@ -209,11 +217,12 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       if (hand === "same") continue;
       const later = state === "on its way" ? " once it clears" : "";
       let why = hand === "maybe" ? `Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, ${invoice.status === "issued" ? `record this one by hand too${later}, with its Stripe number as the reference.` : `the client paid twice, so give this one back in Stripe${later}.`}`
-        : e.refunded ? "Stripe has since refunded some or all of it, so 1NEON hasn't recorded it." : undefined;
+        : undefined;
       if (!why) {
         await settle(k, e).catch((x) => { why = `The error: ${String(x).slice(0, 200)}`; });
         if ((await settled()) === "yes") {
           recorded++;
+          if (e.refunded) refunded.push(e);
           console.log(JSON.stringify({ level: "info", message: "payment recorded from Stripe's list", tenant: tenantId, invoice: invoiceId, payment: id }));
           continue;
         }
@@ -226,30 +235,30 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       console.error(JSON.stringify({ level: "error", message: "missed payment check failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
     }
   }
-  // A payment recorded just now can have a dispute waiting for it
-  for (const look of [() => settleWaiting(k), () => findUnheardDisputes(k, at)]) {
-    await look().catch((x) => console.error(JSON.stringify({ level: "error", message: "payment check failed: disputes", error: String(x).slice(0, 200) })));
+  // A payment recorded just now can have a refund or a dispute waiting for it
+  for (const look of [async () => { await sweepRefunds(k, at); for (const e of refunded) if (await tellRefunded(k, e, at)) alerted++; }, () => settleWaiting(k), () => findUnheardDisputes(k, at)]) {
+    await look().catch((x) => console.error(JSON.stringify({ level: "error", message: "payment check failed: refunds or disputes", error: String(x).slice(0, 200) })));
   }
   return { recorded, waiting, alerted };
 }
 
 /**
- * A recorded payment that Stripe has since refunded, in part or in full, while the invoice shows no money sent back: the
- * invoice would go on saying it is paid. 1NEON moves no money and can't tell how much went back, so neon1 hears once, after
- * the usual hour to record it. A void invoice's money is meant to go back, and a credit marked as sent is the record
+ * A recorded payment that Stripe has since refunded, in part or in full, while the record shows no refund and no money
+ * sent back (refunds.ts couldn't read them): the invoice would go on saying it is paid. So neon1 hears once, after the
+ * usual hour to record it. A void invoice's money is meant to go back, and a credit marked as sent is the record
  */
 async function tellRefunded(k: K, e: HeardPayment, at: Date) {
   const from = e.session ?? e.intent;
   const { tenantId, projectId, invoiceId } = from?.metadata ?? {};
-  if (!from || !tenantId || !projectId) return;
+  if (!from || !tenantId || !projectId) return false;
   const id = from.id;
   const [t, p, items] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.listItems(tenantId, projectId)]);
   const invoice = items.find((i) => i.id === invoiceId);
-  if (!t || !p || !invoice || invoice.status === "void") return;
-  if (items.some((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id && i.fields.sent)) return;
-  await alertOnce(k, `${id}#refunded`, at, () => paymentAlert(k, { t, p, invoice, id, state: "refunded at Stripe", amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, title: "Refund at Stripe isn't on the invoice",
+  if (!t || !p || !invoice || invoice.status === "void" || showsRefund(items, invoice.id, e.session?.paymentIntent ?? e.intent?.id)) return false;
+  if (items.some((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id && i.fields.sent)) return false;
+  return alertOnce(k, `${id}#refunded`, at, () => paymentAlert(k, { t, p, invoice, id, state: "refunded at Stripe", amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, title: "Refund at Stripe isn't on the invoice",
     said: (amount, number) => `Stripe has refunded some or all of the ${amount} paid on ${number}, and the invoice shows no money sent back.`,
-    why: "Issue a credit on the invoice for what went back and record it as sent, so the invoice shows what was kept." }));
+    why: "1NEON couldn't read the refund from Stripe. It tries again every few minutes. If it still isn't on the invoice tomorrow, issue a credit for what went back and record it as sent." }));
 }
 
 /** How a payment stands at Stripe */
@@ -288,7 +297,7 @@ async function matchByHand(k: K, e: PaymentEvent, invoice: Item) {
   // A reference that says anything besides the number ("check 4411, rest after pi_…") can be other money
   const bare = !/[a-z0-9]/i.test(String(only.fields.ref ?? "").replace(STRIPE_IDS, "").replace(/stripe/gi, ""));
   const more = (amount ?? 0) - Number(only.fields.amountCents);
-  if (e.session && stateOf(e) === "paid" && !("refunded" in e && e.refunded) && invoice.status === "issued" && hand.length === 1
+  if (e.session && stateOf(e) === "paid" && !refundedSince(e) && invoice.status === "issued" && hand.length === 1
     && bare && !OFF_STRIPE.includes(String(only.fields.method)) && refs.length > 0 && refs.every((x) => names.includes(x)) && more > 0 && more <= balanceOf(invoice, payments)) {
     await correct(k, e.session, invoice, only, more);
     return "same" as const;

@@ -100,11 +100,16 @@ export interface PaymentEvent {
   setup?: { id: string };
   // A chargeback, a bank return, or a card issuer's question about a payment (charge.dispute.*)
   dispute?: { id: string; intent?: string; amount: number; status: string; reason: string };
+  // Money neon1 gave back, as it stood when the notice was written (refund.*). refunds.ts asks Stripe how it stands now
+  refund?: { id: string; intent?: string; amount: number; status: string };
 }
+
+/** A refund as Stripe has it now, with what 1NEON wrote on the payment when it made it */
+export interface HeardRefund { id: string; intent: string; amount: number; status: string; reason?: string; created: number; metadata: Record<string, string> }
 
 /** The payment provider */
 /** What Stripe says of one payment now, and when its page or charge was made (in Stripe's seconds) */
-export type HeardPayment = PaymentEvent & { created: number; refunded?: boolean; disputed?: boolean };
+export type HeardPayment = PaymentEvent & { created: number; refunded?: boolean; refundedWhole?: boolean; disputed?: boolean };
 /** A payment page opened for an invoice, and when (in Stripe's seconds) */
 export interface PaymentPage { id: string; status: "open" | "complete"; created: number }
 
@@ -115,6 +120,8 @@ export interface Payments {
   pages(invoiceId: string): Promise<PaymentPage[]>;
   // What 1NEON wrote on a payment when it made it: which invoice it was for
   metadataOf(intent: string): Promise<Record<string, string>>;
+  // The refunds of one payment, or every refund made since then, as they stand now; undefined when the key may not read them
+  refunds(of: { intent: string } | { since: Date }): Promise<HeardRefund[] | undefined>;
   // Every payment made since then, for any invoice, as the notice Stripe sends about how it stands now
   recent(since: Date): Promise<HeardPayment[]>;
   // Close an open payment page, so it can't be paid; false when it was paid on first
@@ -190,6 +197,7 @@ export function readEvent(body: string): PaymentEvent {
     } : undefined,
     setup: o?.object === "setup_intent" ? { id: String(o.id) } : undefined,
     dispute: o?.object === "dispute" ? { id: String(o.id), intent: typeof o.payment_intent === "string" ? o.payment_intent : undefined, amount: Number(o.amount ?? 0), status: String(o.status ?? ""), reason: String(o.reason ?? "general").slice(0, 60) } : undefined,
+    refund: o?.object === "refund" ? { id: String(o.id), intent: typeof o.payment_intent === "string" ? o.payment_intent : undefined, amount: Number(o.amount ?? 0), status: String(o.status ?? "") } : undefined,
     session: isSession ? {
       mode: typeof o!.mode === "string" ? o!.mode : undefined,
       setupIntent: typeof o!.setup_intent === "string" ? o!.setup_intent : undefined,
@@ -398,6 +406,23 @@ export class StripePayments implements Payments {
     return (await this.api<{ metadata?: Record<string, string> }>("GET", `payment_intents/${encodeURIComponent(intent)}`)).metadata ?? {};
   }
 
+  async refunds(of: { intent: string } | { since: Date }) {
+    type Refund = { id: string; payment_intent?: { id: string; metadata?: Record<string, string> } | null; amount: number; status: string | null; failure_reason?: string | null; created: number };
+    const query = "intent" in of ? `payment_intent=${encodeURIComponent(of.intent)}` : `created[gte]=${Math.floor(of.since.getTime() / 1000)}`;
+    const all: HeardRefund[] = [];
+    try {
+      for (let after = ""; ;) {
+        const r = await this.api<{ data: Refund[]; has_more?: boolean }>("GET", `refunds?${query}&limit=100&expand[]=data.payment_intent${after && `&starting_after=${after}`}`, undefined, undefined, LOOK_MS);
+        for (const x of r.data) if (x.payment_intent?.id) all.push({ id: x.id, intent: x.payment_intent.id, amount: x.amount, status: String(x.status ?? ""), reason: x.failure_reason ?? undefined, created: x.created, metadata: x.payment_intent.metadata ?? {} });
+        if (!r.has_more || !r.data.length) return all;
+        after = r.data.at(-1)!.id;
+      }
+    } catch (e) {
+      if ((e as { status?: number }).status === 403) return undefined;
+      throw e;
+    }
+  }
+
   async recent(since: Date) {
     type Charge = { created: number; disputed?: boolean; amount?: number; amount_captured?: number; amount_refunded?: number; payment_method_details?: { type?: string } };
     type Made = { id: string; object: string; created: number; status: string; metadata?: Record<string, string>; latest_charge?: Charge | null };
@@ -417,8 +442,9 @@ export class StripePayments implements Payments {
         // What was offered can be a card and a bank; the charge says which was used, and a card is paid the day it's charged (a hold's charge is from the day it was held)
         ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: { ...o, ...(used ? { payment_method_types: [used] } : {}) } } })), created: o.created,
         ...(used === "card" && !/failed$/.test(type) && o.metadata?.hold !== "1" ? { paidAt: c!.created } : {}),
-        // Stripe counts the part of a hold that was never taken as refunded too
-        refunded: (c?.amount_refunded ?? 0) > (c?.amount ?? 0) - (c?.amount_captured ?? c?.amount ?? 0),
+        // Since API 2025-03-31 the part of a hold that was never taken isn't counted here
+        refunded: (c?.amount_refunded ?? 0) > 0,
+        ...(c?.amount_refunded && c.amount_refunded >= (c.amount_captured ?? c.amount ?? Infinity) ? { refundedWhole: true } : {}),
         ...(c?.disputed ? { disputed: true } : {}),
       };
     };
@@ -607,6 +633,12 @@ export class MemoryPayments implements Payments {
   intents = new Map<string, Record<string, string>>();
   async metadataOf(intent: string) { return this.intents.get(intent) ?? {}; }
 
+  // Stripe's refunds, as a test sets them up; undefined stands for a key that may not read them
+  refunded: HeardRefund[] | undefined = [];
+  async refunds(of: { intent: string } | { since: Date }) {
+    return structuredClone(this.refunded?.filter((r) => ("intent" in of ? r.intent === of.intent : r.created * 1000 >= of.since.getTime())));
+  }
+
   async recent(since: Date) { return this.heard.filter((e) => e.created * 1000 >= since.getTime()); }
 
   async closePage(id: string) {
@@ -672,6 +704,7 @@ export class DemoPayments implements Payments {
 
   // The stand-in page reports to the demo directly, so nothing goes missing
   async recent() { return []; }
+  async refunds() { return []; }
 
   async closePage(id: string) {
     this.opened = this.opened.filter((x) => x.id !== id);

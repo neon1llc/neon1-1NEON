@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { duesOn, firstDueOn, isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, bankTookCents, handReversal, netCents, reversedCents, todayIn, OFF_WORDS, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { refundedCents, refundsOf, refundsOn, sentInStripe, duesOn, firstDueOn, isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, bankTookCents, handReversal, netCents, reversedCents, todayIn, OFF_WORDS, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/billing.tsx";
@@ -71,6 +71,7 @@ export function InvoicePage() {
   // Money a bank is deciding about, and money it has taken back for good
   const bankHeld = bankHeldOn(it, items);
   const takenBack = on.reduce((s, i) => s + bankTookCents(i), 0);
+  const { waived } = refundsOn(it, items);
   // A disputed part waits for its answer, so Pay asks only for the rest
   const due = undisputedOn(it, items);
   // Payments neon1 reversed, said while that leaves money owing
@@ -89,6 +90,13 @@ export function InvoicePage() {
     refresh();
   };
   const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.appliesTo === it.id).map((i) => InvoiceFields.parse(i.fields));
+  // A credit's money that went back as a Stripe refund is shown once, as the refund
+  let shown = credits.reduce((s, c) => s + (c.sent?.cents ?? 0), 0) + on.reduce((s, i) => s + refundedCents(i), 0) - waived - refundsOn(it, items).sent;
+  const sentRows = credits.flatMap((c) => {
+    const same = c.sent && sentInStripe(c.sent) ? Math.min(shown, c.sent.cents) : 0;
+    shown -= same;
+    return c.sent && c.sent.cents > same ? [{ ...c.sent, cents: c.sent.cents - same }] : [];
+  });
   const reduces = f.appliesTo ? items.find((i) => i.id === f.appliesTo) : undefined;
   // The hours this invoice bills, entry by entry: the ones stamped with it once issued; on a draft
   // for an hourly estimate, the ones not billed yet, which issuing will stamp
@@ -105,11 +113,12 @@ export function InvoicePage() {
   // Its purchase lines: the footnote speaks of a receipt only when every one of them does
   const bought = f.lines.filter((l) => items.find((i) => i.id === l.ref)?.kind === "purchase");
   // The amount due and its date lead, at the title's size. Paid says so, with the day; overdue says so in words; void is plain
-  const lastPaid = payments.filter((p) => netCents({ fields: p }) > 0).map((p) => p.receivedAt).sort().at(-1);
+  const lastPaid = payments.filter((p) => netCents({ fields: p }) > refundedCents({ fields: p })).map((p) => p.receivedAt).sort().at(-1);
   const amount = state === "void" ? <p className="sh-amount void">Void</p>
     : f.type === "credit" ? <p className="sh-amount">{money(total)}<small>Credit{reduces ? `, reduces ${String(reduces.fields.number)}` : ""}</small></p>
     : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
+    : state === "refunded" ? <p className="sh-amount">Nothing due<small>Refunded, nothing is owed</small></p>
     : state === "credited" ? <p className="sh-amount">Nothing due<small>Credited, nothing is owed</small></p>
     : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && dueDate ? `Part paid, due ${longDate(dueDate)}` : dueDate ? `Due ${longDate(dueDate)}` : "Due on receipt"}</small>}{later.map((x, i) => <small key={i} className="sh-held">{money(x.cents)} of it is due {longDate(x.due!)}</small>)}{fig.held > 0 && <small className="sh-held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
   return (
@@ -169,17 +178,20 @@ export function InvoicePage() {
             {(credits.length > 0 || payments.length > 0 || clearing.length > 0 || fig.held > 0 || f.type === "credit" || it.status === "draft") && <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>}
             {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td className="sh-num">{money(invoiceTotal(c))}</td></tr>)}
             {/* Money already sent back for a credit no longer counts as paid, so the rows add up to the balance */}
-            {credits.flatMap((c) => (c.sent ? [c.sent] : [])).map((sent, i) => <tr key={`s${i}`} className="sh-quiet"><th colSpan={3}>Sent back {longDate(sent.on)}, {METHOD[sent.method]}</th><td className="sh-num">{money(sent.cents)}</td></tr>)}
+            {sentRows.map((sent, i) => <tr key={`s${i}`} className="sh-quiet"><th colSpan={3}>Sent back {longDate(sent.on)}, {METHOD[sent.method]}</th><td className="sh-num">{money(sent.cents)}</td></tr>)}
             {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td className="sh-num">-{money(p.amountCents)}</td></tr>)}
             {on.filter(received).map((payment, i) => {
               const held = reversedCents(payment, "held");
               const takenBack = bankTookCents(payment), undone = handReversal(payment);
               return <Fragment key={`r${i}`}>
                 {held > 0 && <tr className="sh-quiet"><th colSpan={3}>Bank dispute, held</th><td className="sh-num">{money(held)}</td></tr>}
+                {refundsOf(payment).map((r) => <tr key={r.id} className="sh-quiet"><th colSpan={3}>{r.state === "pending" ? "Being refunded since" : "Refunded"} {longDate(r.at)}</th><td className="sh-num">{money(r.cents)}</td></tr>)}
                 {takenBack > 0 && <tr className="sh-quiet"><th colSpan={3}>Taken back by the bank</th><td className="sh-num">{money(takenBack)}</td></tr>}
                 {undone && <tr className="sh-quiet"><th colSpan={3}>Payment of {longDate(String(payment.fields.receivedAt))} reversed {longDate(undone.at)}: {undone.hand!.note}</th><td className="sh-num">{money(undone.cents)}</td></tr>}
               </Fragment>;
             })}
+            {/* With this row the rows add up to the balance */}
+            {waived > 0 && <tr className="sh-quiet"><th colSpan={3}>Refunded, so not owed on this invoice</th><td className="sh-num">-{money(waived)}</td></tr>}
             {fig.held > 0 && <tr><th colSpan={3}>In dispute, held</th><td className="sh-num">-{money(fig.held)}</td></tr>}
             {f.type !== "credit" && it.status !== "draft" && <tr className="sh-strong"><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td className="sh-num">{money(fig.balance)}</td></tr>}
             {clearing.map((p, i) => <tr key={`w${i}`} className="sh-quiet"><th colSpan={3}>Bank transfer (ACH) started {longDate(p.receivedAt)}, clearing</th><td className="sh-num">{money(p.amountCents)}</td></tr>)}
