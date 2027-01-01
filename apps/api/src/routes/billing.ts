@@ -14,7 +14,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, laterDay, plusBusinessDays } from "@1neon/domain";
 import { chargeLater, ONE_PHASE, sayOff, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
 import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
@@ -321,12 +321,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // open on its charge day: one settled before then had nothing to hold
     const ap = reopened && terms?.autopay?.status === "scheduled" && !terms.autopay.off && !(terms.autopay.held || (todayIn(t.timeZone, new Date(on?.completedAt ?? ts)) >= terms.autopay.on && heldByPause(terms.autopay, terms.issuedAt, resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to), t.timeZone))) ? terms.autopay : undefined;
     const m = t.payMethod && !cardExpired(t.payMethod, today) ? t.payMethod : undefined;
-    const chargeOn = ap && m ? [ap.on, plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)].sort().at(-1)! : undefined;
+    const chargeOn = ap && m ? laterDay(ap.on, plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
     const autopay: Autopay | undefined = ap && (m && chargeOn ? { ...ap, on: chargeOn, method: methodLabel(m), pm: m.id } : { ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } });
     const freshDue = chargeOn ?? (reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined);
     // Voiding the credit neon1 answered a dispute with puts its amount back to be paid, so that part's days start again too
     const d = terms?.dispute, back = on && d?.resolved?.credit && d.resolved.credit === it.fields.number && balanceOf(on, items) < balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) ? plusDays(today, ANSWER_DAYS) : undefined;
-    const uncharged: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(back ? { dispute: { ...d, resolved: { ...d!.resolved, due: back } } } : {}), ...(freshDue ? { dueDate: freshDue } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    const uncharged: Item | undefined = on && { ...on, ...(reopened ? { status: "issued", completedAt: undefined } : {}), fields: { ...on.fields, ...(back ? { dispute: { ...d, resolved: { ...d?.resolved, due: back } } } : {}), ...(freshDue ? { dueDate: freshDue } : {}), ...(autopay ? { autopay } : {}) }, version: on.version + 1, updatedAt: ts, updatedBy: u.id };
     // and a charge still to come gives the usual notice of it
     const later = back && uncharged && !reopened ? chargeLater(t, uncharged, today, resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to), ts) : undefined;
     const uncredited = later?.invoice ?? uncharged, dueDate = freshDue ?? (later && later.invoice.fields.dueDate !== on!.fields.dueDate ? later.invoice.fields.dueDate : undefined);

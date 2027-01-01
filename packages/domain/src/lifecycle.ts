@@ -61,8 +61,8 @@ export function contractStates(p: Pick<Project, "handover" | "waiting" | "paused
   const late = overdueForPause(items, today), overdue = late.map((i) => i.id);
   // A notice counts only for what it named that is still overdue, and an ending notice only for the delay it followed.
   // What fell due after the notice (a disputed part neon1 answered since) needs a notice of its own
-  const noticed = p.payNotice && dateIn(p.payNotice.at, timeZone);
-  const payNotice = noticed && late.some((i) => p.payNotice!.invoices.includes(i.id) && lateOn(i, items, noticed, OVERDUE_PAUSE_DAYS).length) ? p.payNotice : undefined;
+  const told = p.payNotice, noticed = told && dateIn(told.at, timeZone);
+  const payNotice = told && noticed && late.some((i) => told.invoices.includes(i.id) && lateOn(i, items, noticed, OVERDUE_PAUSE_DAYS).length) ? told : undefined;
   const endNotice = p.waiting && p.endNotice && p.endNotice.at >= p.waiting.at ? p.endNotice : undefined;
   const afterDelay = waitingSince ? plusDays(waitingSince, DELAY_END_DAYS) : undefined;
   const afterNotice = endNotice ? plusDays(dateIn(endNotice.at, timeZone), END_NOTICE_DAYS) : undefined;
