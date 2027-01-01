@@ -22,6 +22,7 @@
 - The notice about a comment quotes that comment, or nothing when it is gone.
 - In Settings, a blueprint whose workflow is gone shows its lines without internal lane names.
 - Closing Play it back, and a client's details in Clients, eases the page back into place, where it moved in one frame. Closing a work item's panel puts the focus back on the item.
+- A sentence that loses some of its words, such as the count of what's yours elsewhere, fades to its new wording.
 - Deleting an account also removes its link to the sign-in account when the person last signed in long ago.
 
 ### Removed
