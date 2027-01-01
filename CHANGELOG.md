@@ -5,10 +5,14 @@
 ## Unreleased
 
 ### Changed
+- Issuing an invoice, and sending a notice to pay or of ending, now ask first. The invoice question names what the project already invoiced.
+- Search on All clients finds every client's projects.
 - The place check's list of US cities and towns is now neon1's own, built from US government data (USGS and the Census Bureau), and knows more places.
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- Home lays out correctly on an upright iPad, and pressing an approval twice no longer reports the change as edited.
+- A taken organization name is explained, and a refused try no longer uses up a client number.
 - Small faults people meet: doubled punctuation on void invoices and failed uploads, the Retry button's place, "seen never" for someone who hasn't signed in, a bare "2 added" in updates, CSV files tagged XLS, and answers to requests cut short.
 - A project in Trash that is very large downloads with everything else, instead of stopping the download.
 - A free account's replies by email count against the same limit as its messages in 1NEON.
