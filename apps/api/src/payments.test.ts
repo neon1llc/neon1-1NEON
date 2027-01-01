@@ -3,7 +3,6 @@
 
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StripeCheckout } from "./credits-checkout.ts";
 import { readEvent, STRIPE_VERSION, StripePayments } from "./payments.ts";
 
 
@@ -132,19 +131,6 @@ describe("the organization's Stripe customer", () => {
     for (const email of ["priya@example.com", "tomas@example.com"]) {
       expect((await new StripePayments("sk_test_x", "whsec").setup({ tenantId: "t1", orgName: "Harborline", email, successUrl: "https://x", cancelUrl: "https://x", by })).customer).toBe("cus_1");
     }
-    vi.unstubAllGlobals();
-  });
-});
-
-
-describe("an AI credit session Stripe calls complete but unpaid", () => {
-  it("is processing while the bank debit is on its way, and failed once the bank refuses it", async () => {
-    let status = "processing";
-    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ id: "cs_1", status: "complete", payment_status: "unpaid", amount_total: 1000, metadata: { kind: "ai_credits", accountId: "u1" }, payment_intent: { status } })));
-    const checkout = new StripeCheckout(async () => "sk_test_x");
-    expect((await checkout.read("cs_1"))!.status).toBe("processing");
-    status = "requires_payment_method";
-    expect((await checkout.read("cs_1"))!.status).toBe("failed");
     vi.unstubAllGlobals();
   });
 });

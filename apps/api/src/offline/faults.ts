@@ -18,7 +18,6 @@ const CHANGES = {
   mail: ["send"],
   texts: ["send"],
   payments: ["checkout", "closePage", "setup", "charge", "capture", "release", "detach"],
-  credit: ["create"],
   signin: ["call", "endpoint", "ensureUser", "removeUser", "finishPasskey", "removePasskey", "dropTotp", "signOut"],
   records: ["put"],
 } as const;
@@ -26,7 +25,6 @@ const READS = {
   table: ["get", "batchGet", "query", "queryPage", "queryIndex", "rev"],
   files: ["putUrl", "getUrl", "inspect", "scan", "get", "download"],
   payments: ["pages", "metadataOf", "recent", "saved", "lookup"],
-  credit: ["read", "ofIntent", "paid", "refunds"],
   signin: ["factors", "startPasskey", "listPasskeys"],
 } as const;
 export type Service = keyof typeof CHANGES;

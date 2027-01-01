@@ -6,7 +6,6 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { DynamoDBClient, type AttributeValue } from "@aws-sdk/client-dynamodb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CreditsTable } from "./handlers/credits-table.ts";
 import { DynamoTable } from "./store/dynamo.ts";
 import { ConflictError, StoreBusyError } from "./store/types.ts";
 
@@ -20,7 +19,7 @@ const tokens = new Map<string, string>();
 let sent: { op: string; token?: string }[] = [], drop: boolean[] = [], collide = 0, reason = "";
 let server: Server, client: DynamoDBClient, table: DynamoTable;
 
-const keyOf = (i: Item) => `${(i.PK ?? i.pk)!.S} ${(i.SK ?? i.sk)!.S}`;
+const keyOf = (i: Item) => `${i.PK!.S} ${i.SK!.S}`;
 const plain = (v?: AttributeValue) => (v?.N !== undefined ? Number(v.N) : v?.S ?? v?.BOOL);
 
 /** The conditions this API writes: comparisons and attribute_not_exists, joined by AND, OR, and brackets */
@@ -153,16 +152,5 @@ describe("a write sent again after its answer was lost", () => {
     drop = [true];
     const rev = await table.rev("t1");
     expect(await table.rev("t1")).toBe(rev);
-  });
-
-  it("adds an entry to the credit ledger once, and says it was added", async () => {
-    const credits = new CreditsTable("credits");
-    drop = [true];
-    expect(await credits.put({ pk: "CREDITS#u", sk: "E#1" }, { absent: true })).toBe(true);
-    expect(await credits.put({ pk: "CREDITS#u", sk: "E#1" }, { absent: true })).toBe(false);
-    expect(sent[1]!.token).toBe(sent[0]!.token);
-    expect(await credits.put({ pk: "CPOOL", sk: "m", version: 1 })).toBe(true);
-    drop = [true];
-    expect(await credits.put({ pk: "CPOOL", sk: "m", version: 2 }, { version: 1 })).toBe(true);
   });
 });

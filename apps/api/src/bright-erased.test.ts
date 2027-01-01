@@ -1,7 +1,6 @@
 // apps/api/src/bright-erased.test.ts - What happens to a shared sign-in account when bright has erased the person.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Credits, MemoryCreditStore } from "@neon1llc/credits";
 import type { Member, User } from "@1neon/domain";
 import { SIGNUP_PK } from "./lib/claim-signup.ts";
 import { createApp } from "./app.ts";
@@ -35,7 +34,7 @@ function account(email: string, sub: string) {
   directory.bright.add(email);
   directory.subjects.set(sub, email);
 }
-const ask = (sub: unknown = SUB, credits?: Credits) => brightErased({ repo, cfg, d: { directory, credits: credits && { ledger: credits } } as never }, sub);
+const ask = (sub: unknown = SUB) => brightErased({ repo, cfg, d: { directory } as never }, sub);
 /** The account is still there, and whether bright's group is */
 const left = () => ({ there: directory.users.has(EMAIL), bright: directory.bright.has(EMAIL) });
 
@@ -90,13 +89,6 @@ describe("a person 1NEON knows leaves bright's group and keeps the account", () 
 });
 
 describe("anything unsure keeps the account", () => {
-  it("paid AI credit", async () => {
-    const ledger = new Credits(new MemoryCreditStore(), { freeMonthly: 0, freePool: 0 });
-    await ledger.purchase(SUB, "cs_1", 5_000_000, 0, "card");
-    expect(await ask(SUB, ledger)).toEqual({ done: "kept", why: "credit" });
-    expect(left()).toEqual({ there: true, bright: true });
-  });
-
   it("another group, and a subject that isn't one", async () => {
     directory.bySubject = async () => ({ username: EMAIL, email: EMAIL, groups: ["bright", "other"] });
     expect(await ask()).toEqual({ done: "kept", why: "group" });

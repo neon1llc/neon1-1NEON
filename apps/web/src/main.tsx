@@ -102,10 +102,9 @@ const queries = new QueryClient({
 const page = <K extends string>(load: () => Promise<Record<K, () => React.ReactNode>>, name: K) => () =>
   load().then((m) => ({ Component: m[name] }));
 
-// The profile is drawn before its cards ask for anything, so their reads, and the credit card's code, start as it is opened
+// The profile is drawn before its cards ask for anything, so their read starts as it is opened
 const meReads = () => {
-  if (!pickPerson) for (const path of ["/me/security", "/me/credits"]) startEarly(path);
-  void import("./components/ai-credit.tsx").catch(() => undefined); // asked for again when the card draws
+  if (!pickPerson) startEarly("/me/security");
   return null;
 };
 

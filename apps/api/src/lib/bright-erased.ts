@@ -14,7 +14,7 @@ const OWED_S = 30 * 24 * 3600, PAUSE_MS = 200;
 export interface Ended {
   done: "deleted" | "kept" | "missing";
   // bright asks again after "error" and "rejoined"
-  why?: "invalid" | "unsure" | "operator" | "account" | "signup" | "deletion" | "credit" | "group" | "rejoined" | "error";
+  why?: "invalid" | "unsure" | "operator" | "account" | "signup" | "deletion" | "group" | "rejoined" | "error";
 }
 
 type Ctx = Pick<Kit, "repo" | "d" | "cfg">;
@@ -59,7 +59,7 @@ async function owed(k: Ctx, sub: string): Promise<Ended> {
 async function end(k: Ctx, sub: unknown): Promise<Ended> {
   // Cognito's subjects are UUIDs; nothing else goes into its search
   if (typeof sub !== "string" || !/^[\w-]{1,64}$/.test(sub)) return { done: "kept", why: "invalid" };
-  const { directory, credits } = k.d;
+  const { directory } = k.d;
   if (!directory.bySubject || !directory.leaveGroup || !directory.removeUser) return { done: "kept", why: "unsure" };
   const user: SignInAccount | undefined = await directory.bySubject(sub);
   if (!user) return owed(k, sub);
@@ -70,8 +70,7 @@ async function end(k: Ctx, sub: unknown): Promise<Ended> {
     await directory.leaveGroup(user.username, GROUP);
     return { done: "kept", why };
   }
-  // Paid credit is kept under this account, and another of neon1's groups is another use of it
-  if (credits && (await credits.ledger.balance(sub)).paid > 0) return { done: "kept", why: "credit" };
+  // Another of neon1's groups is another use of the account
   if (user.groups.some((g) => g !== GROUP)) return { done: "kept", why: "group" };
   // Out of the group, then removed as any account is: removeUser looks at the groups again, so someone bright has
   // taken back in the meantime is kept

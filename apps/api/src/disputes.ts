@@ -11,7 +11,6 @@ import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { PaymentEvent } from "./payments.ts";
 import { paymentAlert } from "./lib/paymentalert.ts";
-import { disputedTopUp } from "./topups.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -44,10 +43,6 @@ export async function settleDispute(k: K, e: PaymentEvent) {
   if (state === "closed" || d.amount <= 0) return;
   const meta = d.intent ? await k.d.payments!.metadataOf(d.intent) : {};
   const { tenantId, projectId, invoiceId } = meta;
-  if (meta.kind === "ai_credits") {
-    const done = state === "inquiry" ? "Its credit is unchanged: no money has moved." : await disputedTopUp(k, d.intent!, d.id, d.amount * 10_000, state === "won");
-    return tell(k, d, state, () => loose(k, d, state === "won" ? "A dispute over AI credit was won" : "A payment for AI credit is disputed", `The account is ${meta.accountId ?? "unknown"}. ${done}`));
-  }
   if (!tenantId || !projectId || !invoiceId) return tell(k, d, state, () => loose(k, d, "A disputed payment isn't matched to an invoice", "Stripe's record of the payment names no invoice. Find it in Stripe and check the books."));
 
   const found = await settling(async () => {

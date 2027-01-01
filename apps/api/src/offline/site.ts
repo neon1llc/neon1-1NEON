@@ -3,7 +3,6 @@
 
 
 import { AsyncLocalStorage } from "node:async_hooks";
-import { Credits, KvCreditStore, type KvTable } from "@neon1llc/credits";
 import { createApp } from "../app.ts";
 import type { Config } from "../config.ts";
 import type { Deps } from "../lib/kit.ts";
@@ -48,24 +47,6 @@ class LockedRecords implements Records {
     this.saved.set(key, structuredClone(record));
     this.changed();
   }
-}
-
-/** The AI credit ledger's table (handlers/credits-table.ts) over a list of rows */
-function creditsTable(rows: Data["credits"], changed: () => void): KvTable {
-  const at = (pk: unknown, sk: unknown) => rows.findIndex((r) => r.pk === pk && r.sk === sk);
-  const by = (field: string) => (a: Record<string, unknown>, b: Record<string, unknown>) => (String(a[field]) < String(b[field]) ? -1 : 1);
-  return {
-    async get(pk, sk) { return structuredClone(rows[at(pk, sk)]); },
-    async put(item, guard) {
-      const i = at(item.pk, item.sk);
-      if (guard && ("absent" in guard ? i >= 0 : rows[i]?.version !== guard.version)) return false;
-      rows.splice(i < 0 ? rows.length : i, i < 0 ? 0 : 1, structuredClone(item));
-      changed();
-      return true;
-    },
-    async query(pk, prefix = "") { return structuredClone(rows.filter((r) => r.pk === pk && String(r.sk).startsWith(prefix)).sort(by("sk"))); },
-    async byIndex(pk, prefix = "") { return structuredClone(rows.filter((r) => r.gsi1pk === pk && String(r.gsi1sk).startsWith(prefix)).sort(by("gsi1sk"))); },
-  };
 }
 
 
@@ -128,7 +109,6 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
     // The real place and throwaway-address lists. Only the DNS lookup is stood in for: a domain with "no-mail" in it takes none
     vetting: new (class extends RealVetting { override async mailDomain(domain: string) { return domain.includes("no-mail") ? "no_mail" as const : "ok" as const; } })(signupGuard()),
     guard: signupGuard(),
-    credits: { ledger: new Credits(new KvCreditStore(creditsTable(data.credits, changed)), { freeMonthly: 750_000, freePool: 15_000_000, enabled: true, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: faults.around("credit", money.checkout) },
   };
   const app = createApp(deps);
   const k = { repo: itsRepo, d: deps, cfg };

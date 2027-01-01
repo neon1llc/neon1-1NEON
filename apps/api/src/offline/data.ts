@@ -27,21 +27,18 @@ export interface Data {
   operators: string[];
   people: Person[];
   rows: Row[];
-  /** The AI credit ledger's own table */
-  credits: Record<string, unknown>[];
   accounts: Map<string, Account>;
   files: Map<string, { type: string; bytes: Uint8Array }>;
   mail: SentMail[];
   texts: { at: string; to: string; body: string }[];
   /** What Stripe would hold: the stand-in's own fields */
   payments: Record<string, unknown>;
-  checkout: Record<string, unknown>;
   /** The locked copies of signed and issued records */
   records: Map<string, unknown>;
 }
 
 export const emptyData = (about: string, now: string, operators: string[]): Data => ({
-  about, now, operators, people: [], rows: [], credits: [], accounts: new Map(), files: new Map(), mail: [], texts: [], payments: {}, checkout: {}, records: new Map(),
+  about, now, operators, people: [], rows: [], accounts: new Map(), files: new Map(), mail: [], texts: [], payments: {}, records: new Map(),
 });
 
 

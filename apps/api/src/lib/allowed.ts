@@ -76,10 +76,6 @@ export const ROUTES: Record<string, Line> = {
   "DELETE /me/passkeys/:id": "self",
   "GET /me/export": "self",
   "POST /me/deletion-request": "self",
-  "GET /me/ai-credit": "self",
-  "GET /me/credits": "self",
-  "GET /me/credits/quote": "self",
-  "POST /me/credits/checkout": "self",
 
   // neon1, across organizations
   "GET /all/projects": "neon1",
@@ -174,7 +170,7 @@ export const ROUTES: Record<string, Line> = {
   "GET /t/:tid/projects/:pid/items/:iid/comments": "read",
   "POST /t/:tid/projects/:pid/items/:iid/comments": "comment",
   "DELETE /t/:tid/projects/:pid/items/:iid/comments/:cid": "comment",
-  "POST /t/:tid/trin": ["read", "asks Neo about what the caller can read, within their credit"],
+  "POST /t/:tid/trin": ["read", "asks Neo about what the caller can read, within the day's and the month's limits"],
 
   // Projects and what is in them
   "GET /t/:tid/projects": "read",

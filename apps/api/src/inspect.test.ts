@@ -207,9 +207,8 @@ describe("what a page check may do, over every route", () => {
     expect(table.snapshot()).toEqual(before);
     expect((deps.mailer as MemoryMailer).sent).toEqual([]);
     expect(Object.entries(seen).filter(([, v]) => !v.some((x) => x < 400)).map(([r, v]) => `${r} ${[...new Set(v)]}`)).toEqual([
-      // Switched off here (the forms' checks, AI credit), or asked for with a code nobody has
+      // Switched off here (the forms' checks), or asked for with a code nobody has
       "GET /check/challenge/:action 404", "GET /form-gate/:form 404", "GET /go/:code 404",
-      "GET /me/ai-credit 404", "GET /me/credits 404", "GET /me/credits/quote 404",
       // No job was ever started here
       "GET /orgs/:tid/jobs/:id 404",
       // Files are listed, but a link to one would outlive the check (neon1 has none here, so 404)

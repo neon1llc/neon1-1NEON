@@ -110,20 +110,3 @@ form.agree-party { width: 100%; max-width: 26em; }
   .hours-table :is(.nowrap, .num) { white-space: normal; }
   .hours-table .tag { white-space: normal; }
 }
-
-/* AI credit on the profile: the balance, the amount and how to pay as chips, and the exact sum before anything is charged */
-.ai-credit-left { margin: var(--sp-3) 0 0; font-variant-numeric: tabular-nums; }
-.ai-credit-add { margin: var(--sp-4) 0 0; padding: 0; border: 0; display: grid; gap: var(--sp-3); justify-items: start; }
-.ai-credit-add legend { padding: 0; font-weight: 600; margin-bottom: var(--sp-2); }
-.ai-credit-custom { display: grid; gap: var(--sp-1); }
-.ai-credit-custom input { width: 8em; }
-.ai-credit-sum { margin: 0; display: grid; gap: var(--sp-1); min-width: min(100%, 18em); font-variant-numeric: tabular-nums; }
-.ai-credit-sum > div { display: flex; justify-content: space-between; gap: var(--sp-4); }
-.ai-credit-sum dd { margin: 0; }
-.ai-credit-sum > div:last-child { border-top: 1px solid var(--line); padding-top: var(--sp-1); }
-.ai-credit-how, .ai-credit-log { margin-top: var(--sp-3); }
-.ai-credit-log table { width: 100%; margin: var(--sp-2) 0; border-collapse: collapse; }
-.ai-credit-log th, .ai-credit-log td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; text-align: left; vertical-align: top; }
-.ai-credit-log th { font-weight: 600; }
-.ai-credit-log td:first-child { white-space: nowrap; }
-.ai-credit-log .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }

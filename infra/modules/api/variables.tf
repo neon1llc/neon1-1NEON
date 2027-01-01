@@ -141,8 +141,6 @@ variable "texts_live" {
   default     = false
 }
 
-# The shared AI credit ledger (neon1-credits-<stage>, one table across 1NEON and admin). Empty keeps Trin on its
-# own monthly ceilings above; set, they draw on each account's free allowance and paid credit instead
 variable "guard_table_name" {
   description = "The shared table of who may not sign up; empty leaves the bundled list only"
   type        = string
@@ -153,31 +151,6 @@ variable "guard_table_arn" {
   description = "ARN of the table of who may not sign up; empty gives no access"
   type        = string
   default     = ""
-}
-
-variable "credits_table_arn" {
-  description = "ARN of the shared AI credit ledger; empty gives no access"
-  type        = string
-  default     = ""
-}
-
-variable "credits_table_name" {
-  description = "Name of the shared AI credit ledger; empty keeps Trin on its own monthly limits"
-  type        = string
-  default     = ""
-}
-
-# Each account's free AI credit a month and all accounts' free credit together, in millionths of a dollar
-variable "ai_free_monthly_micro" {
-  description = "Free AI credit for each account a month, in millionths of a dollar"
-  type        = number
-  default     = 750000
-}
-
-variable "ai_free_pool_micro" {
-  description = "Free AI credit for all accounts together a month, in millionths of a dollar"
-  type        = number
-  default     = 15000000
 }
 
 # Trin, the project assistant: its answering model (a model or inference profile ID, such as qwen.qwen3-next-80b-a3b) and

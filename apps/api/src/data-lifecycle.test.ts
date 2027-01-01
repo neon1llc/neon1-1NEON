@@ -4,9 +4,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DocumentRecord } from "@1neon/domain";
-import { Credits, MemoryCreditStore } from "@neon1llc/credits";
 import { createApp } from "./app.ts";
-import { sweepCreditRecords } from "./lib/credits.ts";
 import { seed } from "./seed.ts";
 import { PURGE_DRAIN_MS, finishPurge, startPurge } from "./routes/prospects.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -122,22 +120,5 @@ describe("how long records stay", () => {
     const rules = tf.match(/^  rule \{\n    id[\s\S]*?^  \}/gm)!;
     const byAge = rules.filter((r) => /^\s*expiration \{(?! expired_object_delete_marker = true \})/m.test(r));
     expect(byAge.map((r) => r.match(/filter \{.*\}/)![0])).toEqual(['filter { prefix = "t/_bugs/" }']);
-  });
-
-  it("ends AI credit records after seven years, and keeps credit a person bought", async () => {
-    const store = new MemoryCreditStore();
-    let now = new Date("2026-12-22T12:00:00Z");
-    const ledger = new Credits(store, undefined, () => now);
-    await ledger.purchase("a", "cs_1", 5_000_000, 500_000, "card");
-    now = new Date("2033-12-31T12:00:00Z");
-    expect(await sweepCreditRecords({ ledger, topUpUrl: "" })).toEqual({ ended: 0 });
-    now = new Date("2034-01-01T12:00:00Z");
-    expect(await sweepCreditRecords({ ledger, topUpUrl: "" })).toEqual({ ended: 1 });
-    expect(store.entries.has("buy:cs_1")).toBe(false);
-    expect((await ledger.balance("a")).paid).toBe(4_500_000);
-    // The scheduled run does it
-    expect(readFileSync(new URL("./handlers/api.ts", import.meta.url), "utf8")).toContain("sweepCreditRecords(deps.credits,");
-    // Without a ledger there is nothing to end
-    expect(await sweepCreditRecords(undefined)).toBeUndefined();
   });
 });

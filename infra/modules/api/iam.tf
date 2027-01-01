@@ -165,15 +165,6 @@ data "aws_iam_policy_document" "api" {
       resources = [statement.value]
     }
   }
-  # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with admin
-  dynamic "statement" {
-    for_each = var.credits_table_arn == "" ? [] : [var.credits_table_arn]
-    content {
-      sid       = "Credits"
-      actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
-      resources = [statement.value, "${statement.value}/index/*"]
-    }
-  }
   # Trin: its answering model through its US profile, and the embedding model it searches with
   dynamic "statement" {
     for_each = var.trin_model == "" ? [] : [var.trin_model]

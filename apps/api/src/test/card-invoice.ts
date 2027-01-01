@@ -67,7 +67,7 @@ export const now = async () => {
   return { status: it.status, owed: balanceOf(it, all), payable: payableOn(it, all), state: invoiceState(it, all, "2020-01-01") };
 };
 
-export const alerts = () => mailer.sent.filter((m) => /Payment disputed|Disputed payment|Question about|disputed payment|AI credit/i.test(m.subject));
+export const alerts = () => mailer.sent.filter((m) => /Payment disputed|Disputed payment|Question about|disputed payment/i.test(m.subject));
 
 export async function paidByCard() {
   await issueDeposit();
