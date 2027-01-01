@@ -2,7 +2,7 @@
 // drafted deposit or final can't ask for the same money again, in turn or from two tabs at once. Honest cases still go out.
 
 
-import { InvoiceFields, finalLines, invoiceTotal, lineCents, refundCredit, type Item } from "@1neon/domain";
+import { InvoiceFields, finalLines, invoiceChanges, invoiceTotal, lineCents, refundCredit, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { MemoryPayments } from "./payments.ts";
@@ -597,6 +597,24 @@ describe("a line that takes money off once something was billed", () => {
     expect(await refund()).toBe(0);
   });
 
+  it("isn't left short when the deposit it takes off is voided before it is issued", async () => {
+    const deposit = await out(drafted);
+    const final = (await by([{ text: "Full price", unitCents: PRICE, ref: (await decision()).id }, { text: "Less the deposit", unitCents: -DEPOSIT, off: "billed" }], "final")).json as Item;
+    expect((await voids(deposit)).status).toBe(200);
+    expect(await issue(final)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+  });
+
+  it("is the only line that says what it takes off", async () => {
+    expect((await by([{ text: "Deposit", unitCents: DEPOSIT, off: "discount" }], "deposit")).status).toBe(400);
+    expect((await by([{ text: "Deposit", unitCents: DEPOSIT }], "deposit")).status).toBe(201);
+  });
+
+  it("has a changed choice on record", () => {
+    const f = (off: "discount" | "billed") => InvoiceFields.parse({ type: "progress", lines: [{ text: "Work", unitCents: 90_000 }, { text: "Less payment", unitCents: -10_000, off }] });
+    expect(invoiceChanges(f("discount"), f("discount"))).toEqual([]);
+    expect(invoiceChanges(f("discount"), f("billed"))).toEqual(['line "Less payment" -$100.00 (a discount) → -$100.00 (takes off earlier billing)']);
+  });
+
   it("lets a line that names the work be a discount", async () => {
     await out(drafted);
     await out3("progress", { text: "Work so far", unitCents: 100_000 }, { text: "Discount", unitCents: -10_000, off: "discount", ref: (await decision()).id });
@@ -671,6 +689,14 @@ describe("found on the second recheck", () => {
     const part = await out((await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json);
     expect(await voids(credit)).toMatchObject({ status: 409, json: { error: "already_billed" } });
     expect((await voids(part)).status).toBe(200);
+    expect((await voids(credit)).status).toBe(200);
+  });
+
+  it("lets a refund on a suggested deposit be voided while an estimate has no hours", async () => {
+    await estimate();
+    const first = await out(await typed("deposit", 0, { lines: undefined }));
+    const credit = await older("credit", "INV-T-2", [{ text: "Refund on the deposit", unitCents: 10_000, ref: (await decision()).id }], { appliesTo: first.id, refund: true });
+    await out(await typed("progress", 5_000));
     expect((await voids(credit)).status).toBe(200);
   });
 });

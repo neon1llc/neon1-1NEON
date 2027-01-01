@@ -159,14 +159,16 @@ export function stageChanges(before: readonly { id: string; name: string; exit?:
 }
 
 
-const dollars = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const lineWords = (l: InvoiceLine) => `${l.qty === 1 ? "" : `${l.qty} × ${dollars(l.unitCents)} = `}${dollars(lineCents(l))}`;
+const dollars = (cents: number) => `${cents < 0 ? "-" : ""}$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// What a line that takes money off was said to be
+export const OFF_WORDS = { discount: "a discount", billed: "takes off earlier billing" };
+const lineWords = (l: InvoiceLine) => `${l.qty === 1 ? "" : `${l.qty} × ${dollars(l.unitCents)} = `}${dollars(lineCents(l))}${l.off ? ` (${OFF_WORDS[l.off]})` : ""}`;
 
 
 /** What changed on an invoice draft, one line each; empty when nothing did */
 export function invoiceChanges(before: InvoiceFields, after: InvoiceFields): string[] {
   const out: string[] = [];
-  const same = (a: InvoiceLine, b: InvoiceLine) => a.text === b.text && a.qty === b.qty && a.unitCents === b.unitCents;
+  const same = (a: InvoiceLine, b: InvoiceLine) => a.text === b.text && a.qty === b.qty && a.unitCents === b.unitCents && a.off === b.off;
   const gone = [...before.lines];
   const added = after.lines.filter((l) => {
     const i = gone.findIndex((x) => same(x, l));

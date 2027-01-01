@@ -590,8 +590,9 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     const before = credit ? [] : invoices.filter((i) => (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit");
     const named = before.slice(0, 3).map((i) => { const x = InvoiceFields.parse(i.fields); return `${x.number}, ${TYPE_WORDS[x.type].toLowerCase()} ${money(invoiceTotal(x))}, ${STATE_WORDS[invoiceState(i, items, today)]}`; });
     const already = before.length ? ` Already invoiced here: ${named.join("; ")}${before.length > 3 ? `; and ${before.length - 3} more` : ""}.` : "";
+    const off = f.lines.flatMap((l) => (l.off ? [` "${l.text}" ${l.off === "billed" ? "takes off earlier billing" : "is a discount"}.`] : [])).join("");
     const told = own ? "It opens to pay." : credit ? `${org.name} is told.` : `${org.name} is told and can pay it.`;
-    if (!(await ask({ title: `Issue this ${what} for ${money(Math.abs(invoiceTotal(f)))}?`, body: `${told}${credit ? "" : " Once issued it can't be edited, only voided."}${already}`, yes: "Issue" }))) return;
+    if (!(await ask({ title: `Issue this ${what} for ${money(Math.abs(invoiceTotal(f)))}?`, body: `${told}${credit ? "" : " Once issued it can't be edited, only voided."}${off}${already}`, yes: "Issue" }))) return;
     await act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? (credit ? "Issued." : "Issued. It's open to pay now.") : credit ? "Issued. The client is told." : "Issued. The client is told and can pay it now.");
   };
   // neon1's own organization is its own client: there neon1 pays like any client would

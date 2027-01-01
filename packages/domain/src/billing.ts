@@ -100,7 +100,7 @@ export const InvoiceLine = z.object({
   ref: id.optional(),
   // A line typed to take money off says what it is, once anything was billed: a discount, or what was billed before (offUnsaid)
   off: z.enum(["discount", "billed"]).optional(),
-});
+}).refine((l) => !l.off || l.unitCents < 0, "Only a line that takes money off says what it takes off.");
 export type InvoiceLine = z.infer<typeof InvoiceLine>;
 
 /** Who the invoice is addressed to, as it stood when issued */
@@ -873,8 +873,8 @@ export function billedSinceRefund(on: Rec, credit: Rec, items: Rec[]): Rec | und
   if (!creditCounts(credit, items)) return undefined;
   items = items.filter((i) => i.id !== credit.id);
   const back = tied(items).find((i) => i.id === on.id) ?? on;
-  // What was billed since is known by now, so a deposit is held to the hours too, not to the high end
-  const at = asksFor({ ...InvoiceFields.parse(back.fields), type: "progress" }, items.filter((i) => i.id !== on.id));
+  // What was billed since is known by now, so a deposit is held to the hours too, and to the high end only while there are none
+  const at = asksFor({ ...InvoiceFields.parse(back.fields), type: "progress", typed: true }, items.filter((i) => i.id !== on.id));
   return at && at.asks > at.left ? at.on.filter((i) => String(i.fields.issuedAt ?? "") > String(credit.fields.issuedAt ?? "~")).at(-1) : undefined;
 }
 

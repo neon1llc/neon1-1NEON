@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, OFF_WORDS, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/billing.tsx";
@@ -157,7 +157,7 @@ export function InvoicePage() {
         <table className="sh-table cards">
           <thead><tr><th>Description</th><th className="sh-num">Qty</th><th className="sh-num">Unit</th><th className="sh-num">Amount</th></tr></thead>
           <tbody>
-            {f.lines.map((l, i) => <tr key={i}><td data-label="Description">{l.text}</td><td className="sh-num" data-label="Qty">{l.qty}</td><td className="sh-num" data-label="Unit">{money(l.unitCents)}</td><td className="sh-num" data-label="Amount">{lineAmount(l)}</td></tr>)}
+            {f.lines.map((l, i) => <tr key={i}><td data-label="Description">{l.text}{it.status === "draft" && l.off && <span className="small muted"> ({OFF_WORDS[l.off]})</span>}</td><td className="sh-num" data-label="Qty">{l.qty}</td><td className="sh-num" data-label="Unit">{money(l.unitCents)}</td><td className="sh-num" data-label="Amount">{lineAmount(l)}</td></tr>)}
             {f.taxCents > 0 && <tr><td data-label="Description">Sales tax</td><td className="sh-num" /><td className="sh-num" /><td className="sh-num" data-label="Amount">{money(f.taxCents)}</td></tr>}
           </tbody>
           <tfoot>

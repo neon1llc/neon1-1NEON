@@ -128,7 +128,7 @@ function overWords({ by, left, deposit }: NonNullable<ReturnType<typeof overBill
 /** Refuse a line that takes money off without saying what it is, once the work was billed */
 export function sayOff(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Item[], status: 400 | 409 = 400) {
   const line = offUnsaid(draft, items);
-  if (line) fail(status, "say_what_is_off", status === 409 ? `"${line.text}" takes money off. Delete this draft, and on a new one say whether that is a discount or takes off earlier billing.` : `"${line.text}" takes money off. Say whether it is a discount ("off": "discount") or takes off earlier billing ("off": "billed").`);
+  if (line) fail(status, "say_what_is_off", status === 409 ? `"${line.text}" takes money off. Delete this draft, and on a new one say whether that is a discount or takes off earlier billing.` : `"${line.text}" takes money off. Say whether it is a discount or takes off earlier billing.`);
 }
 
 
@@ -183,7 +183,8 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   // A credit on a voided invoice comes off the invoice that bills that work again
   if (f.type !== "credit" && creditedLines(f.lines, items).length) fail(409, "credited", "Part of this was credited on an invoice voided since. Delete this draft and make a new one, which takes the credit off.");
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
-  const voided = voidedSince(f, items.filter((i) => i.id !== it.id), it.createdAt);
+  // A typed line that takes off what was billed is read as one 1NEON worked out
+  const voided = voidedSince(f.lines.some((l) => l.off === "billed") ? { ...read, sawIssued: f.sawIssued } : f, items.filter((i) => i.id !== it.id), it.createdAt);
   if (voided) fail(409, "under_billed", `${String(voided.fields.number)} was voided after this draft was made, so this draft asks for less than is left to bill. Delete it and make a new one.`);
   if (spentAlready(f, items.filter((i) => i.id !== it.id))) fail(409, "already_given", "This is more than is owed back, or it was already refunded or taken off. Delete this draft, or make it a discount.");
   return read;
