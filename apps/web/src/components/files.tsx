@@ -336,6 +336,7 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
     if (!(await ask({ title: `Delete ${d.name}?`, body: "It's deleted for everyone in this organization and can't be downloaded again.", yes: "Delete", danger: true }))) return;
     try {
       await api(`/t/${org.id}/docs/${d.id}${q(d)}`, { method: "DELETE" });
+      toast(`Deleted ${d.name}`);
     } catch (e) {
       toast(problem(e));
     }

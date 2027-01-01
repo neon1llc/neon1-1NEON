@@ -359,7 +359,7 @@ export function MePage() {
               </label>
             ))}
           </div>
-          <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>{draft.menu === "mini" ? "A slim menu of icons stays on the left. The menu button opens the full menu over it." : "The menu button opens the full menu. Tap outside it to close it."}</p>
+          <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>{draft.menu !== "mini" ? "The menu button opens the full menu. Tap outside it to close it." : matchMedia("(max-width: 640px)").matches ? "Mini shows on a tablet or computer. A phone keeps its bottom bar." : "A slim menu of icons stays on the left. The menu button opens the full menu over it."}</p>
         </fieldset>
         </section>
         {/* Two-step verification: any one of these confirms it's you before admin actions */}

@@ -57,6 +57,9 @@ export function run(steps: Step[], onDone?: () => void) {
     onDone?.();
     return;
   }
+  // The spotlight scrolls to each step, so a finished or closed tour puts the page back where it was
+  const page = document.documentElement.classList.contains("body-scrolls") ? document.body : document.documentElement;
+  const top = page.scrollTop;
   const d = driver({
     steps: list,
     showProgress: list.length > 1,
@@ -74,7 +77,9 @@ export function run(steps: Step[], onDone?: () => void) {
     onDestroyed: () => {
       const was = current;
       current = undefined;
-      if (!was?.quiet) onDone?.();
+      if (was?.quiet) return;
+      page.scrollTop = top;
+      onDone?.();
     },
   });
   current = { d, quiet: false };
@@ -90,7 +95,7 @@ const FRAME: Step[] = [
   // With the menu tucked away (a desktop's default), Home points at the 1NEON mark and Projects at the menu button
   { at: "nav-home", also: ".top-brand", title: "Home", text: "Start here. It shows what needs you." },
   { at: "nav-projects", also: "[data-tour=menu]", title: "Projects", text: "A project is one piece of work, with its requests, tasks, results, and files. Most move through Needs, Execute, Observe, and Normalize, which makes the result the normal way you work." },
-  { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. The sliders at its foot set theme, size, and motion. Choose Mini on your profile to keep the menu's icons on screen." },
+  { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. The sliders at its foot set theme, size, and motion." },
   { at: "search", title: "Search", text: "Find any project, task, person, or file, or start something new." },
   { at: "help", ...HELP_IN_MENU, title: "Help", text: "Tap ? on any page for a short guide to it.", alsoText: "In Menu, Help for this page is a short guide to any page." },
 ];
@@ -103,5 +108,9 @@ function chatStep(trin: boolean, operator: boolean): Step {
   return { at: "neo", also: ".n1chat-launch", title: trin ? "Neo and chat" : "Chat", text: `Ask ${asks}, or ${talk}.` };
 }
 
+// A phone keeps its bottom bar and has no Mini menu, so only wider screens hear of it
+const MINI = " Choose Mini on your profile to keep the menu's icons on screen.";
+const frame = (): Step[] => (matchMedia("(max-width: 640px)").matches ? FRAME : FRAME.map((s) => (s.at === "menu" ? { ...s, text: s.text + MINI } : s)));
+
 /** The whole welcome tour, around the steps of the page it starts on */
-export const welcomeSteps = (page: Step[], trin: boolean, operator: boolean): Step[] => [...FRAME, chatStep(trin, operator), ...page, LAST];
+export const welcomeSteps = (page: Step[], trin: boolean, operator: boolean): Step[] => [...frame(), chatStep(trin, operator), ...page, LAST];
