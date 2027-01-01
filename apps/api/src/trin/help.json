@@ -1,8 +1,8 @@
 {
- "ref": "c48d5b0f56a30ad345f1f0a5da78c5d8470d23b8",
- "commit": "c48d5b0f56a30ad345f1f0a5da78c5d8470d23b8",
- "digest": "sha256:b7b7a0c92538ef642f74071989298dc6bac0dcf7fba16aaba14ad1c66f67d898",
- "chars": 101218,
+ "ref": "v0.60.0",
+ "commit": "628dfbce60a7eed002da3a8d341bdb85695833e4",
+ "digest": "sha256:96e957d97b221a327ad8f983595398fa30d70cbf1a01f7cd2dfb69b3500aab7d",
+ "chars": 101100,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -467,7 +467,7 @@
   {
    "title": "1NEON help: Why is so much of neon1 free?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Why is so much of neon1 free?\nBecause most of it was built by AI from knowledge that was already public, and neon1 doesn't think that is worth a paywall. What's paid is a person's time on your own problem. [What neon1 gives away, and why](../company/gives-away.md) has the list and the reasoning."
+   "text": "Why is so much of neon1 free?\nBecause the knowledge in it was already public, and neon1 doesn't think that is worth a paywall. What's paid is a person's time on your own problem."
   },
   {
    "title": "1NEON help: How long does a project take?",
