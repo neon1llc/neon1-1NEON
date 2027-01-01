@@ -10,6 +10,7 @@ import { signupGuard } from "../lib/guard.ts";
 import { useClockStore as setClockStore } from "../lib/time.ts";
 import type { Records } from "../payments.ts";
 import { MemoryNotifier, MemoryStorage } from "../services.ts";
+import { runArchiveJob } from "../routes/archive.ts";
 import { Repo } from "../store/repo.ts";
 import type { MemoryTable } from "../store/memory.ts";
 import { RealVetting } from "../vetting/real.ts";
@@ -72,8 +73,8 @@ export interface Site {
 }
 
 
-/** Start 1NEON over this data, which it reads and writes from here on. `table` is another backend, for compare.ts */
-export async function offlineSite(data: Data, opts: { publicUrl?: string; changed?: () => void; table?: MemoryTable } = {}): Promise<Site> {
+/** Start 1NEON over this data, which it reads and writes from here on. `table` is another backend, for compare.ts. `sessionKey` and `worker` are production's two switches (infra/envs/prod/main.tf: read_secrets, worker) */
+export async function offlineSite(data: Data, opts: { publicUrl?: string; changed?: () => void; table?: MemoryTable; sessionKey?: string; worker?: boolean } = {}): Promise<Site> {
   refuseDeployed();
   closeNetwork();
   const publicUrl = opts.publicUrl ?? "http://localhost:4173";
@@ -90,7 +91,7 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
 
   const keepMail = (mail: SentMail) => { data.mail.push(mail); changed(); };
   const signin = new SignInStandIn(data, publicUrl, keepMail, changed);
-  const cfg: Config = { env: "prod", publicUrl, operatorEmails: data.operators, devAuth: false, signup: true, malwareScan: true, phoneHoldKey: "offline-phone-hold", smsNumber: "+18885550100", mailFrom: "hello@neon1.tech" };
+  const cfg: Config = { env: "prod", publicUrl, operatorEmails: data.operators, devAuth: false, signup: true, malwareScan: true, phoneHoldKey: "offline-phone-hold", smsNumber: "+18885550100", mailFrom: "hello@neon1.tech", ...(opts.sessionKey ? { sessionKey: opts.sessionKey } : {}) };
   const money = new Money(data, publicUrl, (body, signature) => api("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": signature }, body }));
 
   const deps: Deps = {
@@ -112,6 +113,8 @@ export async function offlineSite(data: Data, opts: { publicUrl?: string; change
   };
   const app = createApp(deps);
   const k = { repo: itsRepo, d: deps, cfg };
+  // The worker answers in its own time: here, once the request that asked has been answered
+  if (opts.worker) deps.worker = { async start(id) { setTimeout(() => void runArchiveJob(k, id), 0); } };
 
   // auth.ts reaches Cognito's token addresses with fetch; every other address is refused
   globalThis.fetch = async (input, init) => {
