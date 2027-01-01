@@ -28,7 +28,7 @@ import { senderOf } from "../lib/edge.ts";
 import { machineRoutes } from "../machine.ts";
 
 
-// The API has 28 seconds for a request. A report gets most of them, and the notice that it failed the rest
+// The API has 28 seconds for a request. A report still going by now may not finish in them
 const REPORT_MS = 20_000;
 
 
@@ -163,16 +163,28 @@ export function authRoutes(app: App, k: Kit) {
     const user = link ? await repo.getUser(link.userId) : undefined;
     if (!link || !user) fail(410, "link_used", "This link has been used or has expired.");
     await hold(repo, user.id);
+    // They hear of a report at once, not only when a later press gets through, and then that it did. Not after a press beside
+    // this one has finished it: the link is spent by then
+    let told: Promise<void> | undefined;
+    const unfinished = () => told ??= quietly("admin notice", async () => {
+      const now = await peekNotMe(repo, token);
+      if (!now || now.toldFailed) return;
+      await tellAdmins(k, user, false);
+      await now.failureTold();
+    });
+    // Nothing is cut short for it: a slow report goes on, and the notice has gone out if the request dies with it
+    const slow = setTimeout(unfinished, REPORT_MS);
     try {
-      // Cut off while the request still has time to tell them
-      await bounded(() => shutReported(k, user), REPORT_MS);
+      await shutReported(k, user);
       // The next new browser is told at once, whatever was sent in the last hour
       await repo.table.write([{ delete: keys.alert(user.id) }]);
       await link.use();
     } catch (e) {
-      // They hear of a report at once, not only when a later press gets through, and then that it did
-      if (!link.toldFailed) await quietly("admin notice", async () => { await tellAdmins(k, user, false); await link.failureTold(); });
+      await unfinished();
       throw e;
+    } finally {
+      clearTimeout(slow);
+      await told;
     }
     await quietly("admin notice", () => tellAdmins(k, user));
     return c.json({ ok: true });

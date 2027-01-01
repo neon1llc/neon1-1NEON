@@ -1,7 +1,7 @@
 // apps/api/src/after-report.test.ts - After "This wasn't me" nothing an intruder added at Cognito opens the account, in 1NEON or in
 // bright, and a step that fails leaves the link usable.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LambdaAfterReport, type AfterReport } from "./after-report.ts";
 import { createApp } from "./app.ts";
 import { cognitoKeys } from "./handlers/after-report.ts";
@@ -137,16 +137,16 @@ describe("the functions it asks", () => {
 
 describe("in 1NEON", () => {
   const OP = "operator@example.test";
-  let repo: Repo, uid: string, email: string, calls: string[], down: string, locked: boolean, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined, mailer: MemoryMailer;
+  let repo: Repo, uid: string, email: string, calls: string[], down: string, locked: boolean, held: Promise<void> | undefined, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined, mailer: MemoryMailer;
   beforeEach(async () => {
     repo = new Repo(new MemoryTable());
     const s = await seed(repo, OP);
-    uid = s.raj.id; email = s.raj.email; calls = []; down = ""; locked = false; asked = undefined; mailer = new MemoryMailer();
+    uid = s.raj.id; email = s.raj.email; calls = []; down = ""; locked = false; held = undefined; asked = undefined; mailer = new MemoryMailer();
     await repo.table.write([{ put: { PK: `USER#${uid}`, SK: "COGNITO#sub-raj" }, guard: { always: true } }]);
     const step = (name: string) => { if (down && name.startsWith(down)) throw new Error("down"); calls.push(name); };
     const directory = Object.assign(new MemoryDirectory(), { signOut: async () => step("sign out"), dropTotp: async () => step("no authenticator") });
     const after: AfterReport = {
-      clean: async (a) => { step("clean"); asked = a; return locked ? { subs: [], kept: [], later: true } : { subs: ["sub-raj", "sub-unseen"], kept: ["old"], later: false }; },
+      clean: async (a) => { if (held) { calls.push("waiting"); await held; } step("clean"); asked = a; return locked ? { subs: [], kept: [], later: true } : { subs: ["sub-raj", "sub-unseen"], kept: ["old"], later: false }; },
       endInBright: async (subs, reported, kept) => step(`bright ${subs} ${reported} ${kept}`),
       trustInBright: async (subs, id) => step(`trust ${subs} ${id}`),
     };
@@ -187,6 +187,27 @@ describe("in 1NEON", () => {
     expect(await post("/auth/not-me", { token })).toBe(200);
     expect(notices()).toHaveLength(2);
     expect(notices()[1]).toContain("Every device was signed out");
+  });
+  it("tells neon1 of a slow report while it goes on, and nothing of one that another press finished first", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (const beside of [false, true]) {
+        mailer.sent.length = 0;
+        const token = await notMeToken(repo, uid), notices = () => mailer.sent.filter((m) => m.to === OP && m.subject.startsWith("Reported sign-in")).map((m) => m.text.includes("didn't finish"));
+        let go = () => {};
+        held = new Promise<void>((done) => { go = done; });
+        calls.length = 0;
+        const first = post("/auth/not-me", { token });
+        await vi.waitFor(() => expect(calls).toContain("waiting"));
+        held = undefined;
+        if (beside) expect(await post("/auth/not-me", { token })).toBe(200);
+        await vi.advanceTimersByTimeAsync(20_000);
+        if (!beside) await vi.waitFor(() => expect(notices()).toEqual([true]));
+        go();
+        expect(await first).toBe(200);
+        expect(notices()).toEqual(beside ? [false, false] : [true, false]);
+      }
+    } finally { vi.useRealTimers(); }
   });
   it.each(["/auth/not-me", "/me/security/signout-all"])("ends 1NEON's own sessions before it waits for Cognito: %s", async (path) => {
     const token = await notMeToken(repo, uid), raise = repo.raiseAssuranceFloor.bind(repo);
