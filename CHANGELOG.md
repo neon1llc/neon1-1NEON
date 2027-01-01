@@ -2,10 +2,10 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
-## Unreleased
+## v0.34.1 - 2027-01-01
 
 ### Fixed
-- "This wasn't me" removes what was added to your account in the last seven days at once, also where bright signs in with it, and ends your sign-ins in both. **Sign out everywhere** ends bright's at once too.
+- "This wasn't me" removes what was added to your account in the last seven days at once, also where bright signs in with it, and ends your sign-ins in both. **Sign out everywhere** ends bright's at once too. If a part of it can't finish, admins and neon1 are told then, and again once it has.
 
 ## v0.34.0 - 2027-01-01
 
