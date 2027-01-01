@@ -514,7 +514,7 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
       : <>{ask === "sent" ? "neon1 has your first read request, and the reply comes by email. " : ask === "requested" ? "You've requested a first read. " : ""}Nothing needs you right now.{!prospect && <> {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>}<Behind project={p} items={items} /></>;
     if (ask === "outline" && mayWrite && !asked.isLoading) action = { to: `/o/${org.slug}/workspace?ask=${p.key}#next-step`, label: "Request a first read" };
   } else if (stage?.exit) {
-    text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> When it is, move it to <b>{nextName}</b>.</> : ""}</>;
+    text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> Once that's done, move it to <b>{nextName}</b>.</> : ""}</>;
     if (drives && !gated) move = ahead;
   } else if (ahead && drives && !gated) {
     text = <>When <b>{stage?.name ?? "this lane"}</b> is done, move the project to <b>{nextName}</b>.</>;
@@ -2258,7 +2258,7 @@ function Accept({ item, path, project }: { item: Item; path: string; project: Pr
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
   const f = HandoffFields.safeParse(item.fields);
   const accepted = f.success ? f.data.accepted : undefined;
-  if (accepted) return <p className="accepted-note">Accepted by {accepted.name}, {dateLabel(accepted.at)}{accepted.note ? `: ${accepted.note}` : ""}{accepted.signature ? `, signed "${accepted.signature.typedName}"` : ""}{accepted.quote && <span className="accepted-quote">“{accepted.quote.text}” {accepted.quote.mayQuote ? "neon1 may quote this, without names." : "Not for publishing."}</span>}</p>;
+  if (accepted) return <p className="accepted-note">Accepted by {accepted.name}, {dateLabel(accepted.at)}{accepted.note ? `: ${accepted.signature ? accepted.note.replace(/[.\s]+$/, "") : accepted.note}` : ""}{accepted.signature ? `, signed "${accepted.signature.typedName}"` : ""}{accepted.quote && <span className="accepted-quote">“{accepted.quote.text}” {accepted.quote.mayQuote ? "neon1 may quote this, without names." : "Not for publishing."}</span>}</p>;
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
   // A step already ticked waits for the one signature under the list; this accepts a step that isn't
   // done yet, on its own, which also marks it done

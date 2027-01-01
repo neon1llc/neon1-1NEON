@@ -5,7 +5,7 @@
 
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
-import { hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { approvalAmount, changeCostWords } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoice-words.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
@@ -581,6 +581,19 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     refresh();
   };
   const [pay, payPage] = usePay(path);
+  // Issuing asks the client for money and tells them, and an issued invoice can't be edited. So it asks first, and
+  // names what this project has already invoiced: a deposit typed by hand leaves the drafted one still waiting
+  const issue = async (inv: Item) => {
+    const f = InvoiceFields.parse(inv.fields);
+    const credit = f.type === "credit";
+    const what = credit ? (isRefund(inv, items) ? "refund" : "discount") : TYPE_WORDS[f.type].toLowerCase();
+    const before = credit ? [] : invoices.filter((i) => (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit");
+    const named = before.slice(0, 3).map((i) => { const x = InvoiceFields.parse(i.fields); return `${x.number}, ${TYPE_WORDS[x.type].toLowerCase()} ${money(invoiceTotal(x))}, ${STATE_WORDS[invoiceState(i, items, today)]}`; });
+    const already = before.length ? ` Already invoiced here: ${named.join("; ")}${before.length > 3 ? `; and ${before.length - 3} more` : ""}.` : "";
+    const told = own ? "It opens to pay." : credit ? `${org.name} is told.` : `${org.name} is told and can pay it.`;
+    if (!(await ask({ title: `Issue this ${what} for ${money(Math.abs(invoiceTotal(f)))}?`, body: `${told}${credit ? "" : " Once issued it can't be edited, only voided."}${already}`, yes: "Issue" }))) return;
+    await act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? (credit ? "Issued." : "Issued. It's open to pay now.") : credit ? "Issued. The client is told." : "Issued. The client is told and can pay it now.");
+  };
   // neon1's own organization is its own client: there neon1 pays like any client would
   const own = isOwnOrg(org.slug);
   // The invoice's page, where the client reads it and pays: a link neon1 can send by text or email
@@ -662,7 +675,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && !awaitsAcceptance(project, items, f.type, inv) && f.autopay?.off?.why !== "another_way" && !charging && (f.autopay?.held || !["scheduled", "started"].includes(f.autopay?.status ?? "")) && !(f.autopay?.status === "failed" && f.autopay.pm === org.payMethod.id) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, !f.autopay || f.autopay.status === "off" || f.autopay.held ? "Scheduled, and the client is told. The invoice shows the day." : "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}{(!f.autopay || f.autopay.status === "off" || f.autopay.held) && ` in ${AUTOPAY_NOTICE_DAYS} business days`}</button>}
                 {/* The demo has no bank, so the visitor plays it: the transfer clears, or is refused */}
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
-                {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, f.type === "credit" ? (own ? "Issued." : "Issued. The client is told.") : own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
+                {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void issue(inv)}>Issue</button>}
                 {me.operator && inv.status === "draft" && <button className="btn btn-ghost btn-sm" onClick={() => void drop(inv)}>Delete</button>}
                 {me.operator && owedBack > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
                 {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}

@@ -55,7 +55,7 @@ export function AllSettings() {
     void act(paused ? "Sign-up is paused" : "Sign-up is open", () => api("/signup", { method: "PUT", body: { paused } }));
   };
   const pause = async () => {
-    if (!(await ask({ title: "Pause 1NEON?", body: "Every organization reads only for everyone but you, sign-up closes, and the message shows on every page, the sign-in page, and neon1.tech.", yes: "Pause", danger: true }))) return;
+    if (!(await ask({ title: "Pause 1NEON?", body: "Every organization is read-only for everyone but you, sign-up closes, and the message shows on every page, the sign-in page, and neon1.tech.", yes: "Pause", danger: true }))) return;
     void act("1NEON is paused", () => api("/platform/pause", { method: "PUT", body: { on: true, ...(note.trim() ? { note: note.trim() } : {}), ...(end ? { until: localToIso(end) } : {}) } }).then(() => { setNote(""); setEnd(""); }));
   };
   const resume = async () => {
@@ -81,7 +81,7 @@ export function AllSettings() {
                 </>
               ) : (
                 <form className="stack-tight" onSubmit={(e) => { e.preventDefault(); void pause(); }}>
-                  <p className="small">Every organization reads only for everyone but you.</p>
+                  <p className="small">Every organization is read-only for everyone but you.</p>
                   <label className="field">
                     <span>Message <small className="muted">(optional)</small></span>
                     <textarea rows={3} maxLength={400} value={note} placeholder="1NEON is read only for now. Nothing is lost, and everything opens again shortly." onChange={(e) => setNote(e.target.value)} />

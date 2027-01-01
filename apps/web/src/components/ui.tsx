@@ -279,7 +279,7 @@ export function daysLate(target: string | undefined, closed = false, today?: str
 /** A due date, the same wherever one is listed: the date, and in red how far past it open work is, in words not color alone */
 export function Due({ date, late, className = "" }: { date?: string; late: number; className?: string }) {
   if (!date) return null;
-  return <span className={`small ${className} ${late ? "due-late" : "muted"}`}>{dateLabel(date)}{late > 0 && ` · ${late}d late`}</span>;
+  return <span className={`small ${className} ${late ? "due-late" : "muted"}`}>{dateLabel(date)}{late > 0 && ` · ${late}d\u00a0late`}</span>;
 }
 
 /** A project's target date for lists */

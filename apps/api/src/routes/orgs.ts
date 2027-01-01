@@ -25,6 +25,9 @@ export function orgRoutes(app: App, k: Kit) {
     const slug = input.slug ?? slugify(input.name);
     if (input.test && isOwnOrg(slug)) fail(409, "own_org", "neon1's own organization can't be a test organization.");
     input.place = await checkFace(d.vetting, input.place, input.link);
+    // The form asks for a name alone, so a clash is said about the name. Looked up first, so a refused try keeps no client number
+    const taken = () => fail(409, "slug_taken", input.slug ? `The address "${slug}" is taken. Choose another.` : `Another organization already uses the address "${slug}". Use a different name.`);
+    if (await repo.tenantIdForSlug(slug)) taken();
     const n = await repo.nextClientNumber();
     const t = now();
     const tenant: Tenant = {
@@ -46,7 +49,7 @@ export function orgRoutes(app: App, k: Kit) {
     try {
       await repo.table.write([...repo.newTenantOps(tenant), ...claim(tenant.id)]);
     } catch (e) {
-      if (e instanceof ConflictError) fail(409, "slug_taken", `The address "${tenant.slug}" is taken. Choose another.`);
+      if (e instanceof ConflictError) taken();
       throw e;
     }
     await repo.table.write([repo.auditOp({ tenantId: tenant.id, actorId: user.id, action: "org.created", target: tenant.id, summary: `Created ${tenant.name} (${tenant.clientId})` })]);

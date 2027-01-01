@@ -17,7 +17,7 @@ import { matches, rank } from "../lib/palette-rank.ts";
 import { read } from "../lib/reads.ts";
 import { STATE_WORDS } from "../lib/invoice-words.ts";
 import { orgRead } from "../lib/home-reads.ts";
-import type { Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
+import type { AllProjects, Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
 import { recents } from "../lib/recent.ts";
 import { spotsFor } from "../lib/spots.ts";
 import { projectSpots } from "../lib/project-spots.ts";
@@ -117,6 +117,8 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
   useEffect(() => { setQ(ax?.prefill ?? ""); }, [stepId]);
   // Projects to jump to; fetched only while the palette is open
   const projects = useQuery({ queryKey: ["projects", org?.id], queryFn: () => read<Project[]>(`/t/${org!.id}/projects`, "array"), enabled: open && Boolean(org) });
+  // On All clients no organization is open, so neon1 searches every client's projects (the All projects page's own read)
+  const every = useQuery({ queryKey: ["all-projects", false], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), enabled: open && !org && me.operator });
   // Items, people, and files once two letters are typed, read as their own pages read them (shared cache)
   const today = todayIn();
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -134,7 +136,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
   const files = useQuery({ queryKey: ["project", org?.id, "docs"], queryFn: () => read<{ docs: DocumentRecord[] }>(`/t/${org!.id}/docs`, { docs: "array", projects: "array" }), enabled: deep || (recentOn && last.some((r) => r.k === "file")), staleTime: 30_000 });
   const searching = deep && (details.some((d) => d.isPending) || people.isPending || files.isPending);
   // A read that failed leaves results out, which must not read as "nothing matches"
-  const failed = [projects, ...details, people, files].filter((q) => q.isError);
+  const failed = [projects, every, ...details, people, files].filter((q) => q.isError);
   // The matches, best few per group; cmdk's own filter then ranks them against the words
   const found = useMemo(() => {
     if (!deep) return { items: [], people: [], files: [] };
@@ -283,6 +285,16 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
                   <Row icon={<Folder size={I} />} title={p.name} words={words} meta={p.key} />
                 </Command.Item>
               ))}
+            </Command.Group>
+          )}
+          {!org && q.trim() && (every.data?.projects.length ?? 0) > 0 && (
+            <Command.Group heading="Projects">
+              {every.data!.projects.flatMap((p) => {
+                const o = every.data!.orgs.find((x) => x.id === p.tenantId);
+                return o ? [<Command.Item key={`${o.id}${p.key}`} value={`${p.key} ${p.name} ${o.name} ${o.clientId}`} onSelect={go(() => nav(`/o/${o.slug}/projects/${p.key}`))}>
+                  <Row icon={<Folder size={I} />} title={p.name} words={words} meta={`${p.key} · ${o.name}`} />
+                </Command.Item>] : [];
+              })}
             </Command.Group>
           )}
           {found.items.length > 0 && (
