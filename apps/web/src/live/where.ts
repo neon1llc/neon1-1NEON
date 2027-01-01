@@ -47,8 +47,8 @@ const isShort = (id: string | null | undefined): id is ShortId => SHORT_IDS.incl
 /**
  * Decide once per page load. A ?play= link wins: a short demo, "full" for the whole project, or a
  * section of it. Otherwise a page deep inside the playback (the address moves as the story
- * navigates) is a refresh, so it resumes at the saved section; the bare /1NEON/live starts the
- * short preview.
+ * navigates) or a reload is a refresh, so it resumes at the saved section; a visit to the bare
+ * /1NEON/live starts the short preview.
  */
 export const PLAY: Play = (() => {
   const q = new URLSearchParams(location.search);
@@ -59,7 +59,8 @@ export const PLAY: Play = (() => {
   if (isShort(param)) return { show: param, scenario: pickScenario() };
   if (param === FULL) return { show: PROJECT, scenario: pickScenario() };
   if (param) return { show: PROJECT, at: param, focus: true, scenario: pickScenario() };
-  const deep = !/^\/1NEON\/live\/?$/.test(location.pathname);
+  // The story's sign-in is at the bare address too, so a reload there is told apart from a first visit
+  const deep = !/^\/1NEON\/live\/?$/.test(location.pathname) || (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload";
   if (deep) {
     const saved = tab.json<Play>(KEY);
     if (saved && (saved.show === PROJECT || isShort(saved.show))) return { ...saved, scenario: pickScenario(saved.scenario) };
