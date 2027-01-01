@@ -81,8 +81,6 @@ locals {
     PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
     REPLY_DOMAIN                        = var.reply_domain
     REPLY_SECRET_PARAM                  = var.reply_secret_parameter
-    ORIGIN_SECRET                       = random_password.origin_secret.result
-    PHONE_HOLD_KEY                      = random_password.phone_hold.result
     TOTP_KEY_PARAM                      = aws_ssm_parameter.totp_key.name
     REQUEST_SIGNS_PARAM                 = local.request_signs_param
     TOTP_SEAL                           = var.seal_totp ? "on" : "off"
@@ -92,7 +90,17 @@ locals {
     }, var.texts_live ? {
     SMS_NUMBER          = var.sms_number
     SMS_ALLOWLIST_PARAM = var.sms_allowlist_parameter
-  } : {})
+    } : {}, var.read_secrets ? {
+    ORIGIN_SECRET_PARAM = aws_ssm_parameter.origin_secret.name
+    # Not read by the code: a new version changes the settings, so every running copy restarts and learns the new secret
+    ORIGIN_SECRET_VERSION = tostring(aws_ssm_parameter.origin_secret.version)
+    SESSION_KEY_PARAM     = aws_ssm_parameter.session_key.name
+    SESSION_KEY_VERSION   = tostring(var.session_key_version)
+    PHONE_HOLD_KEY_PARAM  = aws_ssm_parameter.phone_hold.name
+    } : {
+    ORIGIN_SECRET  = random_password.origin_secret.result
+    PHONE_HOLD_KEY = random_password.phone_hold.result
+  })
 }
 
 # 1 GB arm64: faster cold starts for pennies at this traffic
@@ -121,6 +129,9 @@ resource "aws_lambda_function" "api" {
 
   # Code ships through the deploy workflow, not Terraform
   lifecycle { ignore_changes = [filename, source_code_hash] }
+
+  # It may read its secrets before it is told to
+  depends_on = [aws_iam_role_policy.api]
 }
 
 # The API's code again, with time for a reset or its undo (apps/api/src/lib/jobs.ts). No gateway and no schedule reach it
@@ -146,6 +157,7 @@ resource "aws_lambda_function" "worker" {
   }
 
   lifecycle { ignore_changes = [filename, source_code_hash] }
+  depends_on = [aws_iam_role_policy.api]
 }
 
 # A job runs once: a failed one is asked for again by a person, and one that waited too long is dropped
@@ -177,6 +189,7 @@ resource "aws_lambda_function" "erased" {
   }
 
   lifecycle { ignore_changes = [filename, source_code_hash] }
+  depends_on = [aws_iam_role_policy.api]
 }
 
 # bright waits for the answer and asks again the next night itself

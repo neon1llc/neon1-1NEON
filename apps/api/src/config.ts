@@ -86,6 +86,14 @@ export interface Config {
   humanCheck?: boolean;
   /** The secret CloudFront adds to every request (x-origin-verify), and whether requests without it are refused */
   originSecret?: string;
+  /** The one before it, for a day after it is replaced (lib/secrets.ts) */
+  originBefore?: { secret: string; until: number };
+  /** The SSM SecureStrings holding the origin secret, the session key, and the held-number key. Unset, the settings above are used */
+  originSecretParam?: string;
+  sessionKeyParam?: string;
+  phoneHoldKeyParam?: string;
+  /** Seals the refresh tokens kept for signing a device out, signs the cookie between sign-in steps, and keys the counters that name an address */
+  sessionKey?: string;
   originLock?: boolean;
 }
 
@@ -104,7 +112,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const malwareScan = scanSetting !== "off";
   if (!malwareScan && env.APP_ENV === "prod") throw new Error("MALWARE_SCAN=off is not allowed in prod");
   // A lock with no secret would refuse every request, so say so at start-up instead
-  if (env.ORIGIN_LOCK?.trim().toLowerCase() === "on" && !env.ORIGIN_SECRET) throw new Error("ORIGIN_LOCK=on needs ORIGIN_SECRET");
+  if (env.ORIGIN_LOCK?.trim().toLowerCase() === "on" && !env.ORIGIN_SECRET && !env.ORIGIN_SECRET_PARAM) throw new Error("ORIGIN_LOCK=on needs ORIGIN_SECRET or ORIGIN_SECRET_PARAM");
   // Operator emails compare case-insensitively
   return {
     malwareScan,
@@ -148,6 +156,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     workerFunction: env.WORKER_FUNCTION || undefined,
     humanCheck: env.HUMAN_CHECK === "1",
     originSecret: env.ORIGIN_SECRET || undefined,
+    originSecretParam: env.ORIGIN_SECRET_PARAM || undefined,
+    sessionKeyParam: env.SESSION_KEY_PARAM || undefined,
+    phoneHoldKeyParam: env.PHONE_HOLD_KEY_PARAM || undefined,
     originLock: env.ORIGIN_LOCK?.trim().toLowerCase() === "on",
     trinModel: env.TRIN_MODEL || undefined,
     trinEmbed: env.TRIN_EMBED || undefined,

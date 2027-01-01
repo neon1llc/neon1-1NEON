@@ -50,7 +50,7 @@ Where turned on, Neo's Project tab answers from your organization's work.
 - An Amazon model turns text into numbers to find matches, kept per organization up to 120 days and deleted with your data.
 - It reads no files, comments, chat, proposals, or invoices, sees no other organization, and changes nothing.
 - Questions and answers aren't stored; logs hold counts, timing, and cost. Bedrock's logs hold none of your words, and Amazon says it doesn't train on them.
-- **AI credit:** each use of Neo or bright's AI tools (time, tool, tokens, cost) and each payment on Stripe's page are recorded, never the text.
+- **AI credit:** each use of Neo's Project tab (time, tokens, cost) and each payment on Stripe's page are recorded, never the text.
 
 ## Free accounts
 

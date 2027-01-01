@@ -57,11 +57,14 @@ data "aws_iam_policy_document" "api" {
     actions   = ["s3:PutObject", "s3:PutObjectRetention"]
     resources = ["${var.records_bucket_arn}/*"]
   }
-  # Stripe's and Turnstile's keys, read once per cold start, and the authenticator key, read when first needed
+  # Stripe's and Turnstile's keys and the API's own, read once per cold start, and the authenticator key, read when first needed
   statement {
-    sid       = "StripeKeys"
-    actions   = ["ssm:GetParameters"]
-    resources = [aws_ssm_parameter.stripe_key.arn, aws_ssm_parameter.stripe_webhook.arn, aws_ssm_parameter.turnstile_secret.arn, aws_ssm_parameter.totp_key.arn]
+    sid     = "StripeKeys"
+    actions = ["ssm:GetParameters"]
+    resources = [
+      aws_ssm_parameter.stripe_key.arn, aws_ssm_parameter.stripe_webhook.arn, aws_ssm_parameter.turnstile_secret.arn, aws_ssm_parameter.totp_key.arn,
+      aws_ssm_parameter.origin_secret.arn, aws_ssm_parameter.session_key.arn, aws_ssm_parameter.phone_hold.arn,
+    ]
   }
   # The private rules for counting requests by how automated they look, put in by neon1-app-core's scripts/request-signs.sh.
   # Until they are there, requests are counted as unread
@@ -162,7 +165,7 @@ data "aws_iam_policy_document" "api" {
       resources = [statement.value]
     }
   }
-  # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with Bright and admin
+  # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with admin
   dynamic "statement" {
     for_each = var.credits_table_arn == "" ? [] : [var.credits_table_arn]
     content {

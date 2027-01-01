@@ -125,7 +125,7 @@ export function contactRoutes(app: App, k: Kit) {
     }
 
     // The sender's address is hashed before it's counted, so no address is stored
-    const who = await senderOf(c);
+    const who = await senderOf(c, k.d.cfg);
     const day = new Date().toISOString().slice(0, 10);
     const expiresAt = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     await senderShare(repo.table, { counter: "CONTACT", hourly: PER_SENDER_HOURLY, many: "messages" }, who, expiresAt);

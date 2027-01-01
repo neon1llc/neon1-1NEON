@@ -12,6 +12,9 @@
 - A short walkthrough shows a project's page being written: a heading, a line, and a checklist, and where Overview shows how it starts.
 - Every request to the API is counted by how automated it looks, in hourly totals that name no one. Nothing is refused, and an answer waits a tenth of a second at most for its count.
 
+### Changed
+- The API reads its own secrets when it starts instead of holding them in its settings, and stored sessions, sign-in steps, and the forms' counters have a key of their own. Terraform's `read_secrets` turns it on, once this code is live.
+
 ### Fixed
 - After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
 - On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
@@ -144,6 +147,8 @@
 - An invitation waits for your yes: after signing in you see who invited you and where, and choose **Accept**. Until then the organization stays closed to you. Already in another one, you find the invitation in the organization list.
 - Someone invited who also filled in the sign-up form can set up their own organization instead, or as well.
 - A push to `main` no longer deploys. Production takes two runs started by hand: one passes every check, plans, and prints an approval, and one ships exactly that plan and those files. A deploy never deletes what holds people's data or sign-ins.
+- AI credit says Neo in a project draws on it. bright no longer uses AI credit, so its name is gone from that line. A line in your history from when it did stays.
+- The privacy policy, terms, and help follow bright's change, and the help is shorter to read. AI credit and its refunds are now in the terms' 1NEON section.
 - The service agreement is edition 2.8: an invoice is due on the day it names, neon1 sends your data on request if your portal is suspended or closed, and a deletion leaves a record that it was made. An earlier signature from 2.5 on still covers new approvals.
 - Sign-in checks passkeys more closely.
 - Each sign-in starts from a clean page.

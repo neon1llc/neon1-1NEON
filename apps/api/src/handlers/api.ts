@@ -49,12 +49,14 @@ import { e164 } from "../sms.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { closeInspection, openInspection, withInspector } from "../inspect.ts";
 import { Vault } from "../lib/vault.ts";
+import { withSecrets } from "../lib/secrets.ts";
 import { useClockStore } from "../lib/time.ts";
 import { withLimits } from "../lib/limits.ts";
 
 
 // Built once per cold start and reused across invocations
-const cfg = await loadSmsAllowlist(loadConfig());
+const cfg = await withSecrets(await loadSmsAllowlist(loadConfig()), async (names) =>
+  (await new SSMClient(withLimits()).send(new GetParametersCommand({ Names: names, WithDecryption: true }))).Parameters ?? []);
 // Fail at cold start, loudly, rather than on the first request
 if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.mailFrom || !cfg.docsBucket) {
   throw new Error("Missing configuration: TABLE_NAME, USER_POOL_ID, USER_POOL_CLIENT_ID, AUTH_DOMAIN, MAIL_FROM, DOCS_BUCKET");
@@ -180,7 +182,7 @@ const deps: Deps = {
   verify: cfg.humanCheck && cfg.verifyFunction ? new LambdaVerifier(cfg.verifyFunction) : undefined,
   replies,
   worker: cfg.workerFunction ? new LambdaWorker(cfg.workerFunction) : undefined,
-  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl, originSecret: cfg.originSecret }),
+  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl, originSecret: cfg.originSecret, sessionKey: cfg.sessionKey }),
   // Messages wait in the outbox for the scheduled worker below, never inside a request
   outbox: "worker",
   payments,
@@ -192,7 +194,7 @@ const deps: Deps = {
   vetting: new RealVetting(guard),
   // Blocked addresses and flagged domains, shared with Bright and admin
   guard,
-  // The shared AI credit ledger, the same table Bright and admin use, so one account has one balance
+  // The shared AI credit ledger, the same table admin uses, so one account has one balance
   credits: cfg.creditsTable ? { ledger: new Credits(new KvCreditStore(new CreditsTable(cfg.creditsTable)), { freeMonthly: cfg.aiFreeMonthlyMicro!, freePool: cfg.aiFreePoolMicro!, enabled: cfg.aiEnabled, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: stripes?.credits } : undefined,
   trin: cfg.trinModel ? { model: bedrockTrin(cfg.trinModel, cfg.trinEmbed ?? "amazon.titan-embed-text-v2:0"), modelId: cfg.trinModel, monthlyUsd: cfg.trinMonthlyUsd ?? 5 } : undefined,
 };

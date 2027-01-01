@@ -107,7 +107,7 @@ export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Cont
   if (h > limit.hourly || d > limit.daily) await refuse(429, "too_many_messages", "That's a lot of messages for now. neon1 will read what's here and answer.");
 
   // This network address's allowance across every account, so many sign-ups don't multiply a person's allowance
-  const ip = await senderOf(c);
+  const ip = await senderOf(c, k.d.cfg);
   const ih = await repo.table.increment("COUNTER", `CHATIP#${ip}#${hour()}`, 1, until());
   const id = await repo.table.increment("COUNTER", `CHATIP#${ip}#${day()}`, 1, until());
   if (ih > CHAT_IP_LIMITS.hourly || id > CHAT_IP_LIMITS.daily) await refuse(429, "busy_network", "Chat is busy from your network. Try again in a while, or email hello@neon1.tech.");

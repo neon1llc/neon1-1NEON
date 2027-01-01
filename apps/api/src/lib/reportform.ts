@@ -70,7 +70,7 @@ export async function takeReport<T extends Posted>(c: Context, k: Kit, form: Rep
   if (Object.keys(problems).length) failFields(problems);
 
   // The sender's address, hashed before it's counted, so no address is stored
-  const who = await senderOf(c);
+  const who = await senderOf(c, k.d.cfg);
   const day = new Date().toISOString().slice(0, 10);
   const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
   await senderShare(repo.table, { counter: form.counter, hourly: form.perSenderHourly, many: form.many }, who, keep);

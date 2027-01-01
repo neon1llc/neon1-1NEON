@@ -60,7 +60,7 @@ export function authRoutes(app: App, k: Kit) {
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
     // A verified email must already belong to an invited person, or have a sign-up waiting, which the
     // code just proved: then the prospect is made now (signup.ts)
-    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email, await senderOf(c)));
+    const uid = (await repo.userIdForEmail(r.email)) ?? (await claimSignup(k, r.email, await senderOf(c, cfg)));
     if (!uid) return "not_invited";
     // Remember which Cognito identity (email code, passkey, or Google) maps to this person
     await repo.linkSubject(r.sub, uid);

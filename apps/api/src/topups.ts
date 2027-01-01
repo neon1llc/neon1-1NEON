@@ -1,6 +1,6 @@
 // apps/api/src/topups.ts - AI credit kept in step with Stripe: a paid top-up is booked, and one whose money went back loses its
 // credit. Stripe's notices book most of them (settle.ts); every few minutes Stripe's own lists are read for the rest, and for refunds,
-// which send no notice here. Covers Bright's top-ups too, since both apps share the ledger. Each payment, refund, and dispute counts once.
+// which send no notice here. Covers top-ups made in bright before it stopped using AI credit, too. Each payment, refund, and dispute counts once.
 
 
 import { dollars, type Entry } from "@neon1llc/credits";

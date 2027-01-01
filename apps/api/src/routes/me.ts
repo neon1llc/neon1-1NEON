@@ -100,7 +100,7 @@ export function meRoutes(app: App, k: Kit) {
   const takesPeople = (t: Tenant) => t.status === "active" && !offNow(t.off) && !t.deletingAt && !t.prospect?.deletingAt;
 
   // The network a sign-up is matched by, only as CloudFront itself reports it. None while sign-up is closed
-  const networkOf = async (c: Context) => (viewerSeen(c) && (await signupOpen(k)) ? senderOf(c) : undefined);
+  const networkOf = async (c: Context) => (viewerSeen(c) && (await signupOpen(k)) ? senderOf(c, d.cfg) : undefined);
 
   // Every visit: last seen. Someone an admin marked as joined gets their date here too
   function seenOp(m: Member, t: string): WriteOp {

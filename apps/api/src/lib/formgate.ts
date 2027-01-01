@@ -91,7 +91,7 @@ export function cleanPage(p: string): string {
 /** Issue a challenge for one form. Counted per sender, so asking for many is capped too */
 async function issueGate(c: Context, k: Kit, form: string) {
   const { repo } = k;
-  const who = await senderOf(c);
+  const who = await senderOf(c, k.d.cfg);
   const hour = new Date().toISOString().slice(0, 13);
   const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
   if ((await repo.table.increment("COUNTER", `GATE#${who}#${hour}`, 1, keep)) > GATE_PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of tries in an hour. Email hello@neon1.tech instead.");

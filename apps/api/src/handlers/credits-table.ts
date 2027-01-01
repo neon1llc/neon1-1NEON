@@ -1,5 +1,5 @@
 // apps/api/src/handlers/credits-table.ts - The AI credit ledger's DynamoDB table, as @neon1llc/credits reads it: the shared
-// neon1-credits table (one per stage, keyed pk/sk with one index gsi1), written by Bright, admin, and this API. Imported only
+// neon1-credits table (one per stage, keyed pk/sk with one index gsi1), written by admin and this API. Imported only
 // by the Lambda handler, so local runs and tests never load the AWS SDK for it.
 
 
