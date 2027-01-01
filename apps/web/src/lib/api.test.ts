@@ -193,3 +193,17 @@ describe("a sign-in try refused only for now", () => {
     expect(page).toMatch(/else if \(askedToWait\(e\)\) \{[^}]*setTooMany\(e\.body\.message\);/);
   });
 });
+
+describe("a versioned write pressed twice", () => {
+  it("is sent once, while other writes go as made", async () => {
+    const sent = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", sent);
+    const twice = (body: object) => Promise.all([api.api("/t/1/x", { method: "POST", body }), api.api("/t/1/x", { method: "POST", body })]);
+    await twice({ version: 1 });
+    expect(sent).toHaveBeenCalledTimes(1);
+    await twice({ name: "a" });
+    expect(sent).toHaveBeenCalledTimes(3);
+    await api.api("/t/1/x", { method: "POST", body: { version: 1 } });
+    expect(sent).toHaveBeenCalledTimes(4);
+  });
+});

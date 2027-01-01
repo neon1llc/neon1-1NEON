@@ -83,7 +83,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
           <label>Amount you dispute (up to {money(owed)})<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={money(owed)} required autoFocus aria-invalid={Boolean(wrong(owed)) || undefined} aria-describedby="dispute-amount-error" /></label>
           <AmountError text={wrong(owed)} />
           <label>Which part, and why<textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} required /></label>
-          <p className="small muted">The rest stays due{f.dueDate ? ` on ${dateLabel(f.dueDate)}` : " on its date"}. neon1 answers on this invoice, and you're told by email.</p>
+          <p className="small muted">The rest keeps its due date{f.dueDate ? `, ${dateLabel(f.dueDate)}` : ""}. neon1 answers on this invoice, and you're told by email.</p>
           <div className="line"><button className="btn btn-primary btn-sm" disabled={busy || !cents || cents > owed || text.trim().length < 3}>Send the dispute</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button></div>
         </form>
       ) : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Dispute part of this invoice</button>}

@@ -695,7 +695,8 @@ export function itemRoutes(app: App, k: Kit) {
   app.post("/t/:tid/projects/:pid/items/:iid/approve-change", async (c) => {
     const { p, it, u, ts, by, limit } = await decide(c, "change");
     const input = await body(c, AgreeInput);
-    if (input.version !== it.version) fail(409, "conflict", "This change was edited since you read it. Review it again.", it);
+    // From a second tab the change is done, not edited, and the words say so
+    if (input.version !== it.version) fail(409, "conflict", it.fields.agreed ? "This change is already approved." : "This change was edited since you read it. Review it again.", it);
     const f = ChangeFields.parse(it.fields);
     if (["done", "declined", "cancelled"].includes(it.status)) fail(409, "invalid_status", "This change is closed, so there's nothing to approve.");
     if (!changesTheDeal(f)) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
@@ -708,7 +709,7 @@ export function itemRoutes(app: App, k: Kit) {
   app.post("/t/:tid/projects/:pid/items/:iid/accept", async (c) => {
     const { p, it, u, ts, by } = await decide(c, "handoff");
     const input = await body(c, AcceptInput);
-    if (input.version !== it.version) fail(409, "conflict", "This step changed since you read it. Review it again.", it);
+    if (input.version !== it.version) fail(409, "conflict", it.fields.accepted ? "This step is already accepted." : "This step changed since you read it. Review it again.", it);
     // A signed acceptance is a record, and a cancelled step asks for none
     if (it.fields.accepted) fail(409, "already_accepted", "This step is already accepted.");
     if (it.status === "cancelled") fail(409, "invalid_status", "This step was cancelled, so there's nothing to accept.");

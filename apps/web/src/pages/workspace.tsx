@@ -306,7 +306,13 @@ export function WorkspacePage() {
   }));
   // A finger needs 44px of each of the calendar's seven days (382px of card: the days, their gaps, the insets), so on a
   // touch screen a calendar placed narrower than that is drawn wider. Arranging shows the sizes as saved
-  const cellsNow = () => (bp === "wide" && !arranging && matchMedia("(pointer: coarse)").matches ? atLeast(placed(), "coming", 382, wrap.current?.clientWidth ?? 0, gapPx, COLS[bp]) : placed());
+  // When that takes more than half the grid (an upright iPad), nothing fits beside it, so every card takes the full row
+  const cellsNow = () => {
+    const cells = placed();
+    if (bp !== "wide" || arranging || !matchMedia("(pointer: coarse)").matches) return cells;
+    const drawn = atLeast(cells, "coming", 382, wrap.current?.clientWidth ?? 0, gapPx, COLS[bp]);
+    return drawn !== cells && drawn.find((c) => c.id === "coming")!.w > COLS[bp] / 2 ? compact(cells.map((c) => ({ ...c, x: 0, w: COLS[bp] }))) : drawn;
+  };
   // A saved size that is one of the card's presets fits its content; any other was dragged by hand and is kept
   const isFree = (x: Card) => { const c = layout[bp]?.find((k) => k.id === x.id); return Boolean(c) && !presetOf(c!, x.sizes[bp]); };
 
@@ -711,7 +717,7 @@ export function WorkspacePage() {
           setShown(id, !row.shown);
         }}
           onArrange={() => setArranging(!arranging)} onReset={() => change(() => ({ hidden: [], shown: [] }))}
-          onTidy={() => change((l) => ({ ...l, [bp]: tidy(cellsNow(), rank, COLS[bp]) }))} />
+          onTidy={() => change((l) => ({ ...l, [bp]: tidy(placed(), rank, COLS[bp]) }))} />
       </div>
       {prospect && <ProspectNote />}
       <Stale reads={[ws]} />

@@ -152,8 +152,20 @@ const confirmed = (approve: boolean) => new Promise<boolean>((settle) => {
 /** `once`: never sent again after "Confirm it's you", for a change that names no version of what the person saw */
 type Init = { method?: string; body?: unknown; once?: boolean };
 
+// A write that names a version can only be refused as changed when sent again, so a second press shares the first answer
+const sending = new Map<string, Promise<unknown>>();
+
 export function api<T>(path: string, init: Init = {}): Promise<T> {
+  const body = init.body as { version?: unknown } | undefined;
+  const key = body?.version === undefined ? "" : `${init.method} ${path} ${JSON.stringify(body)}`;
+  const first = sending.get(key) as Promise<T> | undefined;
+  if (first) return first;
   const answer = ask<T>(path, init);
+  if (key) {
+    sending.set(key, answer);
+    const done = () => { sending.delete(key); };
+    void answer.then(done, done);
+  }
   // A first read counts toward its page appearing whole (lib/whole.ts). One made before is a refresh: the page already
   // has that answer to show, and if it doesn't, it says it is loading, which holds it too
   if ((init.method ?? "GET") !== "GET" || answered.has(path)) return answer;
