@@ -14,7 +14,6 @@
 ### Fixed
 - neon1's Needs you now lists a first read a client has asked for until it has options, and a paused project once the reason for the pause is cleared.
 - A paused project says so on its first screen.
-- A disputed part of an invoice is left out of what the calendar and Home say is due.
 - A message no longer covers a dialog's buttons, and a slow first screen says it is loading.
 - A request you are writing is still there after Back or a reload, until you send it, cancel it, or sign out.
 - Pressing twice no longer opens or changes what moved under the pointer when the first press closed something.
