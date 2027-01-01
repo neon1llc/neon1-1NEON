@@ -75,15 +75,18 @@ for (const screen of screens) {
   await Promise.all(Array.from({ length: PAGES }, async () => {
     const pages = new Map();
     for (let c = queue.shift(); c; c = queue.shift()) {
-      if (!pages.has(c.as)) {
+      const fresh = async () => {
         const page = await person(browser, screen, look, c.as);
         await page.addInitScript({ path: fileURLToPath(import.meta.resolve("@neon1llc/tokens/tools/measure.js")) });
         page.setDefaultTimeout(4000);
         pages.set(c.as, page);
-      }
-      const page = pages.get(c.as);
+        return page;
+      };
+      let page = pages.get(c.as) ?? await fresh();
       if (page.was) await restore(page, page.was);
-      try { await open(page, site.base, c); page.was ??= await saved(page); } catch (e) { add("did-not-open", c.path, e.message.split("\n")[0], c.name); continue; }
+      const start = async () => { await open(page, site.base, c); page.was ??= await saved(page); };
+      // After 80 or more screens WebKit's page stops answering a press that did land, so a used page that fails gets one new page
+      try { await start().catch(async (e) => { if (!page.was) throw e; await page.context().close(); page = await fresh(); await start(); }); } catch (e) { add("did-not-open", c.path, e.message.split("\n")[0], c.name); continue; }
       const list = await page.evaluate(controls);
       process.stderr.write(`${screen} ${c.name}, ${queue.length} to go, ${pressed} presses\n`);
       let stale = false;
