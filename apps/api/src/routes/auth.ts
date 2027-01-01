@@ -13,7 +13,7 @@ import { assurance } from "../lib/assurance.ts";
 import { deviceEndsWithBrowser, peekNotMe } from "../lib/devices.ts";
 import { keepsSessions, restateKeep } from "../lib/session-choice.ts";
 import { forgetChecks } from "../lib/verify.ts";
-import { afterSignIn, noteSignOut, notMeLink, quietly, shutReported } from "../lib/signins.ts";
+import { afterSignIn, noteSignOut, notMeLink, quietly, shutReported, subsOf } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { expired, lastUsed, noteUse } from "../lib/idle.ts";
@@ -21,7 +21,7 @@ import { limitSignIn } from "../lib/signinlimit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { refusals } from "../lib/refusals.ts";
 import { hold, tellAdmins } from "../lib/hold.ts";
-import { knownPasskey, listKnown, refusedSignIn, sweepPasskeys } from "../lib/passkeys.ts";
+import { knownPasskey, listKnown, refusedSignIn, reportedAt, sweepPasskeys } from "../lib/passkeys.ts";
 import { keys } from "../store/repo.ts";
 import { claimSignup } from "../lib/claim-signup.ts";
 import { senderOf } from "../lib/edge.ts";
@@ -91,6 +91,10 @@ export function authRoutes(app: App, k: Kit) {
     if (user) await refreshEnrolled(user, await factorInventory(repo, d.directory, user, r.accessToken, d.cfg.smsAllowedDestinations)).catch(() => undefined);
     if (user) await afterSignIn(k, c, user, r.jti, r.method, r.refreshToken, again);
     if (user && unknownKey) await notLinked(user);
+    // bright may have missed that this one is still theirs, when a report stopped partway. It never holds up the sign-in for long
+    if (keyAt && r.credentialId && d.afterReport) await quietly("trusting a passkey in bright", async () => {
+      if (await reportedAt(repo, uid)) await bounded(async () => d.afterReport!.trustInBright(await subsOf(k, uid), r.credentialId!), 2_000);
+    });
     return unknownKey ? "unknown_passkey" : "ok";
   }
 

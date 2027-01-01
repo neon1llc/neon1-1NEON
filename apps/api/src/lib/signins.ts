@@ -146,7 +146,7 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
  * Cognito's sign-out. Each is done whether or not the other can be, and a failure of either is thrown */
 export async function signOutEverywhere(k: Kit, user: User) {
   const subs = await subsOf(k, user.id);
-  const ends = await Promise.allSettled([shutEverything(k, user, "signout.all", "Signed out everywhere"), k.d.afterReport?.endInBright(subs, false)]);
+  const ends = await Promise.allSettled([shutEverything(k, user, "signout.all", "Signed out everywhere"), k.d.afterReport?.endInBright(subs, false, Date.now())]);
   for (const end of ends) if (end.status === "rejected") throw end.reason;
 }
 
@@ -166,12 +166,14 @@ export async function shutReported(k: Kit, user: User) {
   };
   const after = k.d.afterReport;
   await attempt("ending sessions at first", () => endSessions(k.repo, user.id), false);
-  const told = attempt("bright at first", async () => after?.endInBright(subs, true), false);
+  const told = attempt("bright at first", async () => after?.endInBright(subs, true, Date.now()), false);
   // Removed before the sign-out, so a failure there still leaves them gone, and again after it, for anything added meanwhile.
   // A failure the first time doesn't keep anyone signed in
   await attempt("removing factors at first", () => removeRecentFactors(k, user), false);
   await attempt("signing out", () => shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere"));
   await attempt("removing factors", () => removeRecentFactors(k, user));
+  // Before the list is read, so a passkey added while it is in use isn't taken for one that was left out
+  const at = Date.now();
   const cleaned = after && await attempt("cleaning the account", async () => {
     const { own, ...go } = await passkeysToKeep(k.repo, user.id);
     const done = await after.clean({ names: [user.email, ...subs], ...go });
@@ -179,7 +181,7 @@ export async function shutReported(k: Kit, user: User) {
     return { subs: done.subs, kept: done.later ? own : done.kept };
   });
   await told;
-  if (after) await attempt("bright", () => after.endInBright([...new Set([...subs, ...(cleaned?.subs ?? [])])], true, cleaned?.kept));
+  if (after) await attempt("bright", () => after.endInBright([...new Set([...subs, ...(cleaned?.subs ?? [])])], true, at, cleaned?.kept));
   if (failed.length) throw failed[0];
 }
 

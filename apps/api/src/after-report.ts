@@ -9,8 +9,9 @@ import type { CleanAccount, Cleaned } from "./lib/clean-account.ts";
  * `subs` are the account's ids at Cognito */
 export interface AfterReport {
   clean(account: CleanAccount): Promise<Pick<Cleaned, "subs" | "kept" | "later">>;
-  /** `reported` also ends what was lately made in the person's name, and from then on bright takes only `passkeys` */
-  endInBright(subs: string[], reported: boolean, passkeys?: string[]): Promise<void>;
+  /** `reported` also ends what was lately made in the person's name, and from then on bright takes only `passkeys`, and those
+   * trusted after `at`, when that list was drawn up */
+  endInBright(subs: string[], reported: boolean, at: number, passkeys?: string[]): Promise<void>;
   /** A passkey added here after a report, which bright would turn away */
   trustInBright(subs: string[], passkey: string): Promise<void>;
 }
@@ -37,8 +38,8 @@ export class LambdaAfterReport implements AfterReport {
   clean(account: CleanAccount) {
     return this.run<Cleaned>("cleaning an account", this.cleaner, account, CLEAN_MS);
   }
-  endInBright(subs: string[], reported: boolean, passkeys?: string[]) {
-    return this.tell(subs, { source: "1neon-ended", subs, reported, passkeys });
+  endInBright(subs: string[], reported: boolean, at: number, passkeys?: string[]) {
+    return this.tell(subs, { source: "1neon-ended", subs, reported, at, passkeys });
   }
   trustInBright(subs: string[], passkey: string) {
     return this.tell(subs, { source: "1neon-passkey", subs, passkey });

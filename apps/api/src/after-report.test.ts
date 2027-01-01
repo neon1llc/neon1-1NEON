@@ -119,25 +119,25 @@ describe("the functions it asks", () => {
 
   it("counts only a plain yes", async () => {
     sent.length = 0;
-    await new LambdaAfterReport("clean", "bright", lambda({ done: true })).endInBright(["sub-ada"], true);
-    expect(sent).toEqual([{ fn: "bright", input: { source: "1neon-ended", subs: ["sub-ada"], reported: true } }]);
+    await new LambdaAfterReport("clean", "bright", lambda({ done: true })).endInBright(["sub-ada"], true, 5);
+    expect(sent).toEqual([{ fn: "bright", input: { source: "1neon-ended", subs: ["sub-ada"], reported: true, at: 5 } }]);
     await expect(new LambdaAfterReport("clean", "bright", lambda({ done: true }, "Unhandled")).clean(ask())).rejects.toThrow("didn't finish");
     // What an older bright answers, which takes this for a web request
-    await expect(new LambdaAfterReport("clean", "bright", lambda({ statusCode: 404 })).endInBright(["sub-ada"], false)).rejects.toThrow("didn't finish");
+    await expect(new LambdaAfterReport("clean", "bright", lambda({ statusCode: 404 })).endInBright(["sub-ada"], false, 5)).rejects.toThrow("didn't finish");
   });
   it("fails where a name is missing, and asks nothing where there is no bright or nobody to name", async () => {
     sent.length = 0;
     await expect(new LambdaAfterReport(undefined, undefined, lambda({})).clean(ask())).rejects.toThrow("isn't set up");
-    await expect(new LambdaAfterReport("clean", undefined, lambda({})).endInBright(["sub-ada"], true)).rejects.toThrow("isn't set up");
-    await new LambdaAfterReport("clean", "none", lambda({})).endInBright(["sub-ada"], true);
-    await new LambdaAfterReport("clean", "bright", lambda({})).endInBright([], true);
+    await expect(new LambdaAfterReport("clean", undefined, lambda({})).endInBright(["sub-ada"], true, 5)).rejects.toThrow("isn't set up");
+    await new LambdaAfterReport("clean", "none", lambda({})).endInBright(["sub-ada"], true, 5);
+    await new LambdaAfterReport("clean", "bright", lambda({})).endInBright([], true, 5);
     expect(sent).toEqual([]);
   });
 });
 
 describe("in 1NEON", () => {
   const OP = "operator@example.test";
-  let repo: Repo, uid: string, email: string, calls: string[], down: string, locked: boolean, held: Promise<void> | undefined, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined, mailer: MemoryMailer;
+  let after: AfterReport, repo: Repo, uid: string, email: string, calls: string[], down: string, locked: boolean, held: Promise<void> | undefined, app: ReturnType<typeof createApp>, asked: CleanAccount | undefined, mailer: MemoryMailer;
   beforeEach(async () => {
     repo = new Repo(new MemoryTable());
     const s = await seed(repo, OP);
@@ -145,9 +145,9 @@ describe("in 1NEON", () => {
     await repo.table.write([{ put: { PK: `USER#${uid}`, SK: "COGNITO#sub-raj" }, guard: { always: true } }]);
     const step = (name: string) => { if (down && name.startsWith(down)) throw new Error("down"); calls.push(name); };
     const directory = Object.assign(new MemoryDirectory(), { signOut: async () => step("sign out"), dropTotp: async () => step("no authenticator") });
-    const after: AfterReport = {
+    after = {
       clean: async (a) => { if (held) { calls.push("waiting"); await held; } step("clean"); asked = a; return locked ? { subs: [], kept: [], later: true } : { subs: ["sub-raj", "sub-unseen"], kept: ["old"], later: false }; },
-      endInBright: async (subs, reported, kept) => step(`bright ${subs} ${reported} ${kept}`),
+      endInBright: async (subs, reported, _at, kept) => step(`bright ${subs} ${reported} ${kept}`),
       trustInBright: async (subs, id) => step(`trust ${subs} ${id}`),
     };
     app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true, originSecret: "x" }, repo, directory, mailer, storage: new MemoryStorage(), afterReport: after });
@@ -218,6 +218,24 @@ describe("in 1NEON", () => {
     expect(await post(path, { token })).toBe(200);
     // bright may be asked at the same moment, which holds nothing up
     expect(calls.filter((x) => !x.startsWith("bright")).slice(0, 2)).toEqual(["sessions", "ended a-session"]);
+  });
+  it("tells bright again about a known passkey that signs in after a report, and never holds the sign-in up for it", async () => {
+    await repo.table.write([{ put: { ...keys.passkey(uid, "mine"), added: new Date(NOW - 90 * DAY).toISOString() }, guard: { always: true } }]);
+    let credentialId = "mine", jti = 0;
+    const auth = { identify: async () => undefined, revoke: async () => {}, accessToken: () => "t", logout: async () => "/",
+      start: async () => ({ next: { step: "done" }, verified: { sub: "sub-raj", jti: `session-number-${++jti}`, email, emailVerified: true, method: "passkey", credentialId, accessToken: "t" } }) };
+    const withAuth = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false, originSecret: "x" }, repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), afterReport: after, auth: auth as never });
+    const enter = async () => (await (await withAuth.request("/1NEON/api/auth/step", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify({ op: "start", email }) })).json() as { step: string }).step;
+    expect(await enter()).toBe("done");
+    expect(calls).toEqual([]);
+    await repo.table.write([{ put: { ...keys.reported(uid), at: new Date(NOW).toISOString() }, guard: { always: true } }]);
+    expect(await enter()).toBe("done");
+    expect(calls).toEqual(["trust sub-raj mine"]);
+    down = "trust";
+    expect(await enter()).toBe("done");
+    credentialId = "never seen";
+    expect(await enter()).not.toBe("done");
+    expect(calls).toHaveLength(1);
   });
   it("names the passkeys it knows itself when the clean-up couldn't reach them", async () => {
     await repo.table.write([
