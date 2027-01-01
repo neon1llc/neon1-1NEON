@@ -131,7 +131,10 @@ const words: Words = {
 /** Puts the controls above the portal, outside #root so they stay reachable while it is inert. Nothing plays until Start */
 export function play() {
   const show: Show = SHORTS.find((s) => s.id === PLAY.show) ?? FULL;
-  const player = new Player(host, show, {
+  // A reload partway resumes on a fresh copy, where what the address names (a project, an account) doesn't exist yet,
+  // so the story is set up again from the front. A ?play= link starts on the page as it loaded
+  const from = new URLSearchParams(location.search).has("play") ? show.path : (show.path ?? "/");
+  const player = new Player(host, { ...show, path: from }, {
     at: PLAY.at, alone: PLAY.focus,
     intro: (title) => [
       `One part of a longer story, on its own: “${title}”. ${S.voice.previewIntro}`,

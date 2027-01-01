@@ -64,8 +64,6 @@ async function become(s: Stage, email: string, path: string) {
 /** The journey as a show: sign-up to client, both sides */
 export const JOURNEY: Show = {
   id: "free",
-  // A reload partway resumes on a fresh copy, where the account in the address no longer exists: start from the front
-  path: "/",
   title: "From sign-up to client",
   blurb: "Sign up, write down a project, ask for a first read, and become a client",
   intro: {
