@@ -21,6 +21,9 @@ import { replayKey } from "../lib/once.ts";
 // Edit markers last two minutes; the editor's browser renews them while the form is open
 const EDIT_MS = 2 * 60 * 1000;
 
+// The day work ended, by the organization's calendar: hours for it count up to and including that day
+const lastDay = (t: Tenant, at: string) => todayIn(t.timeZone, new Date(at));
+
 
 // What a change does to the deal, for its activity lines: ", time: 1 week, cost: about 6 hours"
 const effect = (f: Pick<ChangeFields, "time" | "cost" | "amount">) => `${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : f.amount ? `, cost: ${dollars(f.amount * 100)}` : ""}`;
@@ -122,7 +125,7 @@ export function itemRoutes(app: App, k: Kit) {
     }
     // After an ending only the final statement follows: no new work, and hours only for days up to the end
     if (p.ended) {
-      const end = p.ended.at.slice(0, 10);
+      const end = lastDay(c.get("tenant"), p.ended.at);
       if (input.kind === "time" && String(input.fields.date ?? "") > end) fail(409, "ended", `This work ended on ${end}, so hours can be logged only up to that day.`);
       if (["task", "change", "purchase", "option"].includes(input.kind)) fail(409, "ended", "This work has ended, so it takes no new tasks, changes, purchases, or options.");
     }
@@ -292,7 +295,8 @@ export function itemRoutes(app: App, k: Kit) {
       const priced = item.kind === "change" || (item.kind === "purchase" && PurchaseFields.parse(item.fields).buyer === "neon1");
       if (priced && dropped(item.status) && !dropped(next.status)) fail(409, "ended", "This work has ended, so this stays closed.");
       if (item.fields.agreed && !dropped(item.status) && dropped(next.status) && !who(c).actor.operator) fail(409, "ended", "This work has ended, so what was approved stays as approved. Ask neon1 if it should come off.");
-      if (item.kind === "time" && String(next.fields.date ?? "") > p.ended.at.slice(0, 10)) fail(409, "ended", `This work ended on ${p.ended.at.slice(0, 10)}, so hours can be logged only up to that day.`);
+      const end = lastDay(c.get("tenant"), p.ended.at);
+      if (item.kind === "time" && String(next.fields.date ?? "") > end) fail(409, "ended", `This work ended on ${end}, so hours can be logged only up to that day.`);
     }
     if (ended) {
       const all = item.kind === "change" ? await repo.listItems(p.tenantId, p.id) : [];

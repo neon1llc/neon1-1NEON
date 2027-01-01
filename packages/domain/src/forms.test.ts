@@ -1,9 +1,10 @@
 // packages/domain/src/forms.test.ts - The shared form rules: names, junk, offensive words, email shape, minimum lengths,
 // and how a place is written and split.
 import { linkedinLink } from "./api.ts";
-import { atEnd, withOwnName } from "./forms.ts";
+import { atEnd } from "./forms.ts";
 import { describe, expect, it } from "vitest";
-import { claimsToBeNeon1, cleanName, orgNameProblem, emailShapeOk, joinPlace, looksLikeJunk, messageProblem, MIN_TEXT, nameProblem, offensive, placeShapeProblem, splitPlace, stateCode, textProblem } from "./forms.ts";
+import { claimsToBeNeon1, cleanName, nameProblem, orgNameProblem, withOwnName } from "./names.ts";
+import { emailShapeOk, joinPlace, looksLikeJunk, messageProblem, MIN_TEXT, offensive, placeShapeProblem, splitPlace, stateCode, textProblem } from "./forms.ts";
 
 describe("names", () => {
   it("takes real names from anywhere, one name included", () => {

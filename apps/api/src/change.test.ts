@@ -1,7 +1,7 @@
 // apps/api/src/change.test.ts - A change that touches the agreed time or cost waits for the decision maker.
 
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -307,5 +307,22 @@ describe("after an ending", () => {
     expect([back.status, back.json.error]).toEqual([409, "ended"]);
     const issue = await call(OP, "POST", `/t/${s.acme.id}/projects/${pid}/proposals`, {});
     expect([issue.status, issue.json.error]).toEqual([409, "ended"]);
+  });
+
+  it("counts hours up to the organization's last day, not the day in London", async () => {
+    // 9:30 PM on February 4 in New York, already February 5 in UTC
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-02-05T02:30:00Z") });
+    try {
+      await end();
+      const log = (date: string) => call(OP, "POST", base, { kind: "time", title: "Wrap up", fields: { date, hours: 1 } });
+      const late = await log("2027-02-05");
+      expect([late.status, late.json.error]).toEqual([409, "ended"]);
+      const kept = await log("2027-02-04");
+      expect(kept.status).toBe(201);
+      const moved = await call(OP, "PATCH", `${base}/${kept.json.id}`, { version: kept.json.version, fields: { ...kept.json.fields, date: "2027-02-05" } });
+      expect([moved.status, moved.json.error]).toEqual([409, "ended"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

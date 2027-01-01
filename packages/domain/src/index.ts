@@ -32,6 +32,7 @@ export * from "./history.ts";
 export * from "./prospect.ts";
 export * from "./filetypes.ts";
 export * from "./forms.ts";
+export * from "./names.ts";
 export * from "./outline.ts";
 export * from "./withunit.ts";
 export * from "./requests.ts";
