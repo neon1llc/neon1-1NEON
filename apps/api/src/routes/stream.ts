@@ -7,7 +7,8 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, hideMethod, RequestId, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
+import { countedChange } from "../lib/guards.ts";
+import { actionOn, can, hideMethod, RequestId, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared, isProspect } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -123,7 +124,7 @@ export function sameMailbox(account: string, from: string) {
 /** A reply to a project message's email, passed on by neon1-notify once its signature and the mail's
  * authentication checked out. It posts only as the person the address was made for, from their own
  * address, while they can still comment there */
-export async function projectReplyByEmail(k: Pick<Kit, "repo">, token: string, text: string, from: string) {
+export async function projectReplyByEmail(k: Pick<Kit, "repo"> & Partial<Pick<Kit, "cfg">>, token: string, text: string, from: string) {
   const { repo } = k;
   const t = await readToken(repo, token);
   if (!t) return { posted: false as const, reason: "unknown_token" };
@@ -140,6 +141,7 @@ export async function projectReplyByEmail(k: Pick<Kit, "repo">, token: string, t
   if (suspensionOf(tenant, member)) return { posted: false as const, reason: "suspended" };
   const body = Text.safeParse(text);
   if (!body.success) return { posted: false as const, reason: "invalid" };
+  if (!(await countedChange(k, user.id, isProspect(tenant) && !k.cfg?.operatorEmails.includes(user.email.toLowerCase())))) return { posted: false as const, reason: "limit" };
   const { ops } = messageOps(repo, project, { id: user.id, name: user.name, email: user.email }, body.data, "email");
   // A reply is a change like one made on the page, so it restarts a free account's quiet clock (lib/guards.ts)
   await repo.table.write([...ops, { put: { PK: `T#${tenant.id}`, SK: "ACTIVE", at: now() }, guard: { always: true } }]);

@@ -43,6 +43,20 @@ async function countChange(k: Pick<Kit, "repo">, scope: string, uid: string, lim
 }
 
 
+/** A change that comes in without a request, such as a reply by email, counted like one made on the page (a free
+ * account's own people against its tighter allowance too). False once they're past it */
+export async function countedChange(k: Pick<Kit, "repo">, uid: string, freeAccount: boolean) {
+  try {
+    await countChange(k, "ALL", uid, WRITE_LIMITS.everyone);
+    if (freeAccount) await countChange(k, "PROSPECT", uid, WRITE_LIMITS.prospect);
+    return true;
+  } catch (e) {
+    if ((e as { status?: number }).status === 429) return false;
+    throw e;
+  }
+}
+
+
 /**
  * Is this person limited to prospect rules everywhere? True when they aren't neon1 and every organization
  * they have joined is a prospect one (or they have joined none). An invitation still waiting lifts nothing

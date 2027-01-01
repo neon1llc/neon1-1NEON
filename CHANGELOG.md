@@ -6,6 +6,9 @@
 
 ### Fixed
 - A project in Trash that is very large downloads with everything else, instead of stopping the download.
+- A free account's replies by email count against the same limit as its messages in 1NEON.
+- After an organization removes neon1's access, its chat and its suspended people no longer show in neon1's lists.
+- A suspended organization or person gets no outline tips.
 
 ## v0.35.0 - 2027-01-02
 

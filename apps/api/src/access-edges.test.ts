@@ -5,6 +5,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { WRITE_LIMITS } from "./lib/guards.ts";
 import { tokenFor } from "./lib/reply.ts";
 import { chatReplyByEmail } from "./routes/chat.ts";
 import { projectReplyByEmail } from "./routes/stream.ts";
@@ -56,6 +57,34 @@ describe("a reply by email", () => {
     await repo.saveTenant({ ...t, resetting: "20261230T000000Z", version: t.version + 1 } as typeof t, t.version);
     expect((await call(TOMAS, "POST", `${T()}/projects/${p.id}/stream`, { body: "On the page" })).json.error).toBe("resetting");
     expect(await projectReplyByEmail({ repo }, token, "By email", TOMAS)).toEqual({ posted: false, reason: "resetting" });
+  });
+});
+
+
+describe("a free account's reply by email", () => {
+  it("counts against the same allowance as a message on the page", async () => {
+    const p = (await repo.listProjects(s.acme.id))[0]!;
+    await call(PRIYA, "POST", `${T()}/projects/${p.id}/stream`, { body: "Question for Tomas" });
+    const token = await tokenFor(replies.secret, s.acme.id, p.id, s.dana.id);
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, prospect: { since: new Date().toISOString(), terms: "1.0" }, version: t.version + 1 }, t.version);
+    const hour = new Date().toISOString().slice(0, 13);
+    await repo.table.increment("COUNTER", `WRITES#PROSPECT#${s.dana.id}#${hour}`, WRITE_LIMITS.prospect.hourly, Math.floor(Date.now() / 1000) + 3600);
+    expect(await projectReplyByEmail({ repo }, token, "By email", TOMAS)).toEqual({ posted: false, reason: "limit" });
+  });
+});
+
+
+describe("what neon1 sees after its access is removed", () => {
+  it("leaves the organization's chat out of the inbox, and its people out of Clients' suspensions", async () => {
+    expect((await call(PRIYA, "POST", `${T()}/chat`, { text: "Private after this" })).status).toBe(201);
+    const dana = await member(s.dana.id);
+    await repo.saveMember({ ...dana, suspended: { at: new Date().toISOString(), why: "abuse" }, version: dana.version + 1 } as typeof dana, { version: dana.version });
+    const seen = async () => [(await call(OP, "GET", "/chat/inbox")).json.threads.some((x: { tenantId: string }) => x.tenantId === s.acme.id), (await call(OP, "GET", "/suspensions")).json.accounts.some((x: { tenantId: string }) => x.tenantId === s.acme.id)];
+    expect(await seen()).toEqual([true, true]);
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, neon1Out: { at: new Date().toISOString(), by: s.raj.id, name: "Priya Raman" }, version: t.version + 1 }, t.version);
+    expect(await seen()).toEqual([false, false]);
   });
 });
 
