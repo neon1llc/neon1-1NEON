@@ -141,7 +141,7 @@ module "api" {
   # The API reads its own secrets as it starts. Turn this off and apply before any code older than v0.35.0 (infra/README.md)
   read_secrets = true
   # True once a deploy has shipped real code to the worker
-  worker = false
+  worker = true
 }
 
 
