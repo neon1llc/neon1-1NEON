@@ -70,8 +70,9 @@ jobs:
           CHECKS_FROM_RELEASE: "1"
           # The worker in v0.31 and earlier, patches included, deletes contact messages and account deletion requests
           # that are still waiting to be sent. v0.29.1 and earlier also delete free accounts that signed or were billed
-          ROLLBACK_BLOCKED: v0.31.999
-          ROLLBACK_BLOCKED_WHY: it deletes contact messages and account deletion requests that are still waiting to be sent
+          # v0.34 and earlier can't read the secrets production now only names (read_secrets), so they refuse every request
+          ROLLBACK_BLOCKED: v0.34.999
+          ROLLBACK_BLOCKED_WHY: it can't start while read_secrets is on in production, and v0.31 and earlier also delete messages still waiting to be sent
         run: |
           cp .github/release-control.sh "$RUNNER_TEMP/release-control.sh"
           bash "$RUNNER_TEMP/release-control.sh"
