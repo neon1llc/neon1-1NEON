@@ -11,6 +11,11 @@ import { useOrg } from "../lib/context.ts";
 import "../styles/split/settings.css";
 
 
+/** The addresses in what was pasted, once each. A mail program copies "Dana Lee <dana@example.com>": the one in the brackets is meant */
+export const addresses = (typed: string): string[] =>
+  [...new Set(typed.replace(/(^|[,;\n])\s*(?:"[^"\n]*"\s*|[^,;\n<>"@]*)<([^<>]*)>/g, "$1 $2 ").replace(/[<>]/g, " ").split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+
+
 /** Admins can paste addresses and customize individual invitations before sending */
 export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => void; free?: boolean; accessLabels: Record<AccessLevel, string> }) {
   const { org } = useOrg();
@@ -23,7 +28,7 @@ export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => v
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // Accept commas, semicolons, spaces, or new lines between addresses
-  const list = [...new Set(emails.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  const list = addresses(emails);
   const levels = (Object.keys(accessLabels) as AccessLevel[]).filter((a) => !free || a !== "admin");
   // Keep each person's details with their address when the pasted list changes
   const customize = (email: string, patch: typeof details[string]) => setDetails((current) => ({ ...current, [email]: { ...current[email], ...patch } }));
