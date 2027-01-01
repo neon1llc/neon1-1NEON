@@ -2,11 +2,11 @@
 // once at each turn. Memory store, synthetic data; Stripe is MemoryPayments, and its notices are signed as Stripe signs them.
 
 
-import { plusDays, todayIn } from "@1neon/domain";
+import { duePartsOn, longDay, plusDays, todayIn } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readEvent } from "./payments.ts";
 import { sweepMissedPayments } from "./settle.ts";
-import { alerts, call, cfg, dispute, inv, issueDeposit, items, mailer, now, paidByCard, path, payments, pays, repo, s } from "./test/card-invoice.ts";
+import { alerts, call, cfg, dispute, inv, issueDeposit, items, mailer, notice, now, paidByCard, path, payments, pays, repo, s } from "./test/card-invoice.ts";
 
 
 
@@ -39,6 +39,28 @@ describe("a disputed payment", () => {
   it("can be for part of the payment", async () => {
     await dispute("lost", "charge.dispute.created", 25_000);
     expect(await now()).toMatchObject({ status: "issued", owed: 25_000, state: "partly_paid" });
+  });
+
+  it("on a part-paid invoice: that part gets 15 days, and the rest keeps the invoice's day", async () => {
+    await issueDeposit();
+    await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {});
+    const page = payments.sessions.at(-1)!;
+    payments.intents.set("pi_1", page.metadata);
+    await notice("checkout.session.completed", { object: "checkout.session", id: page.id, amount_total: 100_000, payment_status: "paid", payment_intent: "pi_1", payment_method_types: ["card"], metadata: page.metadata });
+    const old = plusDays(todayIn(s.acme.timeZone), 3), it0 = (await items()).find((i) => i.id === inv.id)!;
+    await repo.table.write([repo.itemOp({ ...it0, fields: { ...it0.fields, dueDate: old }, version: it0.version + 1 }, { version: it0.version })]);
+    await dispute("needs_response", "charge.dispute.created", 100_000);
+    await dispute("lost", "charge.dispute.closed", 100_000);
+    const all = await items(), it1 = all.find((i) => i.id === inv.id)!, day = plusDays(todayIn(s.acme.timeZone), 15);
+    expect(duePartsOn(it1, all)).toEqual([{ cents: 125_000, due: old }, { cents: 100_000, due: day, reversed: true }]);
+    expect((await repo.listAudit(s.acme.id, 50)).map((e) => e.summary)).toContainEqual(expect.stringContaining(`so $1,000.00 is owed again, due ${longDay(day)}`));
+  });
+
+  it("leaves a void invoice void", async () => {
+    const it0 = (await items()).find((i) => i.id === inv.id)!;
+    await repo.table.write([repo.itemOp({ ...it0, status: "void", version: it0.version + 1 }, { version: it0.version })]);
+    await dispute("lost", "charge.dispute.closed");
+    expect(await now()).toMatchObject({ status: "void", owed: 0 });
   });
 
   it("changes nothing for an inquiry, and still tells neon1", async () => {

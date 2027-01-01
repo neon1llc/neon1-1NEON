@@ -1,7 +1,7 @@
 // apps/web/src/lib/hours-words.ts - What the hours card says about money: whether hours past an
 // estimate's high end were billed, and what a record of hours is when there's no hourly price.
 
-import { dollars, InvoiceFields, invoiceTotal, type Item, netCents, type PriceTerms, priceOf } from "@1neon/domain";
+import { dollars, InvoiceFields, invoiceTotal, type Item, netCents, refundedCents, refundsOn, type PriceTerms, priceOf } from "@1neon/domain";
 
 
 /** Issued invoices and credits for the work itself. Passed-on purchases, care plan months, and their credits are beside the
@@ -15,8 +15,14 @@ function workInvoices(items: readonly Item[]): Item[] {
 const beforeTax = (invoices: Item[]) => invoices.reduce((sum, i) => sum + invoiceTotal({ ...InvoiceFields.parse(i.fields), taxCents: 0 }), 0);
 
 
-/** What issued invoices ask for the work, less its credits, before sales tax as the price is */
-export const billedForWork = (items: readonly Item[]): number => beforeTax(workInvoices(items));
+/** What issued invoices ask for the work, less its credits and what neon1 refunded with no credit, before sales tax as the price is */
+export function billedForWork(items: readonly Item[]): number {
+  const work = workInvoices(items);
+  return work.filter((i) => i.fields.type !== "credit").reduce((n, i) => {
+    const { waived } = refundsOn(i, [...items]), total = waived && invoiceTotal(InvoiceFields.parse(i.fields));
+    return total ? n - Math.round((waived * beforeTax([i])) / total) : n;
+  }, beforeTax(work));
+}
 
 
 /** Whether those invoices carry sales tax, which the figures here leave out */
@@ -28,7 +34,7 @@ export function paidForWork(items: readonly Item[]): number {
   const work = workInvoices(items);
   const beside = new Set(items.filter((i) => i.kind === "invoice" && !work.includes(i)).map((i) => i.id));
   const paid = new Map<string, number>();
-  for (const p of items) if (p.kind === "payment" && p.status === "done" && !beside.has(String(p.fields.invoiceId))) paid.set(String(p.fields.invoiceId), (paid.get(String(p.fields.invoiceId)) ?? 0) + netCents(p));
+  for (const p of items) if (p.kind === "payment" && p.status === "done" && !beside.has(String(p.fields.invoiceId))) paid.set(String(p.fields.invoiceId), (paid.get(String(p.fields.invoiceId)) ?? 0) + netCents(p) - refundedCents(p));
   return [...paid].reduce((sum, [id, cents]) => {
     const on = work.filter((i) => i.id === id || i.fields.appliesTo === id);
     const total = on.reduce((n, i) => n + invoiceTotal(InvoiceFields.parse(i.fields)), 0);

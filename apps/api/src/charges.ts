@@ -7,7 +7,7 @@
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, answeredSince, duePartsOn, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
   CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, offUnsaid, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, creditCounts, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
-  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
+  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, refundedDeposit, refundsOn, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { orgWork } from "./lib/orgwork.ts";
@@ -188,6 +188,8 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
   // A typed line that takes off what was billed is read as one 1NEON worked out
   const voided = voidedSince(f.lines.some((l) => l.off === "billed") ? { ...read, sawIssued: f.sawIssued } : f, items.filter((i) => i.id !== it.id), it.createdAt);
+  const deposit = refundedDeposit(read, items.filter((i) => i.id !== it.id));
+  if (deposit) fail(409, "under_billed", `The deposit on ${String(deposit.fields.number)} was refunded, and this draft asks for less than is left to bill. Delete it and make a new one. To charge less, take it off as a discount.`);
   if (voided) fail(409, "under_billed", `${String(voided.fields.number)} was voided after this draft was made, so this draft asks for less than is left to bill. Delete it and make a new one.`);
   if (spentAlready(f, items.filter((i) => i.id !== it.id))) fail(409, "already_given", "This is more than is owed back, or it was already refunded or taken off. Delete this draft, or make it a discount.");
   return read;
@@ -251,6 +253,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const touched = answer?.invoice ?? credited;
   // What is left to bill rests on the credits that count toward it (creditCounts). Each moves on with this invoice, so one being voided meanwhile is refused
   const refunds = issued.type === "credit" ? [] : (forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type === "credit" && creditCounts(i, items)).slice(0, 89);
+  // So does a deposit refunded in Stripe: one that fails meanwhile counts as billed again
+  if (issued.type !== "credit") refunds.push(...(forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.id !== it.id && i.fields.type === "deposit" && i.status !== "draft" && refundsOn(i, items).waived > 0).slice(0, 89 - refunds.length));
   const room = 89 - refunds.length;
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";

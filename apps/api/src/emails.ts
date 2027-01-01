@@ -221,7 +221,7 @@ const LABELS: Record<string, string> = {
   "proposal.issued": "Proposal issued", "proposal.refresh_asked": "Refresh asked", "purchase.agreed": "Purchase agreed", "purchase.asked": "Purchase to agree", "change.approval_ended": "Approval ended", "purchase.approval_ended": "Agreement ended", "change.agreed": "Change approved", "change.asked": "Change to approve", "handoff.accepted": "Handover accepted",
   "agreement.signed": "Agreement signed", "agreement.choices": "Agreement choices changed", "billing.details": "Billing details updated", "invoice.issued": "Invoice issued", "invoice.voided": "Invoice voided", "invoice.drafted": "Invoice drafted", "invoice.disputed": "Invoice disputed", "invoice.dispute_resolved": "Dispute answered", "invoice.reminded": "Invoice overdue", "invoice.money_sent": "Money sent back", "invoice.autopay_off": "Paying another way", "invoice.autopay_set": "Charge scheduled", "invoice.autopay_held": "Charge held", "hours.warned": "Hours near the high end", "billing.method_saved": "Card or bank account saved", "billing.method_removed": "Card or bank account removed",
   "project.handed_over": "Work handed over", "project.waiting": "Waiting on you", "project.waiting_cleared": "No longer waiting on you", "project.paused": "Work paused", "project.resumed": "Work resumed", "project.ended": "Project ended", "project.pay_notice": "Notice to pay", "project.end_notice": "Notice of ending",
-  "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed", "payment.reversed": "Payment reversed", "payment.restored": "Payment restored", "payment.held": "Amount held",
+  "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed", "payment.reversed": "Payment reversed", "payment.restored": "Payment restored", "payment.refunded": "Payment refunded", "payment.refund_failed": "Refund not sent", "payment.held": "Amount held",
   "project.moved": "Project moved", "project.created": "Project created", "project.trashed": "Project moved to Trash", "project.updated": "Project updated",
   "project.decider_changed": "Decision maker changed", "project.grown": "Quick fix grew into a project", "org.stages": "Stages changed", "org.profile": "Profile changed", "org.created": "Organization created",
   "comment.created": "New comment", "request.assessment": "First read requested", "request.call": "Call requested",
@@ -313,13 +313,23 @@ export function invoiceFacts(action: string, summary: string): { number: string;
   return undefined;
 }
 
+/** What a refund in Stripe says (refunds.ts): how much, on which invoice, and where it went, or that it didn't go */
+export function refundFacts(action: string, summary: string): { number: string; amount: string; on?: string; to?: string; canceled?: boolean } | undefined {
+  const made = action === "payment.refunded" && /(\$[\d,]+\.\d{2}) paid on (\S+) was refunded on (\w+ \d+, \d{4}) to (the [a-z ]+) it came from/.exec(summary);
+  if (made) return { amount: made[1]!, number: made[2]!, on: made[3]!, to: made[4]! };
+  const not = action === "payment.refund_failed" && /the refund of (\$[\d,]+\.\d{2}) on (\S+) (was canceled|didn't go through)/.exec(summary);
+  return not ? { amount: not[1]!, number: not[2]!, canceled: not[3] === "was canceled" } : undefined;
+}
+
 /**
- * What neon1's reversal of a payment says (reversals.ts): what was recorded, what is owed again, and when it's due or
- * charged. Undefined for money a bank took back, whose words are its own (disputes.ts)
+ * What a payment taken back says: neon1's reversal of one it recorded by hand (reversals.ts), or what a bank took back
+ * (`bank`, disputes.ts). How much, what is owed again, and when it's due or charged. Undefined while a bank only holds it
  */
-export function reversalFacts(summary: string): { number: string; amount: string; received: string; again?: string; due?: string; charge?: string; on?: string; all?: string; reason: string } | undefined {
-  const m = /^(?:[A-Z][A-Z0-9]*-\d+: )?(\$[\d,]+\.\d{2}) recorded on (\S+) as received (\w+ \d+, \d{4}) was reversed(?:\. Nothing more is owed for it|, so (\$[\d,]+\.\d{2}) is owed again(?:, due (\w+ \d+, \d{4})|,? and (?:is|(\$[\d,]+\.\d{2}) in all is) (charged to .+? on (\w+ \d+, \d{4})), unless you choose to pay another way)?): ([\s\S]+)$/.exec(summary);
-  return m ? { amount: m[1]!, number: m[2]!, received: m[3]!, again: m[4], due: m[5], all: m[6], charge: m[7], on: m[8], reason: m[9]! } : undefined;
+export function reversalFacts(summary: string): { number: string; amount: string; received?: string; bank?: boolean; again?: string; due?: string; charge?: string; on?: string; all?: string; reason?: string } | undefined {
+  const m = /^(?:[A-Z][A-Z0-9]*-\d+: )?(?:the bank took back )?(\$[\d,]+\.\d{2}) (?:recorded on (\S+) as received (\w+ \d+, \d{4}) was reversed|paid on ([^\s,.]+))(?:\. Nothing more is owed for it|, so (\$[\d,]+\.\d{2}) is owed again(?:, due (\w+ \d+, \d{4})|,? and (?:is|(\$[\d,]+\.\d{2}) in all is) (charged to .+? on (\w+ \d+, \d{4})), unless you choose to pay another way)?)(?:: ([\s\S]+))?$/.exec(summary);
+  const bank = summary.includes(": the bank took back ") || summary.startsWith("the bank took back ");
+  if (!m || (bank ? !m[4] : !m[2] || !m[10])) return undefined;
+  return { amount: m[1]!, number: (m[2] ?? m[4])!, received: m[3], ...(bank ? { bank } : {}), again: m[5], due: m[6], all: m[7], charge: m[8], on: m[9], reason: m[10] };
 }
 
 /** The first `n` characters of what someone wrote, cut at a word with an ellipsis, for the quote in a mail */
@@ -399,7 +409,7 @@ export function noticeEmail(o: NoticeOpts) {
     : o.trial ? `You're a member of ${o.orgName}'s free account on 1NEON.`
     : `You're a member of ${o.orgName} on 1NEON.`;
   const open = { label: o.button ?? "Open in 1NEON", url: o.url };
-  const money = invoiceFacts(o.action, o.summary), undone = o.action === "payment.reversed" ? reversalFacts(o.summary) : undefined;
+  const money = invoiceFacts(o.action, o.summary), undone = o.action === "payment.reversed" ? reversalFacts(o.summary) : undefined, back = refundFacts(o.action, o.summary);
   let title = sentence, sub: string | undefined = where, intro: string[] = [];
   let figure: Figure | undefined, blocks: Block[] | undefined, action = open;
   const facts: Fact[] = [];
@@ -409,10 +419,15 @@ export function noticeEmail(o: NoticeOpts) {
     figure = { kind: "amount", value: credit[2]!, note: credit[3] ? `Comes off ${credit[3]}` : "Credit" };
     action = { label: o.button && o.button !== "See the invoice" ? o.button : "See the credit", url: o.url };
   } else if (undone) {
-    title = "Payment reversed";
-    figure = { kind: "amount", value: undone.again ?? undone.amount, note: !undone.again ? `Reversed on ${undone.number}, and nothing more is owed` : `Owed again on ${undone.number}${undone.charge ? `, ${undone.all ? `and ${undone.all} in all ` : ""}${undone.charge}` : undone.due ? `, due ${undone.due}` : ""}`, ...(undone.again ? { tone: "warn" as const } : {}) };
-    intro = [`The payment of ${undone.amount} recorded as received ${undone.received} was reversed.`, ...(undone.on ? [`To pay another way, choose it on the invoice before ${undone.on}.`] : undone.again && o.askedOf ? [`${o.askedOf} is asked to pay it.`] : [])];
-    blocks = [["", quoteOf(undone.reason)]];
+    title = undone.bank ? "Payment taken back" : "Payment reversed";
+    figure = { kind: "amount", value: undone.again ?? undone.amount, note: !undone.again ? `${undone.bank ? "Taken back" : "Reversed"} on ${undone.number}, and nothing more is owed` : `Owed again on ${undone.number}${undone.charge ? `, ${undone.all ? `and ${undone.all} in all ` : ""}${undone.charge}` : undone.due ? `, due ${undone.due}` : ""}`, ...(undone.again ? { tone: "warn" as const } : {}) };
+    intro = [undone.bank ? `The bank took back ${undone.amount} paid on ${undone.number}.` : `The payment of ${undone.amount} recorded as received ${undone.received} was reversed.`, ...(undone.on ? [`To pay another way, choose it on the invoice before ${undone.on}.`] : undone.again && o.askedOf ? [`${o.askedOf} is asked to pay it.`] : [])];
+    if (undone.reason) blocks = [["", quoteOf(undone.reason)]];
+    action = { label: o.button ?? "See the invoice", url: o.url };
+  } else if (back) {
+    title = back.on ? "Payment refunded" : back.canceled ? "Refund canceled" : "Refund didn't go through";
+    figure = { kind: "amount", value: back.amount, note: back.on ? `Refunded on ${back.number}, and not owed again` : `Not sent back on ${back.number}`, ...(back.on ? {} : { tone: "warn" as const }) };
+    intro = [back.on ? `neon1 refunded it on ${back.on} to ${back.to} it came from. It can take 5 to 10 business days to show there.` : "This refund sent nothing back. Nothing more is owed for it."];
     action = { label: o.button ?? "See the invoice", url: o.url };
   } else if (money && o.action === "payment.failed") {
     title = `The payment for ${money.number} failed`;

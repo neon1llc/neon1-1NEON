@@ -6,7 +6,7 @@
 
 import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, ReversePaymentInput, givenLater, handReversal, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, billedSinceRefund, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
+  balanceOf, billedSinceRefund, changeBilledTwice, toSendBack, allRefunded, gaveBackWhole, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   ANSWER_DAYS, answeredSince, duePartsOn, duesOn, longDay, plusDays,
 } from "@1neon/domain";
@@ -275,7 +275,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     neon1(c);
     const p = await project(c);
     const it = await invoiceOf(c, p);
-    if (it.status !== "issued") fail(409, "not_issued", it.status === "draft" ? "A draft isn't issued yet. Delete it instead." : "Only an open invoice can be voided.");
+    // One whose payments all went back is settled, and it can still be voided to bill its work again
+    const undone = it.status === "paid" && allRefunded(it, await repo.listItems(p.tenantId, p.id));
+    if (it.status !== "issued" && !undone) fail(409, "not_issued", it.status === "draft" ? "A draft isn't issued yet. Delete it instead." : "Only an open invoice can be voided.");
     await nothingLost(k, it, todayIn(c.get("tenant").timeZone, nowFor(c)));
     const input = await body(c, VoidInvoiceInput);
     // The invoice a credit is on, read before the items its balance comes from (charges.ts, writePayment)
@@ -291,12 +293,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // So can work refunded and then billed on another invoice
     const since = on && on.status !== "void" && billedSinceRefund(on, it, items);
     if (since) fail(409, "already_billed", `${String(since.fields.number)} bills this work again, so this refund stays. Void that invoice first.`);
-    // A payment received, or a bank transfer on its way, ties money to it; one the bank refused, or neon1 reversed, doesn't
+    // A payment received, or a bank transfer on its way, ties money to it; one the bank refused, or neon1 reversed or refunded whole, doesn't
     if (it.fields.sent) fail(409, "money_sent", "Money was sent back for this credit, so it stays on record.");
     // What was sent back for a credit on it is owed while its payment is reversed, and would go with the invoice
     const gaveBack = items.find((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === it.id && i.status !== "void" && i.fields.sent);
     if (gaveBack) fail(409, "money_sent", `Money was sent back on this invoice for ${String(gaveBack.fields.number)}, so it stays on record.`);
-    const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed" && !handReversal(i));
+    const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed" && !gaveBackWhole(i));
     if (tied.some((i) => i.status === "pending")) fail(409, "has_payments", "A bank payment is on its way for this invoice. Once it clears, issue a credit instead, so the record stays whole.");
     if (tied.length) fail(409, "has_payments", "Payments were made on this invoice. Issue a credit instead, so the record stays whole.");
     if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);

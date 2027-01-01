@@ -268,10 +268,7 @@ describe("a payment whose notice never came", () => {
     expect([(await paid()).length, told()]).toEqual([3, 1]);
   });
 
-  it("isn't recorded once refunded, or when a refusal comes after the invoice was paid", async () => {
-    await pays();
-    payments.heard = [{ ...payments.heard[0]!, refunded: true }];
-    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+  it("isn't recorded when a refusal comes after the invoice was paid", async () => {
     await pays("unpaid", "checkout.session.async_payment_failed");
     const it0 = (await items()).find((i) => i.id === inv.id)!;
     await repo.table.write([repo.itemOp({ ...it0, status: "paid", version: it0.version + 1 }, { version: it0.version })]);
@@ -360,7 +357,7 @@ describe("Stripe's own list", () => {
       asked.push(u);
       const data = u.includes("checkout/sessions")
         ? u.includes("starting_after=b") ? [session("c", "unpaid", "requires_payment_method"), session("d", "paid", "succeeded", { kind: "ai_credits" })] : [session("a", "paid", "succeeded"), session("b", "unpaid", "processing")]
-        : [{ object: "payment_intent", id: "x", created: 5, status: "succeeded", amount: 300, amount_received: 225, payment_method_types: ["us_bank_account", "card"], latest_charge: { created: 86_400, amount: 300, amount_captured: 225, amount_refunded: 75, payment_method_details: { type: "card" } }, metadata: { ...meta, autopay: "1", hold: "1" } }, { object: "payment_intent", id: "y", created: 5, status: "succeeded", amount: 100, metadata: meta }, { object: "payment_intent", id: "z", created: 5, status: "processing", amount: 100, metadata: { ...meta, autopay: "1" } }];
+        : [{ object: "payment_intent", id: "x", created: 5, status: "succeeded", amount: 300, amount_received: 225, payment_method_types: ["us_bank_account", "card"], latest_charge: { created: 86_400, amount: 300, amount_captured: 225, amount_refunded: 0, payment_method_details: { type: "card" } }, metadata: { ...meta, autopay: "1", hold: "1" } }, { object: "payment_intent", id: "y", created: 5, status: "succeeded", amount: 100, metadata: meta }, { object: "payment_intent", id: "z", created: 5, status: "processing", amount: 100, metadata: { ...meta, autopay: "1" } }];
       return new Response(JSON.stringify({ data, has_more: u.includes("checkout/sessions") && !u.includes("starting_after") }));
     });
     const r = await new StripePayments("sk_test_x", "whsec_test").recent(new Date(1_000_000));
@@ -385,4 +382,17 @@ describe("Stripe's own list", () => {
     await expect(new StripePayments("rk_test_x", "whsec_test").recent(new Date(0))).rejects.toThrow("down");
     vi.unstubAllGlobals();
   });
+});
+
+it("reads Stripe's refunds, page by page, and says when the key may not", async () => {
+  const asked: string[] = [], one = (id: string, pi: object | null) => ({ id, object: "refund", amount: 1000, created: 7, payment_intent: pi, status: "failed", failure_reason: "declined" });
+  vi.stubGlobal("fetch", async (u: string) => { asked.push(u); return new Response(JSON.stringify(u.includes("starting_after") ? { data: [one("re_2", null)] } : { data: [one("re_1", { id: "pi_1", metadata: { invoiceId: "i" } })], has_more: true })); });
+  const pay = new StripePayments("sk_test_x", "whsec_test");
+  expect(await pay.refunds({ intent: "pi_1" })).toEqual([{ id: "re_1", intent: "pi_1", amount: 1000, status: "failed", reason: "declined", created: 7, metadata: { invoiceId: "i" } }]);
+  expect(asked).toEqual([expect.stringContaining("refunds?payment_intent=pi_1&limit=100&expand[]=data.payment_intent"), expect.stringContaining("starting_after=re_1")]);
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: { message: "no" } }), { status: 403 }));
+  expect(await pay.refunds({ since: new Date(1_000) })).toBeUndefined();
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: { message: "down" } }), { status: 500 }));
+  await expect(pay.refunds({ since: new Date(1_000) })).rejects.toThrow("500");
+  vi.unstubAllGlobals();
 });

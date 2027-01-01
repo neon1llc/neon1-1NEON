@@ -8,6 +8,7 @@
 - `npm run offline:twice` presses every control twice and lists what the second press does.
 ### Added
 - neon1 can reverse a payment it recorded by hand, such as a check that was returned unpaid, with a reason. The payment stays on the invoice with the reversal beside it, and the amount is owed again, due 15 days later or on the invoice's own day if that is later. You and your accounts-payable address are told, and a saved card or bank account is charged only after the usual notice.
+- A refund made in Stripe shows on the invoice, the client's page, exports, and the option's history, in full or in part, and the client and the accounts-payable address are told. A refunded amount isn't owed again. A deposit refunded before the final invoice is billed by the final. When a refund fails or is canceled, it no longer counts and neon1 is told.
 
 ### Changed
 - Keeping your own edit over a change the client just approved says first that it ends that approval. Issuing a proposal with no shared option, and recording a handover a second time, say so first. Clearer words for neon1 on the projects list, a change waiting for initials, and Updates.
@@ -17,6 +18,8 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- Money a bank takes back from a part-paid invoice is due 15 days later, as a reversed payment is, and the rest keeps the invoice's day. The accounts-payable address is told, and a saved card or bank account gives its usual notice before it is charged for it.
+- A refund on a card hold that was charged for less than it held is noticed.
 - Hours on an ended project count up to the day it ended where the organization is, and the message says that day in words.
 - An ended project no longer offers a quote, a new proposal, or accepting a step that was never handed over.
 - Someone invited back after being deactivated keeps their name and title.

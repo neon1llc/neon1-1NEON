@@ -15,7 +15,7 @@ import { replyAddress, type Replies } from "./lib/reply.ts";
 import { InvoiceFields, duesOn, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, accountNotice, reachesOff, hideMethod, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, suspensionOf, unshared } from "@1neon/domain";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
-import { inviteEmail, noticeEmail, orgFateEmail, phoneEmail, prospectFacts, reversalFacts, signInResetEmail } from "./emails.ts";
+import { inviteEmail, noticeEmail, orgFateEmail, phoneEmail, prospectFacts, refundFacts, reversalFacts, signInResetEmail } from "./emails.ts";
 import { notMeToken, notMeUrl } from "./lib/devices.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Records } from "./payments.ts";
@@ -127,7 +127,7 @@ export async function keepUntilSent(d: Pick<OutboxDeps, "repo" | "mailer" | "pus
 
 // Project, item, and invoice views stay in history even when an operator's view uses the audit tier.
 // What an organization's accounts-payable address hears about
-const PAYABLES = new Set(["invoice.issued", "invoice.voided", "invoice.autopay_set", "payment.failed", "payment.reversed"]);
+const PAYABLES = new Set(["invoice.issued", "invoice.voided", "invoice.autopay_set", "payment.failed", "payment.reversed", "payment.refunded", "payment.refund_failed"]);
 // Page edits are history, not news: an entry is rewritten as its writer types, and nobody is told. Sign-outs and an admin's
 // downloads are for looking back: people who asked to hear of sign-ins and file opens didn't ask for these
 const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details", "page.edited", "page.renamed", "member.signedout", "export.downloaded", "calfeed.made", "calfeed.replaced", "calfeed.off"]);
@@ -563,10 +563,10 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       });
     }
   }
-  // The payables team gets its copy of a bill, of its charge being set or failing, of a payment neon1 reversed, and of its voiding, unless this same notice already goes to that address. Outside
+  // The payables team gets its copy of a bill, of its charge being set or failing, of a payment taken back or refunded, and of its voiding, unless this same notice already goes to that address. Outside
   // production it goes only to a test inbox's alias, so no real outside address hears from a test stack
-  // Money a bank took back has its own words, which that address doesn't get yet
-  const undone = e.action === "payment.reversed" ? reversalFacts(e.summary) : undefined;
+  // Money a bank only holds while it decides isn't asked for, so that address isn't told
+  const undone = e.action === "payment.reversed" ? reversalFacts(e.summary) : undefined, back = refundFacts(e.action, e.summary);
   if (key && invoiceUrl && tenant && PAYABLES.has(e.action) && (undone || e.action !== "payment.reversed")) {
     const to = (await io(repo.getBillDetails(e.tenantId))).payablesEmail.toLowerCase();
     const reachable = cfg.env === "prod" || (to.includes("+") && TEST_INBOXES.includes(to.replace(/\+[^@]*@/, "@")));
@@ -576,9 +576,9 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       // A card hold that fails on a draft is neon1's alone until the invoice is issued
       if (invoice?.kind === "invoice" && invoice.status !== "draft") {
         const f = InvoiceFields.parse(invoice.fields), failed = e.action === "payment.failed";
-        // After a failed charge, what neon1 answered a dispute on, or a payment it reversed, is due on that part's own day
+        // After a failed charge, what neon1 answered a dispute on, or a payment taken back, is due on that part's own day
         const due = failed ? duesOn(invoice, await io(repo.listItems(e.tenantId, invoice.projectId)))[0]?.due : undefined;
-        const mail = payablesMail(f, { due, org: tenant.name, voided: e.action === "invoice.voided", failed, undone, url: invoiceUrl });
+        const mail = payablesMail(f, { due, org: tenant.name, voided: e.action === "invoice.voided", failed, undone, back, url: invoiceUrl });
         targets.push({ key: "payables", channel: "email", send: (signal) => d.mailer.send(to, mail.subject, mail.text, mail.html, undefined, signal, undefined, "portal") });
       }
     }

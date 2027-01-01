@@ -4,7 +4,7 @@
 // file has been tried. No api.ts import, so tests drive it with a fake API.
 
 
-import { InvoiceFields, bankTookCents, duesOn, handReversal, invoiceTotal, KIND_LAYER, OptionFields, reversedCents, PaymentFields, revisions, type AuditEvent, type BillingDetails, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
+import { InvoiceFields, bankTookCents, duesOn, handReversal, invoiceTotal, KIND_LAYER, OptionFields, refundedCents, refundsOf, reversedCents, PaymentFields, revisions, type AuditEvent, type BillingDetails, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import { csv } from "./csv.ts";
 import { expectedBytes, manifest, permanent, plan, readme, reason, sha256, size, type FileEntry, type Held, type Manifest, type Planned, type Reads, type RecordEntry } from "./export-plan.ts";
 import type { MemberRow } from "./types.ts";
@@ -187,8 +187,8 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
   out.push(["payments.csv", csv(all.filter(({ i }) => i.kind === "payment").map(({ i, key }) => {
     const f = PaymentFields.safeParse(i.fields).data;
     const undone = handReversal(i);
-    return { project: key, invoice: f ? invoiceNo.get(f.invoiceId) ?? "" : "", amount: dollars(f?.amountCents), takenBack: dollars(bankTookCents(i) + reversedCents(i, "held") || undefined), reversed: dollars(undone?.cents), reversedOn: undone?.at ?? "", reversalReason: undone?.hand?.note ?? "", method: f?.method ?? "", reference: f?.ref ?? "", receivedAt: f?.receivedAt ?? "", status: i.status === "done" ? "received" : i.status };
-  }), ["project", "invoice", "amount", "takenBack", "reversed", "reversedOn", "reversalReason", "method", "reference", "receivedAt", "status"])]);
+    return { project: key, invoice: f ? invoiceNo.get(f.invoiceId) ?? "" : "", amount: dollars(f?.amountCents), takenBack: dollars(bankTookCents(i) + reversedCents(i, "held") || undefined), reversed: dollars(undone?.cents), reversedOn: undone?.at ?? "", reversalReason: undone?.hand?.note ?? "", refunded: dollars(refundedCents(i) || undefined), refundedOn: refundsOf(i).map((r) => r.at).join("; "), method: f?.method ?? "", reference: f?.ref ?? "", receivedAt: f?.receivedAt ?? "", status: i.status === "done" ? "received" : i.status };
+  }), ["project", "invoice", "amount", "takenBack", "reversed", "reversedOn", "reversalReason", "refunded", "refundedOn", "method", "reference", "receivedAt", "status"])]);
   out.push(["risks.csv", csv(all.filter(({ i }) => i.kind === "risk").map(({ i, key }) => ({
     project: key,
     title: i.title,
