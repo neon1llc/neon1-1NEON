@@ -46,6 +46,7 @@
 - Notifications name neon1 where they said "Someone", a posted status update no longer shows a to-do status, owner, and due date, and stray asterisks are gone from the Files help.
 
 ## v0.35.0 - 2027-01-02
+## v0.35.0 - 2027-01-01
 
 ### Changed
 - Neo's Project tab, which is still not turned on, is free to use: 40 questions a day for each person, and one monthly limit for everyone that starts again on the 1st. Free accounts share a smaller part of it.
