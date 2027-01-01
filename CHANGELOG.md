@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Changed
+- Keeping your own edit over a change the client just approved says first that it ends that approval. Issuing a proposal with no shared option, and recording a handover a second time, say so first. Clearer words for neon1 on the projects list, a change waiting for initials, and Updates.
 - Issuing an invoice, and sending a notice to pay or of ending, now ask first. The invoice question names what the project already invoiced.
 - Search on All clients finds every client's projects.
 - The place check's list of US cities and towns is now neon1's own, built from US government data (USGS and the Census Bureau), and knows more places.
