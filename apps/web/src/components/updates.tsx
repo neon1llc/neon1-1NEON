@@ -29,7 +29,9 @@ const whole = (text: string) => text.replace(/(\$[\d,]+)\.00\b/g, "$1").replace(
 const withoutName = (summary: string, by: string) => {
   summary = whole(summary);
   if (!by) return summary;
-  const said = summary.startsWith(`${by} `) ? summary.slice(by.length + 1) : summary;
+  let said = summary.startsWith(`${by} `) ? summary.slice(by.length + 1) : summary;
+  // "Mina Okafor (MO) approved": the initials are on the change itself, and read oddly once the name moves up
+  said = said.replace(/^\([^)\s]{1,8}\) (?=approved |agreed )/, "");
   return /^[A-Z][a-z]*(ed|ent) /.test(said) ? said[0]!.toLowerCase() + said.slice(1) : said;
 };
 

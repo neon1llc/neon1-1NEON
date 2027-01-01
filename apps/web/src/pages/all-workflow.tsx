@@ -147,7 +147,7 @@ export function AllWorkflow() {
       </FilterBar>
       <Stale reads={[all]} />
       {wait && all.data === undefined && !all.isError && view === "list" ? <ListWait all heads={["Project", "Phase and lane", "Health", "Waiting on", "Target"]} /> : wait}
-      {data && data.projects.length === 0 && (view === "board" || clear || data.orgs.length === 0) && <Empty text={clear ? "No project matches." : "No projects in any organization yet."} action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />}
+      {data && data.projects.length === 0 && (view === "board" || clear || data.orgs.length === 0) && <Empty text={clear ? "No project matches." : "No client projects yet."} action={clear ? <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button> : <Link className="small" to="/all/clients">Free accounts are under Clients</Link>} />}
       {/* One board: the default stages, each card tagged with its client ID */}
       {data && data.projects.length > 0 && view === "board" && (
         by === "phases"

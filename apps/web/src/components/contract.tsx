@@ -104,6 +104,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
               <input type="date" value={form.noticeSent ?? ""} max={today} onChange={(e) => setForm({ ...form, noticeSent: e.target.value })} required />
             </label>
           )}
+          {form.kind === "handover" && s.handover && <p className="small">Already handed over on {dateLabel(s.handover.at)}. This adds to that note and asks the client to review it again.</p>}
           <label>{{ handover: "What was handed over (deliverables, documentation, access)", waiting: "What you need from the client", pause: "Note to the client (optional)", end: "Note to the client" }[form.kind]}
             <textarea rows={2} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} maxLength={form.kind === "waiting" ? 500 : 1000} required={form.kind !== "pause"} />
           </label>

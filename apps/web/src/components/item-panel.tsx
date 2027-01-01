@@ -340,7 +340,8 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     await queue.current;
     const sent = draftNow.current;
     // New numbers on something already approved end that approval: say so before saving, never after
-    const ends = endsApproval(baseNow.current, (changesFrom(sent, baseNow.current).fields ?? {}) as Record<string, unknown>);
+    // After "Keep mine" the approval in force is the newer record's, which the other person may have just given
+    const ends = endsApproval(conflict && conflict.version === version ? conflict : baseNow.current, (changesFrom(sent, baseNow.current).fields ?? {}) as Record<string, unknown>);
     if (ends && !await ask({ title: `This ends ${ends.name}'s approval`, body: `${ends.name} approved the numbers as they were on ${dateLabel(ends.at)}. That approval stays on record. The new numbers need new initials.`, yes: "Save and ask again" })) return;
     try {
       const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version: Math.max(version, baseNow.current.version), ...changesFrom(sent, baseNow.current) } });

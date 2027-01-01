@@ -1657,8 +1657,9 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
           <label htmlFor="iss-note">What changed (optional)</label>
           <textarea id="iss-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder={cur ? "e.g. prices rechecked. Option B adds a scanner" : "e.g. first issue"} />
         </fieldset>
+        {!all.some((i) => i.kind === "option" && (i.status === "proposed" || i.status === "approved")) && <p className="small">Share an option with the client first. Nothing can be issued yet.</p>}
         <div className="actions">
-          <button className="btn btn-primary" disabled={busy} onClick={() => void issue()}>{busy ? "Issuing…" : "Issue"}</button>
+          <button className="btn btn-primary" disabled={busy || !all.some((i) => i.kind === "option" && (i.status === "proposed" || i.status === "approved"))} onClick={() => void issue()}>{busy ? "Issuing…" : "Issue"}</button>
           <button className="btn btn-ghost" onClick={() => setIssuing(false)}>Cancel</button>
         </div>
       </Dialog>

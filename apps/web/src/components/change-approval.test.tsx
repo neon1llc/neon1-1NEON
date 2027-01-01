@@ -15,12 +15,12 @@ const { ChangeApproval } = await import("./engagement.tsx");
 
 const EFFECT = "Your initials add $400 to the price.";
 const change = (status: string, fields: Record<string, unknown>) => Item.parse({ tenantId: "t", projectId: "p", version: 1, createdAt: "2026-12-05T00:00:00.000Z", updatedAt: "2026-12-05T00:00:00.000Z", updatedBy: "u", id: "c1", kind: "change", status, title: "Second report", rank: "a", fields });
-const render = (item: Item, rateCents?: number) => renderToStaticMarkup(
+const render = (item: Item, rateCents?: number, approver = "u") => renderToStaticMarkup(
   <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter>
-      <MeCtx value={{ user: { id: "u", name: "Priya Raman" }, operator: false, orgs: [] } as never}>
+      <MeCtx value={{ user: { id: "u", name: "Priya Raman" }, operator: approver !== "u", orgs: [] } as never}>
         <OrgCtx value={{ org: { id: "t", slug: "acme", name: "Acme", timeZone: "America/New_York" }, access: "admin" } as never}>
-          <ChangeApproval item={item} path="/t/t/projects/p" project={{ id: "p", people: [{ userId: "u", role: "decision_maker" }] } as unknown as Project} rateCents={rateCents} effect={EFFECT} />
+          <ChangeApproval item={item} path="/t/t/projects/p" project={{ id: "p", people: [{ userId: approver, role: "decision_maker" }] } as unknown as Project} rateCents={rateCents} effect={EFFECT} />
         </OrgCtx>
       </MeCtx>
     </MemoryRouter>
@@ -34,6 +34,12 @@ describe("a change's row", () => {
     expect(html).toContain("Cost: About 3 more hours ($400)");
     expect(html.indexOf(EFFECT)).toBeGreaterThan(-1);
     expect(html.indexOf(EFFECT)).toBeLessThan(html.indexOf("Your initials to approve this change"));
+  });
+
+  it("doesn't call them your initials to someone who can't give them", () => {
+    const html = render(change("open", { cost: "$400", amount: 400 }), undefined, "client");
+    expect(html).toContain("Their initials add $400 to the price.");
+    expect(html).not.toContain("Your initials");
   });
 
   it("gives hours in words their dollars at the rate in force", () => {

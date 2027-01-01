@@ -124,7 +124,7 @@ export function ChangeApproval({ item, path, project, phase, rateCents, effect }
       </div>
       <ApprovalHistory item={item} />
       {/* Said before the initials: what they do to the price in force, read from the same code as the price */}
-      {!agreed && !dropped && effect && <p className="small muted approve-effect">{effect}</p>}
+      {!agreed && !dropped && effect && <p className="small muted approve-effect">{decider ? effect : effect.replace(/^Your initials/, "Their initials")}</p>}
       {!agreed && !dropped && decider && (
         <form className="line to-approve" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>
