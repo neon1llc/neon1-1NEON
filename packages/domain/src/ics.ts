@@ -136,7 +136,7 @@ export function calendarWords(e: Pick<CalEntry, "title" | "kind" | "source" | "d
 /** One dated thing as an event for a file. `org` is the organization's id; `url` is where it opens in 1NEON */
 export function calendarEvent(e: CalEntry, org: string, url?: string): IcsEvent {
   // A repeating event is one thing on each day it falls, so the day is part of what it is
-  const id = e.itemId ?? (e.eventId ? `${e.eventId}-${e.date}` : `target-${e.projectKey ?? "project"}`);
+  const id = e.itemId ? `${e.itemId}${e.part ? `-${e.part}` : ""}` : (e.eventId ? `${e.eventId}-${e.date}` : `target-${e.projectKey ?? "project"}`);
   return { uid: `${id}.${org}@1neon.neon1.tech`, date: e.date, title: calendarWords(e), ...(e.endDate ? { endDate: e.endDate } : {}), ...(e.time ? { time: e.time } : {}), ...(url ? { url } : {}) };
 }
 

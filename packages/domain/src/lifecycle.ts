@@ -4,7 +4,7 @@
 // an unresponsive client is never recorded as having accepted, and never holds up an invoice.
 
 
-import { invoiceState, undisputedOn, disputeOpen, InvoiceFields } from "./billing.ts";
+import { disputeOpen, lateOn } from "./billing.ts";
 import { businessDaysBetween } from "./decisions.ts";
 import { isClosed, stepOf, type Item, type Project, type ProjectRole, type Step } from "./model.ts";
 import { dateIn, plusDays } from "./timing.ts";
@@ -44,13 +44,10 @@ export function acceptanceOf(items: Pick<Item, "kind" | "status" | "fields">[]):
 }
 
 
-/** The issued invoices that let work pause: an undisputed amount more than OVERDUE_PAUSE_DAYS overdue */
+/** The issued invoices that let work pause: an undisputed amount more than OVERDUE_PAUSE_DAYS overdue. What neon1 answered
+ * a dispute on counts from its own day (duePartsOn), never from the invoice's */
 export function overdueForPause(items: Item[], today: string): Item[] {
-  return items.filter((i) => {
-    if (i.kind !== "invoice" || i.status === "draft" || i.status === "void") return false;
-    const f = InvoiceFields.parse(i.fields);
-    return Boolean(f.dueDate) && invoiceState(i, items, today) === "overdue" && today > plusDays(f.dueDate!, OVERDUE_PAUSE_DAYS) && undisputedOn(i, items) > 0;
-  });
+  return items.filter((i) => i.kind === "invoice" && i.status !== "draft" && i.status !== "void" && i.fields.type !== "credit" && lateOn(i, items, today, OVERDUE_PAUSE_DAYS).length > 0);
 }
 
 
@@ -61,9 +58,11 @@ export function contractStates(p: Pick<Project, "handover" | "waiting" | "paused
   const acceptance = acceptanceOf(items);
   const agreedFixes = handed ? plusDays(handed, DEFECT_DAYS) : undefined;
   const given = p.handover?.fixesThrough;
-  const overdue = overdueForPause(items, today).map((i) => i.id);
-  // A notice counts only for what it named that is still overdue, and an ending notice only for the delay it followed
-  const payNotice = p.payNotice?.invoices.some((i) => overdue.includes(i)) ? p.payNotice : undefined;
+  const late = overdueForPause(items, today), overdue = late.map((i) => i.id);
+  // A notice counts only for what it named that is still overdue, and an ending notice only for the delay it followed.
+  // What fell due after the notice (a disputed part neon1 answered since) needs a notice of its own
+  const noticed = p.payNotice && dateIn(p.payNotice.at, timeZone);
+  const payNotice = noticed && late.some((i) => p.payNotice!.invoices.includes(i.id) && lateOn(i, items, noticed, OVERDUE_PAUSE_DAYS).length) ? p.payNotice : undefined;
   const endNotice = p.waiting && p.endNotice && p.endNotice.at >= p.waiting.at ? p.endNotice : undefined;
   const afterDelay = waitingSince ? plusDays(waitingSince, DELAY_END_DAYS) : undefined;
   const afterNotice = endNotice ? plusDays(dateIn(endNotice.at, timeZone), END_NOTICE_DAYS) : undefined;

@@ -10,6 +10,7 @@ import { factMail } from "@neon1llc/tokens/email/fact-mail";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { PaymentEvent } from "./payments.ts";
+import { remindAgain } from "./lib/remind-key.ts";
 import { paymentAlert } from "./lib/paymentalert.ts";
 
 
@@ -177,7 +178,7 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], timeZon
     repo.itemOp(changed, { version: payment.version }),
     repo.itemOp(next, { version: invoice.version }),
     // A new due date can be missed afresh, so it gets its own reminder
-    ...(dueDate ? [{ delete: { PK: `T#${invoice.tenantId}`, SK: `REMIND#inv#${invoice.id}` } }] : []),
+    ...(dueDate ? remindAgain(invoice.tenantId, invoice.id) : []),
     repo.auditOp({ tenantId: invoice.tenantId, actorId: "stripe", action: state === "won" ? "payment.restored" : "payment.reversed", target: invoice.id, summary }),
   ]);
 }

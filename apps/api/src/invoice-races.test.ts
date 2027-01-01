@@ -3,7 +3,7 @@
 // Whoever writes last must work from what the other left, so money is never counted twice and a paid invoice never stays open.
 
 
-import { InvoiceFields, balanceOf, invoiceTotal, type Item } from "@1neon/domain";
+import { InvoiceFields, balanceOf, invoiceTotal, plusDays, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { chargeInvoice } from "./charges.ts";
@@ -421,10 +421,10 @@ async function charge() {
   return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, "2026-12-01");
 }
 /** The hourly pass, over a try that is past waiting for */
-async function again() {
+async function again(day = "2026-12-01") {
   const t = (await repo.getTenant(s.acme.id))!;
   const saved = { ...t, payMethod: { customer: "cus_x", id: "pm_x", kind: "card" as const, brand: "visa", last4: "4242", by: s.raj.id, name: "Priya Raman", email: s.raj.email, at: new Date().toISOString(), edition: "1.0", hash: "0".repeat(64) } };
-  return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, "2026-12-01", { stale: new Date().toISOString() });
+  return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, day, { stale: new Date().toISOString() });
 }
 /** Moves the running try's start back past CHARGE_MINUTES */
 async function earlier() {
@@ -496,7 +496,11 @@ describe("while a saved card is being charged", () => {
     expect(d.status).toBe(200);
     expect(await again()).toBe("waiting");
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version: (await now()).version, note: "Agreed in part", creditCents: 25_000 })).status).toBe(200);
-    expect(await again()).toBe("charged");
+    // Its day passed during the dispute, so the answer gives it a new one with the usual notice, and it is charged then
+    const today = todayIn(s.acme.timeZone);
+    expect(await again(today)).toBe("skipped");
+    expect(keys).toHaveLength(1);
+    expect(await again(plusDays(today, 10))).toBe("charged");
     expect(keys[1]).toBe(keys[0]);
     expect(await paidIn()).toBe(200_000);
     expect(await now()).toMatchObject({ status: "paid" });
@@ -739,7 +743,9 @@ describe("while a saved card is being charged", () => {
     expect(await charge()).toBe("charged");
     expect(await paidIn()).toBe(175_000);
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version: (await now()).version, note: "It was in the agreement" })).status).toBe(200);
-    expect(await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).toMatchObject({ status: 200, json: { result: "charged" } });
+    expect(await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).toMatchObject({ status: 200, json: { result: "scheduled" } });
+    expect(await paidIn()).toBe(175_000);
+    expect(await again(plusDays(todayIn(s.acme.timeZone), 10))).toBe("charged");
     expect(await paidIn()).toBe(225_000);
     expect(await now()).toMatchObject({ status: "paid" });
   });

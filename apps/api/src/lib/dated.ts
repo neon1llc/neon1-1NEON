@@ -2,7 +2,7 @@
 // (routes/calendar.ts) and the private calendar address (routes/calendar-feed.ts), so the two can't differ.
 
 
-import { asShown, balanceOf, type CalEntry, clockDay, dollars, InvoiceFields, invoiceState, isFinished, isOver, occurrences, plusDays, RECORD_KINDS, stagesFor, type Tenant } from "@1neon/domain";
+import { asShown, type CalEntry, clockDay, dollars, duesOn, figuresOn, firstDueOn, InvoiceFields, isFinished, isOver, lateOn, occurrences, plusDays, RECORD_KINDS, stagesFor, type Tenant } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
 
 
@@ -28,11 +28,17 @@ export async function datedThings(repo: Repo, t: Tenant, me: string, from: strin
       // and not only the person asked to pay it. A credit note, a draft, and a paid invoice aren't shown
       if (i.kind === "invoice") {
         const f = InvoiceFields.safeParse(i.fields).data;
-        const left = i.status === "issued" && f?.type !== "credit" ? balanceOf(i, shown) : 0;
+        // A disputed part isn't due while neon1 hasn't answered. Once answered, what stays owed of it falls on its own day
+        const left = f && i.status === "issued" && f.type !== "credit" ? figuresOn(i, shown).balance : 0;
         if (!f?.dueDate || left <= 0) continue;
-        const e: CalEntry = { date: f.dueDate, title: `${f.number ?? "Invoice"} due: ${dollars(left)}`, kind: "invoice", source: "work", projectKey: p.key, itemId: i.id, done: false, overdue: invoiceState(i, shown, today) === "overdue", mine: false };
-        if (f.dueDate >= from && f.dueDate <= to) entries.push(e);
-        else if (e.overdue && f.dueDate < from) overdue.push(e);
+        // A payment still clearing stays in the amount until it lands
+        const parts = duesOn(i, shown), isLate = lateOn(i, shown, today).length > 0, moving = left - parts.reduce((n, x) => n + x.cents, 0);
+        for (const [n, x] of (parts.length ? parts : [{ cents: 0, due: firstDueOn(i, shown) }]).entries()) {
+          const date = x.due ?? f.dueDate, late = isLate && x.cents > 0 && date < today;
+          const e: CalEntry = { date, title: `${f.number ?? "Invoice"} due: ${dollars(x.cents + (n ? 0 : moving))}`, kind: "invoice", source: "work", projectKey: p.key, itemId: i.id, ...(x.answered ? { part: "answered" as const } : {}), done: false, overdue: late, mine: false };
+          if (date >= from && date <= to) entries.push(e);
+          else if (late && date < from) overdue.push(e);
+        }
         continue;
       }
       // Records, such as a standing rule or an update, are not work that falls due

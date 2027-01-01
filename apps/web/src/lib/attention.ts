@@ -10,13 +10,13 @@ interface LateRow { key: string; title: string; date: string; projectKey?: strin
 /** Everything overdue on the calendar that isn't the reader's own work, oldest first, each once */
 export function lateElsewhere(cal: Pick<CalendarMonth, "entries" | "overdue"> | undefined, glanceLate = 0, waiting: { itemId: string }[] = []): { rows: LateRow[]; count: number } {
   // What already waits on the reader is listed under Needs you, not again here
-  const seen = new Set<string>(waiting.map((w) => w.itemId));
+  const waits = new Set<string>(waiting.map((w) => w.itemId)), seen = new Set<string>();
   const rows: LateRow[] = [];
   const all: CalEntry[] = [...(cal?.overdue ?? []), ...(cal?.entries ?? []).filter((e) => e.overdue)];
   for (const e of all) {
     if (e.done || e.source === "event" || e.mine) continue;
-    const key = e.itemId ?? `${e.projectKey ?? ""}|${e.title}|${e.date}`;
-    if (seen.has(key)) continue;
+    const key = e.itemId ? `${e.itemId}${e.part ?? ""}` : `${e.projectKey ?? ""}|${e.title}|${e.date}`;
+    if (seen.has(key) || (e.itemId && waits.has(e.itemId))) continue;
     seen.add(key);
     rows.push({ key, title: e.title, date: e.date, projectKey: e.projectKey, personId: e.personId, target: e.source === "target" });
   }
