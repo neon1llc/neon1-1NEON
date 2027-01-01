@@ -329,14 +329,19 @@ export function duePartsOn(invoice: Rec, items: Rec[], left = undisputedOn(invoi
 export const lateOn = (invoice: Rec, items: Rec[], today: string, days = 0) => duePartsOn(invoice, items).filter((p) => p.due && today > plusDays(p.due, days));
 
 /**
+ * Does this charge day still owe the client notice? It does when neon1's answer came on it or after it, and some of the
+ * disputed amount stays owed: the charge would take more than they were told
+ */
+export const answeredSince = (on: string, parts: DuePart[]) => parts.some((p) => p.answered && p.due && on <= plusDays(p.due, -ANSWER_DAYS));
+
+/**
  * The same parts as people read them. An invoice still to be charged to a saved card or bank account is due on its
  * charge day, which takes all of it. That isn't so for a second try, whose day isn't the invoice's, or when the answer
  * came on the charge day or after it and a new one is still to be set
  */
 export function duesOn(invoice: Rec, items: Rec[], left = undisputedOn(invoice, items)): DuePart[] {
   const { autopay: ap, dueDate } = InvoiceFields.parse(invoice.fields), parts = duePartsOn(invoice, items, left);
-  const part = parts.find((p) => p.answered);
-  return part && ap?.status === "scheduled" && !ap.held && !ap.tries && ap.on > plusDays(part.due!, -ANSWER_DAYS) ? [{ cents: left, due: dueDate }] : parts;
+  return parts.some((p) => p.answered) && ap?.status === "scheduled" && !ap.held && !ap.tries && !answeredSince(ap.on, parts) ? [{ cents: left, due: dueDate }] : parts;
 }
 
 /** The first day an invoice is due. While a payment clears nothing is asked for, so then it goes by what is unpaid */

@@ -227,10 +227,10 @@ export function contractRoutes(app: App, k: Kit) {
     const answered = (on: Item, credit?: Item, left = 0) => {
       const kept: Item = { ...on, fields: { ...on.fields, dispute: { ...dispute, resolved: { by: u.id, name: u.name || u.email, at: nowFor(c).toISOString(), note: input.note, due: plusDays(today, ANSWER_DAYS), ...(credit ? { creditCents: input.creditCents, credit: String(credit.fields.number) } : {}) } } } };
       const all = credit ? [...items, credit] : items, asked = undisputedOn(kept, all);
-      const later = asked > 0 ? chargeLater(t, kept, today, resumed) : undefined, invoice = later?.invoice ?? kept;
+      const later = asked > 0 ? chargeLater(t, kept, today, resumed, ts) : undefined, invoice = later?.invoice ?? kept;
       // What stays owed of the disputed amount, and when: its charge, unless that waits for the work to be accepted, or its day
       const cents = Math.min(asked, dispute.cents - (input.creditCents ?? 0)), part = duesOn(invoice, all).at(-1);
-      const charge = later && !awaitsAcceptance(p, all, f.type, invoice) ? `charged to ${later.method} on ${longDay(later.on)}, unless you choose to pay another way` : undefined;
+      const charge = later?.on && !awaitsAcceptance(p, all, f.type, invoice) ? `charged to ${later.method} on ${longDay(later.on)}, unless you choose to pay another way` : undefined;
       const by = part?.due && `due ${longDay(part.due)}`;
       const owed = left <= 0 ? "nothing is left to pay" : `${money(left)} is left to pay${charge && asked === left ? `, ${charge}` : charge ? `, ${money(asked)} of it ${charge}` : by ? `, ${part.cents < left ? `${money(part.cents)} of it ` : ""}${by}` : ""}`;
       const stays = cents <= 0 ? "" : charge ? `${money(cents)} stays owed${cents < asked ? `, so ${money(asked)} in all is` : " and is"} ${charge}` : by ? `${money(cents)} stays owed, ${by}` : "";
