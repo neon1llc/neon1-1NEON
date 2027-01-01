@@ -51,5 +51,6 @@ export function fromEdge(got: string | undefined, want: string | undefined): boo
 
 /** Whether a request came through CloudFront: it carries the origin secret, or the one before it while that still counts */
 export function throughEdge(got: string | undefined, cfg: Pick<Config, "originSecret" | "originBefore">): boolean {
-  return fromEdge(got, cfg.originSecret) || (Boolean(cfg.originBefore) && Date.now() < cfg.originBefore!.until && fromEdge(got, cfg.originBefore!.secret));
+  const before = cfg.originBefore;
+  return fromEdge(got, cfg.originSecret) || (before !== undefined && Date.now() < before.until && fromEdge(got, before.secret));
 }
