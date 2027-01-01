@@ -31,8 +31,9 @@ let taken = 0;
 
 // The whole page in one picture: the portal scrolls inside its window, so the window grows to hold it
 async function picture(page, width, height) {
-  // The sign-in rain draws random letters on every load, even still, so it is left out of the picture
-  await page.addStyleTag({ content: ".av { background: #777 !important; } * { caret-color: transparent !important; } #rain, #lens { visibility: hidden !important; }" });
+  // The sign-in rain draws random letters on every load, even still, so it is left out of the picture. So is the day WebKit
+  // suggests in an empty date field: it comes from the machine's own clock, which the page's fixed one doesn't reach
+  await page.addStyleTag({ content: ".av { background: #777 !important; } * { caret-color: transparent !important; } #rain, #lens { visibility: hidden !important; } input[type=datetime-local][value=\"\"]::-webkit-datetime-edit { visibility: hidden; }" });
   // An invoice's record number is made from its time, to the millisecond
   await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{16}\b/g, "0".repeat(16)); });
   const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll("html, body, main, main *")].filter((e) => !e.closest("details:not([open]) > :not(summary)")).map((e) => e.scrollHeight)));
