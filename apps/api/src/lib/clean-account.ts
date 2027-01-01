@@ -27,9 +27,9 @@ export interface AccountKeys {
   /** Switches off Cognito's own authenticator, which would ask this sign-in for a code */
   noAuthenticator(name: string): Promise<void>;
   /** "off" for an account that is switched off, which nobody can sign in to. "locked" when wrong passwords, which anyone can
-   * send who knows the address, have shut password sign-in for a while */
+   * send who knows the address, have shut password sign-in for a while. Throws Overtaken when the password is no longer this one */
   signIn(name: string, password: string): Promise<{ sub: string; token: string } | "off" | "locked">;
-  /** Both throw SignedOut when that sign-in has been ended */
+  /** Both throw Overtaken when that sign-in has been ended */
   passkeys(token: string): Promise<Passkey[]>;
   removePasskey(token: string, id: string): Promise<void>;
 }
@@ -43,7 +43,8 @@ const LOOKS = 5;
 // Cognito counts in whole seconds: a sign-in from the same second as a sign-out is ended with the rest, for good
 const NEXT_SECOND = 1_200;
 
-export class SignedOut extends Error {}
+/** Another report set its own password, or something signed the account out, since this one did */
+export class Overtaken extends Error {}
 
 export const isCleanAccount = (event: unknown): event is CleanAccount => {
   const e = event as Partial<CleanAccount> | null | undefined;
@@ -65,11 +66,12 @@ export async function cleanAccount(at: AccountKeys, { names, since, revoked, kno
       await at.signOut(name);
       await at.noAuthenticator(name);
       await wait(NEXT_SECOND);
-      const me = await at.signIn(name, password);
-      if (me === "locked") later = true;
-      if (me === "off" || me === "locked") break;
       let held: Passkey[], found: Passkey[];
       try {
+        const me = await at.signIn(name, password);
+        if (me === "locked") later = true;
+        if (me === "off" || me === "locked") break;
+        done.add(me.sub);
         held = await at.passkeys(me.token);
         found = held.filter(added);
         for (const p of found) {
@@ -77,12 +79,11 @@ export async function cleanAccount(at: AccountKeys, { names, since, revoked, kno
           removed++;
         }
       } catch (e) {
-        // Another report, or Sign out everywhere, came in between. It starts over, at a time of its own so two don't keep meeting
-        if (!(e instanceof SignedOut) || look === LOOKS) throw e;
-        await wait(Math.random() * 1_000);
+        // It starts over once another report has had time to finish, or the two would keep ending each other
+        if (!(e instanceof Overtaken) || look === LOOKS) throw e;
+        await wait(2_000 + Math.random() * 1_000);
         continue;
       }
-      done.add(me.sub);
       // This sign-in ends too, so its token is no use to anyone
       await at.signOut(name);
       if (!found.length) {

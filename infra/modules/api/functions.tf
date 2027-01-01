@@ -172,7 +172,7 @@ resource "aws_lambda_function" "after_report" {
   handler       = "index.handler"
   memory_size   = 512
   # As long as the API waits for it (after-report.ts)
-  timeout  = 10
+  timeout  = 13
   filename = data.archive_file.after_report_placeholder.output_path
 
   environment {

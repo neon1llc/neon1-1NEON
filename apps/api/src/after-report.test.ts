@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LambdaAfterReport, type AfterReport } from "./after-report.ts";
 import { createApp } from "./app.ts";
 import { cognitoKeys } from "./handlers/after-report.ts";
-import { SignedOut, cleanAccount as clean, isCleanAccount, type AccountKeys, type CleanAccount } from "./lib/clean-account.ts";
+import { Overtaken, cleanAccount as clean, isCleanAccount, type AccountKeys, type CleanAccount } from "./lib/clean-account.ts";
 import { notMeToken } from "./lib/devices.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, type Passkey } from "./services.ts";
 import { seed } from "./seed.ts";
@@ -31,9 +31,9 @@ class Pool implements AccountKeys {
   async setPassword(name: string, password: string) { if (!this.names.includes(name)) return false; this.password = password; return true; }
   async signOut() { this.steps.push("out"); this.tokens.clear(); this.out = Math.floor(this.now); }
   async noAuthenticator() { this.authenticator = false; }
-  async signIn(_name: string, password: string) { if (this.locked) return "locked" as const; if (this.authenticator) throw new Error("asked for a code"); if (password !== this.password) throw new Error("wrong"); const token = `t${this.steps.push("in")}`; if (Math.floor(this.now) > this.out) this.tokens.add(token); return { sub: "sub-ada", token }; }
-  async passkeys(token: string) { if (!this.tokens.has(token)) throw new SignedOut(); const now = [...this.held]; this.meanwhile(); return now; }
-  async removePasskey(token: string, id: string) { if (!this.tokens.has(token)) throw new SignedOut(); this.held = this.held.filter((p) => p.id !== id); }
+  async signIn(_name: string, password: string) { if (this.locked) return "locked" as const; if (this.authenticator) throw new Error("asked for a code"); if (password !== this.password) throw new Overtaken("wrong"); const token = `t${this.steps.push("in")}`; if (Math.floor(this.now) > this.out) this.tokens.add(token); return { sub: "sub-ada", token }; }
+  async passkeys(token: string) { if (!this.tokens.has(token)) throw new Overtaken(); const now = [...this.held]; this.meanwhile(); return now; }
+  async removePasskey(token: string, id: string) { if (!this.tokens.has(token)) throw new Overtaken(); this.held = this.held.filter((p) => p.id !== id); }
 }
 const cleanAccount = (pool: Pool, what: CleanAccount) => clean(pool, what, async (ms) => { pool.now += ms / 1000; });
 const ask = (more: Partial<CleanAccount> = {}): CleanAccount => ({ names: ["ada@example.test", "sub-ada"], since: NOW - 7 * DAY, revoked: [], ...more });
@@ -80,7 +80,29 @@ describe("cleaning an account at Cognito", () => {
     expect(pool.held).toEqual([]);
     pool.held = [key("one", 1)];
     pool.meanwhile = () => pool.tokens.clear();
-    await expect(cleanAccount(pool, ask())).rejects.toThrow(SignedOut);
+    await expect(cleanAccount(pool, ask())).rejects.toThrow(Overtaken);
+  });
+
+  it("lets two reports at once both finish", async () => {
+    for (let n = 0; n < 50; n++) {
+      // One clock for both: whoever is due next goes on, in the order the calls would be made
+      const pool = new Pool(), due: { at: number; go: () => void }[] = [];
+      pool.held = [key("new", 1)];
+      const wait = (ms: number) => new Promise<void>((go) => { due.push({ at: pool.now + ms / 1000, go }); });
+      const slowly = new Proxy(pool, { get: (o, k) => { const f = Reflect.get(o, k); return typeof f === "function" ? async (...a: unknown[]) => { await wait(100 + Math.random() * 200); return f.apply(o, a); } : f; } });
+      let left = 2;
+      const both = Promise.all([0, 1].map(async () => { await wait(Math.random() * 2_500); const r = await clean(slowly, ask(), wait); left--; return r; }));
+      both.catch(() => { left = 0; });
+      while (left > 0) {
+        await new Promise((tick) => setImmediate(tick));
+        const next = due.sort((a, b) => a.at - b.at).shift();
+        if (next) { pool.now = next.at; next.go(); }
+      }
+      expect((await both).every((r) => r.done)).toBe(true);
+      expect(pool.now).toBeLessThan(15);
+      expect(pool.held).toEqual([]);
+      expect([...pool.tokens]).toEqual([]);
+    }
   });
 
   it("does the same account once, and passes over a name that has none", async () => {
@@ -118,15 +140,15 @@ describe("its calls to Cognito", () => {
   it("tells an account that is switched off, or isn't there, from a failure", async () => {
     expect(await pool(() => { throw fails("NotAuthorizedException", "User is disabled."); }).signIn("ada", "p")).toBe("off");
     expect(await pool(() => { throw fails("NotAuthorizedException", "Password attempts exceeded"); }).signIn("ada", "p")).toBe("locked");
-    await expect(pool(() => { throw fails("NotAuthorizedException", "Incorrect username or password."); }).signIn("ada", "p")).rejects.toThrow("Incorrect");
+    await expect(pool(() => { throw fails("NotAuthorizedException", "Incorrect username or password."); }).signIn("ada", "p")).rejects.toBeInstanceOf(Overtaken);
     expect(await pool(() => { throw fails("UserNotFoundException"); }).setPassword("ada", "p")).toBe(false);
     await expect(pool(() => { throw fails("AccessDeniedException"); }).setPassword("ada", "p")).rejects.toThrow();
   });
   it("tells a sign-in that was ended from any other refusal", async () => {
     const at = (message: string) => pool(() => { throw fails("NotAuthorizedException", message); });
     for (const call of ["passkeys", "removePasskey"] as const) {
-      await expect(at("Access Token has been revoked")[call]("t", "a")).rejects.toBeInstanceOf(SignedOut);
-      await expect(at("Invalid Access Token")[call]("t", "a")).rejects.not.toBeInstanceOf(SignedOut);
+      await expect(at("Access Token has been revoked")[call]("t", "a")).rejects.toBeInstanceOf(Overtaken);
+      await expect(at("Invalid Access Token")[call]("t", "a")).rejects.not.toBeInstanceOf(Overtaken);
     }
   });
   it("reads every page of passkeys", async () => {
