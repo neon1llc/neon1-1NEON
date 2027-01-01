@@ -4,7 +4,7 @@
 // It reads the project's own items, so an item opens from here through its address (#item-<id>) like anywhere else.
 
 
-import { clockDay, isClosed, NONE, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
+import { clockDay, isOver, NONE, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { ItemPanel } from "../components/item-panel.tsx";
@@ -111,8 +111,8 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
     return failed.length ? `${failed.length === 1 ? `"${failed[0]}"` : `${failed.length} items`} couldn't be added. ${why}` : undefined;
   };
 
-  // A closed project's parts are all over: nothing "starts" or is "now"
-  const ended = isClosed(stagesFor(org, p), p.stageId);
+  // A closed or ended project's parts are all over: nothing "starts" or is "now"
+  const ended = isOver(p, stagesFor(org, p));
   const line = summaryLine(deliverables, parts, today, ended);
   const nothing = deliverables.length === 0 && parts.length === 0;
   const fresh = nextPartDates(parts, today);

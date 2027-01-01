@@ -9,6 +9,7 @@ import { problem, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
 import { useOrg } from "../lib/context.ts";
 import "../styles/split/settings.css";
+import { addresses } from "../lib/addresses.ts";
 
 
 /** Admins can paste addresses and customize individual invitations before sending */
@@ -23,7 +24,7 @@ export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => v
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // Accept commas, semicolons, spaces, or new lines between addresses
-  const list = [...new Set(emails.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  const list = addresses(emails);
   const levels = (Object.keys(accessLabels) as AccessLevel[]).filter((a) => !free || a !== "admin");
   // Keep each person's details with their address when the pasted list changes
   const customize = (email: string, patch: typeof details[string]) => setDetails((current) => ({ ...current, [email]: { ...current[email], ...patch } }));

@@ -159,8 +159,9 @@ export function memberRoutes(app: App, k: Kit) {
           tenantId: t.id,
           userId: uid,
           email: p.email,
-          name: p.name,
-          title: p.title,
+          // Invited back without one, they keep the name and title they had here
+          name: p.name || (existing?.name ?? ""),
+          title: p.title || (existing?.title ?? ""),
           access: p.access,
           status: "invited",
           invitedBy: inviter.id,

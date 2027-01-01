@@ -93,7 +93,7 @@ describe("ending on written notice", () => {
     expect(endProblem("notice", s, "2027-03-01")).toMatch(/date the written notice/);
   });
   it("waits for the notice period to run", () => {
-    expect(endProblem("notice", s, "2027-03-01", "2027-02-25")).toMatch(/from 2027-03-11/);
+    expect(endProblem("notice", s, "2027-03-01", "2027-02-25")).toMatch(/from March 11, 2027/);
     expect(endProblem("notice", s, "2027-03-11", "2027-02-25")).toBeUndefined();
   });
   it("refuses a notice dated in the future", () => {
