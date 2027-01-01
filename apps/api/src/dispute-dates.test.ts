@@ -258,6 +258,34 @@ describe("an invoice charged to a saved card", () => {
     expect(await again(usual())).toBe("charged");
   });
 
+  it("gives notice when the credit that settled the invoice is voided, and keeps a charge day further off", async () => {
+    await change({ type: "progress" });
+    const voided = async () => {
+      const credit = (await items()).find((i) => i.kind === "invoice" && i.fields.type === "credit" && i.status !== "void")!;
+      expect((await call(OP, "POST", `${path}/invoices/${credit.id}/void`, { version: credit.version, reason: "Credited by mistake" })).status).toBe(200);
+      expect((await invoice()).status).toBe("issued");
+    };
+    await schedule(on(12));
+    await dispute(225_000);
+    await answer(225_000);
+    expect((await invoice()).status).toBe("paid");
+    const settled = await invoice(), credit = (await items()).find((i) => i.kind === "invoice" && i.fields.type === "credit")!;
+    await voided();
+    expect(await autopay()).toMatchObject({ on: on(12), status: "scheduled" });
+    expect((await invoice()).fields.dueDate).toBe(on(12));
+    // The same, with a try Stripe never answered
+    const now = await invoice(), was = (await items()).find((i) => i.id === credit.id)!;
+    await repo.table.write([
+      repo.itemOp({ ...settled, fields: { ...settled.fields, dispute: undefined, dueDate: on(-1), autopay: { on: on(-1), method: "Visa •••• 4242", pm: "pm_1", status: "charging", tries: 1, since: `${on(-1)}T12:00:00.000Z` } }, version: now.version + 1 } as never, { version: now.version }),
+      repo.itemOp({ ...credit, version: was.version + 1 }, { version: was.version }),
+    ]);
+    await voided();
+    const again = async (day: string) => chargeInvoice({ repo, cfg, d: { payments } } as never, (await repo.getTenant(s.acme.id))!, await project(), inv.id, day, { stale: new Date().toISOString() });
+    expect(await again(today)).toBe("waiting");
+    expect(await autopay()).toMatchObject({ on: usual(), status: "scheduled", tries: 0 });
+    expect(await again(usual())).toBe("charged");
+  });
+
   it("names the answered part's own day when the client pays another way", async () => {
     await schedule(on(1));
     await dispute(225_000);
