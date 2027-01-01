@@ -162,8 +162,10 @@ export function workspaceRoutes(app: App, k: Kit) {
     // The latest written update on each live project, newest first
     const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; closedAt?: string; at: string; by: string }[] = [];
     const glance = [];
-    // The projects sent to neon1 for a first read (requests.ts), which wait on it until they have options
-    const sentForRead = actor.operator ? ((await repo.table.get(`T#${t.id}`, "REQUEST#assessment"))?.history as Record<string, string> | undefined) ?? {} : {};
+    // The projects sent to neon1 for a first read (requests.ts), which wait on it until they have options. Read once,
+    // and only when some project could still be waiting
+    let sentForRead: Record<string, string> | undefined;
+    const sent = async () => (sentForRead ??= ((await repo.table.get(`T#${t.id}`, "REQUEST#assessment"))?.history as Record<string, string> | undefined) ?? {});
     // An invoice asks one person to pay it; everyone else sees it in Coming up
     let payer: Awaited<ReturnType<typeof payers>> | undefined;
     for await (const { project: p, items: stored } of repo.projectsWithItems(t.id, live)) {
@@ -201,7 +203,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       // A change someone asked for with no effect written yet waits on neon1 to price it
       if (asking && actor.operator) for (const i of changesToPrice(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Add the effect on time and cost: ${i.title}`, kind: "change", action: "do" });
       // A first read asked for: the email says so once, so it also waits here until neon1 has answered it
-      if (asking && sentForRead[p.key] && !pastAssessing(t, p, items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `read-${p.id}`, title: "Give the first read they asked for", kind: "project", action: "do" });
+      if (asking && actor.operator && !pastAssessing(t, p, items) && (await sent())[p.key]) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `read-${p.id}`, title: "Give the first read they asked for", kind: "project", action: "do" });
       // Work stays paused until neon1 resumes it, so once what it was paused for is cleared, it says so here
       if (asking && actor.operator && (p.paused?.reason === "overdue" ? !overdueForPause(items, today).length : p.paused?.reason === "waiting" && !p.waiting)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `resume-${p.id}`, title: "Resume the paused work: the reason for the pause is cleared", kind: "project", action: "do" });
       // A pause stops the work, not a decision that may restart it

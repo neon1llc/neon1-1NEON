@@ -118,7 +118,8 @@ it.each(["admin", "operator"] as const)("counts the reads behind the bell and Ho
     const home = reads();
     process.stdout.write(JSON.stringify({ role, count, bell, home }) + "\n");
     expect(bell).toBeLessThanOrEqual(12);
-    expect(home).toBeLessThanOrEqual(9 + count * 2);
+    // neon1's Home also reads the one first read request row, to list what still waits on it
+    expect(home).toBeLessThanOrEqual(9 + count * 2 + (role === "operator" ? 1 : 0));
   }
 });
 
