@@ -146,6 +146,8 @@ async function auditAxe(page, meta, state) {
   const report = await page.evaluate(async () => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } }));
   for (const item of report.violations) for (const node of item.nodes) {
     const selector = node.target.join(" ").slice(0, 500);
+    // A day's button is named by its date; the "+2" drawn under it is not part of what someone would say (as in screens.mjs)
+    if (item.id === "label-content-name-mismatch" && selector.includes("data-day")) continue;
     // A control under the fixed bottom bar before any scroll reads as too small; it counts only if it still does at mid-screen
     if (item.id === "target-size" && node.failureSummary?.includes("obscured") && !(await failsAtMidScreen(page, selector))) continue;
     // An open menu covers what is under it until it closes
