@@ -296,6 +296,18 @@ variable "log_retention_days" {
   default     = 90
 }
 
+variable "read_secrets" {
+  description = "Give the API its secrets' names to read, instead of the secrets. Turn this on only once every version that could still be rolled back to reads them."
+  type        = bool
+  default     = false
+}
+
+variable "session_key_version" {
+  description = "Raise by one to replace the session key."
+  type        = number
+  default     = 1
+}
+
 variable "seal_totp" {
   description = "Seal authenticator secrets as they are saved. Opening sealed ones is always on, so turn this on only once every version that could still be rolled back to can open them."
   type        = bool

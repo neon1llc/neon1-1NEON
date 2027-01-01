@@ -47,10 +47,33 @@ resource "aws_ssm_parameter" "origin_secret" {
   value       = random_password.origin_secret.result
 }
 
+# Seals the refresh tokens kept for signing a device out, signs the cookie between sign-in steps, and keys the counters
+# that name an address. Made and written without passing through state. To replace it, raise session_key_version: people stay signed in, a sign-in under way
+# starts again, and devices signed in before the change can't be revoked at Cognito one by one until they sign in again
+ephemeral "random_password" "session_key" {
+  length  = 48
+  special = false
+}
+
+resource "aws_ssm_parameter" "session_key" {
+  name             = "/1neon/${var.env}/session_key"
+  description      = "Key for 1NEON's stored refresh tokens, sign-in step cookie, and address counters"
+  type             = "SecureString"
+  value_wo         = ephemeral.random_password.session_key.result
+  value_wo_version = var.session_key_version
+}
+
 # Keys the identifier a deleted account's number is held as for 30 days. Replacing it frees current holds
 resource "random_password" "phone_hold" {
   length  = 48
   special = false
+}
+
+resource "aws_ssm_parameter" "phone_hold" {
+  name        = "/1neon/${var.env}/phone_hold_key"
+  description = "Key a deleted account's held number is stored under"
+  type        = "SecureString"
+  value       = random_password.phone_hold.result
 }
 
 # Seals authenticator app secrets in the table (apps/api/src/lib/vault.ts). Made once and written without passing

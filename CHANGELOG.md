@@ -16,6 +16,9 @@
 - On a computer, a board or timeline pans when the mouse rests near its edge or corner, faster the nearer the edge. A card or bar you are dragging pans it at once; one only pressed, not yet moved, leaves it still. The zoom list turns resting-mouse panning off, and so does reduced motion.
 - Preferences has **cookies: manage**, which opens the same privacy panel as neon1.tech: security, privacy, sessions, and preferences, with a way to the optional choices for the public pages.
 
+### Changed
+- The API reads its own secrets when it starts instead of holding them in its settings, and stored sessions, sign-in steps, and the forms' counters have a key of their own. Terraform's `read_secrets` turns it on, once this code is live.
+
 ### Fixed
 - After writing on a project's page, Overview shows how it starts at once, where it could show the page as it was before.
 - On signing in, the first screen no longer lands below the sign-in page for a moment as that fades.
