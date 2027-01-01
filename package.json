@@ -19,6 +19,7 @@
     "offline:monkey": "tsx apps/api/src/offline/monkey.ts",
     "offline:concurrency": "tsx apps/api/src/offline/concurrency.ts",
     "offline:compare": "tsx apps/api/src/offline/compare.ts",
+    "offline:twice": "tsx apps/api/src/offline/twice.ts",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
