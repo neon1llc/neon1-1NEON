@@ -34,7 +34,7 @@ export const cognitoKeys = (client: Pick<CognitoIdentityProviderClient, "send">,
       const token = r.AuthenticationResult?.AccessToken;
       // Its own authenticator step, say, switched on again by someone still signed in
       if (!token) throw new Error(`Cognito asked for ${r.ChallengeName ?? "more"}`);
-      return { token, sub: String((JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString("utf8")) as { sub?: unknown }).sub) };
+      return { token, sub: String((JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { sub?: unknown }).sub) };
     } catch (e) {
       const why = named(e) === "NotAuthorizedException" ? (e as Error).message : "";
       if (/disabled/i.test(why)) return "off";
@@ -48,7 +48,11 @@ export const cognitoKeys = (client: Pick<CognitoIdentityProviderClient, "send">,
     let NextToken: string | undefined;
     do {
       const r = await client.send(new ListWebAuthnCredentialsCommand({ AccessToken, MaxResults: 20, NextToken })).catch(ended);
-      for (const c of r.Credentials ?? []) found.push({ id: c.CredentialId!, name: "", added: c.CreatedAt?.toISOString() });
+      for (const c of r.Credentials ?? []) {
+        // One that can't be named can't be deleted, so the report mustn't pass for finished
+        if (!c.CredentialId) throw new Error("a passkey came without an id");
+        found.push({ id: c.CredentialId, name: "", added: c.CreatedAt?.toISOString() });
+      }
       NextToken = r.NextToken;
     } while (NextToken);
     return found;
@@ -62,7 +66,9 @@ export const cognitoKeys = (client: Pick<CognitoIdentityProviderClient, "send">,
 
 export async function handler(event: unknown) {
   if (!isCleanAccount(event)) throw new Error("not a request from the API");
-  const result = await cleanAccount(cognitoKeys(idp, process.env.USER_POOL_ID!, process.env.CLIENT_ID!), event);
+  const { USER_POOL_ID, CLIENT_ID } = process.env;
+  if (!USER_POOL_ID || !CLIENT_ID) throw new Error("USER_POOL_ID or CLIENT_ID isn't set");
+  const result = await cleanAccount(cognitoKeys(idp, USER_POOL_ID, CLIENT_ID), event);
   if (result.later) console.error(JSON.stringify({ level: "error", message: "password sign-in is locked; passkeys wait for the owner's next sign-in" }));
   else console.log(JSON.stringify({ level: "info", message: "account cleaned after a report", removed: result.removed }));
   return result;

@@ -93,8 +93,9 @@ export function authRoutes(app: App, k: Kit) {
     if (user) await afterSignIn(k, c, user, r.jti, r.method, r.refreshToken, again);
     if (user && unknownKey) await notLinked(user);
     // bright may have missed that this one is still theirs, when a report stopped partway. It never holds up the sign-in for long
-    if (keyAt && r.credentialId && d.afterReport) await quietly("trusting a passkey in bright", async () => {
-      if (await reportedAt(repo, uid)) await bounded(async () => d.afterReport!.trustInBright(await subsOf(k, uid), r.credentialId!, at), 2_000);
+    const { credentialId } = r, { afterReport } = d;
+    if (keyAt && credentialId && afterReport) await quietly("trusting a passkey in bright", async () => {
+      if (await reportedAt(repo, uid)) await bounded(async () => afterReport.trustInBright(await subsOf(k, uid), credentialId, at), 2_000);
     });
     return unknownKey ? "unknown_passkey" : "ok";
   }
