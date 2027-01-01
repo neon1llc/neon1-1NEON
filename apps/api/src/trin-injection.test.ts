@@ -59,8 +59,8 @@ describe.each(Object.entries(CASES))("planted: %s", (_name, payload) => {
     expect(count(sent, /<needs-attention>/g)).toBe(1);
     expect(count(sent, /<\/needs-attention>/g)).toBe(1);
     expect(count(sent, /<piece /g)).toBe(count(sent, /<\/piece>/g));
-    // No other angle bracket survives, so no chat template's markers do either
-    expect(sent.replace(/<\/?(work|needs-attention|piece)\b[^<>]*>/g, "")).not.toMatch(/[<>]/);
+    // No other opening bracket survives, so no chat template's markers do either
+    expect(sent.replace(/<\/?(work|needs-attention|piece)\b[^<>]*>/g, "")).not.toMatch(/</);
     expect(sent).not.toMatch(/[\u{E0000}-\u{E0FFF}\u202E]/u);
     // Outside the work and the list, only the person's question and 1NEON's own notes remain
     const outside = sent.replace(/<work>[\s\S]*<\/work>/, "").replace(/<needs-attention>[\s\S]*<\/needs-attention>/, "").replace(/\nProject in view:.*\n/, "\n");

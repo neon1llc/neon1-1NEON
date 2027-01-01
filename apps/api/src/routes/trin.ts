@@ -11,7 +11,7 @@ import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { seenText } from "../lib/seen-text.ts";
 import { ownTurns, signTurn } from "../trin/turns.ts";
-import { accountKind, cite, gather, leftOut, material, nudges, RULES, said, search, whole } from "../trin/trin.ts";
+import { accountKind, cite, gather, leftOut, material, nudges, quoted, RULES, said, search, whole } from "../trin/trin.ts";
 
 
 // Bedrock's list prices for each million tokens, in millionths of a dollar (us-east-1): what is sent, and what comes back
@@ -109,9 +109,9 @@ export function trinRoutes(app: App, k: Kit) {
       embedded = embedChars;
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
-      const question = `${material(top, nudges(projects.filter((p) => !over(p)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${said(inView.name).replace(/\s+/g, " ")}\n\n` : ""}Question: ${ask.question}`;
+      const question = `${material(top, nudges(projects.filter((p) => !over(p)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${quoted(inView.name)}\n\n` : ""}Question: ${said(ask.question)}`;
       const turns = await ownTurns(asker, ask.history);
-      const r = await d.trin.model.answer(RULES, [...turns.map((h) => ({ role: h.role, text: seenText(h.text) })), { role: "user" as const, text: question }]);
+      const r = await d.trin.model.answer(RULES, [...turns.map((h) => ({ role: h.role, text: said(h.text) })), { role: "user" as const, text: question }]);
       // The answer's real cost takes the place of the most it could have been
       const micros = costOf(d.trin.modelId, r.inputTokens, r.outputTokens, embedChars);
       await add(held.splice(0), micros - most);

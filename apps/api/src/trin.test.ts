@@ -156,9 +156,9 @@ describe("trin", () => {
       expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "What's stuck right now?" })).status).toBe(200);
       return /<needs-attention>([^]*?)<\/needs-attention>/.exec(seen.at(-1)!.text)![1]!;
     };
-    expect(await stuck()).toContain(`${p.key} ${p.name}`);
+    expect(await stuck()).toContain(`${p.key} "${p.name}"`);
     await repo.saveProject({ ...old, stageId: stagesFor(t, p).at(-1)!.id, version: old.version + 1 }, { version: old.version });
-    expect(await stuck()).not.toContain(`${p.key} ${p.name}`);
+    expect(await stuck()).not.toContain(`${p.key} "${p.name}"`);
   });
 
   it("says work left open in a closed project isn't stuck", async () => {
