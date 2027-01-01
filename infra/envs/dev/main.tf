@@ -179,7 +179,7 @@ module "api" {
   # dev.neon1.tech sends the secret once edge-dev/ is applied after this stack
   origin_lock = true
   # True once a deploy has shipped real code to the worker
-  worker = false
+  worker = true
 }
 
 
