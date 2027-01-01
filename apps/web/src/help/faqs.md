@@ -8,7 +8,7 @@ Signed in? Tap **?** at the top right of any page for help with that page.
 The portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](/1NEON/live).
 
 ### Is 1NEON free?
-Yes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How 1NEON accounts work](/knowledge/guides/free-accounts/) has the limits, and [Why 1NEON exists](/knowledge/products/1neon-why/) has the reasons.
+Yes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How neon1 accounts work](/knowledge/guides/free-accounts/) has the limits, and [Why 1NEON exists](/knowledge/products/1neon-why/) has the reasons.
 
 ### Who can see our projects?
 Your organization's members, the people you invite, and neon1. [Privacy in 1NEON](/knowledge/policies/privacy-1neon/) has the details.
@@ -251,6 +251,9 @@ A sign-in with your face, fingerprint, or device PIN instead of a code. It's phi
 
 ## Your account
 
+### Is this the same account as bright?
+Yes, one email signs in to both, and each keeps its own records. [How neon1 accounts work](/knowledge/guides/free-accounts/).
+
 ### How do I change my name or the look?
 Open your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. Settings, at the top of the menu, sets theme, light or dark, size, and motion. [Watch it](/1NEON/live?play=profile).
 
@@ -350,17 +353,10 @@ Neo answers about neon1 from its published pages, and where the **Project** tab 
 - Open the round button at the bottom right, choose **Project**, and ask about your organization's work (what's stuck, what was decided, what to do next) or how to do something in 1NEON.
 - It answers from your projects, their items, and your pages, and from this FAQ and the 1NEON guide, leans on the project you have open, and links each answer to where it found it.
 - Files, comments, chat, proposals, invoices, and any project flagged for sensitive data stay out of it, and it says where to look instead.
-- Each person can ask 40 questions a day.
-- Each answer is paid from your AI credit and shows what it cost and what's left. [Watch it](/1NEON/live?play=trin).
+- It's free. Each person can ask 40 questions a day, and it has a monthly limit, after which it's back on the 1st. [Watch it](/1NEON/live?play=trin).
 
 ### Does Neo keep what I ask in 1NEON?
 No. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Neo keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](/1NEON/privacy) has the details.
-
-### How does AI credit work?
-Every account gets $0.75 of free credit each month for Neo's Project tab, while neon1's monthly free total lasts.
-- When it's gone, add credit on your profile, under **AI credit**, by bank or card.
-- You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable.
-- You see the usual cost before you ask, **AI credit** lists what you've used, and a notice shows under $0.10. [How neon1 uses AI](/knowledge/policies/ai-use/) has the details.
 
 ### Can I message you directly?
 Yes. Open the round Neo button at the bottom of any page and choose **neon1**. Everyone in your organization sees the conversation, with names, and **private** keeps one message between you and neon1. You can edit your own messages, and a reply also comes to your email. Chat is paused for anyone who spams or abuses it.

@@ -2,14 +2,14 @@
 
 The rules for using neon1.tech, 1NEON, and bright.
 
-*Last updated January 1, 2027.*
+*Last updated January 2, 2027.*
 
 > [!summary] Summary
 > - Paid work runs under a separate agreement or signed proposal.
 > - neon1 can suspend an account that breaks these terms or puts others at risk.
 > - For the portal, neon1's liability is capped at the fees your organization paid in the 12 months before a claim.
 
-This update moves AI credit and its refunds to 1NEON (section 2), where Neo's Project tab is the only tool that uses it. bright has no assistant and uses no AI credit (section 8).
+This update removes AI credit. Neo's Project tab in 1NEON is free to you, within limits (section 2).
 
 These terms cover your use of neon1.tech, the 1NEON client portal, and bright, which are run by neon1 LLC ("neon1"). Paid work is governed by a separate agreement or signed proposal. If that agreement conflicts with these terms, the agreement wins.
 
@@ -34,12 +34,7 @@ neon1.tech describes neon1's services. The information is general and isn't prof
 - **Text messages.** Texts are optional and only sent after you agree to them in your profile. 1NEON texts you about the changes you choose; frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Carriers aren't liable for delayed or undelivered messages.
 - **Chat.** Chat with neon1 is for your work and questions. Don't use it to harass, deceive, or flood anyone, or to send links from a free account beyond its limit. neon1 may flag messages, and mute or ban someone from chat, and the chat mutes someone automatically for a day after repeated refused messages. Someone muted or banned can still read. The [privacy policy](https://neon1.tech/knowledge/policies/privacy/) says who can read chat messages and how long they're kept.
 - **Approvals.** When someone approves an option, decision, change request, or handoff in the portal, the approval is recorded with their name and the time. Both sides may rely on those records as confirmation of what was agreed. Accepting work and paying for it are separate, as the service agreement sets out.
-- **AI credit.** Where it's turned on, Neo's Project tab is paid from AI credit, one balance on your account.
-- Each account gets $0.75 of free credit a month, and all free credit together is capped at $15 a month, so free credit can run out before the month does.
-- You can add $5 to $500 of credit.
-- It's priced at what the use costs neon1: the model's charge, a server share of a fraction of a cent, and the card or bank fee, shown before you pay.
-- Each answer shows what it cost, and your profile lists every use.
-- **Refunds.** Paid credit doesn't expire. Write to [hello@neon1.tech](mailto:hello@neon1.tech) and neon1 will refund the paid credit you haven't used, to the card or bank account you paid with. The card or bank fee shown when you paid was never credit and isn't refunded. Free credit has no cash value. Credit can't be moved to another account. If 1NEON closes, or neon1 closes your account for a reason other than breaking these terms, unused paid credit is refunded without your asking.
+- **Neo's Project tab.** Where it's turned on, neon1 pays for it and you pay nothing. Each person can ask 40 questions a day, and all use together has a monthly limit, lower for free accounts. When a limit is reached, it stops until the next day or the 1st. neon1 may change these limits.
 
 ### 3. Free accounts
 
@@ -62,7 +57,7 @@ neon1 works to keep the portal available and secure, but it's provided "as is" a
 ### 5. Ending access
 
 - Your organization can stop using 1NEON at any time, and anyone with a free account can ask neon1 to delete it.
-- An admin can download its data from Settings (Download everything) while the organization is open, and can ask neon1 for it at any time. The download leaves out private messages between someone else and neon1, and options and invoices neon1 hasn't shared yet. neon1 keeps access to your organization while work is under way; once every project is closed, an admin can remove that access from People, and give it back later.
+- An admin can download its data from Settings (Download everything) while the organization is open, and can ask neon1 for it at any time. The [privacy policy](https://neon1.tech/knowledge/policies/privacy/#getting-a-copy-or-deleting) says what the download leaves out. neon1 keeps access to your organization while work is under way; once every project is closed, an admin can remove that access from People, and give it back later.
 - neon1 may suspend or turn off an account that breaks these terms or puts others at risk, and will tell you why unless the law or a security reason prevents it.
 - Two suspensions happen automatically.
 - A client organization with no sign-in or change for 60 days is suspended, after reminder emails to its admins at 30, 45, and 53 days. A paused project, a care plan, or an invoice still owing holds that count.
@@ -96,13 +91,13 @@ bright, at neon1.tech/bright, is neon1's place to learn and be tutored. It uses 
 - A child under 13 joins only through a parent's or guardian's own verified account, after the parent agrees to each use of the child's information.
 - That parent can invite the other parent, or approve one who uses a parent code, and that parent then has the same choices.
 - A sign-in card or PIN opens the child's account, so keep it as you would a key.
-- A parent can leave while another parent is linked, and can't remove another parent.
+- A parent can't remove another parent. [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/#who-can-use-it) says when a parent can leave.
 - From 13, a parent can move the child to their own account.
 - A parent or guardian who links a learner under 18 accepts these terms for that learner and is responsible for how the learner uses bright.
 
-- **Teens.** A linked guardian sees a teen's sessions, assignments, messages, recaps, and skill levels, and the tutor sees the teen's practice. A teen's notebook and pages stay private unless the teen shares them, and what a teen shares with the tutor, the guardian sees too. A teen with their own account decides whether to delete their data. A guardian's access ends when the learner turns 18. The [privacy policy](https://neon1.tech/knowledge/policies/privacy/) says who sees what.
+- **Teens.** A linked guardian sees a teen's tutoring and practice, and what a teen shares with the tutor. A teen's notebook and pages stay private unless the teen shares them. A teen with their own account decides whether to delete their data. A guardian's access ends when the learner turns 18. [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/#who-sees-what) lists who sees what.
 - **Courses and tutoring.** The courses are free. Tutoring is arranged with neon1 directly, and its price and schedule are agreed before it starts. Live sessions aren't recorded, and you agree not to record one without the consent of everyone in it and, for a learner under 18, of a guardian.
-- **AI drafts.** These aren't turned on yet. A tutor can have AI draft a recap or message from their own notes. A draft is automated and can be wrong, so check what matters with your tutor. Drafts about a learner under 18 stay off until a parent or guardian allows them, and a teen can stop them. neon1 pays for them, and bright uses no AI credit. [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/#ai-in-bright) says what is sent to a model.
+- **AI drafts.** These aren't turned on yet. A tutor can have AI draft a recap or message from their own notes. A draft is automated and can be wrong, so check what matters with your tutor. Drafts about a learner under 18 stay off until a parent or guardian allows them, and a teen can stop them. neon1 pays for them. [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/#ai-in-bright) says what is sent to a model.
 - **Ending.** Section 5 applies. Erasing a learner's bright data, or withdrawing a parent's consent, follows the privacy policy and doesn't delete the shared neon1 account.
 
 ### Contact

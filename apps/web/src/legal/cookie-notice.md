@@ -2,7 +2,7 @@
 
 The only cookies and browser storage neon1.tech and 1NEON use, and why.
 
-*Last updated January 1, 2027.*
+*Last updated January 2, 2027.*
 
 Your theme, light or dark, size, and motion are one choice, kept in **preferences** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
@@ -10,7 +10,7 @@ This notice is part of the [privacy and data policy](https://neon1.tech/knowledg
 
 ## neon1.tech
 
-neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/knowledge/policies/privacy/) says. A notice on your first visit says so, and **preferences** at the foot of a page (**cookies: manage** on a few pages) lets you switch off **sessions** and **preferences** and turn off each **optional** part: **visits** (visit statistics), **activity** (session recordings), **sources** (the site you came from, device and browser, including language, time zone, and screen, IP address, and rough area), and **returns** (return visits). In the EU, the EEA, the UK, Switzerland, and countries that can't be told, it stays off unless you allow it. In California, or where the region can't be told, session recordings, sources, and finer detail wait until you press **OK** or turn on **activity** or **sources**. Where monitoring starts off, the finer detail waits until you press **Allow** or turn on **activity** or **sources**, even if you allowed monitoring before this edition. A Global Privacy Control or Do Not Track signal from your browser doesn't change this. [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/) explains it.
+neon1.tech monitors its public pages for security and to see how they're used. A notice on your first visit says so, and **preferences** at the foot of a page (**cookies: manage** on a few pages) opens your privacy choices. The [privacy policy](https://neon1.tech/knowledge/policies/privacy/#visiting-neon1-tech) says what each switch covers, where monitoring starts off, and what waits for a yes. [How neon1 monitors and records activity](https://neon1.tech/knowledge/company/monitoring/) explains it.
 
 | Saved item, on monitored pages | What it's for | How long it lasts |
 |---|---|---|
@@ -39,7 +39,7 @@ Your browser keeps preferences on your device only. The shared appearance choice
 | `neon1.prefs.` and a product's name (local storage) | Your own choice for that one product, when you turn on **Use here only** | Until you turn it off, or clear it |
 | `neon1.pill.last` (local storage) | The theme you had before switching to Matrix with the pill, so the pill takes you back to it | Until you clear it |
 | `neon1.theme.shared` (local storage) | That you picked a look in this browser, so older pages follow it | Until you clear it |
-| `neon1.fill.` and a document's id (local storage) | What you write in a Knowledge Center form or template, so it's there when you come back. It never leaves this browser | Until you press **Start over** on that page, or clear it |
+| `neon1.fill.` and a document's id (local storage) | What you write or tick in a Knowledge Center form, template, guide, or the service agreement page, so it's there when you come back. It never leaves this browser | Until you press **Start over** on that page, or clear it |
 | `neon1.fill.view` (local storage) | That you chose one column for forms and templates on a phone | Until you switch back, or clear it |
 | `neon1.reload:` and a page's path (session storage) | That a page whose styles failed to load was already reloaded once, so it can't loop | Until the page loads cleanly or the tab closes |
 | `neon1.retried:` and a page's path (session storage) | The same, for a Knowledge Center form or template that didn't finish loading | Until the page loads cleanly or the tab closes |
