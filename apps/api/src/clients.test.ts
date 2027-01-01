@@ -99,6 +99,29 @@ describe("the Clients list", () => {
     // One letter is too few to search
     expect((await json<{ hits: object }>(await as(OP, "/clients/search?q=a"))).hits).toEqual({});
   });
+
+  it("finds an invoice by the number on a check, each organization's under its own name", async () => {
+    type Hits = { hits: Record<string, { id: string; where: string; text: string; href?: string }[]> };
+    const find = async (q: string) => (await json<Hits>(await as(OP, `/clients/search?q=${encodeURIComponent(q)}`))).hits;
+    // Another organization with the same invoice number, as two projects with one key would give
+    const other = await json<{ id: string }>(await as(OP, "/orgs", "POST", { name: "Second shop" }));
+    const [mine] = (await repo.listProjects(s.acme.id)).filter((p) => p.key === "SEC-1");
+    const first = (await repo.listItems(s.acme.id, mine!.id)).find((i) => i.fields.number === "INV-SEC-1-01")!;
+    const copy = { ...mine!, id: "p_copy", tenantId: other.id };
+    await repo.table.write([repo.projectOp(copy, { create: true }), repo.itemOp({ ...first, tenantId: other.id, projectId: copy.id, id: "i_copy" }, { create: true })]);
+    const slug = (await repo.getTenant(s.acme.id))!.slug;
+    for (const q of ["INV-SEC-1-01", "inv sec 1 01", "SEC-1-01", " sec101 ", "#INV-SEC-1-01"]) {
+      const hits = await find(q);
+      expect(hits[s.acme.id]![0], q).toMatchObject({ id: `i:${first.id}`, where: "SEC-1 invoice", href: `/o/${slug}/projects/SEC-1/invoices/${first.id}` });
+      expect(hits[s.acme.id]![0]!.text).toMatch(/^INV-SEC-1-01 · \$[\d,.]+/);
+      expect(hits[s.acme.id]!.filter((h) => h.id === `i:${first.id}`)).toHaveLength(1);
+      expect(hits[other.id]!.map((h) => h.id), q).toEqual(["i:i_copy"]);
+      expect(Object.keys(hits).sort(), q).toEqual([s.acme.id, other.id].sort());
+    }
+    // A project key alone still finds the project first
+    expect((await find("SEC-1"))[s.acme.id]![0]!.where).toBe("Project");
+    expect((await as(PRIYA, "/clients/search?q=INV-SEC-1-01")).status).toBe(403);
+  });
 });
 
 

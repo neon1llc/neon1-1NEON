@@ -5,7 +5,7 @@
 // writes an audit event in the organization it touched.
 
 
-import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, endedSpans, isClosed, stagesFor, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type ServiceStatus, type Tenant } from "@1neon/domain";
+import { AccessInput, BulkInput, InvoiceFields, TIMERS, accessOf, can, cleanTags, endedSpans, invoiceSearch, invoiceTotal, isClosed, stagesFor, isOwnOrg, kindOf, memberAccessOf, money, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Item, type Member, type Project, type Pause, type ServiceStatus, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { takePass, type PassOpts } from "../lib/pass.ts";
@@ -72,24 +72,39 @@ function snippet(text: string, at: number, len: number) {
   return `${i > 0 ? "…" : ""}${out}${i + 120 < flat.length ? "…" : ""}`.slice(0, 140 + len);
 }
 
-/** Up to three places inside one organization where the words appear, best first: names, then work, then activity */
+/** Up to three places inside one organization where the words appear, best first: an invoice asked for by number,
+ * then names, work, and activity */
 async function searchOrg(k: Kit, t: Tenant, q: string): Promise<ClientHit[]> {
   const { repo } = k;
   const needle = q.toLowerCase();
   const hits: ClientHit[] = [];
   const look = (id: string, where: string, text: string | undefined, href?: string) => {
-    if (!text || hits.length >= 3) return;
+    if (!text || hits.length >= 3 || hits.some((h) => h.id === id)) return;
     const at = text.toLowerCase().indexOf(needle);
     if (at >= 0) hits.push({ id, where, text: snippet(text, at, q.length), ...(href ? { href } : {}) });
   };
   const base = `/o/${t.slug}`;
-  look(`${t.id}:name`, "Name", `${t.name} ${t.clientId} ${(t.tags ?? []).join(" ")} ${t.place ?? ""}`);
   const [members, projects] = await Promise.all([repo.listMembers(t.id), repo.listProjects(t.id)]);
-  for (const m of members) look(`m:${m.userId}`, "Person", `${m.name} ${m.email} ${m.title}`.trim(), `${base}/people`);
   const live = projects.filter((p) => !p.deletedAt);
+  let read: Promise<{ p: Project; items: Item[] }[]> | undefined;
+  const work = () => (read ??= Promise.all(live.map(async (p) => ({ p, items: await repo.listItems(t.id, p.id) }))));
+  const asked = invoiceSearch(q);
+  if (asked) {
+    for (const { p, items } of await work()) {
+      for (const i of items) {
+        const number = i.kind === "invoice" ? String(i.fields.number ?? "") : "";
+        if (!number || hits.length >= 3 || !asked(number)) continue;
+        const f = InvoiceFields.parse(i.fields);
+        const state = i.status === "void" || i.status === "paid" ? ` · ${i.status}` : "";
+        hits.push({ id: `i:${i.id}`, where: `${p.key} ${f.type === "credit" ? "credit" : "invoice"}`, text: `${number} · ${money(Math.abs(invoiceTotal(f)))}${state}`, href: `${base}/projects/${p.key}/invoices/${i.id}` });
+      }
+    }
+  }
+  look(`${t.id}:name`, "Name", `${t.name} ${t.clientId} ${(t.tags ?? []).join(" ")} ${t.place ?? ""}`);
+  for (const m of members) look(`m:${m.userId}`, "Person", `${m.name} ${m.email} ${m.title}`.trim(), `${base}/people`);
   for (const p of live) look(`p:${p.id}`, "Project", `${p.key} ${p.name}. ${p.summary}`, `${base}/projects/${p.key}`);
   if (hits.length < 3) {
-    const per = await Promise.all(live.map(async (p) => ({ p, items: await repo.listItems(t.id, p.id), pages: await repo.listPages(t.id, p.id), docs: await repo.listDocs(t.id, p.id) })));
+    const per = await Promise.all((await work()).map(async (w) => ({ ...w, pages: await repo.listPages(t.id, w.p.id), docs: await repo.listDocs(t.id, w.p.id) })));
     for (const { p, items, pages, docs } of per) {
       for (const i of items) look(`i:${i.id}`, `${p.key} item`, `${i.title}. ${i.body}`, `${base}/projects/${p.key}?item=${i.id}`);
       for (const g of pages) look(`g:${g.id}`, `${p.key} page`, `${g.title}. ${g.text}`, `${base}/projects/${p.key}`);

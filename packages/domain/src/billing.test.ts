@@ -5,7 +5,7 @@
 import { hasPayMethod, heldOn } from "./autopay.ts";
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { changeCostWords, priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, creditTax, linesLeftOn, taxWithin, workAccount, workPrice } from "./billing.ts";
+import { invoiceSearch, changeCostWords, priceTextProblem, chargesMarkedHours, spentAlready, alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit, creditTax, linesLeftOn, taxWithin, workAccount, workPrice } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -605,5 +605,18 @@ describe("a change's cost in words", () => {
     expect(changeCostWords({ cost: "$360 more", amount: 360 }, 12_000)).toBe("$360 more");
     expect(changeCostWords({ cost: "About 3 more hours" })).toBe("About 3 more hours");
     expect(changeCostWords({ cost: "One more license" }, 12_000)).toBe("One more license");
+  });
+});
+
+describe("invoiceSearch", () => {
+  const find = (words: string, number = "INV-0039-01") => Boolean(invoiceSearch(words)?.(number));
+  it("reads a number as copied off a check", () => {
+    for (const words of ["INV-0039-01", "inv 0039 01", "0039-01", "0039 01", "inv#0039-01", "Invoice 0039-01", "INV003901", "0039", "inv-0039", "#0039"]) expect(find(words), words).toBe(true);
+    for (const words of ["0039-02", "39", "inv", "retail", "MORPH-1", "900"]) expect(find(words), words).toBe(false);
+  });
+  it("leaves a project key to the project search", () => {
+    expect(find("MORPH-1", "INV-MORPH-1-01")).toBe(false);
+    expect(find("inv-morph-1", "INV-MORPH-1-01")).toBe(true);
+    expect(find("morph-1-01", "INV-MORPH-1-01")).toBe(true);
   });
 });
