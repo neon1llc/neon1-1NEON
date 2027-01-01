@@ -159,7 +159,9 @@ export function chatInboxRoutes(app: App, k: Kit) {
     neon1Page(c);
     const [threads, tenants] = await Promise.all([k.repo.chatInbox(), k.repo.listTenants()]);
     const orgs = tenants.filter((t) => t.status === "active" && !t.prospect?.deletingAt && !t.neon1Out).map((t) => ({ id: t.id, name: t.name, slug: t.slug, potential: isProspect(t), suspended: Boolean(suspensionOf(t)), test: Boolean(t.test), showcase: Boolean(t.standing) })).sort((a, b) => a.name.localeCompare(b.name));
-    return c.json({ threads, orgs });
+    // An organization that removed neon1's access keeps its chat to itself, previews included
+    const out = new Set(tenants.filter((t) => t.neon1Out).map((t) => t.id));
+    return c.json({ threads: threads.filter((x) => !out.has(x.tenantId)), orgs });
   });
 }
 

@@ -2,6 +2,13 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
 
+## Unreleased
+
+### Fixed
+- A free account's replies by email count against the same limit as its messages in 1NEON.
+- After an organization removes neon1's access, its chat and its suspended people no longer show in neon1's lists.
+- A suspended organization or person gets no outline tips.
+
 ## v0.35.0 - 2027-01-02
 
 ### Changed

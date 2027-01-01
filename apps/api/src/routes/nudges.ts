@@ -4,7 +4,7 @@
 // account and off in a client's, under Outline tips in the profile's Notifications (notify.ts).
 
 
-import { atEnd, isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, readinessOf, wantsOutlineTips, type Project, type Tenant, stagesFor } from "@1neon/domain";
+import { atEnd, isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, readinessOf, suspensionOf, wantsOutlineTips, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { takePass, type PassOpts } from "../lib/pass.ts";
 import { offNow } from "../lib/off.ts";
@@ -96,7 +96,8 @@ export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at 
     // One organization's failure never holds up the others
     try {
       const q = t.prospect;
-      if ((t.test && !opts.only) || t.archive || offNow(t.off)) continue;
+      // A suspended organization or person reads only, so nothing asks them to write more
+      if ((t.test && !opts.only) || t.archive || offNow(t.off) || suspensionOf(t)) continue;
       if (q && (q.deletingAt || q.heldAt || q.suspendedAt)) continue;
       // Something waiting to go to neon1 already: no tips. Projects already sent are left out below
       const req = await repo.table.get(`T#${t.id}`, "REQUEST#assessment");
@@ -116,7 +117,7 @@ export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at 
       const free = isProspect(t);
       let to = 0, tried = 0;
       for (const m of await repo.listMembers(t.id)) {
-        if (m.status !== "joined" || offNow(m.off) || cfg.operatorEmails.includes(m.email.toLowerCase())) continue;
+        if (m.status !== "joined" || m.suspended || offNow(m.off) || cfg.operatorEmails.includes(m.email.toLowerCase())) continue;
         const u = await repo.getUser(m.userId);
         if (!wantsOutlineTips(u?.notify, free)) continue;
         tried++;
