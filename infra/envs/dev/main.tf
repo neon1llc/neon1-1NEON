@@ -158,7 +158,7 @@ module "api" {
   # service, which holds the Pushover keys; the API reads none
   notify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-notify-dev"
   # bright, told when an account is signed out everywhere or reported
-  bright_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:bright-dev-worker"
+  bright_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:bright-dev-api"
   # neon1-verify: told to pass a browser that just signed in, and, once switched on, the site forms' human check
   verify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-dev"
   human_check         = var.human_check

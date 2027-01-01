@@ -117,7 +117,7 @@ variable "after_report_boundary" {
 }
 
 variable "bright_function_arn" {
-  description = "ARN of bright's worker, told when an account is signed out everywhere; empty tells it nothing"
+  description = "ARN of bright's API function, told when an account is signed out everywhere; empty tells it nothing"
   type        = string
   default     = ""
 }
