@@ -534,9 +534,10 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   // A quick fix whose work isn't accepted (a handover step added since, say) waits
   if (awaitsAcceptance(p, items, f.type, invoice)) return "waiting";
   // Accepted, or its revised proposal approved, only after its day had passed: it shows a new day first, with the usual
-  // notice. So does one whose dispute was answered on its day or after it, which the answer normally sees to (chargeLater)
+  // notice. So does one whose dispute was answered on its day or after it, which the answer normally sees to (chargeLater),
+  // and a try that never answered on an invoice given more days since (the credit that had settled it was voided)
   const released = releasedAt(p, items, f.type, invoice);
-  if (amount > 0 && ((released && todayIn(t.timeZone, new Date(released)) > ap.on) || answeredSince(ap.on, duePartsOn(invoice, items)))) {
+  if (amount > 0 && ((released && todayIn(t.timeZone, new Date(released)) > ap.on) || answeredSince(ap.on, duePartsOn(invoice, items)) || (stuck && f.dueDate && f.dueDate > today))) {
     const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
     await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, dueDate: on, autopay: { ...ap, on, ...(stuck ? { status: "scheduled", tries: ap.tries - 1, since: undefined, asked: undefined } : {}) } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_set", target: invoice.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
     return "waiting";
