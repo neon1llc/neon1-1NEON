@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { refundedCents, refundsOf, refundsOn, duesOn, firstDueOn, isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, bankTookCents, handReversal, netCents, reversedCents, todayIn, OFF_WORDS, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { refundedCents, refundsOf, refundsOn, sentInStripe, duesOn, firstDueOn, isRefund, phaseFor, hasPayMethod, InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, bankTookCents, handReversal, netCents, reversedCents, todayIn, OFF_WORDS, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { Fragment, useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/billing.tsx";
@@ -90,6 +90,13 @@ export function InvoicePage() {
     refresh();
   };
   const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.appliesTo === it.id).map((i) => InvoiceFields.parse(i.fields));
+  // A credit's money that went back as a Stripe refund is shown once, as the refund
+  let shown = credits.reduce((s, c) => s + (c.sent?.cents ?? 0), 0) + on.reduce((s, i) => s + refundedCents(i), 0) - waived - refundsOn(it, items).sent;
+  const sentRows = credits.flatMap((c) => {
+    const same = c.sent && sentInStripe(c.sent) ? Math.min(shown, c.sent.cents) : 0;
+    shown -= same;
+    return c.sent && c.sent.cents > same ? [{ ...c.sent, cents: c.sent.cents - same }] : [];
+  });
   const reduces = f.appliesTo ? items.find((i) => i.id === f.appliesTo) : undefined;
   // The hours this invoice bills, entry by entry: the ones stamped with it once issued; on a draft
   // for an hourly estimate, the ones not billed yet, which issuing will stamp
@@ -171,7 +178,7 @@ export function InvoicePage() {
             {(credits.length > 0 || payments.length > 0 || clearing.length > 0 || fig.held > 0 || f.type === "credit" || it.status === "draft") && <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>}
             {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td className="sh-num">{money(invoiceTotal(c))}</td></tr>)}
             {/* Money already sent back for a credit no longer counts as paid, so the rows add up to the balance */}
-            {credits.flatMap((c) => (c.sent ? [c.sent] : [])).map((sent, i) => <tr key={`s${i}`} className="sh-quiet"><th colSpan={3}>Sent back {longDate(sent.on)}, {METHOD[sent.method]}</th><td className="sh-num">{money(sent.cents)}</td></tr>)}
+            {sentRows.map((sent, i) => <tr key={`s${i}`} className="sh-quiet"><th colSpan={3}>Sent back {longDate(sent.on)}, {METHOD[sent.method]}</th><td className="sh-num">{money(sent.cents)}</td></tr>)}
             {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td className="sh-num">-{money(p.amountCents)}</td></tr>)}
             {on.filter(received).map((payment, i) => {
               const held = reversedCents(payment, "held");
@@ -184,7 +191,7 @@ export function InvoicePage() {
               </Fragment>;
             })}
             {/* With this row the rows add up to the balance */}
-            {waived > 0 && <tr className="sh-quiet"><th colSpan={3}>Refunded, so not owed again</th><td className="sh-num">-{money(waived)}</td></tr>}
+            {waived > 0 && <tr className="sh-quiet"><th colSpan={3}>Refunded, so not owed on this invoice</th><td className="sh-num">-{money(waived)}</td></tr>}
             {fig.held > 0 && <tr><th colSpan={3}>In dispute, held</th><td className="sh-num">-{money(fig.held)}</td></tr>}
             {f.type !== "credit" && it.status !== "draft" && <tr className="sh-strong"><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td className="sh-num">{money(fig.balance)}</td></tr>}
             {clearing.map((p, i) => <tr key={`w${i}`} className="sh-quiet"><th colSpan={3}>Bank transfer (ACH) started {longDate(p.receivedAt)}, clearing</th><td className="sh-num">{money(p.amountCents)}</td></tr>)}

@@ -2,7 +2,7 @@
 // in, never owed again, counted once beside a credit, and a refunded deposit is asked for again by the final invoice.
 
 
-import { ANSWER_DAYS, InvoiceFields, PaymentFields, balanceOf, finalLines, invoiceState, invoiceTotal, plusDays, refundsOn, toSendBack, todayIn, workAccount, type Item } from "@1neon/domain";
+import { ANSWER_DAYS, InvoiceFields, PaymentFields, balanceOf, duesOn, finalLines, invoiceState, invoiceTotal, plusDays, refundsOn, toSendBack, todayIn, workAccount, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { noticeEmail, refundFacts, reversalFacts } from "./emails.ts";
 import { payablesMail } from "./lib/payablesmail.ts";
@@ -55,7 +55,7 @@ describe("a refund made in Stripe", () => {
     expect(await kept()).toEqual([["re_1", WHOLE, "succeeded"]]);
     expect(await now()).toEqual({ status: "paid", owed: 0, payable: 0, state: "refunded" });
     expect(await back()).toBe(0);
-    expect(await log("payment.refunded")).toEqual([expect.stringMatching(/\$2,250\.00 paid on INV-\S+ was refunded on .+ to the card it came from\. It isn't owed again$/)]);
+    expect(await log("payment.refunded")).toEqual([expect.stringMatching(/\$2,250\.00 paid on INV-\S+ was refunded on .+ to the card it came from\. It isn't owed on this invoice, and the final invoice doesn't take it off$/)]);
   });
 
   it("in part, twice: keeps both and stays paid", async () => {
@@ -274,6 +274,132 @@ describe("with a chargeback", () => {
     await dispute("needs_response", "charge.dispute.created", WHOLE - 50_000);
     await dispute("won", "charge.dispute.closed", WHOLE - 50_000);
     expect(await now()).toMatchObject({ status: "paid", owed: 0 });
+  });
+});
+
+
+describe("found by the review", () => {
+  const saveCard = async () => { const t = (await repo.getTenant(s.acme.id))!; await repo.table.write([repo.tenantOp({ ...t, payMethod: { id: "pm_1", customer: "cus_1", kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2099, by: { id: s.raj.id, name: "Priya" }, at: "2026-12-01T00:00:00.000Z" } as never, version: t.version + 1 }, { version: t.version })]); };
+  const today = async () => todayIn((await repo.getTenant(s.acme.id))!.timeZone);
+  const voidIt = async (id: string) => call(OP, "POST", `${path}/invoices/${id}/void`, { version: (await invoice(id)).version, reason: "A wrong line" });
+  const sum = (lines: { qty: number; unitCents: number }[]) => lines.reduce((n, l) => n + l.qty * l.unitCents, 0);
+
+  it("heard of after a lost chargeback, a refund that raises what is owed gives its time and says so", async () => {
+    await credit(50_000);
+    at("re_1", 50_000, "succeeded", { created: sec(-3 * 1440) });
+    await dispute("lost", "charge.dispute.closed", WHOLE);
+    expect(await now()).toMatchObject({ status: "issued", owed: WHOLE - 50_000 });
+    // The chargeback was ten days ago by the time the refund is heard of
+    const p = await payment(), f = PaymentFields.parse(p.fields), old = plusDays(await today(), -10);
+    await repo.table.write([repo.itemOp({ ...p, fields: { ...p.fields, reversals: f.reversals!.map((r) => ({ ...r, at: old })) }, version: p.version + 1 }, { version: p.version })]);
+    payments.refunded!.find((r) => r.id === "re_1")!.created = sec(-14 * 1440);
+    await says("refund.created", "re_1", 50_000, "succeeded");
+    expect(await now()).toMatchObject({ status: "issued", owed: WHOLE });
+    const line = (await log("payment.refunded"))[0]!, day = plusDays(await today(), ANSWER_DAYS);
+    expect(line).toMatch(/With the credits and bank returns on it, \$500\.00 is owed again, due /);
+    expect(duesOn(await invoice(), await items()).at(-1)!.due).toBe(day);
+    expect(refundFacts("payment.refunded", line)).toMatchObject({ again: "$500.00", due: expect.any(String) });
+    expect(payablesMail(inv.fields as never, { org: "Acme", voided: false, back: refundFacts("payment.refunded", line), url: "https://example.invalid" }).text).toMatch(/Owed again +\$500\.00/);
+  });
+
+  it("one that reopens a settled invoice gives it a new day", async () => {
+    await credit(50_000);
+    at("re_1", 50_000, "succeeded", { created: sec(-3 * 1440) });
+    await dispute("lost", "charge.dispute.closed", 50_000);
+    expect(await now()).toMatchObject({ status: "paid", owed: 0 });
+    await says("refund.created", "re_1", 50_000, "succeeded");
+    expect(await now()).toMatchObject({ status: "issued", owed: 50_000 });
+    expect(duesOn(await invoice(), await items()).map((d) => d.due)).toEqual([plusDays(await today(), ANSWER_DAYS)]);
+  });
+
+  it("an invoice can't be voided while the bank holds the rest of its payment", async () => {
+    await refund("re_1", 50_000);
+    await dispute("needs_response", "charge.dispute.created", WHOLE - 50_000);
+    expect((await voidIt(inv.id)).status).toBe(409);
+  });
+
+  it("a refund whose final is voided and made again isn't billed after all", async () => {
+    const { out } = await issue({ type: "final" });
+    const was = invoiceTotal(InvoiceFields.parse(out.json.fields));
+    await refund("re_1", 100_000, "succeeded", "refund.created", { created: sec(0) + 1 });
+    await new Promise((r) => setTimeout(r, 2_100));
+    expect((await voidIt(out.json.id)).status).toBe(200);
+    expect(sum(finalLines(await decision(), await items()))).toBe(was);
+  });
+
+  it("a deposit refunded before the final but heard of after it: neon1 is told once that the work isn't all billed", async () => {
+    at("re_1", WHOLE, "succeeded", { created: sec(-60) });
+    const { out } = await issue({ type: "final" });
+    expect(out.status).toBe(200);
+    await says("refund.created", "re_1", WHOLE, "succeeded");
+    await says("refund.created", "re_1", WHOLE, "succeeded");
+    expect(told(/takes off a refunded deposit/)).toHaveLength(1);
+    expect(told(/takes off a refunded deposit/)[0]!.text).toContain("$2,250.00 of the work isn't billed");
+    expect(await kept()).toHaveLength(1);
+  });
+
+  it("isn't recorded until that alert could be sent", async () => {
+    at("re_1", WHOLE, "succeeded", { created: sec(-60) });
+    await issue({ type: "final" });
+    const send = mailer.send.bind(mailer);
+    mailer.send = async () => { throw new Error("mail is down"); };
+    expect(await says("refund.created", "re_1", WHOLE, "succeeded")).toBe(500);
+    expect(await kept()).toEqual([]);
+    mailer.send = send;
+    expect(await says("refund.created", "re_1", WHOLE, "succeeded")).toBe(200);
+    expect(told(/takes off a refunded deposit/)).toHaveLength(1);
+  });
+
+  it("a deposit refund that fails after the final asked for it again stops that final's automatic charge", async () => {
+    await refund("re_1", WHOLE, "pending", "refund.created", { created: sec(-60) });
+    await saveCard();
+    const { out } = await issue({ type: "final" });
+    const final = async () => InvoiceFields.parse((await invoice(out.json.id)).fields);
+    // As it stands once the work is accepted
+    const it0 = await invoice(out.json.id);
+    await repo.table.write([repo.itemOp({ ...it0, fields: { ...it0.fields, autopay: { on: await today(), method: "Visa ending 4242", pm: "pm_1", status: "scheduled", tries: 0 } }, version: it0.version + 1 }, { version: it0.version })]);
+    await refund("re_1", WHOLE, "failed", "refund.failed");
+    expect((await final()).autopay).toMatchObject({ status: "off", off: { by: "system" } });
+    expect(told(/Deposit billed twice/)).toHaveLength(1);
+    expect(told(/Refund failed/)).toHaveLength(0);
+    expect(await log("invoice.autopay_off")).toEqual([expect.stringContaining("whose refund didn't go through")]);
+    await sweepRefunds({ repo, cfg, d: { payments, mailer } } as never);
+    expect(told(/Deposit billed twice|Refund failed/)).toHaveLength(1);
+  });
+
+  it("a deposit refunded while the final is being issued is caught", async () => {
+    const made = await call(OP, "POST", `${path}/invoices`, { type: "final" });
+    at("re_1", WHOLE, "succeeded", { created: sec(-1) });
+    let first = true;
+    const write = repo.table.write.bind(repo.table);
+    repo.table.write = async (ops) => {
+      if (first && ops.some((o) => "put" in o && o.put.action === "invoice.issued")) { first = false; await says("refund.created", "re_1", WHOLE, "succeeded"); }
+      return write(ops);
+    };
+    const out = await call(OP, "POST", `${path}/invoices/${made.json.id}/issue`, { version: made.json.version });
+    repo.table.write = write;
+    expect([first, out.status, out.json.error]).toEqual([false, 409, "under_billed"]);
+  });
+
+  it("a refund waiting on Stripe or the client's bank reads as on its way", async () => {
+    await refund("re_1", 50_000, "requires_action");
+    const line = (await log("payment.refunded"))[0]!;
+    expect(line).toContain("is being refunded since");
+    expect(refundFacts("payment.refunded", line)).toMatchObject({ pending: true });
+    expect(textSummary("payment.refunded", line)).toMatch(/is being refunded$/);
+  });
+
+  it("money on a void invoice, part of it refunded: neon1 hears that the rest has to go back", async () => {
+    await issueDeposit();
+    await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {});
+    payments.intents.set("pi_1", meta());
+    const page = payments.sessions.at(-1)!, v = await invoice();
+    await repo.table.write([repo.itemOp({ ...v, status: "void", version: v.version + 1 }, { version: v.version })]);
+    at("re_1", 10_000, "succeeded");
+    payments.heard = [{ id: "look_1", type: "checkout.session.completed", created: sec(-30), refunded: true, session: { id: page.id, paymentStatus: "paid", amountTotal: WHOLE, paymentIntent: "pi_1", methods: ["card"], mode: "payment", metadata: meta() } }];
+    await sweepMissedPayments({ repo, cfg, d: { payments, mailer } } as never, new Date());
+    expect(told(/Payment on a void invoice/)).toHaveLength(1);
+    expect(told(/Payment on a void invoice/)[0]!.text).toContain("Give the rest back");
   });
 });
 

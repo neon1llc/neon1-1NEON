@@ -109,7 +109,7 @@ export interface HeardRefund { id: string; intent: string; amount: number; statu
 
 /** The payment provider */
 /** What Stripe says of one payment now, and when its page or charge was made (in Stripe's seconds) */
-export type HeardPayment = PaymentEvent & { created: number; refunded?: boolean; disputed?: boolean };
+export type HeardPayment = PaymentEvent & { created: number; refunded?: boolean; refundedWhole?: boolean; disputed?: boolean };
 /** A payment page opened for an invoice, and when (in Stripe's seconds) */
 export interface PaymentPage { id: string; status: "open" | "complete"; created: number }
 
@@ -444,6 +444,7 @@ export class StripePayments implements Payments {
         ...(used === "card" && !/failed$/.test(type) && o.metadata?.hold !== "1" ? { paidAt: c!.created } : {}),
         // Since API 2025-03-31 the part of a hold that was never taken isn't counted here
         refunded: (c?.amount_refunded ?? 0) > 0,
+        ...(c?.amount_refunded && c.amount_refunded >= (c.amount_captured ?? c.amount ?? Infinity) ? { refundedWhole: true } : {}),
         ...(c?.disputed ? { disputed: true } : {}),
       };
     };

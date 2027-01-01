@@ -253,8 +253,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const touched = answer?.invoice ?? credited;
   // What is left to bill rests on the credits that count toward it (creditCounts). Each moves on with this invoice, so one being voided meanwhile is refused
   const refunds = issued.type === "credit" ? [] : (forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type === "credit" && creditCounts(i, items)).slice(0, 89);
-  // So does a deposit refunded in Stripe: one that fails meanwhile counts as billed again
-  if (issued.type !== "credit") refunds.push(...(forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.id !== it.id && i.fields.type === "deposit" && i.status !== "draft" && refundsOn(i, items).waived > 0).slice(0, 89 - refunds.length));
+  // So does a deposit: a refund of it recorded meanwhile, or one that fails, changes what is left to bill
+  if (issued.type !== "credit") refunds.push(...(forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.id !== it.id && i.fields.type === "deposit" && (i.status === "issued" || i.status === "paid")).slice(0, 89 - refunds.length));
   const room = 89 - refunds.length;
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";

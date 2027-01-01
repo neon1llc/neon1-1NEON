@@ -3,15 +3,17 @@
 // notice said, so one that is late, repeated, or out of order changes nothing. 1NEON only records. It moves no money.
 
 
-import { PaymentFields, balanceOf, longDay, money, todayIn, type Item, type PaymentRefund } from "@1neon/domain";
-import { keep, settling } from "./charges.ts";
+import { InvoiceFields, PaymentFields, balanceOf, dueUncharged, longDay, money, phaseFor, todayIn, workAccount, type Item, type PaymentRefund, type Project, type Tenant } from "@1neon/domain";
+import { freeHold, keep, settling } from "./charges.ts";
 import { paymentOf } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import { isSettled, settledUntil } from "./lib/orgwork.ts";
 import { paymentAlert } from "./lib/paymentalert.ts";
+import { remindAgain } from "./lib/remind-key.ts";
 import type { HeardRefund, PaymentEvent } from "./payments.ts";
+import { owedAgain } from "./reversals.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -66,30 +68,73 @@ export async function recordRefunds(k: K, intent: string, metadata?: Record<stri
     const was = (r: PaymentRefund) => had.find((x) => x.id === r.id);
     const changed = refunds.filter((r) => was(r)?.state !== r.state || was(r)?.cents !== r.cents);
     if (!changed.length) return { t, p, invoice, refunds, heard, recorded: false };
-    const ts = now(), number = String(invoice.fields.number);
-    const next: Item = { ...payment, fields: { ...payment.fields, refunds }, version: payment.version + 1, updatedAt: ts, updatedBy: "stripe" };
+    const ts = now(), today = todayIn(t.timeZone, new Date(ts)), number = String(invoice.fields.number), before = balanceOf(invoice, items);
+    const raises = balanceOf(invoice, items.map((i) => (i.id === payment.id ? { ...payment, fields: { ...payment.fields, refunds } } : i))) > before;
+    // What a bank took back is owed for more than the client was told, so all of it gives its time again from today
+    const reversals = raises ? PaymentFields.parse(payment.fields).reversals?.map((r) => (r.state === "lost" && !r.hand ? { ...r, from: today } : r)) : undefined;
+    const next: Item = { ...payment, fields: { ...payment.fields, refunds, ...(reversals ? { reversals } : {}) }, version: payment.version + 1, updatedAt: ts, updatedBy: "stripe" };
     const after = items.map((i) => (i.id === payment.id ? next : i)), left = balanceOf(invoice, after);
-    // The balance moves only where a bank took money back too (refundsOn)
+    // The balance goes up only where a bank took money back too, or a credit had already taken the refund off (refundsOn)
+    const again = raises ? await owedAgain(k, t, p, invoice, after, { again: left - before, settled: before === 0, today, ts, by: "stripe" }) : undefined;
+    const final = await onFinal(k, { t, p, invoice, items, after, changed, today });
     const status = invoice.status === "paid" && left > 0 ? "issued" : invoice.status === "issued" && left === 0 ? "paid" : invoice.status;
-    const moved: Item = { ...invoice, status, completedAt: status === invoice.status ? invoice.completedAt : status === "paid" ? ts : undefined, version: invoice.version + 1, updatedAt: ts, updatedBy: "stripe" };
+    const moved: Item = again?.next ?? { ...invoice, status, completedAt: status === invoice.status ? invoice.completedAt : status === "paid" ? ts : undefined, version: invoice.version + 1, updatedAt: ts, updatedBy: "stripe" };
     const from = payment.fields.method === "card" ? "the card" : payment.fields.method === "ach" ? "the bank account" : "the account";
+    const end = again ? `. With the credits and bank returns on it${again.owed.replace(/^, so/, ",")}` : final.back ? ". It isn't owed on this invoice, and the final invoice doesn't take it off" : ". It isn't owed again";
     const lines = changed.flatMap((r) => {
       const amount = money(r.cents);
-      if (counts(r)) return counts(was(r)) && was(r)!.cents === r.cents ? [] : [{ action: "payment.refunded", summary: `${p.key}: ${amount} paid on ${number} was refunded on ${longDay(r.at)} to ${from} it came from. It isn't owed again` }];
+      if (counts(r)) return counts(was(r)) && was(r)!.cents === r.cents ? [] : [{ action: "payment.refunded", summary: `${p.key}: ${amount} paid on ${number} ${r.state === "pending" ? "is being refunded since" : "was refunded on"} ${longDay(r.at)} to ${from} it came from${end}` }];
       return counts(was(r)) ? [{ action: "payment.refund_failed", summary: `${p.key}: the refund of ${amount} on ${number} ${r.state === "canceled" ? "was canceled" : "didn't go through"}, so that money hasn't been sent back` }] : [];
     });
     await repo.table.write([
       repo.itemOp(next, { version: payment.version }),
       repo.itemOp(moved, { version: invoice.version }),
-      ...lines.slice(0, 90).map((l) => repo.auditOp({ tenantId, actorId: "stripe", target: invoice.id, ...l })),
+      ...(again?.moved ? remindAgain(tenantId, invoice.id, [false]) : []),
+      ...final.ops(ts),
+      ...lines.slice(0, 80).map((l) => repo.auditOp({ tenantId, actorId: "stripe", target: invoice.id, ...l })),
     ]);
     await keep(k, `t/${tenantId}/p/${projectId}/payments/${payment.id}-refunds-v${next.version}.json`, next);
+    if (final.held) await freeHold(k, final.held);
     return { t, p, invoice: moved, refunds, heard, recorded: true };
   });
   if (typeof found === "string") return found;
   // Told after the record is saved, and again by Stripe's next try or the next look when sending fails
-  for (const r of found.refunds.filter((x) => !counts(x))) await tellBack(k, found, r, found.heard.find((x) => x.id === r.id));
+  for (const r of found.refunds.filter((x) => !counts(x))) if (!(await k.repo.table.get(toldKey(r.id, "twice").PK, toldKey(r.id, "twice").SK))) await tellBack(k, found, r, found.heard.find((x) => x.id === r.id));
   return found.recorded ? "recorded" : "unchanged";
+}
+
+
+/**
+ * What a change to a deposit's refunds does to a final invoice that is already out. One issued before the refund was
+ * heard of still takes the deposit off, and one that asked for it again asks twice when the refund then fails, so its
+ * automatic charge is turned off. neon1 hears of either before the change is saved, so a send that fails is tried again.
+ * `back` says that the refund puts the deposit back on what is left to bill
+ */
+async function onFinal(k: K, x: { t: Tenant; p: Project; invoice: Item; items: Item[]; after: Item[]; changed: PaymentRefund[]; today: string }) {
+  const { t, p, invoice, items } = x, none = { back: false, held: undefined as Item | undefined, ops: (_: string): ReturnType<K["repo"]["itemOp"]>[] => [] };
+  const phase = invoice.fields.type === "deposit" ? phaseFor(invoice, items) : undefined;
+  if (!phase) return none;
+  const unbilled = (of: Item[]) => workAccount(phase.decision as never, of).unbilled, more = unbilled(x.after) - unbilled(items);
+  const first = x.changed.map((r) => r.made).sort()[0]!, r = x.changed[0]!;
+  const final = phase.items.filter((i) => i.kind === "invoice" && i.fields.type === "final" && (i.status === "issued" || i.status === "paid") && String(i.fields.issuedAt ?? "") > first).sort((a, b) => String(b.fields.issuedAt).localeCompare(String(a.fields.issuedAt)))[0];
+  if (!more || !final) return { ...none, back: more > 0 };
+  const name = String(final.fields.number), number = String(invoice.fields.number), paid = final.status === "paid", amount = money(Math.abs(more));
+  if (more > 0) {
+    await tell(k, toldKey(r.id, "missed"), () => paymentAlert(k, { t, p, invoice: final, id: r.id, amountCents: more, state: "not billed", title: "Final invoice takes off a refunded deposit",
+      said: () => `The deposit on ${number} was refunded before ${name} was issued, and ${name} still takes it off. ${amount} of the work isn't billed.`,
+      why: `To ask for it, ${paid ? "make another final invoice" : `void ${name} and make the final invoice again, or make another for the rest`}. To give it up, do nothing.` }));
+    return { ...none, back: true };
+  }
+  const f = InvoiceFields.parse(final.fields), ap = f.autopay, off = !paid && ap?.status === "scheduled" && !ap.off ? ap : undefined;
+  await tell(k, toldKey(r.id, "twice"), () => paymentAlert(k, { t, p, invoice: final, id: r.id, amountCents: -more, state: "asked for twice", title: "Deposit billed twice",
+    said: () => `The refund of the deposit on ${number} didn't go through, and ${name} asks for that money again. neon1 holds ${amount} that ${name} bills too.${off ? " Its automatic charge is off." : ap?.status === "charging" ? " It is being charged now." : ""}`,
+    why: `Don't send the refund again. Issue a credit for ${amount} on ${name}${paid ? " and send that money back" : off ? ", then charge the rest from the project's invoices" : ""}.` }));
+  if (!off) return none;
+  const held = (ts: string): Item => ({ ...final, fields: { ...final.fields, dueDate: dueUncharged(f, t.timeZone), autopay: { ...off, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "disputed" } } }, version: final.version + 1, updatedAt: ts, updatedBy: "system" });
+  return { back: false, held: held(now()), ops: (ts: string) => [
+    k.repo.itemOp(held(ts), { version: final.version }),
+    k.repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_off", target: final.id, summary: `${p.key}: ${name} won't be charged automatically: it also asks for the deposit on ${number}, whose refund didn't go through. neon1 corrects it first` }),
+  ] };
 }
 
 
@@ -103,7 +148,7 @@ async function tellBack(k: K, x: Pick<Parameters<typeof paymentAlert>[1], "t" | 
     return paymentAlert(k, { ...x, id: r.id, amountCents: r.cents, state: canceled ? "refund canceled" : "refund failed", title: canceled ? "Refund canceled" : "Refund failed",
       said: (amount) => `The refund of ${amount} on ${number} ${canceled ? "was canceled" : `failed${heard?.reason ? ` (${heard.reason.replace(/_/g, " ")})` : ""}`}. ${disputed ? "" : "The money is back in neon1's Stripe balance, and "}${disputed ? "The" : "the"} invoice no longer counts it as sent back.`,
       why: disputed ? "The client's bank disputed the payment while the refund was on its way. Answer the dispute in Stripe, and don't refund it again."
-        : `${canceled ? "If it is still to go back" : "Stripe can't send it again by itself"}, ${canceled ? "refund it again, or send it" : "so send it"} another way, such as by check. ${marked ? `${String(credit!.fields.number)} already says that money was sent.` : credit ? `Then record it as sent on ${String(credit.fields.number)}.` : "Then issue a credit for it and record it as sent."} If the work was billed again since, check that invoice.` });
+        : `${canceled ? "If it is still to go back" : "Stripe can't send it again by itself"}, ${canceled ? "refund it again, or send it" : "so send it"} another way, such as by check. ${marked ? `${String(credit!.fields.number)} already says that money was sent.` : credit ? `Then record it as sent on ${String(credit.fields.number)}.` : "Then issue a credit for it and record it as sent."}` });
   });
 }
 

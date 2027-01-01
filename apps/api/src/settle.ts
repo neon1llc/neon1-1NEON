@@ -45,7 +45,7 @@ export async function settle(k: K, e: PaymentEvent) {
       return leftOut(e, invoice, hand);
     });
     if (made && hand === "beside") await tellBeside(k, e);
-    if (made && status === "succeeded" && !refundedSince(e)) await tellVoid(k, e);
+    if (made && status === "succeeded" && !wentBack(e)) await tellVoid(k, e);
     if (status === "succeeded" && !made) await tellGone(k, e);
     return;
   }
@@ -84,12 +84,14 @@ export async function settle(k: K, e: PaymentEvent) {
     return hand === "beside";
   });
   if (beside) await tellBeside(k, e);
-  if (landed && !refundedSince(e)) await tellVoid(k, e);
+  if (landed && !wentBack(e)) await tellVoid(k, e);
   if (gone && stateOf(e) === "paid" && /(completed|succeeded)$/.test(e.type)) await tellGone(k, e);
 }
 
 /** Has Stripe refunded some of this payment, as its list says? */
 const refundedSince = (e: PaymentEvent) => "refunded" in e && Boolean(e.refunded);
+/** And all of it? */
+const wentBack = (e: PaymentEvent) => "refundedWhole" in e && Boolean(e.refundedWhole);
 
 /** The day a payment is dated: the day it was paid (now, unless Stripe says when) where its organization is, as an invoice's dates are */
 const dayOf = async (k: K, tenantId: string, paidAt?: number) => todayIn((await k.repo.getTenant(tenantId))?.timeZone, paidAt === undefined ? new Date(now()) : new Date(paidAt * 1000));
@@ -107,7 +109,7 @@ async function tellVoid(k: K, e: PaymentEvent) {
   try {
     const [t, p, invoice] = await Promise.all([k.repo.getTenant(tenantId), k.repo.getProject(tenantId, projectId), k.repo.getItem(tenantId, projectId, invoiceId)]);
     if (!t || !p || invoice?.status !== "void") return;
-    await alertNeon1(k.d, { ...await paymentAlert(k, { t, p, invoice, id, amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, state: "void", title: "Payment on a void invoice", said: (amount, number) => `${amount} from Stripe arrived on ${number} after it was voided. 1NEON recorded it, and nothing is owed on a void invoice.`, why: "Give it back in Stripe. To keep it instead, record it by hand on the invoice it should pay, with its Stripe number as the reference." }), dedupeKey: `payment-void:${id}` }, AbortSignal.timeout(SEND_MS));
+    await alertNeon1(k.d, { ...await paymentAlert(k, { t, p, invoice, id, amountCents: e.session?.amountTotal ?? e.intent?.amount ?? 0, state: "void", title: "Payment on a void invoice", said: (amount, number) => `${amount} from Stripe arrived on ${number} after it was voided. 1NEON recorded it, and nothing is owed on a void invoice.`, why: `${refundedSince(e) ? "Some of it was refunded since. Give the rest back in Stripe." : "Give it back in Stripe."} To keep it instead, record it by hand on the invoice it should pay, with its Stripe number as the reference.` }), dedupeKey: `payment-void:${id}` }, AbortSignal.timeout(SEND_MS));
   } catch (x) {
     console.error(JSON.stringify({ level: "error", message: "payment alert failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
   }

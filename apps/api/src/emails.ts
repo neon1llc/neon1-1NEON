@@ -314,9 +314,13 @@ export function invoiceFacts(action: string, summary: string): { number: string;
 }
 
 /** What a refund in Stripe says (refunds.ts): how much, on which invoice, and where it went, or that it didn't go */
-export function refundFacts(action: string, summary: string): { number: string; amount: string; on?: string; to?: string; canceled?: boolean } | undefined {
-  const made = action === "payment.refunded" && /(\$[\d,]+\.\d{2}) paid on (\S+) was refunded on (\w+ \d+, \d{4}) to (the [a-z ]+) it came from/.exec(summary);
-  if (made) return { amount: made[1]!, number: made[2]!, on: made[3]!, to: made[4]! };
+export function refundFacts(action: string, summary: string): { number: string; amount: string; on?: string; to?: string; pending?: boolean; deposit?: boolean; again?: string; due?: string; all?: string; charge?: string; chargedOn?: string; canceled?: boolean } | undefined {
+  const made = action === "payment.refunded" && /(\$[\d,]+\.\d{2}) paid on (\S+) (was refunded on|is being refunded since) (\w+ \d+, \d{4}) to (the [a-z ]+) it came from/.exec(summary);
+  if (made) {
+    // The words are owedAgain's (reversals.ts)
+    const owed = /, (\$[\d,]+\.\d{2}) is owed again(?:, due (\w+ \d+, \d{4})|,? and (?:is|(\$[\d,]+\.\d{2}) in all is) (charged to .+? on (\w+ \d+, \d{4})), unless you choose to pay another way)?$/.exec(summary);
+    return { amount: made[1]!, number: made[2]!, on: made[4]!, to: made[5]!, ...(made[3]!.startsWith("is") ? { pending: true } : {}), ...(summary.endsWith("the final invoice doesn't take it off") ? { deposit: true } : {}), ...(owed ? { again: owed[1], due: owed[2], all: owed[3], charge: owed[4], chargedOn: owed[5] } : {}) };
+  }
   const not = action === "payment.refund_failed" && /the refund of (\$[\d,]+\.\d{2}) on (\S+) (was canceled|didn't go through)/.exec(summary);
   return not ? { amount: not[1]!, number: not[2]!, canceled: not[3] === "was canceled" } : undefined;
 }
@@ -425,9 +429,12 @@ export function noticeEmail(o: NoticeOpts) {
     if (undone.reason) blocks = [["", quoteOf(undone.reason)]];
     action = { label: o.button ?? "See the invoice", url: o.url };
   } else if (back) {
-    title = back.on ? "Payment refunded" : back.canceled ? "Refund canceled" : "Refund didn't go through";
-    figure = { kind: "amount", value: back.amount, note: back.on ? `Refunded on ${back.number}, and not owed again` : `Not sent back on ${back.number}`, ...(back.on ? {} : { tone: "warn" as const }) };
-    intro = [back.on ? `neon1 refunded it on ${back.on} to ${back.to} it came from. It can take 5 to 10 business days to show there.` : "This refund sent nothing back. Nothing more is owed for it."];
+    title = back.on ? (back.pending ? "Refund on its way" : "Payment refunded") : back.canceled ? "Refund canceled" : "Refund didn't go through";
+    figure = { kind: "amount", value: back.amount, note: back.on ? `Refunded on ${back.number}${back.again ? "" : back.deposit ? ", and not owed on it" : ", and not owed again"}` : `Not sent back on ${back.number}`, ...(back.on ? {} : { tone: "warn" as const }) };
+    intro = back.on ? [back.pending ? `neon1 started this refund on ${back.on}. It goes to ${back.to} it came from.` : `neon1 refunded it on ${back.on} to ${back.to} it came from. It can take 5 to 10 business days to show there.`,
+      ...(back.deposit ? ["The final invoice doesn't take it off."] : []),
+      ...(back.again ? [`With the credits and bank returns on this invoice, ${back.again} is owed again${back.charge ? `, and ${back.all ? `${back.all} in all ` : ""}is ${back.charge}` : back.due ? `, due ${back.due}` : ""}.`, ...(back.chargedOn ? [`To pay another way, choose it on the invoice before ${back.chargedOn}.`] : [])] : [])]
+      : ["This refund sent nothing back. neon1 has been told."];
     action = { label: o.button ?? "See the invoice", url: o.url };
   } else if (money && o.action === "payment.failed") {
     title = `The payment for ${money.number} failed`;

@@ -2,7 +2,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { ANSWER_DAYS, allRefunded, balanceOf, duePartsOn, finalLines, invoiceState, overBilled, refundCredit, refundedDeposit, refundsOn, toSendBack, workAccount, workPrice } from "./billing.ts";
+import { ANSWER_DAYS, allRefunded, balanceOf, duePartsOn, finalLines, gaveBackWhole, invoiceState, overBilled, refundCredit, refundedDeposit, refundsOn, toSendBack, workAccount, workPrice } from "./billing.ts";
 import { optionHistory } from "./history.ts";
 import { plusDays } from "./timing.ts";
 
@@ -44,6 +44,24 @@ describe("a refund on an invoice", () => {
     expect([balanceOf(i, items), allRefunded(i, items)]).toEqual([0, true]);
   });
 
+  it("of a payment made the same day the bank took back an earlier one isn't owed again", () => {
+    const i = bill("a", "deposit", 1000), items = [i, pay("p", "a", 1000, { reversals: [took(1000, 8)] }), pay("q", "a", 1000, { refunds: [back(1000, 8)] })];
+    expect(balanceOf(i, items)).toBe(0);
+  });
+
+  it("put on record by a later refund credit counts once on a part-paid invoice, and a plain discount is still a discount", () => {
+    const i = bill("a", "progress", 2250, {}, "issued"), paid = pay("p", "a", 400, { refunds: [back(400, 5)] });
+    expect(balanceOf(i, [i, paid])).toBe(1850);
+    expect(balanceOf(i, [i, paid, credit("a", 400, { refund: true, issuedAt: made(6) })])).toBe(1850);
+    expect(balanceOf(i, [i, paid, credit("a", 400, { issuedAt: made(6) })])).toBe(1450);
+    expect(balanceOf(i, [i, paid, credit("a", 400, { refund: true, issuedAt: made(4) })])).toBe(1450);
+  });
+
+  it("isn't all given back while a bank holds the rest", () => {
+    const i = bill("a", "deposit", 1000), p = pay("p", "a", 1000, { refunds: [back(300)], reversals: [took(700, 6, "held")] });
+    expect([gaveBackWhole(p), allRefunded(i, [i, p])]).toEqual([false, false]);
+  });
+
   it("recorded as sent under Stripe's number counts once, whatever way was picked", () => {
     const i = bill("a", "deposit", 1000), items = (method: string, ref = "") => [i, pay("p", "a", 1000, { refunds: [back(200)] }), credit("a", 200, sent(200, method, ref))];
     for (const x of [items("card"), items("ach"), items("other"), items("wire", "re_123")]) expect(refundsOn(i, x)).toEqual({ sent: 200, waived: 0 });
@@ -80,13 +98,19 @@ describe("the price of the work", () => {
     expect(workPrice(progress)).toMatchObject({ final: 90_000 });
   });
 
+  it("a refund made while a final stood stays given up when that final is voided, and one made after the void doesn't", () => {
+    const gone = bill("fin", "final", 50_000, { issuedAt: made(9), voided: { by: "u1", name: "Pradeep", at: made(15), reason: "Typo" } }, "void");
+    expect(finalLines(d, [d, dep, paid([back(50_000, 12)]), gone])[0]!.unitCents).toBe(50_000);
+    expect(finalLines(d, [d, dep, paid([back(50_000, 20)]), gone])[0]!.unitCents).toBe(100_000);
+  });
+
   it("two refunds, one on each side of the final, are told apart", () => {
     const x = workAccount(d, [d, dep, paid([back(20_000, 5), back(30_000, 20)]), final(70_000, 9)]);
     expect([x.billed, x.discounts, x.unbilled]).toEqual([100_000, 30_000, 20_000]);
   });
 
   it("a final that still takes the refunded deposit off is caught, unless it says it's a discount", () => {
-    const items = [d, dep, paid([back(50_000)])], ask = (cents: number, more: object[] = []) => ({ type: "final" as const, lines: [{ text: "Balance", qty: 1, unitCents: cents, ref: "d1" }, ...more] });
+    const items = [d, dep, paid([back(50_000)])], ask = (cents: number, more: { text: string; qty: number; unitCents: number; off?: "discount" }[] = []) => ({ type: "final" as const, lines: [{ text: "Balance", qty: 1, unitCents: cents, ref: "d1" }, ...more] });
     expect(refundedDeposit(ask(50_000), items)?.id).toBe("dep");
     expect(refundedDeposit(ask(100_000), items)).toBeUndefined();
     expect(refundedDeposit(ask(100_000, [{ text: "For the wait", qty: 1, unitCents: -50_000, off: "discount" }]), items)).toBeUndefined();

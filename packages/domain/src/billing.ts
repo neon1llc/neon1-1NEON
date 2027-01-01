@@ -184,6 +184,8 @@ export const PaymentReversal = z.object({
   // Stripe's word for why, such as "fraudulent" or "insufficient_funds"
   reason: z.string().max(60),
   at: z.string().date(),
+  // The day its amount gives the client time from, when a refund heard of since made more of it owed (refunds.ts)
+  from: z.string().date().optional(),
   // neon1 took back a payment it had recorded by hand (a check that bounced, or one typed wrong): who, when, and why, in its own words
   hand: z.object({ by: id, name: z.string().max(200), at: z.string().datetime(), note: z.string().max(200) }).optional(),
 });
@@ -247,15 +249,15 @@ const takenFrom = (payment: Pick<Rec, "fields">) => ((payment.fields.reversals a
 /** What a payment's bank has taken back for good, leaving out what it still holds and what neon1 reversed itself */
 export const bankTookCents = (payment: Pick<Rec, "fields">) => reversedCents(payment) - reversedCents(payment, "held") - (handReversal(payment)?.cents ?? 0);
 
-/** The refunds of a payment that count: on their way or done, made before `before` when it is given */
-export const refundsOf = (payment: Pick<Rec, "fields">, before?: string) =>
-  ((payment.fields.refunds as PaymentRefund[] | undefined) ?? []).filter((r) => (r.state === "pending" || r.state === "succeeded") && (before === undefined || r.made < before));
+/** The refunds of a payment that count: on their way or done, and `only` those asked for when it is given */
+export const refundsOf = (payment: Pick<Rec, "fields">, only?: (r: PaymentRefund) => boolean) =>
+  ((payment.fields.refunds as PaymentRefund[] | undefined) ?? []).filter((r) => (r.state === "pending" || r.state === "succeeded") && (!only || only(r)));
 /** What neon1 has refunded of a payment in Stripe, never more than it was */
-export const refundedCents = (payment: Pick<Rec, "fields">, before?: string) => Math.min(Number(payment.fields.amountCents) || 0, refundsOf(payment, before).reduce((s, r) => s + r.cents, 0));
+export const refundedCents = (payment: Pick<Rec, "fields">, only?: (r: PaymentRefund) => boolean) => Math.min(Number(payment.fields.amountCents) || 0, refundsOf(payment, only).reduce((s, r) => s + r.cents, 0));
 
-/** Is nothing of this payment left with neon1: reversed by hand, or refunded whole, with no refund that can still fail on its way? */
+/** Is nothing of this payment left with neon1: reversed by hand, or refunded whole, with no refund that can still fail on its way and nothing its bank may still return? */
 export const gaveBackWhole = (payment: Pick<Rec, "fields">) =>
-  Boolean(handReversal(payment)) || (refundedCents(payment) > 0 && netCents(payment) <= refundedCents(payment) && refundsOf(payment).every((r) => r.state === "succeeded"));
+  Boolean(handReversal(payment)) || (refundedCents(payment) > 0 && !reversedCents(payment, "held") && netCents(payment) <= refundedCents(payment) && refundsOf(payment).every((r) => r.state === "succeeded"));
 
 /** Does this reference name a payment Stripe made? */
 const namesStripe = (ref: unknown) => /\b(?:(?:cs|pi|ch|py|re|pyr)_\w|stripe\b)/i.test(String(ref ?? ""));
@@ -278,25 +280,33 @@ const creditsOn = (invoice: Rec, items: Rec[]) =>
 
 // Ways of sending money back that never go through Stripe
 const OFF_STRIPE: PaymentMethod[] = ["check", "zelle", "wire"];
+/** Can money recorded as sent for a credit have gone back through Stripe? */
+export const sentInStripe = (sent: NonNullable<InvoiceFields["sent"]>) => !OFF_STRIPE.includes(sent.method) || namesStripe(sent.ref);
 
 /**
  * The money given back on an invoice, counted once. `sent` went back because more had come in than the invoice asks for
  * after its credits: what neon1 recorded as sent, and Stripe's refunds. A credit recorded as sent by card or bank and a
- * Stripe refund are taken for the same money. `waived` is the rest of the refunds, which no credit explains. neon1 gave
- * it up, so it isn't owed again. `before` leaves out the refunds made since
+ * Stripe refund are taken for the same money, and so are a refund and a credit marked as one that was issued after it.
+ * `waived` is the rest of the refunds, which no credit explains. neon1 gave it up, so it isn't owed again. `only` leaves
+ * out the other refunds
  */
-export function refundsOn(invoice: Rec, items: Rec[], before?: string): { sent: number; waived: number } {
+export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) => boolean): { sent: number; waived: number } {
   const on = paymentsOn(invoice, items).filter(received), credits = creditsOn(invoice, items);
   const sent = credits.reduce((s, c) => s + (c.sent?.cents ?? 0), 0);
-  const refunded = on.reduce((s, i) => s + refundedCents(i, before), 0);
+  const refunded = on.reduce((s, i) => s + refundedCents(i, only), 0);
   if (!refunded) return { sent, waived: 0 };
-  const other = credits.reduce((s, c) => s + (c.sent && OFF_STRIPE.includes(c.sent.method) && !namesStripe(c.sent.ref) ? c.sent.cents : 0), 0);
+  const other = credits.reduce((s, c) => s + (c.sent && !sentInStripe(c.sent) ? c.sent.cents : 0), 0);
   // What had come in by then. Money a bank took back since was still there to be refunded
-  const last = on.flatMap((i) => refundsOf(i, before)).map((r) => r.at).sort().at(-1)!;
-  const gone = (i: Rec) => ((i.fields.reversals as PaymentReversal[] | undefined) ?? []).filter((r) => r.hand || (r.state !== "won" && r.at < last)).reduce((s, r) => s + r.cents, 0);
+  // (on the same day, where it is the one refunded: what is refunded after a return came with another payment)
+  const made = on.flatMap((i) => refundsOf(i, only)), last = made.map((r) => r.at).sort().at(-1)!;
+  const gone = (i: Rec) => ((i.fields.reversals as PaymentReversal[] | undefined) ?? []).filter((r) => r.hand || (r.state !== "won" && (r.at < last || (r.at === last && !refundsOf(i, only).length)))).reduce((s, r) => s + r.cents, 0);
   const arrived = on.reduce((s, i) => s + Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i)), 0);
   const asked = Math.max(0, invoiceTotal(InvoiceFields.parse(invoice.fields)) + credits.reduce((s, c) => s + invoiceTotal(c), 0));
-  const covered = Math.min(refunded, Math.max(0, arrived - asked - other));
+  // Refund credits that put refunds already made on record
+  const papers = credits.filter((c) => c.refund && (!c.sent || sentInStripe(c.sent)) && made.some((r) => r.made < (c.issuedAt ?? "")));
+  const until = papers.map((c) => c.issuedAt!).sort().at(-1) ?? "";
+  const papered = Math.min(papers.reduce((s, c) => s - invoiceTotal(c), 0), made.filter((r) => r.made < until).reduce((s, r) => s + r.cents, 0));
+  const covered = Math.min(refunded, Math.max(0, arrived - asked - other, papered));
   return { sent: other + Math.max(sent - other, covered), waived: refunded - covered };
 }
 
@@ -371,7 +381,7 @@ export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft"
 /** Was all that came in for an invoice given back, some of it at least in Stripe? */
 export function allRefunded(invoice: Rec, items: Rec[]): boolean {
   const on = paymentsOn(invoice, items).filter(received), { sent, waived } = refundsOn(invoice, items);
-  return on.some((i) => refundedCents(i) > 0) && on.reduce((s, i) => s + netCents(i), 0) <= sent + waived;
+  return on.some((i) => refundedCents(i) > 0) && !on.some((i) => reversedCents(i, "held")) && on.reduce((s, i) => s + netCents(i), 0) <= sent + waived;
 }
 
 /** What's still owed on an invoice outside an open dispute: the amount that stays due on its date */
@@ -406,7 +416,7 @@ export function duePartsOn(invoice: Rec, items: Rec[], left = undisputedOn(invoi
   // The answer's credit can be voided since, which puts its amount back on the balance
   const credited = items.some((i) => i.kind === "invoice" && i.status === "void" && i.fields.number !== undefined && i.fields.number === answer?.credit) ? 0 : answer?.creditCents ?? 0;
   const back = new Map<string, number>();
-  for (const r of paymentsOn(invoice, items).filter(received).flatMap(takenFrom)) back.set(r.at, (back.get(r.at) ?? 0) + r.cents);
+  for (const r of paymentsOn(invoice, items).filter(received).flatMap(takenFrom)) back.set(r.from ?? r.at, (back.get(r.from ?? r.at) ?? 0) + r.cents);
   const later = [
     ...(f.dispute && answer ? [{ cents: f.dispute.cents - credited, due: answer.due ?? plusDays(answer.at.slice(0, 10), ANSWER_DAYS), answered: true }] : []),
     ...[...back].map(([at, cents]) => ({ cents, due: plusDays(at, ANSWER_DAYS), reversed: true })),
@@ -841,18 +851,18 @@ function offWork(invoice: Rec, cents: number, isWork: (l: InvoiceLine) => boolea
 }
 
 /**
- * What Stripe's refunds took off a decision's work with no credit to say why. A deposit refunded before the final
- * invoice was issued is no longer invoiced (`unbilled`), so the final asks for it. Any other refund is money given up,
- * as a discount is (`waived`)
+ * What Stripe's refunds took off a decision's work with no credit to say why. A deposit refunded while no final invoice
+ * stood is no longer invoiced (`unbilled`), so the final asks for it. Any other refund is money given up, as a discount
+ * is (`waived`), and stays so when that final is voided and made again
  */
-function refundedWork(bills: Rec[], items: Rec[], isWork: (l: InvoiceLine) => boolean, took: (invoice: Rec) => number = () => 0) {
-  const final = bills.filter((i) => i.fields.type === "final").map((i) => String(i.fields.issuedAt ?? "")).sort()[0];
+function refundedWork(bills: Rec[], finals: Rec[], items: Rec[], isWork: (l: InvoiceLine) => boolean, took: (invoice: Rec) => number = () => 0) {
+  const stood = (r: PaymentRefund) => finals.some((i) => String(i.fields.issuedAt ?? "") <= r.made && (i.status !== "void" || r.made < (InvoiceFields.parse(i.fields).voided?.at ?? "")));
   let unbilled = 0, waived = 0;
   for (const i of bills) {
     const all = refundsOn(i, items).waived;
     if (!all) continue;
     const whole = offWork(i, all, isWork, took(i));
-    const back = i.fields.type === "deposit" ? Math.min(whole, offWork(i, Math.min(all, refundsOn(i, items, final).waived), isWork, took(i))) : 0;
+    const back = i.fields.type === "deposit" ? Math.min(whole, offWork(i, Math.min(all, refundsOn(i, items, (r) => !stood(r)).waived), isWork, took(i))) : 0;
     unbilled += back;
     waived += whole - back;
   }
@@ -893,7 +903,8 @@ export function workAccount(d: Decision, items: Rec[], drafts = false) {
     return Math.max(0, Math.min(unlinked.get(target?.id ?? "") ?? 0, other));
   };
   const elsewhere = [...unlinked.keys()].reduce((n, on) => n + offOthers(items.find((i) => i.kind === "invoice" && i.id === on)), 0);
-  const atStripe = refundedWork(items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && forWork(i)), items, (l) => ids.has(l.ref ?? ""), offOthers);
+  const bills = items.filter((i) => i.kind === "invoice" && i.status !== "draft" && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && forWork(i));
+  const atStripe = refundedWork(bills.filter(isIssued), bills.filter((i) => i.fields.type === "final"), items, (l) => ids.has(l.ref ?? ""), offOthers);
   const discounts = given.reduce((n, c) => n + own(c), 0) - elsewhere + atStripe.waived;
   const waiting = given.filter((c) => isIssued(c) && onVoid(c, items)).flatMap((c) => {
     const cents = face(c) - usedOf(c.id, items, drafts);
@@ -1244,7 +1255,7 @@ function phasePrice(items: Rec[], ended: boolean): { agreed: number; final: numb
   const inWords = rest.filter((i) => approvalAmount(i) === undefined && /\$\s?[1-9]/.test(String(i.fields.cost ?? ""))).length;
   const unpriced = price.kind === "fixed" && !settled && worded <= unbilled && inWords ? inWords : undefined;
   // A deposit refunded before the final isn't asked for twice: until the final asks for it again, the price is what was agreed
-  const atStripe = refundedWork(bills, items, (l) => !purchases.has(l.ref ?? ""));
+  const atStripe = refundedWork(bills, items.filter((i) => i.kind === "invoice" && i.status !== "draft" && i.fields.type === "final"), items, (l) => !purchases.has(l.ref ?? ""));
   return { agreed, final: Math.max(0, (settled ? asked - atStripe.unbilled : agreed) - credited - atStripe.waived), unpriced };
 }
 
