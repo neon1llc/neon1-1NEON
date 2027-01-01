@@ -18,6 +18,7 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- While neon1 resets an organization, its pages say so, and they update by themselves when it has finished.
 - A project can't be archived while an invoice on it is still open, and an ended project no longer offers to ask neon1 for new prices.
 - Money a bank takes back from a part-paid invoice is due 15 days later, as a reversed payment is, and the rest keeps the invoice's day. The accounts-payable address is told, and a saved card or bank account gives its usual notice before it is charged for it.
 - A refund on a card hold that was charged for less than it held is noticed.

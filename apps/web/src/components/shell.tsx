@@ -725,7 +725,13 @@ export function OrgLayout() {
     q.delete("signup");
     history.replaceState(history.state, "", `${location.pathname}${q.size ? `?${q}` : ""}${location.hash}`);
   }, []);
-  const org = useQuery({ ...orgRead(summary?.id ?? ""), enabled: Boolean(summary) && !summary?.off });
+  // Asked again every few seconds while the organization is being reset, and everything on screen once it has been
+  const org = useQuery({ ...orgRead(summary?.id ?? ""), enabled: Boolean(summary) && !summary?.off, refetchInterval: (q) => (q.state.data?.org.resetting ? 4000 : false) });
+  const resetting = Boolean(org.data?.org.resetting), wasResetting = useRef(resetting);
+  useEffect(() => {
+    if (wasResetting.current && !resetting) void qc.invalidateQueries();
+    wasResetting.current = resetting;
+  }, [resetting, qc]);
   // A 403 or 404 for an organization in my list means my access changed: refresh the list, which drops it
   const lost = org.isError && failureOf(org.error) === "unavailable";
   useEffect(() => {
@@ -748,7 +754,10 @@ export function OrgLayout() {
     const subject = { userId: me.user.id, operator: me.operator, access, held };
     const may = (action: Action) => allowed(subject, action);
     value = { ...org.data, summary, may, mayName: mayNameDecider(subject, isOwnOrg(summary.slug)), mayOn: (ownerId, others, own) => may(actionOn(me.user.id, ownerId, others, own)), canWrite: may("write"), canAdmin: may("manage_people"), prospect: limitedProspect(org.data.org, me.operator) };
-    banner = s && <SuspendBar tid={summary.id} name={summary.name} s={s} operator={me.operator} admin={access === "admin"} me={me.user.id} />;
+    banner = <>
+      {s && <SuspendBar tid={summary.id} name={summary.name} s={s} operator={me.operator} admin={access === "admin"} me={me.user.id} />}
+      {resetting && <div className="readonly-bar suspend-bar" role="status"><strong>Read only.</strong> <span>{summary.name} is being reset by neon1, so nothing can be changed until that finishes. It can take a few minutes, and this page updates by itself.</span></div>}
+    </>;
   }
   // One frame from the first draw to the last: the same elements while the organization loads and once it has, so the bars are drawn once
   return (
