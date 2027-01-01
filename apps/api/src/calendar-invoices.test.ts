@@ -3,7 +3,7 @@
 
 
 import { beforeEach, expect, it } from "vitest";
-import { balanceOf, calendarEvent, type CalEntry, icsFile, InvoiceFields, type CalendarMonth } from "@1neon/domain";
+import { balanceOf, calendarEvent, dollars, type CalEntry, icsFile, InvoiceFields, type CalendarMonth } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
@@ -64,4 +64,19 @@ it("shows each invoice still owed on its due day, and no paid invoice or draft",
     }
     for (const x of settled) expect(seen.has(x.i.id), `${x.f.number ?? x.i.title} is left out`).toBe(false);
   }
+});
+
+it("leaves a disputed part out of what falls due", async () => {
+  const items = (await Promise.all((await repo.listProjects(s.acme.id)).map((p) => repo.listItems(s.acme.id, p.id)))).flat();
+  const inv = items.find((x) => x.kind === "invoice" && x.status === "issued" && balanceOf(x, items) > 1 && InvoiceFields.parse(x.fields).dueDate)!;
+  const left = balanceOf(inv, items), due = InvoiceFields.parse(inv.fields).dueDate!;
+  const title = async () => { const cal = await month(OP, due.slice(0, 7)); return [...cal.entries, ...cal.overdue].find((e) => e.itemId === inv.id)?.title; };
+  const dispute = async (cents: number) => {
+    const now = (await repo.getItem(s.acme.id, inv.projectId, inv.id))!;
+    await repo.table.write([repo.itemOp({ ...now, fields: { ...now.fields, dispute: { by: s.dana.id, name: "Dana", at: new Date().toISOString(), cents, reason: "Not done" } }, version: now.version + 1 }, { version: now.version })]);
+  };
+  await dispute(1);
+  expect(await title()).toContain(dollars(left - 1));
+  await dispute(left);
+  expect(await title()).toBeUndefined();
 });

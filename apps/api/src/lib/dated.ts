@@ -28,7 +28,9 @@ export async function datedThings(repo: Repo, t: Tenant, me: string, from: strin
       // and not only the person asked to pay it. A credit note, a draft, and a paid invoice aren't shown
       if (i.kind === "invoice") {
         const f = InvoiceFields.safeParse(i.fields).data;
-        const left = i.status === "issued" && f?.type !== "credit" ? balanceOf(i, shown) : 0;
+        // A disputed part isn't due while neon1 hasn't answered, so neither the amount nor the day counts it
+        const held = f?.dispute && !f.dispute.resolved ? f.dispute.cents : 0;
+        const left = i.status === "issued" && f?.type !== "credit" ? balanceOf(i, shown) - held : 0;
         if (!f?.dueDate || left <= 0) continue;
         const e: CalEntry = { date: f.dueDate, title: `${f.number ?? "Invoice"} due: ${dollars(left)}`, kind: "invoice", source: "work", projectKey: p.key, itemId: i.id, done: false, overdue: invoiceState(i, shown, today) === "overdue", mine: false };
         if (f.dueDate >= from && f.dueDate <= to) entries.push(e);
