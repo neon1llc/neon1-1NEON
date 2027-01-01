@@ -137,8 +137,8 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   const forget = await owePasses(k, user);
   const subs = await subsOf(k, user.id);
   // 1NEON's own sessions end whether or not Cognito answers, and before it is asked, since it may take longer than the
-  // request has. They end again after it, for any made meanwhile
-  await endSessions(k.repo, user.id);
+  // request has. They end again after it, for any made meanwhile, and only that second time can fail the whole
+  await endSessions(k.repo, user.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "sessions not ended at first", name: (e as Error).name })));
   const [atCognito] = await Promise.allSettled([(async () => { for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name); })()]);
   await signOutAll(k.repo, user.id, revoker(k));
   await endFeeds(k.repo, user.id);
