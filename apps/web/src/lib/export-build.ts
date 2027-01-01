@@ -26,7 +26,7 @@ export type Progress = (said: string) => void;
 type ZipEntry = { name: string; input: Uint8Array; lastModified: Date };
 
 /** A comment on an item, as the export's history read gives it */
-export type Comment = { projectId: string; itemId: string; id: string; at: string; authorId: string; authorName: string; body: string };
+type Comment = { projectId: string; itemId: string; id: string; at: string; authorId: string; authorName: string; body: string };
 
 /** A page's plain copy, with the project it belongs to (none: the organization's) */
 type PageCopy = { projectId?: string; id: string; title: string; text: string; updatedAt: string };

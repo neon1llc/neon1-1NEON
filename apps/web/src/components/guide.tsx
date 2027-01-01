@@ -211,7 +211,7 @@ const list = (xs: string[]) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0
 
 
 /** A calendar date as people read it ("Nov 30, 2026"), without shifting it by time zone */
-export function dayWords(date: string) {
+function dayWords(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 

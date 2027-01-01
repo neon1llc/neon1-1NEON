@@ -29,7 +29,7 @@ const PageEditor = lazyChunk(() => import("../components/page-editor.tsx").then(
  * NEON keeps the stored ID "steps", so saved choices need no migration. Work is the list, board, and timeline
  * in one place; the older "board" and "timeline" lenses live on as its layouts (see lensFor). Plan sits between
  * Work and NEON: what is being delivered and when, as deliverables and parts */
-export const LENSES = [
+const LENSES = [
   { id: "overview", label: "Overview", hint: "What it is and where it stands", icon: LayoutDashboard },
   { id: "page", label: "Page", hint: "Write it down", icon: FileText },
   { id: "updates", label: "Updates", hint: "Talk it through", icon: MessagesSquare },

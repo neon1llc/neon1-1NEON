@@ -32,7 +32,7 @@ const scrolled = () => scrollY || document.body.scrollTop;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
 
 /** "about 40 seconds", "about 2 minutes" */
-export function lengthWords(ms: number) {
+function lengthWords(ms: number) {
   const s = Math.max(5, Math.round(ms / 5000) * 5);
   if (s < 90) return `about ${s} seconds`;
   const m = Math.round(s / 60);

@@ -12,7 +12,7 @@ export const WAYS = { card: "Pay by card", bank: "Pay from a bank account", lost
 export type Way = keyof typeof WAYS;
 
 /** One of Stripe's own pages, as the stand-in shows it */
-export interface Page { id: string; title: string; amountCents?: number; ways: Way[]; cancelUrl: string }
+interface Page { id: string; title: string; amountCents?: number; ways: Way[]; cancelUrl: string }
 
 
 /** Copies of the fields a stand-in keeps, and back again: what is in the data file is what Stripe would remember */

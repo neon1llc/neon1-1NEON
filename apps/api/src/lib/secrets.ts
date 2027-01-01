@@ -8,7 +8,7 @@ import { UNREAD, untilRead, type Unread } from "./reread.ts";
 /** One parameter as Parameter Store returns it */
 export interface Stored { Name?: string; Value?: string; Version?: number; LastModifiedDate?: Date }
 /** Reads parameters by name, decrypted; one that doesn't exist is left out */
-export type ReadParameters = (names: string[]) => Promise<Stored[]>;
+type ReadParameters = (names: string[]) => Promise<Stored[]>;
 
 /** After the origin secret is replaced, how long the one before it still counts: time for CloudFront to start sending the new one */
 export const ORIGIN_OVERLAP_MS = 24 * 3600 * 1000;

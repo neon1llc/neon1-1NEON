@@ -11,7 +11,7 @@ export interface Question {
 }
 
 /** One topic and its questions, parsed from "## Topic" and "### Question" headings */
-export interface Topic {
+interface Topic {
   name: string;
   items: Question[];
 }

@@ -11,7 +11,7 @@ import { prefs } from "./style.ts";
 
 
 /** Which way the line moves: forward pans left, back pans right */
-export type Way = "next" | "back";
+type Way = "next" | "back";
 
 
 // --- Less motion -----------------------------------------------------------------------------------

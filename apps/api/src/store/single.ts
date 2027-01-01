@@ -11,7 +11,7 @@ type Reasons = NonNullable<TransactionCanceledException["CancellationReasons"]>;
 const reasons = (e: unknown): Reasons => (e instanceof TransactionCanceledException ? e.CancellationReasons ?? [] : []);
 
 /** The transaction was refused because a guard didn't hold */
-export const guardFailed = (e: unknown) => reasons(e).some((r) => r.Code === "ConditionalCheckFailed");
+const guardFailed = (e: unknown) => reasons(e).some((r) => r.Code === "ConditionalCheckFailed");
 
 // Met another write to the same row, or a busy table: nothing was written
 const BUSY = new Set(["TransactionConflict", "ThrottlingError", "ProvisionedThroughputExceeded"]);

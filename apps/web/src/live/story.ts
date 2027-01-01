@@ -20,7 +20,7 @@ import "../styles/split/home-public-work.css";
 
 
 // The client's organization, and the project once it exists
-export const SLUG = S.org.slug;
+const SLUG = S.org.slug;
 export const KEY = S.template.key;
 export const base = `/o/${SLUG}`;
 /** The chosen option's ID in the first proposal, and the letter after a scope change */
@@ -49,7 +49,7 @@ async function project() {
   return { t, p, items: d.items };
 }
 // Pradeep adds an item, moves the project to a stage, or changes an item
-export async function add(kind: string, title: string, extra: Record<string, unknown> = {}) {
+async function add(kind: string, title: string, extra: Record<string, unknown> = {}) {
   const { t, p } = await project();
   return as<I>(`/t/${t}/projects/${p.id}/items`, "POST", { kind, title, ...extra });
 }
@@ -57,7 +57,7 @@ export async function moveTo(stageId: string, reason?: string) {
   const { t, p } = await project();
   await as(`/t/${t}/projects/${p.id}/move`, "POST", { version: p.version, stageId, reason });
 }
-export async function patch(match: (i: I) => boolean, body: Record<string, unknown>) {
+async function patch(match: (i: I) => boolean, body: Record<string, unknown>) {
   const { t, p, items } = await project();
   const i = items.find(match)!;
   await as(`/t/${t}/projects/${p.id}/items/${i.id}`, "PATCH", { version: i.version, ...body });
@@ -158,7 +158,7 @@ export async function planWork() {
 }
 
 /** Pradeep issues the deposit drafted when the client approved */
-export async function issueDeposit() {
+async function issueDeposit() {
   await issue("deposit");
 }
 
@@ -217,7 +217,7 @@ export async function finishWork() {
 }
 
 /** Pradeep uploads the pieces of work that belong to one moment of the story */
-export async function uploadFiles(when: "build" | "observe") {
+async function uploadFiles(when: "build" | "observe") {
   const { t, p } = await project();
   for (const f of S.files.filter((x) => x.when === when)) await (await engine()).uploadAs(PRADEEP, t, f.name, fileText(f.name), { layer: f.layer, projectId: p.id });
 }
@@ -328,7 +328,7 @@ const optionsWord = live === 1 ? "an option" : `${countWord} options`;
 
 /** The sections, in order. Titles are what the Back and Next buttons say. Captions (say) narrate in
  * the bar; thoughts (think) are the client's own, beside the cursor, at each look and move */
-export const STORY: Section[] = [
+const STORY: Section[] = [
   {
     id: "signin",
     // She signs in and looks around Home, so the chapter says both

@@ -24,7 +24,7 @@ const clamp = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
 const page = () => (document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement));
 
 /** The next percent up or down from where the zoom is */
-export function nextStep(z: number, way: 1 | -1): number {
+function nextStep(z: number, way: 1 | -1): number {
   const now = Math.round(z * 100);
   const on = way > 0 ? ZOOM_STEPS.find((s) => s > now) : [...ZOOM_STEPS].reverse().find((s) => s < now);
   return (on ?? (way > 0 ? ZOOM_STEPS[ZOOM_STEPS.length - 1]! : ZOOM_STEPS[0])) / 100;

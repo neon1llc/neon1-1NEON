@@ -12,7 +12,7 @@ export type Kind = "working" | "illustration";
 export interface Table { head: string[]; rows: (string | number)[][]; foot?: string }
 
 /** A table as CSV, quoting what needs it */
-export const csv = (t: Table) => [t.head, ...t.rows].map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(",")).join("\n");
+const csv = (t: Table) => [t.head, ...t.rows].map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(",")).join("\n");
 
 /** A table as aligned plain text, for a file that opens in any viewer */
 export function text(t: Table) {
@@ -46,7 +46,7 @@ export const STOCK_SAMPLE: Stock[] = [
 ];
 
 /** Why a count differs, in the words the 7 am email uses */
-export type Reason = "in transit" | "allocated to orders" | "return not posted" | "no item match" | "unexplained";
+type Reason = "in transit" | "allocated to orders" | "return not posted" | "no item match" | "unexplained";
 export interface Exception { sku: string; name: string; pos: number; web: number; warehouse: number; reason: Reason; gap: number }
 
 /**
@@ -165,7 +165,7 @@ export function vlanTable(): Table {
   return { head: ["VLAN", "Name", "Subnet", "Holds", "May reach"], rows: VLANS.map((v) => [v.id, v.name, v.subnet, v.holds, v.reaches]), foot: "An illustration of the design: the live rules are in the firewall and the rule table handed over." };
 }
 /** The rule table, the one place a rule's reason is written down */
-export const RULES: [string, string, string, string][] = [
+const RULES: [string, string, string, string][] = [
   ["Staff", "Servers", "Allow SMB, backup agent", "Project folders and the backup job"],
   ["Staff", "Devices", "Allow print ports to the plotters", "Plot from any desk"],
   ["Devices", "Staff", "Deny", "A plotter never starts a connection into the staff network"],

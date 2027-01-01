@@ -25,7 +25,7 @@ import { dormantEmail } from "../routes/suspensions.ts";
 import { optionsEmail } from "../lib/optionsmail.ts";
 
 // One rendered mail, named for its file, with the sender it goes out as
-export interface Sample { name: string; as: SenderKind; subject: string; text: string; html: string; replyTo?: string; attachments?: Attachment[] }
+interface Sample { name: string; as: SenderKind; subject: string; text: string; html: string; replyTo?: string; attachments?: Attachment[] }
 
 // A 1x1 PNG, enough for the bug report's inline screenshot
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHhIEoQAAAABJRU5ErkJggg==", "base64"));

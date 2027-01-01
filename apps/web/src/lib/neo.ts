@@ -9,7 +9,7 @@ export type Piece = { text: string; bold?: boolean } | { text: string; href: str
 /** A list: its items, and under any of them a list of its own */
 export type List = { kind: "ul" | "ol"; items: Piece[][]; under?: (List | undefined)[] };
 /** One block: a paragraph, or a bulleted or numbered list */
-export type Block = { kind: "p"; lines: Piece[][] } | List;
+type Block = { kind: "p"; lines: Piece[][] } | List;
 
 // The only links a reply may carry: inside 1NEON, neon1's knowledge center, and neon1's two addresses
 const SAFE = /^(\/1NEON\/[A-Za-z0-9/_#?=&.%-]*|https:\/\/neon1\.tech\/knowledge\/[A-Za-z0-9/_#?=&.%-]*|mailto:(hello|security)@neon1\.tech)$/;

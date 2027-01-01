@@ -10,7 +10,7 @@ import { Event, Header, type Case } from "./schema.ts";
 export const CASES_DIR = resolve(import.meta.dirname, "../../../../docs/cases");
 
 // The folder each case prefix lives in
-export const LANES: Record<string, Header["lane"]> = {
+const LANES: Record<string, Header["lane"]> = {
   BLK: "blank", CSW: "custom_software", WFA: "workflow_automation", CDA: "cloud_devops_ai",
   MOD: "modernization", NET: "network_systems", SEC: "security_readiness", TSP: "tech_support",
 };

@@ -2,7 +2,7 @@
 import { figuresOn, InvoiceFields, type Item } from "@1neon/domain";
 
 /** What a project's issued invoices come to, in cents. The four parts always add up: invoiced = settled + held + owed */
-export interface InvoiceSum { count: number; invoiced: number; settled: number; held: number; owed: number }
+interface InvoiceSum { count: number; invoiced: number; settled: number; held: number; owed: number }
 
 /**
  * Every issued invoice that asks for money (not a draft, a void one, or a credit, which already lowers the balance of

@@ -53,7 +53,7 @@ export async function pause(k: Pick<Kit, "repo" | "d" | "drainNow">, tenant: Pic
  * A refused message counts against the person. Five in an hour mute them for a day, and neon1 is told. `weight`
  * counts an obscenity (sent through, but flagged) as more than one
  */
-export async function strike(k: Pick<Kit, "repo" | "d" | "drainNow">, tenant: Pick<Tenant, "id">, user: Pick<User, "id" | "name" | "email">, weight: number, reason: string) {
+async function strike(k: Pick<Kit, "repo" | "d" | "drainNow">, tenant: Pick<Tenant, "id">, user: Pick<User, "id" | "name" | "email">, weight: number, reason: string) {
   const n = await k.repo.table.increment("COUNTER", `CHATSTRIKE#${user.id}#${hour()}`, weight, until());
   if (n >= CHAT_STRIKES_TO_MUTE && n - weight < CHAT_STRIKES_TO_MUTE) {
     await pause(k, tenant, user, { state: "muted", until: new Date(Date.now() + CHAT_AUTO_MUTE_HOURS * 3600_000).toISOString(), reason, by: "auto" });

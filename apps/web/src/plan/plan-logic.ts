@@ -14,7 +14,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 
 /** Whole days from one calendar day to another (negative when `to` is earlier) */
-export const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 
 
 // "1 day" or "3 days"
@@ -149,7 +149,7 @@ export function summaryLine(deliverables: readonly DeliverableRow[], parts: read
 // --- Items ------------------------------------------------------------------------
 
 /** Work a person plans: the Work view's own rule, so the two lenses count the same things. Not records, options, measures, or purchases */
-export const isWork = (i: Pick<Item, "kind">): boolean => !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind);
+const isWork = (i: Pick<Item, "kind">): boolean => !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind);
 
 
 /** What counts toward a deliverable: its work that isn't cancelled (the API's rule, domain deliverableProgress), kept in the project's order */

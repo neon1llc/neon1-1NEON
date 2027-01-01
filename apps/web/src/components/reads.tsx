@@ -19,7 +19,7 @@ export type Read = Pick<UseQueryResult<unknown, Error>, "data" | "error" | "isEr
 
 
 /** Where "a way out" goes when the page in view can't load */
-export interface Out {
+interface Out {
   to: string;
   label: string;
 }

@@ -3,7 +3,7 @@
 
 
 // When something is due, as Home groups it, and the order the groups show
-export type When = "late" | "today" | "week" | "later" | "none";
+type When = "late" | "today" | "week" | "later" | "none";
 const WHEN_LABEL: Record<When, string> = { late: "Late", today: "Today", week: "This week", later: "Later", none: "No date" };
 const ORDER: When[] = ["late", "today", "week", "later", "none"];
 
@@ -11,7 +11,7 @@ const ORDER: When[] = ["late", "today", "week", "later", "none"];
 interface Dated { dueDate?: string; overdue?: boolean; failed?: boolean }
 
 /** The day `n` days after a plain date */
-export function addDays(day: string, n: number): string {
+function addDays(day: string, n: number): string {
   return new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 }
 

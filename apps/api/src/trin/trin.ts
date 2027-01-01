@@ -19,7 +19,7 @@ export interface TrinModel {
 }
 
 /** One piece of the organization's work, with where it lives */
-export interface Chunk {
+interface Chunk {
   title: string;
   href: string;
   text: string;
@@ -53,7 +53,7 @@ const LAYER_SLUG = { needs: "needs", execution: "execute", observation: "observe
 
 // A piece's identity: two FNV-1a passes over its text (not a security hash; it only spots changed text), and
 // base64 without Buffer, so the browser demo's copy of the API runs this too
-export const sha = (s: string) => {
+const sha = (s: string) => {
   let a = 0x811c9dc5, b = 0x01000193 ^ s.length;
   for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 0x01000193); b = Math.imul(b ^ s.charCodeAt(i), 0x5bd1e995); }
   return `${(a >>> 0).toString(16).padStart(8, "0")}${(b >>> 0).toString(16).padStart(8, "0")}${s.length.toString(16)}`;

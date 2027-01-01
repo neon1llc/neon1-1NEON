@@ -8,7 +8,7 @@ import { StoreBusyError } from "../store/types.ts";
 
 
 /** What can go wrong with a call, tried in this order */
-export const KINDS = ["hang", "lost", "refuse", "fail", "slow"] as const;
+const KINDS = ["hang", "lost", "refuse", "fail", "slow"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** The outside services, and the calls of each that change something: only those can be refused or lost */
@@ -44,7 +44,7 @@ export interface Plan {
 }
 
 /** One fault, as it happened: enough to find the same call again */
-export interface Fault { at: string; call: string; kind: Kind }
+interface Fault { at: string; call: string; kind: Kind }
 
 export const CALM: Plan = { seed: 1, rates: {}, only: [], slowMs: 3000, hangMs: 28_000 };
 

@@ -75,7 +75,7 @@ interface ArchiveRow {
 const BATCH = 25, BATCH_BYTES = 3_000_000;
 
 /** `list` in runs small enough for one write each */
-export function batches<T>(list: T[]): T[][] {
+function batches<T>(list: T[]): T[][] {
   const out: T[][] = [];
   let room = 0;
   for (const x of list) {

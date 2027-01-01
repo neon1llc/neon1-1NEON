@@ -369,7 +369,7 @@ export function orgFateEmail(o: { action: string; orgName: string; until?: strin
  * (an amount, what changed), and a comment's own words come before anything else
  */
 /** Said with every answer to an invoice dispute: the agreement takes a dispute in 1NEON or by email */
-export const DISPUTE_NEXT = "If you don't agree with the answer, write to neon1 in the project's chat or by email.";
+const DISPUTE_NEXT = "If you don't agree with the answer, write to neon1 in the project's chat or by email.";
 
 export function noticeEmail(o: NoticeOpts) {
   const at = o.at ?? new Date();
