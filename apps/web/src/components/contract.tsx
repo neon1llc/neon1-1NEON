@@ -4,10 +4,10 @@
 // only from the client's signature, and nothing here holds up an invoice.
 
 
-import { contractStates, DEFECT_DAYS, plusDays, type Item, type Project } from "@1neon/domain";
+import { contractStates, DEFECT_DAYS, END_NOTICE_DAYS, PAY_NOTICE_BUSINESS_DAYS, plusDays, type Item, type Project } from "@1neon/domain";
 import { useState } from "react";
 import { Link } from "react-router";
-import { dateLabel, useToast } from "./ui.tsx";
+import { dateLabel, useAsk, useToast } from "./ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { useOrg, useSession } from "../lib/context.ts";
@@ -23,6 +23,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
   const { org } = useOrg();
   const me = useSession();
   const toast = useToast();
+  const ask = useAsk();
   const refresh = useRefresh(org.id);
   const [form, setForm] = useState<Form>();
   const [busy, setBusy] = useState(false);
@@ -42,6 +43,10 @@ export function ContractStates({ project, items, path }: { project: Project; ite
     }
     setBusy(false);
     refresh();
+  };
+  // A notice goes to the client on one press and starts a clock in the agreement, so it asks first
+  const notice = async (url: string, title: string, words: string, done: string) => {
+    if (await ask({ title, body: words, yes: "Send notice" })) await send(url, {}, done);
   };
   const submit = () => {
     if (!form) return;
@@ -78,8 +83,8 @@ export function ContractStates({ project, items, path }: { project: Project; ite
           {s.paused
             ? <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void send("resume", {}, "Work resumed. The client is told.")}>Resume</button>
             : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm({ kind: "pause", text: "", reason: s.overdue.length ? "overdue" : "waiting" })}>Pause</button>}
-          {s.overdue.length > 0 && !s.payNotice && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void send("pay-notice", {}, "Notice to pay sent.")}>Send notice to pay</button>}
-          {s.waiting && !s.endNotice && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void send("end-notice", {}, "Notice of ending sent.")}>Send notice of ending</button>}
+          {s.overdue.length > 0 && !s.payNotice && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void notice("pay-notice", "Send notice to pay?", `${org.name} is told to pay what is overdue. If it stays unpaid, the affected work may pause after ${PAY_NOTICE_BUSINESS_DAYS} business days. A sent notice stays on record.`, "Notice to pay sent.")}>Send notice to pay</button>}
+          {s.waiting && !s.endNotice && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void notice("end-notice", "Send notice of ending?", `${org.name} is told this project may end unless the delay is resolved, no sooner than ${END_NOTICE_DAYS} days from now. A sent notice stays on record.`, "Notice of ending sent.")}>Send notice of ending</button>}
           <button type="button" className="btn btn-danger btn-sm" onClick={() => setForm({ kind: "end", text: "", reason: "notice" })}>End project</button>
         </div>
       )}

@@ -324,7 +324,7 @@ describe("what the layouts draw", () => {
     expect(html).toContain("High");
     expect(html).toContain("Portal");
     expect(html).toContain("1/4");
-    expect(html).toContain("5d late");
+    expect(html).toContain("5d\u00a0late");
     // Moving is the card's "..." menu, not a select on every card
     expect(html).toContain('aria-label="More for Write copy"');
     expect(html).not.toContain("wk-move");
