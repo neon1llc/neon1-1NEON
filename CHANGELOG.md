@@ -14,6 +14,7 @@
 - Libraries and shared packages are up to date.
 
 ### Fixed
+- After a project is ended, nothing new is approved, agreed, quoted, or proposed on it, what was approved can't be edited away, and accepting a step that was never done or handed over drafts no final invoice.
 - When neon1 answers a dispute and some of the amount stays owed, that part is due 15 days after the answer. It used to be overdue at once, from the invoice's first due date. The rest of the invoice keeps its date. The notice to pay, a pause, and the overdue reminder follow the same days, a notice to pay no longer counts for what fell due after it, and the answer's email, the invoice, the calendar, and Home name the amount and its day.
 - A charge to a saved card or bank account gives the usual three business days' notice after neon1 answers a dispute, or voids the credit it answered with. It used to be charged as soon as neon1 answered when its day had come. The answer says the amount and the day, and neon1's own Charge shows a day first while a disputed part isn't due yet. Voiding a credit that had settled an invoice gives the same notice to a charge the bank never answered, and no longer brings a later charge day forward.
 - The records download lists what is owed of an answered dispute and its day beside each invoice.

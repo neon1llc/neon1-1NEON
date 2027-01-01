@@ -96,7 +96,7 @@ export function ChangeApproval({ item, path, project, phase, rateCents, effect }
   if (!f.success) return null;
   // Asked for and not priced yet: say whose turn it is
   if (!changesTheDeal(f.data)) {
-    if (f.data.agreed || ["done", "declined", "cancelled"].includes(item.status)) return null;
+    if (f.data.agreed || project.ended || ["done", "declined", "cancelled"].includes(item.status)) return null;
     return <div className="purchase-meta">{me.operator ? <span className="tag warn">Add the effect on time or cost</span> : <span className="small muted">neon1 adds the effect on time and cost for you to approve.</span>}</div>;
   }
   const { time, agreed } = f.data;
@@ -104,7 +104,7 @@ export function ChangeApproval({ item, path, project, phase, rateCents, effect }
   const cost = changeCostWords(f.data, rateCents);
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.data.amount).ok;
   // A change that was declined or cancelled no longer asks for anything
-  const dropped = !agreed && ["declined", "cancelled"].includes(item.status);
+  const dropped = !agreed && (["declined", "cancelled"].includes(item.status) || !!project.ended);
   const approve = async () => {
     try {
       await api(`${path}/items/${item.id}/approve-change`, { method: "POST", body: { version: item.version, initials } });
@@ -121,6 +121,7 @@ export function ChangeApproval({ item, path, project, phase, rateCents, effect }
         {cost && <span>Cost: {cost}</span>}
         {phase && <span>Added to: {phase}</span>}
         {agreed ? <span className="small muted">Approved by {agreed.name} ({agreed.initials}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
+        {!agreed && project.ended && <span className="small muted">Not approved before the project ended</span>}
       </div>
       <ApprovalHistory item={item} />
       {/* Said before the initials: what they do to the price in force, read from the same code as the price */}
