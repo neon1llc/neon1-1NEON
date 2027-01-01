@@ -6,7 +6,7 @@
 
 import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
+  balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay, plusDays,
 } from "@1neon/domain";
@@ -204,7 +204,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const taxCents = input.type === "credit" && target ? creditTax(target, sum(), items) : undefined;
     const ts = now();
     const estimateSource = input.lines === undefined && decision && (input.type === "final" || input.type === "progress") && priceOf(decision.fields.terms as never)?.kind === "estimate";
-    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, ...(phased ? { phase: decision!.id } : {}), ...(taxCents ? { taxCents } : {}), termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined, ...(estimateSource ? { sourceHours: phaseItems(decision!, items).filter((i) => i.kind === "time" && !i.fields.invoiceId && Date.parse(i.createdAt) <= Date.parse(ts)).map((i) => ({ id: i.id, version: i.version })), sourceCents: lines.reduce((n, l) => n + lineCents(l), 0) } : {}) })!;
+    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, ...(phased ? { phase: decision!.id } : {}), ...(taxCents ? { taxCents } : {}), termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined, ...(input.type === "final" || input.type === "progress" ? { sawIssued: issuedNow(items, input.sawIssued) } : {}), ...(estimateSource ? { sourceHours: phaseItems(decision!, items).filter((i) => i.kind === "time" && !i.fields.invoiceId && Date.parse(i.createdAt) <= Date.parse(ts)).map((i) => ({ id: i.id, version: i.version })), sourceCents: lines.reduce((n, l) => n + lineCents(l), 0) } : {}) })!;
     await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` }), ...claim(draft.id)]);
       return draft;
     });
@@ -229,10 +229,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (input.version !== it.version) fail(409, "conflict", "This draft changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
     if (input.lines && f.type === "credit" && !f.refund) input.lines = asDiscount(input.lines, await repo.listItems(p.tenantId, p.id));
+    // Lines changed by hand are worked out from the invoices standing now, as well as the ones the draft began from
+    const sawIssued = input.lines && f.sawIssued ? issuedNow(await repo.listItems(p.tenantId, p.id), f.sawIssued) : f.sawIssued;
     // A credit's tax always comes from its invoice, whatever the edit sends
     const taxCents = f.type === "credit" && (input.lines || input.taxCents !== undefined) ? await creditTaxFor(p, it, input.lines ?? f.lines) : input.taxCents ?? f.taxCents;
     if (input.lines && mixesPhases({ ...f, lines: input.lines }, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
-    const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
+    const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, sawIssued, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // neon1's working copy, so the entry is neon1's alone (neon1Only); a save that changed nothing records none
     const record = changeRecord(`${p.key}: edited the ${it.title.toLowerCase()} draft`, invoiceChanges(f, fields));

@@ -5,7 +5,7 @@
 
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
-import { hourlyPhases, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { approvalAmount, changeCostWords } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoice-words.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
@@ -793,6 +793,8 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   // Agreed changes with an amount that no invoice bills yet, one press each, so the line stays tied to its change
   const drafted = items.filter((i) => i.kind === "invoice" && i.status === "draft").flatMap((i) => InvoiceFields.parse(i.fields).lines);
   const agreed = type === "final" || type === "progress" ? agreedOutside(all.find((x) => x.decision.id === d?.id)?.items ?? items).filter((c) => c.fields.amount && ![...lines, ...drafted].some((l) => l.ref === c.id)) : [];
+  // The invoices standing issued when the lines were filled in. One voided while the form is open was still taken off
+  const [saw, setSaw] = useState<string[]>([]);
   const suggest = (t: InvoiceType) => {
     const out = t === "deposit" ? (d ? depositLines(d, undefined, items) : []) : t === "final" || t === "progress" ? (d ? finalLines(d, items) : []) : t === "reimbursement" ? reimbursementLines(items, docs) : [];
     return out.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref }));
@@ -805,8 +807,15 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     setAppliesTo("");
     const s = suggest(type);
     setLines(s.length ? s : [{ text: "", amount: "" }]);
+    setSaw(issuedNow(items));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, type, type === "credit" ? "" : d?.id]);
+  // One issued while the form is open may be taken off by hand, so it joins the list; the lines stay as typed
+  const standing = issuedNow(items).join();
+  useEffect(() => {
+    if (open) setSaw((was) => issuedNow(items, was));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [standing]);
   // Money 1NEON finds owed back, and on which invoice
   const back = type === "credit" && d ? refundCredit(d, items) : undefined;
   const owed = back?.lines.reduce((n, l) => n + lineCents(l), 0) ?? 0;
@@ -845,7 +854,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
     if (busy) return;
     setBusy(true);
     try {
-      await apiOnce(`${path}/invoices`, { type, decisionId: phased ? d?.id : undefined, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" ? refund : undefined, termsDays: Number(terms), note: note.trim() });
+      await apiOnce(`${path}/invoices`, { type, decisionId: phased ? d?.id : undefined, lines: typed.length ? typed : undefined, sawIssued: typed.length && (type === "final" || type === "progress") ? saw : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" ? refund : undefined, termsDays: Number(terms), note: note.trim() });
       toast("Draft saved. Check it, then Issue.");
       setNote("");
       onClose();
