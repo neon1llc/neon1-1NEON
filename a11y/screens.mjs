@@ -2,6 +2,7 @@
 // Usage: npm run a11y:screens -- [--screens desktop,iphone] [--looks sentinel-light] [--only <regex>]
 
 
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
 import { CASES } from "../layout/cases.mjs";
@@ -14,7 +15,7 @@ const screens = args.screens?.split(",") ?? ["desktop", "iphone"];
 const looks = args.looks?.split(",") ?? LOOKS;
 const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.name));
 const people = [...new Set(cases.map((c) => c.as))];
-const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 const site = await serve();
 const findings = findingList();
@@ -30,6 +31,16 @@ function add(rule, at, detail, where) {
   findings.add({ rule, at, detail }, where);
 }
 
+/** axe's findings on the screen as it stands, and anything still moving */
+async function check(page, where) {
+  const found = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } })).violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, at: n.target.join(" ").replace(/#item-[\w-]+/g, "#item-*"), detail: n.failureSummary.split("\n").slice(1, 2).join(" ").trim().slice(0, 220) }))));
+  // A day's button is named by its date; the "+2" drawn under it is not part of what someone would say
+  for (const f of found) if (!(f.rule === "label-content-name-mismatch" && f.at.includes("data-day"))) add(f.rule, f.at, f.detail, where);
+  // Asked to keep still, nothing may go on moving
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && (a.effect?.getComputedTiming().activeDuration ?? 0) > 1000).map((a) => `${a.effect?.target?.className || a.effect?.target?.tagName} ${a.animationName ?? a.transitionProperty}`));
+  for (const m of moving) add("reduced-motion", m, "still animating", where);
+}
+
 for (const screen of screens) {
   const browser = await SCREENS[screen].engine.launch();
   for (const look of looks) {
@@ -41,13 +52,18 @@ for (const screen of screens) {
           await open(page, site.base, c);
           await still(page);
           // Run from the harness so the page's own content policy is left as it is
-          await page.evaluate(await import("node:fs").then((fs) => fs.readFileSync(AXE, "utf8")));
-          const found = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } })).violations.flatMap((v) => v.nodes.map((n) => ({ rule: v.id, at: n.target.join(" ").replace(/#item-[\w-]+/g, "#item-*"), detail: n.failureSummary.split("\n").slice(1, 2).join(" ").trim().slice(0, 220) }))));
-          // A day's button is named by its date; the "+2" drawn under it is not part of what someone would say
-          for (const f of found) if (!(f.rule === "label-content-name-mismatch" && f.at.includes("data-day"))) add(f.rule, f.at, f.detail, where);
-          // Asked to keep still, nothing may go on moving
-          const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && (a.effect?.getComputedTiming().activeDuration ?? 0) > 1000).map((a) => `${a.effect?.target?.className || a.effect?.target?.tagName} ${a.animationName ?? a.transitionProperty}`));
-          for (const m of moving) add("reduced-motion", m, "still animating", where);
+          await page.evaluate(AXE);
+          await check(page, where);
+          // The open chat window has more than the tab it opens on: each of the others is shown and checked too
+          if (c.click === ".n1chat-launch" && !c.keyboard) {
+            const tabs = page.locator(".n1chat-tab:visible");
+            for (let i = 1; i < await tabs.count(); i++) {
+              await tabs.nth(i).click();
+              await still(page);
+              await check(page, `${c.name}, tab ${i + 1} ${screen} ${look}`);
+              opened++;
+            }
+          }
         } catch (e) { add("did-not-open", c.path, e.message.split("\n")[0], where); }
         opened++;
       }
