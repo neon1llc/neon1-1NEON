@@ -122,6 +122,16 @@ describe("paying", () => {
     expect((await site.fetch(`${url}/settle`, form({ cleared: "1" }))).status).toBe(303);
     expect(await stateOf(site, late.id)).toBe("paid");
   });
+
+  it("puts a refund made at Stripe on the invoice, and no more than was paid", async () => {
+    const site = await offlineSite(loadData("overdue-invoice"));
+    const { url } = await payPage(site);
+    await site.fetch(url, form({ way: "card" }));
+    expect((await site.fetch(`${url}/refund`, form({ cents: "100" }))).status).toBe(303);
+    await site.advance("1h");
+    expect(await (await site.fetch("/__offline/mail.json")).text()).toContain("refunded on");
+    expect((await site.fetch(`${url}/refund`, form({ cents: "100000000" }))).status).toBe(404);
+  });
 });
 
 

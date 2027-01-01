@@ -123,7 +123,7 @@ export function People() {
       {canAdmin && inviting && <Suspense fallback={<Loading what="Loading invitations…" />}><InvitePeople onClose={() => setInviting(false)} free={prospect} accessLabels={ACCESS} /></Suspense>}
       <Stale reads={[members]} />
       {/* Until the list answers, no empty table */}
-      {gate([members]) ?? (
+      {gate([members]) ?? (!list.length ? <p className="muted">No one yet.</p> : (
         /* One row per person, as a table like Projects: person with title; email and links; seen; access; and the row's "..." */
         <div className="ptable people" role="table" aria-label="People" data-tour="people-list">
           <div className="ptr head" role="row">
@@ -180,7 +180,7 @@ export function People() {
             );
           })}
         </div>
-      )}
+      ))}
       <MemberActDialog kind={acting?.kind} m={acting?.m} org={org.name} admins={list.filter((x) => x.access === "admin" && x.status === "joined").length} onClose={() => setActing(undefined)} go={doAct} />
       {asking && <AskDialog open onClose={() => setAsking(undefined)} tid={org.id} scope="account" userId={asking.userId} whose={asking.userId === me.user.id ? "your account" : `${asking.name || asking.email}'s account`} />}
       {/* Legend for the access levels */}

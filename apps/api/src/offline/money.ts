@@ -100,6 +100,25 @@ export class Money {
     return true;
   }
 
+  /** Payments taken, and what of each can still be refunded */
+  refundable() {
+    const back = (intent: string) => (this.payments.refunded ?? []).filter((r) => r.intent === intent && r.status !== "failed" && r.status !== "canceled").reduce((n, r) => n + r.amount, 0);
+    return this.payments.heard.filter((e) => e.session?.paymentStatus === "paid").map((e) => {
+      const s = must(e.session), left = s.amountTotal - back(`pi_${s.id}`);
+      return { id: s.id, amountCents: left };
+    }).filter((x) => x.amountCents > 0);
+  }
+
+  /** Someone at neon1 refunds in Stripe's dashboard */
+  async refund(id: string, cents: number) {
+    const can = this.refundable().find((x) => x.id === id);
+    if (!can || !Number.isInteger(cents) || cents <= 0 || cents > can.amountCents) return false;
+    const intent = `pi_${id}`, made = { id: `re_offline_${(this.payments.refunded ??= []).length + 1}`, intent, amount: cents, status: "succeeded", created: Math.floor(Date.now() / 1000), metadata: this.payments.intents.get(intent) ?? {} };
+    this.payments.refunded.push(made);
+    await this.notice("refund.created", { object: "refund", id: made.id, payment_intent: intent, amount: cents, status: made.status });
+    return true;
+  }
+
   /** Bank payments on their way */
   waiting() {
     return this.payments.heard.filter((e) => e.session?.paymentStatus === "unpaid" && e.type === "checkout.session.completed").map((e) => ({ id: must(e.session).id, amountCents: must(e.session).amountTotal }));
