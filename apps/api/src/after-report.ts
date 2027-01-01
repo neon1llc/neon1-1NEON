@@ -19,7 +19,7 @@ export interface AfterReport {
 }
 
 // Together within the 28 seconds the API has (infra/modules/api/functions.tf)
-const CLEAN_MS = 10_000, BRIGHT_MS = 7_000;
+const CLEAN_MS = 13_000, BRIGHT_MS = 7_000;
 
 export class LambdaAfterReport implements AfterReport {
   /** `bright` is "none" in an environment without it. One with no name at all is a mistake, so a report fails there */
