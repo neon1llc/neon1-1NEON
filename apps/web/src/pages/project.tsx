@@ -1742,7 +1742,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // work is finished, and its decision stays
   const decided = items.some((o) => o.status === "approved");
   const live = decisionsInForce(all);
-  const finished = all.some((i) => i.kind === "handoff" && Boolean(i.fields.accepted));
+  const finished = !!project.ended || all.some((i) => i.kind === "handoff" && Boolean(i.fields.accepted));
   // An option an earlier change replaced: approved once, no longer the decision in force
   const isLive = (o: Item) => live.some((d) => d.fields.optionId === o.id);
   const replacedOpt = (o: Item) => o.status === "approved" && live.length > 0 && !isLive(o);
