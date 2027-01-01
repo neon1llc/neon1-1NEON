@@ -64,10 +64,17 @@ async function paged<T>(src: Source, path: string, part: string, key: "rows" | "
   return { rows };
 }
 
-/** Every trashed project */
-async function readTrash<T>(org: Tenant, src: Source): Promise<{ projects: T[] }> {
-  const got = await paged<T>(src, `/t/${org.id}/export/trash`, "projects", "projects");
-  return "rows" in got ? { projects: got.rows } : (got.whole as { projects: T[] });
+/** Every trashed project. A big one arrives in pieces, whose lists are joined in order */
+async function readTrash(org: Tenant, src: Source): Promise<{ projects: Trashed[] }> {
+  const got = await paged<Trashed & { projectId: string }>(src, `/t/${org.id}/export/trash`, "pieces", "projects");
+  if (!("rows" in got)) return got.whole as { projects: Trashed[] };
+  const joined = new Map<string, Record<string, unknown>>();
+  for (const { projectId, ...piece } of got.rows) {
+    const into = joined.get(projectId);
+    if (!into) joined.set(projectId, piece);
+    else for (const [name, list] of Object.entries(piece)) if (Array.isArray(list)) into[name] = [...((into[name] as unknown[]) ?? []), ...list];
+  }
+  return { projects: [...joined.values()] as unknown as Trashed[] };
 }
 
 type History = { comments: Comment[]; audit: AuditEvent[]; access?: AuditEvent[]; chat?: ChatMessage[] };
@@ -100,7 +107,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     if (e?.status === 404) return undefined;
     throw e;
   };
-  const trash = await readTrash<Trashed>(org, src).catch(absent);
+  const trash = await readTrash(org, src).catch(absent);
   const history = await readHistory(org, src).catch(absent);
   const [projects, members, index] = await Promise.all([
     src.get<Project[]>(`/t/${org.id}/projects`),
@@ -241,7 +248,7 @@ export async function changedSince(org: Tenant, g: Gathered, src: Source): Promi
   try {
     const [now, trash] = await Promise.all([
       src.get<Project[]>(`/t/${org.id}/projects`),
-      g.reads.trash === "included" ? readTrash<Detail>(org, src) : undefined,
+      g.reads.trash === "included" ? readTrash(org, src) : undefined,
     ]);
     const was = new Map(g.held.map((h) => [h.project.id, h]));
     const liveNow = new Map(now.filter((p) => !p.deletedAt).map((p) => [p.id, p]));

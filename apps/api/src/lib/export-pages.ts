@@ -36,6 +36,29 @@ function decode(text: string, tid: string, part: string, segments: Segment[]): C
   return c as Cursor;
 }
 
+/** One record whose lists may be too big to send together, cut into pieces: each keeps the `head` fields, and the lists'
+ * entries are shared out in order, so that joining the pieces' lists gives the record back. The first piece holds `once` */
+export function pieces<H extends object, O extends object, L extends Record<string, unknown[]>>(head: H, once: O, lists: L, most = PAGE_BYTES / 2) {
+  type Piece = H & Partial<O> & { [K in keyof L]: L[K] };
+  const empty = () => Object.fromEntries(Object.keys(lists).map((k) => [k, []])) as unknown as { [K in keyof L]: L[K] };
+  const size = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length;
+  let now: Piece = { ...head, ...once, ...empty() }, bytes = size(now), held = 0;
+  const out = [now];
+  for (const [name, list] of Object.entries(lists)) for (const entry of list) {
+    const add = size(entry) + 1;
+    if (held && bytes + add > most) {
+      now = { ...head, ...empty() } as Piece;
+      bytes = size(now);
+      held = 0;
+      out.push(now);
+    }
+    (now[name] as unknown[]).push(entry);
+    bytes += add;
+    held++;
+  }
+  return out;
+}
+
 /** The next page: rows in segment order (segments come sorted by id), and a cursor while there are more. `most` bounds
  * the rows read, hidden ones included, so a page is answered well within the request's time */
 export async function page(tid: string, part: string, segments: Segment[], cursor: string | undefined, most: number) {

@@ -308,6 +308,32 @@ describe("export: a page at a time", () => {
     expect((await repo.listAllAudit(s.acme.id)).filter((e) => e.action === "export.downloaded")).toHaveLength(1);
   });
 
+  it("cuts a trashed project too big for one answer into pieces that join back whole", async () => {
+    const { p } = await trashWithFile();
+    const pk = `T#${s.acme.id}#P#${p.id}`;
+    const [row] = await repo.table.query(pk, "ITEM#");
+    // About 8 MB of items in the one project, more than Lambda can send at once
+    for (let i = 0; i < 100; i++) {
+      const id = `big-${String(i).padStart(3, "0")}`;
+      await repo.table.write([{ put: { ...row!, SK: `ITEM#${id}`, id, body: "x".repeat(80_000) }, guard: { create: true } }]);
+    }
+    const got: { projectId: string; project?: { id: string }; items: { id: string }[]; docs: unknown[] }[] = [];
+    let cursor: string | undefined, answers = 0;
+    do {
+      const r = await call(PRIYA, "GET", `/t/${s.acme.id}/export/trash?part=pieces${cursor ? `&cursor=${cursor}` : ""}`);
+      expect(r.status).toBe(200);
+      expect(JSON.stringify(r.json).length).toBeLessThan(3 * 1024 * 1024);
+      got.push(...r.json.projects);
+      cursor = r.json.next;
+      answers++;
+    } while (cursor);
+    expect(answers).toBeGreaterThan(2);
+    const whole = (await call(PRIYA, "GET", `/t/${s.acme.id}/export/trash`)).json.projects[0];
+    expect(got.filter((x) => x.project)).toHaveLength(1);
+    expect(got.flatMap((x) => x.items)).toEqual(whole.items);
+    expect(got.flatMap((x) => x.docs)).toEqual(whole.docs);
+  });
+
   it("refuses a member who isn't an admin, and a part that doesn't exist", async () => {
     expect((await call(TOMAS, "GET", `/t/${s.acme.id}/export/history?part=comments`)).status).toBe(403);
     expect((await call(TOMAS, "GET", `/t/${s.acme.id}/export/trash?part=projects`)).status).toBe(403);
