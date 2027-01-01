@@ -4,10 +4,8 @@
 //   POST /feedback   the feedback as JSON; answers with a reference to quote
 import { testRun } from "../dev-guard.ts";
 import { z } from "zod";
-import { Check } from "../lib/verify.ts";
-import { cleanPage, themeOk, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { takeReport } from "../lib/reportform.ts";
+import { captured, reportFields, takeReport } from "../lib/reportform.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { feedbackMail, feedbackSubject, type Feedback } from "../lib/feedbackmail.ts";
 import { CONTACT_TO } from "./contact.ts";
@@ -32,19 +30,7 @@ export const DAILY = 50;
 const Body = z.object({
   kind: KindKey,
   where: WhereKey,
-  what: z.string().trim().max(3000),
-  email: z.string().trim().max(200).optional().default(""),
-  // What the page captured: where they came from, the theme, the browser, and the window
-  page: z.string().trim().max(500).optional().default(""),
-  theme: z.string().trim().max(20).optional().default(""),
-  browser: z.string().trim().max(300).optional().default(""),
-  viewport: z.string().trim().max(40).optional().default(""),
-  // Hidden from people; a bot that fills every field fills this one too
-  website: z.string().max(200).optional().default(""),
-  // The answer to the challenge the page asked for when it opened (lib/formgate.ts)
-  gate: z.object({ id: z.string().max(40), nonce: z.string().max(20) }).optional(),
-  // The answer to neon1-verify's challenge, sent instead when it is on
-  check: Check.optional(),
+  ...reportFields,
 });
 
 
@@ -57,7 +43,7 @@ export function feedbackRoutes(app: App, k: Kit) {
     const mark = `${unchecked ? " (unchecked)" : ""}${spam ? " (possible spam)" : ""}`;
 
     const ref = `FDB-${refCode()}`;
-    const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };
+    const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, ...captured(m), at: new Date().toISOString() };
     const { text, html } = feedbackMail(fb);
     await alertNeon1(d, { testRun: testRun(d.cfg, undefined, fb.email), severity: "info", title: `New feedback: ${fb.kind}`, text: `About ${fb.where}. It is in your email.`, source: "feedback", to: [d.cfg.feedbackTo ?? CONTACT_TO], mail: { subject: `${feedbackSubject(fb)}${mark}`, text, html, replyTo: fb.email || undefined, as: "feedback" } });
     return c.json({ ok: true, ref });

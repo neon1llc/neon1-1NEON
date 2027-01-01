@@ -14,11 +14,10 @@ import { testRun } from "../dev-guard.ts";
 import { sha256Hex } from "@1neon/domain";
 import { z } from "zod";
 import { fail } from "../lib/http.ts";
-import { Check } from "../lib/verify.ts";
-import { cleanPage, originCheck, themeOk, viewportOk } from "../lib/formgate.ts";
+import { originCheck } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { senderOf } from "../lib/edge.ts";
-import { takeReport } from "../lib/reportform.ts";
+import { captured, reportFields, takeReport } from "../lib/reportform.ts";
 import { hex } from "../lib/hash.ts";
 import type { Attachment } from "../lib/mime.ts";
 import { alertNeon1 } from "../lib/alert.ts";
@@ -70,21 +69,9 @@ export function refCode(): string {
 // The report as the page posts it, before any screenshot
 const Report = z.object({
   where: WhereKey,
-  what: z.string().trim().max(3000),
-  email: z.string().trim().max(200).optional().default(""),
+  ...reportFields,
   // How many screenshots the page is about to send
   images: z.number().int().min(0).max(MAX_IMAGES).optional().default(0),
-  // What the page captured: where they came from, the theme, the browser, and the window
-  page: z.string().trim().max(500).optional().default(""),
-  theme: z.string().trim().max(20).optional().default(""),
-  browser: z.string().trim().max(300).optional().default(""),
-  viewport: z.string().trim().max(40).optional().default(""),
-  // Hidden from people; a bot that fills every field fills this one too
-  website: z.string().max(200).optional().default(""),
-  // The answer to the challenge the page asked for when it opened (lib/formgate.ts)
-  gate: z.object({ id: z.string().max(40), nonce: z.string().max(20) }).optional(),
-  // The answer to neon1-verify's challenge, sent instead when it is on
-  check: Check.optional(),
 });
 
 
@@ -122,7 +109,7 @@ export function bugRoutes(app: App, k: Kit) {
       await repo.table.write([{ put: { PK: "BUGSESSION", SK: ref, tokenHash: await sha256Hex(token), max: m.images, ttl: Math.floor(Date.now() / 1000) + SESSION_S }, guard: { create: true } }]);
     }
 
-    const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString(), ...(unchecked ? { unchecked: true } : {}), ...(spam ? { spam: true } : {}) };
+    const report: BugReport = { ref, where: WHERE[m.where], what: m.what, email: m.email, ...captured(m), at: new Date().toISOString(), ...(unchecked ? { unchecked: true } : {}), ...(spam ? { spam: true } : {}) };
     if (m.images > 0) {
       // Held until the screenshots are in and scanned; the row lives two days at most, even if nothing ever arrives
       await repo.table.write([{ put: { PK: PENDING, SK: ref, report, expect: m.images, version: 1, ttl: Math.floor(Date.now() / 1000) + 2 * 86_400 }, guard: { create: true } }]);

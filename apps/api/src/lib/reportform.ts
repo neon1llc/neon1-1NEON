@@ -4,24 +4,36 @@
 
 import type { Context } from "hono";
 import { messageProblem } from "@1neon/domain";
-import type { z } from "zod";
+import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "./vet.ts";
 import { fail } from "./http.ts";
-import { checkForm, senderShare, spamShare, type Check } from "./verify.ts";
-import { originCheck, readForm, verifyGate } from "./formgate.ts";
+import { Check, checkForm, senderShare, spamShare } from "./verify.ts";
+import { cleanPage, originCheck, readForm, themeOk, verifyGate, viewportOk } from "./formgate.ts";
 import { senderOf } from "./edge.ts";
 import type { Kit } from "./kit.ts";
 import { COUNTER_KEEP_S } from "../routes/contact.ts";
 
 
 /** What both forms post, whatever else each adds */
-interface Posted {
-  what: string;
-  email: string;
-  website: string;
-  gate?: { id: string; nonce: string };
-  check?: z.infer<typeof Check>;
-}
+export const reportFields = {
+  what: z.string().trim().max(3000),
+  email: z.string().trim().max(200).optional().default(""),
+  // What the page captured: where they came from, the theme, the browser, and the window
+  page: z.string().trim().max(500).optional().default(""),
+  theme: z.string().trim().max(20).optional().default(""),
+  browser: z.string().trim().max(300).optional().default(""),
+  viewport: z.string().trim().max(40).optional().default(""),
+  // Hidden from people; a bot that fills every field fills this one too
+  website: z.string().max(200).optional().default(""),
+  // The answer to the challenge the page asked for when it opened (lib/formgate.ts)
+  gate: z.object({ id: z.string().max(40), nonce: z.string().max(20) }).optional(),
+  // The answer to neon1-verify's challenge, sent instead when it is on
+  check: Check.optional(),
+};
+type Posted = z.infer<z.ZodObject<typeof reportFields>>;
+
+/** What the page captured, as the mail says it */
+export const captured = (m: Posted) => ({ page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport) });
 
 interface ReportForm<T> {
   name: "bug" | "feedback";
