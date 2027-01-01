@@ -185,7 +185,7 @@ function SuperControls() {
             ? <button className="btn btn-ghost btn-sm" onClick={() => void act(`/orgs/${org.id}/recommission`, `${org.name} is recommissioned`).catch(() => undefined)}>Recommission</button>
             : <button className="btn btn-ghost btn-sm" onClick={() => setSuspending(true)}>Suspend</button>}
           {!potential && <button className="btn btn-ghost btn-sm" onClick={() => void downgrade()}>Make potential</button>}
-          {(!potential || org.prospect?.fromClient) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`/orgs/${org.id}/keep`, org.keptAt ? `${org.name} is back on the inactivity clock` : `${org.name} is kept`, { keep: !org.keptAt }).catch(() => undefined)}>{org.keptAt ? "Stop keeping" : "Keep active"}</button>}
+          {(!potential || org.prospect?.fromClient) && <button className="btn btn-ghost btn-sm" data-once onClick={() => void act(`/orgs/${org.id}/keep`, org.keptAt ? `${org.name} is back on the inactivity clock` : `${org.name} is kept`, { keep: !org.keptAt }).catch(() => undefined)}>{org.keptAt ? "Stop keeping" : "Keep active"}</button>}
         </div></dd></div>
         <div><dt>Legal hold</dt><dd>{org.hold ? <>On <span className="helper">{org.hold.note}</span></> : "None"}</dd></div>
         <div><dt className="sr">Archive actions</dt><dd><div className="actions">

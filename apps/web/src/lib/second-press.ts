@@ -1,18 +1,29 @@
-// apps/web/src/lib/second-press.ts - When a press closes a dialog or a form, the second half of a double press lands on
-// whatever moved under the pointer. It is dropped, so pressing twice never opens or does something the person didn't see
+// apps/web/src/lib/second-press.ts - The second half of a double press lands on whatever is under the pointer by then.
+// When the first press closed, moved, or covered what was pressed, that is something else, so the second is dropped.
+// Pressing twice never does something the person didn't see. Keyboard and screen reader presses are never touched
 
 
 let last: { on: Element; at: number; x: number; y: number } | undefined;
 
 export function secondPress(e: MouseEvent) {
-  const on = e.target as Element;
-  // The keyboard and the walkthrough click with no count. A mouse counts its double press; Safari's taps don't, so a quick
-  // one in the same spot counts too
-  const again = last && e.detail && (e.detail > 1 || (e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24));
-  // What was pressed before is gone from the screen: closed, hidden, or removed
-  if (again && !last!.on.getClientRects().length) {
+  // The keyboard, a label passing its press on, and the walkthrough click with no count and no place
+  if (!e.detail) return;
+  const target = e.target as Element;
+  // A label passes its press on to its field, which in some browsers carries the count along: still one press
+  if (target !== last?.on && target === last?.on.closest("label")?.control) return;
+  const on = target.closest("button, a") ?? target;
+  // A mouse counts its double press; Safari's taps don't, so a quick one in the same spot counts too
+  const again = last && (e.detail > 1 || (e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24));
+  if (again && (on === last!.on
+    // A button that turns into its own opposite, such as Keep and Stop keeping: pressed twice, it keeps
+    ? on.matches("[data-once]")
+    // The tour draws its Next and Back afresh at each step
+    : !(on.matches(".driver-popover-footer button") && on.className === last!.on.className)
+      // What was pressed first is no longer the thing at that place: closed, removed, moved away, or covered. A neighbor
+      // tapped on a still screen leaves it there
+      && !last!.on.contains(document.elementFromPoint(last!.x, last!.y)))) {
     e.preventDefault();
     e.stopPropagation();
   }
-  last = { on: on.closest("button, a") ?? on, at: e.timeStamp, x: e.clientX, y: e.clientY };
+  last = { on, at: e.timeStamp, x: e.clientX, y: e.clientY };
 }

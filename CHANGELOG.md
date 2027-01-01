@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
+- `npm run offline:twice` presses every control twice and lists what the second press does.
+
 ### Changed
 - Keeping your own edit over a change the client just approved says first that it ends that approval. Issuing a proposal with no shared option, and recording a handover a second time, say so first. Clearer words for neon1 on the projects list, a change waiting for initials, and Updates.
 - Issuing an invoice, and sending a notice to pay or of ending, now ask first. The invoice question names what the project already invoiced.
