@@ -47,7 +47,7 @@ async function trashWithFile(bytes = 4) {
   storage.files.set(doc.key, { type: "application/pdf", bytes: new Uint8Array(bytes) });
   expect((await call(PRIYA, "POST", `/t/${s.acme.id}/docs/${doc.id}/done?p=${p.id}`)).json.state).toBe("ready");
   const cur = (await repo.getProject(s.acme.id, p.id))!;
-  expect((await call(PRIYA, "DELETE", `/t/${s.acme.id}/projects/${p.id}`, { version: cur.version, confirm: p.key })).status).toBe(200);
+  expect((await call(OP, "DELETE", `/t/${s.acme.id}/projects/${p.id}`, { version: cur.version, confirm: p.key })).status).toBe(200);
   return { p, doc };
 }
 
