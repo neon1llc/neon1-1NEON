@@ -272,3 +272,40 @@ describe("change approval", () => {
     expect((await call(OP, "PATCH", `${base}/${made.json.id}`, { version: made.json.version, status: "done" })).status).toBe(200);
   });
 });
+
+
+describe("after an ending", () => {
+  const end = async () => {
+    const pid = base.split("/")[4]!;
+    const project = (await repo.getProject(s.acme.id, pid))!;
+    expect((await call(OP, "POST", `/t/${s.acme.id}/projects/${pid}/end`, { version: project.version, reason: "other", note: "Agreed to stop here" })).status).toBe(200);
+    return pid;
+  };
+
+  it("takes no new approval of a change or purchase still open", async () => {
+    const change = await add({ cost: "$400" });
+    const buy = await call(OP, "POST", base, { kind: "purchase", title: "Label printer", fields: { buyer: "neon1", amount: 90 } });
+    await end();
+    for (const [item, route] of [[change, "approve-change"], [buy, "agree"]] as const) {
+      const res = await call(s.raj.email, "POST", `${base}/${item.json.id}/${route}`, { version: item.json.version, initials: "RS" });
+      expect([res.status, res.json.error]).toEqual([409, "ended"]);
+    }
+  });
+
+  it("keeps what was approved, keeps a dropped change dropped, and issues no new proposal", async () => {
+    const change = await add({ cost: "$400" });
+    const approved = await call(s.raj.email, "POST", `${base}/${change.json.id}/approve-change`, { version: change.json.version, initials: "RS" });
+    expect(approved.status).toBe(200);
+    const other = await add({ cost: "$50" });
+    const dropped = await call(OP, "PATCH", `${base}/${other.json.id}`, { version: other.json.version, status: "cancelled" });
+    const pid = await end();
+    const edit = await call(EDITOR, "PATCH", `${base}/${change.json.id}`, { version: approved.json.version, fields: { cost: "$401" } });
+    expect([edit.status, edit.json.error]).toEqual([409, "ended"]);
+    const cancel = await call(EDITOR, "PATCH", `${base}/${change.json.id}`, { version: approved.json.version, status: "cancelled" });
+    expect([cancel.status, cancel.json.error]).toEqual([409, "ended"]);
+    const back = await call(OP, "PATCH", `${base}/${other.json.id}`, { version: dropped.json.version, status: "open" });
+    expect([back.status, back.json.error]).toEqual([409, "ended"]);
+    const issue = await call(OP, "POST", `/t/${s.acme.id}/projects/${pid}/proposals`, {});
+    expect([issue.status, issue.json.error]).toEqual([409, "ended"]);
+  });
+});

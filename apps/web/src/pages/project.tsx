@@ -2216,7 +2216,8 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.amount).ok;
   const ready = receipts.filter((d) => d.uploaded);
   const needsReceipt = (item.status === "bought" || item.status === "done") && !receipts.length;
-  const waitsOnAgreement = f.buyer === "neon1" && !f.agreed && item.status !== "cancelled";
+  const unagreed = f.buyer === "neon1" && !f.agreed && item.status !== "cancelled";
+  const waitsOnAgreement = unagreed && !project.ended;
   const agree = async () => {
     try {
       await api(`${path}/items/${item.id}/agree`, { method: "POST", body: { version: item.version, initials } });
@@ -2237,6 +2238,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
           <span className={`tag${f.buyer === "neon1" ? " warn" : ""}`}>{f.buyer === "neon1" ? "neon1 buys, paid back at cost" : "you buy"}</span>
           {f.from && <span className="opt-code">{f.from}</span>}
           {f.agreed && <span className="small muted">Agreed by {f.agreed.name} ({f.agreed.initials}), {dateLabel(f.agreed.at)}</span>}
+          {unagreed && project.ended && <span className="small muted">Not agreed before the project ended</span>}
           {needsReceipt && <span className="tag warn">receipt missing</span>}
           {ready.map((d) => <span key={d.id} className="tag client">{d.name}</span>)}
         </div>
@@ -2256,7 +2258,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
         {canWrite ? (
           <select aria-label={`Where ${item.title} stands`} value={item.status} onChange={(e) => onStatus(e.target.value)} className="sel-sm">
             {/* Waiting for initials, it can only be dropped */}
-            {(waitsOnAgreement && item.status === "open" ? ["open", "cancelled"] : ["open", "bought", "done", "returned", "cancelled"]).map((s) => <option key={s} value={s}>{statusWord("purchase", s)}</option>)}
+            {(project.ended && f.buyer === "neon1" && item.status === "cancelled" ? ["cancelled"] : unagreed && item.status === "open" ? ["open", "cancelled"] : ["open", "bought", "done", "returned", "cancelled"]).map((s) => <option key={s} value={s}>{statusWord("purchase", s)}</option>)}
           </select>
         ) : <span className="tag">{statusWord("purchase", item.status)}</span>}
         </span>

@@ -284,6 +284,16 @@ export function itemRoutes(app: App, k: Kit) {
     // endsApproval reads a missing field as unchanged, so one this edit cleared is passed as undefined
     const cleared = Object.fromEntries(Object.keys(item.fields).map((k) => [k, undefined]));
     const ended = item.kind === "change" || item.kind === "purchase" ? endsApproval(item, { ...cleared, ...next.fields }) : undefined;
+    // After an ending what was approved is the record of what's owed: nothing edits it away, brings a dropped one back, or dates hours past the end
+    if (p.ended) {
+      const dropped = (s: string) => s === "cancelled" || s === "declined";
+      if (ended) fail(409, "ended", "This work has ended, so what was approved stays as approved.");
+      // neon1 may still drop an approved item (a purchase it could return); a dropped change, or one neon1 buys, stays dropped
+      const priced = item.kind === "change" || (item.kind === "purchase" && PurchaseFields.parse(item.fields).buyer === "neon1");
+      if (priced && dropped(item.status) && !dropped(next.status)) fail(409, "ended", "This work has ended, so this stays closed.");
+      if (item.fields.agreed && !dropped(item.status) && dropped(next.status) && !who(c).actor.operator) fail(409, "ended", "This work has ended, so what was approved stays as approved. Ask neon1 if it should come off.");
+      if (item.kind === "time" && String(next.fields.date ?? "") > p.ended.at.slice(0, 10)) fail(409, "ended", `This work ended on ${p.ended.at.slice(0, 10)}, so hours can be logged only up to that day.`);
+    }
     if (ended) {
       const all = item.kind === "change" ? await repo.listItems(p.tenantId, p.id) : [];
       const phase = all.length ? phases(all).find((x) => x.items.some((i) => i.id === item.id))?.items ?? all : [];
@@ -558,6 +568,7 @@ export function itemRoutes(app: App, k: Kit) {
     need(c, "write");
     if (!who(c).actor.operator) fail(403, "neon1_only", "Proposals are issued by neon1.");
     const p = await project(c);
+    if (p.ended) fail(409, "ended", "This work has ended, so no new proposal goes out on it.");
     const input = await body(c, IssueInput);
     const u = who(c).user;
     if (input.goodUntil) {
@@ -585,6 +596,7 @@ export function itemRoutes(app: App, k: Kit) {
     need(c, "write");
     if (!who(c).actor.operator) fail(403, "neon1_only", "Quotes are written by neon1.");
     const p = await project(c);
+    if (p.ended) fail(409, "ended", "This work has ended, so no new quote goes out on it.");
     if (!isQuickFix(p)) fail(409, "not_quick_fix", "This project has a full proposal. Add options and issue the proposal instead.");
     // Approving a quote asks for a saved card, which a free account can't save
     const org = c.get("tenant");
@@ -645,7 +657,7 @@ export function itemRoutes(app: App, k: Kit) {
   /** A quick fix's handover accepted: its price is held on the saved card until neon1 issues the reviewed invoice */
   async function billQuickFix(c: Context<Env>, p: Project, draft: Item) {
     const t = c.get("tenant");
-    if (!isQuickFix(p) || draft.fields.type !== "final") return undefined;
+    if (!isQuickFix(p) || draft.fields.type !== "final" || (p.ended && !p.handover)) return undefined;
     try {
       return await holdQuickFix(k, t, p, draft, todayIn(t.timeZone, nowFor(c)));
     } catch (e) {
@@ -669,6 +681,8 @@ export function itemRoutes(app: App, k: Kit) {
     }
     check(decision);
     await approving(c);
+    // After an ending nothing new is agreed: a change or purchase still open stays unapproved. Accepting work handed over still counts
+    if (p.ended && kind !== "handoff") fail(409, "ended", "This work has ended, so nothing more can be approved on it. Ask neon1 to start a new project.");
     const it = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
     if (!it || it.kind !== kind) fail(404, "not_found", "That item no longer exists.");
     // When the approval rests on a limit rather than the decision maker's own say, the record says whose limit it was
@@ -713,6 +727,8 @@ export function itemRoutes(app: App, k: Kit) {
     // A signed acceptance is a record, and a cancelled step asks for none
     if (it.fields.accepted) fail(409, "already_accepted", "This step is already accepted.");
     if (it.status === "cancelled") fail(409, "invalid_status", "This step was cancelled, so there's nothing to accept.");
+    // After an ending only work that was done or handed over is left to accept
+    if (p.ended && !p.handover && it.status !== "done") fail(409, "ended", "This work ended before this step was done, so there's nothing to accept.");
     const misnamed = signedNameProblem(input.signature.typedName, u.name);
     if (misnamed) fail(400, "signature_name", misnamed);
     const signed = signature("acceptance", it.title, await sha256Hex(canonical({ id: it.id, version: it.version, title: it.title, body: it.body, note: input.note })), input.signature, { id: by, name: u.name || u.email, email: u.email }, ts, from(c));
@@ -865,6 +881,9 @@ function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "
  * work is billed in full and nothing is owed back. Each phase in force gets its own
  */
 export function closingDrafts(p: Project, items: Item[], ts: string, by: string): Item[] {
+  // After an ending, accepting drafts nothing: a handover made before it drafted its finals then, and what's owed for
+  // unfinished work follows the agreed partial-work values, which neon1 puts on the final statement by hand
+  if (p.ended) return [];
   const all = phases(items);
   return all.flatMap((x) => closePhase(p, x.decision, x.items, ts, by, all.length > 1 ? { phase: x.decision.id } : {}));
 }
