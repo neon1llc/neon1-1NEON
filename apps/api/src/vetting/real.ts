@@ -6,7 +6,11 @@
 import { resolve4, resolve6, resolveMx } from "node:dns/promises";
 import { gunzipSync } from "node:zlib";
 import type { Guard } from "@neon1llc/signup-guard";
+import { placeKey } from "./place-key.ts";
 import type { Vetting } from "./types.ts";
+
+
+export { placeKey };
 
 
 // How long one DNS answer may take before the check gives up
@@ -16,20 +20,6 @@ const DNS_MS = 3000;
 /** A promise that loses to a timer: undefined if it takes too long */
 function within<T>(p: Promise<T>, ms: number): Promise<T | undefined> {
   return Promise.race([p, new Promise<undefined>((r) => setTimeout(() => r(undefined), ms).unref?.())]);
-}
-
-
-/** How a place name is compared: case, accents, punctuation, "Saint"/"St", "Mount"/"Mt", "Fort"/"Ft",
- * and a leading "The" don't matter */
-export function placeKey(name: string): string {
-  return name
-    .normalize("NFD").replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[’'`.]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\bsaint\b/g, "st").replace(/\bsainte\b/g, "ste").replace(/\bmount\b/g, "mt").replace(/\bfort\b/g, "ft")
-    .replace(/^the /, "")
-    .trim();
 }
 
 

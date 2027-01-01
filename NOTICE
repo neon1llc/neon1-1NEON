@@ -5,9 +5,9 @@ Names, logos, and brand marks are reserved, see https://github.com/neon1llc/.git
 This repository bundles two data lists, used by the API's form checks
 (apps/api/src/vetting/, written by scripts/vetting-data.mjs):
 
-- US populated places from GeoNames (https://www.geonames.org/), licensed
-  under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
-  The list keeps only place names by state, normalized for matching.
+- neon1's list of US place names by state, built from US federal government
+  data in the public domain: the U.S. Geological Survey's Geographic Names
+  Information System and the U.S. Census Bureau's Gazetteer Files.
 
 - Temporary-mailbox domains from the disposable-email-domains project
   (https://github.com/disposable-email-domains/disposable-email-domains),

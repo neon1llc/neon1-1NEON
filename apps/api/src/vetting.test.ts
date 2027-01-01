@@ -19,6 +19,13 @@ describe("places", () => {
     expect(await v.place("Canon City", "CO")).toBeTruthy();
     expect(await v.place("Albany", "WY")).toBeTruthy();
   });
+  it("keeps towns, townships, and names that begin with The or end in City", async () => {
+    expect(await v.place("carson city", "NV")).toBe("Carson City");
+    expect(await v.place("the woodlands", "TX")).toBe("The Woodlands");
+    expect(await v.place("clinton township", "MI")).toBe("Clinton Township");
+    expect(await v.place("canon city", "CO")).toBe("Cañon City");
+    expect(await v.place("washington", "DC")).toBe("Washington");
+  });
   it("refuses made-up places and cities in the wrong state", async () => {
     expect(await v.place("Gotham", "NY")).toBeUndefined();
     expect(await v.place("Asdfgh", "CA")).toBeUndefined();
