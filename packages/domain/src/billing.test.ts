@@ -398,7 +398,7 @@ describe("money already credited or no longer owed", () => {
   const invoice = (id: string, status: string, type: string, cents: number, ref: string, more: Record<string, unknown> = {}) => rec(id, "invoice", status, { type, lines: [{ text: id, qty: 1, unitCents: cents, ref }], number: id, issuedAt: at, ...more });
 
   it("refuses a draft that asks for more than the option now in force, with nothing issued since", () => {
-    expect(overBilled({ type: "final", lines: [{ text: "x", qty: 1, unitCents: 100_000, ref: "d1" }] }, [d], at)).toEqual({ by: undefined });
+    expect(overBilled({ type: "final", lines: [{ text: "x", qty: 1, unitCents: 100_000, ref: "d1" }] }, [d], at)).toMatchObject({ by: undefined });
   });
 
   it("takes a voided invoice's credit off a purchase billed again", () => {
@@ -458,7 +458,7 @@ describe("money already credited or no longer owed", () => {
   it("counts only linked credit lines when its target invoice also holds other work", () => {
     const work = rec("INV-1", "invoice", "paid", { type: "deposit", lines: [{ text: "Work", qty: 1, unitCents: 100_000, ref: "d1" }, { text: "Other", qty: 1, unitCents: 50_000, ref: "other" }], number: "INV-1", issuedAt: at });
     const discount = rec("CR-1", "invoice", "issued", { type: "credit", appliesTo: "INV-1", lines: [{ text: "Work discount", qty: 1, unitCents: 10_000, ref: "d1" }, { text: "Other discount", qty: 1, unitCents: 5_000 }] });
-    expect(workAccount(d, [d, work, discount]).discounts).toBe(10_000);
+    expect(workAccount(d, [d, work, discount, rec("other", "purchase", "done", {})]).discounts).toBe(10_000);
   });
 
   it("counts unlinked refunds against work and carries unlinked discounts from voided work invoices", () => {

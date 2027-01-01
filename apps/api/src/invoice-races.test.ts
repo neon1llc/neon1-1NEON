@@ -150,15 +150,18 @@ describe("two invoices issued in one project at the same moment", () => {
     await repo.table.write([repo.itemOp({ ...b, fields: { ...b.fields, terms: { ...(b.fields.terms as object), pricing: "estimate", rateCents: 10_000, hoursLow: 10, hoursHigh: 80 } }, version: b.version + 1 }, { version: b.version })]);
     await repo.table.write([repo.itemOp({ ...b, id: "i_hours", kind: "time", title: "Build", status: "done", version: 1, createdAt: new Date(Date.now() - 1000).toISOString(), fields: { date: "2026-12-01", hours: 40 } }, { create: true })]);
     const suggested = async () => { const r = await call(OP, "POST", `${path}/invoices`, { type: "progress" }); expect(r.status).toBe(201); return r.json as Item; };
-    const one = await suggested(), two = await suggested(), three = await suggested(), travel = await draftInvoice(5_000);
+    const one = await suggested(), two = await suggested(), three = await suggested(), typed = await draftInvoice(5_000);
+    const travel = await call(OP, "POST", `${path}/invoices`, { type: "reimbursement", lines: [{ text: "Travel", unitCents: 5_000 }] });
     const ran = meanwhile(holds(one, "issued"), async () => expect((await issue(two)).status).toBe(200));
     expect(await issue(one)).toMatchObject({ status: 409, json: { error: "already_billed" } });
     expect(ran()).toBe(true);
     const noted = await call(OP, "PATCH", `${path}/invoices/${three.id}`, { version: three.version, note: "Thank you" });
     expect(noted.status).toBe(200);
     expect(await issue(noted.json)).toMatchObject({ status: 409, json: { error: "already_billed" } });
+    // Nor on a line typed by hand
+    expect(await issue(typed)).toMatchObject({ status: 409, json: { error: "already_billed" } });
     // One for something else is no reason to refuse, either way round
-    expect((await issue(travel)).status).toBe(200);
+    expect((await issue(travel.json)).status).toBe(200);
     expect(await numbers()).toHaveLength(3);
   });
 

@@ -6,8 +6,8 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
-  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, isRefund, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { orgWork } from "./lib/orgwork.ts";
@@ -116,12 +116,23 @@ export const asDiscount = <L extends { ref?: string | undefined }>(lines: L[], i
   lines.map((l) => (items.some((i) => i.id === l.ref && i.kind === "invoice") ? { ...l, ref: undefined } : l));
 
 
+/** Why a draft asks for too much on approved work, and the way on */
+function overWords({ by, left, deposit }: NonNullable<ReturnType<typeof overBilled>>, typed: boolean): string {
+  const first = by ? `${String(by.fields.number)} was issued for this work too, and this` : "This";
+  if (deposit !== undefined) return `${first} draft would take it past the ${money(deposit)} deposit agreed. ${left > 0 ? `${money(left)} of it is left to ask for.` : "Delete this draft. What is left goes on a progress or final invoice."}`;
+  if (!typed) return `${first} draft asks for more than is left to bill. Delete it and make a new one, with anything extra on its own line.`;
+  return `${first} draft asks for more than the ${money(left)} left to bill at the approved price. Lines typed by hand count toward it. For an approved change, start its line with the change's title, then a comma if more follows. Purchases go on their own invoice. Anything else new needs the client's approval as a change first.`;
+}
+
+
 /** Refuse a draft that shouldn't be issued as things stand: asked for already, over what is left to bill or credit, or out of date */
 function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPhase, answering }: { on: Item | undefined; items: Item[]; forPhase: ReturnType<typeof phaseFor>; answering: boolean }) {
+  // Lines typed by hand, named for what they bill. They are issued that way
+  const read = { ...f, ...workLines({ id: it.id, createdAt: it.createdAt, fields: f }, items) };
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
   // final); once one is issued, the same ask is never issued again
   const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
-  const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
+  const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && [f.lines, read.lines].some((l) => same(InvoiceFields.parse(i.fields).lines, l)));
   // Unless that much is still left to bill: another invoice for it was voided, or the work grew by the same amount
   const decision = f.type === "final" ? forPhase?.decision : undefined;
   const stillOwed = decision && finalLines(decision as never, items).reduce((n, l) => n + lineCents(l), 0) >= f.lines.reduce((n, l) => n + lineCents(l), 0);
@@ -151,18 +162,20 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   }
   // A draft's lines count what was invoiced when it was made. Another invoice issued since, or in the seconds it was being
   // made, can leave less to bill than it asks for
-  const over = overBilled(f, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString());
-  if (over) fail(409, "already_billed", `${over.by ? `${String(over.by.fields.number)} was issued for this work too, and this` : "This"} draft asks for more than is left to bill. Delete it and make a new one, with anything extra on its own line.`);
+  const over = overBilled(read, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString(), { id: it.id, createdAt: it.createdAt });
+  if (over) fail(409, "already_billed", overWords(over, Boolean(read.typed)));
   const receipt = overReceipt(f, items.filter((i) => i.id !== it.id));
   if (receipt) fail(409, "over_receipt", `"${String(receipt.purchase.title ?? "")}" cost ${money(receipt.costCents)} by its receipt, and with this draft ${money(receipt.billsCents)} is billed for it. A purchase is billed at what neon1 paid. Delete this draft and make a new one.`.slice(0, 400));
-  const twice = changeBilledTwice(f, items.filter((i) => i.id !== it.id));
-  if (twice) fail(409, "already_billed", `${String(twice.by.fields.number)} already bills "${String((twice.change as Item).title)}". Take that line off this draft, then issue it.`);
+  const twice = changeBilledTwice(read, items.filter((i) => i.id !== it.id));
+  if (twice && !twice.by) fail(409, "already_billed", `This asks for more on "${String((twice.change as Item).title)}" than the client agreed to. Lower that line, or have the client approve the new amount.`);
+  if (twice) fail(409, "already_billed", `${String(twice.by!.fields.number)} already bills "${String((twice.change as Item).title)}". Take that line off this draft, then issue it.`);
   // A credit on a voided invoice comes off the invoice that bills that work again
   if (f.type !== "credit" && creditedLines(f.lines, items).length) fail(409, "credited", "Part of this was credited on an invoice voided since. Delete this draft and make a new one, which takes the credit off.");
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
   const voided = voidedSince(f, items.filter((i) => i.id !== it.id), it.createdAt);
   if (voided) fail(409, "under_billed", `${String(voided.fields.number)} was voided after this draft was made, so this draft asks for less than is left to bill. Delete it and make a new one.`);
   if (spentAlready(f, items.filter((i) => i.id !== it.id))) fail(409, "already_given", "This is more than is owed back, or it was already refunded or taken off. Delete this draft, or make it a discount.");
+  return read;
 }
 
 
@@ -185,7 +198,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   if (f.type === "credit" && !f.refund) f.lines = asDiscount(f.lines, items);
   // The phase it bills: the project's one decision, or with a further phase added, the one this invoice is for
   const forPhase = phaseFor(it, items);
-  refuseToIssue(t, it, f, { on, items, forPhase, answering: Boolean(opts.answers) });
+  const read = refuseToIssue(t, it, f, { on, items, forPhase, answering: Boolean(opts.answers) });
   // Numbered under the project's proposal number, or its key when it has no proposal yet
   const first = revisions(items)[0];
   const base = first ? proposalNumber(first.p.number) : p.key;
@@ -200,7 +213,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
   const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
   const issued = InvoiceFields.parse({
-    ...f, sawIssued: undefined, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
+    ...read, sawIssued: undefined, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
     billTo: { org: party?.legalName || t.name, address: party?.address || undefined, name: to?.name || undefined, email: bill.payablesEmail || to?.email, po: bill.poNumber || undefined }, autopay,
   });
   issued.hash = await sha256Hex(canonical({ ...issued, hash: undefined, total: invoiceTotal(issued) }));
@@ -221,10 +234,13 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const credited: Item | undefined = on && { ...on, ...(on.status === "issued" && balanceOf(on, after) === 0 ? { status: "paid", completedAt: ts } : {}), version: on.version + 1, updatedAt: ts, updatedBy: by };
   const answer = opts.answers && credited ? opts.answers.with(credited, next, payableOn(on!, after)) : undefined;
   const touched = answer?.invoice ?? credited;
+  // What is left to bill rests on the refunds standing. Each moves on with this invoice, so one being voided meanwhile is refused
+  const refunds = issued.type === "credit" ? [] : (forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type === "credit" && isRefund(i, items)).slice(0, 20);
+  const room = 89 - refunds.length;
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
-  // One transaction holds the invoice (and the invoice a credit is on) and its first 89 hours; the rest follow (markHours)
-  const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(stamp(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
+  // One transaction holds the invoice (and the invoice a credit is on, or the refunds it counts) and its first hours, up to 89 in all; the rest follow (markHours)
+  const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...refunds.map((r) => repo.itemOp({ ...r, version: r.version + 1 }, { version: r.version })), ...hours.slice(0, room).map((h) => repo.itemOp(stamp(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
       // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
       ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${on ? ` against ${String(on.fields.number)}` : ""}`
       : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
@@ -232,14 +248,15 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     await (on ? withPagesClosed(k, on, items, save) : save());
   } catch (e) {
     const again = (opts.again ?? 0) + 1;
-    const lost = e instanceof StoreBusyError || (e instanceof ConflictError && (await repo.invoiceNumberTaken(next, issued.number!)));
+    const moved = async () => (await Promise.all(refunds.map((r) => repo.getItem(r.tenantId, r.projectId, r.id)))).some((r, n) => r?.version !== refunds[n]!.version);
+    const lost = e instanceof StoreBusyError || (e instanceof ConflictError && ((await repo.invoiceNumberTaken(next, issued.number!)) || (await moved())));
     // The same draft sent twice is issued once: the second is told, not worked out again
     if (!lost || again > 8 || (!opts.answers && (await repo.getItem(p.tenantId, p.id, it.id))?.version !== it.version)) throw e;
     await new Promise((r) => setTimeout(r, Math.random() * 20 * 2 ** Math.min(again, 5)));
     return issueInvoice(k, t, p, it, by, today, { ...opts, again });
   }
   await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
-  await markHours(k, hours.slice(89), stamp);
+  await markHours(k, hours.slice(room), stamp);
   // Settled by this credit: what is held on the card for it isn't needed
   if (touched?.status === "paid") await freeHold(k, touched);
   // Not charged before acceptance, so a card hold from an earlier acceptance isn't kept either

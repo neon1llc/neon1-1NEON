@@ -6,7 +6,7 @@
 
 import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
+  balanceOf, billedSinceRefund, changeBilledTwice, toSendBack, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay, plusDays,
 } from "@1neon/domain";
@@ -283,7 +283,10 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (carried) fail(409, "carried", `${String(carried.fields.number)} already takes this credit off. Void it first.`);
     // Credited in full, a change can be billed again elsewhere. Bringing this invoice back would ask for it twice
     const again = on && on.status !== "void" && changeBilledTwice(InvoiceFields.parse(on.fields), items.filter((i) => i.id !== on.id && i.id !== it.id));
-    if (again) fail(409, "already_billed", `${String(again.by.fields.number)} bills "${String((again.change as Item).title)}" again, so this credit stays. Void that invoice first.`);
+    if (again && again.by) fail(409, "already_billed", `${String(again.by.fields.number)} bills "${String((again.change as Item).title)}" again, so this credit stays. Void that invoice first.`);
+    // So can work refunded and then billed on another invoice
+    const since = on && on.status !== "void" && billedSinceRefund(on, it, items);
+    if (since) fail(409, "already_billed", `${String(since.fields.number)} bills this work again, so this refund stays. Void that invoice first.`);
     // A payment received, or a bank transfer on its way, ties money to it; one the bank refused doesn't
     if (it.fields.sent) fail(409, "money_sent", "Money was sent back for this credit, so it stays on record.");
     const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed");
