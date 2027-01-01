@@ -53,7 +53,7 @@ export function commentRoutes(app: App, k: Kit) {
     // The comment and its audit event land in one transaction
     // On an unissued invoice or unshared option the event is neon1's alone, like the draft itself
     const action = unshared(item) ? "comment.drafted" : "comment.created";
-    await repo.table.write([repo.commentOp(comment), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action, target: item.id, summary: `${p.key}: ${u.name || u.email} commented on "${item.title}"` }), ...claim(comment.id)]);
+    await repo.table.write([repo.commentOp(comment), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action, target: item.id, summary: `${p.key}: ${u.name || u.email} commented on "${item.title}"` }, comment.at), ...claim(comment.id)]);
       return comment;
     });
     return c.json(made, 201);

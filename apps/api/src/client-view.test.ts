@@ -2,7 +2,7 @@
 // invoice must reach no client, through any read the router has, any email, or what Neo is sent. Reads are taken from
 // the router itself, so a new route is covered without anyone adding it here. Chat flags and reports likewise
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { plusDays, todayIn } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { drainOutbox } from "./outbox.ts";
@@ -138,6 +138,32 @@ describe("a note written on a draft, once the option is shared", () => {
     expect(theirs.filter((m) => m.text.includes(MARK))).toEqual([]);
     expect((await call(s.raj.email, "POST", `${T}/trin`, { question: "What was said on Option?", projectId: p.id })).status).toBe(200);
     expect(asked.join("\n")).not.toContain(MARK);
+  });
+});
+
+
+describe("a comment deleted before its notice goes", () => {
+  it("is left out, never replaced by another comment of the same person", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T15:00:00.000Z") });
+    try {
+      app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage(), outbox: "worker" });
+      const raj = (await repo.getUser(s.raj.id))!;
+      await repo.saveUser({ ...raj, notify: { comments: { email: true, sms: false } }, version: raj.version + 1 }, raj.version);
+      const p = (await call(OP, "POST", `/t/${s.acme.id}/projects`, { name: "Quoted", template: "blank" })).json;
+      const path = `/t/${s.acme.id}/projects/${p.id}`;
+      const item = (await call(OP, "POST", `${path}/items`, { kind: "task", title: "Task" })).json;
+      const first = (await call(OP, "POST", `${path}/items/${item.id}/comments`, { body: "the first words" })).json;
+      vi.setSystemTime(new Date("2026-12-10T15:00:40.000Z"));
+      await call(OP, "POST", `${path}/items/${item.id}/comments`, { body: "the second words" });
+      expect((await call(OP, "DELETE", `${path}/items/${item.id}/comments/${first.id}`)).status).toBe(200);
+      await drainOutbox({ repo, mailer, cfg });
+      const theirs = mailer.sent.filter((m) => m.to !== OP);
+      expect(theirs.filter((m) => m.text.includes("the first words"))).toEqual([]);
+      // Only the second comment's own notice may quote it
+      expect(theirs.filter((m) => m.text.includes("the second words")).length).toBeLessThanOrEqual(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

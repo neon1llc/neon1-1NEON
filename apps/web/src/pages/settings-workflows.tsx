@@ -265,7 +265,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
             );
           })}
         </div>
-      ) : openMap && <dl className="facts">{Object.entries(openMap.lines).map(([lane, line]) => <div key={lane}><dt>{lane}</dt><dd>{line}</dd></div>)}</dl>}
+      ) : openMap && <dl className="facts">{Object.entries(openMap.lines).filter(([, line]) => line).map(([lane, line]) => <div key={lane}><dt>Done when</dt><dd>{line}</dd></div>)}</dl>}
     </section>
   );
 
