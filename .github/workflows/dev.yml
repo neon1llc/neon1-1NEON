@@ -157,7 +157,10 @@ jobs:
       - name: Ship Lambda functions
         working-directory: staged/api
         run: |
-          for fn in api auth-triggers after-report; do
+          # after-report first: if Terraform hasn't made it yet, nothing else goes out
+          for fn in after-report api auth-triggers; do
+            # A version from before it has none
+            [ -d "$fn" ] || { echo "::notice::this version has no $fn"; continue; }
             name="$FUNCTION_PREFIX-${fn/auth-triggers/auth-trigger}"
             (cd "$fn" && zip -q -r "../$fn.zip" . -x '*.map')
             aws lambda update-function-code --function-name "$name" --zip-file "fileb://$fn.zip" >/dev/null

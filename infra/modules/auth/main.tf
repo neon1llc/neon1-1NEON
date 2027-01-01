@@ -72,6 +72,9 @@ variable "google_client_secret_parameter" {
 }
 
 
+# Session tracking is on, so that signing someone out everywhere also ends their sign-in on Cognito's own pages, which otherwise
+# goes on for an hour. The AWS provider can't set it yet. Once for each pool:
+#   aws cognito-idp set-user-pool-session-configuration --user-pool-id <id> --user-session-tracking ENABLED --token-session MaxPerUser=100
 # Essentials tier: free to 10,000 monthly users and required for passwordless and passkeys
 resource "aws_cognito_user_pool" "main" {
   name                     = var.name

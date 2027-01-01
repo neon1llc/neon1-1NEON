@@ -13,7 +13,7 @@ import { forgetPasskey } from "../lib/passkeys.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { feedsOf } from "../lib/calfeed.ts";
 import { deletionAsked } from "./mydata.ts";
-import { noteSignOut, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
+import { noteSignOut, notMeLink, revoker, signOutEverywhere } from "../lib/signins.ts";
 
 
 const SHOWN = 20;
@@ -64,7 +64,7 @@ export function securityRoutes(app: App, k: Kit) {
 
   app.post("/me/security/signout-all", async (c) => {
     const { user } = who(c);
-    await shutEverything(k, user, "signout.all", "Signed out everywhere");
+    await signOutEverywhere(k, user);
     return c.json({ redirect: d.auth ? await d.auth.logout(c) : "/1NEON/" });
   });
 

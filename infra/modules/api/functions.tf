@@ -84,7 +84,7 @@ resource "aws_lambda_function" "api" {
       NOTIFY_FUNCTION                     = var.notify_function_arn
       VERIFY_FUNCTION                     = var.verify_function_arn
       AFTER_REPORT_FUNCTION               = aws_lambda_function.after_report.arn
-      BRIGHT_FUNCTION                     = var.bright_function_arn
+      BRIGHT_FUNCTION                     = coalesce(var.bright_function_arn, "none")
       HUMAN_CHECK                         = var.human_check ? "1" : ""
       PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
       PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
@@ -172,7 +172,7 @@ resource "aws_lambda_function" "after_report" {
   handler       = "index.handler"
   memory_size   = 512
   # As long as the API waits for it (after-report.ts)
-  timeout  = 12
+  timeout  = 10
   filename = data.archive_file.after_report_placeholder.output_path
 
   environment {

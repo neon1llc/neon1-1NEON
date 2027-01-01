@@ -23,10 +23,13 @@ class Pool implements AccountKeys {
   steps: string[] = [];
   // What an intruder does just after the passkeys were read
   meanwhile = () => {};
+  authenticator = true;
+  locked = false;
   constructor(private names = ["ada@example.test", "sub-ada"]) {}
   async setPassword(name: string, password: string) { if (!this.names.includes(name)) return false; this.password = password; return true; }
   async signOut() { this.steps.push("out"); this.tokens.clear(); }
-  async signIn(_name: string, password: string) { if (password !== this.password) throw new Error("wrong"); const token = `t${this.steps.push("in")}`; this.tokens.add(token); return { sub: "sub-ada", token }; }
+  async noAuthenticator() { this.authenticator = false; }
+  async signIn(_name: string, password: string) { if (this.locked) return "locked" as const; if (this.authenticator) throw new Error("asked for a code"); if (password !== this.password) throw new Error("wrong"); const token = `t${this.steps.push("in")}`; this.tokens.add(token); return { sub: "sub-ada", token }; }
   async passkeys(token: string) { if (!this.tokens.has(token)) throw new Error("signed out"); const now = [...this.held]; this.meanwhile(); return now; }
   async removePasskey(token: string, id: string) { if (!this.tokens.has(token)) throw new Error("signed out"); this.held = this.held.filter((p) => p.id !== id); }
 }
@@ -37,7 +40,7 @@ describe("cleaning an account at Cognito", () => {
     const pool = new Pool();
     pool.held = [key("old", 90), key("new", 1), key("revoked", 30), { id: "undated", name: "" }];
     pool.tokens.add("the intruder's");
-    expect(await cleanAccount(pool, ask({ revoked: ["revoked"] }))).toEqual({ done: true, removed: 3 });
+    expect(await cleanAccount(pool, ask({ revoked: ["revoked"] }))).toEqual({ done: true, removed: 3, subs: ["sub-ada"], kept: ["old"], later: false });
     expect(pool.held.map((p) => p.id)).toEqual(["old"]);
     expect(pool.password).not.toContain("planted");
     expect(pool.password.length).toBeGreaterThan(60);
@@ -69,7 +72,17 @@ describe("cleaning an account at Cognito", () => {
     const pool = new Pool();
     await cleanAccount(pool, ask());
     expect(pool.steps.filter((s) => s === "in")).toHaveLength(1);
-    expect(await cleanAccount(new Pool(["someone@example.test"]), ask())).toEqual({ done: true, removed: 0 });
+    expect(await cleanAccount(new Pool(["someone@example.test"]), ask())).toEqual({ done: true, removed: 0, subs: [], kept: [], later: false });
+  });
+
+  it("still ends the planted password and every sign-in when wrong passwords have locked it", async () => {
+    const pool = new Pool();
+    pool.locked = true;
+    pool.held = [key("new", 1)];
+    pool.tokens.add("the intruder's");
+    expect(await cleanAccount(pool, ask())).toEqual({ done: true, removed: 0, subs: [], kept: [], later: true });
+    expect(pool.password).not.toContain("planted");
+    expect([...pool.tokens]).toEqual([]);
   });
 
   it("takes only what the API sends", () => {
@@ -88,7 +101,8 @@ describe("its calls to Cognito", () => {
     await expect(pool(() => ({ ChallengeName: "SOFTWARE_TOKEN_MFA" })).signIn("ada", "p")).rejects.toThrow("SOFTWARE_TOKEN_MFA");
   });
   it("tells an account that is switched off, or isn't there, from a failure", async () => {
-    expect(await pool(() => { throw fails("NotAuthorizedException", "User is disabled."); }).signIn("ada", "p")).toBeUndefined();
+    expect(await pool(() => { throw fails("NotAuthorizedException", "User is disabled."); }).signIn("ada", "p")).toBe("off");
+    expect(await pool(() => { throw fails("NotAuthorizedException", "Password attempts exceeded"); }).signIn("ada", "p")).toBe("locked");
     await expect(pool(() => { throw fails("NotAuthorizedException", "Incorrect username or password."); }).signIn("ada", "p")).rejects.toThrow("Incorrect");
     expect(await pool(() => { throw fails("UserNotFoundException"); }).setPassword("ada", "p")).toBe(false);
     await expect(pool(() => { throw fails("AccessDeniedException"); }).setPassword("ada", "p")).rejects.toThrow();
@@ -111,9 +125,11 @@ describe("the functions it asks", () => {
     // What an older bright answers, which takes this for a web request
     await expect(new LambdaAfterReport("clean", "bright", lambda({ statusCode: 404 })).endInBright(["sub-ada"], false)).rejects.toThrow("didn't finish");
   });
-  it("carries on where there is none, and where there is nobody to name", async () => {
+  it("fails where a name is missing, and asks nothing where there is no bright or nobody to name", async () => {
     sent.length = 0;
-    await new LambdaAfterReport(undefined, undefined, lambda({})).clean(ask());
+    await expect(new LambdaAfterReport(undefined, undefined, lambda({})).clean(ask())).rejects.toThrow("isn't set up");
+    await expect(new LambdaAfterReport("clean", undefined, lambda({})).endInBright(["sub-ada"], true)).rejects.toThrow("isn't set up");
+    await new LambdaAfterReport("clean", "none", lambda({})).endInBright(["sub-ada"], true);
     await new LambdaAfterReport("clean", "bright", lambda({})).endInBright([], true);
     expect(sent).toEqual([]);
   });
@@ -127,38 +143,58 @@ describe("in 1NEON", () => {
     const s = await seed(repo, OP);
     uid = s.raj.id; email = s.raj.email; calls = []; down = ""; asked = undefined;
     await repo.table.write([{ put: { PK: `USER#${uid}`, SK: "COGNITO#sub-raj" }, guard: { always: true } }]);
-    const step = (name: string) => { if (down === name) throw new Error("down"); calls.push(name); };
+    const step = (name: string) => { if (down && name.startsWith(down)) throw new Error("down"); calls.push(name); };
     const directory = Object.assign(new MemoryDirectory(), { signOut: async () => step("sign out"), dropTotp: async () => step("no authenticator") });
     const after: AfterReport = {
-      clean: async (a) => { step("clean"); asked = a; },
-      endInBright: async (subs, reported) => step(`bright ${subs} ${reported}`),
+      clean: async (a) => { step("clean"); asked = a; return { subs: ["sub-raj", "sub-unseen"], kept: ["old"] }; },
+      endInBright: async (subs, reported, kept) => step(`bright ${subs} ${reported} ${kept}`),
+      trustInBright: async (subs, id) => step(`trust ${subs} ${id}`),
     };
     app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true, originSecret: "x" }, repo, directory, mailer: new MemoryMailer(), storage: new MemoryStorage(), afterReport: after });
   });
   const post = async (path: string, body: unknown = {}) => (await app.request(`/1NEON/api${path}`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email }, body: JSON.stringify(body) })).status;
 
-  it("cleans after everyone is out and the authenticator is off, then tells bright it was reported", async () => {
+  const FIRST = "bright sub-raj true undefined", LAST = "bright sub-raj,sub-unseen true old";
+
+  it("shuts bright to passkeys at once, cleans after everyone is out and the authenticator is off, then names the ones to keep", async () => {
     await repo.table.write([
       { put: { ...keys.passkey(uid, "old"), added: new Date(NOW - 90 * DAY).toISOString() }, guard: { always: true } },
       { put: { ...keys.passkey(uid, "new"), added: new Date(NOW - DAY).toISOString() }, guard: { always: true } },
       { put: { ...keys.passkeysListed(uid), at: new Date(NOW - DAY).toISOString() }, guard: { always: true } },
     ]);
     expect(await post("/auth/not-me", { token: await notMeToken(repo, uid) })).toBe(200);
-    expect(calls.slice(-4)).toEqual(["bright sub-raj false", "no authenticator", "clean", "bright sub-raj true"]);
+    expect(calls.slice(-3)).toEqual(["no authenticator", "clean", LAST]);
+    expect(calls.indexOf(FIRST)).toBeLessThan(calls.indexOf("sign out"));
     expect(calls.indexOf("sign out")).toBeLessThan(calls.indexOf("clean"));
     expect(asked).toMatchObject({ names: [email, "sub-raj"], revoked: ["new"], known: ["old"] });
     expect(Math.abs(asked!.since - (Date.now() - 7 * DAY))).toBeLessThan(60_000);
   });
-  it.each(["clean", "bright sub-raj true", "bright sub-raj false"])("keeps the link usable when this fails: %s", async (step) => {
+  it.each(["sign out", "no authenticator", "clean", "bright"])("does everything else, and keeps the link usable, when this fails: %s", async (step) => {
     const token = await notMeToken(repo, uid);
     down = step;
     expect(await post("/auth/not-me", { token })).toBe(500);
+    const after = ["sign out", "no authenticator", "clean", "bright"].filter((x) => x !== step);
+    for (const one of after) expect(calls.some((c) => c.startsWith(one)), one).toBe(true);
     down = "";
     expect(await post("/auth/not-me", { token })).toBe(200);
   });
-  it("signs out of bright with Sign out everywhere, and cleans nothing", async () => {
+  it("signs out of bright with Sign out everywhere, whichever side fails, and cleans nothing", async () => {
+    down = "bright";
+    expect(await post("/me/security/signout-all")).toBe(500);
+    expect(calls).toContain("sign out");
+    down = "sign out"; calls.length = 0;
+    expect(await post("/me/security/signout-all")).toBe(500);
+    expect(calls).toContain("bright sub-raj false undefined");
+    down = "";
     expect(await post("/me/security/signout-all")).toBe(200);
-    expect(calls).toContain("bright sub-raj false");
     expect(calls).not.toContain("clean");
+  });
+  it("tells bright of a passkey added here, only once the account was reported", async () => {
+    const add = () => post("/me/passkey/finish", { credential: { id: "fresh" } });
+    expect(await add()).toBe(200);
+    expect(calls).toEqual([]);
+    await repo.table.write([{ put: { ...keys.reported(uid), at: new Date().toISOString() }, guard: { always: true } }]);
+    expect(await add()).toBe(200);
+    expect(calls).toEqual(["trust sub-raj fresh"]);
   });
 });

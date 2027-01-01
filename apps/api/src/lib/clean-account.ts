@@ -24,11 +24,18 @@ export interface AccountKeys {
   setPassword(name: string, password: string): Promise<boolean>;
   /** Ends every sign-in, tokens included */
   signOut(name: string): Promise<void>;
-  /** Undefined for an account that is switched off, which nobody can sign in to */
-  signIn(name: string, password: string): Promise<{ sub: string; token: string } | undefined>;
+  /** Switches off Cognito's own authenticator, which would ask this sign-in for a code */
+  noAuthenticator(name: string): Promise<void>;
+  /** "off" for an account that is switched off, which nobody can sign in to. "locked" when wrong passwords, which anyone can
+   * send who knows the address, have shut password sign-in for a while */
+  signIn(name: string, password: string): Promise<{ sub: string; token: string } | "off" | "locked">;
   passkeys(token: string): Promise<Passkey[]>;
   removePasskey(token: string, id: string): Promise<void>;
 }
+
+/** `kept` are the passkeys still there, for bright to go on trusting. `later`: the password is new and everyone is out, but
+ * the passkeys couldn't be reached. 1NEON and bright refuse them, and the owner's next sign-in to 1NEON deletes them */
+export interface Cleaned { done: true; removed: number; subs: string[]; kept: string[]; later: boolean }
 
 // A passkey that was there can sign in, and add another, until it is gone. So it looks again until a look finds none
 const LOOKS = 5;
@@ -39,29 +46,34 @@ export const isCleanAccount = (event: unknown): event is CleanAccount => {
   return words(e?.names) && Number.isFinite(e?.since) && words(e?.revoked) && (e?.known === undefined || words(e.known));
 };
 
-export async function cleanAccount(at: AccountKeys, { names, since, revoked, known }: CleanAccount) {
+export async function cleanAccount(at: AccountKeys, { names, since, revoked, known }: CleanAccount): Promise<Cleaned> {
   const gone = new Set(revoked), own = known && new Set(known);
   // One with no date can't be shown to be older
   const added = (p: Passkey) => gone.has(p.id) || !(Date.parse(p.added ?? "") <= since) || (own !== undefined && !own.has(p.id));
-  const done = new Set<string>();
-  let removed = 0;
+  const done = new Set<string>(), kept = new Set<string>();
+  let removed = 0, later = false;
   for (const name of names) {
     if (done.has(name)) continue;
     for (let look = 1; ; look++) {
       const password = randomBytes(48).toString("base64url");
       if (!(await at.setPassword(name, password))) break;
       await at.signOut(name);
+      await at.noAuthenticator(name);
       const me = await at.signIn(name, password);
-      if (!me) break;
+      if (me === "locked") later = true;
+      if (me === "off" || me === "locked") break;
       done.add(me.sub);
-      const found = (await at.passkeys(me.token)).filter(added);
+      const held = await at.passkeys(me.token), found = held.filter(added);
       for (const p of found) await at.removePasskey(me.token, p.id);
       removed += found.length;
       // This sign-in ends too, so its token is no use to anyone
       await at.signOut(name);
-      if (!found.length) break;
+      if (!found.length) {
+        for (const p of held) kept.add(p.id);
+        break;
+      }
       if (look === LOOKS) throw new Error("passkeys keep being added");
     }
   }
-  return { done: true, removed };
+  return { done: true, removed, subs: [...done], kept: [...kept], later };
 }

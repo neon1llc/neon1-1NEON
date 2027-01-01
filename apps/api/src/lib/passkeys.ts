@@ -73,7 +73,7 @@ export async function revokeRecentPasskeys(repo: Repo, uid: string) {
   await repo.table.write([{ put: reported, guard: { always: true } }, ...recent.slice(0, 99).map((r) => ({ put: { ...r, revoked: true }, guard: { always: true as const } }))]);
 }
 
-async function reportedAt(repo: Repo, uid: string): Promise<number | undefined> {
+export async function reportedAt(repo: Repo, uid: string): Promise<number | undefined> {
   const key = keys.reported(uid);
   const row = await repo.table.get(key.PK, key.SK);
   return row ? Date.parse(String(row.at)) : undefined;

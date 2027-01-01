@@ -115,7 +115,7 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
 };
 
 /** The account's ids at Cognito: from the rows written at sign-in, and the older links from Cognito identity to person */
-async function subsOf(k: Kit, uid: string) {
+export async function subsOf(k: Kit, uid: string) {
   const rows = [...(await k.repo.table.query(`USER#${uid}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${uid}`, "SUBJECTREF#"))];
   return [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
 }
@@ -135,20 +135,42 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   await signOutAll(k.repo, user.id, revoker(k));
   await endFeeds(k.repo, user.id);
   await forget();
-  // bright has its own sign-ins on the same account, and its access tokens outlast Cognito's sign-out
-  await k.d.afterReport?.endInBright(subs, false);
   await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
 }
 
-/**
- * After "This wasn't me", once everyone is out: passkeys and passwords added at Cognito go, since bright and Cognito itself
- * take them whatever 1NEON has written down. Then bright ends what came in meanwhile, and what was lately made in this name.
- * Cognito's authenticator must be off by now (removeRecentFactors), or it would ask for a code
- */
-export async function cleanReported(k: Kit, user: User) {
+/** "Sign out everywhere": here and in bright, which has its own sign-ins on the same account, and whose access tokens outlast
+ * Cognito's sign-out. Each is done whether or not the other can be, and a failure of either is thrown */
+export async function signOutEverywhere(k: Kit, user: User) {
   const subs = await subsOf(k, user.id);
-  await k.d.afterReport?.clean({ names: [user.email, ...subs], ...(await passkeysToKeep(k.repo, user.id)) });
-  await k.d.afterReport?.endInBright(subs, true);
+  const ends = await Promise.allSettled([shutEverything(k, user, "signout.all", "Signed out everywhere"), k.d.afterReport?.endInBright(subs, false)]);
+  for (const end of ends) if (end.status === "rejected") throw end.reason;
+}
+
+/**
+ * "This wasn't me". Every part is tried, whichever fails, and then the first failure is thrown: the link stays usable, and
+ * all of it can be repeated. bright is told twice: at once, so it takes no passkey while the rest goes on, and at the end with
+ * the passkeys that are still the person's, and any account of theirs 1NEON had no id for
+ */
+export async function shutReported(k: Kit, user: User) {
+  const subs = await subsOf(k, user.id), failed: unknown[] = [];
+  const attempt = async <T>(what: string, run: () => Promise<T>, counts = true) => {
+    try { return await run(); } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: `after a report: ${what} failed`, name: (e as Error).name }));
+      if (counts) failed.push(e);
+      return undefined;
+    }
+  };
+  const after = k.d.afterReport;
+  const told = attempt("bright at first", async () => after?.endInBright(subs, true), false);
+  // Removed before the sign-out, so a failure there still leaves them gone, and again after it, for anything added meanwhile.
+  // A failure the first time doesn't keep anyone signed in
+  await attempt("removing factors at first", () => removeRecentFactors(k, user), false);
+  await attempt("signing out", () => shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere"));
+  await attempt("removing factors", () => removeRecentFactors(k, user));
+  const cleaned = after && await attempt("cleaning the account", async () => after.clean({ names: [user.email, ...subs], ...(await passkeysToKeep(k.repo, user.id)) }));
+  await told;
+  if (after) await attempt("bright", () => after.endInBright([...new Set([...subs, ...(cleaned?.subs ?? [])])], true, cleaned?.kept));
+  if (failed.length) throw failed[0];
 }
 
 /**

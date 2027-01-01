@@ -226,7 +226,7 @@ resource "aws_iam_role" "after_report" {
   permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.after_report_boundary}"
 }
 
-# Sets a password, signs in with it, and signs out everywhere. Passkeys are then read and deleted as the account itself
+# Switches off the authenticator, sets a password, signs in with it, and signs out everywhere. Passkeys are then read and deleted as the account itself
 data "aws_iam_policy_document" "after_report" {
   statement {
     sid       = "Logs"
@@ -235,7 +235,7 @@ data "aws_iam_policy_document" "after_report" {
   }
   statement {
     sid       = "Account"
-    actions   = ["cognito-idp:AdminSetUserPassword", "cognito-idp:AdminInitiateAuth", "cognito-idp:AdminUserGlobalSignOut"]
+    actions   = ["cognito-idp:AdminSetUserPassword", "cognito-idp:AdminInitiateAuth", "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminSetUserMFAPreference"]
     resources = [var.user_pool_arn]
   }
 }

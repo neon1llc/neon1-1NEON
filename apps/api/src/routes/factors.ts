@@ -2,12 +2,12 @@
 // authenticator app, text-message codes, and confirming it's you for admin actions.
 
 
-import { PASSKEY_ASK, hasPasskey, knowPasskey, listKnown, madeHere } from "../lib/passkeys.ts";
+import { PASSKEY_ASK, hasPasskey, knowPasskey, listKnown, madeHere, reportedAt } from "../lib/passkeys.ts";
 import { z } from "zod";
 import { factorRemovedEmail, passkeyEmail } from "../emails.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
-import { notMeLink } from "../lib/signins.ts";
+import { notMeLink, subsOf } from "../lib/signins.ts";
 import { body, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { PENDING_TOTP_MS, PENDING_TOTP_TRIES } from "../store/repo.ts";
@@ -35,7 +35,13 @@ export function factorRoutes(app: App, k: Kit) {
     if (!cfg.devAuth && !madeHere(credential, cfg.publicUrl)) fail(400, "passkey_address", "That passkey wasn't made on this page. Reload and try again.");
     await listKnown(repo, d.directory, user.id, tokenOf(c)).catch(() => undefined);
     await d.directory.finishPasskey(tokenOf(c), credential);
-    if (typeof credential.id === "string") await knowPasskey(repo, user.id, credential.id);
+    if (typeof credential.id === "string") {
+      const { id } = credential;
+      await knowPasskey(repo, user.id, id);
+      // Once an account was reported, bright takes only the passkeys it is told of. A failure leaves that one for 1NEON alone
+      if (d.afterReport && (await reportedAt(repo, user.id))) await d.afterReport.trustInBright(await subsOf(k, user.id), id)
+        .catch((e) => console.error(JSON.stringify({ level: "error", message: "bright not told of a passkey", name: (e as Error).name })));
+    }
     // The hint may lose a race with another profile save; the passkey itself is already in Cognito
     await repo.saveUser({ ...user, strongAuth: true, passkey: true, version: user.version + 1, updatedAt: now(), updatedBy: user.id }, user.version).catch((e) => {
       if (!(e instanceof ConflictError)) throw e;
