@@ -440,8 +440,8 @@ export function Dialog({ open, onClose, children, label, className, ownClose, se
     if (!open && d.open) { leave(d); d.close(); }
     setShown(open);
   }, [open]);
-  // Many panels are removed by their page instead of closed: they leave the same way
-  useLayoutEffect(() => { const d = ref.current; return () => { if (d?.querySelector(":scope > .dlg")) leave(d); }; }, []);
+  // Many panels are removed by their page instead of closed: they leave the same way, and closing them first gives the focus back
+  useLayoutEffect(() => { const d = ref.current; return () => { if (!d?.querySelector(":scope > .dlg")) return; leave(d); d.close(); }; }, []);
   // What it held stays for the one draw its way out is copied from; a page often empties it as it closes
   const held = useRef(children);
   if (open) held.current = children;

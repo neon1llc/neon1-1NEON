@@ -26,6 +26,9 @@ const DAY_MS = 430;
 const WEEK_MS = 2400;
 const KIND: Record<MomentKind, string> = { decision: "Decision", approval: "Approval", delivery: "Delivery", date: "Date moved", phase: "Phase" };
 
+const root = () => document.documentElement;
+const boardCards = () => document.querySelectorAll<HTMLElement>(".wk-bd [data-card]");
+const scrolled = () => scrollY || document.body.scrollTop;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
 
 /** "about 40 seconds", "about 2 minutes" */
@@ -34,6 +37,14 @@ export function lengthWords(ms: number) {
   if (s < 90) return `about ${s} seconds`;
   const m = Math.round(s / 60);
   return `about ${m} minutes`;
+}
+
+/** The view's reach to the window's bottom goes as the line does, so the page moves up once and smoothly */
+function giveBack(wk: HTMLElement) {
+  const from = wk.offsetHeight, css = getComputedStyle(wk);
+  wk.style.minHeight = "";
+  // No height: the whole page went with the line. With less motion the length is nothing, so it is there at once
+  if (from) wk.animate({ minHeight: [`${from}px`, `${wk.offsetHeight}px`] }, { duration: parseFloat(css.getPropertyValue("--t-base")) * 850, easing: css.getPropertyValue("--ease") });
 }
 
 /** The line's phases: one stretch for each lane the project stood in, as a share of the whole line */
@@ -75,11 +86,11 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
     if (to === here.current) return;
     const moved = slide && canSlide() ? new Set(onDay(pb, to).steps.map((s) => s.id)) : undefined;
     if (!moved?.size) return go(to);
-    const name = () => document.querySelectorAll<HTMLElement>(".wk-bd [data-card]").forEach((el) => { el.style.viewTransitionName = moved.has(el.dataset.card ?? "") ? `pb-${el.dataset.card}` : ""; });
+    const name = () => boardCards().forEach((el) => { el.style.viewTransitionName = moved.has(el.dataset.card ?? "") ? `pb-${el.dataset.card}` : ""; });
     name();
-    document.documentElement.dataset.fade = "";
+    root().dataset.fade = "";
     const t = document.startViewTransition(() => { flushSync(() => go(to)); name(); });
-    const done = () => { delete document.documentElement.dataset.fade; document.querySelectorAll<HTMLElement>(".wk-bd [data-card]").forEach((el) => { el.style.viewTransitionName = ""; }); };
+    const done = () => { delete root().dataset.fade; boardCards().forEach((el) => { el.style.viewTransitionName = ""; }); };
     t.finished.then(done, done);
   }, [pb, go]);
 
@@ -100,32 +111,31 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
   // Its height, for whatever floats at the window's bottom to stand clear of it
   const dock = useRef<HTMLElement>(null);
   useEffect(() => {
-    const el = dock.current, root = document.documentElement;
-    if (!el) return;
+    const el = dock.current, wk = el?.parentElement;
+    if (!wk) return;
     const fit = () => {
       // In a short window, or where larger text pushes the bar over the board down to it, the line scrolls with the page
       // instead of covering them. The list a phone opens on a tap doesn't count: the line mustn't move from under the finger
-      const list = isPhone() ? el.querySelector<HTMLElement>(".pb-day")?.offsetHeight ?? 0 : 0, line = el.offsetHeight - list, css = getComputedStyle(root);
-      const bar = el.parentElement?.querySelector(".wk-bar")?.getBoundingClientRect().bottom ?? 0, big = ["--ctl-user", "--content-user"].some((k) => Number(css.getPropertyValue(k)) > 1.2);
-      const tall = line > window.innerHeight * 0.4 || (big && bar + (window.scrollY || document.body.scrollTop) + el.offsetHeight + (document.querySelector<HTMLElement>(".tabbar")?.offsetHeight ?? 0) > window.innerHeight);
+      const list = isPhone() ? el.querySelector<HTMLElement>(".pb-day")?.offsetHeight ?? 0 : 0, line = el.offsetHeight - list, css = getComputedStyle(root());
+      const bar = wk.querySelector(".wk-bar")?.getBoundingClientRect().bottom ?? 0, big = ["--ctl-user", "--content-user"].some((k) => Number(css.getPropertyValue(k)) > 1.2);
+      const tall = line > innerHeight * 0.4 || (big && bar + scrolled() + el.offsetHeight + (document.querySelector<HTMLElement>(".tabbar")?.offsetHeight ?? 0) > innerHeight);
       el.toggleAttribute("data-tall", tall);
-      root.style.setProperty("--pb-h", tall ? "0px" : `${el.offsetHeight}px`);
+      root().style.setProperty("--pb-h", tall ? "0px" : `${el.offsetHeight}px`);
     };
     const seen = new ResizeObserver(fit);
     seen.observe(el);
     // The line keeps its place while the board above it grows and shrinks from day to day: the Work view reaches the
     // window's bottom, so the line stands there on a short day as it does on a long one
-    const wk = el.parentElement;
     const reach = () => {
-      if (!wk) return;
       wk.style.minHeight = "";
-      const top = wk.getBoundingClientRect().top + (window.scrollY || document.body.scrollTop);
-      wk.style.minHeight = `${Math.max(0, window.innerHeight - top)}px`;
+      const top = wk.getBoundingClientRect().top + scrolled();
+      // Below the window's end this is less than nothing, which the browser leaves out
+      wk.style.minHeight = `${innerHeight - top}px`;
     };
     reach();
     const turn = () => { reach(); fit(); };
     window.addEventListener("resize", turn);
-    return () => { seen.disconnect(); root.style.removeProperty("--pb-h"); window.removeEventListener("resize", turn); if (wk) wk.style.minHeight = ""; };
+    return () => { seen.disconnect(); root().style.removeProperty("--pb-h"); window.removeEventListener("resize", turn); giveBack(wk); };
   }, []);
 
   const play = () => {

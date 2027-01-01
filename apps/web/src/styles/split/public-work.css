@@ -279,7 +279,9 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 }
 @media (width <= 640px) {
   /* Access and people are as wide as their words ("1 person" stays on one line); "active yesterday" takes the rest */
-  .ctr:not(.head) { grid-template-columns: var(--hit) auto auto minmax(0, 1fr) var(--hit); column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; }
+  .ctr:not(.head) { grid-template-columns: var(--hit) auto auto minmax(0, 1fr) var(--hit); column-gap: var(--sp-2); row-gap: 0; align-items: start; }
+  /* Each later line brings its own space, so the details' space eases in and out with them */
+  .ctr:not(.head) > [role="cell"]:nth-child(n + 4):not(.ct-more) { margin-top: var(--sp-1); }
 }
 @media (width <= 640px) {
   .ctr > [role="cell"]:nth-child(4) { grid-area: 2 / 2; }

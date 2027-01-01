@@ -2,10 +2,16 @@
    Tokens only, so every look and mode follows. The line stays at the bottom of the window while the board scrolls,
    and the day's list keeps one height, so the slider is where the pointer left it on every day. */
 
+/* The line's height (playback.tsx). A length by name, so what stands clear of the line, Neo's button and a phone's page end, moves with it */
+@property --pb-h { syntax: "<length>"; inherits: true; initial-value: 0px; }
+:root { transition: --pb-h calc(var(--t-base) * .85) var(--ease); }
+
 /* The Work view is a column while the line is open, and the line takes its end: it never rides up and down with the board */
 .wk:has(> .pb) { display: flex; flex-direction: column; }
 .wk:has(> .pb) > * { flex: none; }
-.pb { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: var(--sp-3) var(--pad-card); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); min-width: 0; }
+/* The room is kept under the board, not over the line: an automatic margin of the line's own can't ease as it leaves */
+.wk > :has(+ .pb) { margin-block-end: auto; }
+.pb { position: sticky; bottom: 0; z-index: 2; padding: var(--sp-3) var(--pad-card); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); min-width: 0; }
 .pb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .pb-now { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .pb-lane { font: var(--t-note) var(--mono); padding: 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: none; }
