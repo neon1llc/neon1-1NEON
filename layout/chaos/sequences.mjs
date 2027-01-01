@@ -32,7 +32,7 @@ export function kit(page, base, c, win, look) {
   t.center = async (name) => { await t.need(name); const b = await where(name).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   t.tap = (p) => page.mouse.click(p.x, p.y);
   t.open = () => page.evaluate(() => window.__chaos.openNow());
-  t.isOpen = async () => { const o = await t.open(); return o.dialogs.length > 0 || o.side || o.expanded > 0; };
+  t.isOpen = async () => { const o = await t.open(); return o.dialogs.length > 0 || o.side || o.expanded > 0 || await page.locator(".n1chat.n1chat-portal:visible").count() > 0; };
   t.note = (kind, detail) => t.notes.push({ kind, detail });
   /** Closes whatever is open the way a person would: Escape, as often as it takes (no more than four times) */
   t.reset = async () => {

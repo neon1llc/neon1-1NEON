@@ -114,7 +114,8 @@ async function main() {
       const page = await context.newPage();
       let busy = 0;
       page.on("request", (r) => { busy++; if (!["GET", "HEAD", "OPTIONS"].includes(r.method()) && r.url().includes("/api/")) dirty = true; });
-      for (const done of ["requestfinished", "requestfailed"] as const) page.on(done, () => busy--);
+      page.on("requestfinished", () => busy--);
+      page.on("requestfailed", () => busy--);
       page.on("dialog", (d) => void d.dismiss());
       const settle = async () => {
         for (let i = 0; i < 40; i++) {
@@ -135,7 +136,7 @@ async function main() {
       const list = await page.evaluate<Control[]>(LIST);
       if (!list.some((x) => x.kind === c.kind && x.nth === c.nth)) return undefined;
       const el = await page.$(`[data-twice=${JSON.stringify(`${c.kind}@${c.nth}`)}]`);
-      await el?.evaluate((e) => (e as HTMLElement).scrollIntoView({ block: "center", behavior: "instant" }));
+      await el?.evaluate((e) => (e as unknown as { scrollIntoView(o: object): void }).scrollIntoView({ block: "center", behavior: "instant" }));
       return el ?? undefined;
     };
 
