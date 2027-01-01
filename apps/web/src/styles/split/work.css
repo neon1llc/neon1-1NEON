@@ -289,6 +289,7 @@
   .kinds-cols:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); align-items: start; }
 }
 .contract-form { margin-top: var(--sp-3); }
+.contract-form label > select { display: block; }
 /* New project (new-project.tsx), after Linear's and Plane's create dialogs: a title-sized name, a summary, and one
    row of property buttons whose menus hold the choices */
 .form.cp { max-width: 44rem; display: grid; gap: var(--sp-3); }

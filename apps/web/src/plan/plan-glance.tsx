@@ -3,7 +3,7 @@
 
 
 import type { Project } from "@1neon/domain";
-import { clockDay, isClosed, stagesFor, todayIn } from "@1neon/domain";
+import { clockDay, isOver, stagesFor, todayIn } from "@1neon/domain";
 import { Link } from "react-router";
 import { useDeliverables, useParts } from "../lib/work.ts";
 import { deliverableWords, dueWords, isComplete, lateWords, nearestDeliverable, orderParts, progressWords, timingWords } from "./plan-logic.ts";
@@ -17,8 +17,8 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
   const { org } = useOrg();
   const ds = useDeliverables(org.id, p.id).data;
   const ps = useParts(org.id, p.id).data;
-  // A closed project has no work running; Plan keeps the record
-  if (!ds || !ps || isClosed(stagesFor(org, p), p.stageId)) return null;
+  // A closed or ended project has no work running; Plan keeps the record
+  if (!ds || !ps || isOver(p, stagesFor(org, p))) return null;
   const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
   const part = orderParts(ps).running[0];
   const next = nearestDeliverable(ds);

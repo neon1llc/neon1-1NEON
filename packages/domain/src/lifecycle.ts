@@ -7,7 +7,7 @@
 import { disputeOpen, lateOn } from "./billing.ts";
 import { businessDaysBetween } from "./decisions.ts";
 import { isClosed, stepOf, type Item, type Project, type ProjectRole, type Step } from "./model.ts";
-import { dateIn, plusDays } from "./timing.ts";
+import { dateIn, longDay, plusDays } from "./timing.ts";
 
 
 /** Business days a client has to review handed-over work */
@@ -95,12 +95,12 @@ export function pauseProblem(reason: "waiting" | "overdue" | "other", s: Contrac
   if (s.paused) return "This project is already paused.";
   if (reason === "waiting") {
     if (!s.waiting) return "Record what you're waiting on first, with Waiting on you.";
-    if (today < s.mayPauseForDelayFrom!) return `The agreement allows a pause for this delay from ${s.mayPauseForDelayFrom}, 10 business days after the notice.`;
+    if (today < s.mayPauseForDelayFrom!) return `The agreement allows a pause for this delay from ${longDay(s.mayPauseForDelayFrom!)}, 10 business days after the notice.`;
   }
   if (reason === "overdue") {
     if (!s.overdue.length) return `No undisputed amount is more than ${OVERDUE_PAUSE_DAYS} days overdue.`;
     if (!s.payNotice) return "Send notice to pay first.";
-    if (today < s.mayPauseForPaymentFrom!) return `The agreement allows this pause from ${s.mayPauseForPaymentFrom}, ${PAY_NOTICE_BUSINESS_DAYS} business days after the notice to pay.`;
+    if (today < s.mayPauseForPaymentFrom!) return `The agreement allows this pause from ${longDay(s.mayPauseForPaymentFrom!)}, ${PAY_NOTICE_BUSINESS_DAYS} business days after the notice to pay.`;
   }
   return undefined;
 }
@@ -115,12 +115,12 @@ export function endProblem(reason: "notice" | "waiting" | "other", s: ContractSt
     if (!noticeSent) return "Say the date the written notice was sent.";
     if (noticeSent > today) return "The notice can't be dated in the future.";
     const from = plusDays(noticeSent, END_NOTICE_DAYS);
-    if (today < from) return `The agreement allows ending on written notice from ${from}: ${END_NOTICE_DAYS} days after the notice was sent.`;
+    if (today < from) return `The agreement allows ending on written notice from ${longDay(from)}: ${END_NOTICE_DAYS} days after the notice was sent.`;
   }
   if (reason === "waiting") {
     if (!s.waiting) return "Record what you're waiting on first, with Waiting on you.";
     if (!s.endNotice) return "Send notice of the intended ending first.";
-    if (today < s.mayEndForDelayFrom!) return `The agreement allows ending for this delay from ${s.mayEndForDelayFrom}: ${DELAY_END_DAYS} days after the delay notice, with ${END_NOTICE_DAYS} days' notice of the ending.`;
+    if (today < s.mayEndForDelayFrom!) return `The agreement allows ending for this delay from ${longDay(s.mayEndForDelayFrom!)}: ${DELAY_END_DAYS} days after the delay notice, with ${END_NOTICE_DAYS} days' notice of the ending.`;
   }
   return undefined;
 }
