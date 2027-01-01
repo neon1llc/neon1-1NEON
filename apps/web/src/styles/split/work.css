@@ -572,6 +572,7 @@
 @media (width > 640px) {
   .ct-name { padding-left: calc(var(--ctl-h-sm) + var(--sp-2)); }
   .ct-name > .ct-fold { margin-left: calc(-1 * (var(--ctl-h-sm) + var(--sp-2))); }
+  .ct-name > a { max-width: 100%; }
 }
 .ct-fold { display: inline-grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
 .ct-fold:hover { color: var(--accent); }
