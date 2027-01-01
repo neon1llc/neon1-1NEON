@@ -1,4 +1,4 @@
-# infra/modules/api/functions.tf - The API and pre sign-up functions, their logs, and the texts that reach the API.
+# infra/modules/api/functions.tf - The API, pre sign-up, and after-report functions, their logs, and the texts that reach the API.
 
 
 # Placeholders until the first deploy. The trigger lets only our own invites through
@@ -15,6 +15,14 @@ data "archive_file" "trigger_placeholder" {
   output_path             = "${path.module}/.placeholder-trigger.zip"
   source_content_filename = "index.mjs"
   source_content          = "export const handler = async (e) => { if (e.triggerSource === 'PreSignUp_AdminCreateUser') return e; throw new Error('Not invited'); };\n"
+}
+
+# Fails until real code ships, so a report says it didn't go through instead of passing over this step
+data "archive_file" "after_report_placeholder" {
+  type                    = "zip"
+  output_path             = "${path.module}/.placeholder-after-report.zip"
+  source_content_filename = "index.mjs"
+  source_content          = "export const handler = async () => { throw new Error('Not shipped yet'); };\n"
 }
 
 # Log groups are declared so retention is set; the default keeps logs forever
@@ -72,6 +80,8 @@ locals {
     TURNSTILE_SECRET_PARAM              = aws_ssm_parameter.turnstile_secret.name
     NOTIFY_FUNCTION                     = var.notify_function_arn
     VERIFY_FUNCTION                     = var.verify_function_arn
+    AFTER_REPORT_FUNCTION               = aws_lambda_function.after_report.arn
+    BRIGHT_FUNCTION                     = coalesce(var.bright_function_arn, "none")
     HUMAN_CHECK                         = var.human_check ? "1" : ""
     WORKER_FUNCTION                     = var.worker ? "${var.name}-worker" : ""
     PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
@@ -234,6 +244,37 @@ resource "aws_lambda_function" "trigger" {
   logging_config {
     log_format = "JSON"
     log_group  = aws_cloudwatch_log_group.trigger.name
+  }
+
+  lifecycle { ignore_changes = [filename, source_code_hash] }
+}
+
+# The after-report function's logs, kept as long as the API's
+resource "aws_cloudwatch_log_group" "after_report" {
+  name              = "/aws/lambda/${var.name}-after-report"
+  retention_in_days = var.log_retention_days
+}
+
+# After "This wasn't me", it takes the passkeys and passwords added to the account at Cognito (handlers/after-report.ts). Only
+# the API calls it, and only it may set a password or sign in as someone
+resource "aws_lambda_function" "after_report" {
+  function_name = "${var.name}-after-report"
+  role          = aws_iam_role.after_report.arn
+  runtime       = "nodejs24.x"
+  architectures = ["arm64"]
+  handler       = "index.handler"
+  memory_size   = 512
+  # As long as the API waits for it (after-report.ts)
+  timeout  = 10
+  filename = data.archive_file.after_report_placeholder.output_path
+
+  environment {
+    variables = { USER_POOL_ID = var.user_pool_id, CLIENT_ID = var.after_report_client_id, NODE_OPTIONS = "--enable-source-maps" }
+  }
+
+  logging_config {
+    log_format = "JSON"
+    log_group  = aws_cloudwatch_log_group.after_report.name
   }
 
   lifecycle { ignore_changes = [filename, source_code_hash] }

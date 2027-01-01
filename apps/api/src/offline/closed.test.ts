@@ -17,7 +17,7 @@ const quiet = { logLevel: "silent", write: false } as const;
 
 describe("a deployed build", () => {
   it.each([["production", ""], ["dev, with machine sign-in", "1"]])("has none of the offline mode in it: %s", async (_name, machine) => {
-    for (const handler of ["api", "auth-triggers"]) {
+    for (const handler of ["api", "auth-triggers", "after-report"]) {
       const r = await build({ ...handlerBuild(handler, { machine }), ...quiet, metafile: true });
       const inputs = Object.keys(r.metafile!.inputs);
       expect(inputs).toContain(`src/handlers/${handler}.ts`);

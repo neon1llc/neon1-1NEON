@@ -57,7 +57,7 @@ neon1 works to keep the portal available and secure, but it's provided "as is" a
 ### 5. Ending access
 
 - Your organization can stop using 1NEON at any time, and anyone with a free account can ask neon1 to delete it.
-- An admin can download its data from Settings (Download everything) while the organization is open, and can ask neon1 for it at any time. The download leaves out private messages between someone else and neon1, and options and invoices neon1 hasn't shared yet. neon1 keeps access to your organization while work is under way; once every project is closed, an admin can remove that access from People, and give it back later.
+- An admin can download its data from Settings (Download everything) while the organization is open, and can ask neon1 for it at any time. The [privacy policy](https://neon1.tech/knowledge/policies/privacy/#getting-a-copy-or-deleting) says what the download leaves out. neon1 keeps access to your organization while work is under way; once every project is closed, an admin can remove that access from People, and give it back later.
 - neon1 may suspend or turn off an account that breaks these terms or puts others at risk, and will tell you why unless the law or a security reason prevents it.
 - Two suspensions happen automatically.
 - A client organization with no sign-in or change for 60 days is suspended, after reminder emails to its admins at 30, 45, and 53 days. A paused project, a care plan, or an invoice still owing holds that count.
@@ -91,11 +91,11 @@ bright, at neon1.tech/bright, is neon1's place to learn and be tutored. It uses 
 - A child under 13 joins only through a parent's or guardian's own verified account, after the parent agrees to each use of the child's information.
 - That parent can invite the other parent, or approve one who uses a parent code, and that parent then has the same choices.
 - A sign-in card or PIN opens the child's account, so keep it as you would a key.
-- A parent can leave while another parent is linked, and can't remove another parent.
+- A parent can't remove another parent. [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/#who-can-use-it) says when a parent can leave.
 - From 13, a parent can move the child to their own account.
 - A parent or guardian who links a learner under 18 accepts these terms for that learner and is responsible for how the learner uses bright.
 
-- **Teens.** A linked guardian sees a teen's sessions, assignments, messages, recaps, and skill levels, and the tutor sees the teen's practice. A teen's notebook and pages stay private unless the teen shares them, and what a teen shares with the tutor, the guardian sees too. A teen with their own account decides whether to delete their data. A guardian's access ends when the learner turns 18. The [privacy policy](https://neon1.tech/knowledge/policies/privacy/) says who sees what.
+- **Teens.** A linked guardian sees a teen's tutoring and practice, and what a teen shares with the tutor. A teen's notebook and pages stay private unless the teen shares them. A teen with their own account decides whether to delete their data. A guardian's access ends when the learner turns 18. [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/#who-sees-what) lists who sees what.
 - **Courses and tutoring.** The courses are free. Tutoring is arranged with neon1 directly, and its price and schedule are agreed before it starts. Live sessions aren't recorded, and you agree not to record one without the consent of everyone in it and, for a learner under 18, of a guardian.
 - **AI drafts.** These aren't turned on yet. A tutor can have AI draft a recap or message from their own notes. A draft is automated and can be wrong, so check what matters with your tutor. Drafts about a learner under 18 stay off until a parent or guardian allows them, and a teen can stop them. neon1 pays for them. [Privacy in bright](https://neon1.tech/knowledge/policies/privacy-bright/#ai-in-bright) says what is sent to a model.
 - **Ending.** Section 5 applies. Erasing a learner's bright data, or withdrawing a parent's consent, follows the privacy policy and doesn't delete the shared neon1 account.

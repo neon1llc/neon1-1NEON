@@ -5,8 +5,8 @@
 // them, delete the passkeys in Cognito that aren't theirs, then delete their PASSKEYS row and every
 // PASSKEY# row (USER#<id>). Their next sign-in takes the list again.
 //
-// "This wasn't me" marks recent ones revoked: they sign nobody in, and are deleted at Cognito at the
-// next sign-in, the first time there is an access token to do it with. From then on only passkeys 1NEON
+// "This wasn't me" marks recent ones revoked: they sign nobody in, and are deleted at Cognito straight away
+// (clean-account.ts), with a second look at the next sign-in. From then on only passkeys 1NEON
 // knows are accepted for that account; to lift that, delete its REPORTED row too.
 
 import type { User } from "@1neon/domain";
@@ -56,6 +56,15 @@ export async function revokedPasskeys(repo: Repo, uid: string): Promise<Set<stri
   return new Set((await passkeyRows(repo, uid)).filter((r) => r.revoked === true).map(idOf));
 }
 
+/** What the clean-up at Cognito goes by (lib/clean-account.ts). Without a full list, one 1NEON never saw may be the person's own */
+export async function passkeysToKeep(repo: Repo, uid: string) {
+  const rows = await passkeyRows(repo, uid);
+  const marker = keys.passkeysListed(uid);
+  const listed = Boolean(await repo.table.get(marker.PK, marker.SK));
+  const ids = (revoked: boolean) => rows.filter((r) => (r.revoked === true) === revoked).map(idOf);
+  return { since: Date.now() - RECENT_MS, revoked: ids(true), own: ids(false), ...(listed ? { known: ids(false) } : {}) };
+}
+
 /** After "This wasn't me": stop trusting every passkey added in the last seven days */
 export async function revokeRecentPasskeys(repo: Repo, uid: string) {
   const since = Date.now() - RECENT_MS;
@@ -64,7 +73,7 @@ export async function revokeRecentPasskeys(repo: Repo, uid: string) {
   await repo.table.write([{ put: reported, guard: { always: true } }, ...recent.slice(0, 99).map((r) => ({ put: { ...r, revoked: true }, guard: { always: true as const } }))]);
 }
 
-async function reportedAt(repo: Repo, uid: string): Promise<number | undefined> {
+export async function reportedAt(repo: Repo, uid: string): Promise<number | undefined> {
   const key = keys.reported(uid);
   const row = await repo.table.get(key.PK, key.SK);
   return row ? Date.parse(String(row.at)) : undefined;

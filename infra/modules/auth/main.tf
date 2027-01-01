@@ -72,6 +72,9 @@ variable "google_client_secret_parameter" {
 }
 
 
+# Session tracking is on, so that signing someone out everywhere also ends their sign-in on Cognito's own pages, which otherwise
+# goes on for an hour. The AWS provider can't set it yet. Once for each pool:
+#   aws cognito-idp set-user-pool-session-configuration --user-pool-id <id> --user-session-tracking ENABLED --token-session MaxPerUser=100
 # Essentials tier: free to 10,000 monthly users and required for passwordless and passkeys
 resource "aws_cognito_user_pool" "main" {
   name                     = var.name
@@ -197,6 +200,27 @@ resource "aws_cognito_user_pool_client" "web" {
 }
 
 
+# For the after-report function alone (modules/api): a password sign-in that takes AWS credentials as well, so the ID by itself
+# opens nothing
+resource "aws_cognito_user_pool_client" "after_report" {
+  name                          = "${var.name}-after-report"
+  user_pool_id                  = aws_cognito_user_pool.main.id
+  generate_secret               = false
+  explicit_auth_flows           = ["ALLOW_ADMIN_USER_PASSWORD_AUTH"]
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
+  # The shortest Cognito takes
+  access_token_validity  = 5
+  id_token_validity      = 5
+  refresh_token_validity = 60
+  token_validity_units {
+    access_token  = "minutes"
+    id_token      = "minutes"
+    refresh_token = "minutes"
+  }
+}
+
+
 # Managed Login v2 on auth.neon1.tech, using the existing wildcard certificate
 resource "aws_cognito_user_pool_domain" "main" {
   domain                = var.auth_domain
@@ -242,6 +266,12 @@ output "user_pool_arn" {
 output "client_id" {
   description = "ID of the web app's sign-in client"
   value       = aws_cognito_user_pool_client.web.id
+}
+
+
+output "after_report_client_id" {
+  description = "ID of the sign-in client only the after-report function uses"
+  value       = aws_cognito_user_pool_client.after_report.id
 }
 
 

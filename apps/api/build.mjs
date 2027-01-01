@@ -7,7 +7,7 @@ import { handlerBuild } from "./bundle.ts";
 
 
 // One bundle per Lambda function; names match dist/ folders the deploy workflow zips
-const handlers = ["api", "auth-triggers"];
+const handlers = ["api", "auth-triggers", "after-report"];
 // The commit being built, reported by /health so the live version is visible; "dev" locally
 const version = (process.env.GITHUB_SHA ?? "dev").slice(0, 7);
 // Dev automation's sign-in (src/machine.ts) is compiled in only when asked for (dev.yml); every other build drops it

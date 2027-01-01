@@ -9,6 +9,7 @@ import { CognitoAuth } from "../auth.ts";
 import { loadConfig, type Config } from "../config.ts";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck, LambdaWorker } from "../services.ts";
+import { afterReport } from "../after-report.ts";
 import { LambdaVerifier } from "../lib/verify.ts";
 import { counted } from "../lib/signs.ts";
 import { recordRefusals, type RefusalMetric } from "../lib/refusals.ts";
@@ -175,6 +176,7 @@ const deps: Deps = {
   pusher,
   notifier,
   pass: cfg.verifyFunction ? new LambdaPass(cfg.verifyFunction) : undefined,
+  afterReport: afterReport(cfg),
   // The site forms' human check, where neon1-verify is set up and the switch is on
   verify: cfg.humanCheck && cfg.verifyFunction ? new LambdaVerifier(cfg.verifyFunction) : undefined,
   replies,

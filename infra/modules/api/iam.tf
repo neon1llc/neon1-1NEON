@@ -99,6 +99,21 @@ data "aws_iam_policy_document" "api" {
       resources = [statement.value]
     }
   }
+  # After "This wasn't me": cleans the account at Cognito, with rights this role doesn't have
+  statement {
+    sid       = "AfterReportInvoke"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.after_report.arn]
+  }
+  # bright, told when an account is signed out everywhere or reported
+  dynamic "statement" {
+    for_each = var.bright_function_arn == "" ? [] : [var.bright_function_arn]
+    content {
+      sid       = "BrightInvoke"
+      actions   = ["lambda:InvokeFunction"]
+      resources = [statement.value]
+    }
+  }
   # neon1-notify's reply secret, to sign project messages' Reply-To addresses
   dynamic "statement" {
     for_each = var.reply_secret_parameter == "" ? [] : [var.reply_secret_parameter]
@@ -202,4 +217,30 @@ data "aws_iam_policy_document" "trigger" {
 resource "aws_iam_role_policy" "trigger" {
   role   = aws_iam_role.trigger.id
   policy = data.aws_iam_policy_document.trigger.json
+}
+
+# The after-report function's role, under a ceiling of its own: the API's doesn't allow these
+resource "aws_iam_role" "after_report" {
+  name                 = "${var.name}-after-report"
+  assume_role_policy   = data.aws_iam_policy_document.lambda_trust.json
+  permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.after_report_boundary}"
+}
+
+# Switches off the authenticator, sets a password, signs in with it, and signs out everywhere. Passkeys are then read and deleted as the account itself
+data "aws_iam_policy_document" "after_report" {
+  statement {
+    sid       = "Logs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.after_report.arn}:*"]
+  }
+  statement {
+    sid       = "Account"
+    actions   = ["cognito-idp:AdminSetUserPassword", "cognito-idp:AdminInitiateAuth", "cognito-idp:AdminUserGlobalSignOut", "cognito-idp:AdminSetUserMFAPreference"]
+    resources = [var.user_pool_arn]
+  }
+}
+
+resource "aws_iam_role_policy" "after_report" {
+  role   = aws_iam_role.after_report.id
+  policy = data.aws_iam_policy_document.after_report.json
 }

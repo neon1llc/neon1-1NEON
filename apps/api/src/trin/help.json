@@ -1,26 +1,51 @@
 {
- "ref": "feat/no-ai-credit",
- "commit": "55b28bfb5f4d4c24215071ed4cb2e009c75c1323",
- "digest": "sha256:a391389a8ef61135d40b0d86e4bd1d22f3a83c66f4e75c7425733efac20cfad4",
- "chars": 103494,
+ "ref": "next/2027-01-02",
+ "commit": "633d18128c0ae2b0bd1eb89b71eefdb45f1677d8",
+ "digest": "sha256:6f4c4eb6ff352e18ec4a56f5c3dcd58fb774efbf224896f705c58d04332c1fd6",
+ "chars": 106061,
  "pieces": [
   {
-   "title": "How 1NEON accounts work — How it goes",
-   "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-it-goes",
-   "text": "How it goes\n1. **Sign up.** Give your email, your name, and which describes you best. A code emailed to you finishes it.\n   - Organization name unless you're an individual (optional for \"Something else\"), and, if you like, a website or location.\n   - You agree to the [terms](https://neon1.tech/1NEON/terms) and must be at least 18.\n2. **Outline a project.** **Next step** on Home and the project's **Overview** show [six optional parts](#what-to-write), with a tip for each one missing.\n3. **Ask for a first read.** Under **Next step**, choose one to three projects and add a note of a sentence or two.\n   - The reply comes by email. It isn't a design, a proposal, or the paid [assessment](../engagement/ways-to-engage.md#assessment) with costed next steps.\n   - neon1 gets your request 30 minutes after your last change, so you can edit or withdraw it until then.\n4. **Talk, if you like.** Message neon1 in the chat (the round Neo button, then **neon1**), or book a call from **Next step** ([other ways and hours](../engagement/contact.md)). Options come afterward, in writing.\n5. **Become a client, if it fits.** You and neon1 agree on the work, and your account becomes a client account. Everything you wrote stays, and the outline becomes the plan.\n\nneon1 works remotely across the US, and on site by arrangement. Outside the US, ask."
+   "title": "How neon1 accounts work — One sign-in",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#one-sign-in",
+   "text": "One sign-in\nYour email is your account. Sign in with a code sent to it, or with a passkey. There's no password.\n\n- **Signed in separately.** Signing in or out of 1NEON or bright leaves the other as it is. **Sign out everywhere** in 1NEON ends both, bright within 15 minutes.\n- **Passkeys.** If you use both, add your passkey in 1NEON. One added in bright signs you in to 1NEON but can't confirm approvals or admin actions there.\n- **1NEON's extra checks.** An authenticator app or text-message code set up in 1NEON is used only there.\n- **Separate records.** Your 1NEON organization doesn't see your learning, and parents linked in bright don't see your projects."
   },
   {
-   "title": "How 1NEON accounts work — What it holds",
+   "title": "How neon1 accounts work — Adding the other one",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#adding-the-other-one",
+   "text": "Adding the other one\n- **You have 1NEON.** Sign in to [bright](https://neon1.tech/bright/) with the same email, then give your birth month.\n- **You have bright.** Choose [Create an account](https://neon1.tech/1NEON/?signup=1) in 1NEON with the same email, or open an invite. You must be 18 or older."
+  },
+  {
+   "title": "How neon1 accounts work — How they differ",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-they-differ",
+   "text": "How they differ\n| | 1NEON | bright |\n| --- | --- | --- |\n| Age | 18 and up | 13 and up |\n| Stays signed in | Up to 30 days; ends after 14 unused, or 4 hours without **remember me** | Adults: 30 days if they choose. Teens: until the browser closes |\n| Deleted when quiet | Free accounts, after 30 days without a change | Learning data, after 12 months without study |\n\nDeleting your data in bright keeps your sign-in and 1NEON. If 1NEON deletes a free account, the sign-in stays when you've used bright. To delete the sign-in itself, email [privacy@neon1.tech](mailto:privacy@neon1.tech)."
+  },
+  {
+   "title": "How neon1 accounts work — bright accounts",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#bright-accounts",
+   "text": "bright accounts\nThe courses are free, and many open without signing in. An account keeps your levels and notebook.\n\n- **Adults** learn alone or with a tutor.\n- **Teens 13 to 17** learn alone. Tutoring needs a linked parent or guardian, who sees sessions, messages, levels, and shared work until 18.\n- **Children under 13** can't join yet. When they can, it will be through a parent's account.\n\n[bright help](../faq/bright-help.md) has courses, families, and tutoring, and [Privacy in bright](../policies/privacy-bright.md) has who sees what."
+  },
+  {
+   "title": "How neon1 accounts work — Free accounts",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#free-accounts",
+   "text": "Free accounts\n[Create an account](https://neon1.tech/1NEON/?signup=1) to write down a project before any call."
+  },
+  {
+   "title": "How neon1 accounts work — How it goes",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-it-goes",
+   "text": "How it goes\n1. **Sign up.** Give your email, your name, and which describes you best. A code emailed to you finishes it.\n   - Organization name unless you're an individual (optional for \"Something else\"), and, if you like, a website or location.\n   - You agree to the [terms](https://neon1.tech/1NEON/terms) and must be at least 18.\n2. **Outline a project.** **Next step** on Home and the project's **Overview** show [six optional parts](#what-to-write), with a tip for each one missing.\n3. **Ask for a first read.** Under **Next step**, choose one to three projects and add a note of a sentence or two.\n   - The reply comes by email. It isn't a design, a proposal, or the paid [assessment](../engagement/ways-to-engage.md#assessment) with costed next steps.\n   - neon1 gets your request 30 minutes after your last change, so you can edit or withdraw it until then.\n4. **Talk, if you like.** Message neon1 in the chat (the round Neo button, then **neon1**), or book a call from **Next step** ([other ways and hours](../engagement/contact.md)). Options come afterward, in writing.\n5. **Become a client, if it fits.** You and neon1 agree on the work, and your account becomes a client account. Everything you wrote stays, and the outline becomes the plan.\n\nWork is remote across the US, and on site by arrangement. Outside the US, ask."
+  },
+  {
+   "title": "How neon1 accounts work — What it holds",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-it-holds",
    "text": "What it holds\n| | Free | Client |\n| --- | --- | --- |\n| Projects | 3 | No limit |\n| Open items per project | 50 | No limit |\n| Largest file | 25 MB | 100 MB |\n| People | You, 2 editors, 5 viewers | Your whole team |\n| Invitations sent | 10 a day, 30 a month | No limit |\n| Proposals and invoices | Once we work together | Yes |\n| Who sees it | You, invitees, and neon1 | Your team and neon1 |\n\n- **Free file limit:** 10 files, 50 MB in all: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint.\n- **Both can** sign the service agreement, approve an option, initial a change, and accept a handover (free accounts confirm it's you first), message neon1 in the chat, and, where it's turned on, use Neo's Project tab (free accounts share a smaller monthly limit)."
   },
   {
-   "title": "How 1NEON accounts work — How long it lasts",
+   "title": "How neon1 accounts work — How long it lasts",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-long-it-lasts",
    "text": "How long it lasts\n```mermaid\n%% alt: Timeline of a free account. The clock starts at your last change. Reminders come on days 7 and 14, a final notice on day 21, and the account is deleted on day 30. Keep it 30 more days, pressed once, adds 30 days to the deletion date shown.\nflowchart TD\n  s[\"Your last<br/>change\"]:::keep --> r[\"Days 7 and 14<br/>reminders\"]:::step --> f[\"Day 21<br/>final notice\"]:::warn --> d[\"Day 30<br/>deleted\"]:::gone\n  f -.->|\"Keep it 30 more days\"| k[\"Deletion date<br/>moves 30 days\"]:::keep\n\n  classDef step fill:#e8f5ea,stroke:#246f38,color:#123d1b\n  classDef warn fill:#fff1e3,stroke:#e07b14,color:#4a2700\n  classDef gone fill:#ffffff,stroke:#16201a,stroke-width:1.5px,color:#16201a\n  classDef keep fill:#ffffff,stroke:#246f38,stroke-dasharray:4 3,color:#123d1b\n```\n\n- **Any change** starts the clock again. Home shows the date your account is kept until, with **Keep it 30 more days** (once), which adds 30 days to that date. **Download a copy** any time.\n- **Outline tips** come by email about 3 and 7 days after your last change, while an outline is unfinished and nothing is waiting on neon1. Turn them off under Outline tips in your profile's Notifications."
   },
   {
-   "title": "How 1NEON accounts work — What to write",
+   "title": "How neon1 accounts work — What to write",
    "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-to-write",
    "text": "What to write\nEvery part is optional, and a short answer is enough: about a dozen real characters counts, an unanswered starter question doesn't. The first three parts make a project outlined, all six fully outlined. The examples are made up, for a building-supply yard.\n\n| Part | Write | Example | Later becomes |\n| --- | --- | --- | --- |\n| **What it is** | The project in a sentence or two: the summary on the Overview. | \"Turn phone and email quote requests into one queue, so none are missed.\" | The proposal's scope. |\n| **How it works today** | One real example, answered in Needs. | \"On Tuesday a contractor's email for 40 sheets of drywall sat unseen for three days.\" | The starting point Observe measures against. |\n| **What done looks like** | What will be true: the outcome on the Overview. | \"Every request gets a quote within one business day.\" | The checks in Verify. |\n| **Who and what it touches** | The people and tools: an answered question or a system added in Needs. | \"Two counter staff and the owner. Email, the phone line, and the inventory spreadsheet.\" | The handover in Normalize: accounts, access, and training. |\n| **How we'll know it worked** | A measure and where it is now, added in Observe. | \"Quote time, now about 2 days.\" | Tracked in Observe, before and after. |\n| **Timing and limits** | A target date, budget, or must-nots. | \"Before the spring rush, with nothing that changes the till.\" | The proposal's schedule and constraints. |\n\nSection 3 of the [terms of use](https://neon1.tech/1NEON/terms) covers these accounts, and the [privacy and data policy](https://neon1.tech/knowledge/policies/privacy-1neon/#free-accounts) covers what sign-up collects, including Cloudflare's invisible check that you're a person. Signing up doesn't add you to a mailing list."
   },
@@ -32,7 +57,7 @@
   {
    "title": "1NEON help: Is 1NEON free?",
    "href": "/1NEON/faqs#is-1neon-free",
-   "text": "Is 1NEON free?\nYes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/) has the limits, and [Why 1NEON exists](https://neon1.tech/knowledge/products/1neon-why/) has the reasons."
+   "text": "Is 1NEON free?\nYes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How neon1 accounts work](https://neon1.tech/knowledge/guides/free-accounts/) has the limits, and [Why 1NEON exists](https://neon1.tech/knowledge/products/1neon-why/) has the reasons."
   },
   {
    "title": "1NEON help: Who can see our projects?",
@@ -335,6 +360,11 @@
    "text": "What's a passkey?\nA sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. A security key needs a PIN set on it first. Add one under Two-step verification on your profile. [Watch it](https://neon1.tech/1NEON/live?play=passkey)."
   },
   {
+   "title": "1NEON help: Is this the same account as bright?",
+   "href": "/1NEON/faqs#is-this-the-same-account-as-bright",
+   "text": "Is this the same account as bright?\nYes, one email signs in to both, and each keeps its own records. [How neon1 accounts work](https://neon1.tech/knowledge/guides/free-accounts/)."
+  },
+  {
    "title": "1NEON help: How do I change my name or the look?",
    "href": "/1NEON/faqs#how-do-i-change-my-name-or-the-look",
    "text": "How do I change my name or the look?\nOpen your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. Settings, at the top of the menu, sets theme, light or dark, size, and motion. [Watch it](https://neon1.tech/1NEON/live?play=profile)."
@@ -467,7 +497,7 @@
   {
    "title": "1NEON help: Can I start without a call?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Can I start without a call?\nYes. [Start a 1NEON account](https://neon1.tech/1NEON/?signup=1), outline up to three projects, and ask for a first read. neon1 replies by email. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/).\n\nRather talk? [Book a call](https://calendly.com/book-neon1/initial)."
+   "text": "Can I start without a call?\nYes. [Start a 1NEON account](https://neon1.tech/1NEON/?signup=1), outline up to three projects, and ask for a first read. The reply comes by email. [How neon1 accounts work](https://neon1.tech/knowledge/guides/free-accounts/).\n\nRather talk? [Book a call](https://calendly.com/book-neon1/initial)."
   },
   {
    "title": "1NEON help: How is the cost worked out?",
@@ -477,7 +507,7 @@
   {
    "title": "1NEON help: Why is so much of neon1 free?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Why is so much of neon1 free?\nBecause the knowledge in it was already public, and neon1 doesn't think that is worth a paywall. What's paid is a person's time on your own problem."
+   "text": "Why is so much of neon1 free?\nBecause the knowledge in it was already public, and that isn't worth a paywall. What's paid is a person's time on your own problem."
   },
   {
    "title": "1NEON help: How long does a project take?",
@@ -487,17 +517,17 @@
   {
    "title": "1NEON help: Can you finish or fix something someone else built?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Can you finish or fix something someone else built?\nYes. neon1 starts with an [assessment](../engagement/ways-to-engage.md#assessment) of what exists, then finishes, repairs, or replaces it as a scoped project. One small thing that's broken can go straight to a [quick fix](../engagement/pricing.md#quick-fixes)."
+   "text": "Can you finish or fix something someone else built?\nYes. It starts with an [assessment](../engagement/ways-to-engage.md#assessment) of what exists, then finishes, repairs, or replaces it as a scoped project. One small thing that's broken can go straight to a [quick fix](../engagement/pricing.md#quick-fixes)."
   },
   {
    "title": "1NEON help: Who owns what you build?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Who owns what you build?\nYou do, once it's paid for: what neon1 makes for you, down to the configurations, scripts, documents, and training material. Where it uses one of neon1's own tools, you get a permanent license to that tool. Your data and accounts are yours throughout. The [service agreement](../engagement/service-agreement.md#ownership) has the terms."
+   "text": "Who owns what you build?\nYou do, once it's paid for: everything made for you, down to the configurations, scripts, documents, and training material. Where it uses one of neon1's own tools, you get a permanent license to that tool. Your data and accounts are yours throughout. The [service agreement](../engagement/service-agreement.md#ownership) has the terms."
   },
   {
    "title": "1NEON help: What happens after it's finished?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "What happens after it's finished?\nYou run it, with a runbook, a walkthrough, and every account in your name. If something doesn't work as agreed, tell neon1 within 30 days of handover and the fix is free. To have it looked after, add a [care plan](../engagement/ways-to-engage.md#ongoing-care)."
+   "text": "What happens after it's finished?\nYou run it, with a runbook, a walkthrough, and every account in your name. If something doesn't work as agreed, say so within 30 days of handover and the fix is free. To have it looked after, add a [care plan](../engagement/ways-to-engage.md#ongoing-care)."
   },
   {
    "title": "1NEON help: When do you work?",
@@ -517,7 +547,7 @@
   {
    "title": "1NEON help: How do you treat our data and accounts?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "How do you treat our data and accounts?\nneon1 uses only the access the job needs, keeps your information confidential, and removes its access when the work is done. A short [service agreement](../engagement/service-agreement.md) covers it, and health data starts with a Business Associate Agreement."
+   "text": "How do you treat our data and accounts?\nAccess is limited to what the job needs, your information stays confidential, and the access is removed when the work is done. A short [service agreement](../engagement/service-agreement.md) covers it, and health data starts with a Business Associate Agreement."
   },
   {
    "title": "1NEON help: Do you use AI?",
@@ -527,17 +557,17 @@
   {
    "title": "1NEON help: What if a project needs a specialist?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "What if a project needs a specialist?\nneon1 helps source and vet the right one, such as a licensed installer, an independent auditor, or a penetration tester, and their role goes into the proposal. neon1 also works with your lawyer, accountant, or auditor on the technical side."
+   "text": "What if a project needs a specialist?\nneon1 helps source and vet the right one, such as a licensed installer, an independent auditor, or a penetration tester, and their role goes into the proposal. Your lawyer, accountant, or auditor gets help on the technical side too."
   },
   {
    "title": "1NEON help: What do we keep if a project stops partway?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "What do we keep if a project stops partway?\nWhat you need to carry on: the work done so far with its records, accounts in your name, and vendors that already bill you. neon1 returns your access and credentials and refunds any unearned balance. The [service agreement](../engagement/service-agreement.md) has the terms."
+   "text": "What do we keep if a project stops partway?\nWhat you need to carry on: the work done so far with its records, accounts in your name, and vendors that already bill you. Your access and credentials come back, and any unearned balance is refunded. The [service agreement](../engagement/service-agreement.md) has the terms."
   },
   {
    "title": "1NEON help: Do you earn anything from what you recommend?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you earn anything from what you recommend?\nneon1 adds no markup to anything it buys for you, and tells you about any referral fee or benefit before you decide."
+   "text": "Do you earn anything from what you recommend?\nNothing bought for you is marked up, and you hear about any referral fee or benefit before you decide."
   },
   {
    "title": "1NEON help: Will you publish our project?",
@@ -547,7 +577,7 @@
   {
    "title": "1NEON help: Do you tutor?",
    "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
-   "text": "Do you tutor?\nYes, with [bright](../products/bright.md) for the sessions and lessons. neon1 tutors math, physics, electricity and magnetism, coding, and computer logic, one-on-one or in a small group, for any age. Children under 13 join through a parent's account. Sessions fit the same [working hours](#when-do-you-work). [bright help](bright-help.md) answers more. To ask about tutoring, [book a first call](../engagement/contact.md)."
+   "text": "Do you tutor?\nYes, with [bright](../products/bright.md) for the sessions and lessons. Tutoring covers math, physics, electricity and magnetism, coding, and computer logic, one-on-one or in a small group, for any age. Children under 13 join through a parent's account. Sessions fit the same [working hours](#when-do-you-work). [bright help](bright-help.md) answers more. To ask about tutoring, [book a first call](../engagement/contact.md)."
   },
   {
    "title": "1NEON help: Do you run security training?",
@@ -657,7 +687,7 @@
   {
    "title": "1NEON guide: every page, what it shows, and who can do what — Home",
    "href": "/1NEON/faqs",
-   "text": "Home\n`/1NEON/o/{org}/workspace`.\n\nHome is a grid of cards. It starts with **Needs you**, **Coming up**, and **Project updates**, plus **Next step**, setup, and suggestions while they apply; the rest wait under View. **View** shows or hides each one, grouped as **To do**, **Movement**, **Visuals**, and **Shortcuts**, with each card's urgent, suggested, and to-know counts. Every organization offers the same cards; only setup and suggestion cards come and go. **Arrange** moves and resizes them, **Tidy up** repacks them, and the layout follows the person to any device.\n\n- **Visuals** holds the charts, each off until turned on in View: **Projects at a glance**, **Projects by phase**, **Numbers**, **Finished per week** (eight weeks), **Project health**, and **Delivery** (open and overdue work, the on-time rate, days to a decision, and measures at target). Hovering a number says how it's counted. The old Insights address, `/1NEON/o/{org}/insights`, opens Home at these charts. View also offers **Overdue and blocked**, **Away this week**, **Activity log**, and **Quick links**.\n\n- **Needs you** lists what's waiting on you, most pressing first, each with its action: **See and pay** (an invoice due, overdue, or whose bank payment failed, but not one clearing, for the one person asked to pay it), **Compare options**, **Review and approve** (a change or purchase waiting on the decision maker), **Review and accept**, **Review it** (work handed over with no steps to sign for, until its review date), **Upload file**, or **Open**. neon1 sees invoice drafts with **Check it**. Empty, it says \"You're all caught up\".\n- **Coming up** is the calendar. It shows a month at a time: work due, targets, each invoice still owed, and the organization's events. Choose a day to see it. Times are in the organization's time zone, which shows beside each one. **Add to calendar** beside a date makes a calendar file with that one date for your own calendar; the file is a copy and doesn't follow later changes. **Subscribe** gives a client's own people a private address that a calendar app reads their dates from and keeps current: titles and dates only, shown once, made after a second step, and ended by **Turn off**, **Replace**, or signing out everywhere. Editors add leave, closures, meetings, or care plan dates. Under it are **Past**, **Overdue**, **Upcoming**, and **Repeated**.\n- **Get started** is a setup checklist that disappears once done: the tour, a first project (editors), inviting the team, and a second step for admin actions (admins).\n- **Your account**, in a free account only, shows the date it's deleted if nothing changes, with **Keep it 30 more days** (once) and **Download a copy**.\n- **Get to know 1NEON**, on in a free account and under View for clients, has **Message neon1**, **A sample project**, **From sign-up to client** (**The guided walkthrough** for clients), **Try the demo**, **FAQs**, and, in a free account, **How accounts work**. View hides it, and the profile's Tutorial setting brings it back.\n- **Next step**, for editors and admins (not neon1's own people), is where a project goes from outlined to its first read. A free account always sees it. A client organization sees it while a project is waiting for a first read, or a request for one is saved.\n  - With no projects, it says to outline one (up to three) with **Start a project**.\n  - A free account lists each project with a six-segment meter of outline sections written, a tip for what's missing, and **Continue**. A fully outlined project says \"Fully outlined\" with **Review**. A client organization sees only what was sent and when.\n  - Under the list, a required note of at least 20 characters and a checkbox for each project, up to three. **Request a first read** opens a last look at the projects, the note, and what each could still say. **Submit request** (or **Submit request anyway**) locks the box. **Keep editing** goes back.\n  - A saved request goes to neon1 30 minutes after its last change, and never within an hour of the previous email. Until then **Edit** unlocks it and **Withdraw** stops it. After it goes, the card says \"Sent\" with the date, and an edit sends neon1 \"First read request updated\". The reply comes by email.\n  - In a free account, **message neon1**, **book a 30-minute call**, or **ask for an email** (a call request with an optional note, once a week). A client organization sees **Message neon1** or **contact neon1**. Neither the call nor the first read needs the other first.\n\nHow the first read and outline work is in [how 1NEON accounts work](../guides/free-accounts.md#what-to-write)."
+   "text": "Home\n`/1NEON/o/{org}/workspace`.\n\nHome is a grid of cards. It starts with **Needs you**, **Coming up**, and **Project updates**, plus **Next step**, setup, and suggestions while they apply; the rest wait under View. **View** shows or hides each one, grouped as **To do**, **Movement**, **Visuals**, and **Shortcuts**, with each card's urgent, suggested, and to-know counts. Every organization offers the same cards; only setup and suggestion cards come and go. **Arrange** moves and resizes them, **Tidy up** repacks them, and the layout follows the person to any device.\n\n- **Visuals** holds the charts, each off until turned on in View: **Projects at a glance**, **Projects by phase**, **Numbers**, **Finished per week** (eight weeks), **Project health**, and **Delivery** (open and overdue work, the on-time rate, days to a decision, and measures at target). Hovering a number says how it's counted. The old Insights address, `/1NEON/o/{org}/insights`, opens Home at these charts. View also offers **Overdue and blocked**, **Away this week**, **Activity log**, and **Quick links**.\n\n- **Needs you** lists what's waiting on you, most pressing first, each with its action: **See and pay** (an invoice due, overdue, or whose bank payment failed, but not one clearing, for the one person asked to pay it), **Compare options**, **Review and approve** (a change or purchase waiting on the decision maker), **Review and accept**, **Review it** (work handed over with no steps to sign for, until its review date), **Upload file**, or **Open**. neon1 sees invoice drafts with **Check it**. Empty, it says \"You're all caught up\".\n- **Coming up** is the calendar. It shows a month at a time: work due, targets, each invoice still owed, and the organization's events. Choose a day to see it. Times are in the organization's time zone, which shows beside each one. **Add to calendar** beside a date makes a calendar file with that one date for your own calendar; the file is a copy and doesn't follow later changes. **Subscribe** gives a client's own people a private address that a calendar app reads their dates from and keeps current: titles and dates only, shown once, made after a second step, and ended by **Turn off**, **Replace**, or signing out everywhere. Editors add leave, closures, meetings, or care plan dates. Under it are **Past**, **Overdue**, **Upcoming**, and **Repeated**.\n- **Get started** is a setup checklist that disappears once done: the tour, a first project (editors), inviting the team, and a second step for admin actions (admins).\n- **Your account**, in a free account only, shows the date it's deleted if nothing changes, with **Keep it 30 more days** (once) and **Download a copy**.\n- **Get to know 1NEON**, on in a free account and under View for clients, has **Message neon1**, **A sample project**, **From sign-up to client** (**The guided walkthrough** for clients), **Try the demo**, **FAQs**, and, in a free account, **How accounts work**. View hides it, and the profile's Tutorial setting brings it back.\n- **Next step**, for editors and admins (not neon1's own people), is where a project goes from outlined to its first read. A free account always sees it. A client organization sees it while a project is waiting for a first read, or a request for one is saved.\n  - With no projects, it says to outline one (up to three) with **Start a project**.\n  - A free account lists each project with a six-segment meter of outline sections written, a tip for what's missing, and **Continue**. A fully outlined project says \"Fully outlined\" with **Review**. A client organization sees only what was sent and when.\n  - Under the list, a required note of at least 20 characters and a checkbox for each project, up to three. **Request a first read** opens a last look at the projects, the note, and what each could still say. **Submit request** (or **Submit request anyway**) locks the box. **Keep editing** goes back.\n  - A saved request goes to neon1 30 minutes after its last change, and never within an hour of the previous email. Until then **Edit** unlocks it and **Withdraw** stops it. After it goes, the card says \"Sent\" with the date, and an edit sends neon1 \"First read request updated\". The reply comes by email.\n  - In a free account, **message neon1**, **book a 30-minute call**, or **ask for an email** (a call request with an optional note, once a week). A client organization sees **Message neon1** or **contact neon1**. Neither the call nor the first read needs the other first.\n\nHow the first read and outline work is in [how neon1 accounts work](../guides/free-accounts.md#what-to-write)."
   },
   {
    "title": "1NEON guide: every page, what it shows, and who can do what — Projects, the board, and phases",
@@ -692,7 +722,7 @@
   {
    "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Getting in",
    "href": "/1NEON/faqs",
-   "text": "Getting in\nPeople join by invitation or by making their own free account. An admin of the organization, or neon1, invites a person by email, and they open the link and enter their email. When sign-up is open, someone new chooses **Create an account** on the sign-in screen and gives:\n\n- An email, their name (one name is fine), which describes them best, and their organization's name (not asked of an individual, optional for **Something else**).\n- Optionally, a website or public page, a city and state (a state alone, or a place outside the US), and how they found neon1.\n\nEach field is checked as it's filled in. The email's domain must take mail and the address can't be blocked, temporary, or on a list of malicious domains (the form says which, and offers a review), a website must look like a web address (it's never visited), and a US city is spelled properly when it's on the public places list and kept as typed when it isn't.\n\nEither way, people sign in with an 8-digit code sent to their email (valid a few minutes, in the browser that asked), or with a passkey once added. **remember me** keeps you signed in for up to 30 days. A sign-in nobody uses ends after 14 days, or 4 hours without **remember me**, and an open page nobody touches doesn't count as use. There are no passwords. The first sign-in offers a one-minute welcome tour.\n\nA free account holds:\n\n- Up to 3 projects.\n- 50 open items in a project (finished ones don't count).\n- 10 files, 25 MB each, 50 MB in all.\n- You and up to two more editors, plus up to five viewers.\n\nA free account can sign the service agreement, approve an option neon1 shares, agree to a purchase, initial a change, and accept a handover. Quotes, proposals, invoices, and payments open once neon1 converts it to a client account. A client account takes files up to 100 MB: documents, pictures, audio, video, data files, and archives, but no programs or scripts (a zip file is fine). The first read, the call, and deletion timing are in [How 1NEON accounts work](../guides/free-accounts.md). **Keep it 30 more days** (once) and **Download a copy** are on Home's **Your account**.\n\nAn email address can't be changed on the profile. An admin invites the new address and deactivates the old one."
+   "text": "Getting in\nPeople join by invitation or by making their own free account. An admin of the organization, or neon1, invites a person by email, and they open the link and enter their email. When sign-up is open, someone new chooses **Create an account** on the sign-in screen and gives:\n\n- An email, their name (one name is fine), which describes them best, and their organization's name (not asked of an individual, optional for **Something else**).\n- Optionally, a website or public page, a city and state (a state alone, or a place outside the US), and how they found neon1.\n\nEach field is checked as it's filled in. The email's domain must take mail and the address can't be blocked, temporary, or on a list of malicious domains (the form says which, and offers a review), a website must look like a web address (it's never visited), and a US city is spelled properly when it's on the public places list and kept as typed when it isn't.\n\nEither way, people sign in with an 8-digit code sent to their email (valid a few minutes, in the browser that asked), or with a passkey once added. **remember me** keeps you signed in for up to 30 days. A sign-in nobody uses ends after 14 days, or 4 hours without **remember me**, and an open page nobody touches doesn't count as use. There are no passwords. The first sign-in offers a one-minute welcome tour.\n\nA free account holds:\n\n- Up to 3 projects.\n- 50 open items in a project (finished ones don't count).\n- 10 files, 25 MB each, 50 MB in all.\n- You and up to two more editors, plus up to five viewers.\n\nA free account can sign the service agreement, approve an option neon1 shares, agree to a purchase, initial a change, and accept a handover. Quotes, proposals, invoices, and payments open once neon1 converts it to a client account. A client account takes files up to 100 MB: documents, pictures, audio, video, data files, and archives, but no programs or scripts (a zip file is fine). The first read, the call, and deletion timing are in [How neon1 accounts work](../guides/free-accounts.md). **Keep it 30 more days** (once) and **Download a copy** are on Home's **Your account**.\n\nAn email address can't be changed on the profile. An admin invites the new address and deactivates the old one."
   },
   {
    "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Confirming it's you",

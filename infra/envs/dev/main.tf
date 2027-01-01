@@ -148,6 +148,8 @@ module "api" {
   user_pool_id            = module.auth.user_pool_id
   user_pool_arn           = module.auth.user_pool_arn
   client_id               = module.auth.client_id
+  after_report_client_id  = module.auth.after_report_client_id
+  after_report_boundary   = "neon1-boundary-1neon-dev-after-report"
   sms_number_arn          = var.texts_live ? module.sms.number_arn : ""
   sms_number              = var.texts_live ? module.sms.number : ""
   sms_inbound_topic_arn   = var.texts_live ? module.sms.inbound_topic_arn : ""
@@ -156,6 +158,8 @@ module "api" {
   # neon1's own alerts (chat, contact, bugs, feedback, requests) and their phone push go through the neon1-notify
   # service, which holds the Pushover keys; the API reads none
   notify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-notify-dev"
+  # bright, told when an account is signed out everywhere or reported
+  bright_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:bright-dev-api"
   # neon1-verify: told to pass a browser that just signed in, and, once switched on, the site forms' human check
   verify_function_arn = "arn:aws:lambda:us-east-1:${data.aws_caller_identity.current.account_id}:function:neon1-verify-dev"
   human_check         = var.human_check

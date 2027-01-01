@@ -18,7 +18,7 @@ import { owePasses } from "./passforget.ts";
 import { PASS_COOKIE } from "./verify.ts";
 import { RECENT_MS } from "./hold.ts";
 import { endFeeds } from "./calfeed.ts";
-import { revokeRecentPasskeys } from "./passkeys.ts";
+import { passkeysToKeep, revokeRecentPasskeys } from "./passkeys.ts";
 
 
 // Sign-ins are kept briefly; changes to the account keep the audit period
@@ -119,6 +119,12 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
   else if (k.cfg.sessionKey || k.cfg.originSecret) console.error(JSON.stringify({ level: "error", message: "stored sign-in not opened, so not revoked at Cognito" }));
 };
 
+/** The account's ids at Cognito: from the rows written at sign-in, and the older links from Cognito identity to person */
+export async function subsOf(k: Kit, uid: string) {
+  const rows = [...(await k.repo.table.query(`USER#${uid}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${uid}`, "SUBJECTREF#"))];
+  return [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
+}
+
 /**
  * Every device out, every pass gone, Cognito's refresh tokens revoked. Cognito goes first and a
  * failure is thrown, so nobody is told they're signed out when they may not be
@@ -129,14 +135,54 @@ export async function shutEverything(k: Kit, user: User, what: string, summary: 
   // A failure of this first pass must not stop the sign-outs; the last pass still throws
   await endFeeds(k.repo, user.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "calendar addresses not ended at first", name: (e as Error).name })));
   const forget = await owePasses(k, user);
-  // Both the rows written at sign-in and the older links from Cognito identity to person
-  const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
-  const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
-  for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
+  const subs = await subsOf(k, user.id);
+  // 1NEON's own sessions end whether or not Cognito answers
+  const [atCognito] = await Promise.allSettled([(async () => { for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name); })()]);
   await signOutAll(k.repo, user.id, revoker(k));
   await endFeeds(k.repo, user.id);
   await forget();
+  if (atCognito.status === "rejected") throw atCognito.reason;
   await noteSignOut(k, user.id, what, summary, "was signed out everywhere");
+}
+
+/** "Sign out everywhere": here and in bright, which has its own sign-ins on the same account, and whose access tokens outlast
+ * Cognito's sign-out. Each is done whether or not the other can be, and a failure of either is thrown */
+export async function signOutEverywhere(k: Kit, user: User) {
+  const subs = await subsOf(k, user.id);
+  const ends = await Promise.allSettled([shutEverything(k, user, "signout.all", "Signed out everywhere"), k.d.afterReport?.endInBright(subs, false)]);
+  for (const end of ends) if (end.status === "rejected") throw end.reason;
+}
+
+/**
+ * "This wasn't me". Every part is tried, whichever fails, and then the first failure is thrown: the link stays usable, and
+ * all of it can be repeated. bright is told twice: at once, so it takes no passkey while the rest goes on, and at the end with
+ * the passkeys that are still the person's, and any account of theirs 1NEON had no id for
+ */
+export async function shutReported(k: Kit, user: User) {
+  const subs = await subsOf(k, user.id), failed: unknown[] = [];
+  const attempt = async <T>(what: string, run: () => Promise<T>, counts = true) => {
+    try { return await run(); } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: `after a report: ${what} failed`, name: (e as Error).name }));
+      if (counts) failed.push(e);
+      return undefined;
+    }
+  };
+  const after = k.d.afterReport;
+  const told = attempt("bright at first", async () => after?.endInBright(subs, true), false);
+  // Removed before the sign-out, so a failure there still leaves them gone, and again after it, for anything added meanwhile.
+  // A failure the first time doesn't keep anyone signed in
+  await attempt("removing factors at first", () => removeRecentFactors(k, user), false);
+  await attempt("signing out", () => shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere"));
+  await attempt("removing factors", () => removeRecentFactors(k, user));
+  const cleaned = after && await attempt("cleaning the account", async () => {
+    const { own, ...go } = await passkeysToKeep(k.repo, user.id);
+    const done = await after.clean({ names: [user.email, ...subs], ...go });
+    // Couldn't be reached: go by 1NEON's own list, as its sign-in does
+    return { subs: done.subs, kept: done.later ? own : done.kept };
+  });
+  await told;
+  if (after) await attempt("bright", () => after.endInBright([...new Set([...subs, ...(cleaned?.subs ?? [])])], true, cleaned?.kept));
+  if (failed.length) throw failed[0];
 }
 
 /**

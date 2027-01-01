@@ -111,6 +111,23 @@ variable "client_id" {
   type        = string
 }
 
+variable "after_report_client_id" {
+  description = "ID of the sign-in client only the after-report function uses"
+  type        = string
+}
+
+variable "after_report_boundary" {
+  description = "Permission ceiling for the after-report function's role (neon1-aws-core github/)"
+  type        = string
+  default     = "neon1-boundary-1neon-after-report"
+}
+
+variable "bright_function_arn" {
+  description = "ARN of bright's API function, told when an account is signed out everywhere; empty tells it nothing"
+  type        = string
+  default     = ""
+}
+
 # The toll-free number texts come from (its ARN)
 variable "sms_number_arn" {
   description = "ARN of the number texts are sent from"

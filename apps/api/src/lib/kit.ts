@@ -8,6 +8,7 @@ import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
 import type { Config } from "../config.ts";
 import type { Directory, HumanCheck, Mailer, Notifier, Pusher, Storage, Texter, PassService, Worker } from "../services.ts";
+import type { AfterReport } from "../after-report.ts";
 import type { Repo } from "../store/repo.ts";
 import type { TrinModel } from "../trin/trin.ts";
 import type { WriteOp } from "../store/types.ts";
@@ -41,6 +42,8 @@ export interface Deps {
   pass?: PassService;
   // Optional: the worker for long jobs. Without it they run inside the request (lib/jobs.ts)
   worker?: Worker;
+  /** What ends beyond 1NEON itself with a sign-out everywhere or "This wasn't me" */
+  afterReport?: AfterReport;
   // Optional: reply-by-email for project messages (lib/reply.ts)
   replies?: Replies;
   auth?: CognitoAuth;

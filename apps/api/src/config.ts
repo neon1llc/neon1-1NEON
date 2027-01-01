@@ -77,6 +77,9 @@ export interface Config {
   verifyFunction?: string;
   /** The function that does long jobs; unset means they run inside the request (WORKER_FUNCTION) */
   workerFunction?: string;
+  /** The function that takes what was added to a reported account at Cognito, and bright's, which ends its sign-ins there (after-report.ts) */
+  cleanFunction?: string;
+  brightFunction?: string;
   /** Whether the site's public forms ask neon1-verify (HUMAN_CHECK=1); off by default */
   humanCheck?: boolean;
   /** The secret CloudFront adds to every request (x-origin-verify), and whether requests without it are refused */
@@ -149,6 +152,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     notifyFunction: env.NOTIFY_FUNCTION || undefined,
     verifyFunction: env.VERIFY_FUNCTION || undefined,
     workerFunction: env.WORKER_FUNCTION || undefined,
+    cleanFunction: env.AFTER_REPORT_FUNCTION || undefined,
+    brightFunction: env.BRIGHT_FUNCTION || undefined,
     humanCheck: env.HUMAN_CHECK === "1",
     originSecret: env.ORIGIN_SECRET || undefined,
     originSecretParam: env.ORIGIN_SECRET_PARAM || undefined,

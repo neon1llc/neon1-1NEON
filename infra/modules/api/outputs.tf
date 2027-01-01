@@ -27,6 +27,11 @@ output "trigger_function" {
   value       = aws_lambda_function.trigger.function_name
 }
 
+output "after_report_function" {
+  description = "Name of the function that cleans a reported account"
+  value       = aws_lambda_function.after_report.function_name
+}
+
 output "trigger_arn" {
   description = "ARN of the sign-up trigger's function"
   value       = aws_lambda_function.trigger.arn

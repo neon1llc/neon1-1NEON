@@ -33,6 +33,11 @@ variable "trigger_function" {
   type        = string
 }
 
+variable "report_function" {
+  description = "Name of the function that cleans a reported account"
+  type        = string
+}
+
 variable "api_id" {
   description = "ID of the HTTP API to watch"
   type        = string
@@ -84,6 +89,11 @@ locals {
       namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 10
       dims      = { FunctionName = var.trigger_function }
       what      = "Many refused or failed sign-ups (uninvited attempts or a broken trigger)."
+    }
+    after-report-errors = {
+      namespace = "AWS/Lambda", metric = "Errors", stat = "Sum", threshold = 1
+      dims      = { FunctionName = var.report_function }
+      what      = "Someone said a sign-in wasn't theirs, and what was added to their account at Cognito may still be there. Their link works again; if they don't come back to it, help them."
     }
     http-5xx = {
       namespace = "AWS/ApiGateway", metric = "5xx", stat = "Sum", threshold = 5
@@ -178,6 +188,20 @@ resource "aws_cloudwatch_log_metric_filter" "worker" {
   for_each       = local.log_metrics
   name           = "${var.name}-worker-${each.key}"
   log_group_name = "/aws/lambda/${var.worker_function}"
+  pattern        = each.value
+
+  metric_transformation {
+    namespace = "1NEON"
+    name      = "${each.key}-${var.env}"
+    value     = "1"
+  }
+}
+
+# So does the one bright calls. It answers bright with an error instead of failing, so only its log shows one
+resource "aws_cloudwatch_log_metric_filter" "erased" {
+  for_each       = local.log_metrics
+  name           = "${var.name}-erased-${each.key}"
+  log_group_name = "/aws/lambda/${var.erased_function}"
   pattern        = each.value
 
   metric_transformation {

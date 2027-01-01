@@ -8,7 +8,7 @@ Signed in? Tap **?** at the top right of any page for help with that page.
 The portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](/1NEON/live).
 
 ### Is 1NEON free?
-Yes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How 1NEON accounts work](/knowledge/guides/free-accounts/) has the limits, and [Why 1NEON exists](/knowledge/products/1neon-why/) has the reasons.
+Yes. A free account holds 3 projects and needs no payment card, and clients pay for the work, not the portal. [How neon1 accounts work](/knowledge/guides/free-accounts/) has the limits, and [Why 1NEON exists](/knowledge/products/1neon-why/) has the reasons.
 
 ### Who can see our projects?
 Your organization's members, the people you invite, and neon1. [Privacy in 1NEON](/knowledge/policies/privacy-1neon/) has the details.
@@ -250,6 +250,9 @@ Yes. On your profile, choose **Set up** next to Authenticator app, scan the code
 A sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. A security key needs a PIN set on it first. Add one under Two-step verification on your profile. [Watch it](/1NEON/live?play=passkey).
 
 ## Your account
+
+### Is this the same account as bright?
+Yes, one email signs in to both, and each keeps its own records. [How neon1 accounts work](/knowledge/guides/free-accounts/).
 
 ### How do I change my name or the look?
 Open your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. Settings, at the top of the menu, sets theme, light or dark, size, and motion. [Watch it](/1NEON/live?play=profile).
