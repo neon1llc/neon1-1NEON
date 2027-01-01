@@ -8,10 +8,10 @@ import { createApp } from "./app.ts";
 import { MemoryPayments } from "./payments.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
-import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import type { WriteOp } from "./store/types.ts";
 import { caller } from "./test/api.ts";
+import { testTable } from "./test/table.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -46,8 +46,9 @@ const price = async (terms: Record<string, unknown>) => {
 };
 const estimate = () => price({ pricing: "estimate", rateCents: 10_000, hoursLow: 10, hoursHigh: 80, depositPercent: 50 });
 const hours = async (n: number) => {
+  await new Promise((r) => setTimeout(r, 5));
   const d = await decision();
-  await repo.table.write([repo.itemOp({ ...d, id: "i_hours", kind: "time", title: "Build", status: "done", version: 1, createdAt: new Date(Date.now() - 1000).toISOString(), fields: { date: "2026-12-01", hours: n } }, { create: true })]);
+  await repo.table.write([repo.itemOp({ ...d, id: "i_hours", kind: "time", title: "Build", status: "done", version: 1, createdAt: new Date().toISOString(), fields: { date: "2026-12-01", hours: n } }, { create: true })]);
 };
 const change = async (fields: Record<string, unknown>) => {
   const made = await call(OP, "POST", `${path}/items`, { kind: "change", title: "Extra report", fields });
@@ -69,7 +70,7 @@ function meanwhile(d: Item, status: string, other: () => Promise<unknown>) {
 // FLOW-1's option B: $4,500 fixed, with a $2,250 deposit drafted and not issued
 const PRICE = 450_000, DEPOSIT = 225_000;
 beforeEach(async () => {
-  repo = new Repo(new MemoryTable());
+  repo = new Repo(await testTable());
   s = await seed(repo, OP);
   app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage(), payments: new MemoryPayments() });
   const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
@@ -85,10 +86,11 @@ beforeEach(async () => {
 describe("a deposit typed by hand", () => {
   it("stops the drafted one, and says which invoice has it", async () => {
     const mine = await out(await typed("deposit", DEPOSIT));
+    await out(await typed("progress", 10_000));
     const why = await refused(drafted);
     expect(why).toContain(String(mine.fields.number));
     expect(why).toContain("$2,250.00 deposit agreed");
-    expect(await billed()).toBe(DEPOSIT);
+    expect(await billed()).toBe(DEPOSIT + 10_000);
   });
 
   it("is stopped by the drafted one", async () => {
@@ -110,6 +112,15 @@ describe("a deposit typed by hand", () => {
     const all = await Promise.all([mine, drafted, mine, drafted, mine, drafted].map((d) => issue(d)));
     expect(all.filter((r) => r.status === 200)).toHaveLength(1);
     expect(await billed()).toBe(DEPOSIT);
+  });
+
+  it("goes out once however often two tabs race", async () => {
+    for (let n = 0; n < 5; n++) {
+      const mine = await typed("deposit", DEPOSIT, { note: `Try ${n}` }), other = await typed("deposit", 200_000 + n);
+      const all = await Promise.all([issue(mine), issue(other)]);
+      expect(all.map((r) => r.status).sort()).toEqual([200, 409]);
+      for (const r of all) if (r.status === 200) expect((await voids(r.json as Item)).status).toBe(200);
+    }
   });
 
   it("counts on the final invoice, so the work comes to its price", async () => {
@@ -226,6 +237,34 @@ describe("a progress or final invoice typed by hand", () => {
     expect(finalLines(await decision(), await items())).toEqual([]);
   });
 
+  it.each(["Included", "$0 extra", "At no extra cost", "Zero", "N/A", "No extra cost"])("lets nothing past the price on a change that costs \"%s\"", async (cost) => {
+    await change({ cost });
+    await out(drafted);
+    await refused(await typed("final", 0, { lines: [{ text: "Extra report", unitCents: PRICE }] }));
+  });
+
+  it.each(["No more than $400", "Nothing up front, $400 on delivery", "Free setup, then $400", "About 6 hours"])("bills a change that costs \"%s\" on its own line, once", async (cost) => {
+    await change({ cost });
+    await out(drafted);
+    const both = { lines: [{ text: "Balance", unitCents: 100_000 }, { text: "Extra report", unitCents: 40_000 }] };
+    const one = await typed("final", 0, both), two = await typed("final", 0, both);
+    await out(one);
+    expect(await issue(two)).toMatchObject({ status: 409, json: { error: "duplicate" } });
+    expect(sum(finalLines(await decision(), await items()))).toBe(PRICE - DEPOSIT - 100_000);
+  });
+
+  it("gives a change to the line with its title before one that asks for the same amount", async () => {
+    await change({ cost: "$2,250" });
+    await out(drafted);
+    await out(await typed("final", 0, { lines: [{ text: "Balance", unitCents: PRICE - DEPOSIT }, { text: "Extra report", unitCents: 225_000 }] }));
+    expect(finalLines(await decision(), await items())).toEqual([]);
+  });
+
+  it("goes by the amount when the cost beside it is another figure", async () => {
+    await change({ cost: "40", amount: 4000 });
+    await out(await typed("progress", 0, { lines: [{ text: "Extra report", unitCents: 400_000 }] }));
+  });
+
   it("counts what was billed while the price was only words, once it has a number", async () => {
     await call(OP, "DELETE", `${path}/items/${drafted.id}`, { version: drafted.version });
     const terms = { ...((await decision()).fields.terms as object) };
@@ -243,7 +282,14 @@ describe("a progress or final invoice typed by hand", () => {
     expect(finalLines(await decision(), await items())).toEqual([]);
   });
 
-  it("leaves an invoice from before this rule, or from before the approval, as it was", async () => {
+  it("takes an older typed invoice off what is left", async () => {
+    await out(drafted);
+    const old = await typed("progress", 100_000);
+    await repo.table.write([repo.itemOp({ ...old, status: "issued", fields: { ...old.fields, number: "INV-T-1", issuedAt: new Date().toISOString() }, version: 2 }, { version: 1 })]);
+    expect(sum(finalLines(await decision(), await items()))).toBe(PRICE - DEPOSIT - 100_000);
+  });
+
+  it("never says an older typed invoice is owed back", async () => {
     await out(drafted);
     await out((await call(OP, "POST", `${path}/invoices`, { type: "final" })).json);
     const old = await typed("progress", 50_000);
@@ -305,6 +351,21 @@ describe("work on an estimate", () => {
     expect(sum(refundCredit(await decision(), await items())!.lines)).toBe(40_000);
   });
 
+  it("suggests no refund while nobody has logged hours", async () => {
+    await out(await typed("deposit", 50_000));
+    await out(await typed("progress", 600_000));
+    expect(refundCredit(await decision(), await items())).toBeUndefined();
+  });
+
+  it("refunds what a typed invoice was checked against, once those hours are cut", async () => {
+    await hours(10);
+    await out(await typed("deposit", 50_000));
+    await out(await typed("progress", 50_000));
+    const h = await now("i_hours");
+    await repo.table.write([repo.itemOp({ ...h, fields: { ...h.fields, hours: 6 }, version: h.version + 1 }, { version: h.version })]);
+    expect(sum(refundCredit(await decision(), await items())!.lines)).toBe(40_000);
+  });
+
   it("is refused past the hours logged", async () => {
     await hours(20);
     await refused(await typed("progress", 200_001));
@@ -347,5 +408,152 @@ describe("a refund given and then billed again", () => {
     expect((await voids(credit)).status).toBe(409);
     expect(ran()).toBe(true);
     expect((await now(credit.id)).status).toBe("issued");
+  });
+});
+
+
+/** An invoice or credit as an older release left it: issued, with its lines as given */
+const older = async (type: string, number: string, lines: Record<string, unknown>[], more: Record<string, unknown> = {}) => {
+  await new Promise((r) => setTimeout(r, 5));
+  const r = await call(OP, "POST", `${path}/invoices`, { type, lines, ...more });
+  expect(r.status).toBe(201);
+  const fields = { ...r.json.fields, lines: lines.map((l) => ({ qty: 1, ...l })), number, issuedAt: new Date().toISOString() };
+  await repo.table.write([repo.itemOp({ ...r.json, status: "issued", fields, version: 2 }, { version: 1 })]);
+  return now(r.json.id);
+};
+const refund = async () => { const r = refundCredit(await decision(), await items()); return r ? sum(r.lines) : 0; };
+const left = async () => sum(finalLines(await decision(), await items()));
+
+
+describe("an older deposit typed by hand", () => {
+  const first = () => older("deposit", "INV-T-1", [{ text: "Deposit", unitCents: DEPOSIT }]);
+
+  it("isn't owed back once it was taken off the final by hand", async () => {
+    await first();
+    await older("final", "INV-T-2", [{ text: "Balance", unitCents: PRICE, ref: (await decision()).id }, { text: "Less deposit", unitCents: -DEPOSIT }]);
+    expect(await refund()).toBe(0);
+    expect(await left()).toBe(0);
+  });
+
+  it("isn't owed back once the full final was discounted by it", async () => {
+    await first();
+    const all = await older("final", "INV-T-2", [{ text: "Balance", unitCents: PRICE, ref: (await decision()).id }]);
+    await older("credit", "INV-T-3", [{ text: "Deposit paid", unitCents: DEPOSIT }], { appliesTo: all.id });
+    expect(await refund()).toBe(0);
+    expect(await left()).toBe(0);
+  });
+
+  it("is still owed back in part when the work comes to less than it and the final that took it off", async () => {
+    await first();
+    await out((await call(OP, "POST", `${path}/invoices`, { type: "final" })).json);
+    expect(await billed()).toBe(PRICE);
+    const d = await decision(), smaller = { ...d, id: "i_smaller", version: 1, fields: { ...d.fields, supersedes: [d.id], approvedAt: new Date().toISOString(), terms: { ...(d.fields.terms as object), cost: "$4,000" } } };
+    await repo.table.write([repo.itemOp(smaller, { create: true }), repo.itemOp({ ...d, fields: { ...d.fields, supersededBy: smaller.id }, version: d.version + 1 }, { version: d.version })]);
+    const r = refundCredit(smaller as never, await items());
+    expect(r && sum(r.lines)).toBe(50_000);
+  });
+
+  it("is still owed back on an estimate, when its hours are cut after the final took it off", async () => {
+    await estimate();
+    await first();
+    await hours(40);
+    await out((await call(OP, "POST", `${path}/invoices`, { type: "final" })).json);
+    expect(await billed()).toBe(400_000);
+    const h = await now("i_hours");
+    await repo.table.write([repo.itemOp({ ...h, fields: { ...h.fields, hours: 30 }, version: h.version + 1 }, { version: h.version })]);
+    expect(await refund()).toBe(100_000);
+  });
+
+  // Credited in full, it counts for nothing, so the final asks for the whole price
+  const backed = async (more: Record<string, unknown> = {}) => {
+    const mine = await first();
+    const credit = await older("credit", "INV-T-2", [{ text: "Taken back", unitCents: DEPOSIT }], { appliesTo: mine.id, ...more });
+    await new Promise((r) => setTimeout(r, 5));
+    return { credit, all: (await call(OP, "POST", `${path}/invoices`, { type: "final" })).json as Item };
+  };
+
+  it("can't be brought back by voiding its credit once the final billed it again", async () => {
+    const { credit, all } = await backed();
+    expect(sum(InvoiceFields.parse(all.fields).lines)).toBe(PRICE);
+    await out(all);
+    expect(await voids(credit)).toMatchObject({ status: 409, json: { error: "already_billed" } });
+    expect((await voids(all)).status).toBe(200);
+    expect((await voids(credit)).status).toBe(200);
+    expect(await left()).toBe(PRICE - DEPOSIT);
+  });
+
+  it("can't be brought back that way on an estimate either, when it was refunded", async () => {
+    await estimate();
+    const mine = await first();
+    const credit = await older("credit", "INV-T-2", [{ text: "Refund on the deposit", unitCents: DEPOSIT, ref: (await decision()).id }], { appliesTo: mine.id, goodwill: undefined });
+    await hours(40);
+    await out((await call(OP, "POST", `${path}/invoices`, { type: "final" })).json);
+    expect((await voids(credit)).status).toBe(409);
+  });
+
+  it("can't be brought back while that final is being issued", async () => {
+    const { credit, all } = await backed();
+    const ran = meanwhile(all, "issued", () => voids(credit));
+    await refused(all);
+    expect(ran()).toBe(true);
+    expect((await now(credit.id)).status).toBe("void");
+  });
+
+  it("lets a part discount on it be voided, which brings nothing back", async () => {
+    const mine = await first();
+    const credit = await older("credit", "INV-T-2", [{ text: "Courtesy", unitCents: 10_000 }], { appliesTo: mine.id });
+    await out((await call(OP, "POST", `${path}/invoices`, { type: "final" })).json);
+    expect((await voids(credit)).status).toBe(200);
+  });
+});
+
+
+describe("money off on an invoice typed by hand", () => {
+  it("isn't billed back by the next invoice", async () => {
+    await out(await typed("deposit", 0, { lines: [{ text: "Deposit", unitCents: DEPOSIT }, { text: "Discount", unitCents: -25_000 }] }));
+    expect(await left()).toBe(PRICE - DEPOSIT);
+  });
+
+  it("is for the work when it takes off the deposit", async () => {
+    await out(drafted);
+    await out(await typed("progress", 0, { lines: [{ text: "Work so far", unitCents: 300_000 }, { text: "Less the deposit", unitCents: -DEPOSIT }] }));
+    expect(await left()).toBe(PRICE - 300_000);
+    await out(await typed("final", 0, { lines: [{ text: "Full price", unitCents: PRICE }, { text: "Less what you were sent", unitCents: -300_000 }] }));
+    expect(await billed()).toBe(PRICE);
+    expect(await refund()).toBe(0);
+  });
+});
+
+
+describe("checks found on the recheck", () => {
+  it("says what is owed back on an estimate beside one typed progress invoice", async () => {
+    await estimate();
+    await hours(20);
+    await out(await typed("progress", 50_000));
+    await out((await call(OP, "POST", `${path}/invoices`, { type: "final" })).json);
+    expect(await billed()).toBe(200_000);
+    const h = await now("i_hours");
+    await repo.table.write([repo.itemOp({ ...h, fields: { ...h.fields, hours: 15 }, version: h.version + 1 }, { version: h.version })]);
+    expect(await refund()).toBe(50_000);
+  });
+
+  it("bills a change at its whole-dollar amount or at its cost with cents, and no more", async () => {
+    const c = await change({ cost: "$1,062.50", amount: 1063 });
+    await refused(await typed("progress", 0, { lines: [{ text: "Extra report", unitCents: 106_301, ref: c.id }] }));
+    const d = await typed("progress", 0, { lines: [{ text: "Extra report", unitCents: 106_300, ref: c.id }] });
+    await out(d);
+    expect((await voids(d)).status).toBe(200);
+    await out(await typed("progress", 106_250));
+    expect(await left()).toBe(PRICE);
+  });
+
+  it("guards every refund it counts, however many there are", async () => {
+    const first = await out(drafted), ref = (await decision()).id;
+    let last: Item | undefined;
+    for (let n = 1; n <= 25; n++) last = await older("credit", `INV-R-${n}`, [{ text: "Refund on the deposit", unitCents: DEPOSIT / 25, ref }], { appliesTo: first.id, refund: true });
+    const all = await typed("final", PRICE);
+    const ran = meanwhile(all, "issued", () => voids(last!));
+    await refused(all);
+    expect(ran()).toBe(true);
   });
 });

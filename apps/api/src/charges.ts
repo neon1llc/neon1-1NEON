@@ -6,7 +6,7 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, isRefund, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, creditCounts, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
@@ -131,10 +131,12 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   const read = { ...f, ...workLines({ id: it.id, createdAt: it.createdAt, fields: f }, items) };
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
   // final); once one is issued, the same ask is never issued again
-  const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
-  const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && [f.lines, read.lines].some((l) => same(InvoiceFields.parse(i.fields).lines, l)));
+  const plain = (l: InvoiceFields["lines"]) => canonical(l.map(({ ref: _, ...rest }) => rest)), same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => plain(a) === plain(b);
+  const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
   // Unless that much is still left to bill: another invoice for it was voided, or the work grew by the same amount
-  const decision = f.type === "final" ? forPhase?.decision : undefined;
+  // What is left never excuses a change asked for twice
+  const changes = twin && InvoiceFields.parse(twin.fields).lines.some((l) => items.some((i) => i.id === l.ref && i.kind === "change"));
+  const decision = f.type === "final" && !changes ? forPhase?.decision : undefined;
   const stillOwed = decision && finalLines(decision as never, items).reduce((n, l) => n + lineCents(l), 0) >= f.lines.reduce((n, l) => n + lineCents(l), 0);
   if (twin && !stillOwed) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
   // A credit issued can't take its invoice below nothing, with the credits already issued counted
@@ -234,12 +236,12 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const credited: Item | undefined = on && { ...on, ...(on.status === "issued" && balanceOf(on, after) === 0 ? { status: "paid", completedAt: ts } : {}), version: on.version + 1, updatedAt: ts, updatedBy: by };
   const answer = opts.answers && credited ? opts.answers.with(credited, next, payableOn(on!, after)) : undefined;
   const touched = answer?.invoice ?? credited;
-  // What is left to bill rests on the refunds standing. Each moves on with this invoice, so one being voided meanwhile is refused
-  const refunds = issued.type === "credit" ? [] : (forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type === "credit" && isRefund(i, items)).slice(0, 20);
+  // What is left to bill rests on the credits that count toward it (creditCounts). Each moves on with this invoice, so one being voided meanwhile is refused
+  const refunds = issued.type === "credit" ? [] : (forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type === "credit" && creditCounts(i, items)).slice(0, 89);
   const room = 89 - refunds.length;
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
-  // One transaction holds the invoice (and the invoice a credit is on, or the refunds it counts) and its first hours, up to 89 in all; the rest follow (markHours)
+  // One transaction holds the invoice (and the invoice a credit is on, or the credits it counts) and its first hours, up to 89 in all; the rest follow (markHours)
   const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...refunds.map((r) => repo.itemOp({ ...r, version: r.version + 1 }, { version: r.version })), ...hours.slice(0, room).map((h) => repo.itemOp(stamp(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
       // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
       ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${on ? ` against ${String(on.fields.number)}` : ""}`
