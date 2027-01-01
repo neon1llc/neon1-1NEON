@@ -189,14 +189,17 @@ export function newDeviceEmail(opts: { email: string; device: string; place: str
 
 
 /** To a client's admins and neon1: someone reported a sign-in as not theirs */
-export function heldEmail(opts: { name: string; email: string; url: string }) {
+export function heldEmail(opts: { name: string; email: string; url: string; finished?: boolean }) {
+  const held = "Their agreement, payment, and people changes are held for 24 hours, or until they use their passkey.";
   const mail = factMail({
     kicker: "security notice",
     title: "Reported sign-in",
     sub: "on a 1NEON account",
     preheader: `${opts.name} reported a sign-in as not theirs.`,
     facts: [{ k: "Account", v: opts.email }],
-    ask: { lead: "Every device was signed out.", text: "Passkeys, other sign-in methods, and phone numbers for texts added in the last 7 days were removed. Their agreement, payment, and people changes are held for 24 hours, or until they use their passkey." },
+    ask: opts.finished === false
+      ? { lead: "Signing out every device didn't finish.", text: `Some sign-ins may still work until they open the link in their email again. You get another email when it has finished. ${held}` }
+      : { lead: "Every device was signed out.", text: `Passkeys, other sign-in methods, and phone numbers for texts added in the last 7 days were removed. ${held}` },
     action: { label: "Open 1NEON", url: opts.url },
     why: "Sent to admins and neon1 when someone reports a sign-in.",
   });

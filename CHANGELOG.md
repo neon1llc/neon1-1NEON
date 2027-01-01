@@ -33,7 +33,6 @@
 - Libraries and shared packages are up to date.
 
 ### Fixed
-- "This wasn't me" removes what was added to your account in the last seven days at once, also where bright signs in with it, and ends your sign-ins in both. **Sign out everywhere** ends bright's at once too.
 - A sign-in try that can't be counted is asked to wait a minute and keeps its place, where it used to go through without counting toward the limits. Confirming it's you with a passkey can be asked to wait the same way. Nobody is signed out.
 - A draft invoice can no longer be issued for too little because an invoice it took off was voided while the draft was being made, while the New invoice form was open, or after the draft's lines were changed. A draft made after a void is never refused because of it, whatever the servers' clocks say.
 - A save whose answer is lost on the way back is not made twice, and a count goes up once.
@@ -46,6 +45,11 @@
 
 ### Removed
 - AI credit: the balance, the free allowance, and adding more. Nobody could buy any in 1NEON, so nobody loses anything.
+
+## v0.34.1 - 2027-01-01
+
+### Fixed
+- "This wasn't me" removes what was added to your account in the last seven days at once, also where bright signs in with it, and ends your sign-ins in both. **Sign out everywhere** ends bright's at once too. If a part of it can't finish, admins and neon1 are told then, and again once it has.
 
 ## v0.34.0 - 2027-01-01
 

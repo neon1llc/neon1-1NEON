@@ -53,8 +53,8 @@ export async function heldUntil(repo: Repo, uid: string, jti: string | undefined
 
 export const heldWords = (until: string, zone?: string) => `Held after a reported sign-in until ${when(new Date(until), zone)}. Use your passkey to continue now.`;
 
-/** Tell the admins of the organizations this person joined, and neon1 */
-export async function tellAdmins(k: Kit, user: User) {
+/** Tell the admins of the organizations this person joined, and neon1. `finished`: everything a report does went through */
+export async function tellAdmins(k: Kit, user: User, finished = true) {
   const to = new Set(k.cfg.operatorEmails);
   for (const m of await k.repo.membershipsOf(user.id)) {
     // Someone only invited isn't theirs to hear about yet
@@ -68,7 +68,7 @@ export async function tellAdmins(k: Kit, user: User) {
   to.delete(user.email);
   // All at once: one address that fails or stalls doesn't keep the rest from hearing
   await Promise.allSettled([...to].map((address) => {
-    const mail = heldEmail({ name: user.name || user.email, email: user.email, url: `${k.cfg.publicUrl}/1NEON/` });
+    const mail = heldEmail({ name: user.name || user.email, email: user.email, url: `${k.cfg.publicUrl}/1NEON/`, finished });
     return k.d.mailer.send(address, mail.subject, mail.text, mail.html, mail.replyTo, AbortSignal.timeout(5_000), undefined, mail.as);
   }));
 }
