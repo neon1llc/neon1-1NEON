@@ -15,7 +15,7 @@ export const OFF_TOKEN = [
   // The page starts beside the mini rail, at the rail's own width
   { selector: ".shell.mini > .main", props: ["padding-left"] },
   // Play it back's date line stands at the bottom of the window, so a short board leaves whatever is left above it
-  { selector: ".pb", props: ["margin-top"] },
+  { selector: ".wk > :has(+ .pb)", props: ["margin-bottom"] },
   // Its first and last days stand under the ends of its slider, past the buttons on each side
   { selector: ".pb-ends", props: ["padding-left", "padding-right"] },
   // An event starts where the words of the updates around it start: their avatar, then a gap
