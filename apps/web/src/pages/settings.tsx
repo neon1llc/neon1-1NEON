@@ -120,7 +120,8 @@ function ExportData() {
       <div className="actions">
         {/* Not `disabled` while it works: that would drop the keyboard's place on the page */}
         <button type="button" className="btn btn-primary" aria-disabled={busy || undefined} onClick={() => { if (!busy) void run(); }}>{busy ? "Preparing…" : "Download everything"}</button>
-        {said && <span className="small muted" role="status">{said}</span>}
+        {/* The count is live words, so each one shows at once; its box keeps its width meanwhile */}
+        {said && <span className="small muted" role="status" style={{ flex: "1 1 auto" }}><span data-motion-ok="a count, as it runs">{said}</span></span>}
       </div>
       {/* Before a large export this browser would build in memory: go on, or stop and switch browsers */}
       {ask && (
