@@ -310,12 +310,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // It wasn't late while it was settled, so it gets its terms again from today, and a reminder of its own (as disputes.ts does)
     const t = c.get("tenant"), today = todayIn(t.timeZone, nowFor(c));
     const terms = on && InvoiceFields.parse(on.fields), redue = plusDays(today, terms?.termsDays || 15);
-    // Its automatic charge gets a new day too, with the usual notice, and is off when the card or bank account is gone.
+    // Its automatic charge gives the usual notice again, keeping a day further off, and is off when the card or bank account is gone.
     // One held by a pause keeps its day, so it still waits for neon1. A pause held it only if the invoice was still
     // open on its charge day: one settled before then had nothing to hold
     const ap = reopened && terms?.autopay?.status === "scheduled" && !terms.autopay.off && !(terms.autopay.held || (todayIn(t.timeZone, new Date(on?.completedAt ?? ts)) >= terms.autopay.on && heldByPause(terms.autopay, terms.issuedAt, resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to), t.timeZone))) ? terms.autopay : undefined;
     const m = t.payMethod && !cardExpired(t.payMethod, today) ? t.payMethod : undefined;
-    const chargeOn = ap && m ? plusBusinessDays(today, AUTOPAY_NOTICE_DAYS) : undefined;
+    const chargeOn = ap && m ? [ap.on, plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)].sort().at(-1)! : undefined;
     const autopay: Autopay | undefined = ap && (m && chargeOn ? { ...ap, on: chargeOn, method: methodLabel(m), pm: m.id } : { ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } });
     const freshDue = chargeOn ?? (reopened && (!terms?.dueDate || terms.dueDate < redue) ? redue : undefined);
     // Voiding the credit neon1 answered a dispute with puts its amount back to be paid, so that part's days start again too

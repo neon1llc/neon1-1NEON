@@ -420,7 +420,7 @@ async function charge() {
   // The charge rereads the organization before taking money, so the method has to be saved
   await repo.saveTenant({ ...saved, version: t.version + 1 }, t.version);
   const it = await now();
-  await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, autopay: { on: "2026-12-01", method: "Visa •••• 4242", pm: "pm_x", status: "scheduled", tries: 0 } }, version: it.version + 1 }, { version: it.version })]);
+  await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, dueDate: "2026-12-01", autopay: { on: "2026-12-01", method: "Visa •••• 4242", pm: "pm_x", status: "scheduled", tries: 0 } }, version: it.version + 1 }, { version: it.version })]);
   return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, "2026-12-01");
 }
 /** The hourly pass, over a try that is past waiting for */
