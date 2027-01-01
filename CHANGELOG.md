@@ -11,6 +11,7 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- An invoice typed by hand counts toward the approved price, so a deposit, progress, or final invoice can't ask for the same money again. Approved changes, purchases, and care plans are billed as before.
 - Home lays out correctly on an upright iPad, and pressing an approval twice no longer reports the change as edited.
 - A taken organization name is explained, and a refused try no longer uses up a client number.
 - Small faults people meet: doubled punctuation on void invoices and failed uploads, the Retry button's place, "seen never" for someone who hasn't signed in, a bare "2 added" in updates, CSV files tagged XLS, and answers to requests cut short.
