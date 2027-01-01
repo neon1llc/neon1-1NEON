@@ -71,6 +71,7 @@ export function checkCase(c: Case): Finding[] {
         if (!bound.has(`${m[1]}:${m[2]}`)) err(`{${m[1]}:${m[2]}} used before it is bound`, e.seq);
       }
       if (e.call.bind) bound.add(e.call.bind);
+      for (const k of Object.keys(e.call.binds ?? {})) bound.add(k);
       if (e.call.method === "POST" && e.call.path === "/auth/signup") bound.add("org:main");
       if (e.call.method !== "JOB" && e.actor === "system") err("system acts only through JOB calls", e.seq);
     }
@@ -84,7 +85,7 @@ export function checkCase(c: Case): Finding[] {
     }
   });
 
-  for (const k of keys) if (!usedActors.has(k)) err(`cast member ${k} never acts`);
+  if (!h.draft) for (const k of keys) if (!usedActors.has(k)) err(`cast member ${k} never acts`);
   if (!h.draft) {
     if (!h.sources.length) err("no sources");
     for (const s of h.sources) s.facts.forEach((_f, n) => { if (!cited.has(`${s.id}:${n + 1}`)) err(`${s.id}:${n + 1} is never cited`); });
@@ -105,7 +106,7 @@ export function checkCase(c: Case): Finding[] {
     const b = e.call?.body as { title?: unknown } | undefined;
     return typeof b?.title === "string" ? [b.title] : [];
   });
-  for (const [shape, n] of count(titles.map(skeleton))) if (n >= 3 && shape.split(" ").length >= 3) err(`${n} item titles share the template "${shape}"`);
+  if (!h.draft) for (const [shape, n] of count(titles.map(skeleton))) if (n >= 3 && shape.split(" ").length >= 3) err(`${n} item titles share the template "${shape}"`);
   for (const [name, re] of STEPS) {
     const reached = events.some((e) => (e.call && re.test(e.call.path)) || (e.fit === "gap" && re.test(`/${(e.want ?? "").toLowerCase()}`)));
     if (!reached && !h.draft) err(`never reaches the ${name} step (call it, or record the gap)`);

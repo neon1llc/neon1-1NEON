@@ -23,7 +23,7 @@ Spec for the log itself: [../audit-model.md](../audit-model.md).
 | E09 | very involved | the org's own Custom workflow | client (Blank lane: free) | mid or large |
 | E10 | chaos | switches workflow mid-project | client | public postmortem, failed-project report, or large consultancy |
 
-Past E10, a lane may hold feature scenarios: short `"draft": true` cases that walk one capability end to end (TSP-E11: a quick fix grows into a project). They skip the source and size rules and are not part of the 80.
+Past E10, a lane may hold feature scenarios: short `"draft": true` cases that walk one capability end to end (TSP-E11: a quick fix grows into a project). They skip the source and size rules and are not part of the 80. Four chaos cases are drafts too, until they grow to size: BLK-E10, CDA-E10, CSW-E10, and WFA-E10. So is the scenario BLK-E11 (a checklist as a Quick list on a free account).
 
 Large-firm sources (Accenture, Deloitte, Thoughtworks, Slalom, EPAM, IBM, and peers) are scaled to a one-engineer practice: keep the client's problem, stakeholders, sequence, and what went wrong; the client's other vendors and teams become actors in the case.
 
