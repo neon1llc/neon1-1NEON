@@ -19,6 +19,9 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- "Invite your team" is no longer ticked off by neon1's own account, so a client on their own is still asked.
+- For neon1, the Invoices count includes drafts, which are listed under it. The question before issuing says what it issues, such as "this final invoice".
+- A client's quick fix no longer shows the steps to an agreed proposal, which it doesn't have.
 - Voiding an invoice names it in the question. For neon1, Settings says "Their choices" under a client's agreement, and an organization with nobody invited says so on People.
 - On a phone, a finished tour leaves the page where it started, the Move file window fits the screen, and neither the tour nor your profile promises the Mini menu, which phones don't have. Deleting a file now says it was deleted. After adding or changing a calendar event, the day stays in view, and removing one says Delete, as its button does. A file that is refused for what it is no longer offers Retry.
 - On a free account, Edit on a saved first read request opens it for editing instead of asking to save it, and a project's "Request a first read" link lands on the form.

@@ -170,7 +170,7 @@ export function WorkspacePage() {
   const steps = [
     { done: me.user.tour === "done", label: "Take the 1-minute tour", act: <Act icon={Play} label="Start" run={help.welcomeTour} /> },
     ...(canWrite ? [{ done: !c || c.projects + (c.archived ?? 0) > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
-    ...(canAdmin ? [{ done: !c || c.people > 1, label: "Invite your team", act: <Link to={`${base}/people`}>Invite</Link> }] : []),
+    ...(canAdmin ? [{ done: !c || (c.team ?? c.people) > 1, label: "Invite your team", act: <Link to={`${base}/people`}>Invite</Link> }] : []),
     ...(canAdmin ? [{ done: Boolean(me.factors?.any), label: "Add a second step for admin actions", act: <Link to="/me#security">Add</Link> }] : []),
   ];
   const setupLeft = steps.filter((s) => !s.done).length;

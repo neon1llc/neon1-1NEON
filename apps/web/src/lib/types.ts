@@ -64,7 +64,7 @@ export interface OrgResponse {
 
 /** GET /t/:tid/workspace */
 export interface Workspace {
-  counts: { projects: number; archived?: number; deciding: number; building: number; people: number; invited: number; documents: number };
+  counts: { projects: number; archived?: number; deciding: number; building: number; people: number; team?: number; invited: number; documents: number };
   waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "review" | "answer" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[];
   // How many actions wait in all; `waiting` is a preview of them unless ?waiting=all was asked
   waitingTotal?: number;
