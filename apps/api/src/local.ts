@@ -66,6 +66,9 @@ export class MemoryDirectory implements Directory {
     const email = this.subjects.get(sub);
     return email !== undefined && this.users.has(email) ? { username: email, email, groups: this.bright.has(email) ? ["bright"] : [] } : undefined;
   }
+  async subjectOf(email: string) {
+    return this.users.has(email) ? [...this.subjects].find(([, e]) => e === email)?.[0] : undefined;
+  }
   async leaveGroup(username: string) {
     this.bright.delete(username);
   }

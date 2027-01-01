@@ -75,6 +75,71 @@ describe("deleting a free account", () => {
 });
 
 
+describe("someone who last signed in before their links were listed", () => {
+  const withAccount = async () => {
+    const directory = new MemoryDirectory(), uid = s.noor.id, { email } = (await repo.getUser(uid))!;
+    directory.users.add(email);
+    directory.subjects.set("sub-old", email);
+    await repo.linkSubject("sub-old", uid);
+    await table.write([{ delete: keys.subjectRef(uid, "sub-old") }]);
+    return { directory, uid, email, k: { ...(kit() as object), d: { storage: new MemoryStorage(), directory, records } } as never };
+  };
+
+  it("loses the link with the account, also when a pass stops after the account went", async () => {
+    const { directory, email, k } = await withAccount(), tid = s.calder.id, at = new Date();
+    await startPurge(k, tid, { at });
+    const write = table.write.bind(table);
+    vi.spyOn(table, "write").mockImplementation(async (ops) => { if (!directory.users.has(email)) throw new Error("busy"); return write(ops); });
+    await expect(finishPurge(k, tid, later(at))).rejects.toThrow("busy");
+    vi.restoreAllMocks();
+    expect(directory.users.has(email)).toBe(false);
+    expect(await repo.userIdForSubject("sub-old")).toBe(s.noor.id);
+    expect(await finishPurge(k, tid, later(at))).toEqual({ deleted: true });
+    expect(await repo.userIdForSubject("sub-old")).toBeUndefined();
+  });
+
+  it("keeps the account while its link can't be looked up, and never takes someone else's link", async () => {
+    const { directory, email, k } = await withAccount(), tid = s.calder.id, at = new Date();
+    await startPurge(k, tid, { at });
+    const look = directory.subjectOf.bind(directory);
+    directory.subjectOf = async () => { throw new Error("TooManyRequests"); };
+    await expect(finishPurge(k, tid, later(at))).rejects.toThrow();
+    expect(directory.users.has(email)).toBe(true);
+    directory.subjectOf = look;
+    await table.write([{ put: { ...keys.subject("sub-old"), userId: s.pradeep.id }, guard: { always: true } }]);
+    expect(await finishPurge(k, tid, later(at))).toEqual({ deleted: true });
+    expect(await repo.userIdForSubject("sub-old")).toBe(s.pradeep.id);
+  });
+
+  it("has a script for links left behind earlier, which touches no one who is still here", async () => {
+    const { clearLeftLinks } = await import(new URL("../../../scripts/clear-left-links.mjs", import.meta.url).href);
+    await repo.linkSubject("sub-noor", s.noor.id);
+    await repo.linkSubject("sub-gone", "u_gone");
+    const store = {
+      links: async () => Promise.all(["sub-noor", "sub-gone"].map((sub) => table.get(keys.subject(sub).PK, "USER"))).then((r) => r.filter(Boolean)),
+      person: (id: string) => repo.getUser(id),
+      remove: ({ PK, SK }: { PK: string; SK: string }) => table.write([{ delete: { PK, SK } }]),
+    };
+    expect(await clearLeftLinks(store)).toBe(1);
+    expect(await repo.userIdForSubject("sub-gone")).toBe("u_gone");
+    expect(await clearLeftLinks(store, true)).toBe(1);
+    expect(await repo.userIdForSubject("sub-gone")).toBeUndefined();
+    expect(await repo.userIdForSubject("sub-noor")).toBe(s.noor.id);
+  });
+
+  it("removes each row once, since a transaction refuses the same row twice", async () => {
+    const { uid, k } = await withAccount(), tid = s.calder.id, at = new Date();
+    await repo.linkSubject("sub-old", uid);
+    await startPurge(k, tid, { at });
+    const gone: string[] = [], write = table.write.bind(table);
+    vi.spyOn(table, "write").mockImplementation(async (ops) => { for (const o of ops) if ("delete" in o && o.delete) gone.push(`${o.delete.PK} ${o.delete.SK}`); return write(ops); });
+    expect(await finishPurge(k, tid, later(at))).toEqual({ deleted: true });
+    vi.restoreAllMocks();
+    expect(gone.filter((g) => g.startsWith("SUB#"))).toEqual(["SUB#sub-old USER"]);
+  });
+});
+
+
 describe("deleting a client on request", () => {
   const call = async (as: string, tid: string, body: unknown) => {
     const app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage(), records });

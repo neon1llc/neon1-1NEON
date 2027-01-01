@@ -41,6 +41,8 @@ export interface Directory {
   removeUser?(email: string): Promise<"deleted" | "kept">;
   /** The account with this Cognito subject, with the groups it is in; undefined when there is none */
   bySubject?(sub: string): Promise<SignInAccount | undefined>;
+  /** The Cognito subject of the account with this email; undefined when there is none. Throws when it can't tell */
+  subjectOf?(email: string): Promise<string | undefined>;
   /** Take an account out of a group. Missing is fine */
   leaveGroup?(username: string, group: string): Promise<void>;
   /** The strong factors Cognito holds for this person. Throws when it can't tell, so callers can
@@ -421,6 +423,16 @@ export class CognitoDirectory implements Directory {
     if (!user?.Username) return undefined;
     const r = await this.idp.send(new AdminListGroupsForUserCommand({ UserPoolId: this.userPoolId, Username: user.Username }));
     return { username: user.Username, email: user.Attributes?.find((a) => a.Name === "email")?.Value ?? "", groups: (r.Groups ?? []).flatMap((g) => g.GroupName ?? []) };
+  }
+
+  async subjectOf(email: string) {
+    try {
+      const r = await this.idp.send(new AdminGetUserCommand({ UserPoolId: this.userPoolId, Username: email }));
+      return r.UserAttributes?.find((a) => a.Name === "sub")?.Value;
+    } catch (e) {
+      if ((e as { name?: string }).name !== "UserNotFoundException") throw e;
+      return undefined;
+    }
   }
 
   async leaveGroup(username: string, group: string) {

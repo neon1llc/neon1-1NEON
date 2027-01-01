@@ -145,6 +145,8 @@ export interface PurgeJob {
   // Progress, so a retry doesn't repeat what's done
   filesDone?: string[];
   accountsDone?: string[];
+  // Each leaving person's Cognito subject, noted before their account goes
+  subjects?: Record<string, string>;
   attempts?: number;
   version: number;
 }
@@ -399,6 +401,17 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
       await saveJob(k, job, { filesDone: [...filesDone], accountsDone: [...accountsDone] });
       return waits;
     }
+    // Someone who last signed in before SUBJECTREF# rows were kept is linked only by their account's subject
+    if (d.directory.subjectOf && !job.subjects?.[p.uid]) {
+      let sub: string | undefined;
+      try {
+        await retried(async () => { sub = await d.directory.subjectOf!(p.email); });
+      } catch {
+        failed.push(`account ${p.uid}`);
+        continue;
+      }
+      if (sub) job = await saveJob(k, job, { subjects: { ...job.subjects, [p.uid]: sub } });
+    }
     await retried(() => d.directory.removeUser!(p.email)).then(() => accountsDone.add(p.uid), () => failed.push(`account ${p.uid}`));
   }
   job = await saveJob(k, job, { filesDone: [...filesDone], accountsDone: [...accountsDone], attempts: (job.attempts ?? 0) + 1 });
@@ -417,7 +430,10 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
     for (const p of leaving) {
       const pass = forgetKey(p.uid);
       if (await repo.table.get(pass.PK, pass.SK)) out.push(pass);
-      for (const r of await repo.table.query(`USER#${p.uid}`)) {
+      const listed = await repo.table.query(`USER#${p.uid}`), sub = job.subjects?.[p.uid];
+      // Once only: a transaction refuses the same row twice
+      if (sub && !listed.some((r) => r.SK === `SUBJECTREF#${sub}`) && await repo.userIdForSubject(sub) === p.uid) out.push(keys.subject(sub));
+      for (const r of listed) {
         const sk = String(r.SK);
         const found = sk.startsWith("SESSIONREF#") ? [keys.session(sk.slice(11)), keys.sessionSeen(sk.slice(11))] : sk.startsWith("SUBJECTREF#") ? [keys.subject(sk.slice(11))] : [];
         for (const f of found) if (await repo.table.get(f.PK, f.SK)) out.push(f);
