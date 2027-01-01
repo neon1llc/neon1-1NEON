@@ -28,7 +28,7 @@ export function factorRoutes(app: App, k: Kit) {
   });
 
   app.post("/me/passkey/finish", async (c) => {
-    const { user } = who(c);
+    const { user } = who(c), at = Date.now();
     await mayChangeFactors(c);
     const { credential } = await body(c, z.object({ credential: z.record(z.string(), z.unknown()) }));
     // Local dev has no real passkeys
@@ -39,7 +39,7 @@ export function factorRoutes(app: App, k: Kit) {
       const { id } = credential;
       await knowPasskey(repo, user.id, id);
       // Once an account was reported, bright takes only the passkeys it is told of. A failure leaves that one for 1NEON alone
-      if (d.afterReport && (await reportedAt(repo, user.id))) await d.afterReport.trustInBright(await subsOf(k, user.id), id)
+      if (d.afterReport && (await reportedAt(repo, user.id))) await d.afterReport.trustInBright(await subsOf(k, user.id), id, at)
         .catch((e) => console.error(JSON.stringify({ level: "error", message: "bright not told of a passkey", name: (e as Error).name })));
     }
     // The hint may lose a race with another profile save; the passkey itself is already in Cognito
