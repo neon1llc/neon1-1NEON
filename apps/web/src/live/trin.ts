@@ -52,7 +52,7 @@ export const scriptedTrin: TrinModel = {
     } else if (project) {
       const lines = project.text.split("\n");
       const done = lines.find((l) => l.startsWith("Done when: "))?.slice(11);
-      text = `${lines[0]?.replace(/^Project /, "")} is ${lines.find((l) => l.startsWith("Health: "))?.slice(8) ?? "under way"} [${project.n}].${done ? ` It's done when ${done.charAt(0).toLowerCase()}${done.slice(1)}` : ""}${late.length ? ` ${late.length} item${late.length > 1 ? "s need" : " needs"} attention.` : ""}`;
+      text = `${project.title} is ${lines.find((l) => l.startsWith("Health: "))?.slice(8) ?? "under way"} [${project.n}].${done ? ` It's done when ${done.charAt(0).toLowerCase()}${done.slice(1)}` : ""}${late.length ? ` ${late.length} item${late.length > 1 ? "s need" : " needs"} attention.` : ""}`;
     } else {
       text = "I couldn't find that in this organization's work yet. A task or the project's page is a good place to write it down.";
     }
