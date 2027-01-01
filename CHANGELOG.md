@@ -12,6 +12,9 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- A request you are writing is still there after Back or a reload, until you send it, cancel it, or sign out.
+- Pressing twice no longer opens or changes what moved under the pointer when the first press closed something.
+- Reloading partway through a walkthrough keeps your place.
 - An invoice typed by hand counts toward the approved price, so a deposit, progress, or final invoice can't ask for the same money again. Approved changes, purchases, and care plans are billed as before. A typed line that takes money off says whether it is a discount or takes off earlier billing.
 - Home lays out correctly on an upright iPad, and pressing an approval twice no longer reports the change as edited.
 - A taken organization name is explained, and a refused try no longer uses up a client number.
