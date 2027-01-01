@@ -135,7 +135,7 @@ function useUpload(target: FileTarget, onDone?: () => void) {
       toast(checking ? `Uploaded ${name}. A quick malware check runs first. It opens once that's done.` : `Uploaded ${name}`);
       onDone?.();
     } else {
-      toast(`${ok.length ? `${what(ok.length)} uploaded; ` : ""}${what(bad.length)} didn't: ${bad.map((j) => `${j.file.name} (${j.error})`).join(", ")}.`);
+      toast(`${ok.length ? `${what(ok.length)} uploaded. ` : ""}${bad.map(notUploaded).join(" ")}`);
     }
     // Only unfinished files that can be tried again stay for Retry (a flagged file can't)
     setLeft(bad.filter((j) => !j.result));
@@ -179,13 +179,16 @@ function useUpload(target: FileTarget, onDone?: () => void) {
 }
 
 
+/** A file that didn't upload and why, as a sentence: the reason may already end in its own period */
+const notUploaded = (j: UploadJob) => `${j.file.name} didn't upload${j.error ? `: ${j.error.replace(/\.$/, "")}` : ""}.`;
+
 /** The status line under an upload control: Cancel while sending, Retry for what didn't make it */
 function UploadStatus({ busy, left, retry, cancel }: Pick<ReturnType<typeof useUpload>, "busy" | "left" | "retry" | "cancel">) {
   if (busy) return <span className="small muted" role="status">Uploading… <Act icon={X} label="Cancel" run={cancel} /></span>;
   if (!left.length) return null;
   return (
-    <span className="small warn-text" role="status">
-      {left.length === 1 ? `${left[0]!.file.name} didn't upload${left[0]!.error ? `: ${left[0]!.error.replace(/\.$/, "")}` : ""}.` : `${left.length} files didn't upload.`}{" "}
+    <span className="small warn-text upload-left" role="status">
+      <span>{left.length === 1 ? notUploaded(left[0]!) : `${left.length} files didn't upload.`}</span>
       <Act icon={RotateCw} label="Retry" run={() => void retry()} />
     </span>
   );

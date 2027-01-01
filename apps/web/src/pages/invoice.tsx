@@ -127,7 +127,7 @@ export function InvoicePage() {
       {chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">{money(due)} is being charged to {f.autopay!.method} now.</p>}
       {failed && !chargingNow(it, new Date().toISOString()) && <p className="pp-state warn" role="status">{failed.method === "card" ? <>The charge of {money(failed.amountCents)} on {longDate(failed.receivedAt)}</> : <>The bank payment of {money(failed.amountCents)} started on {longDate(failed.receivedAt)}</>} didn't go through{f.autopay?.last?.reason ? ` (${f.autopay.last.reason.toLowerCase()})` : ""}, so no money moved and {money(payable)} is still owed. {me.operator ? "The client can pay again, by bank or card, or another way." : "You can pay again, by bank or card, or one of the other ways below."}</p>}
       {it.status === "draft" && <p className="pp-state" role="status">Draft, only neon1 sees it. Issuing numbers it and shows it to the client.</p>}
-      {state === "void" && <p className="pp-state warn" role="status">Void{f.voided ? `: ${f.voided.reason}` : ""}. Nothing is owed on it.</p>}
+      {state === "void" && <p className="pp-state warn" role="status">Void{f.voided ? `: ${f.voided.reason.replace(/\.+$/, "")}` : ""}. Nothing is owed on it.</p>}
       <InvoiceDispute invoice={it} items={items} project={detail.data!.project} path={`/t/${org.id}/projects/${pid}`} />
       <Sheet
         className={`proposal invoice${state === "void" ? " pp-faded" : ""}`}

@@ -10,6 +10,7 @@ describe("fileKind", () => {
     expect(fileKind("notes.md")).toBe("MD");
     expect(fileKind("dump.sql")).toBe("SQL");
     expect(fileKind("sheet.xlsx")).toBe("XLS");
+    expect(fileKind("list.csv")).toBe("CSV");
     expect(fileKind("front.jpeg")).toBe("IMG");
   });
   it("uses the last extension, short, and falls back to FILE", () => {

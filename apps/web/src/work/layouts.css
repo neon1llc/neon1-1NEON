@@ -56,7 +56,7 @@
 .wk-sh-table thead th.wk-sh-title { z-index: 4; font: var(--t-label) var(--mono); color: var(--muted); }
 .wk-sh-title .wk-title { overflow-wrap: anywhere; text-align: start; }
 /* Decision notes stay within the pinned title column, including on phones */
-.wk-sh-title .pl-decision { display: block; width: fit-content; max-width: 100%; border-radius: var(--r-sm); overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.wk-sh-title .pl-decision { display: block; width: fit-content; max-width: 100%; padding-block: var(--sp-1); border-radius: var(--r-sm); overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .wk-sh-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
 /* A sub-item under the row above it sits one step in, in the title column and the timeline's name column */
 .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-5); }

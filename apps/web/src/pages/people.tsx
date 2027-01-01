@@ -133,7 +133,7 @@ export function People() {
             // Admins change others' access; nobody changes their own here, and neon1's access is neon1's to change
             const editable = canAdmin && m.userId !== me.user.id && (!m.neon1 || me.operator);
             const hasLinks = Boolean(m.linkedin || m.businessLinkedin || m.website);
-            const sub = dots(m.title, m.status === "joined" ? `seen ${ago(m.lastSeenAt)}` : m.status === "invited" && m.invite ? inviteState(m.invite) : "");
+            const sub = dots(m.title, m.status === "joined" ? (m.lastSeenAt ? `seen ${ago(m.lastSeenAt)}` : "not signed in yet") : m.status === "invited" && m.invite ? inviteState(m.invite) : "");
             // The row's actions, each opening its own dialog or asking first
             const actions: RowAction[] = [
               ...(canAdmin && m.status === "invited" ? [{ label: "Resend", run: () => void ask({ title: `Resend the invitation to ${m.email}?`, body: "They get the invitation email again.", yes: "Resend" }).then((yes) => { if (yes) void resend(m); }) }] : []),

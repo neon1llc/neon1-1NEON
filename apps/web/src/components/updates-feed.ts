@@ -33,9 +33,9 @@ export function foldLabel(run: (Pick<Change, "action" | "summary"> & { target?: 
   }
   const parts: string[] = [];
   [...moved].map(([to, items]) => [to, items.size] as const).sort((a, b) => b[1] - a[1]).forEach(([to, n], i) => parts.push(i ? `${n} to ${to}` : `${n} ${n === 1 ? "item" : "items"} moved to ${to}`));
-  if (rest.added) parts.push(`${rest.added} added`);
-  if (rest.edited) parts.push(`${rest.edited} edited`);
-  if (rest.removed) parts.push(`${rest.removed} removed`);
+  // The first count says what it counts: "2 items added, 1 edited", never a bare "2 added"
+  for (const [n, did] of [[rest.added, "added"], [rest.edited, "edited"], [rest.removed, "removed"]] as const)
+    if (n) parts.push(parts.length ? `${n} ${did}` : `${n} ${n === 1 ? "item" : "items"} ${did}`);
   if (rest.billing) parts.push(`${rest.billing} invoice or payment ${rest.billing === 1 ? "update" : "updates"}`);
   if (rest.other) parts.push(`${rest.other} other ${rest.other === 1 ? "change" : "changes"}`);
   return parts.length > 3 ? `${parts.slice(0, 3).join(", ")}, and ${parts.length - 3} more` : parts.join(", ");

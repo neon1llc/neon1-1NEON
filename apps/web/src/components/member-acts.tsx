@@ -63,7 +63,7 @@ export function MemberActDialog({ kind, m, org, admins, onClose, go }: {
       <div className="act-who">
         <Avatar id={m.userId} name={who} size={32} />
         <span><b>{m.name || <span className="muted">No name yet</span>}</b><br /><span className="mono small muted">{m.email}</span></span>
-        <span className="small muted">{ACCESS_WORD[m.access as AccessLevel] ?? m.access} · {invited ? `invited ${ago(m.invitedAt)}` : m.status === "deactivated" ? "deactivated" : `seen ${ago(m.lastSeenAt)}`}{m.suspended ? " · suspended" : ""}</span>
+        <span className="small muted">{ACCESS_WORD[m.access as AccessLevel] ?? m.access} · {invited ? `invited ${ago(m.invitedAt)}` : m.status === "deactivated" ? "deactivated" : m.lastSeenAt ? `seen ${ago(m.lastSeenAt)}` : "not signed in yet"}{m.suspended ? " · suspended" : ""}</span>
       </div>
 
       {kind === "deactivate" && !invited && (

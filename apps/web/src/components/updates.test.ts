@@ -44,6 +44,6 @@ describe("foldLabel", () => {
   it("counts additions, edits, removals, and billing, and says how many more past three", () => {
     const run = [moved(1, "Done"), event(2, "task.created", "x"), event(3, "task.updated", 'updated task "A": due Dec 1 → Dec 8'), event(4, "task.deleted", "x"), event(5, "invoice.issued", "x"), event(6, "calendar.created", "x")];
     expect(foldLabel(run)).toBe("1 item moved to Done, 2 added, 1 edited, and 2 more");
-    expect(foldLabel(run.slice(1, 4))).toBe("1 added, 1 edited, 1 removed");
+    expect(foldLabel(run.slice(1, 4))).toBe("1 item added, 1 edited, 1 removed");
   });
 });

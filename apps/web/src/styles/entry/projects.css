@@ -122,6 +122,8 @@
 
 /* Why a file failed its check, under its name */
 .file .s.warn-text { color: var(--red); white-space: normal; }
+/* A failed upload: its words wrap in their own column and Retry sits beside them, not mid-sentence */
+.upload-left { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 
 .pe-row select { min-height: var(--ctl-h-sm); padding-block: var(--sp-0); }
 .pe-limit input { width: 7rem; min-height: var(--ctl-h-sm); padding-block: var(--sp-0); }
