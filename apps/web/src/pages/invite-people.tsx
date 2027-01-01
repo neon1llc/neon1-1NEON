@@ -9,11 +9,7 @@ import { problem, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
 import { useOrg } from "../lib/context.ts";
 import "../styles/split/settings.css";
-
-
-/** The addresses in what was pasted, once each. A mail program copies "Dana Lee <dana@example.com>": the one in the brackets is meant */
-export const addresses = (typed: string): string[] =>
-  [...new Set(typed.replace(/(^|[,;\n])\s*(?:"[^"\n]*"\s*|[^,;\n<>"@]*)<([^<>]*)>/g, "$1 $2 ").replace(/[<>]/g, " ").split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
+import { addresses } from "../lib/addresses.ts";
 
 
 /** Admins can paste addresses and customize individual invitations before sending */

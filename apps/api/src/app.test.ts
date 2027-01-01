@@ -1169,3 +1169,13 @@ describe("people's names", () => {
     expect(ok.json[0].name).toBe("Sam Lee");
   });
 });
+
+
+describe("invited back", () => {
+  it("keeps the name and title they had here", async () => {
+    const m = (await repo.getMember(s.harbor.id, s.lee.id))!;
+    await repo.saveMember({ ...m, title: "Owner", status: "deactivated", version: m.version + 1 }, { version: m.version });
+    expect((await call(OP, "POST", `/t/${s.harbor.id}/members/invite`, { people: [{ email: m.email, access: "viewer" }] })).status).toBe(201);
+    expect(await repo.getMember(s.harbor.id, s.lee.id)).toMatchObject({ name: m.name, title: "Owner", status: "invited" });
+  });
+});

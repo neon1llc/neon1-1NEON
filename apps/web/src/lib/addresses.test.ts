@@ -1,8 +1,8 @@
-// apps/web/src/pages/invite-people.test.ts - Addresses pasted into the invitation box.
+// apps/web/src/lib/addresses.test.ts - Addresses pasted into the invitation box.
 
 
 import { describe, expect, it } from "vitest";
-import { addresses } from "./invite-people.tsx";
+import { addresses } from "./addresses.ts";
 
 
 describe("pasted addresses", () => {
