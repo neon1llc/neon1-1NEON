@@ -9,7 +9,9 @@ import { isOver, isProspect, stagesFor, type Project, TrinAsk, type TrinReply, w
 import { HTTPException } from "hono/http-exception";
 import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { accountKind, cite, gather, leftOut, material, nudges, RULES, search, whole } from "../trin/trin.ts";
+import { seenText } from "../lib/seen-text.ts";
+import { ownTurns, signTurn } from "../trin/turns.ts";
+import { accountKind, cite, gather, leftOut, material, nudges, RULES, said, search, whole } from "../trin/trin.ts";
 
 
 // Bedrock's list prices for each million tokens, in millionths of a dollar (us-east-1): what is sent, and what comes back
@@ -58,9 +60,14 @@ export function trinRoutes(app: App, k: Kit) {
   app.post("/t/:tid/trin", async (c) => {
     need(c, "read");
     if (!d.trin) fail(503, "trin_off", "Neo isn't available here.");
-    const ask = await body(c, TrinAsk);
+    const sent = await body(c, TrinAsk);
+    const ask = { ...sent, question: seenText(sent.question).trim() };
+    if (!ask.question) fail(400, "trin_empty", "Type a question first.");
     const { user } = who(c);
     const t = c.get("tenant");
+    // A computer and the demo have no secret. Anywhere else, one that is missing leaves no earlier answer believed
+    const key = d.cfg.sessionKey ?? d.cfg.originSecret ?? (d.cfg.env === "local" ? "local" : crypto.randomUUID());
+    const asker = { key, tenantId: t.id, userId: user.id };
     const day = new Date().toISOString().slice(0, 10);
     const month = day.slice(0, 7);
     // The month first, so a question Trin can't take doesn't count against the person's day
@@ -102,15 +109,18 @@ export function trinRoutes(app: App, k: Kit) {
       embedded = embedChars;
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
-      const question = `${material(top, nudges(projects.filter((p) => !over(p)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
-      const r = await d.trin.model.answer(RULES, [...ask.history.map((h) => ({ role: h.role, text: h.text })), { role: "user" as const, text: question }]);
+      const question = `${material(top, nudges(projects.filter((p) => !over(p)), items, today, t.timeZone), today)}\n\n${[accountKind(t), leftOut(all, ask.projectId)].filter(Boolean).join("\n\n")}\n\n${inView ? `Project in view: ${inView.key} ${said(inView.name).replace(/\s+/g, " ")}\n\n` : ""}Question: ${ask.question}`;
+      const turns = await ownTurns(asker, ask.history);
+      const r = await d.trin.model.answer(RULES, [...turns.map((h) => ({ role: h.role, text: seenText(h.text) })), { role: "user" as const, text: question }]);
       // The answer's real cost takes the place of the most it could have been
       const micros = costOf(d.trin.modelId, r.inputTokens, r.outputTokens, embedChars);
       await add(held.splice(0), micros - most);
+      const text = seenText(r.text).trim();
       // Each [n] becomes a link to its piece; the cited pieces come back as the sources
-      const { answer, sources } = cite(r.cut ? whole(r.text.trim()) : r.text.trim(), top, all.map((p) => p.key));
+      const { answer, sources } = cite(r.cut ? whole(text) : text, top, all.map((p) => p.key));
       console.log(JSON.stringify({ message: "trin", pieces: chunks.length, top: top.length, ms: Date.now() - started, micros }));
-      const reply: TrinReply = { answer: answer || "I couldn't find anything on that yet.", sources };
+      const shown = answer || "I couldn't find anything on that yet.";
+      const reply: TrinReply = { answer: shown, sig: await signTurn(asker, shown), sources };
       return c.json(reply);
     } catch (e) {
       if (e instanceof HTTPException) throw e;

@@ -18,6 +18,10 @@ describe("the history sent with a question", () => {
     ]);
   });
 
+  it("sends each answer's signature back with it", () => {
+    expect(history([you("Why?"), { ...bot("The door."), sig: "abc" }])).toEqual([{ role: "user", text: "Why?" }, { role: "assistant", text: "The door.", sig: "abc" }]);
+  });
+
   it("keeps the last three answered questions, starting with the person's", () => {
     const sent = history([1, 2, 3, 4].flatMap((n) => [you(`q${n}`), bot(`a${n}`)]));
     expect(sent.map((x) => x.text)).toEqual(["q2", "a2", "q3", "a3", "q4", "a4"]);

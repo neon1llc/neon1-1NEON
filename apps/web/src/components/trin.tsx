@@ -23,6 +23,8 @@ interface Line {
   who: "you" | "bot";
   text: string;
   sources?: TrinReply["sources"];
+  // Shows the API that an answer sent back with the next question is its own
+  sig?: string;
   // Not an answer: the question failed, and this line says why
   failed?: true;
 }
@@ -30,9 +32,9 @@ interface Line {
 
 /** The last answered questions, sent with the next one so follow-ups make sense. A question that failed goes with the notice
  * that said so: Neo would read the notice as its own answer */
-export const history = (lines: Pick<Line, "who" | "text" | "failed">[]) =>
+export const history = (lines: Pick<Line, "who" | "text" | "sig" | "failed">[]) =>
   lines.filter((l, n) => !l.failed && !lines[n + (l.who === "you" ? 1 : 0)]?.failed).slice(-6)
-    .map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), text: l.text.slice(0, 4000) }));
+    .map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), text: l.text.slice(0, 4000), sig: l.sig }));
 
 /** The conversation for one organization; `close` shuts the window when a link leaves for another page */
 export function TrinChat({ org, close }: { org: { id: string; slug: string; name: string }; close?: () => void }) {
@@ -60,7 +62,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
     setBusy(true);
     try {
       const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history: history(before) } });
-      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
+      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sig: r.sig, sources: r.sources }]);
     } catch (e) {
       setText((t) => t || q);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", failed: true, text: e instanceof Unconfirmed ? LOST : problem(e) }]);
@@ -104,7 +106,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
         />
         <button type="submit" className="n1chat-send" disabled={busy}>send</button>
       </form>
-      <p className="n1chat-note">Neo reads only {org.name}'s work, and changes nothing. <Link to="/faqs#how-does-neo-help-inside-1neon" className="trin-about" onClick={close}>About this</Link></p>
+      <p className="n1chat-note">Neo reads only {org.name}'s work and changes nothing. It can be wrong. <Link to="/faqs#how-does-neo-help-inside-1neon" className="trin-about" onClick={close}>About this</Link></p>
     </>
   );
 }
