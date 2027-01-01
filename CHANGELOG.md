@@ -19,6 +19,7 @@
 
 ### Fixed
 - Voiding an invoice names it in the question. For neon1, Settings says "Their choices" under a client's agreement, and an organization with nobody invited says so on People.
+- On a phone, a finished tour leaves the page where it started, the Move file window fits the screen, and neither the tour nor your profile promises the Mini menu, which phones don't have. Deleting a file now says it was deleted. After adding or changing a calendar event, the day stays in view, and removing one says Delete, as its button does. A file that is refused for what it is no longer offers Retry.
 - While neon1 resets an organization, its pages say so, and they update by themselves when it has finished.
 - A project can't be archived while an invoice on it is still open, and an ended project no longer offers to ask neon1 for new prices.
 - Money a bank takes back from a part-paid invoice is due 15 days later, as a reversed payment is, and the rest keeps the invoice's day. The accounts-payable address is told, and a saved card or bank account gives its usual notice before it is charged for it.

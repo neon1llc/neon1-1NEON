@@ -22,7 +22,8 @@
 /* Files: where uploads go, the drop area, layer filters, and file rows */
 /* Where uploads go, read as a sentence: "File new uploads under [Organization level]", or "[ACME-1] in [Needs]" once a project is chosen */
 .file-target { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--sp-3); color: var(--muted); font-size: var(--t-note); }
-.file-target select { min-height: var(--ctl-h); padding-top: var(--sp-1); padding-bottom: var(--sp-1); font-size: var(--t-ctl); }
+fieldset:has(> .file-target) { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.file-target select { min-height: var(--ctl-h); padding-top: var(--sp-1); padding-bottom: var(--sp-1); font-size: var(--t-ctl); min-width: 0; max-width: 100%; }
 
 /* One strip to drop on or choose from, with where the files go at its right. On a touch screen it is an Upload button beside the select */
 .drop-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) var(--sp-4); border: 1.5px dashed var(--line-strong); border-radius: var(--r); margin-bottom: var(--sp-3); transition: var(--state), border-color var(--t-base) var(--ease), background var(--t-base) var(--ease); }
