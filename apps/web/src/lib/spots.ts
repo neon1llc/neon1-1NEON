@@ -3,8 +3,8 @@
 // must never offer a place that isn't there.
 
 /** Who is looking: what decides whether a place exists for them. `admin` is an admin of the client organization */
-export type Looking = { operator: boolean; admin: boolean; canWrite: boolean; prospect: boolean; own: boolean };
-export type Spot = { to: string; title: string; page: "Home" | "Settings" | "Profile"; words?: string; for?: (who: Looking) => boolean };
+type Looking = { operator: boolean; admin: boolean; canWrite: boolean; prospect: boolean; own: boolean };
+type Spot = { to: string; title: string; page: "Home" | "Settings" | "Profile"; words?: string; for?: (who: Looking) => boolean };
 
 // A Home card's address is its own id on the grid; one that is switched off is switched on by opening it
 const home = (id: string, title: string, words?: string, show?: Spot["for"]): Spot => ({ to: `workspace#card-${id}`, title, page: "Home", words, for: show });

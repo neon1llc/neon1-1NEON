@@ -12,7 +12,7 @@ import { CONTACT_TO } from "./contact.ts";
 import { refCode, WHERE } from "./bug.ts";
 
 // What kind of feedback it is, as the page's dropdown names it
-export const KIND = {
+const KIND = {
   comment: "Comment",
   complaint: "Complaint",
   concern: "Concern",
@@ -24,7 +24,7 @@ const WhereKey = z.enum(Object.keys(WHERE) as [keyof typeof WHERE, ...(keyof typ
 
 // Feedback allowed per sender an hour, and in all a day
 export const PER_SENDER_HOURLY = 5;
-export const DAILY = 50;
+const DAILY = 50;
 
 // The feedback form as the page posts it
 const Body = z.object({

@@ -7,7 +7,7 @@ import { BENCH, CUSTOM_START, NEON, QUICK, REASONS, landing, stepOf, stepsOf, ty
 
 
 // Every workflow a project can switch to
-export const ALL = [NEON, BENCH, QUICK, CUSTOM_START];
+const ALL = [NEON, BENCH, QUICK, CUSTOM_START];
 
 
 // Pick a workflow, see where the project lands, change the landing step if wanted

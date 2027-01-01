@@ -12,7 +12,7 @@ import type { Cell } from "@neon1llc/portal/card-grid";
 import type { Me } from "./types.ts";
 
 // hidden: cards turned off; shown: cards that start off and were turned on
-export interface Layout { hidden: string[]; shown?: string[]; wide?: Cell[]; narrow?: Cell[] }
+interface Layout { hidden: string[]; shown?: string[]; wide?: Cell[]; narrow?: Cell[] }
 const EMPTY: Layout = { hidden: [] };
 const localKey = (userId: string, orgId: string) => `1neon.home.${userId}.${orgId}`;
 

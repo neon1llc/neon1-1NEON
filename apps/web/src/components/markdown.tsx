@@ -53,7 +53,7 @@ const cells = (row: string) => row.trim().replace(/^\||\|$/g, "").split("|").map
 
 
 /** One block of a document, before rendering */
-export type Block =
+type Block =
   | { kind: "heading"; level: 1 | 2 | 3; text: string; at: number }
   | { kind: "list"; ordered: boolean; items: string[]; checks?: (boolean | undefined)[]; at: number }
   | { kind: "table"; head: string[]; rows: string[][]; at: number }

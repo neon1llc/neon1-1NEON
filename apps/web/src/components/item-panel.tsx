@@ -36,7 +36,7 @@ import { useToCalendar } from "./to-calendar.tsx";
 
 // Plain words for every status a person can pick
 // An option's expected purchases edit as lines: "name | estimate | client or neon1 | why | example"
-export const linesOf = (list: PurchaseLine[]) => list.map((x) => [x.name, x.estimate, x.buyer, x.why, x.example].join(" | ").replace(/( \| )+$/, "")).join("\n");
+const linesOf = (list: PurchaseLine[]) => list.map((x) => [x.name, x.estimate, x.buyer, x.why, x.example].join(" | ").replace(/( \| )+$/, "")).join("\n");
 function parseLines(text: string): PurchaseLine[] {
   return text.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((x) => x[0]).map(([name, estimate = "", buyer = "", why = "", example = ""]) =>
     PurchaseLine.parse({ name: name!.slice(0, 120), estimate: estimate.slice(0, 80), buyer: /^neon1$/i.test(buyer) ? "neon1" : "client", why: why.slice(0, 300), example: example.slice(0, 300) }));

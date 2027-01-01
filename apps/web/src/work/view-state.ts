@@ -102,7 +102,7 @@ export function keepPast(next: URLSearchParams, now: URLSearchParams): URLSearch
 // --- Saved views ----------------------------------------------------------------
 
 /** A view's filter, group, and order in one comparable form: empty lists and defaults dropped, lists sorted */
-export function canon(v: Pick<WorkViewState, "filter" | "group" | "sort">): string {
+function canon(v: Pick<WorkViewState, "filter" | "group" | "sort">): string {
   const f = v.filter;
   const arr = <T extends string>(a?: readonly T[]) => (a?.length ? [...a].sort() : undefined);
   const sort = v.sort;

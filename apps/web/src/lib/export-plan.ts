@@ -79,7 +79,7 @@ export const expectedBytes = (files: Planned[]) => files.reduce((n, f) => n + (f
 
 /** A failed read as the export sees it: an API refusal (status and code), a storage refusal (status
  * only), or a plain network error */
-export type Failure = { status?: number; body?: { error?: string; message?: string }; message?: string };
+type Failure = { status?: number; body?: { error?: string; message?: string }; message?: string };
 
 /** A refusal that won't change on a retry: the API says so with 410 (flagged or failed for good) */
 export const permanent = (e: unknown) => (e as Failure | undefined)?.status === 410;

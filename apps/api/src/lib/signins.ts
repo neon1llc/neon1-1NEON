@@ -129,7 +129,7 @@ export async function subsOf(k: Kit, uid: string) {
  * Every device out, every pass gone, Cognito's refresh tokens revoked. Cognito goes first and a
  * failure is thrown, so nobody is told they're signed out when they may not be
  */
-export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
+async function shutEverything(k: Kit, user: User, what: string, summary: string) {
   // A private calendar address reads without a sign-in, so it would outlive every session. First, so a failure
   // further down can't leave one behind, and again at the end for one made while this ran
   // A failure of this first pass must not stop the sign-outs; the last pass still throws
@@ -193,7 +193,7 @@ export async function shutReported(k: Kit, user: User) {
  * may be the intruder's. Older ones, and the person's emailed codes, carry on. Cognito's own authenticator is
  * never set up by 1NEON, so it is always switched off: left on, it would stand in the owner's way
  */
-export async function removeRecentFactors(k: Kit, { id: uid, email }: User) {
+async function removeRecentFactors(k: Kit, { id: uid, email }: User) {
   const { repo } = k;
   const recent = (at: string | undefined) => Boolean(at) && Date.parse(at!) > Date.now() - RECENT_MS;
   await revokeRecentPasskeys(repo, uid);

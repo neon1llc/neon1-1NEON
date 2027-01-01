@@ -11,7 +11,7 @@ import { timeNow } from "./time.ts";
 
 
 /** The mark on an answer. Not an ETag: CloudFront rewrites those when it compresses */
-export const MARK = "x-1neon-mark";
+const MARK = "x-1neon-mark";
 
 // What an organization's pages read over and over. Not here, so always read: chat, shared pages, billing, members and
 // their sign-in methods, exports

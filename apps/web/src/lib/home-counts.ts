@@ -3,7 +3,7 @@
 
 // A card's counts by urgency, and what Home holds for each card
 export interface Counts { urgent: number; suggested: number; general: number }
-export interface Held { shown: boolean; counts: Counts; mirror?: boolean }
+interface Held { shown: boolean; counts: Counts; mirror?: boolean }
 
 // Urgent first, then suggested; cards that repeat another card's items (mirror) never count, and what's
 // on screen speaks for itself through its own badges

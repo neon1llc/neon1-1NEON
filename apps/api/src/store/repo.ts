@@ -194,7 +194,7 @@ export const PENDING_TOTP_TRIES = 5;
 
 
 /** "Tomas is editing this": advisory only; saves are still guarded by version */
-export interface EditMarker {
+interface EditMarker {
   recordId: string;
   userId: string;
   name: string;

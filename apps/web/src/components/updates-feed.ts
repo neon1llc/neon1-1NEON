@@ -41,7 +41,7 @@ export function foldLabel(run: (Pick<Change, "action" | "summary"> & { target?: 
   return parts.length > 3 ? `${parts.slice(0, 3).join(", ")}, and ${parts.length - 3} more` : parts.join(", ");
 }
 
-export type Row = Entry | { run: Change[]; label: string };
+type Row = Entry | { run: Change[]; label: string };
 /** The feed's order. What people wrote and the decisions and risks lead, newest first; routine changes follow, each run of
  * them (changes with nothing leading between them) folded to one line that says what changed. A project's long tail of
  * field and status changes sits below the conversation instead of burying it (GitHub and Linear fold system events the same way) */

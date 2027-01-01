@@ -6,7 +6,7 @@ import { fail } from "./http.ts";
 
 
 /** A page stops adding once its JSON comes to about this much, and always holds at least one row */
-export const PAGE_BYTES = 2 * 1024 * 1024;
+const PAGE_BYTES = 2 * 1024 * 1024;
 
 /** One stretch of a part: where the cursor's sort key applies, and how to read on from it. A row the reader
  * may not see has no value, and is passed over */

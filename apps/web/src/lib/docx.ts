@@ -30,7 +30,7 @@ export interface Acceptance { name: string; email?: string; code: string; title:
  * piece belongs to (its code) and `field` what it says, so a change to it can be traced to the
  * option field it came from
  */
-export type Block =
+type Block =
   | { t: "title" | "para" | "bar" | "sub" | "bullet"; text: string; opt?: string; field?: string; italics?: boolean; color?: string; size?: number }
   | { t: "head"; code: string; title: string; recommended: boolean; opt: string; field: "title" }
   | { t: "table"; rows: string[][]; opt?: string };

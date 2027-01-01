@@ -11,7 +11,7 @@ const GROUP = "bright";
 export const OWED_PK = "SIGNIN-OWED";
 const OWED_S = 30 * 24 * 3600, PAUSE_MS = 200;
 
-export interface Ended {
+interface Ended {
   done: "deleted" | "kept" | "missing";
   // bright asks again after "error" and "rejoined"
   why?: "invalid" | "unsure" | "operator" | "account" | "signup" | "deletion" | "group" | "rejoined" | "error";

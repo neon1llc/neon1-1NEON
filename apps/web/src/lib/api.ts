@@ -35,7 +35,7 @@ import { hold } from "./whole.ts";
 
 
 // True only in Vite's dev server; production builds drop the dev paths
-export const isDev = import.meta.env.DEV;
+const isDev = import.meta.env.DEV;
 
 // Is the page under this path, or the path itself?
 const under = (p: string) => location.pathname === p || location.pathname.startsWith(`${p}/`);

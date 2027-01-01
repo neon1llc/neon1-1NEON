@@ -13,7 +13,7 @@ const MAX_DELIVERABLES = 100;
 
 
 /** What one run changed in one organization */
-export interface Retired { benches: number; milestones: number; rules: number; skipped: string[] }
+interface Retired { benches: number; milestones: number; rules: number; skipped: string[] }
 
 // The Build lane's move-on rule from before milestones became deliverables, and its words now
 const OLD_RULE = "All milestone tasks done";

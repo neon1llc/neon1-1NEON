@@ -5,7 +5,7 @@
 
 
 /** What one route puts in the document head */
-export interface Head {
+interface Head {
   title: string;
   description: string;
   /** noindex: keep this route out of search results (it stays crawlable, so the tag is seen) */
