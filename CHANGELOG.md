@@ -55,6 +55,15 @@
 ## v0.35.0 - 2027-01-02
 ### Added
 - neon1's search on All clients finds an invoice by its number, as copied off a check, and opens it.
+## v0.35.2 - 2027-01-01
+
+### Changed
+- In production, clearing a test organization and undoing that run in the worker, apart from the page that asked.
+
+## v0.35.1 - 2027-01-01
+
+### Changed
+- In production the API reads its own secrets when it starts, as it already does on dev, so its settings no longer hold them. Releases before v0.35.0 can't be restored from here.
 
 ## v0.35.0 - 2027-01-01
 
