@@ -1,6 +1,6 @@
 # .github/workflows/ci.yml - Check every push and pull request: types, tests, build, the guided walkthroughs, and Terraform.
 # A push to dev runs the layout, accessibility and walkthrough checks its change reaches (the "affected" job, scripts/affected.mjs), so a
-# finished change can ship the same day. Sign-in, payments, privacy, saved records, shared packages, and anything the picker can't place
+# finished change can go to dev the same day. Sign-in, payments, privacy, saved records, shared packages, and anything the picker can't place
 # need the whole run first: release-control starts it, and a release requires ci-layout on its commit. Every night, and on pull requests
 # and manual runs, everything runs. GitHub Free runs 20 jobs at a time across the org. Don't start this by hand for a branch.
 
@@ -505,6 +505,8 @@ jobs:
           persist-credentials: false
       # The checkout belongs to another user than the container's, and the map reads it with git
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        env:
+          HOME: /root # the recording reads the settings in this folder
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

@@ -4,14 +4,16 @@
 # Usage: scripts/reach/record.sh <screens-1..2 | press-1..6 | rest-1..4 | portal-1..4 | walkthroughs-1..3>
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# Asked first, so a machine where git refuses stops now and not after the recording
+git rev-parse HEAD >/dev/null
 part=$1 notes=$(mktemp -d) build=layout
 case $part in portal-* | walkthroughs-*) build=web ;; esac
 
 # The same build the checks open, with its names kept so a function can be followed back to its source
 if [ "$build" = web ]; then (cd apps/web && npx vite build --minify false --logLevel error) else (cd apps/web && VITE_PREVIEW=layout npx vite build --outDir dist-layout/1NEON --minify false --logLevel error); fi
 
-# A check that finds something still says what it reached
-note() { REACH=$notes node --import ./scripts/reach/record.mjs "$@" </dev/null | tail -n 1 || echo "$1 ended with findings"; }
+# A check that finds something still says what it reached. What it found is shown, because a shorter run opens the same cases in the same way
+note() { REACH=$notes node --import ./scripts/reach/record.mjs "$@" </dev/null | tail -n 40 | cut -c 1-300 || echo "$1 ended with findings"; }
 # Every <of>th case from the <n>th, as the pattern --only takes
 cases() { node -e 'import("./layout/cases.mjs").then(({ CASES }) => { const [n, of] = process.argv.slice(1).map(Number); console.log(`^(${CASES.filter((_, i) => i % of === n).map((c) => c.name).join("|")})$`); })' "$1" "$2"; }
 

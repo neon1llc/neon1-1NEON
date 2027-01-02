@@ -38,8 +38,11 @@ async function follow(page) {
     }
   }));
   const start = () => cdp.send("Profiler.startPreciseCoverage", { callCount: true, detailed: false });
-  // Begun anew for each case: Chrome keeps every page it has counted, and a long run would slow to a crawl
-  page.reach = async (is) => { await take(); await cdp.send("Profiler.stopPreciseCoverage").catch(() => {}); await start().catch(() => {}); name = is; };
+  // Begun anew for each case and each page opened: Chrome keeps every page it has counted, and a long run would fill the machine's memory
+  const anew = async () => { await take(); await cdp.send("Profiler.stopPreciseCoverage").catch(() => {}); await cdp.send("HeapProfiler.collectGarbage").catch(() => {}); await start().catch(() => {}); };
+  page.reach = async (is) => { await anew(); name = is; };
+  const go = page.goto.bind(page);
+  page.goto = async (...x) => { await anew(); return go(...x); };
   page.reachDone = take;
   page.reachDrawn = (words) => { const into = noted(name || "all").drawn; for (const w of words) into.add(w); };
   await cdp.send("Profiler.enable");
