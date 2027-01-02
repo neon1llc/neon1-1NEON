@@ -9,7 +9,7 @@ export const UNFELT = [
   /^apps\/api\/(build\.mjs|bundle\.ts|vitest\.config\.ts)$/,
   // The release machinery. ci.yml and states.yml start the browser checks, so they are not here
   /^\.github\/(cicd\.json|dependabot\.yml|release[\w.-]*\.sh|workflows\/(commit-email|conventions|corpus-sync|deploy|dev|dev-sync|release-control|shared-packages|shared-versions|nightly)\.yml)$/,
-  /^scripts\/(api-doc|apply-stack|bump|check-|clear-|corpus|css-unused|dev-current|help|legal|old-records|perf-|preview|rebuild-|reset-|restore-drill|served-tokens|ship-lambdas|sign-ins|trin-help|vetting-data|walkthroughs-proof|web-build-budget|size-baseline|widths-baseline|radius-baseline)/,
+  /^scripts\/(api-doc|apply-stack|bump|check-|clear-|corpus|css-unused|dev-current|dev-distribution|help|legal|old-records|perf-|preview|rebuild-|reset-|restore-drill|served-tokens|ship-lambdas|sign-ins|trin-help|vetting-data|walkthroughs-proof|web-build-budget|size-baseline|widths-baseline|radius-baseline)/,
   /^theme-lint/,
 ];
 
