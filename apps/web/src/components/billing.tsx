@@ -643,7 +643,9 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         const on = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === inv.id);
         // On a credit: what still has to go back to the client for it
         const reduced = f.type === "credit" && inv.status === "issued" && !f.sent ? items.find((i) => i.id === f.appliesTo) : undefined;
-        const owedBack = reduced ? Math.min(toSendBack(reduced, items), Math.abs(fig.total)) : 0;
+        // Two credits on one invoice share what is owed back, newest first, so the rows never add up to more than it
+        const newer = reduced ? invoices.slice(0, invoices.indexOf(inv)).filter((c) => c.status === "issued" && c.fields.type === "credit" && !c.fields.sent && c.fields.appliesTo === reduced.id).reduce((n, c) => n + Math.abs(invoiceTotal(InvoiceFields.parse(c.fields))), 0) : 0;
+        const owedBack = reduced ? Math.max(0, Math.min(toSendBack(reduced, items) - newer, Math.abs(fig.total))) : 0;
         const paidOn = on.filter(received).map((i) => PaymentFields.parse(i.fields));
         const clearing = on.filter((i) => i.status === "pending");
         const payable = payableOn(inv, items);

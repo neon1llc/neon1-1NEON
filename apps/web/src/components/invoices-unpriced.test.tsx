@@ -42,3 +42,15 @@ describe("a change approved in words alone, on a fixed price", () => {
     expect(render([FIXED, priced, billed])).not.toContain("not on an issued invoice");
   });
 });
+
+
+describe("two credits on a paid invoice", () => {
+  it("show what is owed back once between them", () => {
+    const line = (cents: number) => [{ text: "Work", qty: 1, unitCents: cents }];
+    const paid = row("invoice", "i1", "paid", { type: "final", number: "INV-0001-01", lines: line(100_000) });
+    const payment = row("payment", "m1", "done", { invoiceId: "i1", amountCents: 90_000, method: "check", receivedAt: "2026-12-08", recordedBy: "u" });
+    const credit = (id: string, n: string, cents: number) => row("invoice", id, "issued", { type: "credit", number: n, appliesTo: "i1", lines: line(-cents) });
+    const html = render([paid, payment, credit("i2", "INV-0001-02", 10_000), { ...credit("i3", "INV-0001-03", 10_000), createdAt: "2026-12-09T00:00:00.000Z" }]);
+    expect(html.split("to send back")).toHaveLength(2);
+  });
+});
