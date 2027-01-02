@@ -21,7 +21,7 @@ permissions:
   # The shared @neon1llc packages install from GitHub Packages
   packages: read
 
-# A newer push replaces the older checks on its branch, dev included. A run started by hand (release-control starts
+# A newer push replaces the older checks on its branch, except on dev. A run started by hand (release-control starts
 # one) has its own group, so a push never cancels it. Nothing here deploys
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
@@ -465,10 +465,11 @@ jobs:
           retention-days: 30
 
   # The whole run is nightly.yml's, which GitHub starts from main only and sometimes drops. If none started in 30 hours, the next push to dev
-  # starts it, as its own manual run so a later push can't cancel it
+  # starts it, as its own manual run so a later push can't cancel it. A push that needs the full run asks sooner, after 4 hours, so the pushes
+  # after it can be picked again the same day
   daily-layout:
     name: daily layout run
-    needs: app
+    needs: [app, affected]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -478,12 +479,13 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          HOURS: ${{ needs.affected.outputs.full == 'true' && 4 || 30 }}
         run: |
-          since=$(date -u -d '30 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          since=$(date -u -d "$HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)
           # A cancelled run doesn't count; a failed one does, so a broken check isn't restarted on every push
           recent=$(gh run list --workflow ci.yml --branch dev --event workflow_dispatch --created ">$since" --limit 20 \
             --json conclusion --jq '[.[] | select(.conclusion != "cancelled")] | length')
-          if [ "$recent" -gt 0 ]; then echo "a full run started in the last 30 hours"; else gh workflow run ci.yml --ref dev -f nightly=true; fi
+          if [ "$recent" -gt 0 ]; then echo "a full run started in the last $HOURS hours"; else gh workflow run ci.yml --ref dev -f nightly=true; fi
 
   # What each check reaches, recorded on the nightly run's commit: which functions of the app run and what is drawn, case by case
   reach:
