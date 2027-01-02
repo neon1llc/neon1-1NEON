@@ -20,6 +20,7 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- The arrow after an outbound link stands on the middle of its words, and a page zoomed in by hand on an iPhone stays where you put it after a touch.
 - "Invite your team" is no longer ticked off by neon1's own account, so a client on their own is still asked.
 - For neon1, the Invoices count includes drafts, which are listed under it. The question before issuing says what it issues, such as "this final invoice".
 - A client's quick fix no longer shows the steps to an agreed proposal, which it doesn't have.
