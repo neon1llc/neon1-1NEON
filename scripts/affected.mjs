@@ -100,6 +100,8 @@ function stylesReach(sheets, old, now) {
 export async function plan(map, commit = "HEAD") {
   const old = map.commit, now = git("rev-parse", commit).trim(), why = [], full = [], whole = new Set(), named = new Map(), sheets = new Map();
   const passed = map.proven && show(map.proven, "package.json") ? map.proven : old;
+  // A file that reads as it did when the whole run last passed has had its full run, so it asks for no other
+  const tested = (f) => passed !== old && show(passed, f) === show(now, f);
   if (map.lost?.length) full.push("the map has places it could not follow");
   const files = git("diff", "--name-only", "--no-renames", old, now).trim().split("\n").filter(Boolean);
   const a = readApp({ commit: old }), b = readApp({ commit: now });
@@ -112,8 +114,8 @@ export async function plan(map, commit = "HEAD") {
     // One that reads as it did when the whole run last passed has had its full run
     if (careful) { const x = said(f, show(passed, f)), y = said(f, show(now, f)); if (x === null || x !== y) { full.push(`${f}: ${careful[1]}`); continue; } }
     if (UNFELT.some((p) => p.test(f)) && !inApp(f)) continue;
-    if (f === "package.json") { const plain = (t) => { const { version, scripts, ...rest } = JSON.parse(t || "{}"); return JSON.stringify(rest); }; if (plain(show(old, f)) !== plain(show(now, f))) full.push("package.json: packages or settings changed"); continue; }
-    if (f === "package-lock.json") { const plain = (t) => { const j = JSON.parse(t || "{}"); delete j.version; if (j.packages?.[""]) delete j.packages[""].version; return JSON.stringify(j); }; if (plain(show(old, f)) !== plain(show(now, f))) full.push("package-lock.json: a package changed"); continue; }
+    if (f === "package.json") { const plain = (t) => { const { version, scripts, ...rest } = JSON.parse(t || "{}"); return JSON.stringify(rest); }; if (!tested(f) && plain(show(old, f)) !== plain(show(now, f))) full.push("package.json: packages or settings changed"); continue; }
+    if (f === "package-lock.json") { const plain = (t) => { const j = JSON.parse(t || "{}"); delete j.version; if (j.packages?.[""]) delete j.packages[""].version; return JSON.stringify(j); }; if (!tested(f) && plain(show(old, f)) !== plain(show(now, f))) full.push("package-lock.json: a package changed"); continue; }
     const picture = /^layout\/baselines\/([\w-]+)\./.exec(f);
     if (picture) { name(`pictures:${picture[1]}`, "its picture changed"); continue; }
     if (f === "layout/cases.mjs") {
@@ -130,14 +132,15 @@ export async function plan(map, commit = "HEAD") {
     if (inApp(f)) continue;
     // Code only the server runs. The unit tests cover it, and they always run
     if (/^(apps\/api\/src|packages\/[\w-]+\/src)\/.*\.(ts|json)$/.test(f)) { why.push(`${f}: no browser loads it`); continue; }
-    full.push(`${f}: no rule says what it touches`);
+    if (!tested(f)) full.push(`${f}: no rule says what it touches`);
   }
-  for (const [id, began] of change.effects) full.push(`${began}: runs as the app loads (${id})`);
+  const since = passed === old ? change : compare(readApp({ commit: passed }), b);
+  for (const [id, began] of change.effects) if (since.effects.has(id)) full.push(`${began}: runs as the app loads (${id})`);
   for (const [f] of change.styles) sheets.set(f, true);
 
   // The cases each check reaches
   const styles = stylesReach(sheets, old, now), word = new Map(map.words.map((w, i) => [w, i])), id = new Map(map.ids.map((w, i) => [w, i]));
-  full.push(...styles.why);
+  full.push(...stylesReach(new Map([...sheets].filter(([f]) => !tested(f))), old, now).why);
   const functions = [...change.functions].filter(([f]) => id.has(f)).map(([f, began]) => [id.get(f), began]), drawn = styles.needs.map((n) => ({ ...n, ids: n.words.map((w) => word.get(w) ?? -1) }));
   const picked = {};
   for (const [suite, list] of Object.entries(map.suites)) {

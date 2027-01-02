@@ -82,6 +82,14 @@ test("a payments change that has had its full run is picked from then on", async
   const p = await plan({ ...map, proven: passed }, now);
   assert.equal(p.full, false); assert.deepEqual(Object.keys(p.picked.check), ["prospect-settings"]);
 });
+test("packages, load-time code, and files no rule knows ask for one full run, not one on every push after it", async () => {
+  git("checkout", "-q", base);
+  const files = { "package.json": APP["package.json"].replace(`"x":"1"`, `"x":"2"`), "apps/web/src/main.tsx": `${APP["apps/web/src/main.tsx"]}more();\n`, "vite.config.ts": "export default {};\n" };
+  const passed = put(files), now = put({ "docs/a.md": "d\n" }), later = put({ "vite.config.ts": "export default { a: 1 };\n" });
+  assert.equal((await plan(map, now)).full, true);
+  assert.equal((await plan({ ...map, proven: passed }, now)).full, false);
+  assert.equal((await plan({ ...map, proven: passed }, later)).full, true);
+});
 test("a changed check, and one that failed in the last full run, run whole", async () => {
   const whole = (p) => p.jobs.flatMap((j) => j.run.split("\n")).filter((c) => !c.includes("--only '"));
   assert.ok(whole((await change({ "layout/check.mjs": "2;\n" })).p).includes("npm run layout -- --folds --looks sentinel-dark,matrix-light --screens phone"));
