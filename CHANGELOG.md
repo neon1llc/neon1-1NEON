@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Picking a date and leaving the field at once saves it once. It saved twice, and the second save said someone else had changed the record.
 - A change's added dollars can be typed as it is written, not only afterwards, and on a fixed price a change approved in words alone is named under Invoices as on no invoice yet.
 - Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
 - A sheet of a few rows, as after choosing Overdue, ends in one line. It drew two, a pixel apart.
