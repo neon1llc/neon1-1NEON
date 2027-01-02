@@ -24,9 +24,9 @@
 ### Fixed
 - A change approved with an amount and not yet on an issued invoice is named under Invoices and again before the final is issued.
 - Two credits on one paid invoice each show their own share of what goes back, in Invoices and on record, whichever is recorded first.
-- A change approved with an amount stays under Invoices, with what is left of it, until issued invoices bill all of it. That holds when a progress invoice bills part of it and after the final invoice.
+- A change approved with an amount stays under Invoices, with what is left of it, until issued invoices bill all of it. That holds when a progress invoice bills part of it and after the final invoice. A final issued before v0.36.0 still settles the changes approved before it.
 - A final invoice drafted before a change was approved isn't issued until it is made again, with the change or without it.
-- An invoice isn't issued for a change that was dropped, or edited and not approved again. One typed line can't bill two approved changes.
+- An invoice isn't issued for a change that was dropped, or edited and not approved again. One typed line can't bill two approved changes, or part of one without starting with its title.
 - Reversing a payment asks whether the bank returned it or it was recorded by mistake. One recorded by mistake no longer changes what an earlier refund was for.
 - A sign-in that ran out after 5 minutes says so after a reload, with the email filled in.
 - The legal name and mailing address typed on the service agreement come back after a reload in the same tab. They are cleared when you sign or sign out.
