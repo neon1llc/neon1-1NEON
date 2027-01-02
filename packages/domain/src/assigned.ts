@@ -4,6 +4,7 @@
 
 import { isFinished } from "./plain.ts";
 import { plusDays } from "./timing.ts";
+import { isBusinessDay } from "./workdays.ts";
 
 
 /** How many days ahead counts as soon */
@@ -23,10 +24,11 @@ export function assignedDueSoon<T extends Assignable>(items: readonly T[], userI
     .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!) || a.title.localeCompare(b.title));
 }
 
-/** How many days ahead the next business day is: tomorrow, or Monday from Friday and from the weekend */
+/** How many days ahead the next business day is: tomorrow, past a weekend or a US federal holiday */
 export function daysToNextBusinessDay(today: string): number {
-  const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
-  return dow === 5 ? 3 : dow === 6 ? 2 : 1;
+  let days = 1;
+  while (!isBusinessDay(plusDays(today, days))) days++;
+  return days;
 }
 
 /** Overdue work and work due by the next business day: what the daily email lists */
