@@ -8,7 +8,8 @@ import { say } from "./invalid.ts";
 function firstIssue(schema: z.ZodType, value: unknown): z.core.$ZodRawIssue {
   const result = schema.safeParse(value);
   if (result.success) throw new Error("Expected invalid input");
-  return result.error.issues[0]!;
+  // A finished issue carries everything `say` reads from a raw one
+  return result.error.issues[0] as unknown as z.core.$ZodRawIssue;
 }
 
 
