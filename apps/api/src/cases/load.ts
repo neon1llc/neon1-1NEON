@@ -26,7 +26,7 @@ function caseFile(id: string) {
 export async function allCaseIds() {
   const ids: string[] = [];
   for (const lane of Object.values(LANES)) {
-    const names = await readdir(join(CASES_DIR, lane)).catch(() => [] as string[]);
+    const names = await readdir(join(CASES_DIR, lane));
     ids.push(...names.filter((n) => /^[A-Z]{3}-E\d{2}\.jsonl$/.test(n)).map((n) => n.slice(0, -6)).sort());
   }
   return ids;
