@@ -1,10 +1,11 @@
 # Changelog
 
-1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged.
+1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged. [MILESTONES.md](MILESTONES.md) groups the releases.
 
 ## Unreleased
 
 - Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
+- A sheet of a few rows, as after choosing Overdue, ends in one line. It drew two, a pixel apart.
 - `npm run offline:twice` presses every control twice and lists what the second press does.
 - Each change to dev is checked on the screens and walkthroughs it reaches, so a finished one goes to dev the same day. Everything is checked every night, and first for sign-in, payments, privacy, saved records, and shared packages.
 ### Added
@@ -14,6 +15,8 @@
 
 ### Changed
 - Every icon, logo, bullet, check box, and arrow beside words stands on one line: a capital's middle when the words have a capital or a number, a lowercase letter's middle when they don't. The page reads the words, so nobody picks. The line check measures them all in Chrome's and Safari's engines. On a phone, the check box of a to-do is level with its title.
+- The service agreement is edition 2.9. It and the proposal now say how a change is agreed: with initials, or as an option in the next revision. They said every change became a new revision. An earlier signature from 2.5 on still covers new approvals.
+- The line under the top bar runs on every change of page, and stays as a thin line in the theme's color the rest of the time.
 - Keeping your own edit over a change the client just approved says first that it ends that approval. Issuing a proposal with no shared option, and recording a handover a second time, say so first. Clearer words for neon1 on the projects list, a change waiting for initials, and Updates.
 - Issuing an invoice, and sending a notice to pay or of ending, now ask first. The invoice question names what the project already invoiced.
 - Search on All clients finds every client's projects.
@@ -21,6 +24,7 @@
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
 
 ### Fixed
+- The daily email before a holiday weekend names the work due on the first day back. It counted a federal holiday as a working day.
 - The arrow after an outbound link stands on the middle of its words, and a page zoomed in by hand on an iPhone stays where you put it after a touch.
 - "Invite your team" is no longer ticked off by neon1's own account, so a client on their own is still asked.
 - For neon1, the Invoices count includes drafts, which are listed under it. The question before issuing says what it issues, such as "this final invoice".

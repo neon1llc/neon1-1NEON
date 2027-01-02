@@ -59,6 +59,12 @@ variable "machine_auth_arn" {
   default     = ""
 }
 
+variable "signin_move" {
+  description = "Where the move to the sign-in client with a secret stands (infra/README.md). Only renew_only changes anything here: the first client then renews its own sign-ins and starts none."
+  type        = string
+  default     = "off"
+}
+
 variable "google_client_id" {
   description = "Google sign-in client ID; empty leaves Google sign-in out"
   type        = string
@@ -172,22 +178,22 @@ data "aws_ssm_parameter" "google_secret" {
 }
 
 
-# Public client: authorization code + PKCE, exchanged by the API; tokens never reach JavaScript
+# The first sign-in client, public: authorization code + PKCE, exchanged by the API; tokens never reach JavaScript. The one
+# after it takes its place in steps (signin_move), and this one then only renews sign-ins it began, for their last 30 days
 resource "aws_cognito_user_pool_client" "web" {
   name            = "${var.name}-web"
   user_pool_id    = aws_cognito_user_pool.main.id
   generate_secret = false
   # Code flow only, with the scopes the API needs to read the profile and passkeys
-  allowed_oauth_flows_user_pool_client = true
-  allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = ["openid", "email", "profile", "aws.cognito.signin.user.admin"]
-  callback_urls                        = ["${var.public_url}/1NEON/api/auth/callback"]
-  logout_urls                          = ["${var.public_url}/1NEON/"]
+  allowed_oauth_flows_user_pool_client = !local.renew_only
+  allowed_oauth_flows                  = local.renew_only ? [] : ["code"]
+  allowed_oauth_scopes                 = local.renew_only ? [] : local.scopes
+  callback_urls                        = local.renew_only ? [] : ["${var.public_url}/1NEON/api/auth/callback"]
+  logout_urls                          = local.renew_only ? [] : ["${var.public_url}/1NEON/"]
   supported_identity_providers         = concat(["COGNITO"], aws_cognito_identity_provider.google[*].provider_name)
-  # CUSTOM_AUTH only where the dev machine sign-in is wired in
-  explicit_auth_flows           = concat(["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"], var.machine_auth_arn != "" ? ["ALLOW_CUSTOM_AUTH"] : [])
-  prevent_user_existence_errors = "ENABLED"
-  enable_token_revocation       = true
+  explicit_auth_flows                  = local.renew_only ? ["ALLOW_REFRESH_TOKEN_AUTH"] : local.flows
+  prevent_user_existence_errors        = "ENABLED"
+  enable_token_revocation              = true
   # Short-lived access and ID tokens; the refresh token keeps people signed in for 30 days
   access_token_validity  = 15
   id_token_validity      = 15
@@ -197,6 +203,43 @@ resource "aws_cognito_user_pool_client" "web" {
     id_token      = "minutes"
     refresh_token = "days"
   }
+}
+
+
+locals {
+  renew_only = var.signin_move == "renew_only"
+  scopes     = ["openid", "email", "profile", "aws.cognito.signin.user.admin"]
+  # CUSTOM_AUTH only where the dev machine sign-in is wired in
+  flows = concat(["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"], var.machine_auth_arn != "" ? ["ALLOW_CUSTOM_AUTH"] : [])
+}
+
+
+# The second sign-in client, which has a secret that the API holds. Cognito can't give one to a client that began without it, so
+# this is a client of its own
+resource "aws_cognito_user_pool_client" "signin" {
+  name                                 = "${var.name}-signin"
+  user_pool_id                         = aws_cognito_user_pool.main.id
+  generate_secret                      = true
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  allowed_oauth_scopes                 = local.scopes
+  callback_urls                        = ["${var.public_url}/1NEON/api/auth/callback"]
+  logout_urls                          = ["${var.public_url}/1NEON/"]
+  # Google alone where it is on. 1NEON's own page does the rest and doesn't go by this
+  supported_identity_providers  = var.google_client_id == "" ? ["COGNITO"] : aws_cognito_identity_provider.google[*].provider_name
+  explicit_auth_flows           = local.flows
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
+  access_token_validity         = 15
+  id_token_validity             = 15
+  refresh_token_validity        = 30
+  token_validity_units {
+    access_token  = "minutes"
+    id_token      = "minutes"
+    refresh_token = "days"
+  }
+  # Replacing it signs out everyone who signed in with it
+  lifecycle { prevent_destroy = true }
 }
 
 
@@ -238,6 +281,13 @@ resource "aws_cognito_managed_login_branding" "web" {
 }
 
 
+resource "aws_cognito_managed_login_branding" "signin" {
+  user_pool_id                = aws_cognito_user_pool.main.id
+  client_id                   = aws_cognito_user_pool_client.signin.id
+  use_cognito_provided_values = true
+}
+
+
 # auth.neon1.tech points at Cognito's own CloudFront distribution
 resource "aws_route53_record" "auth" {
   for_each = toset(["A", "AAAA"])
@@ -268,6 +318,17 @@ output "client_id" {
   value       = aws_cognito_user_pool_client.web.id
 }
 
+
+output "signin_client_id" {
+  description = "ID of the sign-in client that has a secret"
+  value       = aws_cognito_user_pool_client.signin.id
+}
+
+output "signin_client_secret" {
+  description = "Its secret, for the API alone"
+  value       = aws_cognito_user_pool_client.signin.client_secret
+  sensitive   = true
+}
 
 output "after_report_client_id" {
   description = "ID of the sign-in client only the after-report function uses"

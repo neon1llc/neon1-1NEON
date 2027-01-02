@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { changeRecord, itemChanges, projectChanges, stageChanges } from "./changes.ts";
 import { dayWords } from "./day-words.ts";
 import { DecisionTerms, changeNeedsApproval, occurrences, type Item, type Project } from "./model.ts";
-import { businessDaysBetween, changesOutsidePrice, changesToPrice, daysSinceUpdate, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
+import { businessDaysBetween, changesOutsidePrice, changesToPrice, daysSinceUpdate, initialsWaiting, projectDecisions } from "./decisions.ts";
+import { federalHolidays } from "./workdays.ts";
 
 
 const nameOf = (id: string) => ({ u1: "Maria", u2: "Priya" })[id] ?? "someone";

@@ -74,6 +74,23 @@ describe("a refund on an invoice", () => {
     expect(balanceOf(i, [i, check("2027-01-05", "2027-01-05T16:00:00.000Z"), ...rest])).toBe(700);
   });
 
+  it("isn't owed again when a check is reversed as mistyped and recorded again under the day it came in", () => {
+    const undone = (id: string, cents: number, recorded: number, day: number) => ({ ...pay(id, "a", cents, { method: "check", receivedAt: "2027-01-04", reversals: [{ id: `hand-${id}`, cents, state: "lost", reason: "reversed", at: made(day).slice(0, 10), hand: { by: "u1", name: "Pradeep", at: made(day), note: "Mistyped" } }] }), createdAt: made(recorded) });
+    const again = (cents: number, day: number) => ({ ...pay("r", "a", cents, { method: "check", receivedAt: "2027-01-04" }), createdAt: `2027-01-0${day}T16:00:00.000Z` });
+    const i = bill("a", "progress", 2250), card = pay("q", "a", 1250, { refunds: [back(300, 5)] });
+    expect(balanceOf(i, [i, card, undone("p", 1000, 4, 6), again(1000, 6)])).toBe(0);
+    // Corrected twice
+    expect(balanceOf(i, [i, card, undone("p", 1000, 4, 6), { ...undone("s", 1000, 6, 7), createdAt: "2027-01-06T16:00:00.000Z" }, again(1000, 7)])).toBe(0);
+    // Entered by hand as $900, then Stripe's own $1,000 arrives, and only then is the wrong one reversed
+    expect(balanceOf(i, [i, pay("q", "a", 1000, { refunds: [back(300, 5)] }), undone("p", 900, 4, 7), { ...pay("s", "a", 1000, { receivedAt: "2027-01-04" }), createdAt: made(6) }])).toBe(250);
+    // A late $100 check first typed as $400
+    const b = bill("b", "progress", 2300), on = (x: ReturnType<typeof undone>) => ({ ...x, fields: { ...x.fields, invoiceId: "b" } });
+    expect(balanceOf(b, [b, credit("b", 800), pay("q", "b", 1200, { refunds: [back(800, 5)] }), on(undone("p", 400, 6, 7)), on({ ...again(100, 7), fields: { ...again(100, 7).fields, reversals: [] } })])).toBe(200);
+    // Typed as $100 and corrected to $1,000: with a credit and the corrected check returned, all of it is owed
+    const r = again(1000, 6), returned = { ...r, fields: { ...r.fields, reversals: [{ id: "hand-r", cents: 1000, state: "lost", reason: "reversed", at: "2027-01-08", hand: { by: "u1", name: "Pradeep", at: made(8), note: "Returned unpaid" } }] } };
+    expect(balanceOf(i, [i, card, undone("p", 100, 4, 6), returned, credit("a", 300)])).toBe(1000);
+  });
+
   it("doesn't change what an earlier refund was for", () => {
     const i = bill("a", "progress", 1000), at = (refunds: unknown[]) => [i, pay("p", "a", 500, { refunds }), pay("q", "a", 500, { reversals: [took(500, 8)] }), credit("a", 300)];
     expect(balanceOf(i, at([back(300, 5)]))).toBe(500);

@@ -251,6 +251,8 @@ export async function open(page, base, c) {
   // A second press, on what the first one opened
   if (c.then) { await settle(page); await page.locator(c.then).first().click({ timeout: 8000 }); }
   if (c.type) {
+    // The box's code comes on the press, so on a busy machine it can open after that half second, and letters typed before it are lost
+    await page.waitForFunction(() => document.activeElement?.matches("input, textarea, [contenteditable]"), null, { timeout: 10_000 });
     await page.keyboard.type(c.type);
     await page.waitForTimeout(400);
     // A search reads every project before it lists: wait for it, so the picture holds the whole list

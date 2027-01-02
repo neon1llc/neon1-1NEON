@@ -11,6 +11,11 @@ export interface Config {
   docsBucket?: string;
   userPoolId?: string;
   clientId?: string;
+  /** The second sign-in client, which has a secret, where that secret is kept, and whether new sign-ins use it (lib/signin-clients.ts) */
+  signinClientId?: string;
+  signinSecretParam?: string;
+  signinSecret?: string;
+  signinNew?: boolean;
   authDomain?: string;
   // Origin the browser sees, for OAuth redirects and links in email
   publicUrl: string;
@@ -119,6 +124,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     docsBucket: env.DOCS_BUCKET,
     userPoolId: env.USER_POOL_ID,
     clientId: env.USER_POOL_CLIENT_ID,
+    signinClientId: env.SIGNIN_CLIENT_ID || undefined,
+    signinSecretParam: env.SIGNIN_SECRET_PARAM || undefined,
+    signinNew: env.SIGNIN_CLIENT?.trim().toLowerCase() === "new",
     authDomain: env.AUTH_DOMAIN,
     publicUrl: env.PUBLIC_URL ?? "http://localhost:5173",
     mailFrom: env.MAIL_FROM,

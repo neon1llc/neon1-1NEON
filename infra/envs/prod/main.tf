@@ -12,6 +12,8 @@ locals {
   name        = "1neon-prod"
   public_url  = "https://${var.domain}"
   auth_domain = "auth.${var.domain}"
+  # The move to the sign-in client with a secret: off, old, new, then renew_only, one apply each (infra/README.md)
+  signin_move = "off"
   mail_domain = "notify.${var.domain}"
 }
 
@@ -111,6 +113,9 @@ module "api" {
   user_pool_id          = module.auth.user_pool_id
   user_pool_arn         = module.auth.user_pool_arn
   client_id             = module.auth.client_id
+  signin_client_id      = module.auth.signin_client_id
+  signin_client_secret  = module.auth.signin_client_secret
+  signin_move           = local.signin_move
   bright_client_id      = var.bright ? data.aws_ssm_parameter.bright_client_id[0].value : ""
   # No sender, and so no permission to send, while texts are off
   sms_number_arn        = var.texts_live ? module.sms.number_arn : ""
@@ -181,6 +186,7 @@ module "auth" {
   pre_sign_up_arn                = module.api.trigger_arn
   google_client_id               = var.google_client_id
   google_client_secret_parameter = "/1neon/prod/google_client_secret"
+  signin_move                    = local.signin_move
 }
 
 

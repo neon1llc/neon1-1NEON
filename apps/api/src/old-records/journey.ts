@@ -1,7 +1,6 @@
 // apps/api/src/old-records/journey.ts - Made-up clients using 1NEON for about two months, so a version leaves one of each
 // record people depend on: agreements, approvals, invoices in every state, payments, disputes, Trash, and archives.
 
-import { must } from "@1neon/domain";
 import { randomUUID } from "node:crypto";
 import type { User } from "@1neon/domain";
 import { emptyData, type Data } from "../offline/data.ts";
@@ -29,6 +28,11 @@ async function start(now: string): Promise<Data> {
   return d;
 }
 
+// Its own, since this folder also runs inside older versions, which lack packages/domain's must()
+const must = <T>(value: T | null | undefined, what: string): T => {
+  if (value === null || value === undefined) throw new Error(`Missing: ${what}`);
+  return value;
+};
 const named = (email: string) => must(NAMES[email], `a name for ${email}`);
 
 /** Steps on one project, as the people who take them */
@@ -161,6 +165,16 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
   ids.taxed = (await m.draft("reimbursement", "Cables, still a draft", 9_900)).id;
   ids.missed = (await m.issued("progress", "Paid, and Stripe's notice was lost", 21_000)).id;
   await m.online(id("missed"), "lost");
+
+  // --- Money that went back: a card payment refunded in Stripe, and a check neon1 took back. Versions up to v0.35.2 keep neither
+  if ("refund" in w.site.money) {
+    ids.refunded = (await m.issued("progress", "Paid by card, then refunded in part", 160_000)).id;
+    await w.site.money.refund(await m.online(id("refunded"), "card"), 60_000);
+    ids.bounced = (await m.issued("progress", "Paid by a check that bounced", 170_000)).id;
+    await m.paid(id("bounced"), 170_000);
+    const check = (await m.read()).items.find((i: Reply) => i.kind === "payment" && i.fields.invoiceId === ids.bounced);
+    await w.ok(OP, "POST", `${m.at}/invoices/${id("bounced")}/payments/${check.id}/reverse`, { version: check.version, reason: "The check bounced" });
+  }
 
   // --- A saved card: one charge to come, one disputed before its day, and one chosen to be paid another way
   const s = await organization("cardOrg", "Quill and Oak", [FAY]);

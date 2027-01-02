@@ -122,8 +122,8 @@ for (const screen of screens) {
           // Clear of the fixed bars at the window's edges, where a person would scroll it; what is covered there is a fault
           // The first press in a new browser can wait on three pages drawing at once, so it gets longer than a step that only reads
           await el.evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
-          // What lies under Neo's open panel waits for a case where the panel is closed, as a person would close it first
-          if (await el.evaluate((n) => { const r = (n.closest("label") ?? n).getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#n1chat"); })) { seen.delete(once); continue; }
+          // What lies under an open panel (Neo, the notifications) waits for a case where it is closed, as a person would close it first
+          if (await el.evaluate((n) => { const r = (n.closest("label") ?? n).getBoundingClientRect(); const over = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("[role=dialog]"); return !!over && !over.contains(n); })) { seen.delete(once); continue; }
           await (label ? el.locator("xpath=ancestor::label[1]") : el).click({ timeout: 15000, ...(clipped ? { position: { x: 20, y: 10 } } : {}) }).catch(async (e) => { if (/intercepts pointer/.test(e.message)) add("covered", k.at, `something sits over it: ${(e.message.match(/<.{0,300}(?= intercepts)/) ?? [""])[0]}`, where); else throw e; });
           // A slow machine gets longer to answer, and what opened gets time to finish
           const answered = () => page.waitForFunction((was) => window.__changes > 0 || location.href !== was, from, { timeout: 3000, polling: 50 }).catch(() => {});

@@ -322,9 +322,20 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   const until = papers.map((c) => c.issuedAt ?? "").sort().at(-1) ?? "";
   const papered = Math.min(papers.reduce((s, c) => s - invoiceTotal(c), 0), made.filter((r) => r.made < until).reduce((s, r) => s + r.cents, 0));
   // Each refund by what had come in when it was made, so a later refund never changes what an earlier one was for
-  // A check can be recorded days after it came in, so when it was recorded only says which came first on the same day
-  const had = (i: Rec, x: PaymentRefund) => refundsOf(i).some((r) => r.id === x.id) || String(i.fields.receivedAt) < x.at || (i.fields.receivedAt === x.at && String((i as { createdAt?: string }).createdAt ?? "") <= x.made);
-  const then = made.reduce((sum, x) => sum + Math.min(x.cents, Math.max(0, room(x, on.filter((i) => had(i, x))) - sum)), 0);
+  const recorded = (i: Rec) => String((i as { createdAt?: string }).createdAt ?? "");
+  const had = (i: Rec, x: PaymentRefund) => refundsOf(i).some((r) => r.id === x.id) || (String(i.fields.receivedAt) <= x.at && recorded(i) <= x.made);
+  // A check can be recorded days after it came in, and it counts from the day it came in. The same money can be typed twice, though: a
+  // mistake reversed and recorded again, or entered by hand before Stripe's own record. So what neon1 reversed since comes off,
+  // and a late one reversed itself counts only when no other could be its correction. In doubt the client is asked for less
+  const late = (x: PaymentRefund, known: Rec[]) => {
+    const cents = (i: Rec) => Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i, x)), undoneAt = (i: Rec) => handReversal(i)?.hand?.at;
+    const after = on.filter((i) => !known.includes(i) && String(i.fields.receivedAt) < x.at).sort((a, b) => recorded(a).localeCompare(recorded(b)));
+    const corrected = (i: Rec, at: string) => on.some((q) => q !== i && recorded(q) >= at && String(q.fields.receivedAt) <= handReversal(i)!.at);
+    const stand = after.filter((i) => !undoneAt(i)).reduce((s, i) => s + cents(i), 0), last = after.filter((i) => undoneAt(i) && !corrected(i, undoneAt(i)!)).at(-1);
+    const undone = known.reduce((s, i) => s + ((undoneAt(i) ?? "") >= x.made ? handReversal(i)!.cents : 0), 0);
+    return Math.max(0, (stand || (last ? cents(last) : 0)) - undone);
+  };
+  const then = made.reduce((sum, x) => { const known = on.filter((i) => had(i, x)); return sum + Math.min(x.cents, Math.max(0, room(x, known) + late(x, known) - sum)); }, 0);
   // And all of them by what stands now, since a payment made later pays for what an earlier refund gave up
   const since = on.reduce((s, i) => s + netCents(i), 0) - asked - other;
   const covered = Math.min(refunded, Math.max(0, then, since, papered));

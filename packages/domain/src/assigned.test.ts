@@ -38,6 +38,10 @@ describe("assignedForEmail", () => {
 describe("the next business day", () => {
   it("is tomorrow on a weekday and Monday from Friday", () => {
     expect(daysToNextBusinessDay("2026-12-22")).toBe(1);
+    // Monday, January 18, 2027 is a holiday, and so are Christmas Day and, seen on Friday, New Year's Day
+    expect(daysToNextBusinessDay("2027-01-15")).toBe(4);
+    expect(daysToNextBusinessDay("2026-12-24")).toBe(4);
+    expect(daysToNextBusinessDay("2026-12-31")).toBe(4);
     expect(daysToNextBusinessDay("2026-12-25")).toBe(3);
     expect(assignedForEmail([row("mon", { dueDate: "2026-12-28" }), row("tue", { dueDate: "2026-12-29" })], "me", "2026-12-25").map((i) => i.title)).toEqual(["mon"]);
   });

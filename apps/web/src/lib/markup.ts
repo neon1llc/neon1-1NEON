@@ -34,6 +34,10 @@ export interface OptionUpdate {
 export const norm = (t: string) => t.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/[   ]/g, " ").replace(/\s+/g, " ").trim();
 
 
+/** General terms an earlier download printed in other words: a copy that still says them changed nothing. As it was, and as it reads now */
+const REWORDED = new Map([["Neither of us adds work or cost without a written change, which becomes the next revision.", "Neither of us adds work or cost without a written change, approved with initials or as an option in the next revision."]]);
+
+
 /** Line two lists of paragraphs up (longest common run) and say what was kept, removed, and added */
 function align(a: string[], b: string[]): { op: "same" | "del" | "ins"; i?: number; j?: number }[] {
   const n = a.length;
@@ -67,7 +71,7 @@ function alike(x: string, y: string) {
  * pair up as changed ones; an added paragraph belongs to the option of the paragraph before it */
 export function compare(printed: Printed[], edited: string[]): Change[] {
   const a = printed.map((p) => norm(p.text));
-  const b = edited.map(norm).filter(Boolean);
+  const b = edited.map(norm).filter(Boolean).map((t) => REWORDED.get(t) ?? t);
   const steps = align(a, b);
   const out: Change[] = [];
   let k = 0;

@@ -3,17 +3,14 @@
 // SPA never sees them.
 
 
+import { b64url, randomString, sha256 } from "./lib/pkce.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { keepsSessions } from "./lib/session-choice.ts";
 import { madeAt, madeHere } from "./lib/passkeys.ts";
+import { secretHash, secretHeader, SignInClients, type SignInClient, type SignInClientConfig } from "./lib/signin-clients.ts";
 import { SignInUnavailable } from "./lib/signin-unavailable.ts";
 import { hmac } from "./lib/reply.ts";
-import {
-  CognitoIdentityProviderClient,
-  InitiateAuthCommand,
-  RespondToAuthChallengeCommand,
-  type AuthenticationResultType,
-} from "@aws-sdk/client-cognito-identity-provider";
+import { CognitoIdentityProviderClient, InitiateAuthCommand, RespondToAuthChallengeCommand, type AuthenticationResultType } from "@aws-sdk/client-cognito-identity-provider";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 import { FetchError, JwksNotAvailableInCacheError, WaitPeriodNotYetEndedJwkError } from "aws-jwt-verify/error";
 import type { Context } from "hono";
@@ -76,41 +73,27 @@ export interface Identity {
 }
 
 
-// PKCE and state values travel in URLs, so they use base64url
-const b64url = (buf: ArrayBuffer | Uint8Array) =>
-  Buffer.from(buf instanceof Uint8Array ? buf : new Uint8Array(buf)).toString("base64url");
-
-
-// Unguessable state and verifier values from the platform CSPRNG
-function randomString(bytes = 32) {
-  return b64url(crypto.getRandomValues(new Uint8Array(bytes)));
-}
-
-
-// PKCE S256 challenge for a verifier
-async function sha256(s: string) {
-  return b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-}
-
-
 // How long a token renewal waits for Cognito
 const TOKEN_WAIT_MS = 4000;
 
-// Managed Login flow and cookie handling for one user pool and app client
+// Managed Login flow and cookie handling for one user pool and its sign-in clients (lib/signin-clients.ts)
 export class CognitoAuth {
   // An access token renewed during this request: the request still carries the expired one
   private renewed = new WeakMap<Request, string>();
   // Verifiers cache the pool's signing keys between requests
   private access;
   private idt;
-  // Choice-based sign-in calls; the public client needs no AWS credentials for them
+  private clients: SignInClients;
+  // Choice-based sign-in calls, which need no AWS credentials
   // One try: these steps can mail a code
   private idp = new CognitoIdentityProviderClient(withLimits({ maxAttempts: 1 }, 8000));
 
-  // Both verifiers are pinned to this pool and app client
-  constructor(private cfg: Required<Pick<Config, "userPoolId" | "clientId" | "authDomain" | "publicUrl">> & Pick<Config, "originSecret" | "sessionKey">) {
-    this.access = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "access", clientId: cfg.clientId });
-    this.idt = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "id", clientId: cfg.clientId });
+  // Both verifiers are pinned to this pool and its sign-in clients
+  constructor(private cfg: Required<Pick<Config, "userPoolId" | "authDomain" | "publicUrl">> & SignInClientConfig & Pick<Config, "originSecret" | "sessionKey">) {
+    this.clients = new SignInClients(cfg);
+    const clientId = this.clients.ids;
+    this.access = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "access", clientId });
+    this.idt = CognitoJwtVerifier.create({ userPoolId: cfg.userPoolId, tokenUse: "id", clientId });
   }
 
   // HttpOnly, Strict, and scoped to the API path, so page scripts never see a token
@@ -142,8 +125,9 @@ export class CognitoAuth {
     }
     // No valid access token: try the refresh token once
     const refresh = getCookie(c, COOKIE.refresh);
-    if (!refresh) return undefined;
-    const tokens = await this.token({ grant_type: "refresh_token", refresh_token: refresh });
+    const kept = refresh ? this.clients.open(refresh) : undefined;
+    if (!kept) return undefined;
+    const tokens = await this.token(kept.client, { grant_type: "refresh_token", refresh_token: kept.token });
     if (!tokens?.access_token) return undefined;
     // A token that fails verification reads as signed out, not as a server error. Not being able to fetch the signing keys is
     // no verdict on the token: the library names none of its errors, so that case is told apart by class
@@ -164,9 +148,9 @@ export class CognitoAuth {
     if (refresh) setCookie(c, COOKIE.refresh, refresh, this.sessionOnly());
   }
 
-  /** The pool's API client and app client, for sign-in steps kept outside this class (machine.ts) */
+  /** The pool's API client and sign-in client, for sign-in steps kept outside this class (machine.ts) */
   get cognito() {
-    return { idp: this.idp, clientId: this.cfg.clientId };
+    return { idp: this.idp, client: this.clients.begins };
   }
 
   /** Sets the session cookies from a finished Cognito sign-in, as the on-page steps do */
@@ -188,7 +172,7 @@ export class CognitoAuth {
     // State and verifier ride in a short-lived Lax cookie so the redirect back can read them
     const q = new URLSearchParams({
       response_type: "code",
-      client_id: this.cfg.clientId,
+      client_id: this.clients.begins.id,
       redirect_uri: this.redirectUri,
       scope: "openid email profile aws.cognito.signin.user.admin",
       state,
@@ -210,7 +194,7 @@ export class CognitoAuth {
     const code = c.req.query("code");
     if (!code || !state || !verifier || c.req.query("state") !== state) return undefined;
     // The page this returns to already says the sign-in didn't finish, whatever the cause
-    const tokens = await this.token({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.redirectUri }).catch(() => undefined);
+    const tokens = await this.token(this.clients.begins, { grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: this.redirectUri }).catch(() => undefined);
     return this.finish(c, "hosted", tokens?.access_token, tokens?.id_token, tokens?.refresh_token);
   }
 
@@ -224,8 +208,9 @@ export class CognitoAuth {
     const forget = !keepsSessions(c) || (remember === undefined ? getCookie(c, COOKIE.remember) === "0" : !remember);
     deleteCookie(c, COOKIE.remember, { path: "/1NEON/api", secure: true });
     setCookie(c, COOKIE.access, access, this.sessionOnly());
-    if (refresh) setCookie(c, COOKIE.refresh, refresh, forget ? this.sessionOnly() : this.cookieOpts(30 * 24 * 3600));
-    return { sub: id.sub, email: String(id.email ?? "").toLowerCase(), emailVerified: String(id.email_verified) === "true", accessToken: access, jti: at.origin_jti as string | undefined, method, refreshToken: refresh, remembered: !forget, ...(id.identities ? { google: true } : {}) };
+    const kept = refresh && this.clients.keep(refresh, at.client_id);
+    if (kept) setCookie(c, COOKIE.refresh, kept, forget ? this.sessionOnly() : this.cookieOpts(30 * 24 * 3600));
+    return { sub: id.sub, email: String(id.email ?? "").toLowerCase(), emailVerified: String(id.email_verified) === "true", accessToken: access, jti: at.origin_jti as string | undefined, method, refreshToken: kept, remembered: !forget, ...(id.identities ? { google: true } : {}) };
   }
 
   // --- On-page sign-in: Cognito's session token waits in an HttpOnly cookie between steps ---
@@ -291,8 +276,9 @@ export class CognitoAuth {
     // Held for the steps to come, like Cognito's own session
     setCookie(c, COOKIE.remember, remember ? "1" : "0", this.cookieOpts(300));
     // Confirming with a passkey asks Cognito for it straight away, skipping the choice
-    const params: Record<string, string> = { USERNAME: email, ...(prefer === "passkey" ? { PREFERRED_CHALLENGE: "WEB_AUTHN" } : {}) };
-    const r = await this.idp.send(new InitiateAuthCommand({ ClientId: this.cfg.clientId, AuthFlow: "USER_AUTH", AuthParameters: params }));
+    const client = this.clients.begins;
+    const params: Record<string, string> = { USERNAME: email, ...(await secretHash(client, email)), ...(prefer === "passkey" ? { PREFERRED_CHALLENGE: "WEB_AUTHN" } : {}) };
+    const r = await this.idp.send(new InitiateAuthCommand({ ClientId: client.id, AuthFlow: "USER_AUTH", AuthParameters: params }));
     return this.next(c, email, true, prefer === "passkey" ? "passkey" : "code", r);
   }
 
@@ -305,12 +291,18 @@ export class CognitoAuth {
 
   // Answers Cognito's choice with a method, from a session in hand
   private async pick(c: Context, email: string, session: string, method: "code" | "passkey", ours: boolean) {
+    const client = this.clients.begins;
     const r = await this.idp.send(new RespondToAuthChallengeCommand({
-      ClientId: this.cfg.clientId,
+      ClientId: client.id,
       ChallengeName: "SELECT_CHALLENGE",
       Session: session,
-      ChallengeResponses: { USERNAME: email, ANSWER: method === "code" ? "EMAIL_OTP" : "WEB_AUTHN" },
-    }));
+      ChallengeResponses: { USERNAME: email, ANSWER: method === "code" ? "EMAIL_OTP" : "WEB_AUTHN", ...(await secretHash(client, email)) },
+    })).catch((e: Error) => {
+      // A session that ran out, or that the other sign-in client began: the person starts again
+      if (e.name === "NotAuthorizedException") return undefined;
+      throw e;
+    });
+    if (!r) return { next: { step: "failed" } as SignInStep };
     return this.next(c, email, ours, method === "passkey" ? "passkey" : "code", r);
   }
 
@@ -336,12 +328,13 @@ export class CognitoAuth {
       credentialId = parsed.id;
       value = JSON.stringify(parsed);
     }
+    const client = this.clients.begins;
     try {
       const r = await this.idp.send(new RespondToAuthChallengeCommand({
-        ClientId: this.cfg.clientId,
+        ClientId: client.id,
         ChallengeName: challenge,
         Session: h.session,
-        ChallengeResponses: { USERNAME: h.email, [field]: value },
+        ChallengeResponses: { USERNAME: h.email, [field]: value, ...(await secretHash(client, h.email)) },
       }));
       const next = await this.next(c, h.email, h.ours, kind, r);
       if (kind === "passkey" && "verified" in next && next.verified) next.verified.credentialId = credentialId;
@@ -357,12 +350,15 @@ export class CognitoAuth {
     }
   }
 
-  /** Revoke a refresh token, with every access token issued from it */
-  async revoke(token: string) {
+  /** Revoke a refresh token, as it was kept, with every access token issued from it */
+  async revoke(refresh: string) {
+    const kept = this.clients.open(refresh);
+    // Nothing can revoke it any more, and no retry would. The rest of a sign-out must still go on
+    if (!kept) return console.error(JSON.stringify({ level: "error", message: "stored sign-in's client is gone, so not revoked at Cognito" }));
     const r = await fetch(`https://${this.cfg.authDomain}/oauth2/revoke`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token, client_id: this.cfg.clientId }),
+      headers: { "content-type": "application/x-www-form-urlencoded", ...secretHeader(kept.client) },
+      body: new URLSearchParams({ token: kept.token, client_id: kept.client.id }),
       signal: within(8000),
     });
     if (!r.ok) throw new Error(`revoke answered ${r.status}`);
@@ -379,17 +375,17 @@ export class CognitoAuth {
     await this.endRenewal(c);
     // Clear our cookies, then send the browser to Cognito to end its session too
     for (const name of [COOKIE.access, COOKIE.refresh]) deleteCookie(c, name, { path: "/1NEON/api", secure: true });
-    const q = new URLSearchParams({ client_id: this.cfg.clientId, logout_uri: `${this.cfg.publicUrl}/1NEON/` });
+    const q = new URLSearchParams({ client_id: this.clients.begins.id, logout_uri: `${this.cfg.publicUrl}/1NEON/` });
     return `https://${this.cfg.authDomain}/logout?${q}`;
   }
 
   // Token endpoint call. Cognito refusing the token (a 4xx) reads as signed out. Cognito not answering, limiting, or failing
   // does not: the person is still signed in, so the request fails as a server fault and the page keeps what it holds
-  private async token(params: Record<string, string>) {
+  private async token(client: SignInClient, params: Record<string, string>) {
     const r = await fetch(`https://${this.cfg.authDomain}/oauth2/token`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: this.cfg.clientId, ...params }),
+      headers: { "content-type": "application/x-www-form-urlencoded", ...secretHeader(client) },
+      body: new URLSearchParams({ client_id: client.id, ...params }),
       signal: AbortSignal.timeout(TOKEN_WAIT_MS),
     }).catch((e: unknown) => { throw new SignInUnavailable((e as Error)?.name || "Error"); });
     if (r.status === 429 || r.status >= 500) throw new SignInUnavailable(`HTTP ${r.status}`);

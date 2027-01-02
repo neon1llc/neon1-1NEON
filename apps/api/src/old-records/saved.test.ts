@@ -104,7 +104,8 @@ describe.each(versions.flatMap((saved) => (back ? [false] : [false, true]).map((
     await w.ok(IVY, "PATCH", `/t/${id("freeOrg")}/projects/${id("freeProject")}`, { version: free.project.version, name: "Reading club, spring" });
 
     // Work that goes on again is no longer waiting or paused, and an issued invoice no longer needs what its draft saw
-    expect(dropped(before, w.site.table.snapshot()).map((x) => x.replace(/[0-9a-z]{20,}/g, "*")).filter((x) => !/ lost \.(waiting|paused|fields\.sawIssued)$/.test(x))).toEqual([]);
+    // Going back, v0.35.2 doesn't know the hour a bank took money back. Without it, the day after is used (disputes.ts)
+    expect(dropped(before, w.site.table.snapshot()).map((x) => x.replace(/[0-9a-z]{20,}/g, "*")).filter((x) => !/ lost \.(waiting|paused|fields\.sawIssued)$/.test(x) && !(back && x.endsWith(" lost .fields.reversals.taken")))).toEqual([]);
     // The locked copies of what was signed and billed are as they were
     expect(records.filter(([k, f]) => fingerprint(w.site.data.records.get(k!)) !== f)).toEqual([]);
   }, 60_000);

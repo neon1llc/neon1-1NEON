@@ -66,7 +66,7 @@ variable "gate_client_id" {
 
 # Bright's app client on this pool (neon1-bright infra/envs/<env>), whose code emails name Bright and link to it
 variable "bright_client_id" {
-  description = "bright's app client on this user pool; empty when it has none"
+  description = "bright's app client on this user pool, or two with a comma between while it moves to another; empty when it has none"
   type        = string
   default     = ""
 }
@@ -109,6 +109,27 @@ variable "user_pool_arn" {
 variable "client_id" {
   description = "ID of the web app's sign-in client"
   type        = string
+}
+
+variable "signin_client_id" {
+  description = "ID of the sign-in client that has a secret"
+  type        = string
+}
+
+variable "signin_client_secret" {
+  description = "That client's secret, kept in Parameter Store"
+  type        = string
+  sensitive   = true
+}
+
+variable "signin_move" {
+  description = "The move to the sign-in client with a secret, one apply at a time: off, old (the API knows both, and new sign-ins use the first), new (they use the second), renew_only (the first only renews). infra/README.md has the order and the ways back."
+  type        = string
+  default     = "off"
+  validation {
+    condition     = contains(["off", "old", "new", "renew_only"], var.signin_move)
+    error_message = "signin_move is off, old, new, or renew_only."
+  }
 }
 
 variable "after_report_client_id" {
