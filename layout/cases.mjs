@@ -13,6 +13,8 @@ export const PEOPLE = {
   viewer: "hello+matris.icalderon@neon1.tech",
   suspended: "hello+matris.shill@neon1.tech",
   prospect: "noor@calderbuildingsupply.example",
+  // Invited, and hasn't pressed Accept
+  invited: "hello+matris.tortiz@neon1.tech",
   nobody: "",
 };
 
@@ -142,6 +144,7 @@ export const CASES = [
     ["settings", "/o/calder-building-supply-3f9a1c/settings"],
     ["people", "/o/calder-building-supply-3f9a1c/people"],
   ]),
+  ...each(["invited"], [["first-sign-in", "/"]]),
   ...each(["nobody"], [
     ["sign-in", "/"],
     ["sign-up", "/?signup=1"],
@@ -155,4 +158,4 @@ export const CASES = [
 
 
 /** The screens pictures.mjs compares: every operator screen, and what another person sees that an operator does not */
-export const PICTURED = CASES.map((c) => c.name).filter((n) => /^(operator-|prospect-|suspended-|arranged-|nobody-sign)/.test(n) || ["editor-home", "editor-overview", "editor-neon", "viewer-home", "admin-quote"].includes(n));
+export const PICTURED = CASES.map((c) => c.name).filter((n) => /^(operator-|prospect-|suspended-|arranged-|invited-|nobody-sign)/.test(n) || ["editor-home", "editor-overview", "editor-neon", "viewer-home", "admin-quote"].includes(n));
