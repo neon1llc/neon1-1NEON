@@ -172,6 +172,16 @@ describe("found by the review", () => {
     expect(told(/Deposit billed twice|Refund failed/)).toHaveLength(1);
   });
 
+  it("a deposit refund that fails after a progress invoice asked for it again is told of too", async () => {
+    await refund("re_1", WHOLE, "pending", "refund.created", { created: sec(-60) });
+    const { out } = await issue({ type: "progress", lines: finalLines(await decision(), await items()) });
+    expect(out.status).toBe(200);
+    await refund("re_1", WHOLE, "failed", "refund.failed");
+    expect(told(/Deposit billed twice/)).toHaveLength(1);
+    expect(told(/Deposit billed twice/)[0]!.text).toContain("$2,250.00");
+    expect(told(/Refund failed/)).toHaveLength(0);
+  });
+
   it("a deposit refunded while the final is being issued is caught", async () => {
     const made = await call(OP, "POST", `${path}/invoices`, { type: "final" });
     at("re_1", WHOLE, "succeeded", { created: sec(-1) });
@@ -269,6 +279,11 @@ describe("what people read", () => {
     expect(textSummary("payment.refund_failed", F)).toBe("FLOW-1: a refund on INV-0007 wasn't sent");
     const ap = (action: string, x: string) => payablesMail(inv.fields as never, { org: "Acme", voided: false, back: refundFacts(action, x), url: "https://example.invalid" });
     expect(ap("payment.refunded", M)).toMatchObject({ subject: expect.stringContaining("Payment refunded"), text: expect.stringContaining("January 4, 2027") });
+    // A final that already took the deposit off: it isn't owed here, and neon1 may still bill it
+    const H = M.replace("It isn't owed again", "It isn't owed on this invoice");
+    for (const x of [mail("payment.refunded", H).text, ap("payment.refunded", H).text]) expect(x).not.toMatch(/owed again[^:]*$|not owed again/);
+    expect(mail("payment.refunded", H).text).toContain("not owed on it");
+    expect(ap("payment.refunded", H).text).toContain("Nothing on this invoice");
     expect(ap("payment.refund_failed", F).subject).toContain("Refund not sent");
   });
 

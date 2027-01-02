@@ -53,6 +53,24 @@ describe("a refund on an invoice", () => {
     expect(balanceOf(i, [i, pay("p", "a", 500, { reversals: [{ ...took(500, 8), taken: "2027-01-08T20:00:00.000Z" }] }), pay("q", "a", 500, { refunds: [back(300, 8)] }), credit("a", 300)])).toBe(500);
   });
 
+  it("made before neon1 reversed a payment recorded by hand came from money that still counted, so all of that payment is owed", () => {
+    const hand = (cents: number, day: number) => ({ id: "hand-p", cents, state: "lost", reason: "reversed", at: made(day).slice(0, 10), hand: { by: "u1", name: "Pradeep", at: made(day), note: "Returned unpaid" } });
+    const i = bill("a", "progress", 2250), rest = [pay("q", "a", 1250, { refunds: [back(300, 5)] }), credit("a", 300)], check = (day: number) => pay("p", "a", 1000, { method: "check", reversals: [hand(1000, day)] });
+    expect(balanceOf(i, [i, check(8), ...rest])).toBe(1000);
+    // Paid twice, the card given back, and then the check returned: nothing is held, and all of it is owed
+    const twice = bill("b", "progress", 1000), card = pay("q", "b", 1000, { refunds: [back(1000, 5)] }), one = (day: number) => pay("p", "b", 1000, { method: "check", reversals: [hand(1000, day)] });
+    expect(balanceOf(twice, [twice, one(8), card])).toBe(1000);
+    // Reversed before the refund, the card was the only payment, so giving it back is money given up
+    expect(balanceOf(twice, [twice, one(4), card])).toBe(0);
+  });
+
+  it("doesn't change what an earlier refund was for", () => {
+    const i = bill("a", "progress", 1000), at = (refunds: unknown[]) => [i, pay("p", "a", 500, { refunds }), pay("q", "a", 500, { reversals: [took(500, 8)] }), credit("a", 300)];
+    expect(balanceOf(i, at([back(300, 5)]))).toBe(500);
+    expect(balanceOf(i, at([back(300, 5), back(100, 12)]))).toBe(500);
+    expect(balanceOf(i, at([back(100, 12), back(300, 5)]))).toBe(500);
+  });
+
   it("put on record by a later refund credit counts once on a part-paid invoice, and a plain discount is still a discount", () => {
     const i = bill("a", "progress", 2250, {}, "issued"), paid = pay("p", "a", 400, { refunds: [back(400, 5)] });
     expect(balanceOf(i, [i, paid])).toBe(1850);

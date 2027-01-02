@@ -310,16 +310,22 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   const refunded = on.reduce((s, i) => s + refundedCents(i, only), 0);
   if (!refunded) return { sent, waived: 0 };
   const other = credits.reduce((s, c) => s + (c.sent && !sentInStripe(c.sent) ? c.sent.cents : 0), 0);
-  // What had come in by then. Money a bank took back since was still there to be refunded
-  const made = on.flatMap((i) => refundsOf(i, only)), last = made.map((r) => r.at).sort().at(-1) ?? "", moment = made.map((r) => r.made).sort().at(-1) ?? "";
-  const gone = (i: Rec) => ((i.fields.reversals as PaymentReversal[] | undefined) ?? []).filter((r) => r.hand || (r.state !== "won" && (r.taken ? r.taken < moment : r.at < last))).reduce((s, r) => s + r.cents, 0);
-  const arrived = on.reduce((s, i) => s + Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i)), 0);
+  const made = on.flatMap((i) => refundsOf(i, only)).sort((a, b) => a.made.localeCompare(b.made));
+  // What a refund could come from: what came in, less what was taken back before it. Money a bank took back since, or neon1
+  // reversed since, still counted then
+  const before = (r: PaymentReversal, x: PaymentRefund) => (r.hand ? r.hand.at < x.made : r.state !== "won" && (r.taken ? r.taken < x.made : r.at < x.at));
+  const gone = (i: Rec, x: PaymentRefund) => ((i.fields.reversals as PaymentReversal[] | undefined) ?? []).filter((r) => before(r, x)).reduce((s, r) => s + r.cents, 0);
+  const room = (x: PaymentRefund, from: Rec[]) => from.reduce((s, i) => s + Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i, x)), 0) - asked - other;
   const asked = Math.max(0, invoiceTotal(InvoiceFields.parse(invoice.fields)) + credits.reduce((s, c) => s + invoiceTotal(c), 0));
   // Refund credits that put refunds already made on record
   const papers = credits.filter((c) => c.refund && (!c.sent || sentInStripe(c.sent)) && made.some((r) => r.made < (c.issuedAt ?? "")));
   const until = papers.map((c) => c.issuedAt ?? "").sort().at(-1) ?? "";
   const papered = Math.min(papers.reduce((s, c) => s - invoiceTotal(c), 0), made.filter((r) => r.made < until).reduce((s, r) => s + r.cents, 0));
-  const covered = Math.min(refunded, Math.max(0, arrived - asked - other, papered));
+  // Each refund by what had come in on its day, so a later refund never changes what an earlier one was for
+  const then = made.reduce((sum, x) => sum + Math.min(x.cents, Math.max(0, room(x, on.filter((i) => String(i.fields.receivedAt) <= x.at)) - sum)), 0);
+  // And all of them by the last one's, since a payment made later pays for what an earlier refund gave up
+  const last = made.at(-1), since = last ? room(last, on) : 0;
+  const covered = Math.min(refunded, Math.max(0, then, since, papered));
   return { sent: other + Math.max(sent - other, covered), waived: refunded - covered };
 }
 

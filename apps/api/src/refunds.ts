@@ -110,8 +110,8 @@ export async function recordRefunds(k: K, intent: string, metadata?: Record<stri
 
 /**
  * What a change to a deposit's refunds does to a final invoice that is already out. One issued before the refund was
- * heard of still takes the deposit off, and one that asked for it again asks twice when the refund then fails, so its
- * automatic charge is turned off. neon1 hears of either before the change is saved, so a send that fails is tried again.
+ * heard of still takes the deposit off, and one that asked for it again, as a progress invoice can too, asks twice when
+ * the refund then fails, so its automatic charge is turned off. neon1 hears of either before the change is saved, so a send that fails is tried again.
  * `back` says that the refund puts the deposit back on what is left to bill, and `missed` that a final out already took it off
  */
 async function onFinal(k: K, x: { t: Tenant; p: Project; invoice: Item; items: Item[]; after: Item[]; changed: PaymentRefund[]; today: string }) {
@@ -120,7 +120,8 @@ async function onFinal(k: K, x: { t: Tenant; p: Project; invoice: Item; items: I
   if (!phase) return none;
   const unbilled = (of: Item[]) => workAccount(phase.decision as never, of).unbilled, more = unbilled(x.after) - unbilled(items);
   const first = x.changed.map((r) => r.made).sort()[0] ?? "", r = x.changed.find((c) => !counts(c)) ?? must(x.changed[0], "the refund that changed");
-  const final = phase.items.filter((i) => i.kind === "invoice" && i.fields.type === "final" && (i.status === "issued" || i.status === "paid") && String(i.fields.issuedAt ?? "") > first).sort((a, b) => String(b.fields.issuedAt).localeCompare(String(a.fields.issuedAt)))[0];
+  // A progress invoice asks for a refunded deposit again too. It never takes one off, so it only counts when the refund fails
+  const final = phase.items.filter((i) => i.kind === "invoice" && (i.fields.type === "final" || (more < 0 && i.fields.type === "progress")) && (i.status === "issued" || i.status === "paid") && String(i.fields.issuedAt ?? "") > first).sort((a, b) => String(b.fields.issuedAt).localeCompare(String(a.fields.issuedAt)))[0];
   if (!more || !final) return { ...none, back: more > 0 };
   const name = String(final.fields.number), number = String(invoice.fields.number), paid = final.status === "paid", amount = money(Math.abs(more));
   if (more > 0) {
