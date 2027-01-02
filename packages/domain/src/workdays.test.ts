@@ -19,4 +19,10 @@ describe("business days", () => {
     expect(isBusinessDay("2027-01-10")).toBe(false);
     expect(isBusinessDay("2027-01-12")).toBe(true);
   });
+
+  it("keeps the next year's observed New Year holiday on the prior December's last day", () => {
+    expect(federalHolidays(2028).has("2027-12-31")).toBe(true);
+    expect(isBusinessDay("2027-12-31")).toBe(false);
+    expect(isBusinessDay("2028-01-03")).toBe(true);
+  });
 });

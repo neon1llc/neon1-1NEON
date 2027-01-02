@@ -22,6 +22,19 @@ describe("afterPauses()", () => {
     const since = "2026-01-01T17:00:00.000Z";
     expect(afterPauses(spans, since, "2026-01-01T18:00:00.000Z")).toBe(since);
   });
+
+  it("counts elapsed time across a daylight saving jump and ignores zero or reversed overlap", () => {
+    const since = "2026-03-08T06:00:00.000Z";
+    expect(afterPauses([
+      { from: "2026-03-08T06:30:00.000Z", to: "2026-03-08T07:30:00.000Z" },
+    ], since, "2026-03-08T08:00:00.000Z")).toBe("2026-03-08T07:00:00.000Z");
+    expect(afterPauses([
+      { from: "2026-03-08T08:00:00.000Z", to: "2026-03-08T09:00:00.000Z" },
+    ], since, "2026-03-08T08:00:00.000Z")).toBe(since);
+    expect(afterPauses([
+      { from: "2026-03-08T07:00:00.000Z", to: "2026-03-08T06:30:00.000Z" },
+    ], since, "2026-03-08T08:00:00.000Z")).toBe(since);
+  });
 });
 
 describe("endedSpans()", () => {
