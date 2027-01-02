@@ -35,7 +35,10 @@ describe("a change approved in words alone, on a fixed price", () => {
     expect(render([FIXED, change({ cost: "$900 more" })])).toContain("Not on any invoice yet: Spanish form, $900 more.");
   });
 
-  it("is not named once it carries its amount", () => {
-    expect(render([FIXED, change({ cost: "$900 more", amount: 900 })])).not.toContain("Not on any invoice yet");
+  it("is named with its amount, until an issued invoice names it", () => {
+    const priced = change({ cost: "$900 more", amount: 900 });
+    expect(render([FIXED, priced])).toContain("Approved and not on an issued invoice: Spanish form ($900).");
+    const billed = row("invoice", "i1", "issued", { type: "progress", number: "INV-0001-01", lines: [{ text: "Spanish form", qty: 1, unitCents: 90_000, ref: "c1" }] });
+    expect(render([FIXED, priced, billed])).not.toContain("not on an issued invoice");
   });
 });
