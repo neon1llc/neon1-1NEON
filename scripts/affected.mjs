@@ -168,6 +168,12 @@ export async function plan(map, commit = "HEAD") {
     if (!recorded) { full.push(`${of} was not recorded`); continue; }
     const all = whole.has(scriptOf(s)) || whole.has(s.name), long = all && s.only && !s.roles && s.each * known.size > 2 * JOB && Object.keys(recorded).every((c) => known.has(c));
     // A long one played whole is every case by name, so it can be split over the jobs
+    // So is the portal, by person and screen: whole, it is longer than a job may take
+    if (all && s.roles) {
+      for (const role of new Set(Object.keys(recorded).map((c) => c.split(" ")[0]).filter((r) => r !== "all"))) for (const screen of ["desktop", "phone"])
+        runs.push({ name: s.name, run: `${s.run.replace("desktop,phone", screen)} --roles ${role}`, secs: (s.each / 2) * Object.keys(recorded).filter((c) => c.startsWith(`${role} `)).length });
+      continue;
+    }
     if (all && !long) { runs.push({ name: s.name, run: s.run, secs: s.flat ?? s.each * Object.keys(recorded).length }); continue; }
     let list = long ? [...known] : Object.keys(picked[of]);
     if (!list.length && !s.pictured) continue;
