@@ -160,13 +160,14 @@ jobs:
       - id: pick
         run: node scripts/affected.mjs --map reach-map.json
 
-  # The picked layout and accessibility checks, packed into as few machines as keeps each near ten minutes
+  # The picked layout and accessibility checks, packed into as few machines as keeps each near ten minutes. A push that needs the
+  # whole run plays these too, for an answer on what it is known to reach while the whole run is still to come
   layout-picked:
     name: picked (${{ matrix.name }})
     needs: [app, affected]
-    if: needs.affected.outputs.full == 'false' && needs.affected.outputs.jobs != '[]'
+    if: needs.affected.outputs.jobs != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --init --ipc=host

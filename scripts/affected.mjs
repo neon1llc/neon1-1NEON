@@ -203,7 +203,7 @@ if (import.meta.main) {
   let p;
   // Whatever goes wrong here, the answer is the full run
   try { p = await plan(JSON.parse(readFileSync(v.map, "utf8")), v.commit); } catch (e) { p = { full: true, why: [`the picker stopped: ${e.message.split("\n")[0]}`], jobs: [], shows: [], walk: [], picked: {} }; }
-  const screens = new Set(Object.values(p.picked).flatMap(Object.keys)), lines = [p.full ? "Full run" : `${screens.size} of ${p.all} cases, ${p.jobs.length} jobs, about ${Math.ceil(Math.max(0, ...p.jobs.map((j) => j.secs)) / 60) + (p.jobs.length ? 1 : 0)} minutes; walkthroughs: ${p.shows.join(", ") || "none"}`, ...p.why.map((w) => `- ${w}`)];
+  const screens = new Set(Object.values(p.picked).flatMap(Object.keys)), lines = [p.full ? `Full run${p.jobs.length ? `, and now the ${screens.size} of ${p.all} cases it is known to reach` : ""}` : `${screens.size} of ${p.all} cases, ${p.jobs.length} jobs, about ${Math.ceil(Math.max(0, ...p.jobs.map((j) => j.secs)) / 60) + (p.jobs.length ? 1 : 0)} minutes; walkthroughs: ${p.shows.join(", ") || "none"}`, ...p.why.map((w) => `- ${w}`)];
   console.log(lines.slice(0, 60).join("\n"));
   if (v.json) writeFileSync(v.json, JSON.stringify(p, null, 1));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `full=${p.full}\njobs=${JSON.stringify(p.jobs.map(({ name, run }) => ({ name, run })))}\nshows=${p.shows.join(",")}\nwalk=${p.full ? "all" : p.walk.length ? `^(${p.walk.join("|")})$` : "none"}\n`);
