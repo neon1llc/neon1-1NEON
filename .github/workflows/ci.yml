@@ -25,7 +25,8 @@ permissions:
 # one) has its own group, so a push never cancels it. Nothing here deploys
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
-  cancel-in-progress: true
+  # On dev a run that started finishes and only the newest push waits, so a full run that the next pushes can build on does get done
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 
 jobs:
   # Full history, so a secret in any commit fails the run. The image is pinned by digest
