@@ -606,7 +606,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     // A final that leaves an approved change off settles the work without it
     const billing = new Set(workLines({ id: inv.id, createdAt: inv.createdAt, fields: f }, items).lines.map((l) => l.ref));
     const left = f.type === "final" ? changesOutsidePrice(phaseFor(inv, items)?.items ?? items).filter((c) => approvalAmount(c) && !billing.has(c.id)) : [];
-    const missing = left.length ? ` Not on this invoice: ${left.map((c) => `${c.title} (${dollars((approvalAmount(c) ?? 0) * 100)})`).join("; ")}, approved on top of the price.` : "";
+    const missing = left.length ? ` Not on this invoice: ${left.map((c) => `${c.title} (${dollars((approvalAmount(c) ?? 0) * 100)})`).join("; ")}, approved on top of the price. To bill it here, delete this draft and make a new one with that line.` : "";
     const told = own ? "It opens to pay." : credit ? `${org.name} is told.` : `${org.name} is told and can pay it.`;
     if (!(await ask({ title: `Issue this ${what} for ${money(Math.abs(invoiceTotal(f)))}?`, body: `${told}${credit ? "" : " Once issued it can't be edited, only voided."}${off}${already}${missing}`, yes: "Issue" }))) return;
     await act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? (credit ? "Issued." : "Issued. It's open to pay now.") : credit ? "Issued. The client is told." : "Issued. The client is told and can pay it now.");
@@ -630,7 +630,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     <section className="kind-group" id="billing">
       <h2 className="section-h">Invoices <small>{invoices.length}</small></h2>
       {wordsOnly.length > 0 && <p className="small warn-text">Not on any invoice yet: {wordsOnly.map((c) => `${c.title}, ${String(c.fields.cost)}`).join("; ")}. neon1 adds {wordsOnly.length > 1 ? "these" : "this"} with a revised option for you to approve. {me.operator && <Link to={`/o/${org.slug}/projects/${project.key}/needs#options`}>Open options</Link>}</p>}
-      {me.operator && priced.length > 0 && <p className="small warn-text">Approved and not on an issued invoice: {named(priced)}. Add a line with {priced.length > 1 ? "each title" : "its title"} to the invoice that bills it.</p>}
+      {me.operator && priced.length > 0 && <p className="small warn-text">Approved and not on an issued invoice: {named(priced)}. Give {priced.length > 1 ? "each" : "it"} a line with its title when you make the invoice that bills it.</p>}
       {/* With more than one invoice, what they come to together: the same figures the rows below show */}
       {sum.count > 1 && <p className="small muted">{[`${money(sum.invoiced)} invoiced`, `${money(sum.settled)} paid or credited`, sum.held > 0 && `${money(sum.held)} in dispute, held`, `${money(sum.owed)} owed`].filter(Boolean).join(" · ")}</p>}
       {invoices.map((inv) => {
