@@ -7,12 +7,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const nums = (s) => (s.match(/-?[\d.]+/g) ?? []).map(Number);
 const same = (a, b, tol) => a.length === b.length && a.every((n, i) => near(n, b[i], tol));
 
+// A background with no ink looks the same whatever color it would have had
+const clear = (c) => c === "transparent" || /^rgba\(.*, 0\)$/.test(c);
 // Compared as numbers, so a box that is half a pixel off or a color that is the same rgb in another spelling is not a difference
 const PROPS = {
   box: (a, b) => same(a, b, 1),
   opacity: (a, b) => near(a, b, 0.02),
   transform: (a, b) => a === b || same(nums(a), nums(b), 1),
-  color: (a, b) => a === b, bg: (a, b) => a === b, visibility: (a, b) => a === b, font: (a, b) => near(parseFloat(a), parseFloat(b), 0.1),
+  color: (a, b) => a === b, bg: (a, b) => a === b || (clear(a) && clear(b)), visibility: (a, b) => a === b, font: (a, b) => near(parseFloat(a), parseFloat(b), 0.1),
   clip: (a, b) => a === b, cut: (a, b) => near(a, b, 1), text: (a, b) => a === b, cls: (a, b) => a === b,
 };
 
