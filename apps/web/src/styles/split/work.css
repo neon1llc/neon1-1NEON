@@ -316,8 +316,8 @@
 .page-text blockquote { margin: 0; padding-left: var(--sp-3); border-left: 3px solid var(--line); color: var(--muted); }
 .page-text code { font-family: var(--mono); font-size: var(--t-label); background: var(--accent-soft); padding: 0 var(--sp-1); border-radius: var(--r-xs); }
 .page-text ul[data-type="taskList"] { display: grid; gap: var(--sp-1); list-style: none; padding-left: var(--sp-1); }
-.page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
-/* The box is a 24px target inside the editor, level with the first line */
+.page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; padding-block: max(0px, (var(--tap) - 1lh - var(--sp-1)) / 2); }
+/* The box is a 24px target inside the editor, level with the first line. Where small text makes the line and its gap shorter than the box, the row pads itself to the box */
 .page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); margin-block: min(0px, (1lh - var(--tap)) / 2); font: inherit; }
 .page-text ul[data-type="taskList"] li > label > input { width: max(var(--tap), calc(18px * var(--k, 1))); height: max(var(--tap), calc(18px * var(--k, 1))); }
 .page-text ul[data-type="taskList"] li[data-ink] > label > input { font: inherit; translate: 0 calc(.5cap - var(--cut)); }
