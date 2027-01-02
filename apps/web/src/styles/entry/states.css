@@ -115,7 +115,8 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
 }
 @media (pointer: coarse) {
-  .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit); min-height: var(--hit); margin: 0 calc((24px - var(--hit)) / 2); cursor: pointer; }
+  .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: var(--hit); min-height: var(--hit); margin: calc((1lh - var(--hit)) / 2) calc((24px - var(--hit)) / 2); cursor: pointer; }
+  .item:has(.title.item-open) > .item-check { margin-block: 0; } /* level with the title, a 44px target of its own */
   .item .item-check input[type="checkbox"] { margin-top: 0; }
   .item-lead { width: 24px; } /* a touch checkbox's width, so titles in every list start on one column */
   /* Real controls reach 44px: chips, the List and Timeline switch, tabs, selects and date fields, summaries, and the plain text buttons and links that stand alone in a row */
@@ -131,6 +132,8 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   .page select, .content select { min-height: var(--hit); }
   summary { padding-block: var(--sp-3); }
   .item-open { min-height: var(--hit); display: flex; align-items: center; }
+  /* The first line of a title keeps its height however many follow, so the box beside it is level with that line */
+  .item .title.item-open { --over: calc((var(--hit) - 1lh) / 2); align-items: flex-start; min-height: calc(var(--hit) - var(--over)); padding-block-start: var(--over); }
   /* On a work card the title keeps its line and a clear layer takes the 44px, so a one-line title leaves no gap above its facts */
   .wk-card .item-open { min-height: max(var(--tap), var(--sp-5)); position: relative; }
   a.name { min-height: var(--hit); }

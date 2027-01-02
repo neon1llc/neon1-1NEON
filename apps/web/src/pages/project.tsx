@@ -528,8 +528,8 @@ function NextStep({ project: p, items, payer, stage, base }: { project: Project;
       <span className="eyebrow">Next step</span>
       {/* A pause shows first: whatever else is next, the work itself has stopped */}
       <p>{p.paused && !p.ended && <><b>Work is paused</b> since {dateLabel(p.paused.at)}. {me.operator ? <><Link to={`${base}/execute#contract`}>Resume it</Link> when its reason is settled. </> : "neon1 tells you when it resumes. "}</>}{text}</p>
-      {action && <Link className="btn btn-primary btn-sm" to={action.to}>{action.label} <Arr dir="right" mixed /></Link>}
-      {move && <button className={`btn ${action ? "btn-ghost" : "btn-primary"} btn-sm`} onClick={() => void moveTo(move, "moved to")}>{isBench(p) ? "Mark done" : <>Move to {move.name}</>} <Arr dir="right" mixed /></button>}
+      {action && <Link className="btn btn-primary btn-sm" to={action.to}>{action.label} <Arr dir="right" /></Link>}
+      {move && <button className={`btn ${action ? "btn-ghost" : "btn-primary"} btn-sm`} onClick={() => void moveTo(move, "moved to")}>{isBench(p) ? "Mark done" : <>Move to {move.name}</>} <Arr dir="right" /></button>}
     </div>
   );
 }
@@ -1158,7 +1158,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
               extra={extraFor(i)} />
           ))}</div>
         {doneItems.length > 0 && <details className="ag-group fold done-items" open={openItems.length === 0}>
-            <summary><h3>{finishedLabel(doneItems)}</h3><Arr mixed /></summary>
+            <summary><h3>{finishedLabel(doneItems)}</h3><Arr /></summary>
             <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} project={project} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite && !waiting.has(i.id) ? () => void toggle(i) : undefined} extra={extraFor(i)} />)}</div>
           </details>}
           </>

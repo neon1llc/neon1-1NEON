@@ -380,7 +380,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
               <button type="button" className="bp-head" aria-expanded={on} onClick={() => setShown(on ? undefined : { flow: flow.id, type: t.id })}>
                 <b>{t.name}</b>
                 {!issued && <span className={`small ${own ? "bp-own" : "muted"}`}>{t.id === "blank" ? "Uses the lanes' own lines" : own ? <><Link2 size={14} aria-hidden /> {own.name}</> : <><Unlink2 size={14} aria-hidden /> Unlinked</>}</span>}
-                <Arr mixed />
+                <Arr />
               </button>
               {on && panel}
             </div>

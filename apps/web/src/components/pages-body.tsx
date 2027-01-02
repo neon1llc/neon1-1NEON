@@ -166,7 +166,7 @@ function OpenPage({ tid, at, canWrite, mayOn, onBack, toFiles }: { tid: string; 
         const file = saved ? { id: saved.id, at: saved.at } : meta?.file ? { id: meta.file.id, at: meta.file.savedAt } : undefined;
         return (
           <div className="doc-head">
-            <button autoFocus type="button" className="icon-act" onClick={onBack} aria-label="All pages" title="All pages"><Arr mixed /></button>
+            <button autoFocus type="button" className="icon-act" onClick={onBack} aria-label="All pages" title="All pages"><Arr /></button>
             {canWrite && at.id !== "main"
               ? <input className="page-title" aria-label="Page name" value={title ?? name} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={(e) => void rename(e.target.value, name)} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
               : <h2 className="page-title">{name || "Page"}</h2>}

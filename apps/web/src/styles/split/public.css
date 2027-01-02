@@ -27,7 +27,7 @@
 @media (width <= 640px) { .example-h { font-size: var(--t-group); } }
 .example-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
 .example-list { list-style: none; padding: 0; margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); }
-.example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: calc(14px * var(--k, 1)); height: calc(14px * var(--k, 1)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
+.example-list li::before { --ink-h: calc(14px * var(--k, 1)); margin-inline: calc(-1 * var(--sp-5)) calc(var(--sp-5) - var(--ink-h)); border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
 .example-list li.done::before, .example-list li.picked::before { background: var(--accent); border-color: var(--accent); }
 .example-list li.now::before { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 10px var(--accent); }
 .example-list li.set-aside { color: var(--muted); }

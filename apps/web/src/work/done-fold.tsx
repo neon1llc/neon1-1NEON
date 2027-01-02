@@ -38,7 +38,7 @@ export function useDoneFold(items: readonly Item[]) {
 export function DoneFold({ count, fold, label = "Done" }: { count: number; fold: WorkLayoutProps["fold"]; label?: string }) {
   return (
     <button data-content="" type="button" className="wk-finished" aria-expanded={fold.open} onClick={fold.toggle}>
-      <Arr dir={fold.open ? "down" : "left"} mixed />{label} <small aria-live="polite">{count}</small>
+      <Arr dir={fold.open ? "down" : "left"} />{label} <small aria-live="polite">{count}</small>
     </button>
   );
 }

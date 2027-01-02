@@ -168,7 +168,7 @@ export function DateLine({ pb, day, go, close, lanes, names }: { pb: Playback; d
       <div className="pb-bar">
         <p className="pb-now" role="status">
           <strong>{past ? <><span className="pb-show">Showing </span>{longDay(day)}.</> : "Showing today."}</strong>{" "}
-          {lane && <span className={`pb-lane lb-${lane.layer}`}>{layerName(lane.layer)} · {lane.name}</span>}{" "}
+          {lane && <span className={`pb-lane ink-before lb-${lane.layer}`}>{layerName(lane.layer)} · {lane.name}</span>}{" "}
           <span className="small muted pb-count">Day {at + 1} of {total + 1}</span>
         </p>
         {past ? <button type="button" className="btn btn-sm" onClick={() => { setPlaying(false); go(pb.to); }}>Back to today</button>

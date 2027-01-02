@@ -115,8 +115,8 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         <div className={`cal-today${thisMonth ? "" : " on"}`} inert={thisMonth}><button type="button" className="btn btn-ghost btn-sm" onClick={() => go(today.slice(0, 7))}>Today</button></div>
         <div className="cal-nav">
           {maySubscribe && <button type="button" className="btn btn-ghost btn-sm" aria-expanded={subscribing} onClick={() => setSubscribing(!subscribing)}>Subscribe</button>}
-          <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, -1))} aria-label={`Previous month, ${monthName(shiftMonth(shown, -1))}`} title="Previous month"><Arr mixed /></button>
-          <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, 1))} aria-label={`Next month, ${monthName(shiftMonth(shown, 1))}`} title="Next month"><Arr dir="right" mixed /></button>
+          <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, -1))} aria-label={`Previous month, ${monthName(shiftMonth(shown, -1))}`} title="Previous month"><Arr /></button>
+          <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, 1))} aria-label={`Next month, ${monthName(shiftMonth(shown, 1))}`} title="Next month"><Arr dir="right" /></button>
         </div>
       </div>
 
@@ -204,7 +204,7 @@ function nextIn(r: CalEvent, today: string) {
 function Fold({ name, count, open, late, children }: { name: string; count: number; open?: boolean; late?: boolean; children: ReactNode }) {
   return (
     <details className={`ag-group fold${late ? " late" : ""}`} open={open}>
-      <summary><h3>{name} <small>{count}</small></h3><Arr mixed /></summary>
+      <summary><h3>{name} <small>{count}</small></h3><Arr /></summary>
       <div className="fold-body">{children}</div>
     </details>
   );

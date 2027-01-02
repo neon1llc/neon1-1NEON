@@ -395,7 +395,7 @@ export function Example() {
             <button type="button" className="toc-head" aria-expanded={tocOpen} aria-controls="toc-list" onClick={() => setTocOpen((o) => !o)}>
               <b>On this page</b>
               <span>{TOC.findIndex((t) => t.id === here) + 1} of {TOC.length} · <b>{TOC.find((t) => t.id === here)?.name}</b>{subName ? <> / {subName}</> : null}</span>
-              <Arr mixed />
+              <Arr />
             </button>
             <div className="toc-body" id="toc-list">
               {tocList(tocOpen)}
@@ -419,7 +419,7 @@ export function Example() {
                   <h3>{c.title}</h3>
                   {c.lines.map((x, j) => (typeof x === "string" ? <p key={j} className="small muted">{x}</p> : <p key={j}><b>{x[0]}:</b> {x[1]}</p>))}
                   {c.list && (
-                    <ul className="example-list">
+                    <ul className="example-list ink-list">
                       {c.list.map((x) => <li key={x.text} className={x.state}>{x.text}{x.tag && <span className={`tag ${x.state === "picked" ? "rec" : "warn"}`}>{x.tag}</span>}</li>)}
                     </ul>
                   )}

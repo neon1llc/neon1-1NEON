@@ -154,7 +154,7 @@
 .wk-group-h { margin: 0 0 var(--sp-1); }
 .wk-group-h button { all: unset; transition: var(--state); display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: max(var(--tap), var(--sp-5)); }
 .wk-group-h .wk-finished { min-height: var(--ctl-h-sm); }
-.wk-finished .arr { transition: var(--state), transform var(--t-base) var(--ease), rotate var(--t-base) var(--ease); top: 0; color: var(--accent); }
+.wk-finished .arr { transition: var(--state), transform var(--t-base) var(--ease), rotate var(--t-base) var(--ease); color: var(--accent); }
 .wk-finished small { font: var(--t-label) var(--mono); color: var(--muted); }
 @media (forced-colors: none) { .wk-group-h button { outline: 2px solid transparent; } }
 .wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

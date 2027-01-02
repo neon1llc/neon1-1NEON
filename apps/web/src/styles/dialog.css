@@ -3,8 +3,8 @@
 /* The title and close control stay above the dialog's own scroll area on a phone */
 dialog.settings-dialog { max-height: min(92dvh, 44rem); overflow: hidden; }
 dialog.settings-dialog .settings-dialog-body { display: flex; flex-direction: column; min-height: 0; max-height: min(92dvh, 44rem); padding: 0; }
-/* A titled panel's head. Its close button and any other button share the title's baseline, and the X is centered on the title's capitals
-   (tokens: "The cut line", .ink-row, .ink-tap, .ink-cap) */
+/* A titled panel's head. Its close button and any other button share the title's baseline, and the X is on the title's middle line
+   (tokens: "The middle line", .ink-row, .ink-tap) */
 :is(dialog.settings-dialog, .say-panel) .n1-settings-head { display: flex; justify-content: space-between; gap: var(--sp-3); flex: 0 0 auto; padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--pad-card); border-bottom: 1px solid var(--line); font-size: var(--t-item); line-height: 1.25; }
 :is(dialog.settings-dialog, .say-panel) .n1-settings-head h2 { margin: 0; color: var(--text); font: inherit; font-weight: 650; }
 /* A panel's menu stands beside its close button, both past the title */

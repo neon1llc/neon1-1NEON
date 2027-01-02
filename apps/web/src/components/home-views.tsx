@@ -70,7 +70,7 @@ export function HomeViews({ rows, ready = true, arranging, onToggle, onArrange, 
         {/* Totals wait until every count has loaded, so they never show a wrong number first */}
         {ready && <Totals rows={rows} />}
         {/* After the label: leading, the left arrow read as Back */}
-        <Arr mixed />
+        <Arr />
       </button>
       <div ref={panel} className="vm-panel" id={panelId} role="group" aria-label="Cards on Home" hidden={!open}>
         {/* What the badges count, once, at the top */}

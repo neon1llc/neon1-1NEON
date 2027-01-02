@@ -158,7 +158,7 @@ dialog.palette .dlg { padding: 0; }
 .palette :is([cmdk-empty], [cmdk-loading]) { padding: var(--sp-4); color: var(--muted); }
 
 /* A result's title takes a second line before it is cut, since results often begin with the same words; what it is and where follows, quieter */
-.palette .pal-t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.4; flex: 1 1 auto; }
+.palette .pal-t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: round(1.4em, 2px); flex: 1 1 auto; }
 .palette [cmdk-item] > .small { flex: none; }
 
 /* A row: the place's icon, the title with the letters typed in bold, then its kind and key at the right edge */
@@ -267,12 +267,6 @@ a.ext { font-weight: 600; text-decoration: none; }
 a.ext:hover { color: var(--accent); }
 .field-error { color: var(--amber); }
 
-/* The drawn left arrow, as shared/neon1.css draws it (fallback with no weight): .arr beside lowercase,
-   .arr-mixed beside sentence case */
-:where(.arr) { --arr-xc: .2575em; display: inline-block; position: relative; top: calc(.375em - var(--arr-xc)); width: .95em; height: .8em; background: currentColor; flex: none;
-  clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); }
-:where(.arr-mixed) { --arr-xc: .35em; }
-
 /* One arrow, one size (the landing's code and resources folds): every disclosure, pager, and card open or close
    arrow is this shape at --arr-fs. components/ui.tsx Arr turns it with the rotate property, leaving transform free
    for an opening turn. The outbound link's northeast arrow (a.ext) is its own mark and size */
@@ -349,7 +343,6 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 :where(:root) :is(option, optgroup) { background-color: var(--panel); color: var(--text); }
 :root .btn:disabled { opacity: var(--btn-off); }
 .btn.bug-link { display: inline-flex; align-items: center; text-decoration: none; }
-.btn.bug-link .bug-glyph { vertical-align: 0; }
 
 /* Drawn glyphs sit inside their own boxes. One fine step out puts the ink, not the box, an equal distance from
    both edges of a control */

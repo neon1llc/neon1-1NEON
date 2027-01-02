@@ -318,8 +318,9 @@
 .page-text ul[data-type="taskList"] { display: grid; gap: var(--sp-1); list-style: none; padding-left: var(--sp-1); }
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 /* The box is a 24px target inside the editor, level with the first line */
-.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); font: inherit; }
+.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: max(var(--tap), 1lh); margin-block: min(0px, (1lh - var(--tap)) / 2); font: inherit; }
 .page-text ul[data-type="taskList"] li > label > input { width: max(var(--tap), calc(18px * var(--k, 1))); height: max(var(--tap), calc(18px * var(--k, 1))); }
+.page-text ul[data-type="taskList"] li[data-ink] > label > input { font: inherit; translate: 0 calc(.5cap - var(--cut)); }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 /* An item named in a page (components/page-items.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
@@ -635,7 +636,7 @@
 }
 @media (width <= 640px) {
   /* The name takes the first line beside the arrow, and the tags start under the name */
-  .ct-rest > a { display: inline-flex; align-items: center; min-height: var(--hit); flex: 1 1 100%; }
+  .ct-rest > a { --over: calc((var(--hit) - 1lh) / 2); display: inline-flex; align-items: flex-start; min-height: var(--hit); padding-block-start: var(--over); flex: 1 1 100%; }
   .ct-name > .ct-fold { flex: none; width: var(--hit); height: var(--hit); }
 }
 

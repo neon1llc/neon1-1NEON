@@ -8,7 +8,10 @@ import Collaboration from "@tiptap/extension-collaboration";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { EditorState } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
+import { inkOf } from "@neon1llc/tokens/ink";
 import { Bold, Heading2, Italic, List, ListChecks, ListOrdered, Quote } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
@@ -62,6 +65,14 @@ function PageHistory({ path }: { path: string }) {
 }
 
 
+/** How high each task's box stands beside its words, marked through the editor since only it may change its own text (tokens: "The middle line") */
+function boxes({ doc }: EditorState) {
+  const marks: Decoration[] = [];
+  doc.descendants((node, at) => { const words = node.type.name === "taskItem" && node.firstChild?.textContent; if (words) marks.push(Decoration.node(at, at + node.nodeSize, { "data-ink": inkOf(words) })); });
+  return DecorationSet.create(doc, marks);
+}
+
+
 /** The editor proper, made once the document has loaded so it never starts from a blank copy */
 function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc: Y.Doc; canEdit: boolean; placeholder: string; onEditor: (e: Editor) => void; aside?: ReactNode; project?: PageProject }) {
   const editor = useEditor({
@@ -80,7 +91,7 @@ function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc:
     editable: canEdit,
     // The editor's base rules live in styles/entry/pages.css: an injected <style> breaks the strict style-src policy
     injectCSS: false,
-    editorProps: { attributes: { class: "page-text", "aria-label": "Page", "data-motion-ok": "words as they are typed" } },
+    editorProps: { decorations: boxes, attributes: { class: "page-text", "aria-label": "Page", "data-motion-ok": "words as they are typed" } },
   }, [doc, canEdit, project?.id]);
   // The live editor goes up for download and the plain copy; a rebuilt one replaces it
   useEffect(() => { if (editor) onEditor(editor); }, [editor, onEditor]);

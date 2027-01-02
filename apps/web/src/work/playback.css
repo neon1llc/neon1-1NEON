@@ -15,7 +15,7 @@
 .pb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .pb-now { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .pb-lane { font: var(--t-note) var(--mono); padding: 0 var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: none; }
-.pb-lane::before { content: ""; display: inline-block; width: var(--sp-2); height: var(--sp-2); border-radius: 50%; margin-inline-end: var(--sp-1); background: var(--l1); transition: var(--state); }
+.pb-lane::before { --ink-h: var(--sp-2); border-radius: 50%; margin-inline-end: var(--sp-1); background: var(--l1); transition: var(--state); }
 .pb-lane.lb-execution::before { background: var(--l2); }
 .pb-lane.lb-observation::before { background: var(--l3); }
 .pb-lane.lb-next::before { background: var(--l4); }

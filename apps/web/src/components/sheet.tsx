@@ -113,7 +113,7 @@ export const Part = ({ title, children, id }: { title: string; children: ReactNo
 export const Sub = ({ children }: { children: ReactNode }) => <h3 className="sh-sub">{children}</h3>;
 
 /** Points, each marked by one stroke of the mark */
-export const Points = ({ children }: { children: ReactNode }) => <ul className="sh-list">{children}</ul>;
+export const Points = ({ children }: { children: ReactNode }) => <ul className="sh-list ink-list">{children}</ul>;
 
 /** The mono label above a boxed or mist thing */
 export const Label = ({ children }: { children: ReactNode }) => <p className="sh-label">{children}</p>;

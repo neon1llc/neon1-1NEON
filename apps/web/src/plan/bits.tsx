@@ -18,7 +18,7 @@ export function Bar({ progress, late = 0 }: { progress: Progress; late?: number 
 export function Fold({ name, count, children }: { name: string; count: number; children: ReactNode }) {
   return (
     <details className="ag-group fold plan-fold">
-      <summary><h3>{name} <small>{count}</small></h3><Arr mixed /></summary>
+      <summary><h3>{name} <small>{count}</small></h3><Arr /></summary>
       <div className="fold-body">{children}</div>
     </details>
   );

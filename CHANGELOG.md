@@ -13,6 +13,7 @@
 - A refund made in Stripe shows on the invoice, the client's page, exports, and the option's history, in full or in part, and the client and the accounts-payable address are told. A refunded amount isn't owed again. A deposit refunded before the final invoice is billed by the final. When a refund fails or is canceled, it no longer counts and neon1 is told.
 
 ### Changed
+- Every icon, logo, bullet, check box, and arrow beside words stands on one line: a capital's middle when the words have a capital or a number, a lowercase letter's middle when they don't. The page reads the words, so nobody picks. The line check measures them all in Chrome's and Safari's engines. On a phone, the check box of a to-do is level with its title.
 - Keeping your own edit over a change the client just approved says first that it ends that approval. Issuing a proposal with no shared option, and recording a handover a second time, say so first. Clearer words for neon1 on the projects list, a change waiting for initials, and Updates.
 - Issuing an invoice, and sending a notice to pay or of ending, now ask first. The invoice question names what the project already invoiced.
 - Search on All clients finds every client's projects.

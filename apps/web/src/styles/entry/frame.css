@@ -189,7 +189,7 @@ body:has(.demo-bar) .top { top: var(--demo-h); }
 
 /* The arrow turns down as the list opens, on the list's own timing */
 .toc-head .arr, .vm-btn .arr, .ag-group.fold .arr, .bp-head .arr, .icon-btn .arr { font-size: var(--arr-fs-sm, var(--t-body)); }
-.toc-head .arr { --arr-xc: calc(.35 * var(--t-label)); transition: transform var(--t-open) var(--ease-open); }
+.toc-head .arr { transition: transform var(--t-open) var(--ease-open); }
 .toc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-open) var(--ease-open); }
 .toc-body > ul { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility var(--t-open); list-style: none; margin: 0; padding: 0; }
 .toc-bar[data-open] .toc-body > ul { visibility: visible; padding-bottom: var(--sp-2); border-top: 1.5px solid var(--accent); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; }
@@ -326,7 +326,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    type, with the bug in an icon tile), on the profile and Settings a ghost button like its peers, and under the sign-in
    links a link like them. Only the small bug drawing and the northeast arrow are its own */
 .bug-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.bug-glyph { width: 1.17em; height: 1.17em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-right: .18em; /* the gap equals the text-to-arrow gap, .18em */ /* the mark's middle sits on the x-height middle, as in the site footer's link */ vertical-align: -.335em; }
+.bug-glyph { width: 1.17em; height: 1.17em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-right: .18em; /* the gap equals the text-to-arrow gap, .18em */ }
 
 /* The read-only banner is the top bar's height.
    All clients' amber banner sits above the top bar, so its bottom edge lands on the menu's line under the

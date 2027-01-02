@@ -22,7 +22,6 @@
 .strip.month .day.away { background: linear-gradient(to top, color-mix(in srgb, var(--amber) 22%, transparent) 4px, var(--bg) 4px); }
 .strip.month .day.away .marks b { color: var(--text); }
 .ag-group.fold > summary::-webkit-details-marker { display: none; }
-.ag-group.fold > summary .arr { top: 0; }
 .ag-group.fold > summary h3 small { margin-left: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
 :is(.ag-group.fold[open] > summary, .ag-group.fold > summary[data-arm]) .arr { transform: rotate(-90deg); }
 .ag-group li :is(a, .t, .s, .linkish) { max-width: 100%; }

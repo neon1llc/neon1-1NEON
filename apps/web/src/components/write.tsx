@@ -67,7 +67,7 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
           <div className="panel-head">
             <p className="eyebrow">Pages</p>
             <span>
-              {at && <button className="icon-act hide-sm" onClick={() => setWide(!wide)} aria-label={wide ? "Narrower" : "Full width"} title={wide ? "Narrower" : "Full width"}><Arr dir={wide ? "sw" : "ne"} mixed /></button>}
+              {at && <button className="icon-act hide-sm" onClick={() => setWide(!wide)} aria-label={wide ? "Narrower" : "Full width"} title={wide ? "Narrower" : "Full width"}><Arr dir={wide ? "sw" : "ne"} /></button>}
               <button className="icon-act" onClick={() => setShown(false)} aria-label="Close"><X size={18} aria-hidden="true" /></button>
             </span>
           </div>

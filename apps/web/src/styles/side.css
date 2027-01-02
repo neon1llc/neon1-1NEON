@@ -131,9 +131,8 @@
 .side .av-box .av { width: var(--box) !important; height: var(--box) !important; border: 0; }
 /* Report a bug and Feedback leave 1NEON, so they are outbound links: the theme's green and never an underline */
 .side .bug-row, .side .bug-row .lbl { color: var(--accent); font: var(--t-label) var(--mono); }
-.side .bug-row .lbl { text-transform: lowercase; --cut: .5ex; }
-.side.open .out-group .lbl { position: relative; top: -1px; } /* lowercase monospace sits a hair low beside its icon */
-.side .bug-row .bug-glyph { margin: 0; vertical-align: 0; }
+.side .bug-row .lbl { text-transform: lowercase; }
+.side .bug-row .bug-glyph { margin: 0; }
 
 /* --- The organization picker: in full where names show, its initials' box on the rail. One icon box tall, centered in a row, so the
    space above and below it is the space between one row's box and the next --- */
@@ -151,7 +150,7 @@
 /* Clipped sideways only: the name is trimmed to its cap height, so clipping it vertically would cut descenders */
 .side .org .nm { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
 .side .org small { display: none; } /* the list says it */
-.side .org .arr { flex: none; top: 0; color: var(--accent); font-size: 1.25em; transition: rotate var(--t-base) var(--ease); }
+.side .org .arr { flex: none; color: var(--accent); font-size: 1.25em; transition: rotate var(--t-base) var(--ease); }
 .side .org:is([aria-expanded="true"], [data-arm]) .arr { rotate: -90deg; }
 :root.flick-on .side .org .arr { animation: soft-on 2.23s linear both; --lo-soft: .5; }
 :root.flick-off .side .org .arr { animation: soft-off .5s ease-out both; --lo-soft: .5; }

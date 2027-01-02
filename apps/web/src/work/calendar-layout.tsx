@@ -161,9 +161,9 @@ export function CalendarLayout(p: WorkLayoutProps) {
       <div className="wk-cal-bar">
         <h2 className="section-h" aria-live="polite">{monthTitle(anchor)}</h2>
         <div className="wk-cal-nav" role="group" aria-label="Month">
-          <button type="button" className="wk-cal-btn" aria-label="Previous month" onClick={() => setAnchor(addMonths(anchor, -1))}><Arr mixed /></button>
+          <button type="button" className="wk-cal-btn" aria-label="Previous month" onClick={() => setAnchor(addMonths(anchor, -1))}><Arr /></button>
           <button type="button" className="wk-cal-btn wk-cal-today" disabled={anchor === monthStart(p.today)} onClick={() => setAnchor(monthStart(p.today))}>Today</button>
-          <button type="button" className="wk-cal-btn" aria-label="Next month" onClick={() => setAnchor(addMonths(anchor, 1))}><Arr dir="right" mixed /></button>
+          <button type="button" className="wk-cal-btn" aria-label="Next month" onClick={() => setAnchor(addMonths(anchor, 1))}><Arr dir="right" /></button>
         </div>
       </div>
 
