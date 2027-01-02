@@ -605,8 +605,8 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     const off = f.lines.flatMap((l) => (l.off ? [` "${l.text}" ${l.off === "billed" ? "takes off earlier billing" : "is a discount"}.`] : [])).join("");
     // A final that leaves an approved change off settles the work without it
     const billing = new Set(workLines({ id: inv.id, createdAt: inv.createdAt, fields: f }, items).lines.map((l) => l.ref));
-    const left = f.type === "final" ? changesOutsidePrice(phaseFor(inv, items)?.items ?? items).filter((c) => approvalAmount(c) && !billing.has(c.id)) : [];
-    const missing = left.length ? ` Not on this invoice: ${left.map((c) => `${c.title} (${dollars((approvalAmount(c) ?? 0) * 100)})`).join("; ")}, approved on top of the price. To bill it here, delete this draft and make a new one with that line.` : "";
+    const left = f.type === "final" ? changesOutsidePrice(phaseFor(inv, items)?.items ?? items).filter((c) => (approvalAmount(c) || c.fields.cost) && !billing.has(c.id)) : [];
+    const missing = left.length ? ` Not on this invoice: ${left.map((c) => `${c.title} (${approvalAmount(c) ? dollars(approvalAmount(c)! * 100) : String(c.fields.cost)})`).join("; ")}, approved on top of the price. To bill it here, delete this draft and make a new one with that line.` : "";
     const told = own ? "It opens to pay." : credit ? `${org.name} is told.` : `${org.name} is told and can pay it.`;
     if (!(await ask({ title: `Issue this ${what} for ${money(Math.abs(invoiceTotal(f)))}?`, body: `${told}${credit ? "" : " Once issued it can't be edited, only voided."}${off}${already}${missing}`, yes: "Issue" }))) return;
     await act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? (credit ? "Issued." : "Issued. It's open to pay now.") : credit ? "Issued. The client is told." : "Issued. The client is told and can pay it now.");
