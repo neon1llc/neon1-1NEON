@@ -6,7 +6,7 @@ import { initialRanks, rankBetween } from "./rank.ts";
 
 describe("fractional ranks", () => {
   it("chooses a rank strictly between either bounded or open ends", () => {
-    for (const [a, b] of [["", ""], ["a", "b"], ["a", "a1"], ["z", ""]]) {
+    for (const [a, b] of [["", ""], ["a", "b"], ["a", "a1"], ["z", ""]] as const) {
       const rank = rankBetween(a, b);
       expect(rank > a).toBe(true);
       expect(!b || rank < b).toBe(true);
