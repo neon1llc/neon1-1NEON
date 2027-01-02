@@ -243,7 +243,8 @@ const ACTOR_VERBS = new Set(["added", "removed", "created", "uploaded", "moved",
 
 /** One plain sentence: who did what. The stored summary has the project's key in front, which the Project row carries */
 function noticeSentence(by: string, summary: string): string {
-  const s = summary.replace(/^[A-Z][A-Z0-9]*-\d+: /, "");
+  // The record's count of edits means nothing to a reader: the revision's code names what was approved
+  const s = summary.replace(/^[A-Z][A-Z0-9]*-\d+: /, "").replace(/" \(version \d+\)/g, '"');
   if (!s) return summary;
   const first = /^([A-Za-z]+)/.exec(s)?.[1]?.toLowerCase();
   return first && ACTOR_VERBS.has(first) ? `${by} ${s[0]!.toLowerCase()}${s.slice(1)}` : `${s[0]!.toUpperCase()}${s.slice(1)}`;

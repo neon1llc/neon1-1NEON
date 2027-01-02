@@ -84,7 +84,7 @@ The portal also saves, on your device only:
 | `neon1.mode` (local storage) | Light or dark, kept for older pages | Until you clear it |
 | `1neon.motion` (local storage) | That you chose **Reduced** motion on your profile, which turns 1NEON's animations off in this browser | Until you choose **Smooth** again, or clear it |
 | `1neon.face-ask.` and an organization's ID (local storage) | Admins only: that you chose **Not now** when Home asked where to see your business, so it stops asking in this browser | Until you clear it |
-| `1neon.signin` (session storage) | Your email and the sign-in step in progress, so a reload mid sign-in returns to the code step. The code itself is never saved | 5 minutes, or until the tab closes |
+| `1neon.signin` (session storage) | Your email and the sign-in step in progress, so a reload mid sign-in returns to the code step, or says that it ran out. The code itself is never saved | 5 minutes, then until the sign-in page next opens or the tab closes |
 | `1neon.projects.view`, `1neon.projects.view.sort` (local storage) | Whether you last looked at projects as a list or a timeline, and how you sorted them | Until you clear it |
 | `1neon.tour-offered` (session storage) | That the welcome tour was already offered, so it isn't offered again in this tab | Until the tab closes |
 | `1neon.homeBoxes.` and an organization's ID (local storage) | Where the cards on Home sat last time, so they don't move while it loads | Until you clear it |
@@ -95,7 +95,9 @@ The portal also saves, on your device only:
 | `1neon.scroll` (session storage) | The older scroll record, kept per section; removed the next time the portal opens | Until then |
 | `1neon.recent.` and your and an organization's ID (local storage) | What you opened last, to list it on Home | Until you clear it |
 | `1neon.home.` and your and an organization's ID, also with `.unsent` (local storage) | How you arranged Home, and a change not yet saved to your account | Until you clear it |
-| `1neon.assessment.`, your organization's ID, and yours (session storage) | A first read request you've started | Until the tab closes |
+| `1neon.assessment.`, your organization's ID, and yours (session storage) | A first read request you've started | Until the tab closes, or you sign out |
+| `1neon.request.`, a project's address, and your ID (session storage) | A list of requests you've started and not sent | Until you send it, sign out, or the tab closes |
+| `1neon.agree.`, your organization's ID, and yours (session storage) | The legal name and mailing address you've typed on the service agreement and not signed yet | Until you sign it, sign out, or the tab closes |
 | `1neon.chat.draft.`, your organization's ID, and yours (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it, sign out, or clear it |
 | `n1.edge-pan` (local storage) | Whether **Pan at the edges** is on or off for a project's work. Saved even with **preferences** off | Until you clear it |
 | `1neon.peeked` (session storage) | That the chat button already showed its label once in this tab | Until the tab closes |

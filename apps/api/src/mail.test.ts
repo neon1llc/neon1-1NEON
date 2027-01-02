@@ -88,6 +88,13 @@ describe("who mail is from", () => {
 describe("notice emails", () => {
   const base = { orgName: "Pradeep Test", trial: true, ref: "NP-0002", by: "Alotta Pickles", byEmail: "a@example.com", at: new Date("2026-11-19T22:45:00Z"), url: "https://x/ws" };
 
+  it("leaves the record's edit count out of an approval's sentence", async () => {
+    const { noticeEmail } = await import("./emails.ts");
+    const m = noticeEmail({ ...base, action: "decision.approved", summary: 'FLOW-1: approved 0041-r1-B "Solid" (version 2), signed by Raj' });
+    expect(m.text).toContain('approved 0041-r1-B "Solid", signed by Raj');
+    expect(`${m.subject} ${m.html} ${m.text}`).not.toContain("version 2");
+  });
+
   it("says who did what in a short subject and a plain first sentence, with no placeholders like 'something changed'", async () => {
     const { noticeEmail } = await import("./emails.ts");
     const m = noticeEmail({ ...base, action: "doc.uploaded", summary: 'Uploaded "plan.pdf"', operator: true, important: true });

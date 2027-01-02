@@ -132,7 +132,7 @@ export function samples(): Sample[] {
   add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "Reported by Tomas Greer", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat" }));
   add("1neon-project-message", "portal", messageMail({ by: "Tomas Greer", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "The sample file is ready to review.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
   // Longer, odder, and more crowded cases: a decision list, three outlines, a long comment, a long name, right to left
-  const needs = [{ title: "Approve the stock export", projectKey: "FLOW-1" }, { title: "Choose the label printer", projectKey: "FLOW-2" }, { title: "Sign the service agreement", projectKey: undefined }] as never[];
+  const needs = [{ title: "Approve the stock export", projectKey: "FLOW-1" }, { title: "Choose the label printer", projectKey: "FLOW-2" }, { kind: "sign", title: "Sign the service agreement", projectKey: undefined }] as never[];
   add("1neon-decision-needed-three", "portal", decisionEmail({ name: "Harborline Outfitters", slug: "harborline" } as Tenant, needs, false, "https://dev.neon1.tech/1NEON/", false));
   const three = [
     { p: { key: "FLOW-1", name: "Stock export" }, have: 4, missing: ["today", "measure"], last: at.toISOString() },

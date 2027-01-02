@@ -3,7 +3,7 @@
 
 
 import { describe, expect, it } from "vitest";
-import { cleanCode, clearStep, loadStep, saveStep, SIGNIN_KEY, SIGNIN_TTL } from "./signin.ts";
+import { cleanCode, clearStep, loadStep, ranOut, saveStep, SIGNIN_KEY, SIGNIN_TTL } from "./signin.ts";
 
 
 /** A Map-backed stand-in for sessionStorage */
@@ -32,10 +32,13 @@ describe("saved sign-in step", () => {
     expect(s.m.get(SIGNIN_KEY)).not.toContain("12345678");
   });
 
-  it("expires at five minutes and clears what it found", () => {
+  it("expires at five minutes, and for the next hour says whose it was", () => {
     const s = memory();
     saveStep(s, { email: "a@b.co", step: "totp" }, 0);
+    expect(ranOut(s, SIGNIN_TTL - 1)).toBeUndefined();
     expect(loadStep(s, SIGNIN_TTL)).toBeUndefined();
+    expect(ranOut(s, SIGNIN_TTL)).toBe("a@b.co");
+    expect(loadStep(s, 60 * 60 * 1000)).toBeUndefined();
     expect(s.m.has(SIGNIN_KEY)).toBe(false);
   });
 

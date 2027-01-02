@@ -45,25 +45,27 @@ async function waitingIn(work: OrgWork, t: Tenant, today: string): Promise<Waiti
 
 /** The one email a person gets: every decision waiting on them */
 export function decisionEmail(t: Tenant, list: ClientDecision[], reminder: boolean, portal: string, unnamed = false) {
-  const one = list.length === 1 ? list[0]! : undefined;
+  // The signature an approval needs isn't a decision of its own, as Home counts them
+  const sign = list.find((d) => d.kind === "sign"), rest = list.filter((d) => d !== sign), n = rest.length || 1;
+  const one = list.length === 1 ? list[0]! : undefined, title = rest.length === 1 ? rest[0]! : one;
   const home = `${portal}o/${t.slug}`;
   const url = (d: ClientDecision) => (d.projectKey ? `${home}/projects/${d.projectKey}` : `${home}/agreement`);
   // The subject keeps its words; the headline counts what is waiting
   const kind = reminder ? "Still waiting on you" : "Your decision is needed";
   const mail = factMail({
     kicker: reminder ? "reminder" : "decision",
-    title: one ? "1 decision is waiting on you" : `${list.length} decisions are waiting on you`,
+    title: !rest.length ? "Your signature is needed" : n === 1 ? "1 decision is waiting on you" : `${n} decisions are waiting on you`,
     sub: t.name,
-    preheader: one ? `${one.title}${one.projectKey ? `, ${one.projectKey}` : ""}.` : `${list.length} decisions are waiting.`,
-    intro: [one ? "The work waits for it." : "The work waits for them.", ...(unnamed ? [NAME_ONE] : [])],
+    preheader: title ? `${title.title}${title.projectKey ? `, ${title.projectKey}` : ""}.` : `${n} decisions are waiting.`,
+    intro: [n === 1 ? "The work waits for it." : "The work waits for them.", ...(sign && rest.length ? ["Sign the service agreement first. An option can't be approved without it."] : []), ...(unnamed ? [NAME_ONE] : [])],
     figure: { kind: "list", rows: list.map((d) => ({ tag: d.projectKey ?? "Agreement", mono: Boolean(d.projectKey), v: d.title, href: url(d) })) },
     facts: [],
-    action: { label: one ? "Decide in 1NEON" : "See what needs you", url: one ? url(one) : `${home}/workspace` },
+    action: { label: one ? (sign ? "Sign in 1NEON" : "Decide in 1NEON") : "See what needs you", url: one ? url(one) : `${home}/workspace` },
     why: unnamed ? `You're an admin of ${t.name} on 1NEON.` : `You decide for ${t.name} on 1NEON.`,
     settingsUrl: `${portal}me#notifications`,
     more: ["Reply to this email to reach neon1."],
   });
-  return { subject: subjectOf(kind, one ? `${one.projectKey ? `${one.projectKey} ` : ""}${one.title}` : t.name), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
+  return { subject: subjectOf(!rest.length && !reminder ? "Your signature is needed" : kind, title ? `${title.projectKey ? `${title.projectKey} ` : ""}${title.title}` : t.name), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
 }
 
 /** The reminder pass, at most once an hour */

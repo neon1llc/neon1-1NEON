@@ -4,7 +4,7 @@
 import { askedToDecide, businessDaysBetween, projectDecisions, signatureDecision } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
-import { sweepDecisionReminders } from "./routes/reminders.ts";
+import { decisionEmail, sweepDecisionReminders } from "./routes/reminders.ts";
 import { inSendingHours } from "./lib/time.ts";
 import { drainOutbox } from "./outbox.ts";
 import { seed } from "./seed.ts";
@@ -319,5 +319,28 @@ describe("a project that closed or ended", () => {
     for (const x of await repo.listProjects(s.acme.id)) await repo.table.write([repo.projectOp({ ...x, ended: { at: at(2).toISOString(), by: s.pradeep.id }, version: x.version + 1 } as typeof x, { version: x.version })]);
     for (const day of [4, 5, 10, 11]) await pass(at(day));
     expect(toClients()).toEqual([]);
+  });
+});
+
+
+describe("the decision email's count", () => {
+  const t = { name: "Harborline", slug: "harborline" } as never;
+  const sign = { key: "sign", kind: "sign", title: "Sign the service agreement, edition 2.9", since: "" } as const;
+  const choose = (n: number) => ({ key: `c${n}`, kind: "choose", title: `Choose ${n}`, projectId: "p", projectKey: `FLOW-${n}`, since: "" }) as const;
+  const mail = (...list: unknown[]) => decisionEmail(t, list as never, false, "https://x/1NEON/");
+
+  it("leaves the signature out, as Home does, and says it comes first", () => {
+    const one = mail(sign, choose(1));
+    expect(one.subject).toContain("FLOW-1 Choose 1");
+    expect(one.text).toContain("1 decision is waiting on you");
+    expect(one.text).toContain("Sign the service agreement first.");
+    expect(mail(sign, choose(1), choose(2)).text).toContain("2 decisions are waiting on you");
+  });
+
+  it("asks for the signature alone by name", () => {
+    const only = mail(sign);
+    expect(only.subject).toContain("Your signature is needed");
+    expect(only.text).not.toContain("decision is waiting");
+    expect(mail(choose(1)).text).not.toContain("Sign the service agreement");
   });
 });

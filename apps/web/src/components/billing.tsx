@@ -4,9 +4,10 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
+import { tab } from "@neon1llc/ui/browser-store";
 import { invoiceSum } from "../lib/invoice-sum.ts";
-import { allRefunded, bankTookCents, gaveBackWhole, givenLater, handReversal, refundsOf, netCents, reversible, duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice, workLines } from "@1neon/domain";
-import { addsCost, approvalAmount, changeCostWords, isOver, stagesFor } from "@1neon/domain";
+import { allRefunded, bankTookCents, gaveBackWhole, givenLater, handReversal, refundsOf, netCents, reversible, duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, sendBackFor, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice, workLines } from "@1neon/domain";
+import { approvalAmount, changeCostWords, changeLeft, unbilledChanges, isOver, stagesFor } from "@1neon/domain";
 import { METHOD_WORDS, STATE_WORDS } from "../lib/invoice-words.ts";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
@@ -14,7 +15,7 @@ import { Act } from "./act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode, useRef } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
-import { api, DEMO, HttpError, NEW_TAB, send, apiOnce } from "../lib/api.ts";
+import { api, DEMO, HttpError, LIVE, NEW_TAB, send, apiOnce } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { logHours } from "../lib/work.ts";
 import { useDeleteItem } from "./delete-item.ts";
@@ -262,7 +263,19 @@ export function ChoiceFields({ value, onChange, id }: { value: ChoicePicks; onCh
 /** What signing the agreement records besides the signature: the organization's legal name and
  * mailing address, the signer's authority, and both choices, none preselected */
 export type AgreeValue = { picks: ChoicePicks; legalName: string; address: string; authority: boolean };
-export const emptyAgree = (orgName = ""): AgreeValue => ({ picks: {}, legalName: orgName, address: "", authority: false });
+const emptyAgree = (orgName = ""): AgreeValue => ({ picks: {}, legalName: orgName, address: "", authority: false });
+/** What is typed on the agreement. Its legal name and address come back after a reload in this tab; the choices, the authority, and the signature never do */
+export function useAgree() {
+  const { org } = useOrg(), userId = useSession().user.id;
+  // The walkthrough neither reads nor keeps the visitor's own words
+  const key = LIVE ? "" : `1neon.agree.${org.id}.${userId}`;
+  const [value, setValue] = useState<AgreeValue>(() => {
+    const kept = key ? tab.json<Partial<Record<"legalName" | "address", unknown>>>(key) : undefined, words = (v: unknown, otherwise: string) => (typeof v === "string" ? v : otherwise);
+    return { ...emptyAgree(org.name), legalName: words(kept?.legalName, org.name), address: words(kept?.address, "") };
+  });
+  const change = (next: AgreeValue) => { setValue(next); if (key) tab.setJson(key, { legalName: next.legalName, address: next.address }); };
+  return { value, change, signed: () => { if (key) tab.drop(key); } };
+}
 /** Every part filled in: both choices picked, a legal name, an address, and authority confirmed */
 export const agreeReady = (v: AgreeValue) => Boolean(v.picks.caseStudies && v.picks.naming) && v.legalName.trim().length >= 2 && v.address.trim().length >= 10 && v.authority;
 /** The body fields the sign route takes, from a ready value */
@@ -382,6 +395,12 @@ export function PriceBasis({ terms, open = false }: { terms: Priced; open?: bool
   );
 }
 
+/** A change with what is still to bill of it: "Spanish form ($900)", or "Spanish form ($450 of $900 left)" once part is billed */
+const stillOf = (c: Item, items: Item[]) => {
+  const whole = (approvalAmount(c) ?? 0) * 100, left = changeLeft(c, items) ?? whole;
+  return `${c.title} (${left < whole ? `${dollars(left)} of ${dollars(whole)} left` : dollars(whole)})`;
+};
+
 /** One estimate's hours: what they come to, what isn't in its price yet, and how near the high end they are. Every phase
  * says the same; `named` puts its title first when there is more than one. `items` are the phase's own, `all` the project's */
 function HoursEstimate({ decision, items, all, named, projectKey, over }: { decision: Item; items: Item[]; all: Item[]; named?: boolean; projectKey?: string; over?: boolean }) {
@@ -405,7 +424,7 @@ function HoursEstimate({ decision, items, all, named, projectKey, over }: { deci
         {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
       </p>
       {/* A change approved with an amount is billed at that amount, on top of the estimate. One in words only waits for a revised option */}
-      {added.length > 0 && <p className="small">Approved on top of this estimate: {added.map((c) => `${c.title} (${dollars((approvalAmount(c) ?? 0) * 100)})`).join("; ")}.</p>}
+      {added.length > 0 && <p className="small">Approved on top of this estimate: {added.map((c) => stillOf(c, items)).join("; ")}.</p>}
       {unpriced.length > 0 && <p className="small warn-text">Not in this price yet: {unpriced.map((c) => `${c.title}${c.fields.cost ? `, ${changeCostWords({ cost: String(c.fields.cost) }, DEMO ? undefined : at.price.rateCents)}` : ""}`).join("; ")}. neon1 adds {unpriced.length > 1 ? "these" : "this"} with a revised option for you to approve.</p>}
       {warn && burn && (
         <p className={`hours-warn small ${burn.state}`}>
@@ -551,11 +570,9 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   const today = todayIn(org.timeZone);
   // Changes approved on top of the price that no issued invoice names. Nothing adds their lines by itself, so neon1 is
   // told here and again before issuing a final. Estimates already say it beside their hours (HoursEstimate)
-  // Words alone on an estimate are hours, billed as worked
-  const unbilled = (x: ReturnType<typeof phases<Item>>[number]) => { const est = hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items); return changesOutsidePrice(x.items).filter((c) => addsCost(c) && (approvalAmount(c) || !est)); };
-  const outside = isOver(project, stagesFor(org, project)) ? [] : phases(items).filter((x) => !hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)).flatMap(unbilled);
+  const outside = isOver(project, stagesFor(org, project)) ? [] : phases(items).filter((x) => !hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)).flatMap((x) => unbilledChanges(x.items));
   const wordsOnly = outside.filter((c) => !approvalAmount(c)), priced = outside.filter((c) => approvalAmount(c));
-  const withSums = (list: Item[]) => list.map((c) => `${c.title} (${dollars(approvalAmount(c)! * 100)})`).join("; ");
+  const withSums = (list: Item[], from = items) => list.map((c) => stillOf(c, from)).join("; ");
 
   // Back from Stripe: say what happens next, once
   useEffect(() => {
@@ -604,12 +621,11 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     const named = before.slice(0, 3).map((i) => { const x = InvoiceFields.parse(i.fields); return `${x.number}, ${TYPE_WORDS[x.type].toLowerCase()} ${money(invoiceTotal(x))}, ${STATE_WORDS[invoiceState(i, items, today)]}`; });
     const already = before.length ? ` Already invoiced here: ${named.join("; ")}${before.length > 3 ? `; and ${before.length - 3} more` : ""}.` : "";
     const off = f.lines.flatMap((l) => (l.off ? [` "${l.text}" ${l.off === "billed" ? "takes off earlier billing" : "is a discount"}.`] : [])).join("");
-    // A final that leaves an approved change off settles the work without it
-    const billing = new Set(workLines({ id: inv.id, createdAt: inv.createdAt, fields: f }, items).lines.map((l) => l.ref));
-    const phase = f.type === "final" ? phaseFor(inv, items) : undefined;
-    const left = f.type === "final" ? phases(phase?.items ?? items).flatMap(unbilled).filter((c) => !billing.has(c.id)) : [];
+    // What approved changes would still have to be billed for, with this final issued as it is
+    const then = items.map((i) => (i.id === inv.id ? { ...i, status: "issued", fields: { ...i.fields, lines: workLines({ id: inv.id, createdAt: inv.createdAt, fields: f }, items).lines, issuedAt: new Date().toISOString() } } : i));
+    const left = f.type === "final" ? unbilledChanges(phaseFor(inv, then)?.items ?? then) : [];
     const sums = left.filter((c) => approvalAmount(c)), words = left.filter((c) => !approvalAmount(c));
-    const missing = (sums.length ? ` No line here is titled ${withSums(sums)}, approved on top of the price. If no line bills it, delete this draft and make a new one with that line.` : "")
+    const missing = (sums.length ? ` Approved on top of the price and not billed here: ${withSums(sums, then)}. To bill it now, delete this draft and make a new one with a line titled for it.` : "")
       + (words.length ? ` ${words.map((c) => `${c.title}, ${String(c.fields.cost)},`).join(" ")} has no price in numbers yet and needs a revised option.` : "");
     const told = own ? "It opens to pay." : credit ? `${org.name} is told.` : `${org.name} is told and can pay it.`;
     if (!(await ask({ title: `Issue this ${what} for ${money(Math.abs(invoiceTotal(f)))}?`, body: `${told}${credit ? "" : " Once issued it can't be edited, only voided."}${off}${already}${missing}`, yes: "Issue" }))) return;
@@ -646,11 +662,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         // Money received, bank transfers still clearing, and what's left to pay once those are counted
         const on = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === inv.id);
         // On a credit: what still has to go back to the client for it
-        const reduced = f.type === "credit" && inv.status === "issued" && !f.sent ? items.find((i) => i.id === f.appliesTo) : undefined;
-        // Two credits on one invoice share what is owed back, newest first, so the rows never add up to more than it.
-        // The newest is recorded first: the record takes all its credit can cover
-        const newer = reduced ? invoices.slice(0, invoices.indexOf(inv)).filter((c) => c.status === "issued" && c.fields.type === "credit" && !c.fields.sent && c.fields.appliesTo === reduced.id).reduce((n, c) => n + Math.abs(invoiceTotal(InvoiceFields.parse(c.fields))), 0) : 0;
-        const owedBack = reduced ? Math.max(0, Math.min(toSendBack(reduced, items) - newer, Math.abs(fig.total))) : 0;
+        const owedBack = sendBackFor(inv, items);
         const paidOn = on.filter(received).map((i) => PaymentFields.parse(i.fields));
         const clearing = on.filter((i) => i.status === "pending");
         const payable = payableOn(inv, items);
@@ -706,7 +718,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void issue(inv)}>Issue</button>}
                 {me.operator && inv.status === "draft" && <button className="btn btn-ghost btn-sm" onClick={() => void drop(inv)}>Delete</button>}
-                {me.operator && owedBack > 0 && newer === 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
+                {me.operator && owedBack > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
                 {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
                 {me.operator && !charging && inv.status !== "void" && on.some(reversible) && <button className="btn btn-ghost btn-sm" onClick={() => setReversing(inv)}>Reverse a payment</button>}
                 {me.operator && (inv.status === "issued" || (inv.status === "paid" && allRefunded(inv, items))) && !charging && paidOn.every((x) => gaveBackWhole({ fields: x })) && !items.some((i) => i.fields.appliesTo === inv.id && i.status !== "void" && i.fields.sent) && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}
@@ -720,11 +732,11 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
       <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { void act(`${path}/invoices/${paying!.id}/payments`, body, "Payment recorded.").then((ok) => { if (ok) setPaying(undefined); }); }} />
       {payPage}
       <Dialog open={Boolean(sending)} onClose={() => setSending(undefined)} label="Record money sent">
-        <SentForm paidBy={sending ? paidBy(sending, items) : undefined} onCancel={() => setSending(undefined)} onSave={(body) => { const credit = sending!; void act(`${path}/invoices/${credit.id}/sent`, { ...body, version: (items.find((i) => i.id === credit.id) ?? credit).version }, "Recorded.").then((ok) => { if (ok) setSending(undefined); }); }} />
+        <SentForm cents={sending ? sendBackFor(items.find((i) => i.id === sending.id) ?? sending, items) : 0} paidBy={sending ? paidBy(sending, items) : undefined} onCancel={() => setSending(undefined)} onSave={(body) => { const credit = sending!; void act(`${path}/invoices/${credit.id}/sent`, { ...body, version: (items.find((i) => i.id === credit.id) ?? credit).version }, "Recorded.").then((ok) => { if (ok) setSending(undefined); }); }} />
       </Dialog>
       <Dialog open={Boolean(reversing)} onClose={() => setReversing(undefined)} label="Reverse a payment" title={`Reverse a payment on ${String(reversing?.fields.number ?? "")}`} settingsHeader protectDraft>
         {reversing && <Suspense fallback={<p className="helper" role="status">Opening…</p>}>
-          <ReversePayment invoice={items.find((i) => i.id === reversing.id) ?? reversing} items={items} project={project} onCancel={() => setReversing(undefined)} onReverse={(payment, reason) => { void act(`${path}/invoices/${reversing.id}/payments/${payment.id}/reverse`, { version: payment.version, reason }, "Reversed. Both stay on record.").then((ok) => { if (ok) setReversing(undefined); }); }} />
+          <ReversePayment invoice={items.find((i) => i.id === reversing.id) ?? reversing} items={items} project={project} onCancel={() => setReversing(undefined)} onReverse={(payment, reason, why) => { void act(`${path}/invoices/${reversing.id}/payments/${payment.id}/reverse`, { version: payment.version, reason, why }, "Reversed. Both stay on record.").then((ok) => { if (ok) setReversing(undefined); }); }} />
         </Suspense>}
       </Dialog>
       <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice" title={`Void ${String(voiding?.fields.number ?? "this invoice")}?`} settingsHeader protectDraft>
@@ -742,14 +754,15 @@ function paidBy(credit: Item, items: Item[]): PaymentMethod | undefined {
 }
 
 /** How and when neon1 sent a credit's money back */
-function SentForm({ paidBy, onSave, onCancel }: { paidBy?: PaymentMethod; onSave: (body: { method: PaymentMethod; ref: string; sentOn: string }) => void; onCancel: () => void }) {
+function SentForm({ cents, paidBy, onSave, onCancel }: { cents: number; paidBy?: PaymentMethod; onSave: (body: { method: PaymentMethod; ref: string; sentOn: string; cents: number }) => void; onCancel: () => void }) {
   const { org } = useOrg();
   const [method, setMethod] = useState<PaymentMethod | "">(paidBy ?? "");
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(todayIn(org.timeZone));
   return (
-    <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (method) onSave({ method, ref: ref.trim(), sentOn: on }); }}>
+    <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (method && cents > 0) onSave({ method, ref: ref.trim(), sentOn: on, cents }); }}>
       <h2>Record money sent</h2>
+      <p className="small muted">{cents > 0 ? `${money(cents)} goes back for this credit.` : "Nothing has to be sent back for this credit now."}</p>
       <label htmlFor="sent-method">How it was sent</label>
       <select id="sent-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} required>
         {!paidBy && <option value="" disabled>Choose one</option>}
@@ -759,7 +772,7 @@ function SentForm({ paidBy, onSave, onCancel }: { paidBy?: PaymentMethod; onSave
       <input id="sent-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} />
       <label htmlFor="sent-on">Sent on</label>
       <input id="sent-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: "13.75rem" }} />
-      <div className="actions"><button className="btn btn-primary" disabled={!method}>Record</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
+      <div className="actions"><button className="btn btn-primary" disabled={!method || cents <= 0}>Record</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }
@@ -840,7 +853,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
   const phased = all.length > 1 && type !== "reimbursement" && type !== "retainer" && type !== "credit";
   // Agreed changes with an amount that no invoice bills yet, one press each, so the line stays tied to its change
   const drafted = items.filter((i) => i.kind === "invoice" && i.status === "draft").flatMap((i) => InvoiceFields.parse(i.fields).lines);
-  const agreed = type === "final" || type === "progress" ? agreedOutside(all.find((x) => x.decision.id === d?.id)?.items ?? items).filter((c) => c.fields.amount && ![...lines, ...drafted].some((l) => l.ref === c.id)) : [];
+  const agreed = type === "final" || type === "progress" ? agreedOutside(all.find((x) => x.decision.id === d?.id)?.items ?? items).filter((c) => approvalAmount(c) && ![...lines, ...drafted].some((l) => l.ref === c.id)) : [];
   // The invoices standing issued when the lines were filled in. One voided while the form is open was still taken off
   const [saw, setSaw] = useState<string[]>([]);
   const suggest = (t: InvoiceType) => {
@@ -960,7 +973,7 @@ function NewInvoice({ open, onClose, path, items, docs, issued }: { open: boolea
           ))}
           <div className="inv-lines-foot">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines, { text: "", amount: "" }])}>Add a line</button>
-            {agreed.map((c) => <button key={c.id} type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines.filter((l) => l.text.trim() || l.amount.trim()), { text: c.title.slice(0, 200), amount: Number(c.fields.amount).toFixed(2), ref: c.id }])}>Add {c.title} ({dollars(Number(c.fields.amount) * 100)})</button>)}
+            {agreed.map((c) => <button key={c.id} type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines.filter((l) => l.text.trim() || l.amount.trim()), { text: c.title.slice(0, 200), amount: ((changeLeft(c, items) ?? 0) / 100).toFixed(2), ref: c.id }])}>Add {stillOf(c, items)}</button>)}
             <span className="small">{unread ? <span className="warn-text">Type each amount as a number, like 200 or 1,250.50.</span> : <>Total <b>{money(total)}</b></>}</span>
           </div>
         </fieldset>

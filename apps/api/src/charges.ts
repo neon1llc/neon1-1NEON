@@ -7,7 +7,7 @@
 import { must } from "@1neon/domain";
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, answeredSince, duePartsOn, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, offUnsaid, overBilled, overReceipt, changeBilledTwice, spentAlready, creditRoomOn, creditCounts, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, clearingOn, creditedLines, finalLines, mixesPhases, phaseFor, lineCents, offUnsaid, overBilled, overReceipt, changeBilledTwice, changeNotOwed, changesOnOneLine, unbilledChanges, spentAlready, creditRoomOn, creditCounts, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, laterDay, plusBusinessDays, plusDays, priceOf, proposalNumber, releasedAt, workLines, refundedDeposit, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
@@ -133,11 +133,31 @@ export function sayOff(draft: { id?: string; createdAt?: string; fields: Pick<In
 }
 
 
+/** Refuse one typed line for two approved changes: the record keeps one change to a line */
+export function eachItsLine(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Item[], status: 400 | 409 = 400) {
+  const two = changesOnOneLine(draft, items);
+  if (two) fail(status, "one_change_a_line", `"${two.line.text}" bills more than one approved change: ${two.changes.map((c) => String((c as Item).title)).join("; ")}. ${status === 409 ? "Delete this draft and make a new one that gives" : "Give"} each its own line, starting with its title.`.slice(0, 400));
+}
+
+/** Why a change on a draft can't be billed, and the way on */
+function notOwedWords({ change, why }: NonNullable<ReturnType<typeof changeNotOwed>>) {
+  const title = `"${String((change as Item).title)}"`;
+  return `${why === "dropped" ? `${title} was dropped, so it can't be billed.` : why === "waiting" ? `The client hasn't approved ${title} as it stands, so it can't be billed.` : why === "free" ? `${title} was approved at no added cost, so it can't be billed.` : `${title} was approved before the price in force, which counts it already.`} Delete this draft and make a new one without it${why === "waiting" ? ", or have it approved first" : ""}. If the line is for something else, give it another name.`.slice(0, 400);
+}
+
+
 /** Refuse a draft that shouldn't be issued as things stand: asked for already, over what is left to bill or credit, or out of date */
 function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPhase, answering }: { on: Item | undefined; items: Item[]; forPhase: ReturnType<typeof phaseFor>; answering: boolean }) {
   sayOff({ id: it.id, createdAt: it.createdAt, fields: f }, items, 409);
   // Lines typed by hand, named for what they bill. They are issued that way
   const read = { ...f, ...workLines({ id: it.id, createdAt: it.createdAt, fields: f }, items) };
+  // A change is billed as the client approved it, and it can have been dropped or edited since this was drafted
+  const notOwed = changeNotOwed({ id: it.id, createdAt: it.createdAt, fields: f }, items);
+  if (notOwed) fail(409, "change_not_owed", notOwedWords(notOwed));
+  eachItsLine({ id: it.id, createdAt: it.createdAt, fields: f }, items, 409);
+  // A final drafted before a change was approved would settle the work without it. One made since leaves it off knowingly
+  const late = f.type === "final" ? unbilledChanges((forPhase?.items ?? []) as Item[]).find((c) => String((c.fields.agreed as { at?: string }).at) > it.updatedAt && !read.lines.some((l) => l.ref === c.id)) : undefined;
+  if (late) fail(409, "change_since", `"${late.title}" was approved after this draft was made. Delete it and make a new one, with a line for that change or without it to bill it later.`.slice(0, 400));
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
   // final); once one is issued, the same ask is never issued again. Another phase can ask for the same, and one credited in
   // full asks for nothing any more
@@ -256,6 +276,9 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const refunds = issued.type === "credit" ? [] : (forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type === "credit" && creditCounts(i, items)).slice(0, 89);
   // So does a deposit: a refund of it recorded meanwhile, or one that fails, changes what is left to bill
   if (issued.type !== "credit") refunds.push(...(forPhase?.items ?? []).filter((i) => i.kind === "invoice" && i.id !== it.id && i.fields.type === "deposit" && (i.status === "issued" || i.status === "paid")).slice(0, 89 - refunds.length));
+  // And a change it bills: dropped or edited meanwhile, it isn't owed as it was
+  const changes = new Set(issued.type === "credit" ? [] : issued.lines.map((l) => l.ref));
+  refunds.push(...items.filter((i) => i.kind === "change" && changes.has(i.id)).slice(0, 89 - refunds.length));
   const room = 89 - refunds.length;
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";

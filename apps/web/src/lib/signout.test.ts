@@ -16,7 +16,7 @@ it("signing out forgets unsent words and keeps the reader's settings", async () 
     setItem: { value: (k: string, v: string) => { store[k] = v; } },
     removeItem: { value: (k: string) => { delete store[k]; } },
   }));
-  const tab: Record<string, string> = { "1neon.assessment.t1.u1": "about our budget", "1neon.request./t/t1/projects/p1.u1": "{}", "1neon.step": "x" };
+  const tab: Record<string, string> = { "1neon.assessment.t1.u1": "about our budget", "1neon.request./t/t1/projects/p1.u1": "{}", "1neon.agree.t1.u1": "{}", "1neon.step": "x" };
   vi.stubGlobal("sessionStorage", Object.defineProperties(tab, { removeItem: { value: (k: string) => { delete tab[k]; } } }));
   const { forgetDrafts } = await import("./signout.ts");
   forgetDrafts();

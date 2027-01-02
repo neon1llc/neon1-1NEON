@@ -26,6 +26,28 @@ describe("confirm it's you", () => {
   });
 });
 
+describe("sign-in that ran out", () => {
+  it("says so once, and is over when someone is signed in", () => {
+    const shell = source("./shell.tsx");
+    expect(shell).toContain('late && at.step === "email" ? "Your sign-in ran out after 5 minutes. Start again with your email."');
+    expect(shell).toContain("if (late) clearStep(session());");
+    expect(shell).toContain('if (state === "in") clearStep(session());');
+  });
+});
+
+describe("the agreement's form", () => {
+  it("keeps the legal name and address for a reload, and nothing that signs", () => {
+    expect(source("./billing.tsx")).toContain("tab.setJson(key, { legalName: next.legalName, address: next.address })");
+    for (const page of ["../pages/agreement.tsx", "../pages/project.tsx"]) expect(source(page)).toContain("agree.signed();");
+  });
+});
+
+describe("the welcome offer", () => {
+  it("is answered by closing it, on every device", () => {
+    expect(source("./help.tsx")).toContain('onClose={() => { setWelcome(false); void saveTour("done"); }}');
+  });
+});
+
 describe("sign-up", () => {
   it("stops waiting when the person check's script fails to load", () => {
     expect(source("./sign-up.tsx")).toContain("() => { setNoCheck(true); setWaiting(false); setError(NO_CHECK); }");

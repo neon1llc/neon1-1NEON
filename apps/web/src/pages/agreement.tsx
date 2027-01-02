@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CHOICES_AUTHORITY, UNCHOSEN, choiceLabel, type ChoicePicks, type ChoiceValues, type Signature } from "@1neon/domain";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { AgreeFields, ChoiceFields, SignBox, agreeBody, agreeReady, emptyAgree, signReady, type AgreeValue, type SignValue } from "../components/billing.tsx";
+import { AgreeFields, ChoiceFields, SignBox, agreeBody, agreeReady, signReady, useAgree, type SignValue } from "../components/billing.tsx";
 import { PageIndex } from "../components/page-index.tsx";
 import { PayMethodCard } from "../components/pay-method.tsx";
 import { Markdown } from "../components/markdown.tsx";
@@ -46,7 +46,7 @@ export function AgreementPage() {
   const q = useQuery({ queryKey: ["agreement", org.id], queryFn: () => api<AgreementResponse>(`/t/${org.id}/agreement`) });
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
   const [busy, setBusy] = useState(false);
-  const [agree, setAgree] = useState<AgreeValue>(() => emptyAgree(org.name));
+  const agree = useAgree();
   // After signing, an admin's edit waits here until it's saved
   const [edit, setEdit] = useState<ChoicePicks>();
   const [confirmed, setConfirmed] = useState(false);
@@ -63,7 +63,8 @@ export function AgreementPage() {
   const submit = async () => {
     setBusy(true);
     try {
-      await api(`/t/${org.id}/agreement/sign`, { method: "POST", body: { edition: a.edition, hash: a.hash, typedName: sign.typedName.trim(), consent: sign.consent, ...agreeBody(agree) } });
+      await api(`/t/${org.id}/agreement/sign`, { method: "POST", body: { edition: a.edition, hash: a.hash, typedName: sign.typedName.trim(), consent: sign.consent, ...agreeBody(agree.value) } });
+      agree.signed();
       toast("Signed. A copy is kept with your organization's records, and you can download it below.");
     } catch (e) {
       toast(problem(e));
@@ -109,11 +110,11 @@ export function AgreementPage() {
       <Markdown source={a.text} />
       <PageIndex key={a.edition} within=".content.agreement" />
       {maySign && (
-        <form className="card sign-card" onSubmit={(e) => { e.preventDefault(); if (signReady(sign) && agreeReady(agree)) void submit(); }}>
-          <AgreeFields id="agreement" value={agree} onChange={setAgree} />
+        <form className="card sign-card" onSubmit={(e) => { e.preventDefault(); if (signReady(sign) && agreeReady(agree.value)) void submit(); }}>
+          <AgreeFields id="agreement" value={agree.value} onChange={agree.change} />
           <SignBox id="agreement-sign" value={sign} onChange={setSign} />
           <p className="small muted">Signing records your typed name, the time, the details above, and a fingerprint of this exact text (edition {a.edition}). It can't be edited afterwards.</p>
-          <button className="btn btn-primary" disabled={busy || !signReady(sign) || !agreeReady(agree)}>Sign for {org.name}</button>
+          <button className="btn btn-primary" disabled={busy || !signReady(sign) || !agreeReady(agree.value)}>Sign for {org.name}</button>
         </form>
       )}
       {/* The choices in force: an admin changes them here; everyone else reads them */}

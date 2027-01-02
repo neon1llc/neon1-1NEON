@@ -1,7 +1,7 @@
 // apps/api/src/money-sent.test.ts - Recording that a credit's money was sent back. Memory store, synthetic data.
 
 
-import { Item, toSendBack } from "@1neon/domain";
+import { Item, sendBackFor, toSendBack } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { client, read, post, ok, issue, fields, pay, billed, discount, startLedger } from "./test/ledger.ts";
 
@@ -36,5 +36,30 @@ describe("money sent back for a credit", () => {
     expect((await pay(inv, 108_000)).status).toBeLessThan(300);
     const credit = ok(await issue(await discount(inv, 10_000)));
     expect((await post(`${credit.id}/sent`, { version: credit.version, method: "check", sentOn: "2026-12-03" }, client)).status).toBe(403);
+  });
+
+  it("splits what is owed back between two credits the same way, whichever is recorded first", async () => {
+    for (const newestFirst of [true, false]) {
+      await startLedger();
+      const inv = await billed(1000, 0);
+      expect((await pay(inv, 95_000)).status).toBeLessThan(300);
+      const older = ok(await issue(await discount(inv, 10_000))), newer = ok(await issue(await discount(inv, 8_000)));
+      const items = await read();
+      // $1,000 less $180, with $950 paid: $130 goes back, $80 of it for the newer credit
+      expect([older, newer].map((c) => sendBackFor(items.find((i) => i.id === c.id)!, items))).toEqual([5_000, 8_000]);
+      for (const c of newestFirst ? [newer, older] : [older, newer]) ok(await send(c));
+      const after = await read();
+      expect([older, newer].map((c) => fields(after.find((i) => i.id === c.id)!).sent?.cents)).toEqual([5_000, 8_000]);
+      expect(await back(inv)).toBe(0);
+    }
+  });
+
+  it("isn't recorded for another sum than the one that was read", async () => {
+    const inv = await billed(1000, 0);
+    expect((await pay(inv, 100_000)).status).toBeLessThan(300);
+    const credit = ok(await issue(await discount(inv, 10_000)));
+    const sent = (cents: number) => post(`${credit.id}/sent`, { version: credit.version, method: "check", sentOn: "2026-12-03", cents });
+    expect(await sent(9_000)).toMatchObject({ status: 409, json: { error: "conflict" } });
+    expect(fields(ok(await sent(10_000))).sent?.cents).toBe(10_000);
   });
 });

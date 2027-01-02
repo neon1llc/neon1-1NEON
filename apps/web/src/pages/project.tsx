@@ -28,7 +28,7 @@ import { Trail, useTopBar } from "../components/shell.tsx";
 import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, Standing, LAYERS, layerName, layerProgress, Trend, ago, gist, dateLabel, daysLate, Due, stageSince, currentLane, measureLines, assessorName, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { tab } from "@neon1llc/ui/browser-store";
 import { api, BASE_PATH, DEMO, HttpError, LIVE, NEW_TAB, clashed } from "../lib/api.ts";
-import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/billing.tsx";
+import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, useAgree, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoffSteps, handoverSummary, unownedSystems, withUnit } from "../lib/handover.ts";
 import { isWork, riskRating } from "../lib/status-report.ts";
@@ -1718,7 +1718,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // the agreement (the API says so too); anyone else keeps the usual link to read it
   const oneScreen = isQuickFix(project) && !signed && !me.operator && access === "admin";
   const [agreeRead, setAgreeRead] = useState(false);
-  const [agree, setAgree] = useState<AgreeValue>(() => emptyAgree(org.name));
+  const agree = useAgree();
   // Why the agreement step failed, shown in the dialog (nothing is approved when it fails)
   const [agreeError, setAgreeError] = useState<string>();
   const agreement = useQuery({ queryKey: ["agreement", org.id], enabled: oneScreen && !currentDecision(all).decision, queryFn: () => api<{ edition: string; hash: string }>(`/t/${org.id}/agreement`) });
@@ -1800,7 +1800,8 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     // that fails, nothing is approved and the dialog stays open with the reason
     if (oneScreen && agreement.data) {
       try {
-        await api(`/t/${org.id}/agreement/sign`, { method: "POST", body: { edition: agreement.data.edition, hash: agreement.data.hash, typedName: sign.typedName.trim(), consent: agreeRead, ...agreeBody(agree) } });
+        await api(`/t/${org.id}/agreement/sign`, { method: "POST", body: { edition: agreement.data.edition, hash: agreement.data.hash, typedName: sign.typedName.trim(), consent: agreeRead, ...agreeBody(agree.value) } });
+        agree.signed();
         setAgreeError(undefined);
         // The organization's record carries the signature, which the approval checks
         await qc.invalidateQueries({ queryKey: ["org", org.id] });
@@ -2005,7 +2006,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               <li>Either of us can end the agreement with 14 days' written notice.</li>
             </ul>
             <p className="small" style={{ margin: "0 0 var(--sp-1)" }}><a href={`${BASE_PATH}/o/${org.slug}/agreement`} target="_blank" rel="noopener noreferrer">Read the full agreement (opens in a new tab)</a></p>
-            <AgreeFields id="approve-agree" value={agree} onChange={setAgree} />
+            <AgreeFields id="approve-agree" value={agree.value} onChange={agree.change} />
             <label className="sign-consent">
               <input type="checkbox" checked={agreeRead} onChange={(e) => setAgreeRead(e.target.checked)} /> I have read neon1's service agreement{agreement.data ? `, edition ${agreement.data.edition},` : ""} and agree to it for {org.name}.
             </label>
@@ -2016,7 +2017,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         <p className="small muted">{inForce ? "Signing replaces the decision in force with this option's scope and price under your service agreement. 1NEON keeps both decisions, your reason, and your signature. None of it can be edited afterwards." : `Signing approves ${quick ? "this quote's" : "this option's"} scope and price under your service agreement. 1NEON keeps a copy of these terms with your signature, who signed and when. None of it can be edited afterwards.`} Invoices follow as the {word.toLowerCase()} says.</p>
         {oneScreen && agreement.isError && <p className="small warn-text" role="alert">The service agreement didn't load, so this can't be signed yet. <button data-content="" type="button" className="linkish" onClick={() => void agreement.refetch()}>Try again</button></p>}
         <div className="actions">
-          <button className="btn btn-primary" disabled={(!signed && !(oneScreen && agreeRead && agreeReady(agree) && agreement.data)) || !signReady(sign) || (Boolean(inForce) && reason.trim().length < 3)} onClick={() => void approve()}>{inForce ? `Sign and change to ${aCode ?? ""}` : quick ? (oneScreen ? "Sign both and approve the quote" : "Sign and approve the quote") : `Sign and approve ${aCode ?? ""}`}</button>
+          <button className="btn btn-primary" disabled={(!signed && !(oneScreen && agreeRead && agreeReady(agree.value) && agreement.data)) || !signReady(sign) || (Boolean(inForce) && reason.trim().length < 3)} onClick={() => void approve()}>{inForce ? `Sign and change to ${aCode ?? ""}` : quick ? (oneScreen ? "Sign both and approve the quote" : "Sign and approve the quote") : `Sign and approve ${aCode ?? ""}`}</button>
           <button className="btn btn-ghost" onClick={() => setApproving(undefined)}>Cancel</button>
         </div>
       </Dialog>

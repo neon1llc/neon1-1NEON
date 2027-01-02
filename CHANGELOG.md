@@ -23,7 +23,15 @@
 
 ### Fixed
 - A change approved with an amount and not yet on an issued invoice is named under Invoices and again before the final is issued.
-- Two credits on one paid invoice no longer each ask to send back the whole amount owed.
+- Two credits on one paid invoice each show their own share of what goes back, in Invoices and on record, whichever is recorded first.
+- A change approved with an amount stays under Invoices, with what is left of it, until issued invoices bill all of it. That holds when a progress invoice bills part of it and after the final invoice.
+- A final invoice drafted before a change was approved isn't issued until it is made again, with the change or without it.
+- An invoice isn't issued for a change that was dropped, or edited and not approved again. One typed line can't bill two approved changes.
+- Reversing a payment asks whether the bank returned it or it was recorded by mistake. One recorded by mistake no longer changes what an earlier refund was for.
+- A sign-in that ran out after 5 minutes says so after a reload, with the email filled in.
+- The legal name and mailing address typed on the service agreement come back after a reload in the same tab. They are cleared when you sign or sign out.
+- The email about an approval no longer shows the record's version number, and the one about waiting decisions doesn't count the service agreement as a decision, as Home doesn't.
+- Closing the welcome offer counts as an answer, so it isn't asked again on another device.
 - Picking a date and leaving the field at once saves it once. It saved twice, and the second save said someone else had changed the record.
 - A change's added dollars can be typed as it is written, not only afterwards, and on a fixed price a change approved in words alone is named under Invoices as on no invoice yet.
 - Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.

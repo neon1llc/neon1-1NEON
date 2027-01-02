@@ -6,7 +6,7 @@
 
 import { changeRecord, invoiceChanges,
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, RecordPaymentInput, ReversePaymentInput, givenLater, handReversal, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, billedSinceRefund, changeBilledTwice, toSendBack, allRefunded, gaveBackWhole, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
+  balanceOf, billedSinceRefund, changeBilledTwice, sendBackFor, allRefunded, gaveBackWhole, bankHeldOn, canonical, dueUncharged, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, issuedNow, decisionsInForce, mixesPhases, phaseFor, phaseItems, priceOf, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, reimbursementLines, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   ANSWER_DAYS, answeredSince, duePartsOn, duesOn, longDay, plusDays,
 } from "@1neon/domain";
@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, defined, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsChange, type BillingDetails, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, laterDay, plusBusinessDays } from "@1neon/domain";
-import { chargeLater, ONE_PHASE, sayOff, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { chargeLater, ONE_PHASE, sayOff, eachItsLine, asDiscount, chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
 import { adminNow, clientMembers } from "../lib/clients.ts";
 import { pauseSpans } from "../lib/pause.ts";
 import { remindAgain } from "../lib/remind-key.ts";
@@ -184,6 +184,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (input.type === "credit" && input.refund === false) lines = asDiscount(lines, items);
     if (mixesPhases({ type: input.type, phase: phased ? decision?.id : undefined, appliesTo: input.appliesTo, lines }, items)) fail(400, "one_phase", ONE_PHASE);
     sayOff({ fields: { type: input.type, lines, ...(phased ? { phase: decision?.id } : {}) } }, items);
+    eachItsLine({ fields: { type: input.type, lines, ...(phased ? { phase: decision?.id } : {}) } }, items);
     if (!lines.length) fail(400, "no_lines", "There's nothing to bill yet. Add a line with what it's for and the amount.");
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
     if (input.type === "credit") {
@@ -237,7 +238,11 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A credit's tax always comes from its invoice, whatever the edit sends
     const taxCents = f.type === "credit" && (input.lines || input.taxCents !== undefined) ? await creditTaxFor(p, it, input.lines ?? f.lines) : input.taxCents ?? f.taxCents;
     if (input.lines && mixesPhases({ ...f, lines: input.lines }, await repo.listItems(p.tenantId, p.id))) fail(400, "one_phase", ONE_PHASE);
-    if (input.lines) sayOff({ id: it.id, createdAt: it.createdAt, fields: { ...f, lines: input.lines } }, await repo.listItems(p.tenantId, p.id));
+    if (input.lines) {
+      const items = await repo.listItems(p.tenantId, p.id), draft = { id: it.id, createdAt: it.createdAt, fields: { ...f, lines: input.lines } };
+      sayOff(draft, items);
+      eachItsLine(draft, items);
+    }
     const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, sawIssued, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // neon1's working copy, so the entry is neon1's alone (neon1Only); a save that changed nothing records none
@@ -353,15 +358,17 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     neon1(c);
     const p = await project(c);
     const it = await invoiceOf(c, p);
-    const input = await body(c, z.object({ version: z.number().int().positive(), method: z.enum(["card", "ach", "check", "zelle", "wire", "other"]), ref: z.string().trim().max(120).default(""), sentOn: z.string().date() }));
+    const input = await body(c, z.object({ version: z.number().int().positive(), method: z.enum(["card", "ach", "check", "zelle", "wire", "other"]), ref: z.string().trim().max(120).default(""), sentOn: z.string().date(), cents: z.number().int().positive().optional() }));
     if (input.version !== it.version) fail(409, "conflict", "This credit changed since you opened it.", it);
     notAhead(c, input.sentOn);
     const f = InvoiceFields.parse(it.fields);
     if (it.status !== "issued" || f.type !== "credit" || f.sent) fail(409, "not_owed", "Money is recorded as sent once, on an issued credit.");
     const items = await repo.listItems(p.tenantId, p.id);
     const target = items.find((i) => i.id === f.appliesTo);
-    const cents = target ? Math.min(toSendBack(target, items), Math.abs(invoiceTotal(f))) : 0;
+    const cents = sendBackFor(it, items);
     if (!target || cents <= 0) fail(409, "not_owed", "Nothing has to be sent back for this credit.");
+    // What the person read before sending it is what goes on record
+    if (input.cents !== undefined && input.cents !== cents) fail(409, "conflict", `What is owed back for this credit is ${money(cents)} now. Check it, then record it again.`, it);
     const ts = now(), u = who(c).user;
     const next: Item = { ...it, fields: { ...f, sent: { cents, method: input.method, ref: input.ref, on: input.sentOn, by: u.id } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
     // The invoice is guarded too, so two credits on it can't both record the same money
@@ -406,7 +413,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const it = await invoiceOf(c, p);
     const input = await body(c, ReversePaymentInput);
     const t = c.get("tenant"), u = who(c).user;
-    return c.json(await reversePayment(k, t, p, it, { paymentId: c.req.param("payid"), version: input.version, reason: input.reason, by: { id: u.id, name: u.name || u.email }, today: todayIn(t.timeZone, nowFor(c)) }));
+    return c.json(await reversePayment(k, t, p, it, { paymentId: c.req.param("payid"), version: input.version, reason: input.reason, why: input.why, by: { id: u.id, name: u.name || u.email }, today: todayIn(t.timeZone, nowFor(c)) }));
   });
 
   /** Anyone in the organization opens Stripe's payment page for what is due on an issued invoice: an amount in dispute waits for its answer */

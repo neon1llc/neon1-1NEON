@@ -28,7 +28,7 @@ import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { barWait } from "../lib/bar-wait.ts";
-import { cleanCode, clearStep, loadStep, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
+import { cleanCode, clearStep, loadStep, ranOut, saveStep, session, UNKNOWN_PASSKEY } from "../lib/signin.ts";
 import { invitedEmail } from "../lib/invite.ts";
 import { applyHead, headFor } from "../lib/head.ts";
 import { invitedHere, INVITED_TITLE } from "../lib/invitations.ts";
@@ -192,6 +192,8 @@ function App() {
     // An answer already here outlives the sign-in it came with, so the refusal is asked first
     const state = me.error instanceof HttpError && me.error.status === 401 ? "out" : me.data ? "in" : undefined;
     if (state) prefs.set(LAST_KEY, keeps("sessions") ? state : "");
+    // Signed in, by this tab or another: a step left here is over
+    if (state === "in") clearStep(session());
     if (state === "out") showPasskeyNote();
     // However the sign-in ended (Sign out everywhere, another tab, or time), the next person here gets none of its places
     if (state === "out") {
@@ -377,9 +379,12 @@ const takeCodeNext = () => {
 function SignIn({ unused = false }: { unused?: boolean }) {
   // A step saved before a reload comes back if it's still answerable
   const [saved] = useState(() => loadStep(session()));
+  // One that ran out says so once, with its email filled in
+  const [late, setLate] = useState(() => ranOut(session()));
+  useEffect(() => { if (late) clearStep(session()); }, [late]);
   // Invite links carry the email, so it's filled in already
   // ...or, with Remember me, the email this device signed in with last
-  const [email, setEmail] = useState(() => saved?.email ?? new URLSearchParams(location.search).get("email") ?? invitedEmail() ?? keptEmail());
+  const [email, setEmail] = useState(() => saved?.email ?? late ?? new URLSearchParams(location.search).get("email") ?? invitedEmail() ?? keptEmail());
   // ...including a link followed while this page is already open
   const { search } = useLocation();
   useEffect(() => {
@@ -545,7 +550,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
   // A fresh code was asked for, so the line above the box says so
   const [resent, setResent] = useState(false);
   // Start over with another email, forgetting the saved step
-  const restart = () => { clearStep(session()); fade(() => { setAt({ step: "email" }); setCode(""); setResent(false); closeSignUp(); }); };
+  const restart = () => { clearStep(session()); setLate(undefined); fade(() => { setAt({ step: "email" }); setCode(""); setResent(false); closeSignUp(); }); };
   // Sign-up answered like the first sign-in step: carry on at the emailed code, in the same state machine
   const signedUp = (r: Step, mail: string) => {
     keepEmail(mail, remember);
@@ -579,6 +584,7 @@ function SignIn({ unused = false }: { unused?: boolean }) {
             : at.step === "choose" ? <>Signing in as <b>{email}</b></>
             : at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</>
             : at.step === "totp" ? "Type the code from your authenticator app."
+            : late && at.step === "email" ? "Your sign-in ran out after 5 minutes. Start again with your email."
             : unused ? "You were signed out because 1NEON hadn't been used for a while."
             : "Sign in with your neon1 account."}
         </p>

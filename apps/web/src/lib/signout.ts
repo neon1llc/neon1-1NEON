@@ -12,7 +12,7 @@ import { forgetScroll } from "./scrollmemory.ts";
 /** Unsent words stay in this browser between visits, but not past a sign-out: the next person here may be someone else */
 export function forgetDrafts() {
   device.dropWhere((key) => key.startsWith("1neon.chat.draft."));
-  tab.dropWhere((key) => /^1neon\.(assessment|request)\./.test(key));
+  tab.dropWhere((key) => /^1neon\.(agree|assessment|request)\./.test(key));
 }
 
 /** Dev and demo: forget who you picked. Production: the API revokes tokens and returns Cognito's logout URL */

@@ -26,6 +26,16 @@ describe("reversing a payment", () => {
     expect(await said()).toEqual([`FLOW-1: $2,250.00 recorded on ${String(inv.fields.number)} as received ${longDay(today)} was reversed, so $2,250.00 is owed again, due ${longDay(on(15))}: ${WHY}`]);
   });
 
+  it("keeps whether the bank returned it or it was recorded by mistake, when said", async () => {
+    const hand = async (id: string) => ((await items()).find((i) => i.id === id)!.fields.reversals as { hand: object }[])[0]!.hand;
+    const a = await paid(100_000), b = await paid(50_000, { ref: "1043" }), c = await paid(25_000, { ref: "1044" });
+    expect((await reverse(a, { why: "mistake" })).status).toBe(200);
+    expect((await reverse(b)).status).toBe(200);
+    expect((await reverse(c, { why: "other" })).status).toBe(400);
+    expect(await hand(a.id)).toMatchObject({ why: "mistake" });
+    expect(await hand(b.id)).not.toHaveProperty("why");
+  });
+
   it("is due 15 days later, and the unpaid rest keeps its own day", async () => {
     const p = await paid(100_000);
     await reverse(p);

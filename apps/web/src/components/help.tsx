@@ -128,7 +128,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
       {help && <>
         <help.HelpSheet open={sheet} onClose={() => setSheet(false)} path={path} free={free} trin={withTrin} onFull={welcomeTour}
           onTour={() => { setSheet(false); setTimeout(() => runTour(() => help.pageTour(path)), 250); }} />
-        <help.Welcome open={welcome} onClose={() => setWelcome(false)} ask={!me.user.name} neon1={me.operator} onName={setName} onStart={welcomeTour}
+        {/* Closing the offer is an answer too, kept with the account, so it isn't asked again on the next device */}
+        <help.Welcome open={welcome} onClose={() => { setWelcome(false); void saveTour("done"); }} ask={!me.user.name} neon1={me.operator} onName={setName} onStart={welcomeTour}
           onPutOff={(tour) => { setWelcome(false); void saveTour(tour); }} />
       </>}
     </HelpCtx.Provider>

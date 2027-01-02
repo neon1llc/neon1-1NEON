@@ -45,6 +45,14 @@ describe("a change approved in words alone, on a fixed price", () => {
     const billed = row("invoice", "i1", "issued", { type: "progress", number: "INV-0001-01", lines: [{ text: "Spanish form", qty: 1, unitCents: 90_000, ref: "c1" }] });
     expect(render([FIXED, priced, billed])).not.toContain("not on an issued invoice");
   });
+
+  it("is named with what is left of it once part was billed, after the final too", () => {
+    const priced = change({ cost: "$900 more", amount: 900 });
+    const bill = (id: string, type: string, lines: object[]) => row("invoice", id, "issued", { type, number: `INV-0001-${id}`, issuedAt: "2026-12-10T00:00:00.000Z", lines });
+    const part = bill("i1", "progress", [{ text: "Spanish form", qty: 1, unitCents: 40_000, ref: "c1" }]), final = bill("i2", "final", [{ text: "The rest", qty: 1, unitCents: 480_000, ref: "d1" }]);
+    for (const items of [[FIXED, priced, part], [FIXED, priced, part, final]]) expect(render(items)).toContain("Spanish form ($500 of $900 left)");
+    expect(render([FIXED, priced, final])).toContain("Spanish form ($900)");
+  });
 });
 
 
@@ -57,6 +65,7 @@ describe("two credits on a paid invoice", () => {
     const html = render([paid, payment, credit("i2", "INV-0001-02", 10_000), { ...credit("i3", "INV-0001-03", 10_000), createdAt: "2026-12-09T00:00:00.000Z" }]);
     expect(html.split("to send back")).toHaveLength(2);
     const two = render([paid, { ...payment, fields: { ...payment.fields, amountCents: 100_000 } }, { ...credit("i4", "INV-0001-04", 30_000) }, { ...credit("i5", "INV-0001-05", 10_000), createdAt: "2026-12-09T00:00:00.000Z" }]);
-    expect(two.split("Record money sent</button>")).toHaveLength(2);
+    // Each has its own share, and either can be recorded first
+    expect(two.split("Record money sent</button>")).toHaveLength(3);
   });
 });

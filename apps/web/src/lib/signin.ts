@@ -7,6 +7,8 @@
 // Where the step is kept, and how long it stays answerable
 export const SIGNIN_KEY = "1neon.signin";
 export const SIGNIN_TTL = 5 * 60 * 1000;
+// How long after that the page still says what became of it
+const SAID_FOR = 60 * 60 * 1000;
 
 
 /** A step worth coming back to, with when it was saved */
@@ -33,21 +35,31 @@ export function saveStep(store: Store | undefined, s: Omit<SavedStep, "at">, now
 }
 
 
-/** The saved step if it's well formed and under five minutes old; anything else is cleared */
-export function loadStep(store: Store | undefined, now = Date.now()): SavedStep | undefined {
+/** The saved step if it's well formed and its age is in range */
+function readStep(store: Store | undefined, now: number, from: number, to: number): SavedStep | undefined {
   try {
     const raw = store?.getItem(SIGNIN_KEY);
     if (!raw) return undefined;
-    const s = JSON.parse(raw) as Partial<SavedStep>;
-    const fresh = typeof s.at === "number" && now - s.at >= 0 && now - s.at < SIGNIN_TTL;
-    const shaped = typeof s.email === "string" && s.email !== "" && (s.step === "choose" || s.step === "code" || s.step === "totp");
-    if (fresh && shaped) return { email: s.email!, step: s.step!, methods: Array.isArray(s.methods) ? s.methods : undefined, at: s.at! };
-    store?.removeItem(SIGNIN_KEY);
+    const s = JSON.parse(raw) as Partial<SavedStep>, { email, step, at } = s;
+    if (typeof at !== "number" || now - at < from || now - at >= to || typeof email !== "string" || !email || (step !== "choose" && step !== "code" && step !== "totp")) return undefined;
+    return { email, step, methods: Array.isArray(s.methods) ? s.methods : undefined, at };
   } catch {
     // Unreadable or unavailable: start from the email
+    return undefined;
   }
-  return undefined;
 }
+
+
+/** The saved step if it's under five minutes old. One that ran out stays for ranOut; anything else is cleared */
+export function loadStep(store: Store | undefined, now = Date.now()): SavedStep | undefined {
+  const step = readStep(store, now, 0, SIGNIN_TTL);
+  if (!step && !ranOut(store, now)) clearStep(store);
+  return step;
+}
+
+
+/** The email of a step that ran out within the last hour, so the page can say why it starts again */
+export const ranOut = (store: Store | undefined, now = Date.now()) => readStep(store, now, SIGNIN_TTL, SAID_FOR)?.email;
 
 
 /** Forget the step: after success, a failure, or "Use a different email" */

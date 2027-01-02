@@ -2,7 +2,7 @@
 // invoice then asks for. Loaded when it's first opened (billing.tsx).
 
 
-import { ANSWER_DAYS, InvoiceFields, PaymentFields, awaitsAcceptance, balanceOf, cardExpired, dueUncharged, duesOn, money, plusDays, reversible, todayIn, undisputedOn, type Item, type PayMethod, type Project } from "@1neon/domain";
+import { ANSWER_DAYS, InvoiceFields, PaymentFields, awaitsAcceptance, balanceOf, cardExpired, dueUncharged, duesOn, money, plusDays, reversible, todayIn, undisputedOn, type Item, type PayMethod, type Project, type ReversalWhy } from "@1neon/domain";
 import { useState } from "react";
 import { METHOD_WORDS } from "../lib/invoice-words.ts";
 import { useOrg } from "../lib/context.ts";
@@ -10,9 +10,9 @@ import { dateLabel } from "./ui.tsx";
 
 
 /** What follows from reversing this payment today, worked out as the server will */
-export function reversalEffect(invoice: Item, payment: Item, items: Item[], today: string, o: { method?: PayMethod; project?: Project; zone?: string } = {}): string {
+export function reversalEffect(invoice: Item, payment: Item, items: Item[], today: string, o: { method?: PayMethod; project?: Project; zone?: string; why?: ReversalWhy } = {}): string {
   const cents = Number(payment.fields.amountCents), f = InvoiceFields.parse(invoice.fields);
-  const reversals = [{ id: "preview", cents, state: "lost", reason: "", at: today, hand: { by: "preview", name: "", at: `${today}T12:00:00.000Z`, note: "" } }];
+  const reversals = [{ id: "preview", cents, state: "lost", reason: "", at: today, hand: { by: "preview", name: "", at: `${today}T12:00:00.000Z`, note: "", why: o.why } }];
   const after = items.map((i) => (i.id === payment.id ? { ...i, fields: { ...i.fields, reversals } } : i));
   const again = balanceOf(invoice, after) - balanceOf(invoice, items);
   if (again <= 0) return "Nothing more is owed for it, because credits cover the invoice.";
@@ -24,17 +24,19 @@ export function reversalEffect(invoice: Item, payment: Item, items: Item[], toda
 }
 
 
-export function ReversePayment({ invoice, items, project, onReverse, onCancel }: { invoice: Item; project?: Project; items: Item[]; onReverse: (payment: Item, reason: string) => void; onCancel: () => void }) {
+export function ReversePayment({ invoice, items, project, onReverse, onCancel }: { invoice: Item; project?: Project; items: Item[]; onReverse: (payment: Item, reason: string, why: ReversalWhy) => void; onCancel: () => void }) {
   const { org } = useOrg();
   const [picked, setPicked] = useState("");
   const [reason, setReason] = useState("");
+  // Money that came and went back, or that never came: after a refund, what is owed again can differ
+  const [why, setWhy] = useState<ReversalWhy>();
   const list = items.filter((i) => i.fields.invoiceId === invoice.id && reversible(i));
   const payment = list.find((i) => i.id === picked) ?? (list.length === 1 && !picked ? list[0] : undefined);
   const named = (i: Item) => { const p = PaymentFields.parse(i.fields); return `${money(p.amountCents)} by ${METHOD_WORDS[p.method]}, ${dateLabel(p.receivedAt)}${p.ref ? ` (${p.ref})` : ""}`; };
   // Reversed in another tab, or by someone else, while this was open
   if (!list.length || (picked && !payment)) return <div className="stack-form"><p role="status">This payment is already reversed.</p><div className="actions"><button type="button" className="btn btn-ghost" onClick={onCancel}>Close</button></div></div>;
   return (
-    <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (payment && reason.trim().length >= 3) onReverse(payment, reason.trim()); }}>
+    <form className="stack-form" onSubmit={(e) => { e.preventDefault(); if (payment && why && reason.trim().length >= 3) onReverse(payment, reason.trim(), why); }}>
       {list[0] && list.length === 1 && <p className="small">{named(list[0])}</p>}
       <fieldset><legend>Payment</legend>
         {list.length > 1 && <>
@@ -44,11 +46,15 @@ export function ReversePayment({ invoice, items, project, onReverse, onCancel }:
             {list.map((i) => <option key={i.id} value={i.id}>{named(i)}</option>)}
           </select>
         </>}
+        <div className="check-row" role="radiogroup" aria-label="What happened">
+          <label className="check"><input type="radio" name="reverse-why" checked={why === "returned"} onChange={() => setWhy("returned")} required /> Returned by the bank</label>
+          <label className="check"><input type="radio" name="reverse-why" checked={why === "mistake"} onChange={() => setWhy("mistake")} /> Recorded by mistake</label>
+        </div>
         <label htmlFor="reverse-reason">Reason</label>
         <input id="reverse-reason" value={reason} onChange={(e) => setReason(e.target.value)} minLength={3} maxLength={200} placeholder="e.g. The check was returned unpaid" required />
       </fieldset>
-      {payment && <p className="small muted">{reversalEffect(invoice, payment, items, todayIn(org.timeZone), { method: org.payMethod, project, zone: org.timeZone })} The client is told, with your reason.</p>}
-      <div className="actions"><button className="btn btn-primary" disabled={!payment || reason.trim().length < 3}>Reverse it</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
+      {payment && why && <p className="small muted">{reversalEffect(invoice, payment, items, todayIn(org.timeZone), { method: org.payMethod, project, zone: org.timeZone, why })} The client is told, with your reason.</p>}
+      <div className="actions"><button className="btn btn-primary" disabled={!payment || !why || reason.trim().length < 3}>Reverse it</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }

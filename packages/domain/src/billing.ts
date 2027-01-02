@@ -187,6 +187,10 @@ export type PaymentMethod = z.infer<typeof PaymentMethod>;
  * says where the money is: "done" once received; "pending" while a bank (ACH) transfer the client
  * started is still clearing; "failed" when the bank refused it. Only received money reduces a balance
  */
+// Why neon1 reversed a payment it recorded by hand
+export const ReversalWhy = z.enum(["returned", "mistake"]);
+export type ReversalWhy = z.infer<typeof ReversalWhy>;
+
 // Money a bank or card network took back after a payment arrived, one per Stripe dispute: held while the bank decides,
 // then lost (it stays taken) or won (it came back)
 export const PaymentReversal = z.object({
@@ -199,7 +203,9 @@ export const PaymentReversal = z.object({
   // The moment 1NEON first heard that the money was gone, which tells it apart from a refund on the same day
   taken: z.string().datetime().optional(),
   // neon1 took back a payment it had recorded by hand (a check that bounced, or one typed wrong): who, when, and why, in its own words
-  hand: z.object({ by: id, name: z.string().max(200), at: z.string().datetime(), note: z.string().max(200) }).optional(),
+  hand: z.object({ by: id, name: z.string().max(200), at: z.string().datetime(), note: z.string().max(200),
+    // Returned by its bank, or never received and recorded by mistake (ReversalWhy). Reversals from before this was asked have neither
+    why: ReversalWhy.optional() }).optional(),
 });
 export type PaymentReversal = z.infer<typeof PaymentReversal>;
 
@@ -305,7 +311,8 @@ export const sentInStripe = (sent: NonNullable<InvoiceFields["sent"]>) => !OFF_S
  * out the other refunds
  */
 export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) => boolean): { sent: number; waived: number } {
-  const on = paymentsOn(invoice, items).filter(received), credits = creditsOn(invoice, items);
+  // One recorded by mistake never came in, so it says nothing about what a refund was for
+  const on = paymentsOn(invoice, items).filter((i) => received(i) && handReversal(i)?.hand?.why !== "mistake"), credits = creditsOn(invoice, items);
   const sent = credits.reduce((s, c) => s + (c.sent?.cents ?? 0), 0);
   const refunded = on.reduce((s, i) => s + refundedCents(i, only), 0);
   if (!refunded) return { sent, waived: 0 };
@@ -506,6 +513,19 @@ export function toSendBack(invoice: Rec, items: Rec[]): number {
   const paid = paymentsOn(invoice, items).filter(received).reduce((s, i) => s + netCents(i), 0);
   const asked = Math.max(0, invoiceTotal(InvoiceFields.parse(invoice.fields)) + credits.reduce((s, f) => s + invoiceTotal(f), 0));
   return Math.max(0, paid - asked - refundsOn(invoice, items).sent);
+}
+
+/**
+ * What goes back to the client for this credit. Credits on one invoice share what is owed back, newest first, so together
+ * they never come to more than it. The screen shows this and the record keeps it, whichever credit is recorded first
+ */
+export function sendBackFor(credit: Rec, items: Rec[]): number {
+  const open = (c: Rec) => c.kind === "invoice" && c.status === "issued" && c.fields.type === "credit" && !c.fields.sent && c.fields.appliesTo === credit.fields.appliesTo;
+  const target = open(credit) ? items.find((i) => i.id === credit.fields.appliesTo) : undefined;
+  if (!target) return 0;
+  const when = (c: Rec) => `${String(c.fields.issuedAt ?? "")} ${String(c.fields.number ?? "")} ${c.id}`;
+  const newer = items.filter((c) => open(c) && when(c) > when(credit)).reduce((n, c) => n - invoiceTotal(InvoiceFields.parse(c.fields)), 0);
+  return Math.max(0, Math.min(toSendBack(target, items) - newer, -invoiceTotal(InvoiceFields.parse(credit.fields))));
 }
 
 /** Is the invoice's dispute open (raised and not yet answered)? */
@@ -721,6 +741,20 @@ const changeSums = (c: Rec): number[] => {
 };
 /** The most an agreed change adds, or undefined when its price is only words */
 const changeCents = (c: Rec): number | undefined => { const all = changeSums(c); return all.length ? Math.max(...all) : undefined; };
+/**
+ * What is still to bill of an agreed change, in cents: its amount, less the lines on issued invoices that name it. A credit
+ * on one of those is money off, so it leaves nothing more to bill. A line that names nothing and asks for exactly the
+ * change's amount, on an invoice issued since it was agreed, is from before lines were named. Undefined for a change priced in words alone that no
+ * invoice names; once one does, its price is what that asks
+ */
+export function changeLeft(c: Rec, items: Rec[]): number | undefined {
+  const sums = changeSums(c), at = String((c.fields.agreed as { at?: unknown } | undefined)?.at ?? "~");
+  const lines = items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit")
+    .flatMap((i) => linesOf(i).filter((l) => l.ref === c.id || (!l.ref && String(i.fields.issuedAt ?? "") > at && sums.includes(lineCents(l)))));
+  const billed = lines.reduce((n, l) => n + lineCents(l), 0);
+  if (!sums.length) return lines.length ? 0 : undefined;
+  return billed >= Math.min(...sums) ? 0 : Math.max(...sums) - Math.max(0, billed);
+}
 /** Does this change add to the price? Not when it only moves time, or its words say it costs nothing and name no sum */
 export const addsCost = (c: Rec): boolean => {
   const cents = changeCents(c), cost = String(c.fields.cost ?? "").trim();
@@ -753,12 +787,14 @@ export function workLines(draft: { id?: string; createdAt?: string; fields: Pick
   const title = (c: Rec) => String((c as { title?: string }).title ?? "").trim();
   // Titles first, so a line that only happens to ask for the same amount can't take a change from the line that names it
   const open = (c: Rec) => !billed.has(c.id), found = new Map<InvoiceLine, string>();
+  // What is left of one billed in part, unless a line here asks for it already
+  const rest = (c: Rec) => (lines.some((l) => l.ref === c.id) || [...found.values()].includes(c.id) ? 0 : changeLeft(c, phase?.items ?? []));
   const take = (l: InvoiceLine, c: Rec | undefined) => { if (c) { billed.add(c.id); found.set(l, c.id); } };
   for (const l of lines) {
     const mine = named(l) || (less(l) && l.off !== "billed") ? [] : changes.filter((c) => titledFor(l, title(c))).sort((a, b) => title(b).length - title(a).length);
-    take(l, mine.find(open) ?? mine[0]);
+    take(l, mine.find(open) ?? mine.find(rest) ?? mine[0]);
   }
-  for (const l of lines) if (!named(l) && !found.has(l) && lineCents(l) > 0) take(l, changes.find((c) => open(c) && changeSums(c).includes(lineCents(l))));
+  for (const l of lines) if (!named(l) && !found.has(l) && lineCents(l) > 0) take(l, changes.find((c) => (open(c) ? changeSums(c).includes(lineCents(l)) : rest(c) === lineCents(l))));
   const forWork = (l: InvoiceLine) => ({ ...l, ref: d.id });
   const at = asksFor({ type, lines: lines.flatMap((l) => (!less(l) ? (named(l) ? [l] : []) : l.off === "billed" && !found.has(l) ? [forWork(l)] : [])) }, items, draft), full = at && type !== "deposit" && at.asks >= at.left;
   const work = asksFor({ type, typed: true, lines: lines.filter((l) => l.unitCents > 0 && (!named(l) || l.ref === d.id) && !found.has(l)).map(forWork) }, items, draft);
@@ -773,6 +809,11 @@ export function workLines(draft: { id?: string; createdAt?: string; fields: Pick
   });
   return { lines: read, ...(typed ? { typed } : {}) };
 }
+
+const titleOf = (c: Rec) => String((c as { title?: string }).title ?? "").trim();
+const dropped = (i: Rec) => ["declined", "cancelled", "void"].includes(i.status);
+// What the checks made before issuing share with these rules (change-checks.ts)
+export { WORK_TYPES, agreedSince, changeSums, dropped as changeDropped, names as namedBy, titledFor, titleOf };
 
 /**
  * The line of this draft that takes money off without saying whether it is a discount or what was billed before, once an
@@ -1218,24 +1259,27 @@ export function quickFixCap(items: Rec[], taxCents = 0): number | undefined {
   const price = d && priceOf((d.fields.terms ?? {}) as Terms);
   if (!d || !price) return undefined;
   const quoted = (price.kind === "fixed" ? price.totalCents : price.highCents) - billedOn(d, items);
-  // One already on another issued invoice was asked for there
+  // One already on another issued invoice was asked for there, or part of a change was
   const asked = new Set(items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
-  const agreed = [...agreedSince(d, items), ...items.filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status))]
-    .filter((i) => !asked.has(i.id))
-    .reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
+  const agreed = items.filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && i.fields.agreed && !dropped(i) && !asked.has(i.id))
+    .reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0) + stillToBill(d, items);
   return Math.max(0, quoted) + agreed + Math.max(0, taxCents);
 }
 
 /** Changes agreed after the decision's quote was approved and not dropped since. One agreed before is inside that price */
 function agreedSince(d: Decision, items: Rec[]): Rec[] {
   const since = String(d.fields.approvedAt ?? "");
-  return items.filter((i) => i.kind === "change" && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status) && String((i.fields.agreed as { at?: unknown }).at ?? "") > since);
+  return items.filter((i) => i.kind === "change" && i.fields.agreed && !dropped(i) && String((i.fields.agreed as { at?: unknown }).at ?? "") > since);
 }
+
+/** What the changes agreed with an amount since the decision still have to be billed for, or `only` those */
+const stillToBill = (d: Decision, items: Rec[], only?: Set<string | undefined>) => agreedSince(d, items).reduce((n, c) => n + (approvalAmount(c) && (!only || only.has(c.id)) ? changeLeft(c, items) ?? 0 : 0), 0);
 
 /**
  * What a project's work costs the client, before sales tax and without purchases passed on or a care plan's retainer.
  * `agreed` is the price in force (an estimate's hours earned so far) and the changes agreed on top of it. `final` is
- * what invoices ask for, less every credit, once the final invoice is out or the work `ended` early; until then it is
+ * what invoices ask for and the agreed changes they don't, less every credit, once the final invoice is out, or only what
+ * invoices ask for when the work `ended` early; until then it is
  * what was agreed, less every credit. Work invoiced to its end before this decision was approved is a phase of its own:
  * what it billed counts too, unless those lines name the earlier decision, which the new price already takes them off.
  * `unpriced` counts the agreed changes whose cost is only in words and isn't in either figure yet, on a fixed price.
@@ -1267,12 +1311,12 @@ function phasePrice(items: Rec[], ended: boolean): { agreed: number; final: numb
   const credited = items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && standing.has(String(c.fields.appliesTo)))
     .reduce((n, c) => n + Math.abs(sum(InvoiceFields.parse(c.fields).lines.filter((l) => !purchases.has(l.ref ?? "")))), 0)
     - sum(lines.filter((l) => earlierCredits.has(l.ref ?? "")));
-  // A line that names its change is that change's price; an amount agreed but not billed yet is the price of the rest
+  // A line that names its change is that change's price; an amount agreed but not billed yet, or the rest of one, adds to it
   const changes = new Set(items.filter((i) => i.kind === "change").map((i) => i.id));
   const named = lines.filter((l) => changes.has(l.ref ?? ""));
   const onBill = new Set(named.map((l) => l.ref));
   const rest = agreedSince(d, items).filter((i) => !onBill.has(i.id));
-  const unbilled = rest.reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
+  const unbilled = rest.reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0) + stillToBill(d, items, onBill);
   const earlierBills = bills.filter((i) => String(i.fields.issuedAt ?? "9999") <= String(d.fields.approvedAt ?? ""));
   const ids = lineage(d, items);
   const phase = earlierBills.some((i) => i.fields.type === "final")
@@ -1282,19 +1326,24 @@ function phasePrice(items: Rec[], ended: boolean): { agreed: number; final: numb
   const others = lines.filter((l) => !changes.has(l.ref ?? "") && !earlierCredits.has(l.ref ?? ""));
   const worded = rest.some((i) => approvalAmount(i) === undefined) ? sum(others) - phase - base : 0;
   const agreed = base + phase + sum(named) + Math.max(worded, unbilled);
-  const settled = ended || invoicedToEnd(items);
+  const settled = ended || finalOut(items);
   const asked = sum(lines.filter((l) => !earlierCredits.has(l.ref ?? "")));
   const inWords = rest.filter((i) => approvalAmount(i) === undefined && /\$\s?[1-9]/.test(String(i.fields.cost ?? ""))).length;
   const unpriced = price.kind === "fixed" && !settled && worded <= unbilled && inWords ? inWords : undefined;
   // A deposit refunded before the final isn't asked for twice: until the final asks for it again, the price is what was agreed
   const atStripe = refundedWork(bills, items.filter((i) => i.kind === "invoice" && i.status !== "draft" && i.fields.type === "final"), items, (l) => !purchases.has(l.ref ?? ""));
-  return { agreed, final: Math.max(0, (settled ? asked - atStripe.unbilled : agreed) - credited - atStripe.waived), unpriced };
+  return { agreed, final: Math.max(0, (settled ? asked + (ended ? 0 : stillToBill(d, items)) - atStripe.unbilled : agreed) - credited - atStripe.waived), unpriced };
 }
 
-/** Is the work under the price in force invoiced to its end? Until then what it costs can still move */
+/** Is the work under the price in force invoiced to its end, its agreed changes too? Until then what it costs can still move */
 export function invoicedToEnd(items: Rec[]): boolean {
   const all = phases(items);
   if (all.length > 1) return all.every((p) => invoicedToEnd(p.items));
+  const d = currentDecision(items).decision as Decision | undefined;
+  return finalOut(items) && !(d && stillToBill(d, items));
+}
+// Is a final invoice out for the price in force? `items` are one phase's
+function finalOut(items: Rec[]): boolean {
   const since = String(currentDecision(items).decision?.fields.approvedAt ?? "");
   return items.some((i) => i.kind === "invoice" && isIssued(i) && i.fields.type === "final" && String(i.fields.issuedAt ?? "9999") > since);
 }

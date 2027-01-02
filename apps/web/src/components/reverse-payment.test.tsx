@@ -23,6 +23,13 @@ describe("the reversal form", () => {
     expect(reversalEffect(i, p, [i, p], "2027-01-09", { method: { kind: "card", expMonth: 12, expYear: 2026 } as never })).toContain("due Jan 24");
   });
 
+  it("asks whether the bank returned it or it was a mistake", () => {
+    const html = draw(invoice(), [invoice(), payment("a", 100_000)]);
+    expect(html).toContain("Returned by the bank");
+    expect(html).toContain("Recorded by mistake");
+    expect(html).not.toContain("checked");
+  });
+
   it("asks which one only when there are several, and never offers Stripe's or a reversed one", () => {
     const i = invoice(), a = payment("a", 40_000), b = payment("b", 30_000, { ref: "1043" });
     const stripe = payment("c", 20_000, { stripe: { intent: "pi_1" } }), gone = payment("d", 10_000, { reversals: [{ id: "h", cents: 10_000, state: "lost", reason: "reversed", at: "2027-01-09", hand: { by: "u", name: "neon1", at: "2027-01-09T12:00:00.000Z", note: "Bounced" } }] });

@@ -2,7 +2,7 @@
 
 
 import { NotifyPrefs } from "./notify-prefs.ts";
-import { InvoiceLine, InvoiceType, PaymentMethod, SignInput } from "./billing.ts";
+import { InvoiceLine, InvoiceType, PaymentMethod, ReversalWhy, SignInput } from "./billing.ts";
 import { z } from "zod";
 import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectPerson, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
 import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, ViewVisibility, datesProblem, partDatesProblem } from "./work.ts";
@@ -379,7 +379,8 @@ export const RecordPaymentInput = z.object({
   receivedAt: z.string().date(),
 });
 // Taking back a payment recorded by hand, whole: a check that bounced, or one on the wrong invoice. `version` is the payment's
-export const ReversePaymentInput = z.object({ version: z.number().int().positive(), reason: z.string().trim().min(3).max(200) });
+// `why` says whether the money came back or never came (ReversalWhy). Left out, it reads as it did before it was asked
+export const ReversePaymentInput = z.object({ version: z.number().int().positive(), reason: z.string().trim().min(3).max(200), why: ReversalWhy.optional() });
 
 
 // The signed-in person's own profile

@@ -6,7 +6,7 @@
 
 import {
   ANSWER_DAYS, InvoiceFields, PaymentFields, awaitsAcceptance, balanceOf, duesOn, handReversal, longDay, money, plusDays, reversible, todayIn, undisputedOn,
-  type Item, type Project, type Tenant,
+  type Item, type Project, type ReversalWhy, type Tenant,
 } from "@1neon/domain";
 import { chargeLater, keep, nothingLost, resumedAt, withPagesClosed } from "./charges.ts";
 import { fail, now } from "./lib/http.ts";
@@ -48,7 +48,7 @@ export async function owedAgain(k: Pick<Kit, "repo">, t: Tenant, p: Project, inv
  * its old day, so it gets the new one itself too, which an older release also reads. `invoice` is read before the items, as in
  * writePayment, so a payment or credit saved meanwhile refuses this one
  */
-export async function reversePayment(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenant, p: Project, invoice: Item, x: { paymentId: string; version: number; reason: string; by: { id: string; name: string }; today: string }) {
+export async function reversePayment(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenant, p: Project, invoice: Item, x: { paymentId: string; version: number; reason: string; why?: ReversalWhy; by: { id: string; name: string }; today: string }) {
   const { repo } = k;
   await nothingLost(k, invoice, x.today);
   const items = await repo.listItems(p.tenantId, p.id);
@@ -58,7 +58,7 @@ export async function reversePayment(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tena
   if (!reversible(payment)) fail(409, "not_by_hand", "Only a payment recorded by hand can be reversed here. Give back one made through Stripe in Stripe. 1NEON hears of a bank's return by itself.");
   if (payment.version !== x.version) fail(409, "conflict", "This payment changed since you opened it.", payment);
   const ts = now(), f = PaymentFields.parse(payment.fields), number = String(invoice.fields.number);
-  const changed: Item = { ...payment, fields: { ...payment.fields, reversals: [...(f.reversals ?? []), { id: `hand-${payment.id}`, cents: f.amountCents, state: "lost", reason: "reversed", at: x.today, hand: { by: x.by.id, name: x.by.name, at: ts, note: x.reason } }] }, version: payment.version + 1, updatedAt: ts, updatedBy: x.by.id };
+  const changed: Item = { ...payment, fields: { ...payment.fields, reversals: [...(f.reversals ?? []), { id: `hand-${payment.id}`, cents: f.amountCents, state: "lost", reason: "reversed", at: x.today, hand: { by: x.by.id, name: x.by.name, at: ts, note: x.reason, ...(x.why ? { why: x.why } : {}) } }] }, version: payment.version + 1, updatedAt: ts, updatedBy: x.by.id };
   const after = items.map((i) => (i.id === payment.id ? changed : i));
   const again = balanceOf(invoice, after) - balanceOf(invoice, items);
   // A credit can have covered it, and then the invoice stays settled

@@ -4,8 +4,9 @@
 import { approversOf, deciderIds, type OnProject } from "./access.ts";
 import { agreementCovers, AGREEMENT_EDITION } from "./agreement.ts";
 import { revisions, priceCheckDue } from "./proposal.ts";
-import { ChangeFields, changesTheDeal, PurchaseFields, currentDecision, type Item, type Project, type Tenant } from "./model.ts";
+import { approvalAmount, ChangeFields, changesTheDeal, PurchaseFields, currentDecision, type Item, type Project, type Tenant } from "./model.ts";
 import { isQuickFix } from "./defaults.ts";
+import { addsCost, changeLeft, lineCents, priceOf, type InvoiceLine, type PriceTerms } from "./billing.ts";
 import { phases } from "./phases.ts";
 import { isBusinessDay } from "./workdays.ts";
 
@@ -104,20 +105,34 @@ export function businessDaysBetween(from: string, to: string): number {
 
 /**
  * Changes approved since the price in force was agreed: their time and cost aren't in that price or its cap
- * until neon1 issues a revised option and it's approved. Billing says so. One an issued invoice names is billed
- * already, and the final invoice settles them all
+ * until neon1 issues a revised option and it's approved. Billing says so. One is billed once issued invoices name it
+ * for all of its amount (changeLeft), before or after the final. One priced in words alone is settled by a final issued
+ * since: its hours are in an estimate's, and on a fixed price a line past the work can be its price
  */
 export function changesOutsidePrice(items: Item[]): Item[] {
   const all = phases(items);
   if (all.length > 1) return all.flatMap((p) => changesOutsidePrice(p.items));
-  const agreed = String(currentDecision(items).decision?.fields.approvedAt ?? "");
-  const bills = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit");
-  if (bills.some((i) => i.fields.type === "final")) return [];
-  const billed = new Set(bills.flatMap((i) => ((i.fields.lines ?? []) as { ref?: string }[]).map((l) => l.ref)));
+  const decision = currentDecision(items).decision;
+  const agreed = String(decision?.fields.approvedAt ?? ""), hourly = priceOf((decision?.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
+  const finals = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type === "final");
+  const settles = (i: Item, at: string) => String(i.fields.issuedAt ?? "~") > at && (hourly || ((i.fields.lines ?? []) as InvoiceLine[]).some((l) => !l.ref && lineCents(l) > 0));
   return items.filter((i) => {
-    if (i.kind !== "change" || billed.has(i.id) || ["declined", "cancelled"].includes(i.status)) return false;
-    const f = ChangeFields.safeParse(i.fields);
-    return f.success && Boolean(f.data.agreed) && changesTheDeal(f.data) && f.data.agreed!.at > agreed;
+    if (i.kind !== "change" || ["declined", "cancelled"].includes(i.status)) return false;
+    const f = ChangeFields.safeParse(i.fields), at = f.data?.agreed?.at;
+    if (!f.success || !at || !changesTheDeal(f.data) || at <= agreed) return false;
+    const left = changeLeft(i, items);
+    return left === undefined ? !finals.some((x) => settles(x, at)) : left > 0;
+  });
+}
+
+/**
+ * The approved changes a fixed price or an estimate leaves to be billed on lines of their own, in every phase. Words alone
+ * on an estimate are hours, billed as worked
+ */
+export function unbilledChanges(items: Item[]): Item[] {
+  return phases(items).flatMap((x) => {
+    const hourly = priceOf((x.decision.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
+    return changesOutsidePrice(x.items).filter((c) => addsCost(c) && (approvalAmount(c) !== undefined || !hourly));
   });
 }
 
