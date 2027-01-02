@@ -4,14 +4,6 @@
 
 ## Unreleased
 
-- A change approved with an amount and not yet on an issued invoice is named under Invoices and again before the final is issued.
-- Two credits on one paid invoice no longer each ask to send back the whole amount owed.
-- Picking a date and leaving the field at once saves it once. It saved twice, and the second save said someone else had changed the record.
-- A change's added dollars can be typed as it is written, not only afterwards, and on a fixed price a change approved in words alone is named under Invoices as on no invoice yet.
-- Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
-- A sheet of a few rows, as after choosing Overdue, ends in one line. It drew two, a pixel apart.
-- `npm run offline:twice` presses every control twice and lists what the second press does.
-- Each change to dev is checked on the screens and walkthroughs it reaches, so a finished one goes to dev the same day. Everything is checked every night, and first for sign-in, payments, privacy, saved records, and shared packages.
 ### Added
 - neon1's search on All clients finds an invoice by its number, as copied off a check, and opens it.
 - neon1 can reverse a payment it recorded by hand, such as a check that was returned unpaid, with a reason. The payment stays on the invoice with the reversal beside it, and the amount is owed again, due 15 days later or on the invoice's own day if that is later. You and your accounts-payable address are told, and a saved card or bank account is charged only after the usual notice.
@@ -30,6 +22,10 @@
 - `npm run offline:twice` presses every control twice and lists what the second press does.
 
 ### Fixed
+- A change approved with an amount and not yet on an issued invoice is named under Invoices and again before the final is issued.
+- Two credits on one paid invoice no longer each ask to send back the whole amount owed.
+- Picking a date and leaving the field at once saves it once. It saved twice, and the second save said someone else had changed the record.
+- A change's added dollars can be typed as it is written, not only afterwards, and on a fixed price a change approved in words alone is named under Invoices as on no invoice yet.
 - Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
 - A sheet of a few rows, as after choosing Overdue, ends in one line. It drew two, a pixel apart.
 - Check boxes in a page's list keep their own rows at the smallest text size. They ran over one another.
