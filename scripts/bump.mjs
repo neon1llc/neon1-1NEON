@@ -6,8 +6,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 // The new version, as X.Y.Z
-const version = process.argv[2];
-if (!/^\d+\.\d+\.\d+$/.test(version ?? "")) { console.error("usage: npm run bump -- X.Y.Z"); process.exit(1); }
+const args = process.argv.slice(2);
+const version = args[0];
+if (args.length !== 1 || !/^\d+\.\d+\.\d+$/.test(version ?? "")) { console.error("usage: npm run bump -- X.Y.Z"); process.exit(1); }
 
 // The changelog must already lead with this version's entry
 const top = readFileSync("CHANGELOG.md", "utf8").match(/^## v([0-9][0-9.]*[0-9a-z.-]*)/m)?.[1];
