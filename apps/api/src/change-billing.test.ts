@@ -166,11 +166,26 @@ describe("one line for two changes", () => {
     expect(await unbilled()).toEqual([]);
   });
 
-  it("is refused for some of them, and for part of one it doesn't start with", async () => {
+  const refusedFor = async (...lines: Record<string, unknown>[]) => expect(await call(OP, "POST", `${path}/invoices`, { type: "final", lines: [{ ...balance, ref: (await decision()).id }, ...lines] })).toMatchObject({ status: 400, json: { error: "one_change_a_line" } });
+
+  it("is refused beside one priced in words, for a second half, and when its amount is another change's", async () => {
+    await out(drafted);
+    const words = (await call(OP, "POST", `${path}/items`, { kind: "change", title: "Translation", fields: { cost: "about $900 to $1,000, by word count" } })).json as Item;
+    await approve(words);
+    await agreed("Spanish form", 900);
+    await agreed("Photo gallery", 1800);
+    await refusedFor({ text: "Translation, and photo gallery", unitCents: 270_000 });
+    await refusedFor({ text: "Spanish form, first half", unitCents: 45_000 }, { text: "Second half of the Spanish form", unitCents: 45_000 });
+    await refusedFor({ text: "First half of the photo gallery", unitCents: 90_000 });
+  });
+
+  it("is refused for the sum of all of them, and for part of one it doesn't start with", async () => {
     await out(drafted);
     for (const [title, amount] of [["Spanish form", 900], ["Photo gallery", 400], ["Blog", 200]] as const) await agreed(title, amount);
     const work = { ...balance, ref: (await decision()).id };
-    for (const l of [{ text: "Extras", unitCents: 130_000 }, { text: "First half of the Spanish form", unitCents: 45_000 }]) expect(await call(OP, "POST", `${path}/invoices`, { type: "final", lines: [work, l] })).toMatchObject({ status: 400, json: { error: "one_change_a_line" } });
+    for (const l of [{ text: "Extras", unitCents: 150_000 }, { text: "First half of the Spanish form", unitCents: 45_000 }]) expect(await call(OP, "POST", `${path}/invoices`, { type: "final", lines: [work, l] })).toMatchObject({ status: 400, json: { error: "one_change_a_line" } });
+    // What only some of them come to can be something else
+    await bills("final", [work, { text: "On-site training day", unitCents: 60_000 }]);
   });
 
   it("isn't meant by a line for the work that names them", async () => {

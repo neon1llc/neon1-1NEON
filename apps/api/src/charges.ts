@@ -136,6 +136,7 @@ export function sayOff(draft: { id?: string; createdAt?: string; fields: Pick<In
 /** Refuse a typed line that bills approved changes without being kept against them: two on one line, or one it doesn't start with */
 export function eachItsLine(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Item[], status: 400 | 409 = 400) {
   const two = changesOnOneLine(draft, items);
+  if (two?.elsewhere) fail(status, "one_phase", `"${two.line.text}" names the approved change "${String((two.changes[0] as Item).title)}", which belongs to another phase. ${ONE_PHASE}`.slice(0, 400));
   if (two?.changes.length === 1) fail(status, "one_change_a_line", `"${two.line.text}" names the approved change "${String((two.changes[0] as Item).title)}". ${status === 409 ? "Delete this draft and make a new one. " : ""}Start that line with the change's title, so the invoice counts toward it. If the line is for something else, give it another name.`.slice(0, 400));
   if (two) fail(status, "one_change_a_line", `"${two.line.text}" bills more than one approved change: ${two.changes.map((c) => String((c as Item).title)).join("; ")}. ${status === 409 ? "Delete this draft and make a new one that gives" : "Give"} each its own line, starting with its title.`.slice(0, 400));
 }

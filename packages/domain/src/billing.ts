@@ -339,7 +339,7 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   const late = (x: PaymentRefund, known: Rec[]) => {
     const cents = (i: Rec) => Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i, x)), undoneAt = (i: Rec) => handReversal(i)?.hand?.at;
     const after = on.filter((i) => !known.includes(i) && handReversal(i)?.hand?.why !== "mistake" && String(i.fields.receivedAt) < x.at).sort((a, b) => recorded(a).localeCompare(recorded(b)));
-    const corrected = (i: Rec, at: string) => on.some((q) => q !== i && recorded(q) >= at && String(q.fields.receivedAt) <= handReversal(i)!.at);
+    const corrected = (i: Rec, at: string) => on.some((q) => q !== i && handReversal(q)?.hand?.why !== "mistake" && recorded(q) >= at && String(q.fields.receivedAt) <= handReversal(i)!.at);
     const stand = after.filter((i) => !undoneAt(i)).reduce((s, i) => s + cents(i), 0), last = after.filter((i) => undoneAt(i) && !corrected(i, undoneAt(i)!)).at(-1);
     const undone = known.reduce((s, i) => s + ((undoneAt(i) ?? "") >= x.made ? handReversal(i)!.cents : 0), 0);
     return Math.max(0, (stand || (last ? cents(last) : 0)) - undone);

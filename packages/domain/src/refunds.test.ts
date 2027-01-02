@@ -213,6 +213,12 @@ describe("a payment recorded by mistake after a refund", () => {
     expect(owed(undone())).toBe(owed(undone("returned")));
   });
 
+  it("isn't taken for the correction of a check its bank returned", () => {
+    const check = { ...pay("r", "a", 1000, { method: "check", recordedBy: "u1", receivedAt: "2027-01-02", reversals: [{ id: "hand", cents: 1000, state: "lost", reason: "", at: "2027-01-10", hand: { by: "u1", name: "Pat", at: made(10), note: "Returned", why: "returned" } }] }), createdAt: made(6) };
+    const wrong = { ...pay("s", "a", 1000, { method: "check", recordedBy: "u1", receivedAt: "2027-01-09", reversals: [{ id: "hand", cents: 1000, state: "lost", reason: "", at: "2027-01-12", hand: { by: "u1", name: "Pat", at: made(12), note: "Wrong invoice", why: "mistake" } }] }), createdAt: made(11) };
+    expect([owed(check), owed(check, wrong)]).toEqual([1000, 1000]);
+  });
+
   it("is owed when the mistake was on record before the refund, which can be why the money went back", () => {
     expect(owed(undone("mistake", made(4)))).toBe(1000);
   });

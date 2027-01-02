@@ -173,7 +173,7 @@ export async function journey(now: string, switches = false): Promise<{ data: Da
     ids.bounced = (await m.issued("progress", "Paid by a check that bounced", 170_000)).id;
     await m.paid(id("bounced"), 170_000);
     const check = (await m.read()).items.find((i: Reply) => i.kind === "payment" && i.fields.invoiceId === ids.bounced);
-    await w.ok(OP, "POST", `${m.at}/invoices/${id("bounced")}/payments/${check.id}/reverse`, { version: check.version, reason: "The check bounced" });
+    await w.ok(OP, "POST", `${m.at}/invoices/${id("bounced")}/payments/${check.id}/reverse`, { version: check.version, reason: "The check bounced", why: "returned" });
   }
 
   // --- A saved card: one charge to come, one disputed before its day, and one chosen to be paid another way

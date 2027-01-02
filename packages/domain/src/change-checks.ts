@@ -4,7 +4,7 @@
 
 import { WORK_TYPES, addsCost, agreedSince, changeDropped, changeLeft, changeSums, lineCents, namedBy, overBilled, titledFor, titleOf, workLines, type InvoiceFields, type InvoiceLine } from "./billing.ts";
 import type { Item } from "./model.ts";
-import { phaseFor } from "./phases.ts";
+import { phaseFor, phases } from "./phases.ts";
 
 
 type Rec = Pick<Item, "id" | "status" | "fields"> & { kind: string };
@@ -42,51 +42,49 @@ export function changeNotOwed(draft: { id?: string; createdAt?: string; fields: 
 /**
  * The line typed by hand that bills approved changes the record can't hold it against. An issued line names one change, so
  * with two or more on it the others would read as never billed, and so would one it bills without starting with its title.
- * It has their titles, or asks for exactly what some of them come to. A line inside what is left of the work bills that
+ * It has their titles, or asks for exactly what all of them come to. A line inside what is left of the work bills that.
+ * `elsewhere` is a change of another phase, which has invoices of its own
  */
-export function changesOnOneLine(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Rec[]): { line: InvoiceLine; changes: Rec[] } | undefined {
+export function changesOnOneLine(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Rec[]): { line: InvoiceLine; changes: Rec[]; elsewhere?: true } | undefined {
   const { type, lines } = draft.fields, phase = phaseFor(draft, items);
   if (!phase || (type !== "progress" && type !== "final")) return undefined;
-  const named = namedBy(items), read = workLines(draft, items).lines, left = (c: Rec) => changeLeft(c, phase.items);
-  // One with a line of its own here is billed there, whatever else another line says
-  const here = new Set(read.map((l) => l.ref)), changes = new Set(items.filter((i) => i.kind === "change").map((i) => i.id));
-  const agreed = agreedSince(phase.decision as never, phase.items).filter(addsCost), open = agreed.filter((c) => left(c) !== 0 && !here.has(c.id)).sort((a, b) => titleOf(b).length - titleOf(a).length);
-  if (!open.length) return undefined;
+  const named = namedBy(items), read = workLines(draft, items).lines, left = (c: Rec) => changeLeft(c, items);
+  const owed = (p: typeof phase) => agreedSince(p.decision as never, p.items).filter((c) => addsCost(c) && left(c) !== 0);
+  // One whose own lines here bill all that is left of it is done, whatever else another line says
+  const own = (c: Rec) => read.filter((l) => l.ref === c.id), done = (c: Rec) => own(c).length > 0 && own(c).reduce((n, l) => n + lineCents(l), 0) >= (left(c) ?? 0);
+  const mine = owed(phase), open = mine.filter((c) => !done(c)), away = phases(items).filter((p) => p.decision.id !== phase.decision.id).flatMap(owed);
+  if (!mine.length && !away.length) return undefined;
   // Named for the work, a line can still ask for more than is left of it
   const over = overBilled({ type, typed: true, lines: read }, items, "", draft) !== undefined;
   for (const [n, line] of lines.entries()) {
-    const cents = lineCents(line), mine = agreed.filter((c) => c.id === read[n]?.ref && left(c) !== 0);
+    const cents = lineCents(line), ref = read[n]?.ref, as = items.find((i) => i.kind === "change" && i.id === ref);
     if (named(line) || cents <= 0) continue;
-    // Longest first, each taken out once found, so "Form" isn't found inside "Spanish form"
-    let words = ` ${line.text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
-    const told = [...mine, ...open].filter((c) => {
-      const title = ` ${titleOf(c).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-      if (title.length < 5 || !words.includes(title)) return false;
-      words = words.replace(title, "  ");
-      return true;
-    });
-    const sum = (list: Rec[]) => list.reduce((m, c) => m + (left(c) ?? NaN), 0);
-    // Read as one change, it bills only that one unless it asks for more than it
-    if (changes.has(read[n]?.ref ?? "")) {
-      const most = mine[0] && Math.max(...changeSums(mine[0]), 0);
-      if (told.length > 1 && most && cents > most) return { line, changes: told };
+    const told = (list: Rec[]) => {
+      // Longest first, each taken out once found, so "Form" isn't found inside "Spanish form"
+      let words = ` ${plain(line.text)} `;
+      return [...list].sort((a, b) => titleOf(b).length - titleOf(a).length).filter((c) => {
+        const title = ` ${plain(titleOf(c))} `;
+        if (title.length < 5 || !words.includes(title)) return false;
+        words = words.replace(title, "  ");
+        return true;
+      });
+    };
+    const here = told(mine.filter((c) => c.id === ref || open.includes(c))), sum = (list: Rec[]) => list.reduce((m, c) => m + (left(c) ?? NaN), 0);
+    if (as) {
+      // Read as one change, it bills only that one: not when it names another alone, or asks for more than the one it starts with
+      const others = here.filter((c) => c.id !== ref), most = Math.max(0, ...changeSums(as));
+      if (others.length && !titledFor(line, titleOf(as)) && others.length === here.length) return { line, changes: others };
+      if (here.length > 1 && (!most || cents > most)) return { line, changes: here };
       continue;
     }
-    const past = over || !read[n]?.ref;
-    if (told.length > 1 && (past || sum(told) === cents)) return { line, changes: told };
-    if (told.length && !read[n]?.ref) return { line, changes: told };
-    const some = past ? adding(open.slice(0, 12), left, cents) : undefined;
-    if (some) return { line, changes: some };
+    const past = over || !ref;
+    if (here.length > 1 && (past || sum(here) === cents)) return { line, changes: here };
+    if (here.length && !ref) return { line, changes: here };
+    if (past && open.length > 1 && sum(open) === cents) return { line, changes: open };
+    const other = ref ? [] : told(away);
+    if (other.length) return { line, changes: other, elsewhere: true };
   }
   return undefined;
 }
 
-// Two or more of these changes that come to exactly this many cents
-function adding(list: Rec[], left: (c: Rec) => number | undefined, cents: number): Rec[] | undefined {
-  const priced = list.flatMap((c) => { const n = left(c); return n ? [{ c, n }] : []; });
-  for (let pick = 1; pick < 1 << priced.length; pick++) {
-    const on = priced.filter((_, i) => pick & (1 << i));
-    if (on.length > 1 && on.reduce((sum, x) => sum + x.n, 0) === cents) return on.map((x) => x.c);
-  }
-  return undefined;
-}
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();

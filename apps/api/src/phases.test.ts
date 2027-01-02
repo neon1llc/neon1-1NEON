@@ -284,3 +284,17 @@ it("bills an approved change once, and in parts up to its amount", async () => {
   expect((await bill("progress", 40_000)).status).toBe(200);
   expect((await call(OP, "PATCH", `${path}/items/${typed.id}`, { version: typed.version, fields: { cost: "$900", amount: 900 } })).json.error).toBe("billed");
 });
+
+
+describe("a change of the first phase", () => {
+  it("isn't billed by a line on the second phase's invoice", async () => {
+    const { decision } = await firstPhase(), { path } = await flow();
+    const made = (await call(OP, "POST", `${path}/items`, { kind: "change", title: "Spanish form", fields: { amount: 900, cost: "$900" } })).json as Item;
+    expect((await call(s.raj.email, "POST", `${path}/items/${made.id}/approve-change`, { version: made.version, initials: "PR" })).status).toBe(200);
+    const [id] = await propose({ title: "Phase two: the build", fields: { cost: "$10,000 fixed", depositPercent: 0, adds: decision.id } });
+    const two = (await approve(id!)).json.decision as Item;
+    const r = await call(OP, "POST", `${path}/invoices`, { type: "final", phase: two.id, lines: [{ text: "Balance", unitCents: 1_000_000, ref: two.id }, { text: "Spanish form", unitCents: 90_000 }] });
+    expect(r).toMatchObject({ status: 400, json: { error: "one_phase" } });
+    expect(r.json.message).toContain("belongs to another phase");
+  });
+});
