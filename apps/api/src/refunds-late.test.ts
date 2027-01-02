@@ -182,6 +182,17 @@ describe("found by the review", () => {
     expect(told(/Refund failed/)).toHaveLength(0);
   });
 
+  it("and the progress invoice that asked for the most of it is named, with no more than it asked for", async () => {
+    await refund("re_1", WHOLE, "pending", "refund.created", { created: sec(-60) });
+    const line = finalLines(await decision(), await items())[0]!, left = line.unitCents * line.qty;
+    const bill = async (cents: number) => { const { out } = await issue({ type: "progress", lines: [{ ...line, qty: 1, unitCents: cents }] }); expect(out.status).toBe(200); return String((await invoice(out.json.id)).fields.number); };
+    const most = await bill(200_000);
+    for (let rest = left - 200_000; rest > 0; rest -= 150_000) await bill(Math.min(rest, 150_000));
+    await refund("re_1", WHOLE, "failed", "refund.failed");
+    expect(told(/Deposit billed twice/)).toHaveLength(1);
+    expect(told(/Deposit billed twice/)[0]!.text).toContain(`Issue a credit for $2,000.00 on ${most}`);
+  });
+
   it("a deposit refunded while the final is being issued is caught", async () => {
     const made = await call(OP, "POST", `${path}/invoices`, { type: "final" });
     at("re_1", WHOLE, "succeeded", { created: sec(-1) });

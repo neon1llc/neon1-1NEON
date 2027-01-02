@@ -3,7 +3,7 @@
 // at each turn. A card issuer's inquiry moves no money, so only neon1 hears of it.
 
 
-import { PaymentFields, balanceOf, money, todayIn, type Item, type PaymentReversal, type Project, type Tenant } from "@1neon/domain";
+import { PaymentFields, balanceOf, money, plusDays, todayIn, zoned, type Item, type PaymentReversal, type Project, type Tenant } from "@1neon/domain";
 import { settling } from "./charges.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { factMail } from "@neon1llc/tokens/email/fact-mail";
@@ -161,7 +161,7 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], t: Tena
   if (!had && state === "held" && (await decided(k, d.id))) return;
   const ts = now();
   // A dispute kept by a release that didn't note the moment goes by its day, and a refund that day comes before it
-  const taken = had ? had.taken ?? `${had.at}T23:59:59.999Z` : ts;
+  const taken = had ? had.taken ?? zoned(plusDays(had.at, 1), "00:00", t.timeZone).toISOString() : ts;
   const reversal: PaymentReversal = { id: d.id, cents: d.amount, state, reason: d.reason, at: todayIn(t.timeZone, new Date(ts)), taken };
   const changed: Item = { ...payment, fields: { ...payment.fields, reversals: [...(f.reversals ?? []).filter((r) => r.id !== d.id), reversal] }, version: payment.version + 1, updatedAt: ts, updatedBy: "stripe" };
   const after = items.map((i) => (i.id === payment.id ? changed : i));

@@ -71,6 +71,16 @@ describe("a refund on an invoice", () => {
     expect(balanceOf(i, at([back(100, 12), back(300, 5)]))).toBe(500);
   });
 
+  it("stays given up when a payment taken back after it is made again", () => {
+    const i = bill("a", "progress", 2250), lost = { ...took(1950, 8), taken: made(8) };
+    expect(balanceOf(i, [i, pay("p", "a", 2250, { refunds: [back(300, 5)], reversals: [lost] }), { ...pay("q", "a", 1950, { receivedAt: "2027-01-09" }), createdAt: made(9) }])).toBe(0);
+    // Made again the day of the refund
+    const hand = { id: "hand-p", cents: 1000, state: "lost", reason: "reversed", at: "2027-01-05", hand: { by: "u1", name: "Pradeep", at: "2027-01-05T16:00:00.000Z", note: "Returned unpaid" } };
+    const all = [i, pay("p", "a", 1000, { method: "check", reversals: [hand] }), pay("q", "a", 1250, { refunds: [back(300, 5)] })];
+    expect(balanceOf(i, all)).toBe(1000);
+    expect(balanceOf(i, [...all, { ...pay("r", "a", 1000, { method: "check", receivedAt: "2027-01-05" }), createdAt: "2027-01-05T17:00:00.000Z" }])).toBe(0);
+  });
+
   it("put on record by a later refund credit counts once on a part-paid invoice, and a plain discount is still a discount", () => {
     const i = bill("a", "progress", 2250, {}, "issued"), paid = pay("p", "a", 400, { refunds: [back(400, 5)] });
     expect(balanceOf(i, [i, paid])).toBe(1850);

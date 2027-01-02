@@ -4,7 +4,7 @@
 
 
 import { must } from "@1neon/domain";
-import { InvoiceFields, PaymentFields, balanceOf, dueUncharged, longDay, money, phaseFor, refundCredit, todayIn, workAccount, type Item, type PaymentRefund, type Project, type Tenant } from "@1neon/domain";
+import { InvoiceFields, PaymentFields, balanceOf, dueUncharged, invoiceTotal, longDay, money, phaseFor, refundCredit, todayIn, workAccount, type Item, type PaymentRefund, type Project, type Tenant } from "@1neon/domain";
 import { freeHold, keep, settling } from "./charges.ts";
 import { paymentOf } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
@@ -120,8 +120,10 @@ async function onFinal(k: K, x: { t: Tenant; p: Project; invoice: Item; items: I
   if (!phase) return none;
   const unbilled = (of: Item[]) => workAccount(phase.decision as never, of).unbilled, more = unbilled(x.after) - unbilled(items);
   const first = x.changed.map((r) => r.made).sort()[0] ?? "", r = x.changed.find((c) => !counts(c)) ?? must(x.changed[0], "the refund that changed");
+  // The final first, then the progress invoice that asked for the most of it
+  const rank = (i: Item) => (i.fields.type === "final" ? Infinity : Math.min(-more, invoiceTotal(InvoiceFields.parse(i.fields))));
   // A progress invoice asks for a refunded deposit again too. It never takes one off, so it only counts when the refund fails
-  const final = phase.items.filter((i) => i.kind === "invoice" && (i.fields.type === "final" || (more < 0 && i.fields.type === "progress")) && (i.status === "issued" || i.status === "paid") && String(i.fields.issuedAt ?? "") > first).sort((a, b) => String(b.fields.issuedAt).localeCompare(String(a.fields.issuedAt)))[0];
+  const final = phase.items.filter((i) => i.kind === "invoice" && (i.fields.type === "final" || (more < 0 && i.fields.type === "progress")) && (i.status === "issued" || i.status === "paid") && String(i.fields.issuedAt ?? "") > first).sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)) || String(b.fields.issuedAt).localeCompare(String(a.fields.issuedAt)))[0];
   if (!more || !final) return { ...none, back: more > 0 };
   const name = String(final.fields.number), number = String(invoice.fields.number), paid = final.status === "paid", amount = money(Math.abs(more));
   if (more > 0) {
@@ -133,12 +135,13 @@ async function onFinal(k: K, x: { t: Tenant; p: Project; invoice: Item; items: I
   // A final issued before 1NEON heard of the refund never asked for the money again
   const over = refundCredit(phase.decision as never, x.after);
   if (!over) return none;
-  const f = InvoiceFields.parse(final.fields), ap = f.autopay, off = !paid && ap?.status === "scheduled" && !ap.off ? ap : undefined;
+  // A progress invoice may have asked for only part of it
+  const f = InvoiceFields.parse(final.fields), twice = Math.min(-more, invoiceTotal(f)), both = money(twice), ap = f.autopay, off = !paid && ap?.status === "scheduled" && !ap.off ? ap : undefined;
   // One being charged now can't be stopped, and isn't tried again if it is refused
   const going = !paid && !ap?.off && (ap?.status === "charging" || ap?.status === "started") ? ap : undefined;
-  await tell(k, toldKey(r.id, "twice"), () => paymentAlert(k, { t, p, invoice: final, id: r.id, amountCents: -more, state: "asked for twice", title: "Deposit billed twice",
-    said: () => `The refund of the deposit on ${number} didn't go through, and ${name} asks for that money again. neon1 holds ${amount} that ${name} bills too.${off ? " Its automatic charge is off." : going ? " It is being charged now, and isn't tried again if that is refused." : ""}`,
-    why: `Don't send the refund again. Issue a credit for ${amount} on ${name}${paid ? " and send that money back" : off ? ", then charge the rest from the project's invoices" : ""}.` }));
+  await tell(k, toldKey(r.id, "twice"), () => paymentAlert(k, { t, p, invoice: final, id: r.id, amountCents: twice, state: "asked for twice", title: "Deposit billed twice",
+    said: () => `The refund of the deposit on ${number} didn't go through, and ${name} asks for ${twice < -more ? "part of " : ""}that money again. neon1 holds ${both} that ${name} bills too.${off ? " Its automatic charge is off." : going ? " It is being charged now, and isn't tried again if that is refused." : ""}`,
+    why: `Don't send the refund again. Issue a credit for ${both} on ${name}${paid ? " and send that money back" : off ? ", then charge the rest from the project's invoices" : ""}.` }));
   // Said once for all that failed together, so no second alert asks for the same money to be sent
   for (const o of x.changed.filter((c) => !counts(c) && c.id !== r.id)) await k.repo.table.write([toldOp(toldKey(o.id, "twice"))]);
   if (going) return { ...none, ops: (ts: string) => [k.repo.itemOp({ ...final, fields: { ...final.fields, autopay: { ...going, off: { by: "system", name: "1NEON", at: ts, why: "removed" } } }, version: final.version + 1, updatedAt: ts, updatedBy: "system" }, { version: final.version })] };
