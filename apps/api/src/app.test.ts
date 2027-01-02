@@ -243,8 +243,12 @@ describe("email", () => {
   });
 
   it("names bright and links to its sign-in page when bright's client asked for the code", () => {
+    const ask = (clientId: string) => message({ triggerSource: "CustomMessage_Authentication", callerContext: { clientId }, request: { codeParameter: "{####}", userAttributes: {} }, response: {} } as unknown as CustomMessageTriggerEvent, new Date("2026-11-06T20:22:00Z")).response;
     process.env.BRIGHT_CLIENT_ID = "bright-client";
-    const out = message({ triggerSource: "CustomMessage_Authentication", callerContext: { clientId: "bright-client" }, request: { codeParameter: "{####}", userAttributes: {} }, response: {} } as unknown as CustomMessageTriggerEvent, new Date("2026-11-06T20:22:00Z")).response;
+    const out = ask("bright-client");
+    // Two while bright moves from one client to another, and nobody else
+    process.env.BRIGHT_CLIENT_ID = "bright-client, bright-second";
+    expect(["bright-client", "bright-second", "portal-client", ""].map((id) => String(ask(id).emailSubject).includes("bright"))).toEqual([true, true, false, false]);
     expect(out.emailSubject).toBe("Your bright sign-in code, sent 3:22 PM EST");
     expect(out.emailMessage).toContain('href="https://neon1.tech/bright/signin/#code={####}"');
     delete process.env.BRIGHT_CLIENT_ID;

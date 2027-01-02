@@ -181,7 +181,7 @@ const deps: Deps = {
   verify: cfg.humanCheck && cfg.verifyFunction ? new LambdaVerifier(cfg.verifyFunction) : undefined,
   replies,
   worker: cfg.workerFunction ? new LambdaWorker(cfg.workerFunction) : undefined,
-  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl, originSecret: cfg.originSecret, sessionKey: cfg.sessionKey }),
+  auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, signinClientId: cfg.signinClientId, signinSecret: cfg.signinSecret, signinNew: cfg.signinNew, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl, originSecret: cfg.originSecret, sessionKey: cfg.sessionKey }),
   // Messages wait in the outbox for the scheduled worker below, never inside a request
   outbox: "worker",
   payments,

@@ -20,13 +20,14 @@ const MIN_LENGTH = 32;
 /**
  * The settings with their secrets filled in. Without the origin secret every visitor would be refused, so one that is
  * named and can't be read stops the function from starting, and Lambda tries again. So does a read that fails outright
- * (no permission, Parameter Store down), since the three are read together. One of the other two that is missing or
+ * (no permission, Parameter Store down), since they are read together. The session key or held-number key that is missing or
  * cut short is logged and done without: sessions are then sealed and signed as they were before they had a key, a
- * deleted account's number isn't held, and deleting a free account with a number waits (routes/prospects.ts)
+ * deleted account's number isn't held, and deleting a free account with a number waits (routes/prospects.ts). The second
+ * sign-in client's secret stops the start only once new sign-ins use it (lib/signin-clients.ts)
  */
 export async function withSecrets(cfg: Config, read: ReadParameters): Promise<Config> {
-  const { originSecretParam, sessionKeyParam, phoneHoldKeyParam } = cfg;
-  const names = [originSecretParam, sessionKeyParam, phoneHoldKeyParam].filter((n): n is string => Boolean(n));
+  const { originSecretParam, sessionKeyParam, phoneHoldKeyParam, signinSecretParam } = cfg;
+  const names = [originSecretParam, sessionKeyParam, phoneHoldKeyParam, signinSecretParam].filter((n): n is string => Boolean(n));
   if (!names.length) return cfg;
   const stored = await read(names);
   const get = (name: string | undefined) => {
@@ -40,8 +41,11 @@ export async function withSecrets(cfg: Config, read: ReadParameters): Promise<Co
   };
   const origin = get(originSecretParam);
   if (originSecretParam && !origin) throw new Error(`Secret missing or too short: ${originSecretParam}`);
+  const signin = cfg.signinNew ? get(signinSecretParam)?.Value : optional(signinSecretParam);
+  if (cfg.signinNew && !signin) throw new Error(`Secret missing or too short: ${signinSecretParam ?? "SIGNIN_SECRET_PARAM"}`);
   return {
     ...cfg,
+    signinSecret: signin,
     originSecret: origin?.Value ?? cfg.originSecret,
     originBefore: origin && (await before(origin, read)),
     sessionKey: optional(sessionKeyParam),

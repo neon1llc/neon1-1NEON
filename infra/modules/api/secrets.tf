@@ -69,6 +69,16 @@ resource "aws_ssm_parameter" "session_key" {
   lifecycle { prevent_destroy = true }
 }
 
+# What the second sign-in client proves itself with at Cognito (modules/auth). Cognito makes it, so it is in Terraform's state too
+resource "aws_ssm_parameter" "signin_client_secret" {
+  name        = "/1neon/${var.env}/signin_client_secret"
+  description = "Secret of 1NEON's sign-in client at Cognito"
+  type        = "SecureString"
+  value       = var.signin_client_secret
+  # Once new sign-ins use it, the API can't start without it
+  lifecycle { prevent_destroy = true }
+}
+
 # Keys the identifier a deleted account's number is held as for 30 days. Replacing it frees current holds
 resource "random_password" "phone_hold" {
   length  = 48

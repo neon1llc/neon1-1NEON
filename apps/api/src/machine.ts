@@ -14,6 +14,7 @@ import { z } from "zod";
 import type { CognitoAuth, Verified } from "./auth.ts";
 import { machineInbox } from "./devmail.ts";
 import { checkSignUp, pend, SignUpBody } from "./routes/signup.ts";
+import { secretHash } from "./lib/signin-clients.ts";
 import { markMachineSession } from "./replay.ts";
 import { body, fail } from "./lib/http.ts";
 import type { App, Kit } from "./lib/kit.ts";
@@ -22,7 +23,7 @@ import type { App, Kit } from "./lib/kit.ts";
 /** The two steps, finishing through the same admission (invite check, session record) as any sign-in.
  * Nothing runs at import, so a bundle that never calls this drops the whole module */
 export function machineRoutes(app: App, k: Kit, auth: CognitoAuth, admit: (c: Context, r: Verified | undefined) => Promise<string>) {
-  const { idp, clientId } = auth.cognito;
+  const { idp, client } = auth.cognito;
   const Body = z.discriminatedUnion("op", [
     z.object({ op: z.literal("start"), email: z.string().trim().toLowerCase().email().max(254), signup: z.boolean().default(false) }),
     z.object({ op: z.literal("answer"), email: z.string().trim().toLowerCase().email().max(254), session: z.string().min(1).max(4096), answer: z.string().regex(/^[0-9a-f]{64}$/), remember: z.boolean().default(true), signup: z.record(z.string(), z.unknown()).optional() }),
@@ -35,12 +36,12 @@ export function machineRoutes(app: App, k: Kit, auth: CognitoAuth, admit: (c: Co
       // A free sign-up needs its sign-in account before the challenge can start; only the test inboxes' aliases
       // get one here, the same addresses the trigger lets through
       if (b.signup && machineInbox(b.email) && !(await k.repo.userIdForEmail(b.email))) await k.d.directory.ensureUser(b.email);
-      const r = await idp.send(new InitiateAuthCommand({ ClientId: clientId, AuthFlow: "CUSTOM_AUTH", AuthParameters: { USERNAME: b.email } })).catch(refuse);
+      const r = await idp.send(new InitiateAuthCommand({ ClientId: client.id, AuthFlow: "CUSTOM_AUTH", AuthParameters: { USERNAME: b.email, ...(await secretHash(client, b.email)) } })).catch(refuse);
       const p = r.ChallengeParameters ?? {};
       if (r.ChallengeName !== "CUSTOM_CHALLENGE" || !r.Session || !p.nonce) return refuse();
       return c.json({ step: "machine", nonce: p.nonce, pool: p.pool, scheme: p.scheme, session: r.Session });
     }
-    const r = await idp.send(new RespondToAuthChallengeCommand({ ClientId: clientId, ChallengeName: "CUSTOM_CHALLENGE", Session: b.session, ChallengeResponses: { USERNAME: b.email, ANSWER: b.answer } })).catch(refuse);
+    const r = await idp.send(new RespondToAuthChallengeCommand({ ClientId: client.id, ChallengeName: "CUSTOM_CHALLENGE", Session: b.session, ChallengeResponses: { USERNAME: b.email, ANSWER: b.answer, ...(await secretHash(client, b.email)) } })).catch(refuse);
     if (!r.AuthenticationResult) return refuse();
     // The form, shaped and checked as the public sign-up checks it, before the session is kept
     const form = b.signup ? SignUpBody.safeParse({ ...b.signup, email: b.email, terms: true }) : undefined;

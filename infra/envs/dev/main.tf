@@ -12,6 +12,8 @@ locals {
   name        = "1neon-dev"
   public_url  = "https://dev.${var.domain}"
   auth_domain = "auth-dev.${var.domain}"
+  # The move to the sign-in client with a secret: off, old, new, then renew_only, one apply each (infra/README.md)
+  signin_move = "off"
   boundary    = "neon1-boundary-1neon-dev"
   mail_from   = "\"[DEV] 1NEON\" <noreply@notify.${var.domain}>"
   # Cognito's codes, as the API's security notices are named
@@ -148,6 +150,9 @@ module "api" {
   user_pool_id            = module.auth.user_pool_id
   user_pool_arn           = module.auth.user_pool_arn
   client_id               = module.auth.client_id
+  signin_client_id        = module.auth.signin_client_id
+  signin_client_secret    = module.auth.signin_client_secret
+  signin_move             = local.signin_move
   after_report_client_id  = module.auth.after_report_client_id
   after_report_boundary   = "neon1-boundary-1neon-dev-after-report"
   sms_number_arn          = var.texts_live ? module.sms.number_arn : ""
@@ -209,6 +214,7 @@ module "auth" {
   machine_auth_arn               = module.machine_auth.arn
   google_client_id               = ""
   google_client_secret_parameter = "/1neon/dev/google_client_secret"
+  signin_move                    = local.signin_move
 }
 
 

@@ -52,7 +52,7 @@ function localAuth(): CognitoAuth {
     },
   };
   return {
-    cognito: { idp, clientId: "local" },
+    cognito: { idp, client: { id: "local" } },
     async adopt(c: Context, method: Method, r: { AccessToken?: string }): Promise<Verified> {
       const email = r.AccessToken!, jti = randomUUID();
       sessions.set(jti, email);

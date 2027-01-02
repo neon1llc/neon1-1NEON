@@ -1,6 +1,7 @@
 // apps/api/src/machine.test.ts - Dev machine sign-in against a scripted Cognito: the two steps, refusals, and the admission check.
 
 
+import { createHmac } from "node:crypto";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { CognitoAuth, type Verified } from "./auth.ts";
@@ -10,11 +11,11 @@ import { machineRoutes } from "./machine.ts";
 const ANSWER = "a".repeat(64);
 
 // An app with only the machine route, Cognito answering from the script, and admission returning `admitted`
-function build(script: (Record<string, unknown> | Error)[], admitted = "ok") {
+function build(script: (Record<string, unknown> | Error)[], admitted = "ok", second = {}) {
   const calls: { name: string; input: Record<string, unknown> }[] = [];
   const seen: (Verified | undefined)[] = [];
   let loggedOut = false;
-  const auth = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "client", authDomain: "auth.example", publicUrl: "https://dev.neon1.tech" });
+  const auth = new CognitoAuth({ userPoolId: "us-east-1_test", clientId: "client", authDomain: "auth.example", publicUrl: "https://dev.neon1.tech", ...second });
   (auth as unknown as { idp: unknown }).idp = {
     send: async (cmd: { constructor: { name: string }; input: Record<string, unknown> }) => {
       calls.push({ name: cmd.constructor.name, input: cmd.input });
@@ -65,6 +66,14 @@ describe("machine sign-in", () => {
     expect(await res.json()).toEqual({ step: "done" });
     expect(seen[0]?.method).toBe("machine");
     expect(calls[0]?.input).toMatchObject({ ChallengeName: "CUSTOM_CHALLENGE", ChallengeResponses: { USERNAME: "test+a@example.com", ANSWER } });
+  });
+
+  it("proves it holds the second sign-in client's secret at both steps", async () => {
+    const { post, calls } = build([{ ChallengeName: "CUSTOM_CHALLENGE", Session: "s", ChallengeParameters: { nonce: "n" } }, { AuthenticationResult: { AccessToken: "a", IdToken: "i" } }], "ok", { signinClientId: "second", signinSecret: "k".repeat(52), signinNew: true });
+    await post({ op: "start", email: "test+a@example.com" });
+    await post({ op: "answer", email: "test+a@example.com", session: "s", answer: ANSWER });
+    const SECRET_HASH = createHmac("sha256", "k".repeat(52)).update("test+a@example.comsecond").digest("base64");
+    expect(calls.map((x) => x.input)).toMatchObject([{ ClientId: "second", AuthParameters: { SECRET_HASH } }, { ClientId: "second", ChallengeResponses: { SECRET_HASH } }]);
   });
 
   it("refuses a wrong answer", async () => {

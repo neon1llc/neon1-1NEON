@@ -51,7 +51,8 @@ export function message(event: CustomMessageTriggerEvent, at = new Date(), zone?
   if ((event.triggerSource as string) === "CustomMessage_Authentication") {
     // A code the dev site's gate asked for links back to the gate, which holds that sign-in; 1NEON doesn't
     const gate = Boolean(process.env.GATE_CLIENT_ID) && event.callerContext?.clientId === process.env.GATE_CLIENT_ID;
-    const bright = Boolean(process.env.BRIGHT_CLIENT_ID) && event.callerContext?.clientId === process.env.BRIGHT_CLIENT_ID;
+    // bright can have two clients for a while, as 1NEON does (lib/signin-clients.ts)
+    const bright = (process.env.BRIGHT_CLIENT_ID ?? "").split(",").map((id) => id.trim()).filter(Boolean).includes(event.callerContext?.clientId ?? "");
     const mail = bright
       ? signInCodeEmail({ code: event.request.codeParameter, portal: BRIGHT, app: "bright", at, zone })
       : signInCodeEmail({ code: event.request.codeParameter, portal: gate ? GATE : PORTAL, gate, at, zone });

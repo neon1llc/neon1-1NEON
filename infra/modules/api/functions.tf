@@ -107,6 +107,10 @@ locals {
     } : {
     ORIGIN_SECRET  = random_password.origin_secret.result
     PHONE_HOLD_KEY = random_password.phone_hold.result
+    }, var.signin_move == "off" ? {} : {
+    SIGNIN_CLIENT       = var.signin_move == "old" ? "old" : "new"
+    SIGNIN_CLIENT_ID    = var.signin_client_id
+    SIGNIN_SECRET_PARAM = aws_ssm_parameter.signin_client_secret.name
   })
 }
 
