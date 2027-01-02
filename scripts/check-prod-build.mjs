@@ -30,6 +30,7 @@ const hits = [];
 for (const dir of BUILDS) {
   let list;
   try { list = files(dir); } catch { console.error(`missing build output: ${dir} (run npm run build first)`); process.exit(1); }
+  if (!list.length) { console.error(`empty build output: ${dir} (run npm run build first)`); process.exit(1); }
   for (const f of list) {
     const text = readFileSync(f, "latin1");
     for (const m of MARKERS) if (text.includes(m)) hits.push(`${f}: ${m}`);
