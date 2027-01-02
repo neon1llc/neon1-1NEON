@@ -100,6 +100,9 @@ test("a changed check, and one that failed in the last full run, run whole", asy
   assert.deepEqual(whole((await change({ "layout/check.mjs": "// The same\n1;\n" })).p), []);
   assert.deepEqual(whole((await change({}, { failed: ["line"] })).p), ["npm run layout:line"]);
   assert.deepEqual((await change({}, { failed: ["walkthroughs"] })).p.shows, ["all"]);
+  const portal = { ...map.suites, portal: Object.fromEntries(["priya /a", "priya /b", "tomas /a"].map((c) => [c, Object.values(map.suites.portal)[0]])) };
+  assert.deepEqual(whole((await change({}, { suites: portal, failed: ["portal"] })).p).map((c) => /--viewports.*/.exec(c)[0]).sort(),
+    ["priya", "tomas"].flatMap((who) => ["desktop", "phone"].map((on) => `--viewports ${on} --roles ${who}`)).sort());
 });
 test("a map with a hole in it is not trusted", async () => {
   const { check, ...rest } = map.suites;
