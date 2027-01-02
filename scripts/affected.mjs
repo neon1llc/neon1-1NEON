@@ -26,10 +26,10 @@ export const SUITES = [
   { name: "iPhone", job: "layout (phones)", map: "check", only: true, each: 4, run: all("sentinel-dark,matrix-light", "iphone") },
   { name: "phone", job: "layout (phones)", map: "check", only: true, each: 4, run: all("sentinel-dark,matrix-light", "phone") },
   { name: "siblings", job: "layout (siblings)", map: "check", only: true, each: 7, run: "node layout/siblings.mjs --strict --screens iphone,desktop --looks sentinel-light,matrix-dark" },
-  { name: "press desktop", job: "layout (press desktop", map: "press", only: true, each: 14, run: "npm run layout:press -- --screens desktop" },
-  { name: "press iPhone", job: "layout (press iPhone", map: "press", only: true, each: 20, run: "npm run layout:press -- --screens iphone" },
+  { name: "press desktop", job: "layout (press desktop", map: "press", only: true, each: 24, run: "npm run layout:press -- --screens desktop" },
+  { name: "press iPhone", job: "layout (press iPhone", map: "press", only: true, each: 40, run: "npm run layout:press -- --screens iphone" },
   { name: "pictures", job: "layout (pictures)", map: "check", only: true, pictured: true, each: 7, run: "npm run layout:pictures" },
-  { name: "chaos", job: "layout (chaos)", flat: 600, run: "npm run layout:chaos -- --core" },
+  { name: "chaos", job: "layout (chaos)", flat: 1100, run: "npm run layout:chaos -- --core" },
   { name: "sweep zoom", job: "layout (sweeps)", map: "sweep", flat: 400, run: "npm run layout:sweep -- --part zoom" },
   { name: "sweep filters", job: "layout (sweeps)", map: "sweep", flat: 400, run: "npm run layout:sweep -- --part filters" },
   { name: "sweep controls", job: "layout (sweeps)", map: "sweep", flat: 600, run: "npm run layout:sweep -- --part controls --screens desktop" },
@@ -39,7 +39,7 @@ export const SUITES = [
   { name: "no-scripts", job: "layout (sweep iPhone", flat: 90, run: "node layout/no-scripts.mjs" },
   { name: "motion", job: "layout (sweep iPhone", flat: 60, run: "node layout/motion.mjs" },
   { name: "print", job: "layout (sweep iPhone", only: true, each: 15, run: "npm run layout:print" },
-  { name: "whole-load", job: "layout (whole load)", flat: 900, run: "node layout/whole-load.mjs --only all" },
+  { name: "whole-load", job: "layout (whole load)", flat: 1400, run: "node layout/whole-load.mjs --only all" },
   { name: "scale", job: "layout (sizes)", flat: 120, run: "npm run layout:scale" },
   { name: "size-stress", job: "layout (sizes)", flat: 240, run: "npm run layout:size" },
   { name: "menu-fit", job: "layout (sizes)", flat: 240, run: "npm run layout:menu" },
@@ -51,7 +51,7 @@ export const SUITES = [
   { name: "open-board", job: "ci-a11y-journeys", always: true, flat: 120, run: "node a11y/open-board.mjs" },
   { name: "screens", job: "ci-a11y-screens", map: "check", only: true, each: 8, run: "npm run a11y:screens -- --looks sentinel-light,matrix-dark" },
   { name: "keys", job: "ci-a11y-screens", map: "press", only: true, each: 8, run: "npm run a11y:keys" },
-  { name: "flows", job: "ci-a11y-screens", flat: 400, run: "npm run a11y:flows" },
+  { name: "flows", job: "ci-a11y-screens", flat: 420, run: "npm run a11y:flows" },
 ];
 // The parts of a check that record under another name than the one in the table
 const suiteOf = (s) => s.map ?? s.name;
@@ -166,14 +166,16 @@ export async function plan(map, commit = "HEAD") {
     if (s.always) { if (touched) runs.push({ name: s.name, run: s.run, secs: s.flat }); continue; }
     const of = suiteOf(s), recorded = map.suites[of];
     if (!recorded) { full.push(`${of} was not recorded`); continue; }
-    if (whole.has(scriptOf(s)) || whole.has(s.name)) { runs.push({ name: s.name, run: s.run, secs: s.flat ?? s.each * Object.keys(recorded).length }); continue; }
-    let list = Object.keys(picked[of]);
+    const all = whole.has(scriptOf(s)) || whole.has(s.name), long = all && s.only && !s.roles && s.each * known.size > 2 * JOB && Object.keys(recorded).every((c) => known.has(c));
+    // A long one played whole is every case by name, so it can be split over the jobs
+    if (all && !long) { runs.push({ name: s.name, run: s.run, secs: s.flat ?? s.each * Object.keys(recorded).length }); continue; }
+    let list = long ? [...known] : Object.keys(picked[of]);
     if (!list.length && !s.pictured) continue;
     if (!s.only) { runs.push({ name: s.name, run: s.run, secs: s.flat }); continue; }
     if (s.roles) {
       for (const role of new Set(list.map((c) => c.split(" ")[0]))) {
         const routes = list.filter((c) => c.startsWith(`${role} /`)).map((c) => c.slice(role.length + 1));
-        runs.push({ name: s.name, run: `${s.run}${role === "all" ? "" : ` --roles ${role}`} --routes '${routes.join(",") || "/1NEON/demo/"}'`, secs: s.each * Math.max(3, routes.length) });
+        runs.push({ name: s.name, run: `${s.run}${role === "all" ? "" : ` --roles ${role}`} --routes '${routes.join(",") || "/1NEON/demo/me"}'`, secs: s.each * Math.max(3, routes.length) });
       }
       continue;
     }
@@ -203,7 +205,7 @@ if (import.meta.main) {
   let p;
   // Whatever goes wrong here, the answer is the full run
   try { p = await plan(JSON.parse(readFileSync(v.map, "utf8")), v.commit); } catch (e) { p = { full: true, why: [`the picker stopped: ${e.message.split("\n")[0]}`], jobs: [], shows: [], walk: [], picked: {} }; }
-  const screens = new Set(Object.values(p.picked).flatMap(Object.keys)), lines = [p.full ? "Full run" : `${screens.size} of ${p.all} cases, ${p.jobs.length} jobs, about ${Math.ceil(Math.max(0, ...p.jobs.map((j) => j.secs)) / 60) + (p.jobs.length ? 1 : 0)} minutes; walkthroughs: ${p.shows.join(", ") || "none"}`, ...p.why.map((w) => `- ${w}`)];
+  const screens = new Set(Object.values(p.picked).flatMap(Object.keys)), lines = [p.full ? `Full run${p.jobs.length ? `, and now the ${screens.size} of ${p.all} cases it is known to reach` : ""}` : `${screens.size} of ${p.all} cases, ${p.jobs.length} jobs, about ${Math.ceil(Math.max(0, ...p.jobs.map((j) => j.secs)) / 60) + (p.jobs.length ? 1 : 0)} minutes; walkthroughs: ${p.shows.join(", ") || "none"}`, ...p.why.map((w) => `- ${w}`)];
   console.log(lines.slice(0, 60).join("\n"));
   if (v.json) writeFileSync(v.json, JSON.stringify(p, null, 1));
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `full=${p.full}\njobs=${JSON.stringify(p.jobs.map(({ name, run }) => ({ name, run })))}\nshows=${p.shows.join(",")}\nwalk=${p.full ? "all" : p.walk.length ? `^(${p.walk.join("|")})$` : "none"}\n`);
