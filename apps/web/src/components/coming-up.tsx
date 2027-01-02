@@ -7,7 +7,6 @@
 // (closed): the events that come back every week or month.
 
 
-import { CloseAll } from "@neon1llc/portal/close-all";
 import type { CalEvent } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
@@ -33,6 +32,8 @@ const shiftMonth = (m: string, n: number) => {
 };
 
 // The parts nobody sees until they press wait for that press: a day's panel and form, and Subscribe's
+// It shows only once a dropdown is open, so its code and the shared fold come after the first screen
+const CloseAll = lazy(() => import("@neon1llc/portal/close-all").then((m) => ({ default: m.CloseAll })));
 const DayPanel = lazy(() => import("./day-panel.tsx").then((m) => ({ default: m.DayPanel })));
 const Subscribe = lazy(() => import("./calendar-subscribe.tsx").then((m) => ({ default: m.CalendarSubscribe })));
 
@@ -173,7 +174,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
               </ul>
             ) : <p className="muted small">Nothing repeats yet. Set a care plan call or check-in to repeat when you add it.</p>}
           </Fold>
-          <CloseAll />
+          <Suspense fallback={null}><CloseAll /></Suspense>
         </div>
       )}
     </section>
