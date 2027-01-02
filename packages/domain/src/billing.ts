@@ -322,7 +322,8 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   const until = papers.map((c) => c.issuedAt ?? "").sort().at(-1) ?? "";
   const papered = Math.min(papers.reduce((s, c) => s - invoiceTotal(c), 0), made.filter((r) => r.made < until).reduce((s, r) => s + r.cents, 0));
   // Each refund by what had come in when it was made, so a later refund never changes what an earlier one was for
-  const had = (i: Rec, x: PaymentRefund) => refundsOf(i).some((r) => r.id === x.id) || (String(i.fields.receivedAt) <= x.at && String((i as { createdAt?: string }).createdAt ?? "") <= x.made);
+  // A check can be recorded days after it came in, so when it was recorded only says which came first on the same day
+  const had = (i: Rec, x: PaymentRefund) => refundsOf(i).some((r) => r.id === x.id) || String(i.fields.receivedAt) < x.at || (i.fields.receivedAt === x.at && String((i as { createdAt?: string }).createdAt ?? "") <= x.made);
   const then = made.reduce((sum, x) => sum + Math.min(x.cents, Math.max(0, room(x, on.filter((i) => had(i, x))) - sum)), 0);
   // And all of them by what stands now, since a payment made later pays for what an earlier refund gave up
   const since = on.reduce((s, i) => s + netCents(i), 0) - asked - other;

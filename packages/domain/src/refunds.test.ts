@@ -64,6 +64,16 @@ describe("a refund on an invoice", () => {
     expect(balanceOf(twice, [twice, one(4), card])).toBe(0);
   });
 
+  it("counts a check that came in before it and was recorded after it, so a returned check is owed in full", () => {
+    const hand = { id: "hand-p", cents: 1000, state: "lost", reason: "reversed", at: "2027-01-08", hand: { by: "u1", name: "Pradeep", at: made(8), note: "Returned unpaid" } };
+    const i = bill("a", "progress", 2250), rest = [pay("q", "a", 1250, { refunds: [back(300, 5)] }), credit("a", 300)];
+    const check = (receivedAt: string, recorded: string) => ({ ...pay("p", "a", 1000, { method: "check", receivedAt, reversals: [hand] }), createdAt: recorded });
+    expect(balanceOf(i, [i, check("2027-01-04", made(6)), ...rest])).toBe(1000);
+    // Received the day of the refund, when it was recorded says which came first
+    expect(balanceOf(i, [i, check("2027-01-05", "2027-01-05T14:00:00.000Z"), ...rest])).toBe(1000);
+    expect(balanceOf(i, [i, check("2027-01-05", "2027-01-05T16:00:00.000Z"), ...rest])).toBe(700);
+  });
+
   it("doesn't change what an earlier refund was for", () => {
     const i = bill("a", "progress", 1000), at = (refunds: unknown[]) => [i, pay("p", "a", 500, { refunds }), pay("q", "a", 500, { reversals: [took(500, 8)] }), credit("a", 300)];
     expect(balanceOf(i, at([back(300, 5)]))).toBe(500);
