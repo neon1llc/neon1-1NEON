@@ -133,9 +133,7 @@ jobs:
 
       # The dev distribution, read from what site-dev publishes
       - name: Find dev.neon1.tech
-        run: |
-          id=$(aws ssm get-parameter --name /neon1-site/dev/distribution_id --query Parameter.Value --output text 2>/dev/null || true)
-          echo "DISTRIBUTION_ID=$id" >> "$GITHUB_ENV"
+        run: bash scripts/dev-distribution.sh
 
       # One dev backend: a re-run of an old run, or a branch that lacks dev's newest work, would undo it. A push's first
       # run still ships when a newer commit has arrived: runs go one at a time, so nothing newer is live yet
