@@ -14,6 +14,7 @@
 - A refund made in Stripe shows on the invoice, the client's page, exports, and the option's history, in full or in part, and the client and the accounts-payable address are told. A refunded amount isn't owed again. A deposit refunded before the final invoice is billed by the final. When a refund fails or is canceled, it no longer counts and neon1 is told.
 
 ### Changed
+- The line under the top bar runs on every change of page, and stays as a thin line in the theme's color the rest of the time.
 - Keeping your own edit over a change the client just approved says first that it ends that approval. Issuing a proposal with no shared option, and recording a handover a second time, say so first. Clearer words for neon1 on the projects list, a change waiting for initials, and Updates.
 - Issuing an invoice, and sending a notice to pay or of ending, now ask first. The invoice question names what the project already invoiced.
 - Search on All clients finds every client's projects.
