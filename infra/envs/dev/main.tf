@@ -13,7 +13,7 @@ locals {
   public_url  = "https://dev.${var.domain}"
   auth_domain = "auth-dev.${var.domain}"
   # The move to the sign-in client with a secret: off, old, new, then renew_only, one apply each (infra/README.md)
-  signin_move = "new"
+  signin_move = "renew_only"
   boundary    = "neon1-boundary-1neon-dev"
   mail_from   = "\"[DEV] 1NEON\" <noreply@notify.${var.domain}>"
   # Cognito's codes, as the API's security notices are named
