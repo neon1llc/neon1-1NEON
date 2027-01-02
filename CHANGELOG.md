@@ -4,10 +4,6 @@
 
 ## Unreleased
 
-- Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
-- A sheet of a few rows, as after choosing Overdue, ends in one line. It drew two, a pixel apart.
-- `npm run offline:twice` presses every control twice and lists what the second press does.
-- Each change to dev is checked on the screens and walkthroughs it reaches, so a finished one goes to dev the same day. Everything is checked every night, and first for sign-in, payments, privacy, saved records, and shared packages.
 ### Added
 - neon1's search on All clients finds an invoice by its number, as copied off a check, and opens it.
 - neon1 can reverse a payment it recorded by hand, such as a check that was returned unpaid, with a reason. The payment stays on the invoice with the reversal beside it, and the amount is owed again, due 15 days later or on the invoice's own day if that is later. You and your accounts-payable address are told, and a saved card or bank account is charged only after the usual notice.
@@ -22,8 +18,14 @@
 - Search on All clients finds every client's projects.
 - The place check's list of US cities and towns is now neon1's own, built from US government data (USGS and the Census Bureau), and knows more places.
 - Neo's Project tab says that it can be wrong. What people write in their work reaches it as their words only, and an earlier answer counts only if Neo gave it.
+- Each change to dev is checked on the screens and walkthroughs it reaches, so a finished one goes to dev the same day. Everything is checked every night, and first for sign-in, payments, privacy, saved records, and shared packages.
+- `npm run offline:twice` presses every control twice and lists what the second press does.
 
 ### Fixed
+- Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
+- A sheet of a few rows, as after choosing Overdue, ends in one line. It drew two, a pixel apart.
+- Check boxes in a page's list keep their own rows at the smallest text size. They ran over one another.
+- An invitation's box appears whole, and a missing invoice says Not found in a heading.
 - The daily email before a holiday weekend names the work due on the first day back. It counted a federal holiday as a working day.
 - The arrow after an outbound link stands on the middle of its words, and a page zoomed in by hand on an iPhone stays where you put it after a touch.
 - "Invite your team" is no longer ticked off by neon1's own account, so a client on their own is still asked.
