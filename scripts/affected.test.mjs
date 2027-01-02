@@ -93,7 +93,10 @@ test("packages, load-time code, and files no rule knows ask for one full run, no
 test("a changed check, and one that failed in the last full run, run whole", async () => {
   const whole = (p) => p.jobs.flatMap((j) => j.run.split("\n")).filter((c) => !c.includes("--only '"));
   assert.ok(whole((await change({ "layout/check.mjs": "2;\n" })).p).includes("npm run layout -- --folds --looks sentinel-dark,matrix-light --screens phone"));
-  assert.equal(whole((await change({ "layout/exceptions.mjs": "3;\n" })).p).length, 7);
+  // The presses are long, so all of them are split over the jobs by name
+  const all = (await change({ "layout/exceptions.mjs": "3;\n" })).p, split = all.jobs.flatMap((j) => j.run.split("\n")).filter((c) => c.includes("layout:press -- --screens iphone --only"));
+  assert.equal(whole(all).length, 5); assert.ok(split.length > 1);
+  assert.deepEqual(split.flatMap((c) => /\^\((.*)\)\$/.exec(c)[1].split("|")).sort(), CASES.map((c) => c.name).sort());
   assert.deepEqual(whole((await change({ "layout/check.mjs": "// The same\n1;\n" })).p), []);
   assert.deepEqual(whole((await change({}, { failed: ["line"] })).p), ["npm run layout:line"]);
   assert.deepEqual((await change({}, { failed: ["walkthroughs"] })).p.shows, ["all"]);
