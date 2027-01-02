@@ -302,6 +302,8 @@ async function auditOpenControls(page, meta) {
 // Probe narrow reflow and text spacing without changing the application source or browser settings.
 async function auditReflow(page, meta) {
   await page.setViewportSize({ width: 320, height: 640 });
+  // The first page a browser opens can take a moment to fold. One that stays too wide is still too wide after this
+  await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth + 1, null, { timeout: 3000 }).catch(() => {});
   const narrow = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: innerWidth }));
   if (narrow.width > narrow.viewport + 1) failures.push({ type: "reflow-320", ...meta, ...narrow });
   await page.addStyleTag({ url: `${BASE}/a11y/spacing.css` });
@@ -427,4 +429,6 @@ const resolved = [...baseline.keys()].filter((key) => !findings.has(key));
 const evidence = { generatedAt: new Date().toISOString(), routes: results, observedStates, axeFindings: current, newAxeFindings: newFindings, manualFailures: currentManual, newManualFailures, resolvedBaselineKeys: resolved, routeErrors };
 await import("node:fs/promises").then(({ mkdir, writeFile }) => mkdir(EVIDENCE_DIR, { recursive: true }).then(() => writeFile(join(EVIDENCE_DIR, "portal.json"), `${JSON.stringify(evidence, null, 2)}\n`)));
 console.log(`Axe: ${current.length} finding instances, ${newFindings.length} new; manual: ${currentManual.length} instances, ${newManualFailures.length} new; route errors: ${routeErrors.length}`);
+// What is new is said here too: a run that keeps no evidence file would end with a count alone
+for (const item of [...newFindings, ...newManualFailures, ...routeErrors].slice(0, 20)) console.log(`  ${JSON.stringify(item).slice(0, 600)}`);
 if (newFindings.length || newManualFailures.length || routeErrors.length) process.exitCode = 1;
