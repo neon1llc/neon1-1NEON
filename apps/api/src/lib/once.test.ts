@@ -5,11 +5,6 @@ import type { Repo } from "../store/repo.ts";
 import type { WriteOp } from "../store/types.ts";
 import { once, replayKey } from "./once.ts";
 
-vi.mock("@1neon/domain", async () => {
-  const { z } = await import("zod");
-  return { RequestId: z.string() };
-});
-
 
 function repoWith(idempotent: (scope: string, key: string) => Promise<{ projectId: string } | undefined>) {
   return {
@@ -42,7 +37,13 @@ describe("one create per request id", () => {
     expect(make).not.toHaveBeenCalled();
   });
 
-  it("claims a new result and recovers the winner after a concurrent failure", async () => {
+  it("claims a new result under the person and the request id", async () => {
+    const repo = repoWith(async () => undefined);
+    await once(repo, "scope", "person", "request", async (id) => id, async (claim) => { expect(claim("new-project")).toHaveLength(1); return "created"; });
+    expect(repo.idempotencyOp).toHaveBeenCalledWith("scope", "person.request", "person", "new-project");
+  });
+
+  it("answers with the winner's result when two copies arrive at once", async () => {
     let reads = 0;
     const repo = repoWith(async () => (++reads === 1 ? undefined : { projectId: "winner" }));
     const make = vi.fn(async () => { throw new Error("write lost"); });

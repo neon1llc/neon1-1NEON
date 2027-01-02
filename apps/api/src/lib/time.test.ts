@@ -1,11 +1,6 @@
 // apps/api/src/lib/time.test.ts - Sending hour and test organization date calculations.
-import { describe, expect, it, vi } from "vitest";
-vi.mock("@1neon/domain", async () => {
-  const timing = await import("../../../../packages/domain/src/timing.ts");
-  const workdays = await import("../../../../packages/domain/src/workdays.ts");
-  return { todayIn: timing.todayIn, isBusinessDay: workdays.isBusinessDay };
-});
 
+import { describe, expect, it } from "vitest";
 import { inSendingHours, testUntilFrom } from "./time.ts";
 
 
