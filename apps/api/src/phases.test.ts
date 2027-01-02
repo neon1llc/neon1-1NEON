@@ -293,6 +293,9 @@ describe("a change of the first phase", () => {
     expect((await call(s.raj.email, "POST", `${path}/items/${made.id}/approve-change`, { version: made.version, initials: "PR" })).status).toBe(200);
     const [id] = await propose({ title: "Phase two: the build", fields: { cost: "$10,000 fixed", depositPercent: 0, adds: decision.id } });
     const two = (await approve(id!)).json.decision as Item;
+    // One of its own for the same amount isn't taken for it
+    const own = (await call(OP, "POST", `${path}/items`, { kind: "change", title: "Logo", fields: { amount: 900, cost: "$900", phase: two.id } })).json as Item;
+    expect((await call(s.raj.email, "POST", `${path}/items/${own.id}/approve-change`, { version: own.version, initials: "PR" })).status).toBe(200);
     const r = await call(OP, "POST", `${path}/invoices`, { type: "final", phase: two.id, lines: [{ text: "Balance", unitCents: 1_000_000, ref: two.id }, { text: "Spanish form", unitCents: 90_000 }] });
     expect(r).toMatchObject({ status: 400, json: { error: "one_phase" } });
     expect(r.json.message).toContain("belongs to another phase");

@@ -70,6 +70,9 @@ export function changesOnOneLine(draft: { id?: string; createdAt?: string; field
       });
     };
     const here = told(mine.filter((c) => c.id === ref || open.includes(c))), sum = (list: Rec[]) => list.reduce((m, c) => m + (left(c) ?? NaN), 0);
+    // Named for another phase's change, and not for one of this phase's or for the work
+    const other = !here.length && (as ? !titledFor(line, titleOf(as)) : !ref) ? told(away) : [];
+    if (other.length) return { line, changes: other, elsewhere: true };
     if (as) {
       // Read as one change, it bills only that one: not when it names another alone, or asks for more than the one it starts with
       const others = here.filter((c) => c.id !== ref), most = Math.max(0, ...changeSums(as));
@@ -80,9 +83,8 @@ export function changesOnOneLine(draft: { id?: string; createdAt?: string; field
     const past = over || !ref;
     if (here.length > 1 && (past || sum(here) === cents)) return { line, changes: here };
     if (here.length && !ref) return { line, changes: here };
-    if (past && open.length > 1 && sum(open) === cents) return { line, changes: open };
-    const other = ref ? [] : told(away);
-    if (other.length) return { line, changes: other, elsewhere: true };
+    const priced = open.filter((c) => left(c) !== undefined);
+    if (past && priced.length > 1 && sum(priced) === cents) return { line, changes: priced };
   }
   return undefined;
 }

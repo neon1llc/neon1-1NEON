@@ -175,6 +175,7 @@ describe("one line for two changes", () => {
     await agreed("Spanish form", 900);
     await agreed("Photo gallery", 1800);
     await refusedFor({ text: "Translation, and photo gallery", unitCents: 270_000 });
+    await refusedFor({ text: "Extras", unitCents: 270_000 });
     await refusedFor({ text: "Spanish form, first half", unitCents: 45_000 }, { text: "Second half of the Spanish form", unitCents: 45_000 });
     await refusedFor({ text: "First half of the photo gallery", unitCents: 90_000 });
   });
