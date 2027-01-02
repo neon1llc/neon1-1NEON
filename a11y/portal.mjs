@@ -366,7 +366,9 @@ async function runVariant(browser, roleName, role, themeName, theme, viewportNam
   await page.keyboard.press("Escape");
   if (await welcome.isVisible().catch(() => false)) failures.push({ type: "escape-dialog", route: "/1NEON/demo/ (welcome dialog)", role: roleName, theme: themeName, viewport: viewportName });
 
-  const routes = new Set(REQUESTED_ROUTES.length ? REQUESTED_ROUTES : seedRoutes(role));
+  // The demo's invoices are numbered anew each day, so one asked for is found again from its project's billing
+  const INVOICE = /\/invoices\/[^/]+$/, billed = new Set(REQUESTED_ROUTES.filter((route) => INVOICE.test(route)).map((route) => route.replace(INVOICE, "")));
+  const routes = new Set(REQUESTED_ROUTES.length ? REQUESTED_ROUTES.map((route) => route.replace(INVOICE, "/execute")) : seedRoutes(role));
   if (!REQUESTED_ROUTES.length) routes.add("/1NEON/demo/route-that-does-not-exist");
   const visited = new Set();
   const queue = [...routes];
@@ -390,7 +392,7 @@ async function runVariant(browser, roleName, role, themeName, theme, viewportNam
     await auditEmptyState(page, meta);
     if (roleName === "priya" && themeName === "sentinel-light" && viewportName === "desktop") await auditReflow(page, meta);
     results.push({ ...meta, title: view.title, axeRules: count, keyboardTargets: keyboard });
-    for (const linked of REQUESTED_ROUTES.length ? [] : await linkedRoutes(page)) if (!visited.has(linked) && !routes.has(linked)) {
+    for (const linked of (await linkedRoutes(page)).filter((to) => !REQUESTED_ROUTES.length || (INVOICE.test(to) && billed.has(to.replace(INVOICE, ""))))) if (!visited.has(linked) && !routes.has(linked)) {
       routes.add(linked);
       queue.push(linked);
     }

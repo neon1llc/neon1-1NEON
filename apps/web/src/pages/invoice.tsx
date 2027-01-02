@@ -57,7 +57,7 @@ export function InvoicePage() {
   const out = { to: `${base}/execute#billing`, label: "Back to the project" };
   const wait = gate([projects, detail], { out });
   if (wait) return wait;
-  if (!it || !f) return <Empty text="That invoice isn't here." action={<Link className="btn btn-ghost" to={`${base}/execute#billing`}>Invoices</Link>} />;
+  if (!it || !f) return <><h1 className="page-title">Not found</h1><Empty text="That invoice isn't here." action={<Link className="btn btn-ghost" to={`${base}/execute#billing`}>Invoices</Link>} /></>;
   const items = detail.data!.items;
   const state = invoiceState(it, items, todayIn(org.timeZone));
   const total = invoiceTotal(f);
