@@ -722,7 +722,7 @@ const changeSums = (c: Rec): number[] => {
 /** The most an agreed change adds, or undefined when its price is only words */
 const changeCents = (c: Rec): number | undefined => { const all = changeSums(c); return all.length ? Math.max(...all) : undefined; };
 /** Does this change add to the price? Not when it only moves time, or its words say it costs nothing and name no sum */
-const addsCost = (c: Rec): boolean => {
+export const addsCost = (c: Rec): boolean => {
   const cents = changeCents(c), cost = String(c.fields.cost ?? "").trim();
   if (cents !== undefined) return cents > 0;
   return /\$\s?[\d,.]*[1-9]/.test(cost) || (Boolean(cost) && !/^(no(?! (more|less))|none|nothing|nil|zero|free|included|n\/?a)\b|^\W+$|^\$?\s?0(?!\d|[.,]\d*[1-9])|\b(no|without) (\w+ )?(cost|charge)/i.test(cost));

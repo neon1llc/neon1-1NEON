@@ -35,6 +35,10 @@ describe("a change approved in words alone, on a fixed price", () => {
     expect(render([FIXED, change({ cost: "$900 more" })])).toContain("Not on any invoice yet: Spanish form, $900 more.");
   });
 
+  it("is not named when its words say it costs nothing", () => {
+    for (const cost of ["No extra cost", "None", "$0"]) expect(render([FIXED, change({ cost })])).not.toContain("Not on any invoice yet");
+  });
+
   it("is named with its amount, until an issued invoice names it", () => {
     const priced = change({ cost: "$900 more", amount: 900 });
     expect(render([FIXED, priced])).toContain("Approved and not on an issued invoice: Spanish form ($900).");
@@ -52,5 +56,7 @@ describe("two credits on a paid invoice", () => {
     const credit = (id: string, n: string, cents: number) => row("invoice", id, "issued", { type: "credit", number: n, appliesTo: "i1", lines: line(-cents) });
     const html = render([paid, payment, credit("i2", "INV-0001-02", 10_000), { ...credit("i3", "INV-0001-03", 10_000), createdAt: "2026-12-09T00:00:00.000Z" }]);
     expect(html.split("to send back")).toHaveLength(2);
+    const two = render([paid, { ...payment, fields: { ...payment.fields, amountCents: 100_000 } }, { ...credit("i4", "INV-0001-04", 30_000) }, { ...credit("i5", "INV-0001-05", 10_000), createdAt: "2026-12-09T00:00:00.000Z" }]);
+    expect(two.split("Record money sent</button>")).toHaveLength(2);
   });
 });

@@ -6,7 +6,7 @@
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
 import { allRefunded, bankTookCents, gaveBackWhole, givenLater, handReversal, refundsOf, netCents, reversible, duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice, workLines } from "@1neon/domain";
-import { approvalAmount, changeCostWords, isOver, stagesFor } from "@1neon/domain";
+import { addsCost, approvalAmount, changeCostWords, isOver, stagesFor } from "@1neon/domain";
 import { METHOD_WORDS, STATE_WORDS } from "../lib/invoice-words.ts";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
@@ -551,10 +551,11 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   const today = todayIn(org.timeZone);
   // Changes approved on top of the price that no issued invoice names. Nothing adds their lines by itself, so neon1 is
   // told here and again before issuing a final. Estimates already say it beside their hours (HoursEstimate)
-  const outside = isOver(project, stagesFor(org, project)) ? [] : phases(items).filter((x) => !hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items))
-    .flatMap((x) => changesOutsidePrice(x.items));
-  const wordsOnly = outside.filter((c) => !approvalAmount(c) && c.fields.cost), priced = outside.filter((c) => approvalAmount(c));
-  const named = (list: Item[]) => list.map((c) => `${c.title} (${dollars((approvalAmount(c) ?? 0) * 100)})`).join("; ");
+  // Words alone on an estimate are hours, billed as worked
+  const unbilled = (x: ReturnType<typeof phases<Item>>[number]) => { const est = hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items); return changesOutsidePrice(x.items).filter((c) => addsCost(c) && (approvalAmount(c) || !est)); };
+  const outside = isOver(project, stagesFor(org, project)) ? [] : phases(items).filter((x) => !hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)).flatMap(unbilled);
+  const wordsOnly = outside.filter((c) => !approvalAmount(c)), priced = outside.filter((c) => approvalAmount(c));
+  const withSums = (list: Item[]) => list.map((c) => `${c.title} (${dollars(approvalAmount(c)! * 100)})`).join("; ");
 
   // Back from Stripe: say what happens next, once
   useEffect(() => {
@@ -605,8 +606,11 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     const off = f.lines.flatMap((l) => (l.off ? [` "${l.text}" ${l.off === "billed" ? "takes off earlier billing" : "is a discount"}.`] : [])).join("");
     // A final that leaves an approved change off settles the work without it
     const billing = new Set(workLines({ id: inv.id, createdAt: inv.createdAt, fields: f }, items).lines.map((l) => l.ref));
-    const left = f.type === "final" ? changesOutsidePrice(phaseFor(inv, items)?.items ?? items).filter((c) => (approvalAmount(c) || c.fields.cost) && !billing.has(c.id)) : [];
-    const missing = left.length ? ` Not on this invoice: ${left.map((c) => `${c.title} (${approvalAmount(c) ? dollars(approvalAmount(c)! * 100) : String(c.fields.cost)})`).join("; ")}, approved on top of the price. To bill it here, delete this draft and make a new one with that line.` : "";
+    const phase = f.type === "final" ? phaseFor(inv, items) : undefined;
+    const left = f.type === "final" ? phases(phase?.items ?? items).flatMap(unbilled).filter((c) => !billing.has(c.id)) : [];
+    const sums = left.filter((c) => approvalAmount(c)), words = left.filter((c) => !approvalAmount(c));
+    const missing = (sums.length ? ` No line here is titled ${withSums(sums)}, approved on top of the price. If no line bills it, delete this draft and make a new one with that line.` : "")
+      + (words.length ? ` ${words.map((c) => `${c.title}, ${String(c.fields.cost)},`).join(" ")} has no price in numbers yet and needs a revised option.` : "");
     const told = own ? "It opens to pay." : credit ? `${org.name} is told.` : `${org.name} is told and can pay it.`;
     if (!(await ask({ title: `Issue this ${what} for ${money(Math.abs(invoiceTotal(f)))}?`, body: `${told}${credit ? "" : " Once issued it can't be edited, only voided."}${off}${already}${missing}`, yes: "Issue" }))) return;
     await act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? (credit ? "Issued." : "Issued. It's open to pay now.") : credit ? "Issued. The client is told." : "Issued. The client is told and can pay it now.");
@@ -630,7 +634,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     <section className="kind-group" id="billing">
       <h2 className="section-h">Invoices <small>{invoices.length}</small></h2>
       {wordsOnly.length > 0 && <p className="small warn-text">Not on any invoice yet: {wordsOnly.map((c) => `${c.title}, ${String(c.fields.cost)}`).join("; ")}. neon1 adds {wordsOnly.length > 1 ? "these" : "this"} with a revised option for you to approve. {me.operator && <Link to={`/o/${org.slug}/projects/${project.key}/needs#options`}>Open options</Link>}</p>}
-      {me.operator && priced.length > 0 && <p className="small warn-text">Approved and not on an issued invoice: {named(priced)}. Give {priced.length > 1 ? "each" : "it"} a line with its title when you make the invoice that bills it.</p>}
+      {me.operator && priced.length > 0 && <p className="small warn-text">Approved and not on an issued invoice: {withSums(priced)}. Give {priced.length > 1 ? "each" : "it"} a line with its title when you make the invoice that bills it.</p>}
       {/* With more than one invoice, what they come to together: the same figures the rows below show */}
       {sum.count > 1 && <p className="small muted">{[`${money(sum.invoiced)} invoiced`, `${money(sum.settled)} paid or credited`, sum.held > 0 && `${money(sum.held)} in dispute, held`, `${money(sum.owed)} owed`].filter(Boolean).join(" · ")}</p>}
       {invoices.map((inv) => {
@@ -643,7 +647,8 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
         const on = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === inv.id);
         // On a credit: what still has to go back to the client for it
         const reduced = f.type === "credit" && inv.status === "issued" && !f.sent ? items.find((i) => i.id === f.appliesTo) : undefined;
-        // Two credits on one invoice share what is owed back, newest first, so the rows never add up to more than it
+        // Two credits on one invoice share what is owed back, newest first, so the rows never add up to more than it.
+        // The newest is recorded first: the record takes all its credit can cover
         const newer = reduced ? invoices.slice(0, invoices.indexOf(inv)).filter((c) => c.status === "issued" && c.fields.type === "credit" && !c.fields.sent && c.fields.appliesTo === reduced.id).reduce((n, c) => n + Math.abs(invoiceTotal(InvoiceFields.parse(c.fields))), 0) : 0;
         const owedBack = reduced ? Math.max(0, Math.min(toSendBack(reduced, items) - newer, Math.abs(fig.total))) : 0;
         const paidOn = on.filter(received).map((i) => PaymentFields.parse(i.fields));
@@ -701,7 +706,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void issue(inv)}>Issue</button>}
                 {me.operator && inv.status === "draft" && <button className="btn btn-ghost btn-sm" onClick={() => void drop(inv)}>Delete</button>}
-                {me.operator && owedBack > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
+                {me.operator && owedBack > 0 && newer === 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
                 {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
                 {me.operator && !charging && inv.status !== "void" && on.some(reversible) && <button className="btn btn-ghost btn-sm" onClick={() => setReversing(inv)}>Reverse a payment</button>}
                 {me.operator && (inv.status === "issued" || (inv.status === "paid" && allRefunded(inv, items))) && !charging && paidOn.every((x) => gaveBackWhole({ fields: x })) && !items.some((i) => i.fields.appliesTo === inv.id && i.status !== "void" && i.fields.sent) && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}

@@ -646,12 +646,13 @@ export function Money({ value, onChange, id, placeholder, label, required, style
 
 
 /** A date that saves only once it is whole: typing a year passes through 0002, 0020 and 0202 on its way, and an emptied box saves as it is left */
-export function DateInput({ value, onCommit, ref, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "type"> & { value: string; onCommit: (v: string) => void; ref?: React.Ref<HTMLInputElement> }) {
+export function DateInput({ value, onCommit, ref, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "type"> & { value: string; onCommit: (v: string) => unknown; ref?: React.Ref<HTMLInputElement> }) {
   const [v, setV] = useState(value);
   // The value last handed on, so leaving the field before the save comes back doesn't save it a second time and
   // read as someone else's change
   const sent = useRef(value);
   useEffect(() => { setV(value); sent.current = value; }, [value]);
-  const commit = (x: string) => { sent.current = x; onCommit(x); };
+  // A save that says it failed is tried again on leaving the field
+  const commit = (x: string) => { sent.current = x; void Promise.resolve(onCommit(x)).then((ok) => { if (ok === false && sent.current === x) sent.current = value; }); };
   return <input {...props} ref={ref} type="date" value={v} onChange={(e) => { const x = e.target.value; setV(x); if (x >= "2000") commit(x); }} onBlur={() => { if (v !== sent.current && (v === "" || v >= "2000")) commit(v); }} />;
 }

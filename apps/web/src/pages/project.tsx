@@ -762,7 +762,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {canWrite ? (
               <span className={`fact-date${p.targetDate ? "" : " is-empty"}`}>
                 <DateInput className="fact-control" aria-label="Target date" value={p.targetDate ?? ""}
-                  onCommit={(v) => void save(p.version, { targetDate: v || null })} />
+                  onCommit={(v) => save(p.version, { targetDate: v || null })} />
                 {/* An empty date says so in words: iPhone paints today's date in pale digits, which reads as one someone set */}
                 {!p.targetDate && <span className="fact-none" aria-hidden="true">No date</span>}
               </span>
