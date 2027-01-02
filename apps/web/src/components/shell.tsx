@@ -690,11 +690,14 @@ function Invited({ me, invitations }: { me: Me; invitations: Invitation[] }) {
     <SiteFrame landing>
     <main id="main" className={`signin${look === "providence" ? " awake" : ""}`}>
       <PasskeyNote unknown={me.unknownPasskey} />
-      <section className="n1-login" aria-labelledby="login-name" data-landing-center="">
-        <Wordmark />
-        <Suspense fallback={<h2 id="login-name" className="n1-name">You're invited</h2>}><InvitedStep me={me} invitations={invitations} /></Suspense>
-      </section>
-      <PublicLinks />
+      {/* The box and the links under it come together, at their full height, so nothing moves once shown */}
+      <Suspense fallback={null}>
+        <section className="n1-login" aria-labelledby="login-name" data-landing-center="">
+          <Wordmark />
+          <InvitedStep me={me} invitations={invitations} />
+        </section>
+        <PublicLinks />
+      </Suspense>
     </main>
     </SiteFrame>
   );
