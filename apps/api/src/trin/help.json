@@ -1,6 +1,6 @@
 {
- "ref": "next/2027-01-02",
- "commit": "1e32406b48d3ee019b4351bbdfbe6b5118979061",
+ "ref": "content-clean",
+ "commit": "e3b5c1495bea84fe22f1c03debefbee2b16afd7c",
  "digest": "sha256:d323b66d6e72ee05b3edd96573d39c403b5a4cc244a251f81a8ed247fbd92074",
  "chars": 106565,
  "pieces": [
