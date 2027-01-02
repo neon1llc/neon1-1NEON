@@ -6,7 +6,7 @@
 
 import { invoiceSum } from "../lib/invoice-sum.ts";
 import { allRefunded, bankTookCents, gaveBackWhole, givenLater, handReversal, refundsOf, netCents, reversible, duesOn, firstDueOn, hourlyPhases, issuedNow, phaseFor, changesOutsidePrice as agreedOutside, phases, chargesMarkedHours, SALES_TAX_WORDS, hasPayMethod, AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, isRefund, lineCents, money, payableOn, undisputedOn, bankHeldOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type DocumentRecord, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
-import { approvalAmount, changeCostWords } from "@1neon/domain";
+import { approvalAmount, changeCostWords, isOver, stagesFor } from "@1neon/domain";
 import { METHOD_WORDS, STATE_WORDS } from "../lib/invoice-words.ts";
 import { lazyChunk } from "../lib/lazychunk.ts";
 import { hoursRecordWords, pastHighWords } from "../lib/hours-words.ts";
@@ -549,6 +549,10 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   const [reversing, setReversing] = useState<Item>();
   const invoices = items.filter((i) => i.kind === "invoice").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const today = todayIn(org.timeZone);
+  // A change approved with its cost only in words is on no invoice until a revised option prices it. Estimates say
+  // this beside their hours (HoursEstimate); a fixed price says it here
+  const wordsOnly = isOver(project, stagesFor(org, project)) ? [] : phases(items).filter((x) => !hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items))
+    .flatMap((x) => changesOutsidePrice(x.items)).filter((c) => !approvalAmount(c) && c.fields.cost);
 
   // Back from Stripe: say what happens next, once
   useEffect(() => {
@@ -619,6 +623,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   return (
     <section className="kind-group" id="billing">
       <h2 className="section-h">Invoices <small>{invoices.length}</small></h2>
+      {wordsOnly.length > 0 && <p className="small warn-text">Not on any invoice yet: {wordsOnly.map((c) => `${c.title}, ${String(c.fields.cost)}`).join("; ")}. neon1 adds {wordsOnly.length > 1 ? "these" : "this"} with a revised option for you to approve. {me.operator && <Link to={`/o/${org.slug}/projects/${project.key}/needs#options`}>Open options</Link>}</p>}
       {/* With more than one invoice, what they come to together: the same figures the rows below show */}
       {sum.count > 1 && <p className="small muted">{[`${money(sum.invoiced)} invoiced`, `${money(sum.settled)} paid or credited`, sum.held > 0 && `${money(sum.held)} in dispute, held`, `${money(sum.owed)} owed`].filter(Boolean).join(" · ")}</p>}
       {invoices.map((inv) => {

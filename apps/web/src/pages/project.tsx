@@ -1316,7 +1316,7 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   // A risk's rating and what's being done about it
   const [risk, setRisk] = useState<{ likelihood: Level | ""; impact: Level | ""; mitigation: string }>({ likelihood: "medium", impact: "medium", mitigation: "" });
   // A change's effect on the agreed time and cost; a care plan's included hours and renewal day
-  const [change, setChange] = useState({ time: "", cost: "" });
+  const [change, setChange] = useState({ time: "", cost: "", amount: "" });
   const [care, setCare] = useState({ hours: "", renews: "" });
   const careBad = kind === "care" && care.hours.trim() && !(Number(care.hours) > 0) ? "Use a number of hours, such as 4." : "";
   const guide = guideFor(kind, template);
@@ -1382,7 +1382,7 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
         setBody("");
         setOpen(false);
         setCare({ hours: "", renews: "" });
-        setChange({ time: "", cost: "" });
+        setChange({ time: "", cost: "", amount: "" });
         setExtra({ unit: "", baseline: "", target: "", cost: "" });
         setRisk({ likelihood: "medium", impact: "medium", mitigation: "" });
         setPriority("should");
@@ -1419,6 +1419,8 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
   const numBad = kind === "metric" ? { baseline: numberProblem(extra.baseline), target: numberProblem(extra.target) } : {};
   const num = (s: string) => { const n = optionalNumber(s); return n.ok ? n.value : undefined; };
   const costBad = kind === "option" ? priceTextProblem({ cost: extra.cost }) : undefined;
+  // The figure an approved change adds to the price. Words alone are billed by nothing
+  const amountBad = kind === "change" && change.amount.trim() && !/^\$?[1-9][\d,]*$/.test(change.amount.trim()) ? "Use whole dollars, such as 900." : "";
   // Measures, options, and requirements carry extra fields; every kind gets a title and details
   const submit = () => {
     if (numBad.baseline || numBad.target) {
@@ -1429,8 +1431,8 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
     if (kind === "metric") Object.assign(fields, { unit: extra.unit, baseline: num(extra.baseline), target: num(extra.target) });
     if (kind === "option") Object.assign(fields, { cost: extra.cost });
     if (kind === "requirement") Object.assign(fields, { priority: priority || "should" });
-    if (careBad || costBad) return;
-    if (kind === "change") Object.assign(fields, { time: change.time.trim(), cost: change.cost.trim() });
+    if (careBad || costBad || amountBad) return;
+    if (kind === "change") Object.assign(fields, { time: change.time.trim(), cost: change.cost.trim(), amount: change.amount.trim() ? Number(change.amount.replace(/[$,\s]/g, "")) : undefined });
     if (kind === "care") Object.assign(fields, { ...(care.hours.trim() ? { hours: Number(care.hours) } : {}), ...(care.renews ? { renews: care.renews } : {}) });
     if (kind === "risk") Object.assign(fields, { likelihood: risk.likelihood || "medium", impact: risk.impact || "medium", mitigation: risk.mitigation.trim() });
     void send({ title: title.trim(), body, fields });
@@ -1458,8 +1460,10 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
         <div className="add-pair">
           <input aria-label="Effect on time" placeholder="Effect on time, e.g. one more week" value={change.time} onChange={(e) => setChange({ ...change, time: e.target.value })} maxLength={120} />
           <input aria-label="Effect on cost" placeholder="Effect on cost, e.g. about 6 hours" value={change.cost} onChange={(e) => setChange({ ...change, cost: e.target.value })} maxLength={120} />
+          <input aria-label="Added cost in dollars" placeholder="Added cost in dollars, e.g. 900" inputMode="numeric" value={change.amount} onChange={(e) => setChange({ ...change, amount: e.target.value })} aria-invalid={amountBad ? true : undefined} />
         </div>
       )}
+      {amountBad && <p className="small late" style={{ margin: 0 }}>{amountBad}</p>}
       {/* Care: hours included each month and the day the month renews, when the plan includes hours */}
       {kind === "care" && (
         <div className="add-pair">
