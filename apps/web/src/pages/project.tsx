@@ -1463,7 +1463,6 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
           <input aria-label="Added cost in dollars" placeholder="Added cost in dollars, e.g. 900" inputMode="numeric" value={change.amount} onChange={(e) => setChange({ ...change, amount: e.target.value })} aria-invalid={amountBad ? true : undefined} />
         </div>
       )}
-      {amountBad && <p className="small late" style={{ margin: 0 }}>{amountBad}</p>}
       {/* Care: hours included each month and the day the month renews, when the plan includes hours */}
       {kind === "care" && (
         <div className="add-pair">
@@ -1471,7 +1470,7 @@ function AddItem({ kind, template, path, taken, decided, addLabel }: { kind: Ite
           <label className="small muted add-date">Renews<input type="date" aria-label="Renews" value={care.renews} onChange={(e) => setCare({ ...care, renews: e.target.value })} /></label>
         </div>
       )}
-      {careBad && <p className="small late" style={{ margin: 0 }}>{careBad}</p>}
+      {(careBad || amountBad) && <p className="small late" style={{ margin: 0 }}>{careBad || amountBad}</p>}
       {(!guide || guide.body) && <textarea aria-label="Details" placeholder={guide?.body ? `${guide.body} (optional)` : "Details (optional)"} value={body} onChange={(e) => setBody(e.target.value)} rows={2} />}
       {/* Measures need a unit, a baseline, and a target; options need a cost */}
       {kind === "metric" && (
