@@ -302,7 +302,7 @@ function Proposal({ ended, decide, snapshot: s, rev, latestRev, decided, inForce
           <Points>
             <li>{rev ? <>Prices were checked on {longDate(rev.issuedAt)}. After {longDate(rev.checkBy)}, ask neon1 to refresh them before choosing. Refreshing issues the next revision.</> : "Prices are checked when this proposal is issued, and rechecked after 30 days."}</li>
             <li>Choosing an option, by signing below or approving it in 1NEON, accepts that option's scope and price, and what each of us will do. It isn't a bill. Work begins under our service agreement, signed once before any paid work.</li>
-            <li>Neither of us adds work or cost without a written change, which becomes the next revision of this proposal.</li>
+            <li>Neither of us adds work or cost without a written change, approved with initials or as an option in the next revision.</li>
             <li>For questions or changes, reply in 1NEON, upload a marked-up copy of this document, write to hello@neon1.tech, or call +1 424-326-3661.</li>
           </Points>
           {decided.length ? decided.map((d) => {

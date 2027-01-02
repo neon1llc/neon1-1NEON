@@ -4,10 +4,11 @@
 
 
 /** The edition new signers sign */
-export const AGREEMENT_EDITION = "2.8";
+export const AGREEMENT_EDITION = "2.9";
 
 
-/** Editions whose signature covers new approvals. 2.8 says how an invoice's due day is set, that data is sent on request when the
+/** Editions whose signature covers new approvals. 2.9 says that a change is also agreed with initials, as 1NEON already worked, so a 2.8
+ * signature still covers. 2.8 says how an invoice's due day is set, that data is sent on request when the
  * portal is closed, and what a deletion leaves, and takes nothing from the client, so a 2.7 signature still covers. 2.7 says "neon1" where 2.6 said "I", with the same terms,
  * so a 2.6 signature still covers approvals. 2.6 adds charging a saved card or bank account,
  * which applies only once an admin saves one under its own authorization, so a 2.5 signature still
@@ -16,7 +17,7 @@ export const AGREEMENT_EDITION = "2.8";
  * before its next approval. Approvals
  * already made keep the edition they were made under, and an earlier signer's case-study choice
  * stays "later" until an admin chooses */
-export const AGREEMENT_ACCEPTED = [AGREEMENT_EDITION, "2.7", "2.6", "2.5"];
+export const AGREEMENT_ACCEPTED = [AGREEMENT_EDITION, "2.8", "2.7", "2.6", "2.5"];
 
 
 /** Has one of these signatures signed an edition that still covers approvals? */
@@ -32,7 +33,7 @@ This agreement is between neon1 LLC, doing business as neon1 ("neon1"), 418 Broa
 
 ## How work is agreed
 
-Each project has a proposal in 1NEON, issued in numbered revisions. A proposal lists the services, what each is worth, the rate or price, the billing schedule, and the result you'll be able to check. When your decision maker approves an option, its ID (for example 0039-r2-B) fixes that project's scope, price, and timeline. A change is agreed the same way, by approving an option in the next revision. This agreement governs everything else. If a proposal and this agreement disagree, this agreement wins, unless the proposal names the section it changes.
+Each project has a proposal in 1NEON, issued in numbered revisions. A proposal lists the services, what each is worth, the rate or price, the billing schedule, and the result you'll be able to check. When your decision maker approves an option, its ID (for example 0039-r2-B) fixes that project's scope, price, and timeline. A change to the time or price is agreed in writing in 1NEON too: your decision maker, or someone whose approval limit covers it, initials the change, or your decision maker approves an option in the next revision. This agreement governs everything else. If a proposal and this agreement disagree, this agreement wins, unless the proposal names the section it changes.
 
 ## Purchases
 

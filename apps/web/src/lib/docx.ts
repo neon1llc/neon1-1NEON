@@ -105,7 +105,7 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
   bar("Comments and agreement");
   bullet(`Prices were checked on ${longDate(p.issuedAt)}. After ${longDate(p.checkBy)}, ask neon1 to refresh them before choosing. Refreshing issues the next revision.`);
   bullet("Choosing an option accepts its scope and price. Work begins under our service agreement, signed once before any paid work.");
-  bullet("Neither of us adds work or cost without a written change, which becomes the next revision.");
+  bullet("Neither of us adds work or cost without a written change, approved with initials or as an option in the next revision.");
   bullet("To suggest changes, edit this document (in Word, Google Docs, or Pages) and upload it to the project's Files. neon1 sees what you changed and answers with the next revision.");
   if (opts.accepted) {
     const a = opts.accepted;

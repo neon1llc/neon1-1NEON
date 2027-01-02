@@ -17,7 +17,7 @@ const printed: Printed[] = [
   { text: "Centralize site in AWS with chatbot", opt: "0039-r1-A", field: "body" },
   { text: "neon1's time: 10 to 20 hours · Timeline: 2 weeks · Price: $1,000 to $2,000 estimate", opt: "0039-r1-A", field: "meta" },
   { text: "When you pay: $500.00 deposit (50% of the low end), due before work begins and credited to later invoices; The rest when you accept the handover: the hours worked, less the deposit.", opt: "0039-r1-A", field: "pay" },
-  { text: "Neither of us adds work or cost without a written change, which becomes the next revision." },
+  { text: "Neither of us adds work or cost without a written change, approved with initials or as an option in the next revision." },
 ];
 const option = { code: "0039-r1-A", title: "AWS tooling", body: "Centralize site in AWS with chatbot", fields: { pricing: "estimate", recommended: true } };
 
@@ -126,6 +126,12 @@ describe("Word mark-up mapping: suggest only, and nothing lost", () => {
     expect(src.match(/void apply\(/g)).toHaveLength(1);
   });
 
+  it("finds no change in a copy downloaded before a general term was reworded", () => {
+    const now = "Neither of us adds work or cost without a written change, approved with initials or as an option in the next revision.";
+    expect(printedParas.some((p) => p.text === now)).toBe(true);
+    expect(compare(printedParas, edit((t) => t.replace(now, "Neither of us adds work or cost without a written change, which becomes the next revision.")))).toEqual([]);
+  });
+
   it("lists text it could not map: a price worked out from hours, tables, general terms, new requests, and removals", () => {
     const options = [{ ...opt(), fields: { ...opt().fields, pricing: "estimate" } }];
     const edited = edit((t) => t
@@ -133,7 +139,7 @@ describe("Word mark-up mapping: suggest only, and nothing lost", () => {
       .replace("Price: $4,500 fixed", "Price: $3,000 fixed")
       // A cell of the hours table, and a sentence of the general terms
       .replace("Upload page", "Upload and checking page")
-      .replace("Neither of us adds work or cost without a written change, which becomes the next revision.", "Either of us may add small items by email."))
+      .replace("Neither of us adds work or cost without a written change, approved with initials or as an option in the next revision.", "Either of us may add small items by email."))
       // A new request outside any option, at the end
       .concat("Please also add a Spanish version.");
     const changes = compare(printedParas, edited);
