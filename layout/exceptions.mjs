@@ -75,7 +75,7 @@ export const EXCEPTIONS = [
   { rule: "stack-gap", at: "main#main.content", detail: /^6[04]px under .*where the gap is 0px/, why: "The same scroll seen from the page: the stuck bar lies over it, so its own height shows between the page and the notice" },
   { rule: "stack-gap", at: "section.wk > section.pb", detail: /^12\.(?:[0-3]\d?|4[0-2]?)px under .*where the gap is 12px/, why: "The room over Play it back is worked out to keep it at the foot of the window, so it can end a part of a pixel over" },
   { rule: "stack-gap", at: "section.wk > p.helper.wk-empty", detail: /^-/, why: "Play it back's line stays at the foot of the window, over what scrolls under it" },
-  { rule: "stack-gap", at: "section.wk > section.wk-bd", detail: /^\d{3,}/, why: "The same line stays at the foot of a phone's window over a form opened above the board, so the board is measured from the line and not from the form" },
+  { rule: "stack-gap", at: "section.wk > section.wk-bd", detail: /^(?:-|\d{3,})/, why: "The same line stays at the foot of the window over a form opened above the board, so the board is measured from the line and not from the form" },
   { rule: "stack-gap", at: "main.signin", why: "The panel centers in the room above the footer, so what is left over is not a gap" },
 ];
 
