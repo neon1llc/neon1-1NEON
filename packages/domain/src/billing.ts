@@ -126,6 +126,8 @@ export const InvoiceFields = z.object({
   sawIssued: z.array(id).max(10_000).optional(),
   // Issued with lines typed by hand that count toward the approved price (workLines named them for it)
   typed: z.boolean().optional(),
+  // On a final issued since changes are billed apart: a change no line names is still to be billed. Earlier finals settled them all
+  changesApart: z.literal(true).optional(),
   // On credits made before every credit not marked a refund became a discount: having it says the credit was no refund (isRefund)
   goodwill: z.boolean().optional(),
   // A credit 1NEON suggested to give back money (refundCredit), not a discount: its amount is no longer invoiced
@@ -311,8 +313,7 @@ export const sentInStripe = (sent: NonNullable<InvoiceFields["sent"]>) => !OFF_S
  * out the other refunds
  */
 export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) => boolean): { sent: number; waived: number } {
-  // One recorded by mistake never came in, so it says nothing about what a refund was for
-  const on = paymentsOn(invoice, items).filter((i) => received(i) && handReversal(i)?.hand?.why !== "mistake"), credits = creditsOn(invoice, items);
+  const on = paymentsOn(invoice, items).filter(received), credits = creditsOn(invoice, items);
   const sent = credits.reduce((s, c) => s + (c.sent?.cents ?? 0), 0);
   const refunded = on.reduce((s, i) => s + refundedCents(i, only), 0);
   if (!refunded) return { sent, waived: 0 };
@@ -333,10 +334,11 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   const had = (i: Rec, x: PaymentRefund) => refundsOf(i).some((r) => r.id === x.id) || (String(i.fields.receivedAt) <= x.at && recorded(i) <= x.made);
   // A check can be recorded days after it came in, and it counts from the day it came in. The same money can be typed twice, though: a
   // mistake reversed and recorded again, or entered by hand before Stripe's own record. So what neon1 reversed since comes off,
-  // and a late one reversed itself counts only when no other could be its correction. In doubt the client is asked for less
+  // and a late one reversed itself counts only when no other could be its correction. In doubt the client is asked for less. One
+  // recorded late by mistake never came in, so the refund wasn't of it. Recorded before the refund, it can be why money went back
   const late = (x: PaymentRefund, known: Rec[]) => {
     const cents = (i: Rec) => Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i, x)), undoneAt = (i: Rec) => handReversal(i)?.hand?.at;
-    const after = on.filter((i) => !known.includes(i) && String(i.fields.receivedAt) < x.at).sort((a, b) => recorded(a).localeCompare(recorded(b)));
+    const after = on.filter((i) => !known.includes(i) && handReversal(i)?.hand?.why !== "mistake" && String(i.fields.receivedAt) < x.at).sort((a, b) => recorded(a).localeCompare(recorded(b)));
     const corrected = (i: Rec, at: string) => on.some((q) => q !== i && recorded(q) >= at && String(q.fields.receivedAt) <= handReversal(i)!.at);
     const stand = after.filter((i) => !undoneAt(i)).reduce((s, i) => s + cents(i), 0), last = after.filter((i) => undoneAt(i) && !corrected(i, undoneAt(i)!)).at(-1);
     const undone = known.reduce((s, i) => s + ((undoneAt(i) ?? "") >= x.made ? handReversal(i)!.cents : 0), 0);
@@ -743,15 +745,15 @@ const changeSums = (c: Rec): number[] => {
 const changeCents = (c: Rec): number | undefined => { const all = changeSums(c); return all.length ? Math.max(...all) : undefined; };
 /**
  * What is still to bill of an agreed change, in cents: its amount, less the lines on issued invoices that name it. A credit
- * on one of those is money off, so it leaves nothing more to bill. A line that names nothing and asks for exactly the
- * change's amount, on an invoice issued since it was agreed, is from before lines were named. Undefined for a change priced in words alone that no
- * invoice names; once one does, its price is what that asks
+ * on one of those is money off, so it leaves nothing more to bill. A final from before finals said what they leave off
+ * (`changesApart`) settled every change agreed before it, whatever its lines say. Undefined for a change priced in words
+ * alone that no invoice names; once one does, its price is what that asks
  */
 export function changeLeft(c: Rec, items: Rec[]): number | undefined {
   const sums = changeSums(c), at = String((c.fields.agreed as { at?: unknown } | undefined)?.at ?? "~");
-  const lines = items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit")
-    .flatMap((i) => linesOf(i).filter((l) => l.ref === c.id || (!l.ref && String(i.fields.issuedAt ?? "") > at && sums.includes(lineCents(l)))));
-  const billed = lines.reduce((n, l) => n + lineCents(l), 0);
+  const bills = (phases(items).find((p) => p.items.some((i) => i.id === c.id))?.items ?? items).filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit");
+  if (bills.some((i) => i.fields.type === "final" && !i.fields.changesApart && String(i.fields.issuedAt ?? "~") > at)) return 0;
+  const lines = bills.flatMap((i) => linesOf(i).filter((l) => l.ref === c.id)), billed = lines.reduce((n, l) => n + lineCents(l), 0);
   if (!sums.length) return lines.length ? 0 : undefined;
   return billed >= Math.min(...sums) ? 0 : Math.max(...sums) - Math.max(0, billed);
 }

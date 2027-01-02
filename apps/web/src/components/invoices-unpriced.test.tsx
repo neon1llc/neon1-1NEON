@@ -48,7 +48,7 @@ describe("a change approved in words alone, on a fixed price", () => {
 
   it("is named with what is left of it once part was billed, after the final too", () => {
     const priced = change({ cost: "$900 more", amount: 900 });
-    const bill = (id: string, type: string, lines: object[]) => row("invoice", id, "issued", { type, number: `INV-0001-${id}`, issuedAt: "2026-12-10T00:00:00.000Z", lines });
+    const bill = (id: string, type: string, lines: object[]) => row("invoice", id, "issued", { type, number: `INV-0001-${id}`, issuedAt: "2026-12-10T00:00:00.000Z", ...(type === "final" ? { changesApart: true } : {}), lines });
     const part = bill("i1", "progress", [{ text: "Spanish form", qty: 1, unitCents: 40_000, ref: "c1" }]), final = bill("i2", "final", [{ text: "The rest", qty: 1, unitCents: 480_000, ref: "d1" }]);
     for (const items of [[FIXED, priced, part], [FIXED, priced, part, final]]) expect(render(items)).toContain("Spanish form ($500 of $900 left)");
     expect(render([FIXED, priced, final])).toContain("Spanish form ($900)");

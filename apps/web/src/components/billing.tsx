@@ -569,8 +569,10 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
   const invoices = items.filter((i) => i.kind === "invoice").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const today = todayIn(org.timeZone);
   // Changes approved on top of the price that no issued invoice names. Nothing adds their lines by itself, so neon1 is
-  // told here and again before issuing a final. Estimates already say it beside their hours (HoursEstimate)
-  const outside = isOver(project, stagesFor(org, project)) ? [] : phases(items).filter((x) => !hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)).flatMap((x) => unbilledChanges(x.items));
+  // told here and again before issuing a final. Estimates say it beside their hours (HoursEstimate)
+  // while the work goes on. A project that closed can still have one to bill; one that ended early billed what it came to
+  const over = isOver(project, stagesFor(org, project));
+  const outside = over && project.ended ? [] : phases(items).filter((x) => over || !hoursStanding((x.decision.fields.terms ?? {}) as Priced, x.items)).flatMap((x) => unbilledChanges(x.items)).filter((c) => !over || approvalAmount(c));
   const wordsOnly = outside.filter((c) => !approvalAmount(c)), priced = outside.filter((c) => approvalAmount(c));
   const withSums = (list: Item[], from = items) => list.map((c) => stillOf(c, from)).join("; ");
 
@@ -622,7 +624,7 @@ export function Invoices({ items, docs, path, project }: { items: Item[]; docs: 
     const already = before.length ? ` Already invoiced here: ${named.join("; ")}${before.length > 3 ? `; and ${before.length - 3} more` : ""}.` : "";
     const off = f.lines.flatMap((l) => (l.off ? [` "${l.text}" ${l.off === "billed" ? "takes off earlier billing" : "is a discount"}.`] : [])).join("");
     // What approved changes would still have to be billed for, with this final issued as it is
-    const then = items.map((i) => (i.id === inv.id ? { ...i, status: "issued", fields: { ...i.fields, lines: workLines({ id: inv.id, createdAt: inv.createdAt, fields: f }, items).lines, issuedAt: new Date().toISOString() } } : i));
+    const then = items.map((i) => (i.id === inv.id ? { ...i, status: "issued", fields: { ...i.fields, lines: workLines({ id: inv.id, createdAt: inv.createdAt, fields: f }, items).lines, issuedAt: new Date().toISOString(), changesApart: true } } : i));
     const left = f.type === "final" ? unbilledChanges(phaseFor(inv, then)?.items ?? then) : [];
     const sums = left.filter((c) => approvalAmount(c)), words = left.filter((c) => !approvalAmount(c));
     const missing = (sums.length ? ` Approved on top of the price and not billed here: ${withSums(sums, then)}. To bill it now, delete this draft and make a new one with a line titled for it.` : "")

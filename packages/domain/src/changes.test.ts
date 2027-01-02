@@ -147,12 +147,16 @@ describe("changesOutsidePrice()", () => {
   it("drops a change once issued invoices ask for all of it, and keeps the rest after the final invoice too", () => {
     const decision = { id: "d1", kind: "decision", status: "done", fields: { approvedAt: "2026-12-01T00:00:00Z" } };
     const change = (id: string) => ({ id, kind: "change", status: "open", title: id, fields: { cost: "$900", agreed: { by: "u", name: "Dana", initials: "DK", at: "2026-12-05T00:00:00Z" } } });
-    const bill = (status: string, type: string, ref?: string, unitCents = 90_000) => ({ id: `i-${type}`, kind: "invoice", status, fields: { type, lines: ref ? [{ ref, qty: 1, unitCents }] : [] } });
+    const bill = (status: string, type: string, ref?: string, unitCents = 90_000) => ({ id: `i-${type}`, kind: "invoice", status, fields: { type, ...(type === "final" ? { issuedAt: "2026-12-10T00:00:00Z", changesApart: true } : {}), lines: ref ? [{ ref, qty: 1, unitCents }] : [] } });
     const left = (...bills: unknown[]) => changesOutsidePrice([decision, change("c1"), change("c2"), ...bills] as never).map((i) => i.id);
     expect(left(bill("issued", "progress", "c1"))).toEqual(["c2"]);
     expect(left(bill("draft", "progress", "c1"), bill("void", "final"))).toEqual(["c1", "c2"]);
     expect(left(bill("issued", "progress", "c1", 40_000))).toEqual(["c1", "c2"]);
     expect(left(bill("issued", "progress", "c1", 40_000), bill("paid", "final", "c1", 50_000))).toEqual(["c2"]);
+    // A final from before finals said what they leave off settled what was agreed before it, and nothing agreed since
+    const older = { ...bill("paid", "final"), fields: { type: "final", issuedAt: "2026-12-10T00:00:00Z", lines: [] } };
+    expect(left(older)).toEqual([]);
+    expect(left({ ...older, fields: { ...older.fields, issuedAt: "2026-12-03T00:00:00Z" } })).toEqual(["c1", "c2"]);
   });
 });
 

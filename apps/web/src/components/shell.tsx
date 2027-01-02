@@ -380,8 +380,10 @@ function SignIn({ unused = false }: { unused?: boolean }) {
   // A step saved before a reload comes back if it's still answerable
   const [saved] = useState(() => loadStep(session()));
   // One that ran out says so once, with its email filled in
-  const [late, setLate] = useState(() => ranOut(session()));
-  useEffect(() => { if (late) clearStep(session()); }, [late]);
+  const [stale] = useState(() => ranOut(session()));
+  useEffect(() => { if (stale) clearStep(session()); }, [stale]);
+  // A link for someone else starts their sign-in, not the last one again
+  const [late, setLate] = useState(() => { const linked = new URLSearchParams(location.search).get("email") ?? invitedEmail(); return !linked || linked === stale ? stale : undefined; });
   // Invite links carry the email, so it's filled in already
   // ...or, with Remember me, the email this device signed in with last
   const [email, setEmail] = useState(() => saved?.email ?? late ?? new URLSearchParams(location.search).get("email") ?? invitedEmail() ?? keptEmail());

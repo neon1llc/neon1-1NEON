@@ -133,9 +133,10 @@ export function sayOff(draft: { id?: string; createdAt?: string; fields: Pick<In
 }
 
 
-/** Refuse one typed line for two approved changes: the record keeps one change to a line */
+/** Refuse a typed line that bills approved changes without being kept against them: two on one line, or one it doesn't start with */
 export function eachItsLine(draft: { id?: string; createdAt?: string; fields: Pick<InvoiceFields, "type" | "lines"> }, items: Item[], status: 400 | 409 = 400) {
   const two = changesOnOneLine(draft, items);
+  if (two?.changes.length === 1) fail(status, "one_change_a_line", `"${two.line.text}" names the approved change "${String((two.changes[0] as Item).title)}". ${status === 409 ? "Delete this draft and make a new one. " : ""}Start that line with the change's title, so the invoice counts toward it. If the line is for something else, give it another name.`.slice(0, 400));
   if (two) fail(status, "one_change_a_line", `"${two.line.text}" bills more than one approved change: ${two.changes.map((c) => String((c as Item).title)).join("; ")}. ${status === 409 ? "Delete this draft and make a new one that gives" : "Give"} each its own line, starting with its title.`.slice(0, 400));
 }
 
@@ -156,7 +157,7 @@ function refuseToIssue(t: Tenant, it: Item, f: InvoiceFields, { on, items, forPh
   if (notOwed) fail(409, "change_not_owed", notOwedWords(notOwed));
   eachItsLine({ id: it.id, createdAt: it.createdAt, fields: f }, items, 409);
   // A final drafted before a change was approved would settle the work without it. One made since leaves it off knowingly
-  const late = f.type === "final" ? unbilledChanges((forPhase?.items ?? []) as Item[]).find((c) => String((c.fields.agreed as { at?: string }).at) > it.updatedAt && !read.lines.some((l) => l.ref === c.id)) : undefined;
+  const late = f.type === "final" ? unbilledChanges((forPhase?.items ?? []) as Item[]).find((c) => String((c.fields.agreed as { at?: string }).at) > it.createdAt && !read.lines.some((l) => l.ref === c.id)) : undefined;
   if (late) fail(409, "change_since", `"${late.title}" was approved after this draft was made. Delete it and make a new one, with a line for that change or without it to bill it later.`.slice(0, 400));
   // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
   // final); once one is issued, the same ask is never issued again. Another phase can ask for the same, and one credited in
@@ -251,7 +252,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
   const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
   const issued = InvoiceFields.parse({
-    ...read, sawIssued: undefined, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
+    ...read, sawIssued: undefined, changesApart: read.type === "final" ? true : undefined, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
     billTo: { org: party?.legalName || t.name, address: party?.address || undefined, name: to?.name || undefined, email: bill.payablesEmail || to?.email, po: bill.poNumber || undefined }, autopay,
   });
   issued.hash = await sha256Hex(canonical({ ...issued, hash: undefined, total: invoiceTotal(issued) }));

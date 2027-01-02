@@ -15,7 +15,7 @@ export function reversalEffect(invoice: Item, payment: Item, items: Item[], toda
   const reversals = [{ id: "preview", cents, state: "lost", reason: "", at: today, hand: { by: "preview", name: "", at: `${today}T12:00:00.000Z`, note: "", why: o.why } }];
   const after = items.map((i) => (i.id === payment.id ? { ...i, fields: { ...i.fields, reversals } } : i));
   const again = balanceOf(invoice, after) - balanceOf(invoice, items);
-  if (again <= 0) return "Nothing more is owed for it, because credits cover the invoice.";
+  if (again <= 0) return items.some((i) => i.kind === "invoice" && i.status === "issued" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id) ? "Nothing more is owed for it, because credits cover the invoice." : "Nothing more is owed for it.";
   // A charge still to come takes it, after its usual notice, unless the card or bank account is gone or the work isn't accepted
   const coming = f.autopay?.status === "scheduled" && !f.autopay.held ? f.autopay : undefined, gone = coming && (!o.method || cardExpired(o.method, today));
   if (coming && !gone && undisputedOn(invoice, after) > 0 && !(o.project && awaitsAcceptance(o.project, after, f.type, invoice))) return `${money(again)} is owed again. The charge to ${coming.method} takes it, with the usual notice.`;

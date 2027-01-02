@@ -199,7 +199,8 @@ it("what a bank took back from a part-paid invoice gets a day of its own, and wh
 
 describe("a payment recorded by mistake after a refund", () => {
   const i = bill("a", "progress", 1000, {}, "issued"), first = pay("p", "a", 1000, { refunds: [back(1000)] });
-  const undone = (why?: string) => pay("q", "a", 1000, { method: "check", recordedBy: "u1", receivedAt: "2027-01-02", reversals: [{ id: "hand", cents: 1000, state: "lost", reason: "", at: "2027-01-06", hand: { by: "u1", name: "Pat", at: made(6), note: "Typed on the wrong invoice", ...(why ? { why } : {}) } }] });
+  // Recorded on January 6, and dated before the refund of January 5
+  const undone = (why?: string, createdAt = made(6)) => ({ ...pay("q", "a", 1000, { method: "check", recordedBy: "u1", receivedAt: "2027-01-02", reversals: [{ id: "hand", cents: 1000, state: "lost", reason: "", at: "2027-01-06", hand: { by: "u1", name: "Pat", at: made(6), note: "Typed on the wrong invoice", ...(why ? { why } : {}) } }] }), createdAt });
   const owed = (...more: ReturnType<typeof rec>[]) => balanceOf(i, [i, first, ...more]);
 
   it("leaves the refund as it was, and the client owes nothing again", () => {
@@ -210,5 +211,9 @@ describe("a payment recorded by mistake after a refund", () => {
   it("is owed when the bank returned it, and reads as it did when nobody was asked", () => {
     expect(owed(undone("returned"))).toBe(1000);
     expect(owed(undone())).toBe(owed(undone("returned")));
+  });
+
+  it("is owed when the mistake was on record before the refund, which can be why the money went back", () => {
+    expect(owed(undone("mistake", made(4)))).toBe(1000);
   });
 });

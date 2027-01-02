@@ -3,7 +3,7 @@
 
 import { InvoiceFields, changeLeft, unbilledChanges, workPrice, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEPOSIT, OP, PRICE, call, drafted, items, meanwhile, now, out, path, issue, s, setup, typed, voids } from "./test/typed-invoice.ts";
+import { DEPOSIT, OP, PRICE, call, decision, drafted, items, meanwhile, now, older, out, path, issue, s, setup, typed, voids } from "./test/typed-invoice.ts";
 
 
 beforeEach(setup);
@@ -46,6 +46,14 @@ describe("a final drafted before a change was approved", () => {
     expect(workPrice(await items())?.final).toBe(PRICE + 90_000);
   });
 
+  it("isn't made newer by an edit to its note", async () => {
+    await out(drafted);
+    const early = await bills("final", [balance]);
+    await agreed("Spanish form", 900);
+    expect((await call(OP, "PATCH", `${path}/invoices/${early.id}`, { version: early.version, note: "Thank you" })).status).toBe(200);
+    await no(early, "change_since");
+  });
+
   it("is issued when one of its lines bills the change", async () => {
     await out(drafted);
     const extra = await made("Spanish form", 900);
@@ -81,6 +89,29 @@ describe("part of a change on a progress invoice", () => {
     expect((await voids(final)).status).toBe(200);
     await out(await bills("final", [balance, line(extra, 90_000)]));
     expect(await unbilled()).toEqual([]);
+  });
+});
+
+
+describe("what doesn't bill a change", () => {
+  it("a care plan or a reimbursement for the same amount", async () => {
+    await out(drafted);
+    await agreed("Spanish form", 900);
+    for (const type of ["retainer", "reimbursement"]) await out(await bills(type, [{ text: "Care plan, January", unitCents: 90_000 }]));
+    expect(await unbilled()).toEqual(["Spanish form"]);
+  });
+
+  it("but a final from before changes were billed apart settled it, in its price too", async () => {
+    await out(drafted);
+    await agreed("Spanish form", 900);
+    await older("final", "INV-X-02", [{ text: "Balance with the Spanish form", unitCents: PRICE - DEPOSIT + 90_000 }]);
+    expect(await unbilled()).toEqual([]);
+    expect(workPrice(await items())?.final).toBe(PRICE + 90_000);
+    // One approved since isn't in it
+    await new Promise((r) => setTimeout(r, 5));
+    await agreed("Photo gallery", 400);
+    expect(await unbilled()).toEqual(["Photo gallery"]);
+    expect(workPrice(await items())?.final).toBe(PRICE + 130_000);
   });
 });
 
@@ -133,6 +164,24 @@ describe("one line for two changes", () => {
     expect(await call(OP, "PATCH", `${path}/invoices/${draft.id}`, { version: draft.version, lines: [{ ...balance, qty: 1 }, { ...both, qty: 1 }] })).toMatchObject({ status: 400, json: { error: "one_change_a_line" } });
     await out(draft);
     expect(await unbilled()).toEqual([]);
+  });
+
+  it("is refused for some of them, and for part of one it doesn't start with", async () => {
+    await out(drafted);
+    for (const [title, amount] of [["Spanish form", 900], ["Photo gallery", 400], ["Blog", 200]] as const) await agreed(title, amount);
+    const work = { ...balance, ref: (await decision()).id };
+    for (const l of [{ text: "Extras", unitCents: 130_000 }, { text: "First half of the Spanish form", unitCents: 45_000 }]) expect(await call(OP, "POST", `${path}/invoices`, { type: "final", lines: [work, l] })).toMatchObject({ status: 400, json: { error: "one_change_a_line" } });
+  });
+
+  it("isn't meant by a line for the work that names them", async () => {
+    await out(drafted);
+    await agreed("Spanish form", 900);
+    await agreed("Photo gallery", 400);
+    await out(await bills("progress", [{ text: "Build up to the Spanish form and photo gallery", unitCents: 100_000 }]));
+    expect(await unbilled()).toEqual(["Spanish form", "Photo gallery"]);
+    await out(await bills("final", [{ text: "Balance, not counting Spanish form and photo gallery", unitCents: PRICE - DEPOSIT - 100_000 }, { text: "Spanish form", unitCents: 90_000 }, { text: "Photo gallery", unitCents: 40_000 }]));
+    expect(await unbilled()).toEqual([]);
+    expect(workPrice(await items())?.final).toBe(PRICE + 130_000);
   });
 
   it("is refused at issue when the changes were approved after it was drafted", async () => {

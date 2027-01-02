@@ -30,7 +30,7 @@ describe("sign-in that ran out", () => {
   it("says so once, and is over when someone is signed in", () => {
     const shell = source("./shell.tsx");
     expect(shell).toContain('late && at.step === "email" ? "Your sign-in ran out after 5 minutes. Start again with your email."');
-    expect(shell).toContain("if (late) clearStep(session());");
+    expect(shell).toContain("if (stale) clearStep(session());");
     expect(shell).toContain('if (state === "in") clearStep(session());');
   });
 });
