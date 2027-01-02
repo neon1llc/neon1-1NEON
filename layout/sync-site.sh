@@ -17,7 +17,7 @@ files=(
   shared/ui/changes.js shared/ui/drop-arm.js shared/ui/drop-hover.js shared/ui/gear.js shared/ui/load-line.js shared/ui/look.js shared/ui/motion.js shared/ui/pairs.js shared/ui/prefs.js shared/ui/privacy-state.js shared/ui/settings.js
   shared/mail/neon1-mark.png shared/mail/neon1-mark-mid.png shared/mail/neon1-mark-v6-mid.png
   fonts/figtree-latin-wght-normal.woff2 fonts/figtree-latin-wght-italic.woff2 fonts/OFL-Figtree.txt
-  fonts/jetbrains-mono-latin-wght-normal.woff2 fonts/OFL-JetBrainsMono.txt
+  fonts/jetbrains-mono-latin-wght-normal.woff2 fonts/OFL-JetBrainsMono.txt fonts/neon1-arrow-1.woff2
 )
 
 # Replace the copy whole, so a file the site dropped does not linger
