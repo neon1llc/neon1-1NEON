@@ -322,9 +322,20 @@ export function refundsOn(invoice: Rec, items: Rec[], only?: (r: PaymentRefund) 
   const until = papers.map((c) => c.issuedAt ?? "").sort().at(-1) ?? "";
   const papered = Math.min(papers.reduce((s, c) => s - invoiceTotal(c), 0), made.filter((r) => r.made < until).reduce((s, r) => s + r.cents, 0));
   // Each refund by what had come in when it was made, so a later refund never changes what an earlier one was for
-  // A check can be recorded days after it came in, so when it was recorded only says which came first on the same day
-  const had = (i: Rec, x: PaymentRefund) => refundsOf(i).some((r) => r.id === x.id) || String(i.fields.receivedAt) < x.at || (i.fields.receivedAt === x.at && String((i as { createdAt?: string }).createdAt ?? "") <= x.made);
-  const then = made.reduce((sum, x) => sum + Math.min(x.cents, Math.max(0, room(x, on.filter((i) => had(i, x))) - sum)), 0);
+  const recorded = (i: Rec) => String((i as { createdAt?: string }).createdAt ?? "");
+  const had = (i: Rec, x: PaymentRefund) => refundsOf(i).some((r) => r.id === x.id) || (String(i.fields.receivedAt) <= x.at && recorded(i) <= x.made);
+  // A check can be recorded days after it came in, and it counts from the day it came in. One recorded again after neon1
+  // reversed it as a mistake is the same money, so it adds only what the reversed one didn't count
+  const late = (x: PaymentRefund, known: Rec[]) => {
+    const counted = [...known]; let more = 0, used = 0;
+    for (const i of on.filter((p) => !known.includes(p) && String(p.fields.receivedAt) < x.at).sort((a, b) => recorded(a).localeCompare(recorded(b)))) {
+      const undone = counted.reduce((s, p) => { const h = handReversal(p), at = h?.hand?.at; return s + (h && at && at >= x.made && at <= recorded(i) ? h.cents : 0); }, 0);
+      const cents = Math.max(0, (Number(i.fields.amountCents) || 0) - gone(i, x)), same = Math.min(cents, undone - used);
+      more += cents - same; used += same; counted.push(i);
+    }
+    return more;
+  };
+  const then = made.reduce((sum, x) => { const known = on.filter((i) => had(i, x)); return sum + Math.min(x.cents, Math.max(0, room(x, known) + late(x, known) - sum)); }, 0);
   // And all of them by what stands now, since a payment made later pays for what an earlier refund gave up
   const since = on.reduce((s, i) => s + netCents(i), 0) - asked - other;
   const covered = Math.min(refunded, Math.max(0, then, since, papered));

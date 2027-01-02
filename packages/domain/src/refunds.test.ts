@@ -74,6 +74,18 @@ describe("a refund on an invoice", () => {
     expect(balanceOf(i, [i, check("2027-01-05", "2027-01-05T16:00:00.000Z"), ...rest])).toBe(700);
   });
 
+  it("isn't owed again when a check is reversed as mistyped and recorded again under the day it came in", () => {
+    const undone = (id: string, cents: number, recorded: number, day: number) => ({ ...pay(id, "a", cents, { method: "check", receivedAt: "2027-01-04", reversals: [{ id: `hand-${id}`, cents, state: "lost", reason: "reversed", at: made(day).slice(0, 10), hand: { by: "u1", name: "Pradeep", at: made(day), note: "Mistyped" } }] }), createdAt: made(recorded) });
+    const again = (cents: number, day: number) => ({ ...pay("r", "a", cents, { method: "check", receivedAt: "2027-01-04" }), createdAt: `2027-01-0${day}T16:00:00.000Z` });
+    const i = bill("a", "progress", 2250), card = pay("q", "a", 1250, { refunds: [back(300, 5)] });
+    expect(balanceOf(i, [i, card, undone("p", 1000, 4, 6), again(1000, 6)])).toBe(0);
+    // Corrected twice
+    expect(balanceOf(i, [i, card, undone("p", 1000, 4, 6), { ...undone("s", 1000, 6, 7), createdAt: "2027-01-06T16:00:00.000Z" }, again(1000, 7)])).toBe(0);
+    // Typed as $100 and corrected to $1,000: with a credit and the corrected check returned, all of it is owed
+    const r = again(1000, 6), returned = { ...r, fields: { ...r.fields, reversals: [{ id: "hand-r", cents: 1000, state: "lost", reason: "reversed", at: "2027-01-08", hand: { by: "u1", name: "Pradeep", at: made(8), note: "Returned unpaid" } }] } };
+    expect(balanceOf(i, [i, card, undone("p", 100, 4, 6), returned, credit("a", 300)])).toBe(1000);
+  });
+
   it("doesn't change what an earlier refund was for", () => {
     const i = bill("a", "progress", 1000), at = (refunds: unknown[]) => [i, pay("p", "a", 500, { refunds }), pay("q", "a", 500, { reversals: [took(500, 8)] }), credit("a", 300)];
     expect(balanceOf(i, at([back(300, 5)]))).toBe(500);
