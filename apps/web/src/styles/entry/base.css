@@ -110,6 +110,8 @@ small { font-size: var(--t-label); }
 
 /* Buttons: one system (primary, ghost, chip, danger), same as the site */
 :where(input[type=checkbox], input[type=radio]) { margin: 0; }
+/* A speech bubble's tail hangs half a unit of its 24 below the box's middle, and an icon stands by its whole height */
+svg[class*="lucide-message-square"] { transform: translateY(-2.1%); }
 :where(p, ul, ol, dl, blockquote, figure) { margin-block: var(--sp-4); }
 :where(p, ul, ol).small, :where(.small) :where(p, ul, ol) { margin-block: var(--sp-3); }
 :where(ul, ol) { padding-inline-start: var(--sp-5); }

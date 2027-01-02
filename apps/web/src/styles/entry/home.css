@@ -89,6 +89,9 @@
 /* The picked day */
 .cal-day { margin: 0 0 var(--sp-3); padding: var(--sp-3) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); display: grid; gap: var(--sp-2); animation: rise .2s ease both; }
 .cal-day-list li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; font-size: var(--t-note); }
+/* Each title has a line of its kind and time under it, and the mark stands on the title's line */
+.cal-day-list :is(.mark, .t) { align-self: start; }
+.cal-day-list .mark { translate: 0 calc(.5lh - 50%); }
 .cal-day-list .t small { display: block; font: var(--t-label) var(--mono); color: var(--muted); }
 .cal-day-list a { color: inherit; }
 .cal-form { max-width: none; gap: var(--sp-2); }

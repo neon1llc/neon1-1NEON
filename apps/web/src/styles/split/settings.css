@@ -83,7 +83,7 @@
 /* The name wraps before its link state is cut; a long template name ends in an ellipsis */
 .bp-head > b { min-width: 0; }
 .bp-head > span { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bp-head > span svg { vertical-align: middle; }
+.bp-head > span svg { vertical-align: middle; translate: 0 calc(.5ex - .5cap); }
 .bp-head .bp-own { color: var(--accent); }
 .bp-head .arr { margin-inline-start: auto; flex: none; color: var(--accent); transition: transform var(--t-open) var(--ease-open); }
 .bp-head:is([aria-expanded="true"], [data-arm]) .arr { transform: rotate(-90deg); }

@@ -24,13 +24,13 @@
 
 /* Stronger than a dialog's own label rule, which put the words under their box */
 :root :is(.sign-box, .agree-fields, .agreement-inline, dialog) .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--t-label); line-height: 1.4; }
-:root :is(.sign-box, .agree-fields, .agreement-inline, dialog) .sign-consent input { margin-top: var(--sp-0); flex: none; }
+:root :is(.sign-box, .agree-fields, .agreement-inline, dialog) .sign-consent input { font: inherit; margin-top: calc((1lh - 18px * var(--k, 1)) / 2); flex: none; }
 
 /* The payment authorization before Stripe's page: read in place, scrolled when the card is short */
 .pay-auth { max-height: min(40vh, 320px); overflow-y: auto; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
 .pay-auth > :first-child { margin-top: 0; }
 .pay-method .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--t-label); line-height: 1.4; }
-.pay-method .sign-consent input { margin-top: var(--sp-0); flex: none; }
+.pay-method .sign-consent input { font: inherit; margin-top: calc((1lh - 18px * var(--k, 1)) / 2); flex: none; }
 .proposal-strip + .pay-method { margin-bottom: var(--sp-3); }
 /* the step before the options, spaced as the strip above it is */
 .pay-method-saved { margin: 0; }

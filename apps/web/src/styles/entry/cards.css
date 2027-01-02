@@ -254,7 +254,7 @@ a.row:hover { background: var(--accent-soft); box-shadow: calc(-1 * var(--sp-1))
 .card.option, .option-story { min-width: 0; }
 ol.story { list-style: none; margin: var(--sp-1) 0 0; padding: 0 0 0 var(--sp-3); border-left: 2px solid var(--line); display: grid; gap: var(--sp-2); }
 ol.story li { position: relative; display: grid; gap: 0; font-size: var(--t-label); }
-ol.story li::before { content: ""; position: absolute; left: -18px; top: 6px; width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); border-radius: 50%; background: var(--panel); border: 2px solid var(--line-strong); }
+ol.story li::before { content: ""; position: absolute; left: -18px; font: var(--t-label) var(--mono); top: calc((1lh - 10px * var(--k, 1)) / 2 - 2px); width: calc(10px * var(--k, 1)); height: calc(10px * var(--k, 1)); border-radius: 50%; background: var(--panel); border: 2px solid var(--line-strong); }
 ol.story time { font: var(--t-label) var(--mono); color: var(--muted); }
 
 /* An edited proposal copy, compared: each option's changes with a box to keep each, then the rest */
