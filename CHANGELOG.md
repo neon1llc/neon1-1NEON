@@ -2,7 +2,7 @@
 
 1NEON releases use `v0.MINOR.PATCH` until the first complete release, v1.0.0 (see neon1's [versioning standard](https://neon1.tech/knowledge/standards/versioning/)). Each release is tagged on the commit that shipped it, once it's live. A patch fixes, rewords, or polishes what exists (copy, layout, styling, UI states); a minor release needs a capability people didn't have before. Numbering follows this from the release after v0.29.0 (2026-11-29); earlier minor numbers stay as tagged. [MILESTONES.md](MILESTONES.md) groups the releases.
 
-## Unreleased
+## v0.36.0
 
 ### Added
 - neon1's search on All clients finds an invoice by its number, as copied off a check, and opens it.
