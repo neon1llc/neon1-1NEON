@@ -65,8 +65,8 @@
     "restore:drill:test": "node --test scripts/restore-drill/lib.test.mjs scripts/sign-ins/lib.test.mjs infra/modules/audit-copy/index.test.mjs"
   },
   "devDependencies": {
-    "@neon1llc/tokens": "0.1.95",
-    "@neon1llc/ui": "0.3.78",
+    "@neon1llc/tokens": "0.1.96",
+    "@neon1llc/ui": "0.3.79",
     "axe-core": "4.14.1",
     "playwright": "1.66.1"
   }

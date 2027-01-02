@@ -1116,6 +1116,13 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   const parts = loc.pathname.split("/");
   const section = parts.slice(0, parts[3] === "projects" && parts[4] && parts[4] !== "new" ? 5 : 4).join("/");
   useLandOnHash();
+  // Every change of page runs the top bar's line, one already at hand too
+  const fromPage = useRef(loc.pathname);
+  useLayoutEffect(() => {
+    if (fromPage.current === loc.pathname) return;
+    fromPage.current = loc.pathname;
+    line.arrive();
+  }, [loc.pathname]);
   // The full menu closes after navigating, and on Escape
   useEffect(() => setOpen(false), [loc.pathname]);
   // Arriving on another page puts keyboard focus on its title, so a screen reader hears where it is and

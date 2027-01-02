@@ -4,10 +4,13 @@
 
 
 import { createLoadLine } from "@neon1llc/portal/load-line";
+import { wirePageChanges } from "@neon1llc/ui/load-line";
 
 
 // The top bar's loading line (components/shell.tsx draws it): the same reads move it
 export const line = createLoadLine();
+// A link out of the app, and the way back in, run the line too (@neon1llc/ui/load-line)
+if (typeof window !== "undefined") wirePageChanges(line);
 
 
 const DEADLINE_MS = 6_000;
