@@ -36,8 +36,9 @@ export const OFF_TOKEN = [
   { selector: ".ready-steps .tick, .ready-path .tick, .stream .av, .bell-list .dot, .item-check > input", props: ["margin-top"] },
   // The first line stands level with the fingertip-tall button at its end, however many lines follow
   { selector: ".s-words", props: ["padding-top", "padding-bottom"] },
+  { selector: ".item .title.item-open, .ct-rest > a", props: ["padding-top"] },
   // Takes its line's height, whatever the height of the button in it
-  { selector: ".act-slot", props: ["margin-top", "margin-bottom"] },
+  { selector: ".act-slot, .page-text ul[data-type=taskList] li > label", props: ["margin-top", "margin-bottom"] },
   // The open menu keeps every icon and name where the rail had it, measured from the rail's own width
   { selector: ".side :is(.head-acts, .foot-acts)", props: ["row-gap", "column-gap"] },
   { selector: ".side .org", props: ["padding-left", "padding-right"] },

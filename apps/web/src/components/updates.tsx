@@ -98,7 +98,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
       {/* Anyone who may comment may write here, viewers included, as on an item */}
       {!p.archived && (
         <section className="say-panel">
-          <div className="n1-settings-head ink-row"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x ink-tap" aria-label="Close draft" onClick={() => setComposerOpen(false)}><X className="ink-cap" aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
+          <div className="n1-settings-head ink-row"><h2>Post an update</h2>{composerOpen ? <button type="button" className="n1-settings-x ink-tap" aria-label="Close draft" onClick={() => setComposerOpen(false)}><X className="ink-x" aria-hidden="true" /></button> : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setComposerOpen(true)}>{note.trim() ? "Continue draft" : "Write an update"}</button>}</div>
           {composerOpen ? (
             <div className="panel-body">
               <form className="say" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void send(); }}>
