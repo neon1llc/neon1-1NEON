@@ -106,8 +106,8 @@ dialog h2 { font-size: var(--t-item); margin-bottom: var(--sp-2); }
   .actions .muted { flex-basis: 100%; }
 }
 
-/* Plain labels in forms and dialogs */
-form label:not(.add-date):not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.agree-opt):not(.check):not(.wk-share):not(.sign-consent), dialog:not(.n1-settings) label:not(.agree-opt):not(.check):not(.wk-share):not(.sign-consent) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+/* Plain labels in forms and dialogs. A page being edited in a dialog keeps its own */
+form label:not(.add-date):not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.agree-opt):not(.check):not(.wk-share):not(.sign-consent):not([contenteditable]), dialog:not(.n1-settings) label:not(.agree-opt):not(.check):not(.wk-share):not(.sign-consent):not([contenteditable]) { display: block; font: var(--t-label) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 /* One with a check box is a row, and the box stands on its words' middle */
 :is(form, dialog) label:is(.check, .wk-share) { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-1); font: var(--t-label) var(--mono); color: var(--muted); }
 
