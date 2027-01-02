@@ -5,6 +5,7 @@
 ## Unreleased
 
 - Pressing twice no longer closes the window the first press opened, or reaches a button that moved under the pointer. "Keep active" pressed twice stays on.
+- A sheet of a few rows, as after choosing Overdue, ends in one line. It drew two, a pixel apart.
 - `npm run offline:twice` presses every control twice and lists what the second press does.
 - Each change to dev is checked on the screens and walkthroughs it reaches, so a finished one goes to dev the same day. Everything is checked every night, and first for sign-in, payments, privacy, saved records, and shared packages.
 ### Added
