@@ -23,4 +23,6 @@ export const expected = (version: string) => {
 export const BACK = [
   // v0.34.0 reads an answered dispute's amount as due on the invoice's first day
   days(/(\.(title|itemId|dueDate|date|state|overdue|projectKey|later))?: .* (became |is gone)/), /\/contract\.overdue\[\d+\]: "\w+" (became "\w+"|is gone)$/,
+  // v0.35.2 doesn't count the people on an organization's team for Home's first steps
+  /\/workspace\.counts\.team: \d+ became nothing$/,
 ];
